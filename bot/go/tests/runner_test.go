@@ -197,12 +197,24 @@ func TestRunner_Argv(t *testing.T) {
 	argv := runner.NewClaudeCli("claude", nil, nil).Argv(w.request(), "/tmp/s.md")
 	joined := strings.Join(argv, " ")
 	for _, part := range []string{"--print", "--output-format stream-json", "--model opus", "--effort xhigh",
-		"--max-turns 42", "--permission-mode acceptEdits", "--allowed-tools Bash,Read",
+		"--max-turns 42", "--permission-mode acceptEdits", "--tools Bash,Read", "--allowed-tools Bash,Read",
 		"--disallowed-tools WebFetch", "--append-system-prompt-file /tmp/s.md",
 		"--strict-mcp-config"} {
 		assertIn(t, part, joined)
 	}
 	assertNotIn(t, "build the thing", joined) // the prompt goes on stdin
+}
+
+// The session holds its role's tools alone (#5337): `--tools` names each once, a rule as its
+// tool, and an empty list passes no `--tools`, which would leave the session no tool at all.
+func TestRunner_ToolsHoldsTheRolesToolsAlone(t *testing.T) {
+	assertEqual(t, runner.ToolNames([]string{"Agent", "Bash(cargo:*)", "Bash", " Read "}),
+		[]string{"Agent", "Bash", "Read"})
+	assertEqual(t, len(runner.ToolNames(nil)), 0)
+	w := newRunnerWorld(t)
+	request := w.request()
+	request.AllowedTools = nil
+	assertNotIn(t, "--tools", strings.Join(runner.NewClaudeCli("claude", nil, nil).Argv(request, "/tmp/s.md"), " "))
 }
 
 func TestRunner_SuccessAndEnvironment(t *testing.T) {
