@@ -22381,10 +22381,11 @@
     "what": "suggestions (tests) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-28T15:48:26Z",
+    "at": "2026-11-28T15:55:48Z",
     "notes": [
-      "delivered plan #5308 on claude-3 (run 46160074050): planned",
-      "started build #5308 on claude-3 (run 46161911203)",
+      "delivered suggest on claude-1 (run 46161268063): interrupted",
+      "started suggest on claude-8 (run 46162521664)",
+      "started suggest on claude-8 (run 46162560933)",
       "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -23091,7 +23092,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T15:48:26Z",
+  "loop_tick": "2026-11-28T15:55:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
