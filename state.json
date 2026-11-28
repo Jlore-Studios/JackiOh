@@ -27430,12 +27430,8 @@
       }
     },
     "claude-3": {
-      "refused_until": "2026-11-28T20:10:00Z",
+      "refused_until": "2026-11-29T01:10:00Z",
       "spent": [
-        {
-          "at": "2026-11-23T05:50:09Z",
-          "minutes": 5.2
-        },
         {
           "at": "2026-11-23T06:23:28Z",
           "minutes": 11.3
@@ -28231,6 +28227,10 @@
         {
           "at": "2026-11-28T22:41:51Z",
           "minutes": 17.1
+        },
+        {
+          "at": "2026-11-28T23:27:47Z",
+          "minutes": 6.8
         }
       ],
       "tokens_spent": [
@@ -29638,10 +29638,11 @@
       "usage": {
         "five_hour": {
           "resets_at": "2026-11-29T01:10:00Z",
-          "utilization": 0.59
+          "utilization": 1.0
         },
-        "observed_at": "2026-11-28T22:41:51Z",
-        "status": "allowed"
+        "observed_at": "2026-11-28T23:27:47Z",
+        "rejected_resets_at": "2026-11-29T01:10:00Z",
+        "status": "rejected"
       }
     },
     "claude-4": {
@@ -45581,7 +45582,29 @@
   "usage_spool": {
     "readings": [
       "2026-11-28T22:55:42Z,claude-8,ping,before,46198717758,5,2026-11-29T03:00:00Z,,,allowed,85,,",
-      "2026-11-28T22:56:16Z,claude-8,stream,call,46198717758,6,2026-11-29T03:00:00Z,,,allowed,85,,"
+      "2026-11-28T22:56:16Z,claude-8,stream,call,46198717758,6,2026-11-29T03:00:00Z,,,allowed,85,,",
+      "2026-11-28T23:20:12Z,claude-3,stream,call,46200591795,72,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:20:27Z,claude-3,stream,call,46200591795,73,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:21:27Z,claude-3,stream,call,46200591795,74,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:21:42Z,claude-3,stream,call,46200591795,76,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:21:57Z,claude-3,stream,call,46200591795,78,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:22:12Z,claude-3,stream,call,46200591795,79,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:22:27Z,claude-3,stream,call,46200591795,81,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:22:42Z,claude-3,stream,call,46200591795,82,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:22:57Z,claude-3,stream,call,46200591795,84,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:23:12Z,claude-3,stream,call,46200591795,85,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:23:27Z,claude-3,stream,call,46200591795,87,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:23:42Z,claude-3,stream,call,46200591795,89,2026-11-29T01:10:00Z,,,allowed,,,",
+      "2026-11-28T23:23:57Z,claude-3,stream,call,46200591795,90,2026-11-29T01:10:00Z,,,allowed_warning,,,",
+      "2026-11-28T23:24:12Z,claude-3,stream,call,46200591795,91,2026-11-29T01:10:00Z,,,allowed_warning,,,",
+      "2026-11-28T23:24:27Z,claude-3,stream,call,46200591795,92,2026-11-29T01:10:00Z,,,allowed_warning,,,",
+      "2026-11-28T23:24:42Z,claude-3,stream,call,46200591795,93,2026-11-29T01:10:00Z,,,allowed_warning,,,",
+      "2026-11-28T23:24:57Z,claude-3,stream,call,46200591795,94,2026-11-29T01:10:00Z,,,allowed_warning,,,",
+      "2026-11-28T23:25:12Z,claude-3,stream,call,46200591795,95,2026-11-29T01:10:00Z,,,allowed_warning,,,",
+      "2026-11-28T23:25:42Z,claude-3,stream,call,46200591795,96,2026-11-29T01:10:00Z,,,allowed_warning,,,",
+      "2026-11-28T23:25:57Z,claude-3,stream,call,46200591795,97,2026-11-29T01:10:00Z,,,allowed_warning,,,",
+      "2026-11-28T23:26:42Z,claude-3,stream,call,46200591795,99,2026-11-29T01:10:00Z,,,allowed_warning,,,",
+      "2026-11-28T23:26:44Z,claude-3,refusal,call,46200591795,100,2026-11-29T01:10:00Z,,,rejected,,,2026-11-29T01:10:00Z"
     ],
     "runs": [
       "2026-11-28T23:04:16Z,46198717758,claude-8,opus,revise,5342,hard,built,,8.2,24,5243,657801,1.2875,5,6,,,47.8,claude-8,resumed,,1"
