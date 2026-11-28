@@ -1857,7 +1857,7 @@ describe("R1966000 the Sets tab", () => {
     expect(await screen.findByTestId(statsTestid.setsTable, undefined, SLOW)).toBeInTheDocument();
   });
 
-  it("RNNNN000 a read that finds no answer in time while the server still loads the statistics asks again", async () => {
+  it("R5348000 a read that finds no answer in time while the server still loads the statistics asks again", async () => {
     // The page's first two reads of the card statistics (the Sets tab's, and the Cards tab's if it reads) find
     // no answer in time, while the server reports its load (R5186000).
     let unanswered = 2;

@@ -171,7 +171,7 @@ describe("R1994000 the Games panel", () => {
     expect(calls.games).toBe(2);
   });
 
-  it("RNNNN000 a read that finds no answer in time while the server still loads the statistics asks again", async () => {
+  it("R5348000 a read that finds no answer in time while the server still loads the statistics asks again", async () => {
     const { calls, fetchMock } = routed(true, [unanswered]);
     vi.stubGlobal("fetch", fetchMock);
 

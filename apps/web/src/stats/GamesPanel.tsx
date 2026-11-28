@@ -40,7 +40,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
       })
       .catch((cause: unknown) => {
         if (canceled) return;
-        // RNNNN000: a read that found no answer in time while the server still loads the statistics asks again,
+        // R5348000: a read that found no answer in time while the server still loads the statistics asks again,
         // as the Cards tab's does (R5186000), rather than saying the figures are unavailable.
         void askAgain(cause).then((again) => {
           if (canceled) return;

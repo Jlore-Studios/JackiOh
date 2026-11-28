@@ -1027,7 +1027,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
-        // RNNNN000: as the Cards tab's read (R5186000), one that found no answer in time while the server still
+        // R5348000: as the Cards tab's read (R5186000), one that found no answer in time while the server still
         // loads the statistics asks again rather than saying they didn't load.
         void askAgain(cause).then((again) => {
           if (controller.signal.aborted) return;
