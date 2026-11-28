@@ -20541,6 +20541,13 @@
     "5353": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-28T21:14:09Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2: it changes the AI's evaluation, so its decisions (`crates/ai/src/evaluate.rs`, `config.rs`), and the issue says to label any AI change hard."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
