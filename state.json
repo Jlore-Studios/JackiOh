@@ -22070,17 +22070,8 @@
       "verdict_rounds": 2
     },
     "5285": {
-      "action": "plan",
-      "asks": [
-        "c:7242161831"
-      ],
-      "build_next": {
-        "from_run": "46165145486",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-11-28T16:35:47Z",
-        "until": "2026-11-28T17:05:47Z"
-      },
+      "action": "build",
+      "asks": [],
       "difficulty_by": {
         "at": "2026-11-28T16:35:39Z",
         "difficulty": "medium",
@@ -22099,10 +22090,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"ls -a | head -50 && cat .bot-plan.md 2>/dev/null | head -50\"}\n- Grep: {\"pattern\": \"data-impact-tier|data-slam-tier|data-takeover\", \"path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"*.{css,ts,tsx}\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/board.css\", \"offset\": 1940, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/board.css\", \"offset\": 2180, \"limit\": 70}\n- Bash: {\"command\": \"grep -n \\\"boardCss\\\\|^import\\\\|^describe\\\\| it(\\\" apps/web/src/game/Board.test.tsx | head -80; wc -l apps/web/src/game/Board.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/Board.test.tsx\", \"offset\": 1, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/Board.test.tsx\", \"offset\": 100, \"limit\": 85}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/Board.test.tsx\", \"offset\": 720, \"limit\": 45}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/animations.css\", \"offset\": 320, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/animations.css\", \"offset\": 540, \"limit\": 70}\n- Bash: {\"command\": \"grep -n \\\"impact-card-wobble\\\\|slam-wobble\\\\|jk-damage-shake\\\\|jk-dissolve\\\\|defense\\\\|rotate(90\\\" apps/web/src/game/animations.css apps/web/src/game/board.css apps/web/src/game/Card.tsx\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/board.css\", \"offset\": 2330, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/animations.css\", \"offset\": 1285, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/Card.tsx\", \"offset\": 380, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/Card.tsx\", \"offset\": 510, \"limit\": 25}\n- Bash: {\"command\": \"cd apps/web/src && grep -n 'data-position' game/animations.css game/board.css | head -30; grep -rn \\\"def-scale\\\" --include=*.css --include=*.ts --include=*.tsx . | grep -v \\\"^./game/anim\u2026\n- Bash: {\"command\": \"cd apps/web/src && grep -rn \\\"damage-shake\\\\|jk-dissolve\\\\|DEF.*damage\\\\|damage.*DEF\\\" --include=*.ts --include=*.tsx --include=*.css . | head -20; cd ../../.. && git log --oneline -5 --\u2026\n- Bash: {\"command\": \"grep -rn \\\"impact-card-wobble\\\\|impact-tier\\\\|\\\\[data-testid^=\\\\\\\"card-\\\\\\\"\\\\]\\\" apps/web/src e2e apps/web/*.md apps/web/README.md docs 2>/dev/null --include=* -l | head -20; sed -n 20,4\u2026\n- Bash: {\"command\": \"grep -rn \\\"impact-card-wobble\\\\|impact-tier\\\" apps/web/src docs e2e --include=* | grep -v \\\"^apps/web/src/game/board.css\\\\|Game.tsx\\\" | head; grep -n \\\"impact\\\\|wobble\\\" apps/web/src/fx/\u2026\n- Bash: {\"command\": \"git show --stat --format='%s' 85d009a5d0 | head -30; git show --stat --format='%s' 751ac23f58 | tail -5; ls docs/patches* 2>/dev/null | head; ls | grep -i patch\"}\n- Bash: {\"command\": \"git log --format='%h %s' -8 -- apps/web/src/game/animations.css | cat; echo; for c in $(git log --format='%h' -4 -- apps/web/src/game/animations.css); do echo \\\"== $c\\\"; git show --stat \u2026\n- Bash: {\"command\": \"grep -n -i \\\"patch\\\" docs/issues-and-patches.md | head -40\"}\n- Bash: {\"command\": \"grep -rln \\\"wobble\\\" spec docs apps/web/README.md 2>/dev/null | head; grep -rn \\\"wobble\\\" spec/rulings 2>/dev/null | head -5; ls spec/pending | head -5; sed -n 60,82p apps/web/src/game/G\u2026\n- Bash: {\"command\": \"grep -n \\\"wobble\\\" apps/web/README.md | head; grep -n \\\"wobble\\\" -B1 -A1 spec/rulings/R0701.md | head -3 >/dev/null; cat spec/rulings/R0701.md | head -8\"}\n- Bash: {\"command\": \"cat apps/web/tsconfig.json | head -40; grep -rn \\\"noUncheckedIndexedAccess\\\" tsconfig*.json apps/web/tsconfig*.json 2>/dev/null; grep -rn \\\"matchAll\\\" apps/web/src/game/*.test.ts* | head\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/probe5285 && cat > /tmp/probe5285/probe.mjs <<'EOF'\\nimport { readFileSync } from \\\"node:fs\\\";\\nconst css = readFileSync(process.argv[2], \\\"utf8\\\").replace(/\\\\/\\\\*[\\\\s\\\\S]*\u2026\n- Bash: {\"command\": \"grep -n \\\"stylelint\\\\|prettier\\\\|\\\\\\\"lint\\\\|css\\\" package.json apps/web/package.json | head; ls apps/web/src/motion.test.ts && grep -n \\\"comment\\\\|\\\\\\\\\\\\\\\\/\\\\\\\\\\\\\\\\\\\\*\\\" apps/web/src/mot\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/.bot-plan.md\", \"content\": \"# Plan draft #5285 (state: complete, final message = plan)\\n\\nRead: board.css 1971-1998 (impact rule), 2194-2240 (slam\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: it changes two CSS selectors in apps/web/src/game/board.css and adds one test to Board.test.tsx. It touches no engine rules, AI, cross-crate contract or migration, and about 2 files.\"} --> ## Goal A Unit hit for 10 or mor\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-11-28T16:26:08Z",
       "owner_why": "it plans it",
@@ -22115,12 +22105,14 @@
       "provider": "claude-3",
       "queued_at": "2026-11-28T16:20:58Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46165145486",
+      "run_id": "pending:0f48416d-1795883773",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T16:26:08Z",
+      "started_at": "2026-11-28T16:36:39Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [
+        "c:7242161831"
+      ]
     },
     "5289": {
       "action": "build",
@@ -22739,9 +22731,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T16:27:59Z",
+    "at": "2026-11-28T16:36:39Z",
     "url": "",
-    "what": "plan #5310 on claude-3"
+    "what": "build #5285 on claude-3"
   },
   "last_sweep": {
     "at": "2026-11-28T16:24:17Z",
