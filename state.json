@@ -20414,7 +20414,9 @@
     },
     "5352": {
       "action": "plan",
-      "asks": [],
+      "asks": [
+        "c:7246390563"
+      ],
       "build_next": {
         "from_run": "46194355931",
         "model": "sonnet",
@@ -20461,9 +20463,7 @@
       "started_at": "2026-11-28T21:59:37Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7246390563"
-      ]
+      "taken_asks": []
     },
     "5353": {
       "action": "build",
