@@ -21455,7 +21455,9 @@
     },
     "5247": {
       "action": "plan",
-      "asks": [],
+      "asks": [
+        "c:7242169153"
+      ],
       "build_next": {
         "from_run": "46169108646",
         "model": "opus",
@@ -21502,9 +21504,7 @@
       "started_at": "2026-11-28T17:10:55Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7242169153"
-      ]
+      "taken_asks": []
     },
     "5248": {
       "action": "build",
