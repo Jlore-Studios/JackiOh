@@ -23418,8 +23418,13 @@
     "what": "review #5330 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-28T18:49:32Z",
-    "notes": [],
+    "at": "2026-11-28T18:55:44Z",
+    "notes": [
+      "delivered revise #5330 on claude-6 (run 46172280058): built",
+      "started review #5330 on claude-6 (run 46178595559)",
+      "nothing more to start: nothing is queued",
+      "pruned 4 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -24124,7 +24129,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T18:49:32Z",
+  "loop_tick": "2026-11-28T18:55:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
