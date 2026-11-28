@@ -14,11 +14,15 @@ On GitHub's runners since #3740 (two, five since 2026-11-26), `gather.yml` plays
 `stats --series gather` on the newest version on `main`, game `n` of run `r` being
 `gather:<(r - 1) × 100,000 + n>` and each of a run's five parts playing its own fifth of that range, while the repository variable `GATHER_ON_PATCH` is
 `true`. Each part plays five hours (`GATHER_HOURS`) in one `stats --out-every` that `timeout` stops at
-the deadline, and files its games as totals only into both projects' databases 250 to a file
+the deadline, and files its games as totals only into staging's database 250 to a file
 (`GATHER_FILE_GAMES`), each file as soon as all its games have finished, through
 `training/file-records.sh` (R1976000, R1933001), so the newest version's figures grow every few
 minutes (each file rewrites most of the version's card totals however few its games, so a file holds
-about half an hour of a part's games: at 50 a file staging ran through its Disk IO budget). Every part stops at the same deadline, so no run waits on a part that stopped early, and a
+about half an hour of a part's games: at 50 a file staging ran through its Disk IO budget).
+Production's database takes each finished run once a day, its files joined into one batch named for
+the run (`gather-production.yml`, `training/file-production.sh`, R5335000): filing each file there too
+read and rewrote its card totals about ten times an hour. Production's figures are a day behind at
+most. Every part stops at the same deadline, so no run waits on a part that stopped early, and a
 slow game holds back only its own file (#5175); each run starts the next as it ends. Until #3740 it played 5,000 games of each new patch or set (never a
 micro) once, on the owner's PC, and until 2026-11-04 the training box ran it too (`loop.sh gather`,
 which #4701 removed).
@@ -52,7 +56,8 @@ which #4701 removed).
 
 ## What it leaves
 
-- Both projects' card statistics, as totals: no row per game (`stats-import --totals-only`, R1976000).
+- Both projects' card statistics, as totals: no row per game (`stats-import --totals-only`, R1976000),
+  staging's as each file is played and production's once a day, a run to a batch (R5335000).
 - Each file's records, a `GameRecord` per line, kept as the run's artifact `gather-<run>-<part>`
   for `GATHER_RETENTION_DAYS`.
 

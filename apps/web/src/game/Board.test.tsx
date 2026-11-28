@@ -132,6 +132,42 @@ describe("Board", () => {
     expect(buttonsCss.replace(/\s+/g, " ")).toContain(pair);
   });
 
+  it("#5285 a board-wide card animation under a damage, slam or takeover tier leaves the animating card alone", () => {
+    // jsdom does not resolve the cascade by specificity, so the sheet is read as text (as the End turn test above does).
+    const css = boardCss.replace(/\/\*[\s\S]*?\*\//g, " ");
+    const found: { family: string; selector: string; subject: string }[] = [];
+    // A selector list split at its top-level commas: the ones inside `:not(...)` stay.
+    const selectorsOf = (list: string): string[] => {
+      const parts: string[] = [];
+      let depth = 0;
+      let from = 0;
+      for (const [at, char] of [...list].entries()) {
+        if (char === "(") depth += 1;
+        else if (char === ")") depth -= 1;
+        else if (char === "," && depth === 0) {
+          parts.push(list.slice(from, at));
+          from = at + 1;
+        }
+      }
+      return [...parts, list.slice(from)];
+    };
+    for (const block of css.split("}")) {
+      const [body = "", head = ""] = block.split("{").reverse(); // the innermost rule, inside any @media
+      if (!/(?:^|[;\s])animation\s*:/.test(body)) continue; // the `animation` shorthand, not `animation-delay`
+      for (const part of selectorsOf(head)) {
+        const selector = part.trim().replace(/\s+/g, " ");
+        const family = /\[data-(impact-tier|slam-tier|takeover)\b/.exec(selector)?.[1];
+        const subject = selector.split(" ").at(-1) ?? "";
+        const onBoardCards = /(?:^| )\.board /.test(selector) && /^(?:\.card|\[data-testid\^="card-"\])/.test(subject);
+        if (family !== undefined && onBoardCards) found.push({ family, selector, subject });
+      }
+    }
+    // The filter must not pass vacuously: all three families, and the impact (2), slam (4) and takeover (1) selectors.
+    expect([...new Set(found.map((entry) => entry.family))].sort()).toEqual(["impact-tier", "slam-tier", "takeover"]);
+    expect(found.length).toBeGreaterThanOrEqual(7);
+    for (const entry of found) expect(entry.subject, entry.selector).toContain(":not([data-animating])");
+  });
+
   it("#3219 a locked End turn is the real disabled, so it keeps the raised face main drew it with", () => {
     // End turn is a `button-primary`, whose disabled rule draws it unlit. A locked End turn
     // (nothing legal, as while an animation plays) carries `disabled` and not `aria-disabled`

@@ -179,7 +179,9 @@ splash spends the pools in the engine's order, and a Trample attacker's sends wh
 health to the hero (§4.4 step 9) (`splash_trample_read`, R4805000, #4805; off in `GREEDY_EVAL`).
 Each hit on the defending hero in the walk meets the Armor its earlier hits have worn off it (R5183000); a
 Pierce hit, an aura's Armor and a hero immune to damage wear nothing (`armor_wear_read`, R5228000, #5228; off
-in `GREEDY_EVAL`).
+in `GREEDY_EVAL`). The reply's and the move order's price of a hit on that hero (`face_value`) adds `hero_armor`
+at `face_per_damage` for the point of Armor the hit wears, a hit the Armor takes whole included, when the hit
+leaves the hero life (`armor_wear_value`, R5310000, #5310).
 A hit on a Taunt, its Cleave splash and a First Strike Taunt's strike back are
 each capped after Armor by the struck unit's own guard (C+ #11 Anime Armor, R2179005), as `blow` caps the
 static trader's. Past the caps, every static read of a hit takes §4.4 steps 3a and 3b
@@ -344,7 +346,7 @@ could otherwise open the same lethal at every decision. Each line tries its move
 (its target, or with Cleave a neighbour, #1821) at an even trade or better by the opponent model's own
 read (`reply.rs`'s `trade_value`, #1779), these three ranked together by that model's values, best
 first, ties in that order (#2825): a kill by `trade_value`, a hit on the hero by `face_value`
-(`reply_face_value` of what it deals through the hero's Armor, plus a Lifesteal attacker's heal of it
+(`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, plus a Lifesteal attacker's heal of it
 unless the hit is lethal, #3858), and every hit on the hero first while
 the seat's ready attacks reach the face together (`ready_gap`); then the Trades of dead Tradable cards (R4154400), the plays round-robin, answers, the
 other Trades of Tradable hand cards (R1838003: on a determinized copy, so the card one would draw never steers it), the
@@ -558,8 +560,9 @@ gated card in by name. Emptying the list lifts the gate and deals every deck as 
 #732 did once it had measured the AI on the Meditative set, the list's one set until then. It held the
 Stinkyscape set from its release (issue #1884) until issue #1885 measured the AI on it: gating a set that
 ships before the AI is trained on it is listing it there. It held the Stinkyscape+ set from its release
-(issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000), and is
-empty since. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
+(issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000). It holds the
+Felinors vs Humans set alone from its release (issue #5222, R5222000) until wave 2's sweep (issue #5223)
+measures the AI on it. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.

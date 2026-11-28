@@ -357,7 +357,9 @@ waiting for a person, and keeps the rest for one:
    ones it left unanswered (`work.JudgeAttempts`, 2), and leaves a step that says which failure it
    was. One still unanswered opens with no `**Judge:**` line, and the next survey, usually on
    another subscription, judges it again before its own work (`plan.Unjudged`, the plan's
-   `rejudge`: at most `plan.RejudgeMax`, 3, oldest first; never one a person commented on or 👎'd).
+   `rejudge`: at most `plan.RejudgeMax`, 3, oldest first; never one a person commented on or 👎'd,
+   nor one another running survey has claimed: its record keeps the numbers it took until its
+   delivery, `plan.RejudgeClaimed`, and delivery posts nothing on one another run judged meanwhile).
    Delivery puts the verdict on the issue as a comment carrying `<!-- jackioh-judge -->`, and one
    it would approve is queued as any other (#5104). After `plan.RejudgeTries` (3) surveys that could
    not answer it, a comment leaves it to a person (`suggest.judge_tries`).
@@ -813,6 +815,19 @@ once its secret is in `providers.SecretNames` and the workflow's `HARNESS_SECRET
     the planner's summary say so (⏸️, "starts under 45%; reviews only") with the time it can
     start a build or a plan again: its reset, or its window opening if that comes first
     (`providers.StartReason`, `providers.FreesAt`).
+  - **Room for the run (#5337).** The headroom is the least any long run leaves; a run of one
+    kind starts only where its 5-hour window has what that kind spends before the reset
+    (`run_costs`, the Claude accounts': the 75th percentile of the November runs that ran alone on
+    their account and were not cut off, a hard plan 22% of a window over 25 minutes, a hard build
+    16% over 96, a review 4 to 6%, a survey 47% over 21). A run that would outlast the window needs
+    only what it spends before the reset, at an even rate, so the end of a window still goes to a
+    long run that carries on in the next one (`providers.Unfit`, `plan.Fits`). One that does not
+    fit is left to a run that does, a review or a medium item; an item whose owner's window cannot
+    hold it waits for it until it can (`providers.FitsAt`, within `hold_minutes`), rather than go to
+    a subscription that would start it afresh; forced runs (`--force`) start all the same. In
+    November 14% of the Claude usage went on runs the 5-hour cap or a refusal cut off whose next run
+    started fresh, most on another account. The usage issue suggests new costs when the history
+    moves away from these ([The usage issue](#the-usage-issue)).
   - **Lanes by the 5-hour cap in force** (`lanes_by_cap`, #2748): a Claude account's lanes are
     decided when a run starts, from the 5-hour cap in force at that moment (its hours' cap or its
     `off_hours` one, raised in its late week, lifted in its session's last hour): above 50% it
@@ -2030,10 +2045,20 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    subscription, the run, its area, its count and the asks it took) holds lane −slot until its
    delivery or housekeeping ends it, which gives the area, the room and the asks back. A survey runs
    on a subscription with a lane spare (`plan.SurveyProvider`, #4026): inside its `start_headroom`,
-   a strong seat before a medium one, and among them the load balancer's order (the most room under
-   its caps, then the fewest runs). It once took the first subscription in `priority` that could
-   run one at all, and half of November's surveys were cut off at a cap or refused; only a forced
-   one (`/harness suggest --force`) still does. The sweep keeps the clock (`suggest.idle_since`:
+   and among them the load balancer's order (the most room under its caps, then the fewest runs).
+   It runs on excess compute alone (#5337, `plan.SurveyExcess`, `providers.Excess`): on a
+   strong seat (Opus, which its judge reviews on too; a medium one never surveys), in a 5-hour
+   window that holds the survey (47%) and, after it, the dearest run queued work could still need
+   there before the reset (a hard plan's 22%, less near the reset), and with its week, where a
+   reading has it, at or under its even pace (its weekly cap times the share of the week gone, plus
+   `WeekPaceSlack`, 5 points). So a survey takes the end of a window that would go unused, or a
+   window on an account nothing needs, and never the room a build could use: in the two weeks to
+   2026-11-28 surveys were a third of the Claude usage while accounts sat at their caps with work
+   queued, and 119 of the 251 November surveys were cut off. Its prompt keeps it cheap: searches
+   before reads, two subagents at most, no workspace-wide suite. It once took the first
+   subscription in `priority` that could run one at all, and half of November's surveys were cut
+   off at a cap or refused; only a forced one (`/harness suggest --force`) still does, on any seat
+   and whatever the excess. The sweep keeps the clock (`suggest.idle_since`:
    when a tick first saw them spare, cleared when they are not), and each survey starts it again; a
    survey is due once it has run `suggestions.idle_minutes` (0, so at the tick after the one that
    saw them). Every survey also reads the log of suggestions that came to nothing (`suggest.declined`:
@@ -2182,7 +2207,8 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
   paths (`forbidden_paths`). They are enforced twice: in the work job, which puts such a change
   back and tells the next builder, and in the deliver job, which refuses to push a bundle that
   has one. Untracked Claude settings and `.mcp.json` are deleted before every model call, and the
-  calls run with `--strict-mcp-config`.
+  calls run with `--strict-mcp-config` and hold only their role's tools (`--tools`, the same list
+  `--allowed-tools` approves), so no session has Workflow, the scheduling tools or the web.
 - **The model never holds a GitHub write token.** The `work` job has one model secret, the
   chosen subscription's (picked by name, `secrets[...]`), and a read-only Actions token, and the
   model's own environment has neither GitHub token nor any other subscription's login. Pushing,
@@ -2519,6 +2545,7 @@ in [`go/internal/usage/suggest.go`](go/internal/usage/suggest.go), its threshold
 | `last_hour` is being wasted | `last_hour` | in 3 or more sessions over 14 days its last hour lifted the cap with work queued and no run of it, and its usage rose less than a point there: a routing problem, not a cap | `LastHourWastedSessions` 3 |
 | `hold_minutes` needs moving | `hold_minutes` (config.json) | over at least 4 holds in 14 days, the median hold lasted longer than a handed-off item's median wait to start (down to that), or more than half ran out (down to the median of the ones lifted); rounded up to 5 minutes | `HoldMinHolds` 4, `HoldRanOutShare` 0.5, `HoldStep` 5 |
 | the plan load may move | `roles` | a medium subscription reached its weekly cap before day 6 of its week in its last 2 closed weeks (its plans back to Opus), or, planning nothing, left at least 50% of each unused (plans to it) | `PlanLoadDay` 6, `PlanLoadWeeks` 2, `PlanLoadSpare` 50 |
+| a run's cost has moved | `run_costs.<role>.<difficulty>` | at least 10 runs of it over 14 days ran alone on their account and were not cut off, and the 75th percentile of the 5-hour share they spent is 5 points or more from the entry; their minutes at the same percentile go with it (#5337) | `RunCostMinRuns` 10, `RunCostPercentile` 0.75, `RunCostStepPoints` 5 |
 
 **Under GitHub's limit.** An issue's body holds 65,536 characters; the issue keeps under #148's
 `dashboard.MaxBody` (65,000). It is drawn at full detail, and while it would not fit it shrinks in

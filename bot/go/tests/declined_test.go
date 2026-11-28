@@ -39,15 +39,18 @@ func declinedPlanRunner(text string) *runner.FakeRunner {
 func TestDeclined_QueuedWorkThatWaitsForAnotherSubscriptionNoLongerStopsASurvey(t *testing.T) {
 	// By day only Muse is free, and a hard item needs a strong model: Muse has nothing it can
 	// start, so its lanes are spare (its four and the two it fills while gpt and agy are off: the
-	// night box's six), and once a tick has seen them it surveys, though the queue is not empty.
-	// Six spare lanes start a survey in each of the five areas (#4026), so the first takes a fifth
-	// of the ten suggestions' room.
+	// night box's six), though the queue is not empty. Muse's seat is medium, and a survey runs
+	// on Opus alone (#5337), so none starts there; forced, it does. Six spare lanes start a
+	// survey in each of the five areas (#4026), so the first takes a fifth of the ten
+	// suggestions' room.
 	h := ratingDayHarness(t, "muse")
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:hard"}})
 	look := plan.Peek_(h.ctx, false, nil, "auto")
 	assertEqual(t, []any{look.Work, look.Idle, look.Spare}, []any{false, true, 6})
 	testsupport.IdleFor(h.ctx, 0)
 	planned := plan.Make(h.ctx, false, nil, "auto", nil)
+	assertEqual(t, planned.Get("action"), "none")
+	planned = plan.Make(h.ctx, false, nil, "suggest", nil)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider"), planned.Get("count")},
 		[]any{"suggest", "muse", 2})
 }
