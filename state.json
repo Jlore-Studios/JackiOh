@@ -22331,15 +22331,8 @@
       }
     },
     "5308": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46160074050",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-11-28T15:49:05Z",
-        "until": "2026-11-28T16:19:05Z"
-      },
       "difficulty_by": {
         "at": "2026-11-28T15:48:58Z",
         "difficulty": "hard",
@@ -22358,10 +22351,9 @@
         "reason": "planned on opus",
         "trail": "/src/stats.rs\", \"offset\": 1860, \"limit\": 75}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5308/crates/tools/src/stats.rs\", \"offset\": 2430, \"limit\": 82}\n- Bash: {\"command\": \"grep -rn \\\"dev-40.report\\\" --include=*.rs --include=*.sh --include=*.md --include=*.ts --include=*.py . 2>/dev/null | grep -v \\\"^./target\\\" | head -20; grep -n \\\"render(&report\\\\|stats::\u2026\n- Bash: {\"command\": \"grep -n \\\"pending\\\" crates/tools/src/spec.rs | head -30; grep -rn \\\"rulings/\\\" crates/tools/src/classify.rs crates/tools/src/claims.rs 2>/dev/null | head\", \"description\": \"Check spec che\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5308/crates/tools/src/retcon.rs\", \"offset\": 826, \"limit\": 80}\n- Bash: {\"command\": \"grep -n \\\" fn scratch\\\\| fn report_of\\\\| fn record_line\\\\|^ use \\\\|^mod tests\\\\|^#\\\\[cfg(test)\\\\]\\\" crates/tools/src/stats.rs; grep -n \\\"^use \\\\|^ use \\\" crates/tools/src/technical.rs | \u2026\n- Bash: {\"command\": \"sed -n 20,66p crates/tools/src/retcon.rs; sed -n 121,152p crates/tools/src/retcon.rs\", \"description\": \"Show retcon imports and compute_map\"}\n- Bash: {\"command\": \"sed -n 1,40p crates/tools/Cargo.toml; ls crates/tools/src/lib.rs 2>&1; grep -n \\\"^mod \\\\|^pub mod \\\" crates/tools/src/main.rs | head -50 | tr '\\\\n' ' '\", \"description\": \"Check tools crat\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5308/.bot-plan.md\", \"content\": \"# Draft plan for #5308 (planner notes)\\n\\nFindings so far:\\n- technical.rs:339-346 `log` writes technical.json via `js\u2026\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-tools --bin jackioh -- r1371000_the_write_renames r1369000_running_the_same r2427000_report_json_is 2>&1 | tail -15\", \"description\": \"Run the existing t\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn snapshots\\\\|pub fn build_index\\\" -A 18 crates/tools/src/patches.rs | head -50\", \"description\": \"Show snapshots and build_index helpers\"}\n- Bash: {\"command\": \"grep -n \\\"serde_json\\\\|indexmap\\\" Cargo.toml; grep -n \\\"pub fn parse\\\" -A 4 crates/tools/src/patches.rs | head; grep -n \\\"pub type Json\\\\|type Json\\\" crates/tools/src/patches.rs\", \"descr\u2026\n- Bash: {\"command\": \"grep -rn \\\"preserve_order\\\" Cargo.lock crates/*/Cargo.toml Cargo.toml 2>/dev/null | head -5; grep -n \\\"Json\\\\b\\\" crates/tools/src/patches.rs | grep \\\"use \\\\|type\\\" | head -5; grep -n \\\"p\u2026\n- Bash: {\"command\": \"sleep 1; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5308/da05a246-d469-449b-84ea-3eae151bdd04/tasks/boxass7n4.output | tail -5\", \"description\": \"Check test run progress\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5308/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"already rated hard (may not be lowered); in itself a tests-only change\u2026\n- ToolSearch: {\"query\": \"select:Monitor\"}\n- Monitor: {\"description\": \"wait for the tools test run to finish\", \"timeout_ms\": 600000, \"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-5308/da05a246-d469-449b-84ea-3eae151bdd04/tasks/boxass7\u2026\n- tool error: A variable set in this command can't be checked before it runs\n- Monitor: {\"description\": \"wait for the tools test run to finish\", \"timeout_ms\": 600000, \"command\": \"until grep -qE \\\"test result|error(\\\\[|:)|could not compile|Terminated\\\" /tmp/claude-1001/-home-runner-work-\u2026\n- Grep: {\"pattern\": \"proven_in\", \"path\": \"/home/runner/work/_temp/work/item-5308/crates/tools/tests/acceptance.rs\", \"output_mode\": \"count\"}\n- Bash: {\"command\": \"grep -n \\\"impl Serialize for Json\\\\|impl serde::Serialize for Json\\\\|enum Json\\\" -A 3 crates/tools/src/patches.rs | head -12\", \"description\": \"Confirm js::Json implements Serialize\"}\n- said: The plan's draft is written; I'm waiting on the existing tools tests (the ones the new tests copy) to confirm the fixtures run here.\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-5308/da05a246-d469-449b-84ea-3eae151bdd04/tasks/boxass7n4.output\", \"description\": \"Peek at test build output\"}\n- Monitor: {\"description\": \"second wait for the tools test run\", \"timeout_ms\": 600000, \"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5308/da05a246-d469-449b-84ea-3eae151bdd04/tasks/b\u2026\n- TaskList: {}\n- Bash: {\"command\": \"ls target/debug/deps 2>/dev/null | grep -c jackioh; ps aux | grep -E \\\"rustc|cargo\\\" | grep -v grep | wc -l\", \"description\": \"Check build progress\"}\n- Bash: {\"command\": \"ls target/debug/deps 2>/dev/null | wc -l; ps aux | grep -E \\\"rustc --crate-name\\\" | grep -v grep | sed -E 's/.*--crate-name ([a-z_0-9]+).*/\\\\1/' | head\", \"description\": \"Check which crat\u2026\n- Monitor: {\"description\": \"wait until rustc stops compiling the tools test binary\", \"timeout_ms\": 600000, \"command\": \"until grep -qE \\\"test result|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-530\u2026\n- tool error: This Bash command contains multiple operations. The following part requires approval: until grep -qE \"test result|error\" /tmp/claude-1001/-home-runner-work--temp-work-item-5308/da05a246-d469-449b-84e\u2026\n- Grep: {\"pattern\": \"const (TECHNICAL_PATH|PATCHES_PATH)\", \"path\": \"/home/runner/work/_temp/work/item-5308/crates/tools/src/technical.rs\", \"output_mode\": \"content\"}\n- said: The paths match. I'm still waiting for the build that runs the existing retcon, technical and stats tests; the plan stays as drafted until that result comes in.\n- Bash: {\"command\": \"ps aux | grep -E \\\"rustc --crate-name\\\" | grep -v grep | sed -E 's/.*--crate-name ([a-z_0-9]+).*/\\\\1/' | head\", \"description\": \"Check which crates are still compiling\"}\n- Bash: {\"command\": \"timeout 280 bash -c 'while pgrep -f \\\"rustc --crate-name jackioh_engine\\\" >/dev/null; do sleep 10; done'; ps aux | grep -E \\\"rustc --crate-name\\\" | grep -v grep | sed -E 's/.*--crate-nam\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"already rated hard (may not be lowered); in itself a tests-only change in crates/tools, which no hard line covers\"} --> **Goal.** Each writer #5303 rerouted without a layout test gets one, named after R5289000, that fails if it goes back to two-space output:\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-11-28T15:28:47Z",
       "owner_why": "it plans it",
@@ -22374,19 +22366,19 @@
       "provider": "claude-3",
       "queued_at": "2026-11-28T15:28:08Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46160074050",
+      "run_id": "pending:c4be19c4-1795880968",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 5303,
-      "started_at": "2026-11-28T15:28:47Z",
+      "started_at": "2026-11-28T15:49:43Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T15:42:20Z",
+    "at": "2026-11-28T15:49:43Z",
     "url": "",
-    "what": "suggestions (server) on claude-1"
+    "what": "build #5308 on claude-3"
   },
   "last_sweep": {
     "at": "2026-11-28T15:41:09Z",
