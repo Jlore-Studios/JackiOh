@@ -21323,17 +21323,8 @@
       "verdict_rounds": 1
     },
     "5243": {
-      "action": "plan",
-      "asks": [
-        "c:7242178579"
-      ],
-      "build_next": {
-        "from_run": "46170599938",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-11-28T17:43:40Z",
-        "until": "2026-11-28T18:13:40Z"
-      },
+      "action": "build",
+      "asks": [],
       "difficulty_by": {
         "at": "2026-11-28T17:43:32Z",
         "difficulty": "medium",
@@ -21352,10 +21343,9 @@
         "reason": "planned on sonnet",
         "trail": "es/run/README.md crates/tools/README.md docs/v0.3.0/SURFACE.md docs/issues-and-patches.md 2>/dev/null | cut -c1-240 | head -20; grep -n \\\"R2922\\\\|2922\\\" -r \u2026\n- Bash: {\"command\": \"sed -n 140,152p spec/15-dungeon-run.md | cut -c1-900; sed -n 195,200p spec/15-dungeon-run.md | cut -c1-1500; grep -n \\\"2922\\\\|armor\\\\|Armor\\\" crates/run/README.md crates/engine/src/state\u2026\n- Bash: {\"command\": \"sed -n 420,432p crates/engine/src/config.rs; grep -rn \\\"Only a dungeon run\\\\|only a run's fight\\\\|only a run\\\" crates spec apps/web/src docs --include='*.rs' --include='*.md' --include='\u2026\n- Bash: {\"command\": \"sed -n 440,456p crates/engine/src/config.rs; sed -n 55,70p apps/web/src/wire/generated/Handicap.ts; grep -n \\\"hero_armor\\\" crates/engine/src/config.rs; git log --oneline -3 -- crates/eng\u2026\n- Bash: {\"command\": \"ls crates/cards/patches/ crates/cards/patches/pending 2>/dev/null | head -30; git log --oneline -15 -- crates/run/src/placeholder.json\"}\n- Bash: {\"command\": \"grep -n \\\"Ruling numbers\\\" -A25 docs/issues-and-patches.md | cut -c1-500 | head -50\"}\n- Bash: {\"command\": \"git show --stat e560d559be | cut -c1-200 | head -30; git show --stat a40d16827f | cut -c1-200 | head -40\"}\n- Bash: {\"command\": \"cat crates/cards/patches/pending/*.json | head -40; ls crates/cards/patches/records | tail -3; grep -n \\\"run\\\\b\\\\|crates/run\\\\|placeholder\\\" crates/tools/src/classify.rs | head -20\"}\n- Bash: {\"command\": \"grep -n \\\"\\\\\\\"crates/\\\\|crates/run\\\\|crates/engine\\\" crates/tools/src/classify.rs | head -30; grep -n \\\"classify\\\" crates/tools/README.md | cut -c1-400 | head -8\"}\n- Bash: {\"command\": \"grep -n \\\"run_sim\\\\|run-sim\\\" crates/tools/README.md | cut -c1-600 | head; grep -n \\\"temp-thick-skin\\\\|temp-crown\\\\|BAND\\\\|const \\\" crates/tools/src/run_sim.rs | head -60; ls crates/tool\u2026\n- Bash: {\"command\": \"sed -n 1,76p crates/tools/src/run_sim.rs; grep -n \\\"hp_lost\\\\|HP lost\\\\|lost\\\" crates/tools/src/run_sim.rs | head -20\"}\n- Bash: {\"command\": \"grep -n \\\"artifacts\\\\|starter\\\" crates/tools/src/run_sim.rs | sed -n 1,50p | cut -c1-200; grep -n \\\"pub fn run_check_setup\\\" -A50 crates/run/src/lib.rs | grep -n \\\"starter\\\\|points\\\\|Obt\u2026\n- Bash: {\"command\": \"grep -rn -i \\\"never spent\\\\|nothing spends\\\\|is never spent\\\\|only a run's\\\\|only a dungeon run\\\\|only a run\\\" spec docs crates apps/web/src --include='*.md' --include='*.rs' --include='\u2026\n- Bash: {\"command\": \"grep -n -i \\\"armor\\\" docs/dungeon-run.md crates/run/README.md | cut -c1-300; grep -rn -i \\\"armor\\\" crates/run/src/*.rs | grep -v \\\"_tests.rs\\\\|tests.rs\\\" | cut -c1-200 | head -20\"}\n- Bash: {\"command\": \"sed -n 1,30p crates/engine/tests/rules/hero_armor.rs; grep -n \\\"^fn r\\\\|^ fn r\\\" crates/engine/tests/rules/hero_armor.rs | head -30\"}\n- Bash: {\"command\": \"sed -n 270,290p crates/run/src/assault/day.rs; grep -rn \\\"Hardened Shell\\\" spec/16-infinite-assault.md | cut -c1-300 | head -4\"}\n- Bash: {\"command\": \"sed -n 925,962p crates/run/src/tests.rs; sed -n 1825,1850p crates/run/src/tests.rs; grep -n \\\"fn known_fight\\\\|fn holding\\\\|fn catalog_content\\\\|fn fight_at\\\\|fn engine_takes\\\\|fn fight_\u2026\n- Bash: {\"command\": \"grep -rn \\\"RUN_ARTIFACT_LEVEL_MAX\\\" crates/run/src/config.rs; sed -n 60,100p crates/run/src/fight.rs; sed -n 827,870p crates/run/src/fight_tests.rs; sed -n 1,30p spec/pending/5183.md | c\u2026\n- Bash: {\"command\": \"grep -rln \\\"heroArmor\\\\|hero_armor\\\" --include='*.json' --include='*.jsonl' --include='*.ndjson' . 2>/dev/null | grep -v \\\"/target/\\\\|node_modules\\\\|wasm/pkg\\\" | head; grep -rn \\\"temp-th\u2026\n- Bash: {\"command\": \"grep -n \\\"^### 15.4\\\\|^### 15.6\\\\|^### 16.3\\\\|^### 15.13\\\" spec/15-dungeon-run.md spec/16-infinite-assault.md; ls spec/04-combat.md; grep -n \\\"^### 4.4\\\" spec/04-combat.md; sed -n 125,14\u2026\n- Bash: {\"command\": \"sed -n 60,80p spec/16-infinite-assault.md | cut -c1-260; grep -n \\\"ARMOR\\\\|armor\\\" crates/run/src/config.rs | head; grep -n \\\"RUN_TIER_POINTS\\\" -B3 -A12 crates/run/src/config.rs | head -\u2026\n- Bash: {\"command\": \"grep -rn \\\"R2922000\\\\|R2922001\\\" spec --include='*.md' | grep -v \\\"spec/history\\\\|spec/INDEX\\\\|spec/rulings/R2922\\\\|spec/CARDS\\\" | cut -c1-80; grep -n \\\"R2922000\\\" spec/04-combat.md | cu\u2026\n- Bash: {\"command\": \"grep -n -i \\\"fold\\\\|version\\\\|retire\\\\|replay\\\" crates/run/README.md | cut -c1-300 | head -30\"}\n- Bash: {\"command\": \"grep -n \\\"run_fight_setup\\\" crates/run/src/*.rs crates/shared/src -r | grep -v \\\"_tests.rs\\\\|tests.rs\\\" | cut -c1-200 | head\"}\n- Bash: {\"command\": \"grep -o '.\\\\{60\\\\}heroArmor.\\\\{40\\\\}' crates/tools/perf-corpus/run-start-0-v0.6.14c.json | head -3; grep -rn \\\"run-start-0\\\" crates --include='*.rs' | head -3\"}\n- Bash: {\"command\": \"grep -c \\\"heroArmor\\\" crates/tools/perf-corpus/run-start-0-v0.6.14c.json; grep -o '\\\"heroArmor[^,]*,' crates/tools/perf-corpus/run-start-0-v0.6.14c.json | sort | uniq -c | head; grep -rn\u2026\n- Bash: {\"command\": \"cat spec/rulings/R1860006.md | cut -c1-700; git show c16dbd637f -- spec/rulings/R1860006.md | head -30\"}\n- Bash: {\"command\": \"grep -rn \\\"Armor for each level\\\\|starts each fight with\\\" apps crates e2e docs --include='*' 2>/dev/null | grep -v \\\"node_modules\\\\|/target/\\\\|wasm/pkg\\\" | cut -c1-200 | head\"}\n- Bash: {\"command\": \"sed -n 255,330p crates/tools/src/classify.rs\"}\n- Bash: {\"command\": \"sed -n 1,60p crates/tools/src/claims.rs | cut -c1-220\"}\n- Bash: {\"command\": \"sed -n 860,925p crates/tools/src/run_sim.rs\"}\n- Bash: {\"command\": \"sed -n 218,250p crates/run/src/lib.rs; grep -n \\\"^fn content\\\\|fn content()\\\" crates/run/src/tests.rs | head -3; sed -n 1,30p crates/run/src/tests.rs | grep -n \\\"use \\\" \"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5243/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"medium\\\", \\\"why\\\": \\\"Rule 1-5 none hold: run-crate content numbers (placeholder.json), ru\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of rules 1-5 holds: the change is run-crate content numbers (placeholder.json), run tests, one ruling note and a comment-only edit in the engine. It touches no rules, AI or migration, needs no cross-crate design, and is about 14 files.\"} --> ## Goal T\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-11-28T16:26:35Z",
       "owner_why": "it plans it",
@@ -21368,12 +21358,14 @@
       "provider": "claude-4",
       "queued_at": "2026-11-28T16:21:55Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46170599938",
+      "run_id": "pending:d9920f2c-1795887934",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T17:27:45Z",
+      "started_at": "2026-11-28T17:45:58Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7242178579"
+      ],
       "waiting_comment": 7242372363
     },
     "5244": {
@@ -23112,9 +23104,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T17:36:01Z",
+    "at": "2026-11-28T17:45:58Z",
     "url": "",
-    "what": "build #5247 on claude-7"
+    "what": "build #5243 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-28T17:34:29Z",
