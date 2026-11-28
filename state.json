@@ -21410,6 +21410,17 @@
       "verdict_rounds": 2
     },
     "5247": {
+      "asks": [
+        "c:7242169153"
+      ],
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-11-28T16:21:07Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false,
       "suggestion": true
     },
     "5248": {
