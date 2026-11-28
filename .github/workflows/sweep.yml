@@ -402,13 +402,15 @@ jobs:
           out="$RUNNER_TEMP/sweep"
           mkdir -p "$out"
           # Cut short: every card a shard cut, and every card with no finished file for a pass, whose
-          # shard was lost or ran out of time.
+          # shard was lost or ran out of time. None cut is the usual case, and `grep` then finds nothing
+          # and exits 1, which under `pipefail` and the shell's `-e` would end the step with no word
+          # (sweep run 38, #5223): it may find nothing.
           {
             cat /dev/null "$out"/cut-p1-* "$out"/cut-p2-*
             for id in $IDS; do
               [ -e "$out/p1-$id.jsonl" ] && [ -e "$out/p2-$id.jsonl" ] || echo "$id"
             done
-          } | grep . | sort -u > "$out/cut"
+          } | { grep . || true; } | sort -u > "$out/cut"
           [ -s "$out/cut" ] || rm -f "$out/cut"
           if [ -f "$out/cut" ]; then
             while read -r id; do rm -f "$out/p1-$id.jsonl" "$out/p2-$id.jsonl"; done < "$out/cut"
