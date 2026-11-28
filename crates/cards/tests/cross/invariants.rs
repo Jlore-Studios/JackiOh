@@ -190,6 +190,55 @@ mod i2_a_unit_gone_under_a_windfury_aura {
     }
 }
 
+/// I2 and a Unit stolen later in the action that attacked twice inside it under its side's Windfury aura,
+/// which the state the action leaves no longer shows on the other side (R5297001: S+ #63 Overdrive Dome
+/// awake inside an autopilot turn, then M #39.5 Jade Beauty's Allure at the next turn's start; handicapped
+/// fuzz seed 15402).
+mod i2_r5297001_a_unit_stolen_later_under_a_windfury_aura {
+    use super::*;
+
+    const DOME: &str = "stinkyscapeplus-063";
+
+    /// A Vanilla declares two attacks at p2's hero and is then stolen by p2, all inside one action, the Dome
+    /// in p1's backrow when `dome`: the state the action leaves holds the Vanilla on p2's side, where p1's
+    /// Dome gives it nothing (R4665002), entered on this turn by the steal.
+    fn two_attacks_then_stolen(dome: bool) -> Vec<String> {
+        let mut setup = json!({ "p2": { "field": [{ "def": VANILLA, "lane": 1 }] } });
+        if dome {
+            setup["p1"] = json!({ "backrow": [{ "def": DOME, "lane": 1 }] });
+        }
+        let mut g = scenario(setup);
+        let unit = g.unit_at(PlayerId::P2, 1);
+        let turn = g.state().turn;
+        find_instance_mut(g.state_mut(), &unit.id)
+            .expect("the stolen Vanilla")
+            .summoned_turn = Some(turn);
+        let mut monitor = create_invariant_monitor(g.state());
+        let declared = || {
+            event(
+                json!({ "type": "attackDeclared", "attackerId": unit.id, "targetId": "hero-p2", "forced": false }),
+            )
+        };
+        let stolen = event(json!({
+            "type": "controlChanged", "instanceId": unit.id, "controller": "p2", "row": "units", "lane": 1,
+            "how": "steal",
+        }));
+        monitor.after(&[declared(), declared(), stolen], g.state())
+    }
+
+    #[test]
+    fn r5297001_a_unit_stolen_later_that_attacked_twice_under_a_windfury_aura_is_one_windfury_turn() {
+        assert_eq!(two_attacks_then_stolen(true), no_violations());
+    }
+
+    #[test]
+    fn r5297001_a_unit_stolen_later_that_attacked_twice_with_no_windfury_aura_is_still_an_extra_attack() {
+        let found = two_attacks_then_stolen(false);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
+    }
+}
+
 /// I2 and an animated card back in its backrow by the action's end that attacked twice inside it under an
 /// aura's Windfury: no Unit by then, it reads as a gone unit does (R636, R383: M #66 Fiery Waraxe under S+
 /// #63 Overdrive Dome; fuzz seed 1013, #4079).
