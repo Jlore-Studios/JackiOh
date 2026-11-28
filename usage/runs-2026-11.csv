@@ -4453,3 +4453,6 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-11-28T20:57:48Z,46188012349,agy,gemini-3.8-flash-high,review,5336,medium,reviewed,,8.4,220127,51642,0,,2,8,95,98,4.1,claude-8,none,,1
 2026-11-28T21:06:02Z,46189095976,claude-3,opus,plan,5353,medium,planned,,5.1,62,41323,2503654,1.116,15,19,,,4.4,,fresh,,1
 2026-11-28T21:24:44Z,46183997490,claude-4,sonnet+opus,review,5341,medium,approved,,24.5,87,24369,2659333,2.4591,42,49,,,3.1,,fresh,,5
+2026-11-28T21:34:37Z,46190669827,claude-3,opus,plan,5353,hard,planned,,14.1,206,87464,12575419,5.8377,26,37,,,22.3,claude-3,fresh,,1
+2026-11-28T21:46:07Z,46188069504,claude-8,opus,revise,5342,hard,approved,,15.5,38,8542,988336,1.1896,41,47,,,4.5,claude-1,fresh,other,2
+2026-11-28T21:57:53Z,46187963726,claude-4,opus,review,5330,hard,approved,,26.7,56,15042,2147028,1.4218,46,57,,,4.6,claude-4,none,,1
