@@ -54,7 +54,8 @@ function merge(ids: readonly string[], cut: readonly string[] = [], missing: rea
   if (cut.length > 0) writeFileSync(join(out, "cut-p1-0"), `${cut.join("\n")}\n`);
   for (const pass of ["p1", "p2"]) writeFileSync(join(out, `times-${pass}-0`), "from=3600\nto=7200\nmachine=stand-in\n");
   const jackioh = join(root, "jackioh");
-  writeFileSync(jackioh, '#!/bin/bash\necho "Run of the stand-in over $# files"\necho "files: $*"\n');
+  // The step copies the report's `Run …` line to the job's summary, so the stand-in puts what it was given there.
+  writeFileSync(jackioh, '#!/bin/bash\necho "Run of the stand-in over $# files: $*"\n');
   chmodSync(jackioh, 0o755);
   const script = join(root, "step.sh");
   writeFileSync(script, stepScript(STEP));
@@ -81,9 +82,7 @@ describe("sweep.yml's shard merge (#5223)", () => {
   it("#5223 with every card through both passes and none cut, it writes the report and passes", () => {
     const merged = merge(["felinorsvshumans-001", "felinorsvshumans-002"]);
     expect(merged.status, merged.stdout).toBe(0);
-    const report = readFileSync(join(merged.out, "report.md"), "utf8");
-    expect(report).toContain("Run of the stand-in over 6 files");
-    expect(merged.summary).toContain("Run of the stand-in");
+    expect(merged.summary).toContain("Run of the stand-in over 6 files");
     expect(existsSync(join(merged.out, "cut")), "no cut list when none was cut").toBe(false);
   });
 
@@ -93,9 +92,8 @@ describe("sweep.yml's shard merge (#5223)", () => {
     expect(merged.stdout).toContain("::warning::cut short");
     expect(merged.stdout).toContain("felinorsvshumans-002 felinorsvshumans-003");
     expect(existsSync(join(merged.out, "p2-felinorsvshumans-002.jsonl"))).toBe(false);
-    const report = readFileSync(join(merged.out, "report.md"), "utf8");
-    expect(report).toContain("Run of the stand-in over 4 files");
-    expect(report).toContain("p1-felinorsvshumans-001.jsonl");
+    expect(merged.summary).toContain("Run of the stand-in over 4 files");
+    expect(merged.summary).toContain("p1-felinorsvshumans-001.jsonl");
   });
 
   it("#5223 with no card through both passes it fails, saying so", () => {
