@@ -20,7 +20,8 @@
 //
 // ME-CN, R1301: a Chinese face (`face.chinese`) prints its name and text as the model gives them and its type
 // line, tags and keywords in chinese.ts's words; its art keeps the English name's motif. R1382: a card with every
-// tribal tag (R1424, Meditative #87) prints "All Tribes" on its tags line.
+// tribal tag (R1424, Meditative #87) prints "All Tribes" on its tags line. R5375000: a tags line of two chips or more
+// prints each tag's short form ("Hmn" for Human), the whole word its tooltip.
 //
 // R1177001: a token's type line reads "Token Unit" and its tag row prints no Token chip. R2647000: where the type
 // line hides (a face under FACE_TEXT_MIN_HEIGHT_PX, a full-art face) and on the board minion nothing marks it.
@@ -761,7 +762,8 @@ function CardFace({
         {full && !fullArt && !glitch && face.tagChips.length > 0 && (
           <span className="cf-tags">
             {face.tagChips.map((chip) => (
-              <span key={chip.tag} className="cf-tag" data-tag={chip.tag}>
+              // R5375000: a crowded row prints each tag short, its whole word the tooltip.
+              <span key={chip.tag} className="cf-tag" data-tag={chip.tag} title={chip.text === chip.full ? undefined : chip.full}>
                 {chip.text}
               </span>
             ))}
