@@ -20140,10 +20140,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-8",
-        "rejections": [],
+        "rejections": [
+          "gemini"
+        ],
         "reviews": [],
         "sha": "b61627c2e7d4cb2466831783504ad1a992fc4fe0",
-        "tiers": {}
+        "tiers": {
+          "gemini": "medium"
+        }
       }
     },
     "5339": {
