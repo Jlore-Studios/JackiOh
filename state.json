@@ -21341,7 +21341,8 @@
       "started_at": "2026-11-28T16:26:35Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7242372363
     },
     "5244": {
       "action": "review",
