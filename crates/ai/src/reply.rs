@@ -34,7 +34,7 @@ use crate::candidates::{
     Blow, Exchange, Side, blow, candidate_actions_in, cleaved_neighbours, exchange, front_value, side_of,
     wall_switches,
 };
-use crate::config::{AI_EVAL, AI_GUESS_SEED, AI_REPLY};
+use crate::config::{AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
 use crate::evaluate::{
     NextSwing, Prices, coming_mana, evaluate_priced, float_credit, heal_converted, heal_worth,
     hero_ticks_added, hero_ticks_added_by, kill_worth, unit_worth,
@@ -342,13 +342,35 @@ pub fn reply_face_value(state: &GameState, seat: PlayerId, damage: i32) -> f64 {
     }
 }
 
+/// R5310000, §4.4 step 2: what the Armor wear of a hit of `attack` on `defender`'s hero is worth: `w.hero_armor`,
+/// the evaluation's price of a point of a hero's Armor, at `AI_REPLY.face_per_damage`, for each point the hit
+/// wears (R5183000), a hit the Armor takes whole included, read through `subsystems::projected_hero_damage_worn`
+/// from a count of 0. 0 without `w.armor_wear_read`, for a Pierce hit (R346), on Armor that is only an aura's or
+/// a modifier's, and on a hero immune to damage.
+pub(crate) fn armor_wear_value(
+    state: &GameState,
+    defender: PlayerId,
+    attack: i32,
+    pierce: bool,
+    w: &EvalWeights,
+) -> f64 {
+    if !w.armor_wear_read {
+        return 0.0;
+    }
+    let mut worn = 0;
+    subsystems::projected_hero_damage_worn(state, defender, attack, pierce, &mut worn);
+    AI_REPLY.face_per_damage * w.hero_armor * f64::from(worn)
+}
+
 /// The static trader's value of `attacker` hitting `defender`'s hero: `AI_EVAL.win` when
 /// `face_is_lethal`, else `reply_face_value` of what the hit deals through the hero's Armor and caps
 /// (`projected_hero_damage`), and with `AI_EVAL.pool_and_conversion_read` its side's damage pools
 /// (R4064000); a hit that Burns or is Toxic instead is worth `face_per_damage` of `hero_affliction` of
 /// the life its counter's ticks add (R4064001). With `AI_EVAL.damage_rider_read` too, a hit that leaves
 /// the hero life adds the life its source's riders' ticks take (`hero_ticks_added_by`, §4.4 step 7,
-/// R5229000). A Lifesteal attacker's hit that is not lethal adds the heal of what it deals
+/// R5229000). With `AI_EVAL.armor_wear_read`, a hit that leaves the hero life adds the Armor of the hero's
+/// own it wears (`armor_wear_value`, R5310000), so a hit the Armor takes whole is worth more than nothing,
+/// a converting hit's wear aside. A Lifesteal attacker's hit that is not lethal adds the heal of what it deals
 /// (`lifesteal_value`, the term `trade_value` adds for a hit on a unit, #3858).
 /// The reply's ranking and the seat's own move order (`candidates.rs`, #2825) read it alike.
 pub(crate) fn face_value(
@@ -381,6 +403,9 @@ pub(crate) fn face_value(
     if hit >= AI_EVAL.win {
         return hit;
     }
+    // R5310000, §4.4 step 2: a hit that leaves the hero life also wears the Armor of its own it meets, a hit
+    // the Armor takes whole included (R5183000).
+    hit += armor_wear_value(state, defender, view.attack, pierce, &AI_EVAL);
     // R5229000, §4.4 step 7: a hit that leaves the hero life adds its source's riders, worth the life
     // their ticks take, as a converted hit's counter is.
     if read && AI_EVAL.damage_rider_read && damage < effective_life(state, defender) {
@@ -1161,6 +1186,7 @@ mod tests {
     use jackioh_engine::{ModifierExpiry, ModifierKind, PlayerModifier};
 
     use super::*;
+    use crate::config::GREEDY_EVAL;
     use crate::simulate::create_node_counter;
 
     /// C+ #13 Mommy Barker, whose Radiant face is a 4/2 Reborn.
@@ -1502,7 +1528,12 @@ mod tests {
             json!({ "p1": { "health": 10, "field": [VANILLA] }, "p2": { "armor": 1 } }),
             false,
         );
-        assert!((plain - AI_REPLY.face_per_damage * 3.0).abs() < 1e-9, "{plain}");
+        // R5310000: the hit also wears p2's 1 Armor.
+        let wear = AI_EVAL.hero_armor * AI_REPLY.face_per_damage;
+        assert!(
+            (plain - (AI_REPLY.face_per_damage * 3.0 + wear)).abs() < 1e-9,
+            "{plain}"
+        );
         assert!((steal - plain - healed(10, 3)).abs() < 1e-9, "{steal} {plain}");
     }
 
@@ -1529,6 +1560,89 @@ mod tests {
         assert_eq!(steal.to_bits(), AI_EVAL.win.to_bits(), "{steal}");
         let (_, steal, _) = face_twins(json!({ "p1": { "health": 10, "field": [VANILLA] } }), true);
         assert_eq!(steal.to_bits(), AI_EVAL.win.to_bits(), "{steal}");
+    }
+
+    /// R5310000: what a point of Armor the hit wears off the hero is worth in `face_value`.
+    fn wear() -> f64 {
+        AI_EVAL.hero_armor * AI_REPLY.face_per_damage
+    }
+
+    /// `face_value` of p1's Mr. Vanilla, a 4/4 granted `keywords`, hitting p2's hero as `p2` says.
+    fn vanilla_on_hero(p2: Value, keywords: &[Keyword]) -> f64 {
+        let s = vanilla_with(json!({ "p1": { "field": [VANILLA] }, "p2": p2 }), keywords);
+        face_value(s.state(), s.card(VANILLA), PlayerId::P2, false)
+    }
+
+    /// R5310000: a 4-attack hit that Armor 4 takes whole wears 1 off it, worth `wear` and less than a point of
+    /// damage; through Armor 3 it deals 1 and wears 1; on a hero with no Armor it is worth its 4 as before.
+    #[test]
+    fn r5310000_a_hit_the_armor_takes_whole_is_worth_the_wear() {
+        let whole = vanilla_on_hero(json!({ "armor": 4 }), &[]);
+        assert!((whole - wear()).abs() < 1e-9, "{whole}");
+        assert!(0.0 < whole && whole < AI_REPLY.face_per_damage, "{whole}");
+        let through = vanilla_on_hero(json!({ "armor": 3 }), &[]);
+        assert!(
+            (through - (AI_REPLY.face_per_damage + wear())).abs() < 1e-9,
+            "{through}"
+        );
+        let bare = vanilla_on_hero(json!({}), &[]);
+        assert!((bare - AI_REPLY.face_per_damage * 4.0).abs() < 1e-9, "{bare}");
+    }
+
+    /// R5310000: a Pierce hit meets no Armor and wears none (R346); Going Long's aura of Armor 2 never wears;
+    /// a hero immune to damage wears nothing. Each is worth what it was before.
+    #[test]
+    fn r5310000_pierce_aura_armor_and_an_immune_hero_read_as_before() {
+        let pierce = vanilla_on_hero(json!({ "armor": 3 }), &[Keyword::Pierce]);
+        assert!((pierce - AI_REPLY.face_per_damage * 4.0).abs() < 1e-9, "{pierce}");
+        let aura = vanilla_on_hero(json!({ "backrow": [{ "def": "core-084", "faceUp": true }] }), &[]);
+        assert!((aura - AI_REPLY.face_per_damage * 2.0).abs() < 1e-9, "{aura}");
+        let mut s = vanilla_with(json!({ "p1": { "field": [VANILLA] }, "p2": { "armor": 3 } }), &[]);
+        s.state_mut().players[PlayerId::P2].mods.push(PlayerModifier {
+            id: "r5310000-immune".into(),
+            expiry: ModifierExpiry::Never,
+            kind: ModifierKind::HeroImmune,
+        });
+        let immune = face_value(s.state(), s.card(VANILLA), PlayerId::P2, false);
+        assert!(immune.abs() < 1e-9, "{immune}");
+    }
+
+    /// R5310000: the wear is priced under `armor_wear_read`, on in `AI_EVAL` and off in `GREEDY_EVAL`, and a
+    /// Pierce hit wears nothing.
+    #[test]
+    fn r5310000_the_wear_is_read_with_the_flag_and_off_in_greedy_eval() {
+        let s = vanilla_with(json!({ "p1": { "field": [VANILLA] }, "p2": { "armor": 4 } }), &[]);
+        let at = |pierce: bool, w: &EvalWeights| armor_wear_value(s.state(), PlayerId::P2, 4, pierce, w);
+        assert!((at(false, &AI_EVAL) - wear()).abs() < 1e-9);
+        let off = EvalWeights {
+            armor_wear_read: false,
+            ..AI_EVAL
+        };
+        assert!(at(false, &off).abs() < 1e-9);
+        assert!(at(false, &GREEDY_EVAL).abs() < 1e-9);
+        assert!(at(true, &AI_EVAL).abs() < 1e-9);
+    }
+
+    /// R5310000: p2's Mr. Vanilla facing p1's hero behind Armor 4 of its own: its hit, which the Armor takes
+    /// whole, is worth the wear alone, so the reply keeps it, where it ranked nothing (with the flag off the
+    /// wear is 0, the worth `ranked_attacks` drops).
+    #[test]
+    fn r5310000_the_reply_keeps_a_hit_the_armor_takes_whole() {
+        let s = vanilla_with(
+            json!({ "active": "p2", "p1": { "armor": 4 }, "p2": { "field": [VANILLA] } }),
+            &[],
+        );
+        let ranked = ranked_attacks(
+            s.state(),
+            PlayerId::P1,
+            &legal_actions(s.state(), PlayerId::P2),
+            false,
+            Prices::NONE,
+        );
+        assert_eq!(ranked, vec![attack_of(&s, VANILLA, "hero-p1")]);
+        let value = face_value(s.state(), s.card(VANILLA), PlayerId::P1, false);
+        let wear = armor_wear_value(s.state(), PlayerId::P1, 4, false, &AI_EVAL);
+        assert!(wear > 0.0 && (value - wear).abs() < 1e-9, "{value} {wear}");
     }
 
     /// p2's reply attacks at `health`, best first: its Lifesteal Mr. Vanilla and its Radiant Professor

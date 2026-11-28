@@ -2419,6 +2419,25 @@ mod tests {
         const { assert!(!crate::config::GREEDY_EVAL.damage_rider_read) };
     }
 
+    /// R5310000: a 2/2's hit on an enemy hero behind Armor 3 of its own deals nothing and wears 1 off the
+    /// Armor, so the move order ranks it at the wear's worth, above nothing, where it read 0.
+    #[test]
+    fn r5310000_the_move_order_ranks_a_hit_on_an_armored_hero_above_nothing() {
+        let two_two = json!({ "def": VANILLA, "statsOverride": { "attack": 2, "health": 2 } });
+        let (mut s, attacker_id, _) = armed(two_two, &[], json!(THREE_THREE), &[], (false, false));
+        s.state_mut().players[PlayerId::P2].hero.armor = 3;
+        let attack = ActionBody::Attack {
+            attacker_id,
+            target_id: format!("hero-{}", PlayerId::P2.as_str()),
+        };
+        let value = front_value(s.state(), PlayerId::P1, &attack, false, Prices::NONE);
+        assert!(value > 0.0, "{value}");
+        assert!(
+            (value - AI_EVAL.hero_armor * AI_REPLY.face_per_damage).abs() < 1e-9,
+            "{value}"
+        );
+    }
+
     /// The bodies `r4064000_r4064001_the_trade_reads_agree_with_the_combat_forecast` sets against each
     /// other: a name, a card and the keywords granted it.
     fn pool_bodies() -> Vec<(&'static str, &'static str, Vec<Keyword>)> {
