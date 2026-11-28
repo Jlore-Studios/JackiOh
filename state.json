@@ -23325,6 +23325,8 @@
       }
     },
     "5340": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-28T18:09:45Z",
@@ -23338,8 +23340,11 @@
         "trail": "ess fix: create the claim guard before spawning, so even a spawned future that is never polled gives the claim back.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/rematch.rs'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.replace(old,new)\\nrep(\\\"\\\"\\\"/// R5296000: the \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\nj=s.index('## Log')\\nstate='''## State\\n\\n- Build run 1 (opus, 2026-11-28). Done (code): steps 1-7 of the p\u2026\n- Bash: {\"command\": \"until ! pgrep -f 'cargo test -p jackioh-server' >/dev/null; do sleep 5; done; tail -60 /tmp/claude-1001/-home-runner-work--temp-work-item-5296/15843a8f-db9d-4cc5-b51b-bfae6f4201bc/tasks/\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5296/15843a8f-db9d-4cc5-b51b-bfae6f4201bc/tasks/bdf0qpafw.output | tail -60\", \"description\": \"Read server test output\"}\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-5296/15843a8f-db9d-4cc5-b51b-bfae6f4201bc/tasks/bdf0qpafw.output; grep -a 'jackioh-\\\\|r5296000' $f | head -20; echo; echo CARGO_TARGE\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server -- rematch api::lobbies:: the_graceful_shutdown 2>&1 | grep -a -E 'r5296000|test result|FAILED|panicked|error' | head -30\", \"description\": \"Rer\u2026\n- Bash: {\"command\": \"ls -la --time-style=full-iso $CARGO_TARGET_DIR/debug/deps/server-5d514963a9bc2db3 | awk '{print $7}'; stat -c '%y' crates/server/src/api/rematch.rs\", \"description\": \"Confirm the test bin\u2026\n- said: All 94 server tests pass, the seven new ones included. Next: format, regenerate the wire types, clippy, spec check.\n- Bash: {\"command\": \"cargo fmt && git diff --stat && cargo fmt --check && echo FMT-OK\", \"description\": \"Format and show diff stat\"}\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features ts,jackioh-engine/testkit,jackioh-engine/ts --lib 2>&1 | grep -a -E 'test result|FAILED|panicked' | head; git status --short apps/web\", \"descripti\u2026\n- Bash: {\"command\": \"git diff apps/web/src/wire/generated/RematchEntry.ts | tail -15; git diff apps/web/src/wire/generated/HostCall.ts | grep -o '\\\"call\\\": \\\"made\\\"[^}]*}'\", \"description\": \"Inspect regenerat\u2026\n- Bash: {\"command\": \"grep -rln 'RematchEntry\\\\|RematchBook' apps/ e2e/ --include=*.ts --include=*.tsx | grep -v node_modules | grep -v wire/generated\", \"description\": \"Check web uses of the rematch types\"}\n- said: Nothing in the web uses those types. Now clippy on the two crates and spec check.\n- Bash: {\"command\": \"cargo clippy -p jackioh-shared -p jackioh-server --all-targets -- -D warnings 2>&1 | grep -a -E '^(warning|error)|-->' | head -30; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"description\": \"Run cl\u2026\n- Bash: {\"command\": \"echo \\\"- clippy shared+server clean; fmt ok; wire regenerated (HostCall.ts, RematchEntry.ts)\\\" >> .bot-notes.md; cargo jackioh spec check 2>&1 | tail -15\", \"description\": \"Run the spec c\u2026\n- said: Spec check passes. Now `classify --claims` and `patches check`.\n- Bash: {\"command\": \"git fetch -q origin main 2>/dev/null; git rev-parse origin/main 2>&1 | head -1; cargo jackioh classify --base origin/main --claims 2>&1 | tail -20\", \"description\": \"Run classify with cla\u2026\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -3; cargo jackioh catalog check 2>&1 | tail -2\", \"description\": \"Run patches and catalog checks\", \"timeout\": 900000}\n- Bash: {\"command\": \"grep -n 'tokio::spawn\\\\|spawn(' crates/tools/tests/acceptance.rs | head; grep -rn 'tokio::spawn' crates/server/src --include=*.rs | wc -l\", \"description\": \"Check for acceptance scans abo\u2026\n- said: Running the whole server suite and the shared suite once to catch anything outside the filter.\n- Bash: {\"command\": \"echo \\\"- spec check, classify (Internal), patches, catalog OK; running full server + shared suites\\\" >> .bot-notes.md; (cargo test -p jackioh-server --features jackioh-engine/testkit 2>&\u2026\n- Bash: {\"command\": \"git diff crates/shared/src/host/rematch.rs crates/server/src/lobby/mod.rs | grep '^[+-]' | grep -v '^+++\\\\|^---' | head -120\", \"description\": \"Review the book and lobby diffs\"}\n- Bash: {\"command\": \"grep -n 'The live entry for a match' -A7 crates/shared/src/host/rematch.rs\", \"description\": \"View live_entry doc wrapping\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/shared/src/host/rematch.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" /// game, until the sweep. An\\n /// unmet entry is stale past the finished match's window (R2685000\u2026\n- Bash: {\"command\": \"until ! pgrep -f 'cargo test -p jackioh-s' >/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5296/15843a8f-db9d-4cc5-b51b-bfae6f4201bc/tasks/bh7snm0nu\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5296/15843a8f-db9d-4cc5-b51b-bfae6f4201bc/tasks/bh7snm0nu.output\", \"description\": \"Show full suite results\"}\n- said: Everything passes across both crates. A final format and wire-status check:\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; git status --short; echo \\\"- full server (2024+807+...) and shared (704+621) suites pass; done, writing report\\\" >> .bot-notes.md\", \"description\": \"Fina\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\ns=s[:i]+'''## State\\n\\n- Build run 1 (opus, 2026-11-28): DONE. All plan steps built; e\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a rematch sends its players to the new game only once they can join it, and a rematch or lobby start cut off midway still finishes or undoes its game\"} --> ## What changed **The rematch id is sent only once the game exists (shared crate).** `RematchBook\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a rematch sends its players to the new game only once they can join it, and a rematch or lobby start cut off midway still finishes or undoes its game\"} --> The task that was just stopped only watched for the test run to end; the full server and shared s\u2026"
       },
       "issue": 5296,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-28T19:49:06Z",
         "from_run": "46174333935",
         "gates": [
           {
@@ -23431,7 +23436,11 @@
         "source": "build",
         "until": "2026-11-28T20:18:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-11-28T19:48:14Z",
+      "run_id": "pending:5ca43d74-1795895327",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -23450,6 +23459,9 @@
         "provider": "claude-4",
         "run": "46174333935"
       },
+      "started_at": "2026-11-28T19:49:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -23463,9 +23475,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T18:57:12Z",
+    "at": "2026-11-28T19:49:06Z",
     "url": "",
-    "what": "review #5330 on claude-6"
+    "what": "review #5340 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-28T19:40:55Z",
