@@ -43385,7 +43385,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5351": {
+        "at": "2026-11-28T20:52:35Z",
+        "why": "Confirmed on main: the queue, ladder-bot and room starts commit the in-match flags (queue.rs:651-652, queue.rs:1171, rooms.rs:676-678) before matches.start, whose prepare_match waits for the first card-statistics load on a freshly woken server (registry.rs:226-229, stats.rs:1295-1298); meanwhile /api/me already names the game (auth.rs:326), the socket finds no live row (pg.rs:3070) and is refused "
+      }
+    },
     "auto_approved": [
       "2026-11-28T00:33:19Z",
       "2026-11-28T00:33:19Z",
