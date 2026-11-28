@@ -20546,7 +20546,8 @@
       "started_at": "2026-11-28T22:11:27Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 7247573253
     },
     "5351": {
       "action": "build",
