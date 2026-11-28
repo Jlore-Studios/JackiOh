@@ -21044,6 +21044,14 @@
       "queued_at": "2026-11-28T22:12:56Z",
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
+    },
+    "5374": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-11-28T21:07:07Z",
+      "issue": 5351,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
