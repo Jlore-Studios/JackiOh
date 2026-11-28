@@ -23141,7 +23141,7 @@
         "kind": "revise",
         "model": "opus",
         "provider": "claude-6",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 5330,
         "rounds_used": 0,
         "since": "2026-11-28T18:56:31Z",
