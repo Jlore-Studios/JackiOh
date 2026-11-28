@@ -141,15 +141,15 @@ function usedEffects(): Set<string> {
  * The lightning ones wait for a card whose name or text names lightning (docs/polish/2-sound.md, "Spell verbs").
  */
 const UNUSED_VERB_EFFECTS: readonly string[] = [
-  "fireWind", "fireRelease", "fireTail", "frostWind", "frostRelease", "frostTail",
-  "lightningWind", "lightningRelease", "lightningTail", "arcaneWind", "arcaneRelease", "arcaneTail",
-  "shadowWind", "shadowRelease", "shadowTail", "poisonWind", "poisonRelease", "poisonTail",
-  "holyWind", "holyRelease", "holyTail", "physicalWind", "physicalRelease", "physicalTail",
+  "fireWind", "fireTail", "frostWind", "frostRelease", "frostTail",
+  "lightningWind", "lightningRelease", "lightningTail", "arcaneWind", "arcaneTail",
+  "shadowWind", "shadowTail", "poisonWind", "poisonRelease", "poisonTail",
+  "holyWind", "holyRelease", "holyTail", "physicalWind", "physicalTail",
   "calmWind", "surgeWind", "dreadWind", "twistWind", "snapWind",
   "sparkleTail", "hushTail", "ringTail",
-  "shatterRelease", "healRelease", "drawRelease", "discardRelease", "summonRelease", "morphRelease",
-  "bounceRelease", "stealRelease", "buffRelease", "debuffRelease", "lockRelease", "armorRelease",
-  "manaRelease", "shuffleRelease", "counterRelease", "revealRelease",
+  "discardRelease",
+  "bounceRelease", "stealRelease", "debuffRelease", "lockRelease", "armorRelease",
+  "counterRelease", "revealRelease",
 ];
 
 /** A voice and its words: one text, or (R5188000) a pool of lines. */
@@ -488,10 +488,15 @@ describe("every voice line is short, plain flavour (B34)", () => {
     expect(long, "lines over their word limit").toEqual([]);
   });
 
-  it("R5188001 keeps every line missing from census-baseline.json within VOICE_NEW_LINE_MAX_WORDS", () => {
+  it("R5188001 R5222002 keeps every line missing from census-baseline.json within VOICE_NEW_LINE_MAX_WORDS, a set new since it by its hooks' limits", () => {
     expect(VOICE_NEW_LINE_MAX_WORDS).toBe(4);
     const baseline = baselineJson as Readonly<Record<string, readonly string[]>>;
-    const lines = allLines();
+    // R5222002: a set with no card in the baseline (one that shipped after it, Felinors vs Humans the first)
+    // writes its lines to VOICE_MAX_WORDS per hook, as every set has (R1448), with a budget raise of its own.
+    const setOf = (defId: string): string => defId.split("-")[0] ?? defId;
+    const baselineSets = new Set(Object.keys(baseline).map(setOf));
+    expect(baselineSets.has("core") && !baselineSets.has("felinorsvshumans"), "the sets the baseline holds").toBe(true);
+    const lines = allLines().filter(({ defId }) => baselineSets.has(setOf(defId)));
     const added = lines.filter(({ defId, line }) => !(baseline[defId] ?? []).includes(line));
     // Every line on `main` before R5188000 is in the baseline, so none of today's is new.
     expect(lines.length - added.length, "lines the baseline holds").toBeGreaterThan(2000);

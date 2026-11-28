@@ -108,9 +108,10 @@ export const FLUSH_GAP_MS = 90;
 export const UI_HOVER_THROTTLE_MS = 80;
 /**
  * R501: §10.11's cap on the pre-rendered voice set, counted in 4 KiB blocks (R1448, R1884000, R3596000).
- * R5188001 raised it from 24 MiB for the card parts' hook lines.
+ * R5188001 raised it from 24 MiB for the card parts' hook lines, and R5222002 from 32 MiB for the Felinors
+ * vs Humans set's 515 lines (4.96 MiB) beside them.
  */
-export const VOICE_BUDGET_BYTES = 32 * 1024 * 1024;
+export const VOICE_BUDGET_BYTES = 37 * 1024 * 1024;
 export const VOICE_FILE_MAX_MS = 4000;   // longest rendered line (gen-voice.mjs MAX_SECONDS; B35)
 /**
  * An attack line can repeat while the player fiddles with the Unit (R655), so it is the shortest; so can
