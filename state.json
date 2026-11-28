@@ -22166,6 +22166,9 @@
       },
       "waiting_comment": 7237660341
     },
+    "5296": {
+      "suggestion": true
+    },
     "5297": {
       "action": "build",
       "asks": [],
@@ -46049,6 +46052,13 @@
         "at": "2026-11-28T16:21:52Z",
         "number": 5243,
         "title": "Patch: a dungeon run's Armor artifacts give Armor sized for Armor that wears, as the Armor cards were, and the run's rulings stop saying that Armor is never spent",
+        "verdict": "approved",
+        "why": "approved by @MaxGoetzmann"
+      },
+      {
+        "at": "2026-11-28T16:23:54Z",
+        "number": 5296,
+        "title": "Patch: a rematch sends its players to the new game only once they can join it, and a rematch or lobby start cut off midway still finishes or undoes its game",
         "verdict": "approved",
         "why": "approved by @MaxGoetzmann"
       }
