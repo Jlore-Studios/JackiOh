@@ -22651,6 +22651,7 @@
     "5309": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-11-28T17:09:05Z",
         "difficulty": "hard",
@@ -22669,7 +22670,7 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "- Bash: {\"command\": \"ls -la && sed -n '1,80p' .bot-notes.md 2>/dev/null | head -100; wc -l .bot-journal.md 2>/dev/null\", \"description\": \"List worktree and read bot notes\"}\n- said: You've hit your 5-hour limit \u00b7 resets 8:10pm (UTC)"
       },
-      "interruptions": 1,
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
