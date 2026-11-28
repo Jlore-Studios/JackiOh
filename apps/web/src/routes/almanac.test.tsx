@@ -192,8 +192,11 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
 
     fireEvent.click(screen.getByTestId(poolCardId("core-001")));
     expect(`${window.location.pathname}${window.location.search}`).toBe(paths.almanacCard("core-001"));
-    cleanup();
+  });
 
+  // Its own test, as it was the second render of the one above: two renders of the whole grid in one test ran
+  // 20 s on a quick runner and outran SLOW_GRID's 30 s on a slow one (#5355).
+  it("opens no detail for a ?card= link that names no card", () => {
     at(paths.almanacCard("no-such-card"));
     render(<AlmanacRoute />);
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
