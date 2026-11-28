@@ -4406,3 +4406,8 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-11-28T15:22:22Z,46158891611,claude-3,opus,review,5303,hard,reviewed,,3.2,53,17444,3519273,2.1318,1,4,,,,,none,,1
 2026-11-28T15:42:08Z,46160074050,claude-3,opus,plan,5308,hard,planned,,9.7,80,32177,3843534,2.2554,5,9,,,0.7,,fresh,,1
 2026-11-28T15:51:31Z,46161268063,claude-1,opus,suggest,,,interrupted,5-hour cap,5.6,21,10558,646327,15.2056,5,40,,,,,none,,1
+2026-11-28T16:01:28Z,46162560933,claude-8,opus,suggest,,,interrupted,5-hour cap,0,0,0,0,,88,88,,,,,none,,0
+2026-11-28T15:59:37Z,46162521664,claude-8,opus,suggest,,,interrupted,5-hour cap,0,0,0,0,,88,88,,,,,none,,0
+2026-11-28T16:06:32Z,46161227066,claude-3,opus,suggest,,,suggested,,20.1,113,58495,8083249,19.9723,9,54,,,,,none,,2
+2026-11-28T16:20:52Z,46163871257,claude-3,opus,plan,5310,medium,planned,,4.4,61,36204,3183445,1.1806,57,63,,,1.1,,fresh,,1
+2026-11-28T16:22:02Z,46163831440,claude-3,opus,plan,5309,medium,planned,,7.5,125,58541,8775108,2.2162,55,64,,,0.7,,fresh,,1
