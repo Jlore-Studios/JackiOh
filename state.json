@@ -23085,6 +23085,7 @@
         "by": "`gemini` (medium)",
         "sha": "fafcb750421d88f554212d6bca658e0e23071d7e"
       },
+      "closed_at": "2026-11-28T18:18:38Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -23096,6 +23097,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "agy",
+      "merged": true,
       "pending_request": false,
       "provider": "agy",
       "queued_at": "2026-11-28T17:45:48Z",
