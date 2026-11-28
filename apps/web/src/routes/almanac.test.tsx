@@ -194,8 +194,8 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(`${window.location.pathname}${window.location.search}`).toBe(paths.almanacCard("core-001"));
   });
 
-  // Its own test, as it was the second render of the one above: two renders of the whole grid in one test ran
-  // 20 s on a quick runner and outran SLOW_GRID's 30 s on a slow one (#5355).
+  // Its own test, not the one above's second render: each render of the full pool costs about half a test's
+  // timeout on CI, and the two together ran past it in the merge queue on 2026-11-28 (31 s of 30).
   it("opens no detail for a ?card= link that names no card", () => {
     at(paths.almanacCard("no-such-card"));
     render(<AlmanacRoute />);

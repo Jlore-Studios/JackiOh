@@ -165,14 +165,21 @@ func (x *Deliverer) Chain_() {
 // survey judges it again. One it would approve is kept for `plan.AutoApprove`, which queues it as it
 // queues one approved as it opened. One it still could not answer counts a try
 // (`suggest.judge_tries`), and after `plan.RejudgeTries` it is left to a person with a comment that
-// says so. A suggestion a person decided in the meantime (closed, or no longer `bot:suggestion`) is
-// left alone.
+// says so. A suggestion a person decided in the meantime (closed, or no longer `bot:suggestion`), or
+// one another run judged already, is left alone.
 func (x *Deliverer) applyRejudged() {
 	auto := x.Cfg.AutoApprove
 	for _, entry := range objList(x.Result.Get("rejudged")) {
 		number := py.MustInt(entry.Get("number"))
 		issue := x.GH.GetIssue(number)
 		if issue.Get("state") != "open" || !queue.LabelNames(issue)[config.LabelSuggestion] {
+			x.forgetJudgeTries(number)
+			continue
+		}
+		// A backstop to the survey's claim (`plan.RejudgeClaimed`): one another run judged in the
+		// meantime keeps that word alone.
+		if planmod.JudgedIn(x.GH.ListComments(number, 100)) {
+			x.log(fmt.Sprintf("#%d: judged already, so its verdict is not posted twice", number))
 			x.forgetJudgeTries(number)
 			continue
 		}

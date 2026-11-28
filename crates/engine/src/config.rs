@@ -446,8 +446,9 @@ pub struct Handicap {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_copies: Option<i32>,
     /// R2922000: the Armor this seat's hero starts the game with, on the hero as any Armor it gains
-    /// (§4.4 step 2, R124). Absent or 0 means none, so every other game hashes as before the field
-    /// existed. Only a dungeon run's fight sets it (R2922001).
+    /// (§4.4 step 2, R124), so each hit it takes something off wears 1 off it (R5183000). Absent or 0
+    /// means none, so every other game hashes as before the field existed. A dungeon run's fight sets
+    /// it for its human (R2922001) and the Infinite Assault's Hardened Shell for its enemy (§16.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_armor: Option<i32>,
