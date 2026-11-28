@@ -20415,6 +20415,9 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "5352": {
+      "suggestion": true
+    },
     "5353": {
       "action": "build",
       "asks": [],
@@ -44220,6 +44223,13 @@
         "title": "Patch: the AI counts the Locks on the opponent's empty unit zones as plays their next turn loses, so it casts Showdown",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-28T21:57:37Z",
+        "number": 5352,
+        "title": "Patch: a room join or challenge accept cut off midway still starts its game or gives the room back",
+        "verdict": "approved",
+        "why": "approved by @MaxGoetzmann"
       }
     ],
     "declined": [
