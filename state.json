@@ -21320,6 +21320,13 @@
     "5243": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46170599938",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-11-28T17:43:40Z",
+        "until": "2026-11-28T18:13:40Z"
+      },
       "difficulty_by": {
         "at": "2026-11-28T17:43:32Z",
         "difficulty": "medium",
