@@ -22838,6 +22838,8 @@
       }
     },
     "5327": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-28T13:53:10Z",
@@ -22851,8 +22853,11 @@
         "trail": "s' invariant suites while the fuzz runs.\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit --test 'rules*' invariants 2>&1 | grep -E 'test result|FAILED|panicked' | head -10; cargo test -p jackioh-cards --test cards invariants 2>\u2026\n- Bash: {\"command\": \"tail -c 3000 /tmp/rec/q3.log | tr '\\\\r' '\\\\n' | grep -v '^\\\\s*$' | tail -2 | cut -c1-200; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5297/4add5b9f-7b0b-4f95-acce-9e879166330f\u2026\n- Bash: {\"command\": \"echo \\\"- run 2: workspace clippy -D warnings clean. Running engine 'rules*' invariants + cards invariants suites (bg).\\\" >> .bot-notes.md; ps -o etime,args -C rustc | cut -c1-110 | head \u2026\n- Bash: {\"command\": \"sleep 1; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5297/4add5b9f-7b0b-4f95-acce-9e879166330f/tasks/bh436zidg.output; tail -c 1000 /tmp/rec/q3.log | tr '\\\\r' '\\\\n' | grep -v \u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-5297/4add5b9f-7b0b-4f95-acce-9e879166330f/tasks/bh436zidg.output; timeout 590 bash -c \\\"until awk '/test result/{n++} END{exit !(n>=2\u2026\n- said: Engine invariants: 155 passed. Waiting on the cards suite.\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-5297/4add5b9f-7b0b-4f95-acce-9e879166330f/tasks/bh436zidg.output; timeout 590 bash -c \\\"until awk '/test result/{n++} END{exit !(n>=4\u2026\n- Bash: {\"command\": \"tr '\\\\r' '\\\\n' < /tmp/rec/q3.log | grep -E 'seeds [0-9]+\\\\.\\\\.[0-9]+:|invariant violation|q3 exit' | cut -c1-250\", \"description\": \"Show quarter-3's fuzz summary\"}\n- said: Plain quarter 8401\u201312600: 4200 passed, 0 failed. The handicapped quarter is next; restarting the cards suite in the background with a longer limit.\n- Bash: {\"command\": \"echo \\\"- run 2: fuzz --from 8401 --seeds 4200: 4200 passed, 0 failed. engine 'rules*' invariants: 155 passed. cards invariants was killed compiling (bg limit); rerunning.\\\" >> .bot-notes\u2026\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until awk '/cards exit/{f=1} END{exit !f}' /tmp/rec/cards.log; do sleep 15; done\\\"; grep -E 'test result|FAILED|panicked|cards exit' /tmp/rec/cards.log | head; tail\u2026\n- said: Cards invariants: 102 passed. Starting the harness's workspace test command in the background alongside the handicapped quarter.\n- Bash: {\"command\": \"echo \\\"- run 2: cards invariants 102 passed. Workspace cargo test running -> /tmp/rec/ws.log; q4 in progress.\\\" >> .bot-notes.md; cargo test --workspace --features jackioh-engine/testkit\u2026\n- Write: {\"file_path\": \"/tmp/rec/pr.md\", \"content\": \"draft\\n\"}\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until awk '/q4 exit/{f=1} END{exit !f}' /tmp/rec/q4.log; do sleep 20; done\\\"; tail -c 600 /tmp/rec/q4.log | tr '\\\\r' '\\\\n' | grep -v '^\\\\s*$' | tail -2 | cut -c1-20\u2026\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until awk '/q4 exit/{f=1} END{exit !f}' /tmp/rec/q4.log; do sleep 20; done\\\"; tail -c 600 /tmp/rec/q4.log | tr '\\\\r' '\\\\n' | grep -v '^\\\\s*$' | tail -2 | cut -c1-20\u2026\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until awk '/q4 exit/{f=1} END{exit !f}' /tmp/rec/q4.log; do sleep 20; done\\\"; tr '\\\\r' '\\\\n' < /tmp/rec/q4.log | grep -E 'seeds [0-9]+\\\\.\\\\.[0-9]+:|invariant violat\u2026\n- said: Handicapped quarter 12601\u201316800: 4200 passed, 0 failed. Now CI's 200-seed gate.\n- Bash: {\"command\": \"echo \\\"- run 2: fuzz --from 12601 --seeds 4200 --handicap: 4200 passed, 0 failed.\\\" >> .bot-notes.md; cargo jackioh fuzz --seeds 200 2>&1 | tr '\\\\r' '\\\\n' | grep -E 'seeds [0-9]+\\\\.\\\\.[0\u2026\n- Bash: {\"command\": \"echo \\\"- run 2: fuzz --seeds 200: 200 passed.\\\" >> .bot-notes.md; tail -c 400 /tmp/rec/ws.log | tr '\\\\r' '\\\\n' | tail -3 | cut -c1-150\", \"description\": \"Check the workspace test progress\u2026\n- said: Writing the PR description while the workspace suite compiles.\n- Write: {\"file_path\": \"/tmp/rec/pr.md\", \"content\": \"Fixes #5297. This gets super's report-only **`fuzz (3/4)`** (plain seed 11717) and **`fuzz (4/4)`** (handicapped seed 15402) passing again. Both were false\u2026\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until awk '/wire-status-done/{f=1} END{exit !f}' /tmp/rec/ws.log; do sleep 20; done\\\"; tail -c 400 /tmp/rec/ws.log | tr '\\\\r' '\\\\n' | tail -3 | cut -c1-150\", \"descr\u2026\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until awk '/wire-status-done/{f=1} END{exit !f}' /tmp/rec/ws.log; do sleep 20; done\\\"; grep -E 'FAILED|panicked|^failures:|ws exit|wire-status' /tmp/rec/ws.log | he\u2026\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until awk '/wire-status-done/{f=1} END{exit !f}' /tmp/rec/ws.log; do sleep 20; done\\\"; grep -E ' FAILED|^failures:|ws exit|wire-status' /tmp/rec/ws.log | head; grep\u2026\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until awk '/wire-status-done/{f=1} END{exit !f}' /tmp/rec/ws.log; do sleep 20; done\\\"; grep -E ' FAILED|^failures:|ws exit|wire-status' /tmp/rec/ws.log | head; grep\u2026\n- Bash: {\"command\": \"grep 'test result:' /tmp/rec/ws.log | awk '{p+=$4; f+=$6; i+=$8} END{print p\\\" passed, \\\"f\\\" failed, \\\"i\\\" ignored, in \\\"NR\\\" binaries\\\"}'; git status --porcelain; cargo fmt --check && e\u2026\n- said: Workspace suite: 24550 passed, 0 failed, and no diff under `apps/web/src/wire`. Finishing the notes and the description.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='/tmp/rec/pr.md'\\ns=open(p).read()\\ns=s.replace(\\\"WORKSPACE_ROW\\\\n\\\",\\\"| `cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts` | 24550 passed,\u2026\n- Bash: {\"command\": \"cat /tmp/rec/pr.md; git diff --stat; ls ../jackioh-wt 2>/dev/null\", \"description\": \"Show the final PR description and diff stat\"}\n- tool error: Exit code 2 Fixes #5297. This gets super's report-only **`fuzz (3/4)`** (plain seed 11717) and **`fuzz (4/4)`** (handicapped seed 15402) passing again. Both were false positives of the fuzz invariant\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz monitor reads an immune Unit's own Evolve text as its own, and a Unit stolen after its Windfury attacks as one gone\"} --> Fixes #5297. Super's report-only **`fuzz (3/4)`** (plain seed 11717) and **`fuzz (4/4)`** (handicapped seed 15402) pass ag\u2026"
       },
       "issue": 5297,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-28T17:01:01Z",
         "from_run": "46151836323",
         "gates": [
           {
@@ -22944,7 +22949,11 @@
         "source": "build",
         "until": "2026-11-28T17:30:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-11-28T17:00:14Z",
+      "run_id": "pending:f91184e9-1795885241",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22963,6 +22972,9 @@
         "provider": "claude-6",
         "run": "46151836323"
       },
+      "started_at": "2026-11-28T17:01:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22976,9 +22988,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T16:52:31Z",
+    "at": "2026-11-28T17:01:01Z",
     "url": "",
-    "what": "plan #5247 on claude-3"
+    "what": "review #5327 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-28T16:49:00Z",
