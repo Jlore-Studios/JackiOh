@@ -23067,6 +23067,18 @@
     "5331": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "gemini",
+          "model": "gemini-3.8-flash-high",
+          "provider": "agy",
+          "tier": "medium"
+        },
+        "at": "2026-11-28T17:54:29Z",
+        "built_by": "claude-3",
+        "by": "`gemini` (medium)",
+        "sha": "fafcb750421d88f554212d6bca658e0e23071d7e"
+      },
       "cross_rounds": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -23083,6 +23095,7 @@
       "issue": 5285,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "agy",
       "pending_request": false,
       "provider": "agy",
       "queued_at": "2026-11-28T17:45:48Z",
