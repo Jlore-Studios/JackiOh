@@ -586,7 +586,7 @@ func Parse(raw any) *Pool {
 	}
 	pool = &Pool{MaxParallel: maxParallel, Priority: priority, Providers: providers,
 		MachineParallel: machine, PlanLanes: planLanes, Tiers: tiers, Balance: balance,
-		LanesByCap: rule}
+		LanesByCap: rule, RunCosts: runCosts(obj.Get("run_costs"), ProvidersPath+".run_costs")}
 	// Every model a provider runs has its place in its own tier's order, so the router always
 	// knows which to try first, and a model never has two tiers.
 	for _, p := range all {

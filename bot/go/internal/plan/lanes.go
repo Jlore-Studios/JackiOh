@@ -582,3 +582,51 @@ func Usable(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provide
 	return providers.Availability(provider, state, ctx.Now(), cfg.Timezone, cfg.Secrets,
 		forced, role == "build" || role == "revise") == ""
 }
+
+// CostRoles is the roles whose runs a run of `c` holds, for what it costs (`run_costs`, #5337): a
+// review run's, an own review run's (a review that fixes what it finds), a build's that plans
+// first in its own run (a plan and a build), and otherwise its kind's.
+func CostRoles(c *queue.Candidate) []string {
+	switch {
+	case c.OwnReview || c.Kind == "review":
+		return []string{"review"}
+	case c.Kind == "build" && !queue.PlanMeets(c):
+		return []string{"plan", "build"}
+	}
+	return []string{RoleOf[c.Kind]}
+}
+
+// RunCostOf is what a run of `roles` on an item of `difficulty` costs on `provider` (`run_costs`),
+// their shares and minutes added, and its name ("a hard plan and build"); the zero cost where the
+// table names none of them.
+func RunCostOf(pool *providers.Pool, provider *providers.Provider, difficulty string, roles ...string) (providers.RunCost, string) {
+	var total providers.RunCost
+	var named []string
+	for _, role := range roles {
+		if cost, ok := pool.RunCosts.Of(provider, role, difficulty); ok {
+			total.Share += cost.Share
+			total.Minutes += cost.Minutes
+			named = append(named, role)
+		}
+	}
+	if difficulty == "" {
+		difficulty = "unrated"
+	}
+	return total, fmt.Sprintf("a %s %s", difficulty, strings.Join(named, " and "))
+}
+
+// Unfit is why a run of `roles` on an item of `difficulty` should not start on `provider` now, or
+// "": its 5-hour window has not the room the run spends there before the window resets
+// (`providers.Unfit`, #5337), so it would be cut off at the cap, and its session lost to whoever
+// takes the item next. The room it leaves goes to a run that fits: a review, a medium item, or,
+// near the reset, a long run that carries on in the next window.
+func Unfit(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, difficulty string, roles ...string) string {
+	cost, what := RunCostOf(ctx.Cfg.Pool, provider, difficulty, roles...)
+	return providers.Unfit(provider, providers.PeekRecord(state, provider.ID), ctx.Now(), ctx.Cfg.Timezone, cost, what)
+}
+
+// Fits is: a run of `roles` on an item of `difficulty` may start on `provider` now as far as its
+// 5-hour window goes (`Unfit`); always when forced.
+func Fits(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, difficulty string, forced bool, roles ...string) bool {
+	return forced || Unfit(ctx, state, provider, difficulty, roles...) == ""
+}
