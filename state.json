@@ -21456,6 +21456,13 @@
     "5247": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46169108646",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-11-28T17:35:13Z",
+        "until": "2026-11-28T18:05:13Z"
+      },
       "difficulty_by": {
         "at": "2026-11-28T17:35:06Z",
         "difficulty": "hard",
