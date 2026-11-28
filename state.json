@@ -20455,12 +20455,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-1",
       "queued_at": "2026-11-28T19:58:32Z",
-      "run_id": "46184099973",
+      "run_id": "pending:d9501d9e-1795899382",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 650,
-      "started_at": "2026-11-28T20:00:32Z",
+      "started_at": "2026-11-28T20:56:40Z",
       "stop_requested": false
     },
     "5344": {
@@ -20653,9 +20654,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T20:56:08Z",
+    "at": "2026-11-28T20:56:40Z",
     "url": "",
-    "what": "build #5339 on claude-3"
+    "what": "spot-check #5343 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-28T20:38:49Z",
@@ -43564,7 +43565,15 @@
         "n": 650,
         "pr": 5343,
         "queued_at": "2026-11-28T20:41:32Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:d9501d9e-1795899382",
         "sha": "d988db2ea8b27f503eb857be48a8c9cfea8606b5",
+        "started_at": "2026-11-28T20:56:40Z",
         "status": "queued",
         "title": "Patch: the AI counts the Armor a hit wears off a hero even when the Armor takes the hit whole, so it expects an armored hero to be chipped at",
         "tries": 0
