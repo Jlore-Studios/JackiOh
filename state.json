@@ -21456,9 +21456,7 @@
     },
     "5247": {
       "action": "plan",
-      "asks": [
-        "c:7242169153"
-      ],
+      "asks": [],
       "difficulty_by": {
         "at": "2026-11-28T17:07:55Z",
         "difficulty": "hard",
@@ -21477,27 +21475,30 @@
         "reason": "planned on sonnet",
         "trail": ": \"sed -n 21p spec/09-architecture/9.9-practice-ai.md | grep -o \\\".\\\\{600\\\\}R4648000.\\\\{400\\\\}\\\"; echo; cat spec/README.md | grep -n \\\"Adding a ruling\\\" ; sed -n '/Adding a ruling/,/^## /p'\u2026\n- Bash: {\"command\": \"grep -n \\\"^fn r\\\\|^ fn r\\\\|#\\\\[test\\\\]\\\" crates/ai/tests/ai/slumber.rs | head -20; sed -n 1,125p crates/ai/tests/ai/slumber.rs\", \"description\": \"See the awaken test file structure and te\u2026\n- Bash: {\"command\": \"sed -n 1,140p crates/ai/tests/ai/attack_hooks.rs\", \"description\": \"Read attack_hooks test file header and helpers\"}\n- Bash: {\"command\": \"grep -rn \\\"pub fn active_units_of\\\" -B8 -A30 crates/engine/src | head -80; grep -rn \\\"pub fn is_standing_unit\\\" -B6 -A14 crates/engine/src | head -40\", \"description\": \"Read active_units_\u2026\n- Bash: {\"command\": \"grep -n \\\"fn event_surcharge_nodes\\\" -B12 -A30 crates/ai/src/simulate.rs | head -90; grep -n \\\"fn create_sub_counter\\\" -B8 -A25 crates/ai/src/simulate.rs | head -60\", \"description\": \"Rea\u2026\n- Bash: {\"command\": \"grep '\\\"type\\\":\\\"Spell\\\"' crates/cards/catalog.json | grep '\\\"text\\\":\\\"\\\"' | cut -c1-260 | head -8; grep -n \\\"vanilla\\\" crates/engine/src/scripts.rs | head -12\", \"description\": \"Look for\u2026\n- Bash: {\"command\": \"sed -n 740,800p crates/engine/src/draw.rs; grep -n \\\"fn live_or\\\" -A12 crates/engine/src/play_steps.rs | head -20\", \"description\": \"See how a freshly made card is cast\"}\n- Bash: {\"command\": \"sed -n 70,110p crates/engine/src/damage.rs; grep -n \\\"deal_damage\\\\|DamageArgs\\\" crates/ai/src/*.rs | head\", \"description\": \"Read DamageTarget and DamageArgs and AI usage\"}\n- Bash: {\"command\": \"grep -rn \\\"AI_DECISION_PRICE_NODES\\\" crates --include=*.rs | grep -v \\\"^crates/ai/src/config.rs\\\" | cut -c1-200; grep -n \\\"AI_DECISION_PRICE_NODES\\\" -B3 -A12 crates/ai/src/config.rs | se\u2026\n- Bash: {\"command\": \"grep -rn \\\"DECISION_PRICE\\\\|decision_prices_at\\\" crates --include=*.rs --include=*.md | cut -c1-200 | head; grep -n \\\"PROBE_NODES\\\" crates/ai/src/config.rs | cut -c1-140\", \"description\":\u2026\n- Bash: {\"command\": \"grep -rn \\\"evolutions\\\\|\\\\.evolutions\\\\|evolve_prices\\\" crates apps/web/src --include=*.rs --include=*.ts -l | head; grep -rn \\\"evolutions\\\" crates/ai/src | grep -v \\\"evaluate.rs\\\" | hea\u2026\n- Bash: {\"command\": \"grep -rn \\\"EvalWeights {\\\" crates apps --include=*.rs | grep -v \\\"\\\\.\\\\.AI_EVAL\\\\|\\\\.\\\\.GREEDY\\\" | cut -c1-160; grep -rn \\\"evolve_event_share\\\" --include=* -r crates apps docs training a\u2026\n- Bash: {\"command\": \"sed -n 245,262p crates/ai/src/lethal.rs; for f in riders brittle strike_back; do sed -n '/^const OFF/,/^};/p' crates/ai/tests/ai/$f.rs | tail -3; done; grep -n \\\"tests/ai\\\" crates/tools/\u2026\n- Bash: {\"command\": \"grep -n \\\"death_price(\\\\|turn_hook_price(\\\\|attack_hook_price(\\\\|activation_price(\\\\|evolve_price(\\\\|awaken_price(\\\" crates/ai/src/*.rs | grep -v \\\"fn \\\\|///\\\" \", \"description\": \"Find wh\u2026\n- Bash: {\"command\": \"sed -n 1395,1435p crates/ai/src/evaluate.rs; sed -n 1600,1665p crates/ai/src/evaluate.rs\", \"description\": \"Read slumber_worth and backrow price reads\"}\n- Bash: {\"command\": \"grep -rn \\\"AI_FENG_SHUI_ROCK\\\\|AI_LAST_RESORT\\\\b\\\" crates --include=*.rs | grep -v \\\"^crates/ai/src\\\" | cut -c1-170 | head; grep -n \\\"RULE_4_STATICS\\\\|ai/src\\\" crates/tools/tests/accepta\u2026\n- Bash: {\"command\": \"grep -n \\\"evaluate\\\" crates/ai/src/lib.rs; sed -n 3440,3480p crates/tools/tests/acceptance.rs | head -50; sed -n 255,285p crates/ai/README.md\", \"description\": \"Check lib re-exports and R\u2026\n- Bash: {\"command\": \"sed -n 2150,2185p crates/server/tests/api/practice.rs | cut -c1-200; grep -n \\\"fn .*claim\\\" crates/server/tests/api/practice.rs | head; ls crates/server/tests; grep -n \\\"RECORD_PRACTICE_\u2026\n- Bash: {\"command\": \"grep -n \\\"classify\\\" crates/tools/README.md | head -5 | cut -c1-1500\", \"description\": \"Read the classify command description\"}\n- Bash: {\"command\": \"grep -n \\\"pub enum DamageTarget\\\" -B3 -A8 crates/engine/src/*.rs | head -20; cat crates/ai/clippy.toml | head -30; grep -n \\\"pub fn hold_pool_shift\\\\|pub fn scenario\\\\b\\\" crates/engine/s\u2026\n- Bash: {\"command\": \"grep -rn \\\"GREEDY_EVAL\\\" crates/ai/tests/ai/*.rs | cut -c1-170 | head -20; grep -n \\\"awaken\\\" crates/ai/tests/ai/evaluate.rs | head\", \"description\": \"Check tests that enumerate the weigh\u2026\n- Bash: {\"command\": \"sed -n 140,330p crates/ai/tests/ai/attack_hooks.rs\", \"description\": \"Read the remaining attack_hook tests as patterns\"}\n- Bash: {\"command\": \"grep -n \\\"^fn r\\\\|face.down\\\\|hidden\\\\|redact\\\" crates/ai/tests/ai/attack_hooks.rs | sed -n 1,40p; grep -n \\\"face_down\\\\|faceDown\\\\|\\\\\\\"hidden\\\\\\\"\\\\|redact\\\" crates/ai/tests/ai/turn_hook\u2026\n- Bash: {\"command\": \"sed -n 386,465p crates/ai/tests/ai/attack_hooks.rs\", \"description\": \"Read hidden-cards and budget tests\"}\n- Bash: {\"command\": \"cd crates/cards/src/scripts && grep -rln \\\"GameEventType::\\\\(Drawn\\\\|Discarded\\\\|ManaSpent\\\\|TurnEnded\\\\|AttackDeclared\\\\)\\\\]\\\" . | while read f; do if head -12 $f | grep -qi \\\"unit\\\"; t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247 && grep -h \\\"^cards:\\\" spec/rulings/*.md | grep -o \\\"Infinite Assault #[0-9.]*\\\\|Training Grounds #[0-9.]*\\\\|Meditative #[0-9.]*\\\" | sort -u | h\u2026\n- Bash: {\"command\": \"grep -rn \\\"TriggerPrice\\\\|enum Staged\\\\|fn staged_\\\\|fn trigger_price\\\\|AI_TRIGGER\\\" crates/ai/src | head -3; grep -n \\\"pub fn set_is_open\\\" -A8 crates/engine/src/catalog.rs | head -14; \u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn unit\\\\b\\\\|pub fn unit<\\\" -B2 -A10 crates/ai/tests/ai/support.rs | head -24; grep -n \\\"pub fn close\\\" -A4 crates/ai/tests/ai/support.rs\", \"description\": \"Read the unit() \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5247/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"Rule 2: it changes the AI's evaluation and adds a root probe in crates\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: it changes the AI's evaluation and adds a root probe in crates/ai/src, and the weight needs a deal screen.\"} --> ## Goal `unit_worth` gets a term for a unit's event triggers. At each decision's root, a new probe, `trigger_prices`, stages the events a\u2026"
       },
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-11-28T16:52:31Z",
-      "owner_why": "it plans it",
+      "owner": "claude-7",
+      "owner_since": "2026-11-28T17:10:55Z",
+      "owner_why": "handed off from `claude-3`: its owner `claude-3` cannot take it now",
       "pending_request": false,
       "planned_at": "2026-11-28T17:07:57Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-11-28T16:21:07Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46167473247",
+      "run_id": "pending:6b7cf011-1795885837",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T16:52:31Z",
+      "started_at": "2026-11-28T17:10:55Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [
+        "c:7242169153"
+      ]
     },
     "5248": {
       "action": "build",
@@ -23022,9 +23023,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T17:10:25Z",
+    "at": "2026-11-28T17:10:55Z",
     "url": "",
-    "what": "build #5309 on claude-3"
+    "what": "plan #5247 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-28T16:58:43Z",
