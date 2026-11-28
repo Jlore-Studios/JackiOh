@@ -23320,10 +23320,8 @@
     "what": "review #5336 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-28T18:43:15Z",
-    "notes": [
-      "#5336: `rust (test tools, wasm 7/8)` red in CI run 46175612768; stopped the rest of it; the run that holds it, or is queued for it, reads its CI"
-    ],
+    "at": "2026-11-28T18:49:32Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -24028,7 +24026,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T18:43:15Z",
+  "loop_tick": "2026-11-28T18:49:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
