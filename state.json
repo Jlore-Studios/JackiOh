@@ -20371,17 +20371,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/09-architecture/9.9-practice-ai.md"
+          ],
+          "from": "06b7b2cefd4c4f85eadbc195e2dfc3f8f642bec1",
+          "main": "d988db2ea8b27f503eb857be48a8c9cfea8606b5"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-1",
-            "run": "46184039788",
+            "provider": "claude-8",
+            "run": "46188069504",
             "tier": "strong"
           }
         ],
-        "sha": "06b7b2cefd4c4f85eadbc195e2dfc3f8f642bec1",
+        "sha": "7feb478aa75c232d6879aa9bc3806699a84934a3",
         "tiers": {
           "claude": "strong"
         }
