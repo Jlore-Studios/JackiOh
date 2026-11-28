@@ -22572,11 +22572,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-28T16:25:27Z",
+        "at": "2026-11-28T17:09:05Z",
         "difficulty": "hard",
         "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule line 2: it changes the AI's pricing of hand cards, so its decisions, in crates/ai/src/evaluate.rs."
+        "tier": "strong",
+        "why": "rule line 2, The AI: it changes how crates/ai/src/evaluate.rs prices hand cards, and so the AI's decisions"
       },
       "failures": 0,
       "forced": false,
