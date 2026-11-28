@@ -77,7 +77,8 @@
 //!      the `combat_forecast` entry of a chosen `attack`, and `after` holds `PlayedAttack::read` of the
 //!      step to it, a Cleave attack's splash and a Trample attack's overflow included (R4290000); what it
 //!      skips is `foreseeable_attack`'s and `plain_combat`'s (a hook, a trap, a redirect, a damage chain,
-//!      a reflection, a prompt or a turn end). 1v1 only.
+//!      a reflection, a prompt, a turn end, or a unit of the other side in a secret grant's disguise,
+//!      which the forecast reads as its seat is shown, R5238001). 1v1 only.
 //!   I19 nothing reaches a Dormant card (§6.1 Dormant, §3.2, R1839000; #4454): `before` notes each Dormant
 //!      field card and its record (`SLUMBER_KEPT`); `after` fails an event that changes one and names it
 //!      (`reached_ids`) before its `awakened`, `starshipLaunched` or own `activated` (R1839001, R1839002),
@@ -103,7 +104,8 @@
 //!      restore's `radiantSet` (R4508001), an exile in a `LANE_TAKERS` card's run (R4508004) or by the
 //!      Black Hole's pull at a turn's end (R4577008), a `radiantSet` under Tears of the Kwzki Tree's world
 //!      (R4508003), the state check's switch out of a barred Defense and a Burn or Toxic tick (R4508005),
-//!      and the state check's evolution of a Unit whose "Evolves when" holds after the step (R4623000);
+//!      and the state check's evolution of a Unit whose "Evolves when" holds after the step (R4623000),
+//!      with what its unmarked Evolve text then does to it in the same run (R5297000);
 //!      a `cardResolved` whose play the step never saw ends its run (R4604003), a Burn tick a Divine
 //!      Shield takes and an exile aura arriving by a `transformed` are the game's (R4604004), a hole
 //!      opened in the step pulls as one it began with (R4604007), and a Burn's removal in a turn's end is
@@ -665,6 +667,13 @@ const KEPT_IN_HAND_OR_LIBRARY: [&str; 8] = [
     "tipsy",
 ];
 
+/// R5262000, R3546002: what a graveyard card may hold when every keyword granted it is GIGA: FvH #100's
+/// "make enemy Units and Field Spells in their hand, deck and graveyard GIGA" grants it there, the size the
+/// card takes as it next enters the field. R78's reset takes every grant a card held on the field as it
+/// leaves, so a GIGA grant a graveyard card holds is one made in the graveyard; and a graveyard card exiled
+/// keeps it (R215 resets a card reaching a pile from a hand or a library only), so an exile pile may too.
+const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
+
 /// What a graveyard or an exile card that evolved there may hold: R3566004's Stinky Cheese keeps what its
 /// Evolve gave it, for the Flashback play that brings it back (S+ #6.2). Leaving the field clears `evolved`
 /// (R3536000), so a card that holds it off the field evolved there.
@@ -704,7 +713,7 @@ const SLUMBER_KEPT: [&str; 20] = [
 /// Maestro's random pick did before #4322 (R4322000), so the card running is the only signature; a new
 /// sweep joins the table with its ruling. A fusion holding one sweeps too (R43, R102). A kept version's
 /// id (`<id>@v<version>`, R767000) sweeps only where its own script did.
-const BOARD_SWEEPS: [(&str, &str); 5] = [
+const BOARD_SWEEPS: [(&str, &str); 6] = [
     // S+ #4 Profe Yates through v0.6.5b, a past version a fuzz game still plays: every card named with
     // M, O, U, S or E, Dormant cards included (`exile_named`).
     ("stinkyscapeplus-004@v0.6.5b", "R3567000"),
@@ -716,6 +725,8 @@ const BOARD_SWEEPS: [(&str, &str); 5] = [
     ("stinkyscapeplus-080", "R3539002"),
     // S+ #81 Doomsayer: its controller's board at the start of their turn.
     ("stinkyscapeplus-081", "R3539002"),
+    // FvH #82 The Last Meow: its caster's hand and board (`exile_board`, the fuzz gate's wave of #5222).
+    ("felinorsvshumans-082", "R3539002"),
 ];
 
 /// A card's fields as JSON, by name: each optional field is absent when unset.
@@ -742,10 +753,17 @@ fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
     let in_hand_or_library = matches!(zone, Zone::Hand { .. } | Zone::Library { .. });
     let evolved_here =
         matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. }) && card.evolved == Some(true);
+    let giga_granted_here = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. })
+        && !card.granted_keywords.is_empty()
+        && card
+            .granted_keywords
+            .iter()
+            .all(|keyword| keyword.kind() == KeywordKind::Giga);
     let lawful = |field: &str| {
         KEPT_IN_EVERY_PILE.contains(&field)
             || (in_hand_or_library && KEPT_IN_HAND_OR_LIBRARY.contains(&field))
             || (evolved_here && KEPT_BY_AN_EVOLVE.contains(&field))
+            || (giga_granted_here && KEPT_BY_A_GIGA_GRANT.contains(&field))
     };
     held.keys()
         .chain(clean.keys().filter(|field| !held.contains_key(*field)))
@@ -769,6 +787,7 @@ fn price_held(card: &CardInstance) -> Vec<&'static str> {
 /// R636, R3556008: whether an aura gives Windfury: a unit gone by an action's end may have attacked
 /// under one that woke inside it (S+ #63 Overdrive Dome, fuzz seeds 1596, 2217), and so may an animated
 /// card back in its backrow by then (R383, M #66 Fiery Waraxe, fuzz seed 1013, #4079).
+/// R5297001: so may a unit stolen later in the action (`changes_sides_later`, handicapped fuzz seed 15402).
 fn aura_gives_windfury(state: &GameState) -> bool {
     crate::layers::aura_entries(state).iter().any(|sourced| {
         sourced
@@ -1633,18 +1652,7 @@ fn killed_by_a_tick(before: &[GameEvent], id: &str) -> bool {
     before
         .iter()
         .rev()
-        .take_while(|event| {
-            !matches!(
-                event,
-                GameEvent::HookResolving { .. }
-                    | GameEvent::TrapFired { .. }
-                    | GameEvent::TurnEnded { .. }
-                    | GameEvent::TurnStarted { .. }
-                    | GameEvent::AutopilotEngaged { .. }
-                    | GameEvent::CardPlayed { .. }
-                    | GameEvent::CardResolved { .. }
-            )
-        })
+        .take_while(|event| !ends_a_run(event))
         .any(|event| {
             matches!(
                 event,
@@ -1658,9 +1666,38 @@ fn killed_by_a_tick(before: &[GameEvent], id: &str) -> bool {
         })
 }
 
+/// I21: whether `event` ends the run open before it, as the walk in `immune_reach_findings` reads it: a
+/// marker, a trap, a turn edge, the AI's turn, or a play's start or end.
+fn ends_a_run(event: &GameEvent) -> bool {
+    matches!(
+        event,
+        GameEvent::HookResolving { .. }
+            | GameEvent::TrapFired { .. }
+            | GameEvent::TurnEnded { .. }
+            | GameEvent::TurnStarted { .. }
+            | GameEvent::AutopilotEngaged { .. }
+            | GameEvent::CardPlayed { .. }
+            | GameEvent::CardResolved { .. }
+    )
+}
+
+/// I21, R5297000: whether `id`'s own `evolved` came in the run open now (`before`, the step's events ahead
+/// of the one judged, back to the last run's start). The settled state check queues a standing evolution's
+/// Evolve text behind it (`evolution::evolve_standing`), and that run marks nothing
+/// (`hook_marks::hook_kind_of` names no `evolve`), so what it does to its own card lands in whatever run was
+/// open: C+ #49 Jay Fungus's "Gain Poisonous" in M #21 API Key Fishing's end-of-turn run (fuzz seed 11717).
+fn evolved_in_the_run(before: &[GameEvent], id: &str) -> bool {
+    before
+        .iter()
+        .rev()
+        .take_while(|event| !ends_a_run(event))
+        .any(|event| matches!(event, GameEvent::Evolved { instance_id, .. } if instance_id == id))
+}
+
 /// I21, R4623000: whether `id` stands on the field after the step with its own "Evolves when" holding
 /// (R3536001): the settled state check's evolution (`evolution::evolve_standing`), the game's rule reading
-/// the card's own condition, whose `evolved` lands in the open run before its Evolve text's marker.
+/// the card's own condition, whose `evolved` lands in the open run, as its Evolve text then does with no
+/// marker of its own (R5297000, `evolved_in_the_run`).
 fn evolves_standing(after: &GameState, id: &str) -> bool {
     find_instance(after, id).is_some_and(|card| {
         matches!(card.zone, Zone::Field { .. })
@@ -1751,6 +1788,8 @@ fn pulled_into_the_hole(
 ///   whatever Spell the stage ran last;
 /// - R5166000: a killerless `destroyed` a play's announcement follows, past the tributed set's own events:
 ///   its Tribute (`paid_as_a_tribute`).
+/// - R5297000: an event naming a Unit after its own such `evolved` in the same run (`evolved_in_the_run`):
+///   its Evolve text, which the state check queues and which runs with no marker.
 ///
 /// - R4604004: a Burn tick a Divine Shield takes (`ticks_on`: its `divineShieldLost`, then the Burn's
 ///   removal), and an `exiled` once a card laying an exile aura arrives by a `transformed` (S+ #104
@@ -2022,6 +2061,9 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
                 {
                     true
                 }
+                // R5297000: its own Evolve text, which runs with no marker once the state check evolved it
+                // (R4623000).
+                _ if evolved_in_the_run(&events[..at], id) && evolves_standing(after, id) => true,
                 // R4604008: a Burn's removal at a turn's end is its tick's, whatever the tick's hit showed.
                 GameEvent::CounterChanged {
                     counter: crate::wire::CounterKind::Burn,
@@ -3740,10 +3782,12 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
                 .map(|lane| ZoneChoice {
                     row: Row::Units,
                     lane,
+                    player: None,
                 })
                 .chain((1..=BACKROW_ZONES).map(|lane| ZoneChoice {
                     row: Row::Backrow,
                     lane,
+                    player: None,
                 }));
             for lane in lanes {
                 if zones.contains(&lane) {
@@ -4009,6 +4053,7 @@ pub fn malformed_actions(
                 zone: Some(ZoneChoice {
                     row: play.zone.map_or(Row::Units, |zone| zone.row),
                     lane: UNOFFERED_LANE,
+                    player: None,
                 }),
                 ..play.clone()
             },
@@ -4342,6 +4387,14 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     if chained(attacker) || struck.iter().any(chained) {
         return false;
     }
+    // R5238001: the forecast reads the board its seat is shown, so a unit of the other side that wears a
+    // secret grant's disguise (FvH #46's decoys and target alike) reads as it is shown, not as it is: an
+    // attack that reaches one is judged by no forecast.
+    let disguised =
+        |card: &CardInstance| card.shown_to_opponent.is_some() && card.controller != attacker.controller;
+    if target.is_some_and(disguised) || struck.iter().any(disguised) {
+        return false;
+    }
     let script = crate::scripts::script_of(state, attacker);
     if script.when_attacks.is_some() || script.after_attack.is_some() {
         return false;
@@ -4556,6 +4609,15 @@ fn summoned_later(id: &str, later: &[GameEvent]) -> bool {
     later
         .iter()
         .any(|event| matches!(event, GameEvent::Summoned { instance_id, .. } if instance_id == id))
+}
+
+/// R5297001: whether `later`, the rest of an action's events, moves `id` to another side (a
+/// `controlChanged`: a steal, an Allure's at a turn's start among them, R963): the state the action leaves
+/// reads it there, where the aura that gave it Windfury on the side it attacked from may not reach it.
+fn changes_sides_later(id: &str, later: &[GameEvent]) -> bool {
+    later
+        .iter()
+        .any(|event| matches!(event, GameEvent::ControlChanged { instance_id, .. } if instance_id == id))
 }
 
 pub fn create_invariant_monitor(start: &GameState) -> InvariantMonitor {
@@ -5792,11 +5854,15 @@ impl InvariantMonitor {
                     // R636, R3556008: one gone by the end may have had an aura's Windfury, read where the action left it.
                     // R383: an animated card back in its backrow by the action's end is read as a gone unit (fuzz
                     // seed 1013, #4079).
-                    let gone = find_instance(state, declarer).is_none_or(|card| {
-                        card.zone.z() != ZoneName::Field
-                            || (!matches!(card.zone, Zone::Field { row: Row::Units, .. })
-                                && crate::animated::face_type_of(state, card) != CardType::Unit)
-                    });
+                    // R5297001: so is one whose control changes later in the action (an Allure's steal at
+                    // the next turn's start, handicapped fuzz seed 15402): the state the action leaves holds
+                    // it on the other side.
+                    let gone = changes_sides_later(declarer, &events[index + 1..])
+                        || find_instance(state, declarer).is_none_or(|card| {
+                            card.zone.z() != ZoneName::Field
+                                || (!matches!(card.zone, Zone::Field { row: Row::Units, .. })
+                                    && crate::animated::face_type_of(state, card) != CardType::Unit)
+                        });
                     let per_turn = if self.windfury.get(declarer) == Some(&current)
                         || (gone && aura_gives_windfury(state))
                     {
