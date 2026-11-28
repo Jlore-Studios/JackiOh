@@ -22334,11 +22334,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-28T15:28:08Z",
+        "at": "2026-11-28T15:48:58Z",
         "difficulty": "hard",
         "provider": "claude-3",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #5303, a hard change"
+        "why": "already rated hard (may not be lowered); in itself a tests-only change in crates/tools, which no hard line covers"
       },
       "failures": 0,
       "forced": false,
