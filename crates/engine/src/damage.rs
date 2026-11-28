@@ -833,6 +833,25 @@ fn land(
         }
     }
 
+    // R5236010: Fragile is Poisonous on the target's side: a hit that lowered the Unit's Health (1 or
+    // more dealt, so never one Divine Shield, an immunity or Armor took whole), with or without a
+    // source (a Burn or Toxic tick too), destroys it at the state check. Indestructible still holds it,
+    // as it holds a Poisonous hit (`already_killed`).
+    if let Some(live) = &unit
+        && dealt >= 1
+        && crate::layers::unit_has(sink.state, live, KeywordKind::Fragile)
+        && let Some(card) = find_instance_mut(sink.state, &live.id)
+    {
+        card.marked_destroyed = Some(true);
+        if !killed_before {
+            if let Some(source_card) = source {
+                let killer = crate::kill_credit::credited_killer_id(source_card, card);
+                card.last_damaged_by = Some(killer);
+            }
+            note_death_via(sink, &live.id, KeywordKind::Fragile);
+        }
+    }
+
     // MD-D31, R1124: exile on damage rides beside Poisonous: the damaged Unit is marked and the next
     // state check exiles it ahead of deaths (§4.5 step 1). A hit the pipeline stopped never gets here.
     if let (Some(live), Some(source_card)) = (&unit, source)
@@ -1177,8 +1196,11 @@ pub fn project_hit(
             hero_hit_wearing(state, *player, amount, pierce, &mut pools.worn[*player]),
         ),
         DamageTarget::Unit { instance } => {
-            // R4591004: a hit on a Unit immune to damage lands nothing, as `land` reads it.
-            if crate::effects::firewall::units_immune_now(state, instance) {
+            // R4591004: a hit on a Unit immune to damage lands nothing, as `land` reads it; R5237010: nor
+            // one from a source carrying a tag the Unit is immune to, step 0's (`spell_damage_cannot_reach`).
+            if crate::effects::firewall::units_immune_now(state, instance)
+                || crate::restrictions::tag_cannot_reach(state, source, instance)
+            {
                 return 0;
             }
             let view = crate::layers::unit_view(state, instance);

@@ -1601,6 +1601,34 @@ fn r4111000_i18_an_attack_that_did_what_its_forecast_said_is_clean_and_counted()
     assert_eq!(monitor.forecast_judged(), 1);
 }
 
+/// R5238001: a unit of the other side in a secret grant's disguise reads to the seat as it is shown, not as
+/// it is, so an attack on it is judged by no forecast: one that drifted from it is no finding, and none is
+/// counted. A disguise of the attacker's own side is the truth to its seat, and its attack is judged.
+#[test]
+fn r5238001_i18_judges_no_attack_on_a_disguised_unit_of_the_other_side() {
+    let (mut state, attacker, defender) = i18_board("r5238001-i18-disguise");
+    find_instance_mut(&mut state, &defender)
+        .expect("the defender")
+        .shown_to_opponent = Some(vec![Keyword::Fragile]);
+    let (mut monitor, result) = i18_attack(&state, &attacker, &defender);
+    assert_eq!(
+        i18(&mut monitor, &drifted(&result.events, &defender), &result.state),
+        Vec::<String>::new()
+    );
+    assert_eq!(monitor.forecast_judged(), 0);
+
+    let (mut own, attacker, defender) = i18_board("r5238001-i18-own-disguise");
+    find_instance_mut(&mut own, &attacker)
+        .expect("the attacker")
+        .shown_to_opponent = Some(vec![Keyword::Fragile]);
+    let (mut monitor, result) = i18_attack(&own, &attacker, &defender);
+    assert_eq!(
+        i18(&mut monitor, &result.events, &result.state),
+        Vec::<String>::new()
+    );
+    assert_eq!(monitor.forecast_judged(), 1);
+}
+
 #[test]
 fn r4111000_i18_a_hit_one_off_the_forecast_names_both_cards_the_turn_and_both_sets_of_numbers() {
     let (state, attacker, defender) = i18_board("r4111000-i18-drift");
@@ -4379,6 +4407,58 @@ mod i21 {
         // With its condition not holding after the step, the `evolved` is the Spell's (its `evolve` verb).
         let opened = moved(&after, &beside, OffFieldZone::Graveyard);
         only(&i21(&state, &events, &opened), &id, &["I21", "evolved"]);
+    }
+
+    #[test]
+    fn r5297000_an_immune_unit_s_own_evolve_text_after_the_state_check_evolved_it_is_no_spell_s() {
+        use crate::rules::fixtures::evolution::{FULL, register_evolution_fixtures};
+
+        // R4623000's board: p1's "Evolves when all your unit zones are full" Unit, Immune to Spells, one
+        // zone short of full; a Spell's summon fills the row and the settled state check evolves it.
+        let mut state = playing("r5297000");
+        register_evolution_fixtures();
+        let id = put(&mut state, FULL, slot(P1, Row::Units, 1), json!({})).id;
+        find_instance_mut(&mut state, &id)
+            .expect("the evolving Unit")
+            .granted_keywords
+            .push(Keyword::ImmuneToSpells);
+        for lane in 2..UNIT_ZONES {
+            put(&mut state, PLAIN, slot(P1, Row::Units, lane), json!({}));
+        }
+        let mut after = state.clone();
+        let mut events = vec![marker(SPELL)];
+        events.extend(settled(
+            &mut after,
+            effects::summon(json_as(json!({ "defId": PLAIN }))),
+        ));
+        let evolved = events
+            .iter()
+            .position(|event| matches!(event, GameEvent::Evolved { instance_id, .. } if *instance_id == id))
+            .expect("the state check evolved it");
+        // Its Evolve text runs with no marker of its own (C+ #49 Jay Fungus's "Evolve: Gain Poisonous",
+        // fuzz seed 11717), so what it does to its own card follows the `evolved` in the Spell's run.
+        let gain = || -> GameEvent {
+            json_as(json!({ "type": "keywordGranted", "instanceId": id, "keyword": { "kind": "Poisonous" } }))
+        };
+        let mut own = events.clone();
+        own.insert(evolved + 1, gain());
+        assert_eq!(i21(&state, &own, &after), Vec::<String>::new());
+        // Before its `evolved`, or after another run's marker, the same grant is the Spell's.
+        let mut early = events.clone();
+        early.insert(evolved, gain());
+        only(
+            &i21(&state, &early, &after),
+            &id,
+            &["I21", "keywordGranted", SPELL],
+        );
+        let mut marked = events.clone();
+        marked.insert(evolved + 1, marker(SPELL));
+        marked.insert(evolved + 2, gain());
+        only(
+            &i21(&state, &marked, &after),
+            &id,
+            &["I21", "keywordGranted", SPELL],
+        );
     }
 
     #[test]
