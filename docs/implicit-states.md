@@ -718,20 +718,21 @@ T17 is also **representable when serialized**: a `DuelHost` read back holds time
 
 **Checked at** `4b412e1f33`, plus #5005's pull request. Since `35993a84f6` (`git log 35993a84f6.. -- <its files>`, `35993a84f6` being #4550's own pull request): `73279f09d5` (#4718, R2685000) keeps the finished match's end on each entry (`finished_at`) and has a read past the window drop an unmet entry, which decides O10 (that pull request's own edit of this file rewrote its row and the Fields, and renamed O12's test); `764c367406` (#4750) has the status route refuse a daily game and a changed catalog before it reads the book, as an offer for either is refused before it is recorded, so it skips no entry the book could hold; `56cc692e5a` (#4983) turns an `#[allow]` into an `#[expect]` with its reason. Neither of the last two moves a row. Checked before at `0bf5057480`, plus #4550's pull request.
 
-**Files:** `crates/shared/src/host/rematch.rs` (`RematchBook`: `offer`, `seen`, `release`, `sweep`, `live_entry`;
+**Files:** `crates/shared/src/host/rematch.rs` (`RematchBook`: `offer`, `seen`, `made`, `release`, `sweep`, `live_entry`;
 `in_rematch_window`), `crates/shared/src/host/again.rs` (`in_again_window`, the one window check),
 `crates/shared/src/host/boundary.rs` (the book over the boundary, which its caller holds) and
 `crates/server/src/api/rematch.rs` (`RematchOffers`, `offer_as`, `rematch_seen`, `sweep_rematch_offers`).
 
 **Fields,** per finished match's id: `offers` (seat to stakes), `leans` (seat to its latest offer's pick), `at` (the
 latest offer's moment), `finished_at` (the finished match's end, from the offer that made the entry), `match_id`
-(the game claimed, or none) and `generation`; the book's `next_generation`; read with the match's `finished_at` and now.
+(the game made, or none: only `made` sets it, R5296000), `creating` (a claimed create in flight) and `generation`; the book's `next_generation`; read with the match's `finished_at` and now.
 
 **What moves it:** `offer` inside the window (an entry made or met; equal stakes claim one game) or past it (it
 lapses: an unclaimed entry dropped, a claimed one answers its game); `seen` (a stale unclaimed entry dropped as it is
-read); `release(generation)` (a failed create); the reaper's `sweep` (after `reap_finished`, in the same tick); a
+read); `made(generation)` (the claimed create made its game, both seats in it, R5296000); `release(generation)`
+(the claimed create ended, made or not); the reaper's `sweep` (after `reap_finished`, in the same tick); a
 restart (the server's book is `App`'s, in memory, and is lost); a JSON round trip (the boundary's caller holds it).
-Its rows are O1 to O16 (O for offer), never `R<n>`.
+Its rows are O1 to O17 (O for offer), never `R<n>`.
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -751,6 +752,7 @@ Its rows are O1 to O16 (O for offer), never `R<n>`.
 | O14 | a game claimed at the window's last moment, the reaper's sweep as the window ends | Reachable: both offers at `finished_at + REMATCH_OFFER_TTL_MS`, the reaper's tick a millisecond later (`reap_finished` lets the actor go, then the sweep) | The game survives the sweep, so the one status read the result screen makes after its socket closes finds it (R3694000: "a rematch made in the window's last moment being found that way") | `crates/shared/tests/rematch.rs::r3694000_a_game_claimed_at_the_windows_last_moment_survives_the_sweep_at_its_end` (new) |
 | O15 | the sweep | Reachable: the reaper's tick | Drops each entry whose latest offer is past the TTL with no live actor, and keeps the rest (`sweep_rematch_offers`' doc) | `crates/shared/tests/rematch.rs::the_sweep_drops_old_entries_with_no_live_host_and_keeps_the_rest` |
 | O16 | the book read back from JSON | Reachable: every boundary call (the caller holds the book) | The same book (design rule 3) | `crates/shared/tests/rematch.rs::the_book_reads_back_from_json` |
+| O17 | a create in flight | Reachable: equal offers claimed the create, and the host has called neither `made` nor `release` | No read or offer names a game; an offer landing meanwhile records its stakes, waits and claims nothing; the entry survives the TTL, the window and the sweep until `made` or `release` (R5296000) | `crates/shared/tests/rematch.rs::r5296000_an_offer_landing_mid_create_waits_with_no_id_and_claims_nothing`, `…::r5296000_an_entry_whose_create_is_in_flight_outlives_the_sweep_a_read_and_a_late_offer` |
 
 ## 15. The undo hold
 
