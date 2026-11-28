@@ -23085,7 +23085,9 @@
     },
     "46161268063": {
       "at": "2026-11-28T15:56:05Z",
+      "done": true,
       "ref": "6ebcdea9-1795880523",
+      "status": "interrupted",
       "tries": 1
     }
   },
