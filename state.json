@@ -45277,16 +45277,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5309": {
-        "at": "2026-11-28T16:10:48Z",
-        "why": "Confirmed: `spawn_hand_field_spell` (`crates/ai/src/evaluate.rs:2722`) sets every Field Spell at `first_entry_zone`, and the sandbox spawn goes through `summon`, whose named-lane GIGA check (`effects/summon.rs:309-314`) refuses an anchor the card doesn't fit, so `turn_hook_prices` records no price (`:3074`). R2477000 keys that price by definition, so a Drill the search plays reads as a blank card "
-      },
-      "5310": {
-        "at": "2026-11-28T16:10:50Z",
-        "why": "Confirmed: `face_value` (`crates/ai/src/reply.rs:374-379`) prices a hero hit only by the damage it deals through the Armor, so a hit the Armor takes whole is worth 0 and `ranked_attacks` drops it (`:420`), though R5183000 wears 1 Armor on such a hit; R5228000 fixed only the Taunt walk and does not list this among what it leaves unmodelled, and #5242's plan stays out of `crates/ai`, so this follow-"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-28T00:33:19Z",
       "2026-11-28T00:33:19Z",
@@ -45299,7 +45290,9 @@
       "2026-11-28T03:49:05Z",
       "2026-11-28T07:29:09Z",
       "2026-11-28T12:48:41Z",
-      "2026-11-28T14:20:51Z"
+      "2026-11-28T14:20:51Z",
+      "2026-11-28T16:10:51Z",
+      "2026-11-28T16:10:51Z"
     ],
     "decided": [
       {
