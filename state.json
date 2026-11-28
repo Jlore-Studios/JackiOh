@@ -20255,8 +20255,11 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixes": 1,
+      "ci_fixes": 0,
       "ci_on_head": true,
+      "ci_reruns": {
+        "7feb478aa75c232d6879aa9bc3806699a84934a3": 1
+      },
       "ci_run_id": 46193698047,
       "ci_sha": "7feb478aa75c232d6879aa9bc3806699a84934a3",
       "cleared": {
