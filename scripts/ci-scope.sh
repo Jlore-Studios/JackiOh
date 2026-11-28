@@ -152,8 +152,10 @@
 #    all ship (#2257), and holds each crate's and app's comment density to its ceiling in
 #    crates/tools/comment-density.json (#5312), so a diff there that adds a line holding a reader call
 #    (`readFileSync(`, `include_str!(`, `include_bytes!(`, `read_to_string(`), `CARGO_MANIFEST_DIR`,
-#    `#[ignore`, `preview_sets(` or a comment marker (`//`, `/*`) runs tools, wasm. A diff that only
-#    deletes code raises a density without adding a line, which the merge queue's run catches.
+#    `#[ignore`, `preview_sets(` or a comment marker (`//`, `/*`) runs tools, wasm, and so does a diff
+#    that removes a line that is not a comment from a Rust or TS/JS source under apps/ or crates/: it
+#    raises that unit's density without adding a line (the merge queue runs this script too, so nothing
+#    else would catch it before main's push).
 #  - web runs for everything but what no web test, build or typecheck reads: the server's and the
 #    tools' crates (except each manifest, which every cargo command loads, and the files
 #    the web's tests read there: env.rs, app.rs (whose probe routes apps/edge's config test holds),
@@ -453,6 +455,17 @@ done
 # acceptance.rs's scans, which read every source under apps/, crates/ and e2e/.
 if git diff --no-renames -U0 "$base...$head" -- apps crates e2e 2>/dev/null |
   grep -qE '^\+.*(readFileSync\(|include_str!\(|include_bytes!\(|read_to_string\(|CARGO_MANIFEST_DIR|#\[ignore|preview_sets\(|//|/\*)'; then
+  on rust_tools_wasm
+fi
+
+# The comment-density ratchet (#5312) reads every Rust and TS/JS source under apps/ and crates/, and a
+# change that only removes or shortens code raises a unit's density without adding a `//`: a line
+# removed from such a source that is not itself a comment runs it. No other trigger runs it before main's
+# push, so the merge queue would not catch the rise.
+if git diff --no-renames -U0 "$base...$head" -- 'apps/*.rs' 'crates/*.rs' 'apps/*.ts' 'crates/*.ts' \
+  'apps/*.tsx' 'crates/*.tsx' 'apps/*.js' 'crates/*.js' 'apps/*.mjs' 'crates/*.mjs' 'apps/*.cjs' 'crates/*.cjs' \
+  'apps/*.jsx' 'crates/*.jsx' 'apps/*.mts' 'crates/*.mts' 'apps/*.cts' 'crates/*.cts' 2>/dev/null |
+  grep -vE '^--- ' | grep -qE '^-[[:space:]]*([^[:space:]/*]|/[^/*]|\*[^[:space:]/]|$)'; then
   on rust_tools_wasm
 fi
 
