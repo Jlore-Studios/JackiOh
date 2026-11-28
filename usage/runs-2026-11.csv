@@ -4431,3 +4431,5 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-11-28T17:37:47Z,46166080580,claude-3,sonnet+opus,build,5285,medium,built,,8.3,23,6808,597375,0.2862,80,87,,,15.7,claude-3,fresh,,1
 2026-11-28T17:53:48Z,46172322088,agy,gemini-3.8-flash-high,review,5331,medium,reviewed,,4.3,122415,32111,0,,0,3,95,96,1.3,,none,,1
 2026-11-28T18:07:52Z,46172363428,claude-4,opus,plan,5296,hard,planned,,16.5,190,104995,17246856,7.7461,10,26,,,83.6,claude-4,fresh,,1
+2026-11-28T18:19:03Z,46173604824,claude-6,opus,suggest,,,interrupted,5-hour cap,12.5,0,0,0,,4,70,,,,,none,,1
+2026-11-28T18:16:55Z,46169008869,claude-8,sonnet+opus,build,5312,medium,built,,21.4,117,59457,6726884,1.789,7,13,,,37.1,claude-8,fresh,,1
