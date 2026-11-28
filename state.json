@@ -23313,9 +23313,13 @@
     "what": "review #5336 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-28T18:21:31Z",
+    "at": "2026-11-28T18:22:33Z",
     "notes": [
-      "merge queue: #5332: `web (unit 2/8)` red in its queue build (run 46174187173); took it out of the merge queue and stopped the rest of the build; told its author"
+      "delivered suggest on claude-6 (run 46173604824): interrupted",
+      "delivered build #5312 on claude-8 (run 46169008869): built",
+      "started review #5336 on claude-8 (run 46175696867)",
+      "nothing more to start: nothing is queued",
+      "pruned 4 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24021,7 +24025,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T18:16:14Z",
+  "loop_tick": "2026-11-28T18:22:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
