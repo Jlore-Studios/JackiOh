@@ -21470,12 +21470,13 @@
     "what": "review #5385 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-28T23:52:20Z",
+    "at": "2026-11-28T23:53:52Z",
     "notes": [
       "#5344 is held for `claude-3` until 19:10 (it refused a call)",
       "#5380 is held for `claude-3` until 19:10 (it refused a call)",
       "#5358 is held for `claude-3` until 19:10 (it refused a call)",
-      "#5373 is held for `claude-3` until 19:10 (it refused a call)"
+      "#5373 is held for `claude-3` until 19:10 (it refused a call)",
+      "delivered build #5364 on claude-1 (run 46202658752): interrupted"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22181,7 +22182,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T23:45:49Z",
+  "loop_tick": "2026-11-28T23:53:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
