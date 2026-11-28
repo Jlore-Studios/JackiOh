@@ -22312,7 +22312,7 @@
       "provider": "claude-4",
       "queued_at": "2026-11-28T16:23:56Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:bda5d3b2-1795888035",
+      "run_id": "46172363428",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-11-28T17:47:33Z",
       "stop_requested": false,
