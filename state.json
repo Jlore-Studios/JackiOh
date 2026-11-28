@@ -22735,6 +22735,8 @@
       "stop_requested": false
     },
     "5326": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-28T15:49:43Z",
@@ -22748,8 +22750,11 @@
         "trail": "\n- Bash: {\"command\": \"sed -n '395,520p' crates/tools/src/technical.rs; sed -n '555,585p' crates/tools/src/technical.rs\", \"description\": \"Read technical.rs test helpers\"}\n- Bash: {\"command\": \"sed -n '240,290p' crates/tools/src/patches.rs; grep -n 'fn r5289000' crates/tools/src/*.rs crates/tools/tests/*.rs\", \"description\": \"Read js helpers and existing R5289000 tests\"}\n- Bash: {\"command\": \"sed -n '5375,5430p' crates/tools/src/patches.rs\", \"description\": \"Read the ship layout test\"}\n- said: Now retcon.rs.\n- Bash: {\"command\": \"sed -n '460,510p' crates/tools/src/retcon.rs; grep -n 'mod tests\\\\|fn fixture\\\\|fn r1371000_the_write_renames\\\\|fn r1371000_names_follow\\\\|PATCHES_REL\\\\|TABLE_VERSIONS_FILE\\\\|fn read_tab\u2026\n- Bash: {\"command\": \"sed -n '341,420p' crates/tools/src/retcon.rs; sed -n '1405,1670p' crates/tools/src/retcon.rs\", \"description\": \"Read write_with's start and the retcon test fixtures\"}\n- Bash: {\"command\": \"sed -n '420,460p' crates/tools/src/retcon.rs; grep -n 'fn read_table_map' -A25 crates/tools/src/*.rs crates/tools/src/patches/*.rs 2>/dev/null | head -40\", \"description\": \"Read the shipp\u2026\n- Bash: {\"command\": \"grep -n 'fn rebuild_derived' -A40 crates/tools/src/patches.rs | head -60; grep -n 'fn write_records' -A12 crates/tools/src/patches.rs\", \"description\": \"Read rebuild_derived and write_rec\u2026\n- Bash: {\"command\": \"sed -n '28,52p' crates/tools/src/retcon.rs; grep -n 'fn write_json' -A6 crates/tools/src/patches.rs\", \"description\": \"Read retcon imports and write_json\"}\n- said: Now stats.rs.\n- Bash: {\"command\": \"sed -n '365,385p' crates/tools/src/stats.rs; sed -n '620,635p' crates/tools/src/stats.rs; grep -n 'mod tests\\\\|fn scratch\\\\|fn record_line\\\\|fn report_of\\\\|fn r2427000_report_json_is_the\u2026\n- Bash: {\"command\": \"git show f5826243b0 --stat | grep -v 'crates/cards/patches\\\\|analysis/fixtures' | head -40; git show f5826243b0 -- crates/tools/src/stats.rs crates/tools/src/technical.rs crates/tools/sr\u2026\n- Bash: {\"command\": \"sed -n '1282,1300p' crates/tools/src/stats.rs; sed -n '1740,1930p' crates/tools/src/stats.rs\", \"description\": \"Read stats test helpers and r2427000 test\"}\n- said: Code matches the plan. Writing the three tests now.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5308/crates/tools/src/technical.rs\", \"old_string\": \" let wider = log(&repo.0, &format!(\\\"{base}^..HEAD\\\"), &BTreeMap::new()).unw\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5308/crates/tools/src/retcon.rs\", \"old_string\": \" let before = snapshot(root);\\n run(root, &[]).expect(\\\"a second run\\\");\\n asse\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5308/crates/tools/src/stats.rs\", \"old_string\": \" assert!(table.contains(\\\"Not drawn\\\"));\\n assert!(table.contains(\\\"Drawn \\u0394\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5308/spec/rulings/R5289000.md\", \"old_string\": \" - crates/tools/src/patches.rs\\n\", \"new_string\": \" - crates/tools/src/patches.rs\\\u2026\n- Bash: {\"command\": \"echo \\\"- build: tests and proven_in written; running fmt and the tools tests.\\\" >> .bot-notes.md && cargo fmt --all && cargo fmt --check && git diff --stat\", \"description\": \"Format and s\u2026\n- Bash: {\"command\": \"git diff crates/tools/src/retcon.rs | head -60\", \"description\": \"Check what rustfmt changed in retcon.rs\"}\n- said: Only the new lines were reformatted. Running the new tests and the neighbours they copy.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh r5289000 2>&1 | grep -E '^test |test result|error|warning: unused|panicked' | head -30\", \"description\": \"Run the R5289000 tests in the tools bin\u2026\n- said: All three pass. Now I'll check that each one fails when its writer goes back to two-space output. I'll apply the mutations temporarily and undo them by hand.\n- Bash: {\"command\": \"mkdir -p /tmp/mut5308 && cp crates/tools/src/technical.rs crates/tools/src/stats.rs crates/tools/src/patches.rs /tmp/mut5308/ && python3 - <<'EOF'\\nimport re\\ndef sub(p, old, new):\\n s=o\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh r5289000 2>&1 | grep -E '^test |test result|^error' | head -30\", \"description\": \"Run the R5289000 tests against the mutated writers\", \"timeout\":\u2026\n- said: Each new test fails on its mutation (and ship's existing test fails on the `rebuild_derived` one, as expected). Now I'll restore the three files from the copies I saved just before the mutation.\n- Bash: {\"command\": \"cp /tmp/mut5308/technical.rs /tmp/mut5308/stats.rs /tmp/mut5308/patches.rs crates/tools/src/ && rm -r /tmp/mut5308 && git diff --stat && git diff crates/tools/src/patches.rs | wc -l && g\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- build: new tests pass (7 r5289000 ok); each new test FAILED with its writer mutated to two-space (technical log, stats render, rebuild_derived's patches.j\u2026\n- said: The tools suite passes. The 25 ignored tests are existing `daily:` tests, and the diff adds no `#[ignore]`. Next: clippy and the repository checks.\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -5; cargo jackioh catalog check 2>&1 | tail -3; cargo jackioh patches chec\u2026\n- said: All green. Last, classify with `--claims`.\n- Bash: {\"command\": \"git rev-parse --verify -q origin/main && cargo jackioh classify --base origin/main --claims 2>&1 | tail -8\", \"description\": \"Run classify against origin/main with claims\", \"timeout\": 120\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; git status --porcelain; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold=s[:s.index('## Log')]\\nnew=\\\"\\\"\\\"## State\\n\\n- DONE (build run, opus\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #5303 from the after-merge spot-check\"} --> I added a layout test for each of the three writers the spot-check named: `patches log`, `patches retcon` and `stats report --json`. Each test fails if its writer goes back to two-space output. No\u2026"
       },
       "issue": 5308,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-28T16:51:02Z",
         "from_run": "46161911203",
         "gates": [
           {
@@ -22841,7 +22846,11 @@
         "source": "build",
         "until": "2026-11-28T17:20:19Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-11-28T16:50:19Z",
+      "run_id": "pending:71588d8b-1795884643",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22860,6 +22869,9 @@
         "provider": "claude-3",
         "run": "46161911203"
       },
+      "started_at": "2026-11-28T16:51:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22873,9 +22885,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T16:36:39Z",
+    "at": "2026-11-28T16:51:02Z",
     "url": "",
-    "what": "build #5285 on claude-3"
+    "what": "review #5326 on claude-3"
   },
   "last_sweep": {
     "at": "2026-11-28T16:42:49Z",
