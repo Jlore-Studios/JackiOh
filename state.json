@@ -20023,30 +20023,25 @@
     "5336": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-11-28T17:09:53Z",
+      "feedback_since": "2026-11-28T21:15:04Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5312,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The checked-in comment-density ceilings are lower than the actual comment densities on base revision origin/main for crates/ai, crates/server, and crates/shared, which causes the acceptance test comments_density_stays_under_each_ceiling to fail on the merged tree in CI.",
-          "evidence": "On merge base origin/main (d988db2ea8b27f503eb857be48a8c9cfea8606b5), commits #5340 and #5343 merged after this branch branched, raising densities: crates/ai has 656,834 comment bytes of 2,795,538 total (234,958 ppm vs ceiling 234,526 ppm; +432 ppm), crates/server has 1,548,111 comment bytes of 8,360,033 total (185,181 ppm vs ceiling 185,051 ppm; +130 ppm), and crates/shared has 621,460 comment bytes of 2,884,138 total (215,476 ppm vs ceiling 215,232 ppm; +244 ppm). On the merge of this branch onto origin/main, density_excesses in crates/tools/tests/acceptance.rs returns these 3 excesses and comments_density_stays_under_each_ceiling panics.",
-          "severity": "blocking",
-          "where": "crates/tools/comment-density.json:4"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-11-28T21:06:18Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "46190619232",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -20067,10 +20062,11 @@
         "provider": "claude-8",
         "run": "46175696867"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-11-28T21:15:04Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
