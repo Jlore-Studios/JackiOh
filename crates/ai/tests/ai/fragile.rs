@@ -113,11 +113,11 @@ fn r5236010_a_hit_a_shield_or_armor_takes_whole_leaves_a_fragile_taunt_standing(
     assert_eq!(face_threat(s.state(), HUMAN), 8);
     let wall = s.unit_at(AI, 3);
     s.end_turn();
-    s.attack(&s.unit_at(HUMAN, 1), &wall)
+    s.attack(s.unit_at(HUMAN, 1), &wall)
         .expect_in_zone(&wall, "field");
-    s.attack(&s.unit_at(HUMAN, 2), &wall)
+    s.attack(s.unit_at(HUMAN, 2), &wall)
         .expect_in_zone(&wall, "graveyard");
-    s.attack(&s.unit_at(HUMAN, 4), "hero").expect_health(AI, LIFE - 8);
+    s.attack(s.unit_at(HUMAN, 4), "hero").expect_health(AI, LIFE - 8);
 
     let mut s = three_on_a_fragile_wall("ai-fragile-armor", &[Keyword::Armor { n: 1 }]);
     assert_eq!(face_threat(s.state(), HUMAN), 9);
@@ -125,7 +125,7 @@ fn r5236010_a_hit_a_shield_or_armor_takes_whole_leaves_a_fragile_taunt_standing(
     let wall = tried.unit_at(AI, 3);
     tried.end_turn();
     tried
-        .attack(&tried.unit_at(HUMAN, 1), &wall)
+        .attack(tried.unit_at(HUMAN, 1), &wall)
         .expect_in_zone(&wall, "field");
     let wall = s.unit_at(AI, 3);
     let after = played(&mut s, &[(2, Some(3)), (1, None), (4, None)]);
