@@ -317,7 +317,7 @@ function runCheck(extraArgs: readonly string[] = []): CheckRun {
 }
 
 /** A problem line starts with the key it is about (Surface: "each starting with the key"). */
-const KEY_AT_START = /^((?:core|classic|classicplus|meditative|meditativeplus|stinkyscape|stinkyscapeplus|traininggrounds|boss)-[a-z0-9]+(?:-[a-z0-9]+)*-(?:(?:play|attack|death|cast|startOfTurn|endOfTurn|whenever|activate|hurt|hit)[0-9]*|trigger[0-9]+))(?![a-z0-9])/;
+const KEY_AT_START = /^((?:core|classic|classicplus|meditative|meditativeplus|stinkyscape|stinkyscapeplus|traininggrounds|felinorsvshumans|boss)-[a-z0-9]+(?:-[a-z0-9]+)*-(?:(?:play|attack|death|cast|startOfTurn|endOfTurn|whenever|activate|hurt|hit)[0-9]*|trigger[0-9]+))(?![a-z0-9])/;
 
 function reportedKeys(run: CheckRun): string[] {
   const keys = new Set<string>();
@@ -492,8 +492,8 @@ describe("the committed voice files (B35)", () => {
 });
 
 describe("the voice budget (B36)", () => {
-  it("B36 R501 R1448 R1884000 R3596000 R5188001 fits the whole set into VOICE_BUDGET_BYTES (32 MiB), counted in 4 KiB blocks", () => {
-    expect(VOICE_BUDGET_BYTES, "the budget R5188001 fixes").toBe(32 * 1024 * 1024);
+  it("B36 R501 R1448 R1884000 R3596000 R5188001 R5222002 fits the whole set into VOICE_BUDGET_BYTES (37 MiB), counted in 4 KiB blocks", () => {
+    expect(VOICE_BUDGET_BYTES, "the budget R5222002 fixes").toBe(37 * 1024 * 1024);
     const sizes = EXPECTED_KEYS.map((key) => sizeOnDisk(key));
     expect(sizes.filter((size) => size === null), "every expected file exists to be measured").toEqual([]);
     const onDisk = sizes.reduce<number>((sum, size) => sum + Math.ceil((size ?? 0) / BLOCK) * BLOCK, 0);

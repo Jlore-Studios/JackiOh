@@ -392,9 +392,10 @@ JackiOh-Production.
 
 The Workers Paid plan is $5 a month. Static files cost nothing; the engine's module is one Worker
 request per download of it, which a browser then keeps a year. A container is billed for memory
-and disk while it is awake, and for CPU while it works: about $7 a month on top of the plan for one
-`basic` container awake all month, far less when it sleeps, and the plan's included usage covers
-the first hours. Staging's container sleeps whenever the team is away. Supabase is the Pro plan, $25
+and disk while it is awake, and for CPU while it works: about $27 a month on top of the plan for one
+`standard-1` container (1/2 vCPU, 4 GiB) awake all month, far less when it sleeps, and the plan's
+included usage covers the first hours. Each site ran `basic` (1/4 vCPU, 1 GiB, about $7 a month awake)
+until 2026-11-28, when both servers were killed loading the card statistics. Staging's container sleeps whenever the team is away. Supabase is the Pro plan, $25
 a month for the organization (jlore-studios), whose compute credit covers one project's smallest
 instance; the second project's instance is billed on top, and each project's disk past 8 GB
 (`db-size.yml` warns before then). GitHub Actions (a public repository) costs nothing. The levers are `SLEEP_AFTER`

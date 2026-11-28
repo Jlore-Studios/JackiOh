@@ -1926,6 +1926,33 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    // R5289000: `stats report --json` prints a row a line, as `analysis/fixtures/dev-40.report.json`
+    // holds it, never in the two-space form; `println!` ends the line the file holds.
+    #[test]
+    fn r5289000_report_json_prints_a_row_a_line() {
+        let (dir, paths) = scratch(&[(
+            "a.jsonl",
+            format!(
+                "{}\n{}\n",
+                record_line("m1", "live", "bo1", "p1", &["core-001"]),
+                record_line("m2", "live", "bo1", "p2", &["core-001"]),
+            ),
+        )]);
+        let (args, report) = report_of(&paths, &["--json"]);
+        assert!(!report.cards.is_empty());
+        let file = format!("{}\n", render(&report, &args, |_| None));
+        assert_eq!(
+            crate::json_layout::layout(&file, crate::format_json::REPORT_DEPTH),
+            file
+        );
+        let parsed = crate::patches::js::parse(&file).unwrap();
+        assert_ne!(
+            file,
+            format!("{}\n", crate::patches::js::stringify_pretty(&parsed))
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn r2427000_report_window_json_adds_the_two_figures_to_each_cards_row() {
         let (dir, paths) = scratch(&[(
