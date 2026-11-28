@@ -19661,9 +19661,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-11-28T20:41:04Z",
-      "owner_why": "its turn came (#5343, which it waited behind, closed), and the lane that approved it resolves it",
+      "owner": "claude-8",
+      "owner_since": "2026-11-28T20:45:34Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-11-28T17:09:07Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -20339,7 +20339,7 @@
       }
     },
     "5342": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -20361,12 +20361,12 @@
       "interruptions": 0,
       "issue": 5309,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-1",
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-11-28T20:41:04Z",
-      "run_id": "46184039788",
+      "run_id": "pending:d32d1522-1795898711",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -20387,16 +20387,9 @@
         "run": "46169833117"
       },
       "source": "conflict",
-      "started_at": "2026-11-28T19:59:58Z",
+      "started_at": "2026-11-28T20:45:34Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-11-28T20:41:04Z",
-        "until": "2026-11-28T21:11:04Z",
-        "why": "#5343, which it waited behind, closed"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -20473,9 +20466,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T20:44:57Z",
+    "at": "2026-11-28T20:45:34Z",
     "url": "",
-    "what": "review #5336 on agy"
+    "what": "revise #5342 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-28T20:30:43Z",
