@@ -20,6 +20,18 @@ fn book_with(offers: &[(jackioh_engine::PlayerId, i32)], now: i64) -> RematchBoo
     book
 }
 
+/// A pair of equal offers at `now` whose create made the game `g1` (R5296000).
+fn made_book(now: i64) -> RematchBook {
+    let mut book = book_with(&[(P1, STAKE_NORMAL)], now);
+    let OfferOutcome::Claimed { generation, .. } =
+        book.offer("m1", Some(END), P2, STAKE_NORMAL, None, now, "g1")
+    else {
+        panic!("a game was claimed")
+    };
+    book.made("m1", generation, "g1");
+    book
+}
+
 #[test]
 fn the_rematch_window_runs_from_the_end_to_the_ttl_inclusive_and_never_without_an_end() {
     assert!(!in_rematch_window(None, END));
@@ -98,7 +110,12 @@ fn r672_two_equal_offers_make_exactly_one_game_with_the_leans_of_both_seats() {
         END + 2,
         "g2",
     );
-    let OfferOutcome::Claimed { match_id, leans, .. } = second else {
+    let OfferOutcome::Claimed {
+        match_id,
+        generation,
+        leans,
+    } = second
+    else {
         panic!("{second:?}")
     };
     assert_eq!(match_id, "g2");
@@ -106,15 +123,20 @@ fn r672_two_equal_offers_make_exactly_one_game_with_the_leans_of_both_seats() {
         leans,
         (Some(LeanPick::Newest), Some(LeanPick::Set(SetName::Core)))
     );
-    // A third offer meets the game already made, and makes no second.
-    let third = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 3, "g3");
+    // R5296000: while the create runs, a third offer waits with no id and claims nothing.
+    let midway = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 3, "g3");
+    assert_eq!(midway, OfferOutcome::Waiting { answered: None });
+    assert_eq!(book.seen("m1", P1, END + 3).match_id, None);
+    book.made("m1", generation, "g2");
+    // A later offer meets the game already made, and makes no second.
+    let third = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 4, "g4");
     assert_eq!(
         third,
         OfferOutcome::Waiting {
             answered: Some("g2".to_string())
         }
     );
-    let seen = book.seen("m1", P1, END + 3);
+    let seen = book.seen("m1", P1, END + 4);
     assert_eq!(seen.match_id.as_deref(), Some("g2"));
     assert_eq!(
         (seen.you_offered, seen.opponent_offer),
@@ -166,7 +188,7 @@ fn r2685000_an_old_offer_cannot_meet_a_new_one_but_a_game_made_inside_the_window
     assert!(book.is_empty());
 
     // An entry that made a game inside the window still answers where to go.
-    let mut made = book_with(&[(P1, STAKE_NORMAL), (P2, STAKE_NORMAL)], END + 1);
+    let mut made = made_book(END + 1);
     assert_eq!(
         made.offer("m1", Some(END), P1, STAKE_NORMAL, None, late, "g9"),
         OfferOutcome::Lapsed {
@@ -176,6 +198,7 @@ fn r2685000_an_old_offer_cannot_meet_a_new_one_but_a_game_made_inside_the_window
     assert_eq!(made.len(), 1);
 }
 
+/// R5296000: the claim names no game while it is held, and only the entry's own generation gives it back.
 #[test]
 fn a_failed_create_clears_the_claim_of_that_entry_only() {
     let mut book = RematchBook::default();
@@ -185,14 +208,99 @@ fn a_failed_create_clears_the_claim_of_that_entry_only() {
     else {
         panic!("a game was claimed")
     };
-    // Another entry's generation does not release it.
+    let seen = book.seen("m1", P1, END + 3);
+    assert_eq!(
+        (seen.you_offered, seen.opponent_offer, seen.match_id),
+        (Some(STAKE_NORMAL), Some(STAKE_NORMAL), None)
+    );
+    // Another entry's generation does not release it: a re-offer still waits on the create in flight.
     book.release("m1", generation + 1);
-    assert_eq!(book.seen("m1", P1, END + 3).match_id.as_deref(), Some("g2"));
+    assert_eq!(
+        book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 3, "g3"),
+        OfferOutcome::Waiting { answered: None }
+    );
     book.release("m1", generation);
-    assert_eq!(book.seen("m1", P1, END + 3).match_id, None);
+    assert_eq!(book.seen("m1", P1, END + 4).match_id, None);
     // The seats re-offer and meet again.
-    let again = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 4, "g3");
+    let again = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 4, "g4");
     assert!(matches!(again, OfferOutcome::Claimed { .. }), "{again:?}");
+}
+
+/// R5296000: a pair's game is published by `made` for that pair's generation, and no read names it before.
+#[test]
+fn r5296000_a_pair_publishes_no_id_until_made_for_that_generation() {
+    let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 1);
+    let OfferOutcome::Claimed { generation, .. } =
+        book.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 2, "g2")
+    else {
+        panic!("a game was claimed")
+    };
+    assert_eq!(book.seen("m1", P1, END + 2).match_id, None);
+    assert_eq!(book.seen("m1", P2, END + 2).match_id, None);
+    book.made("m1", generation + 1, "g9");
+    assert_eq!(book.seen("m1", P1, END + 2).match_id, None);
+    book.made("m1", generation, "g2");
+    assert_eq!(book.seen("m1", P1, END + 3).match_id.as_deref(), Some("g2"));
+    assert_eq!(book.seen("m1", P2, END + 3).match_id.as_deref(), Some("g2"));
+    // The release that follows every create keeps a made game's id.
+    book.release("m1", generation);
+    assert_eq!(
+        book.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 4, "g4"),
+        OfferOutcome::Waiting {
+            answered: Some("g2".to_string())
+        }
+    );
+}
+
+/// R5296000: an offer landing while a create is in flight records its stakes, answers no id and claims
+/// nothing; once the claim is given back, the seats can meet again.
+#[test]
+fn r5296000_an_offer_landing_mid_create_waits_with_no_id_and_claims_nothing() {
+    let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 1);
+    let OfferOutcome::Claimed { generation, .. } =
+        book.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 2, "g2")
+    else {
+        panic!("a game was claimed")
+    };
+    assert_eq!(
+        book.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 3, "g3"),
+        OfferOutcome::Waiting { answered: None }
+    );
+    assert_eq!(
+        book.offer("m1", Some(END), P1, STAKE_DOUBLE, None, END + 4, "g4"),
+        OfferOutcome::Waiting { answered: None }
+    );
+    assert_eq!(book.seen("m1", P2, END + 4).opponent_offer, Some(STAKE_DOUBLE));
+    book.release("m1", generation);
+    let again = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 5, "g5");
+    assert!(matches!(again, OfferOutcome::Claimed { .. }), "{again:?}");
+}
+
+/// R5296000: an entry whose create is in flight is kept by the sweep, a read and a late offer past the TTL
+/// and the window, until the host's `made` or `release` names it.
+#[test]
+fn r5296000_an_entry_whose_create_is_in_flight_outlives_the_sweep_a_read_and_a_late_offer() {
+    let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 1);
+    let OfferOutcome::Claimed { generation, .. } =
+        book.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 1, "g1")
+    else {
+        panic!("a game was claimed")
+    };
+    let late = END + 1 + REMATCH_OFFER_TTL_MS + 1;
+    assert_eq!(book.sweep(late, |_| false), 0);
+    let seen = book.seen("m1", P1, late);
+    assert_eq!(
+        (seen.you_offered, seen.opponent_offer, seen.match_id),
+        (Some(STAKE_NORMAL), Some(STAKE_NORMAL), None)
+    );
+    assert_eq!(
+        book.offer("m1", Some(END), P1, STAKE_NORMAL, None, late, "g9"),
+        OfferOutcome::Lapsed { answered: None }
+    );
+    assert_eq!(book.len(), 1);
+    book.made("m1", generation, "g1");
+    assert_eq!(book.seen("m1", P2, late).match_id.as_deref(), Some("g1"));
+    assert_eq!(book.sweep(late, |_| false), 1);
 }
 
 #[test]
@@ -202,7 +310,7 @@ fn an_entry_whose_latest_offer_is_stale_is_dropped_when_read_but_one_with_a_game
     assert_eq!(book.seen("m1", P1, stale).you_offered, None);
     assert!(book.is_empty());
 
-    let mut made = book_with(&[(P1, STAKE_NORMAL), (P2, STAKE_NORMAL)], END + 1);
+    let mut made = made_book(END + 1);
     assert_eq!(made.seen("m1", P1, stale).match_id.as_deref(), Some("g1"));
     assert_eq!(made.len(), 1);
 }
@@ -302,7 +410,7 @@ fn r2685000_a_read_past_the_window_drops_an_unmet_offer() {
 #[test]
 fn r3694000_a_game_claimed_at_the_windows_last_moment_survives_the_sweep_at_its_end() {
     let last = END + REMATCH_OFFER_TTL_MS;
-    let mut book = book_with(&[(P1, STAKE_NORMAL), (P2, STAKE_NORMAL)], last);
+    let mut book = made_book(last);
     assert_eq!(book.sweep(last + 1, |_| false), 0);
     assert_eq!(book.seen("m1", P1, last + 1).match_id.as_deref(), Some("g1"));
     assert_eq!(book.seen("m1", P2, last + 1).match_id.as_deref(), Some("g1"));

@@ -331,8 +331,10 @@ What the machine decides:
 
 The rematch book (`rematch.rs`) is its own state, `RematchBook`, because an offer outlives the host that
 played the match: stakes are a rematch or a double-or-nothing, only a ranked match spawns the second, an
-offer counts only inside the finished match's window (R2685000), two equal offers make one game, and a
-failed create gives the claim back (R672). `next_seats` is the seats of the rematch (R1989000: they swap,
+offer counts only inside the finished match's window (R2685000), two equal offers make one game, and the
+pair's claim names no game: the host calls `made` once it exists with both seats in it, and `release`
+however the create ends (R672, R5296000). A host that never calls `made` never tells anyone a rematch's
+id, and one that calls neither keeps the entry for good. `next_seats` is the seats of the rematch (R1989000: they swap,
 with each profile's deck, portrait, slots and lean; an All Random one deals fresh). The server keeps one
 book per `App`; a host of one process may keep it beside its `DuelHost`. `post_game.rs` is what a seat's
 open socket is told after the game instead of a poll (R3213000): `PostGameFrame`'s `rematch` (the seat's
@@ -361,7 +363,7 @@ Notes for a host:
 ```
 
 The calls are `newDuel`, `stepDuel`, `duelView`, `duelPresence`, `newDuos`, `stepDuos`, `duosSeatView`,
-`checkOffer`, `rematchWindow`, `offer`, `seen`, `release`, `sweep` and the `again*` ones; `boundary::apply` is the one function behind it, and `tests/boundary.rs`
+`checkOffer`, `rematchWindow`, `offer`, `seen`, `release`, `made`, `sweep` and the `again*` ones; `boundary::apply` is the one function behind it, and `tests/boundary.rs`
 holds it to the functions it names. The practice session's calls ride the same
 export (below).
 

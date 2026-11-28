@@ -25,9 +25,16 @@ at: number,
  */
 finishedAt: number | null, 
 /**
- * The game equal stakes made, once made.
+ * The game equal stakes made, once made: only [`RematchBook::made`] sets it (R5296000), so no seat
+ * is ever told an id for a game it cannot join yet, or whose create then fails.
  */
 matchId: string | null, 
+/**
+ * R5296000: whether a pair's create is in flight, from its claim until [`RematchBook::made`] or
+ * [`RematchBook::release`]. An offer landing meanwhile waits and claims nothing, and the entry outlives
+ * the TTL and the window.
+ */
+creating: boolean, 
 /**
  * Which entry this is: a swept-and-remade entry must not be mistaken for it after a failed create.
  */

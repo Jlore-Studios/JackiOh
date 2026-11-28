@@ -848,7 +848,7 @@ mod the_graceful_shutdown {
     //! SIGTERM graceful shutdown (#861): in-flight requests complete, sockets close with 1001, and tasks drain.
     use super::*;
 
-    use jackioh_server::app::{serve_until, shutdown_signal};
+    use jackioh_server::app::{serve_until, shutdown_signal, spawn_start};
     use jackioh_server::config::SHUTDOWN_DRAIN_SECONDS;
 
     use crate::support::deps::record_logs;
@@ -980,6 +980,48 @@ mod the_graceful_shutdown {
         assert_eq!(client.close_code().await, 1001);
         assert_eq!(logs.named("server.drain_timed_out").len(), 1);
         assert!(logs.named("server.stopped").is_empty());
+    }
+
+    /// R5296000: a rematch's create or a lobby's Start on its own task holds the drain open until it ends,
+    /// so it never runs on against a closed store.
+    #[tokio::test]
+    async fn r5296000_the_drain_waits_for_a_start_on_its_own_task() {
+        let _serial = SERIAL.lock().await;
+        let logs = record_logs();
+        let (stop, waiting) = tokio::sync::oneshot::channel::<()>();
+        let (go, held) = tokio::sync::oneshot::channel::<()>();
+        let (app, _tokens) = seed_matches(1).await;
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
+        let mut server = tokio::spawn(serve_until(
+            Arc::clone(&app),
+            listener,
+            async move {
+                let _ = waiting.await;
+            },
+            READ_TIMEOUT,
+        ));
+        let start = spawn_start(&app, async move {
+            let _ = held.await;
+            "made"
+        });
+
+        stop.send(()).expect("serve_until waits for the shutdown");
+        assert!(
+            tokio::time::timeout(Duration::from_millis(500), &mut server)
+                .await
+                .is_err(),
+            "the drain ended while a start ran"
+        );
+        assert!(logs.named("server.stopped").is_empty());
+        go.send(()).expect("the start waits");
+        assert_eq!(start.await.expect("the start ends"), "made");
+        tokio::time::timeout(READ_TIMEOUT, server)
+            .await
+            .expect("serve_until ends")
+            .expect("serve_until's task ends")
+            .expect("serve_until answers Ok");
+        assert_eq!(logs.named("server.stopped").len(), 1);
+        assert!(logs.named("server.drain_timed_out").is_empty());
     }
 }
 
