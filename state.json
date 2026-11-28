@@ -23570,6 +23570,7 @@
       "run_id": "46184099973",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check_n": 650,
       "started_at": "2026-11-28T20:00:32Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -46502,9 +46503,33 @@
         "title": "Patch: write the card data JSON one record per line, about 260k fewer lines",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "e4b2f350cc6da629dac252c95af79a2942ddac39",
+        "issue": 5310,
+        "merged_at": "2026-11-28T20:41:32Z",
+        "n": 650,
+        "pr": 5343,
+        "queued_at": "2026-11-28T20:41:32Z",
+        "sha": "d988db2ea8b27f503eb857be48a8c9cfea8606b5",
+        "status": "queued",
+        "title": "Patch: the AI counts the Armor a hit wears off a hero even when the Armor takes the hit whole, so it expects an armored hero to be chipped at",
+        "tries": 0
       }
     ],
-    "count": 649
+    "count": 650
   },
   "statistics": {
     "at": "2026-11-28T20:33:36Z"
