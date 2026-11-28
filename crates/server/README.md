@@ -601,7 +601,7 @@ target/release/jackioh-server stats-cards --card=core-002 --json
 cargo jackioh stats --patch v0.2.5 --out v0.2.5-dev.jsonl                   # a pre-release AI run
 target/release/jackioh-server stats-import v0.2.5-dev.jsonl                 # loaded; refused whole unless every line is a dev record
 target/release/jackioh-server stats-import --totals-only v0.2.5-dev.jsonl   # the same file as counts alone: no row per game, the file claimed once (R1976000)
-target/release/jackioh-server stats-import --totals-only --batch-name gather-run:7 run.jsonl   # claimed by the name, not the file (R_NEW)
+target/release/jackioh-server stats-import --totals-only --batch-name gather-run:7 run.jsonl   # claimed by the name, not the file (R5335000)
 target/release/jackioh-server stats-cards --source=dev --patch=v0.2.5       # read beside the same patch's live games
 target/release/jackioh-server stats-export --out=live.jsonl                 # the records still held in full, a line each, in id order
 target/release/jackioh-server stats-export --claims --out=claims.jsonl      # how practice claims ended, per UTC day and outcome (#2884)

@@ -20,7 +20,7 @@ the deadline, and files its games as totals only into staging's database 250 to 
 minutes (each file rewrites most of the version's card totals however few its games, so a file holds
 about half an hour of a part's games: at 50 a file staging ran through its Disk IO budget).
 Production's database takes each finished run once a day, its files joined into one batch named for
-the run (`gather-production.yml`, `training/file-production.sh`, R_NEW): filing each file there too
+the run (`gather-production.yml`, `training/file-production.sh`, R5335000): filing each file there too
 read and rewrote its card totals about ten times an hour. Production's figures are a day behind at
 most. Every part stops at the same deadline, so no run waits on a part that stopped early, and a
 slow game holds back only its own file (#5175); each run starts the next as it ends. Until #3740 it played 5,000 games of each new patch or set (never a
@@ -57,7 +57,7 @@ which #4701 removed).
 ## What it leaves
 
 - Both projects' card statistics, as totals: no row per game (`stats-import --totals-only`, R1976000),
-  staging's as each file is played and production's once a day, a run to a batch (R_NEW).
+  staging's as each file is played and production's once a day, a run to a batch (R5335000).
 - Each file's records, a `GameRecord` per line, kept as the run's artifact `gather-<run>-<part>`
   for `GATHER_RETENTION_DAYS`.
 

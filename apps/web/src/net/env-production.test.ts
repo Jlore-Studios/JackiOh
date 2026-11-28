@@ -138,7 +138,7 @@ const workflowFiles = readdirSync(WORKFLOWS).filter((file) => file.endsWith(".ym
 
 /** training/file-records.sh: gather's filing into staging's statistics. */
 const FILING = join(ROOT, "training/file-records.sh");
-/** training/file-production.sh: a finished gather run's filing into production's (R_NEW). */
+/** training/file-production.sh: a finished gather run's filing into production's (R5335000). */
 const FILING_PRODUCTION = join(ROOT, "training/file-production.sh");
 const runsFiling = (text: string): boolean => /\bsh "?\S*training\/file-(?:records|production)\.sh"? /u.test(text);
 /** The secrets a workflow hands a database address from. */
@@ -172,7 +172,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     }
   });
 
-  it("R_NEW gather.yml files each file into staging's alone, as it is played", () => {
+  it("R5335000 gather.yml files each file into staging's alone, as it is played", () => {
     const gather = workflowText("gather.yml");
     expect(databaseSecrets(gather)).toEqual(new Set(["STATS_IMPORT_DATABASE_URL"]));
     expect(gather).not.toContain("PRODUCTION_STATS_IMPORT_DATABASE_URL");
@@ -183,7 +183,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(script).toMatch(/DATABASE_URL=\$url "\$server" stats-import --totals-only "\$file"/u);
   });
 
-  it("R_NEW production takes each finished gather run once a day, as one batch named for the run", () => {
+  it("R5335000 production takes each finished gather run once a day, as one batch named for the run", () => {
     const daily = workflowText("gather-production.yml");
     expect(databaseSecrets(daily)).toEqual(new Set(["PRODUCTION_STATS_IMPORT_DATABASE_URL"]));
     // Once a day, on a schedule of its own.

@@ -843,7 +843,7 @@ mod stats_import {
     }
 
     #[tokio::test]
-    async fn r_new_a_named_batch_folds_once_whatever_its_file_holds() {
+    async fn r5335000_a_named_batch_folds_once_whatever_its_file_holds() {
         // gather-production.yml files each gather run into production as one file named for the run. A
         // part run again after that changes the run's file, and the name keeps it from folding twice.
         let db = Db::fake();
@@ -874,7 +874,7 @@ mod stats_import {
     }
 
     #[test]
-    fn r_new_stats_import_takes_a_batch_name_only_with_totals_only() {
+    fn r5335000_stats_import_takes_a_batch_name_only_with_totals_only() {
         let argv = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>();
         assert_eq!(
             parse_import_args(&argv(&[

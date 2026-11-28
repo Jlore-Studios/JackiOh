@@ -1,7 +1,7 @@
 # The gather lane (#1976, R1976000; training/gather.md): development games of the newest patch,
 # played without a pause on GitHub's runners and filed as totals only into JackiOh-Staging's card
 # statistics as they are played. JackiOh-Production's take each finished run once a day, as one batch
-# (gather-production.yml, R_NEW): each file a batch filed into production as well rewrote most of a
+# (gather-production.yml, R5335000): each file a batch filed into production as well rewrote most of a
 # version's card totals there about ten times an hour. So each site's figures have fresh development
 # games of the version that is live (production's a day behind at most), beside its live games
 # (R1933001, docs/deploy-cloudflare.md section 8).
@@ -103,7 +103,7 @@ jobs:
       # One `stats` over the part's whole slice for HOURS hours, stopped by `timeout` at the deadline:
       # it writes each GATHER_FILE_GAMES games (by number) to a file of their own as soon as every one
       # of them has finished, and the loop files each file into staging's (production's take the run's
-      # artifacts once a day, R_NEW) as it appears, every GATHER_POLL_SECONDS, while the games go on. Every part plays to the same
+      # artifacts once a day, R5335000) as it appears, every GATHER_POLL_SECONDS, while the games go on. Every part plays to the same
       # deadline, so no run waits on a part that stopped early, and a slow game holds back only its own
       # file. The files the deadline cuts short are never written, so a rerun, which plays the same
       # games, writes the same files and files only those a database is missing (R1976000). A file a

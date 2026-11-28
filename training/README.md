@@ -186,7 +186,7 @@ change to the AI does not wait for it.
 | What | Where |
 |---|---|
 | Every game the arena plays: one `GameRecord` (R376) per line, `source: "dev"`, `mode: "random"` | `$JACKIOH_TRAINING_OUT/<date>.jsonl`; without it, stdout |
-| The gather lane's records, a file each 250 games | the run's artifacts, `gather-<run>-<part>`, and both projects' card statistics as totals (`stats-import --totals-only`, R1976000): staging's as each file is played, production's once a day, a run to a batch (`gather-production.yml`, R_NEW) |
+| The gather lane's records, a file each 250 games | the run's artifacts, `gather-<run>-<part>`, and both projects' card statistics as totals (`stats-import --totals-only`, R1976000): staging's as each file is played, production's once a day, a run to a batch (`gather-production.yml`, R5335000) |
 | A retired lane's promotions | `training/history/<lane>.jsonl` and `crates/ai/generation.json` |
 
 ## Reading the history

@@ -161,7 +161,7 @@
 #    quest pool, quests.json, has titles the quests panel's test holds to zh-CN, #3104) and the WASM crate's tests (except the engine's tests/fixtures/,
 #    which two web tests read), the C module's tests (crates/wasm/c/src/tests.rs; its other sources run
 #    `web`, since `web (wasm c module)` builds them, #3097), docs/, training/ (but training/file-records.sh and
-#    training/file-production.sh, which env-production.test.ts holds to R1933001 and R_NEW), reviews/, analysis/, infra/ but
+#    training/file-production.sh, which env-production.test.ts holds to R1933001 and R5335000), reviews/, analysis/, infra/ but
 #    infra/cloudflare.tf (#4011) and the top-level
 #    Markdown. The Worker in front of the server, apps/edge/, and wrangler.jsonc are among what it
 #    runs for: the job lints, typechecks and tests the Worker, and cloudflare-config.test.ts reads

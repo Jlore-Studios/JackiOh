@@ -1,4 +1,4 @@
-# R_NEW: files each finished gather run (gather.yml) into JackiOh-Production's card statistics once a
+# R5335000: files each finished gather run (gather.yml) into JackiOh-Production's card statistics once a
 # day, as one batch named for the run (training/file-production.sh). gather.yml files its games into
 # JackiOh-Staging's as they are played. Until 2026-11-28 it filed every file into production's as well:
 # about ten batches an hour, each reading and rewriting most of a version's card totals, which was

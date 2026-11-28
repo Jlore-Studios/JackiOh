@@ -2,7 +2,7 @@
 # Files development record files into staging's card statistics, as totals only (`jackioh-server
 # stats-import --totals-only`, R1976000). gather.yml calls it after each batch it plays. Production's
 # take each finished gather run once a day, as one batch named for the run (training/file-production.sh,
-# gather-production.yml, R_NEW), so no file a run plays is filed into production here.
+# gather-production.yml, R5335000), so no file a run plays is filed into production here.
 #
 #   sh training/file-records.sh <jackioh-server> <records.jsonl>...
 #

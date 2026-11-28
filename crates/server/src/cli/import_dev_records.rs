@@ -25,7 +25,7 @@
 //! jackioh-server stats-import --totals-only --batch-name <name> <records.jsonl>
 //! ```
 //!
-//! R_NEW: the batch is the SHA-256 of `name` instead of the file's, so a name is folded once whatever
+//! R5335000: the batch is the SHA-256 of `name` instead of the file's, so a name is folded once whatever
 //! its file holds: `gather-production.yml` files each gather run into production as one file named for
 //! the run, and a run whose files changed after it was filed (a part run again) folds nothing twice.
 
@@ -49,7 +49,7 @@ const USAGE: &str =
 /// R1976000: the flag that files a run's records as totals only.
 const TOTALS_ONLY_FLAG: &str = "--totals-only";
 
-/// R_NEW: the flag that names a totals-only file's batch.
+/// R5335000: the flag that names a totals-only file's batch.
 const BATCH_NAME_FLAG: &str = "--batch-name";
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,7 +141,7 @@ pub fn batch_of(contents: &str) -> String {
     crate::api::crypto::hex(&Sha256::digest(contents.as_bytes()))
 }
 
-/// R_NEW: the batch `--batch-name` names, the SHA-256 of the name, so `game_record_batches` holds it
+/// R5335000: the batch `--batch-name` names, the SHA-256 of the name, so `game_record_batches` holds it
 /// as it holds a file's. No file of records is a bare name, so it is never a file's batch.
 pub fn batch_named(name: &str) -> String {
     batch_of(name)
@@ -155,7 +155,7 @@ pub struct ImportArgs {
     pub batch_name: Option<String>,
 }
 
-/// R_NEW: `stats-import`'s arguments. `--batch-name` takes the next argument, and only with
+/// R5335000: `stats-import`'s arguments. `--batch-name` takes the next argument, and only with
 /// `--totals-only`: a file imported a record at a time claims no batch.
 pub fn parse_import_args(args: &[String]) -> anyhow::Result<ImportArgs> {
     let mut totals_only = false;
@@ -213,7 +213,7 @@ pub async fn import_dev_records_totals_only(db: &Db, contents: &str) -> anyhow::
     import_dev_records_totals_as(db, contents, batch_of(contents)).await
 }
 
-/// R_NEW: [`import_dev_records_totals_only`] claiming `batch` rather than the file's own.
+/// R5335000: [`import_dev_records_totals_only`] claiming `batch` rather than the file's own.
 pub async fn import_dev_records_totals_as(
     db: &Db,
     contents: &str,
