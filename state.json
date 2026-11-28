@@ -45777,7 +45777,8 @@
       "2026-11-28T22:16:53Z,46195555995,claude-1,opus,plan,5364,hard,interrupted,5-hour cap,0,0,0,0,,51,51,,,2.1,,none,,0",
       "2026-11-28T22:20:26Z,46195502173,agy,gemini-3.8-flash-high,review,5336,medium,reviewed,,6.2,145526,42163,0,,7,10,97,98,2,claude-7,none,,1",
       "2026-11-28T22:25:53Z,46195696034,claude-3,opus,plan,5358,medium,planned,,7.5,62,63076,2865297,1.4732,50,58,,,8.3,,fresh,,1",
-      "2026-11-28T22:21:58Z,46195648127,claude-3,opus,plan,5357,medium,planned,,4.9,118,40815,5132359,1.3973,48,53,,,10.4,,fresh,,1"
+      "2026-11-28T22:21:58Z,46195648127,claude-3,opus,plan,5357,medium,planned,,4.9,118,40815,5132359,1.3973,48,53,,,10.4,,fresh,,1",
+      "2026-11-28T22:26:12Z,46189916957,claude-8,sonnet+opus,build,5351,medium,built,,35.7,50,14768,1566030,0.6283,45,48,,,14.4,claude-8,fresh,,1"
     ]
   },
   "version": 1
