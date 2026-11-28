@@ -22479,6 +22479,13 @@
     "5310": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-28T16:24:53Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2: it changes the AI's decisions (`face_value` in crates/ai/src/reply.rs, which sets the reply's attack ranking and the seat's own move order), and it needs a screen under training/improve.md."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
