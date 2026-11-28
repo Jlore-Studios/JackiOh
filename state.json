@@ -20374,7 +20374,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-3",
-      "run_id": "pending:a16b5538-1795903861",
+      "run_id": "46195399653",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-11-28T22:11:27Z",
       "stop_requested": false,
