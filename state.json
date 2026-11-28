@@ -22190,7 +22190,9 @@
     },
     "5296": {
       "action": "plan",
-      "asks": [],
+      "asks": [
+        "c:7242207739"
+      ],
       "failures": 0,
       "forced": false,
       "in_lane": true,
@@ -22209,9 +22211,7 @@
       "started_at": "2026-11-28T16:27:02Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7242207739"
-      ]
+      "taken_asks": []
     },
     "5297": {
       "action": "build",
