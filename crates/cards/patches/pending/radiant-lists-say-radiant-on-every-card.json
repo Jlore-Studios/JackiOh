@@ -1,0 +1,33 @@
+{
+  "title": "Radiant lists say Radiant on every card",
+  "sources": "Issue #5355",
+  "notes": "Twelve Radiant faces that printed one Radiant before a list of cards now print it before each card, their rules unchanged (R5355001): the five Faction cards (S #95, #159 to #162), C+ #19 League of Losers (with written words for its face, R3941001), C+ #42.1 KY's Gift (its short form too), M+ #1 Bob's Plan's Discover, S #18 Imitated Instrumentality, S #121 System Schematic and S+ #6 Wines McCheese, and S+ #133 Great Paperclip Theory III names the card it adds, a Radiant Daglare, its short form gone now that its face fits. FvH #57.3 Felinor Companion's face is reworded the same way in the Felinors vs Humans release's fragment, which claims it. A burned Radiant card is reported Radiant, so the board's Hand full notice shows its Radiant face (R5355000).",
+  "player": {
+    "title": "Radiant cards say what they make Radiant",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [
+      "Radiant Faction: ETHICS, Faction: Vanguard Coalition, Faction: Golden Accord, Faction: Pegasus and Faction: Star-Jumper Core say Radiant before every card they add.",
+      "Radiant KY's Gift, System Schematic, Wines McCheese, Bob's Plan, League of Losers and Imitated Instrumentality say Radiant before every card they make Radiant.",
+      "Radiant Great Paperclip Theory III names the card it adds, a Radiant Daglare."
+    ],
+    "fixes": [
+      "A Radiant card a full hand burns shows its Radiant face under Hand full."
+    ]
+  },
+  "cards": [
+    "classicplus-019",
+    "classicplus-042-1",
+    "meditativeplus-001",
+    "stinkyscape-018",
+    "stinkyscape-095",
+    "stinkyscape-121",
+    "stinkyscape-159",
+    "stinkyscape-160",
+    "stinkyscape-161",
+    "stinkyscape-162",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-133"
+  ]
+}
