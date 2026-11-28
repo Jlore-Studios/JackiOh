@@ -21320,6 +21320,13 @@
     "5243": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-28T17:43:32Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "None of rules 1-5 holds: the change is run-crate content numbers (placeholder.json), run tests, one ruling note and a comment-only edit in the engine. It touches no rules, AI or migration, needs no cross-crate design, and is about 14 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
