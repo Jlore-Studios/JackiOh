@@ -20873,15 +20873,8 @@
       "taken_asks": []
     },
     "5359": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46199968579",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-11-28T23:28:28Z",
-        "until": "2026-11-28T23:58:28Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -20893,10 +20886,9 @@
         "reason": "planned on opus",
         "trail": " {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'fn resolve(' -A25 crates/engine/src/testkit/scenario.rs | head -35\", \"description\": \"Read Scenario::resolve\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'tributeLowered\\\\|pub fn tribute_lowered\\\\|pub const TRIBUTE_LOWERED' crates/engine/src/float.rs | head; grep -n 'pub defs\\\\|pub struct\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'pub mod float\\\\|pub mod giga\\\\|pub mod play_choices\\\\|pub mod query\\\\|pub mod layers\\\\|pub mod subsystems\\\\|pub mod view_for\\\\|pub mod\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n -i 'claims nothing\\\\|no cards\\\\|empty' crates/tools/src/patches.rs | head -10; cat scripts/worktree.sh | head -30\", \"description\": \"Che\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; sed -n 20,32p crates/tools/src/patches.rs\", \"description\": \"Read patches check rules header\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n -i 'giga' crates/engine/src/testkit/invariants.rs | head -10; grep -n 'pub struct ZoneSlot' -B3 crates/engine/src/zones.rs; grep -n 'pu\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'struct ZoneSlot' -B4 -A6 crates/engine/src/*.rs crates/engine/src/wire/*.rs | head -14; grep -n 'fn live_or' crates/engine/src/*.rs | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -rn 'ZoneSlot' crates/engine/src/zones.rs | head -3; grep -rn 'pub struct ZoneSlot\\\\|pub type ZoneSlot\\\\|ZoneSlot =' crates/engine/src | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; cat spec/pending/5351.md | cut -c1-900; echo; ls spec/rulings/R5351* | head\", \"description\": \"Read an example pending paragraph file\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'tribute' crates/engine/src/view_for.rs | head -10; grep -n 'pub tribute' -B4 crates/engine/src/wire/view.rs | head -12\", \"description\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; sed -n 3200,3230p crates/engine/src/view_for.rs; grep -n 'fn hand_card_view\\\\|fn own_hand_view\\\\|own_card_view' crates/engine/src/view_for.rs |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359/spec/rulings; ls R0011.md R0747.md R4508004.md R1839000.md R0012.md R0004.md R0386.md R5236020.md R3941002.md R4747000.md R0638.md R0688.md R006\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359/spec; grep -n '^| 74 |' 08-catalog/8.7-classic-plus.md | cut -c1-300; grep -n '^| 47 |' 08-catalog/8.8-meditative.md | cut -c1-300; grep -n '^| \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -rln 'Keyword::Giga\\\\|\\\"GIGA\\\"' crates/cards/src/scripts | head -10\", \"description\": \"Find cards that grant or lend GIGA\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'Giga\\\\|GIGA' crates/cards/src/scripts/felinors_vs_humans/c193_matrioshka_brain.rs crates/cards/src/scripts/stinkyscape_plus/c053_laser\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'merged_keyword_lines\\\\|r3941002\\\\|r4747000' crates/shared/tests/face.rs | head -20\", \"description\": \"Find merged-line tests in shared \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; sed -n 700,760p crates/shared/tests/face.rs\", \"description\": \"Read r3941002 shared face test\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -rn 'KeywordKind::Durability\\\\|Keyword::Durability' crates/engine/src crates/ai/src crates/shared/src --include=*.rs | grep -v '^\\\\S*:\\\\s*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -rn 'fuse::fuse(\\\\|subsystems::fuse::fuse\\\\b\\\\|fuse(sink\\\\|fuse(ctx' crates/engine/src --include=*.rs | grep -v 'fn fuse' | head -20\", \"de\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -rn 'use crate::subsystems::fuse::{\\\\|subsystems::fuse::{' crates/engine/src --include=*.rs | head; grep -rn '\\\\bfuse(\\\\s*$\\\\|= fuse(\\\\| f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; sed -n 2960,3005p crates/engine/src/play_steps.rs; sed -n 165,235p crates/engine/src/effects/fuse.rs\", \"description\": \"Read play_steps fuse and\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'card(\\\\s*$\\\\|card(35\\\\|3546[0-9]*,' crates/engine/tests/rules/fixtures/giga.rs | head -30; grep -n 'pub fn register_giga_fixtures' -A2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; sed -n 120,231p crates/engine/tests/rules/fixtures/giga.rs; grep -rn '3547[0-9],\\\\|35473\\\\|35474' crates/engine/tests/rules/fixtures/*.rs | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'pub fn is_unit_token' -A10 crates/engine/src/zones.rs; grep -n 'pub fn is_token' -A6 crates/engine/src/wire/catalog_types.rs\", \"descri\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -rln 'stand-in (' crates/engine/tests/rules/ | head; grep -rn 'stand-in (' crates/engine/tests/rules/fuse*.rs crates/engine/tests/rules/ha\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; ls spec/rulings/R0021.md spec/rulings/R0086.md spec/rulings/R0446.md; grep -n '^### 5.4\\\\|^### 3.2' spec/05-card-types.md spec/03-zones.md; ls \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5359/.bot-plan.md\", \"content\": \"# Plan #5359 \\u2014 draft complete (planner run 2). Final message = the plan below.\\n\\n## Goal\\n\\nA Fuse that keeps a \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5359; grep -n 'pub struct PlaceOnFieldOptions' -B3 crates/engine/src/zones.rs; grep -n 'pub fn of_kind\\\\|pub fn n(&self)' crates/engine/src/wire/cata\u2026\n- said: I've finished the plan for issue #5359. A few points in it differ from the issue's suggestions: - **Patch fragment:** the issue asks for a `--rule` fragment. CI's `rust (classify)` fails a `--rule` claim when its stage 2 finds no rule behind it. A fragment that claims nothing at all fails `patches \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-11-28T23:06:32Z",
       "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
@@ -20909,9 +20901,9 @@
       "provider": "claude-8",
       "queued_at": "2026-11-28T22:06:59Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46199968579",
+      "run_id": "pending:1f1071fe-1795908614",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T23:06:32Z",
+      "started_at": "2026-11-28T23:30:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 7246778828
@@ -21211,9 +21203,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T23:30:02Z",
+    "at": "2026-11-28T23:30:36Z",
     "url": "",
-    "what": "review #5336 on claude-6"
+    "what": "build #5359 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-28T23:20:37Z",
