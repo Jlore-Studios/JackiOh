@@ -22277,9 +22277,7 @@
     },
     "5296": {
       "action": "plan",
-      "asks": [
-        "c:7242207739"
-      ],
+      "asks": [],
       "difficulty_by": {
         "at": "2026-11-28T17:42:56Z",
         "difficulty": "hard",
@@ -22314,12 +22312,14 @@
       "provider": "claude-4",
       "queued_at": "2026-11-28T16:23:56Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46170642475",
+      "run_id": "pending:bda5d3b2-1795888035",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T17:28:15Z",
+      "started_at": "2026-11-28T17:47:33Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7242207739"
+      ],
       "waiting_comment": 7242373327
     },
     "5297": {
@@ -23121,9 +23121,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T17:47:04Z",
+    "at": "2026-11-28T17:47:33Z",
     "url": "",
-    "what": "review #5331 on agy"
+    "what": "plan #5296 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-28T17:34:29Z",
