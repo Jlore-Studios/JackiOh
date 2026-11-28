@@ -43407,12 +43407,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5353": {
-        "at": "2026-11-28T20:53:15Z",
-        "why": "Confirmed: the AI scores no Lock anywhere (the only `is_locked` call in `crates/ai/src` is a placement key at `candidates.rs:86`), and the reply never plays the opponent's unseen hand (`reply.rs:4-6`), so Showdown sits on `SHADOW_WATCH` and was cast 1 time in 129 and 90 playable turns (`assault-sweep-2026-11-26.md:837-838`) and 0 in 50 and 24 (`sweep-2026-11-13.md:232-233`); the fix is the same pa"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-28T00:33:19Z",
       "2026-11-28T00:33:19Z",
@@ -43428,7 +43423,8 @@
       "2026-11-28T14:20:51Z",
       "2026-11-28T16:10:51Z",
       "2026-11-28T16:10:51Z",
-      "2026-11-28T20:52:37Z"
+      "2026-11-28T20:52:37Z",
+      "2026-11-28T20:53:17Z"
     ],
     "decided": [
       {
