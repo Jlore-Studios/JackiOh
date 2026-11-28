@@ -22286,11 +22286,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-28T17:42:56Z",
+        "at": "2026-11-28T18:08:51Z",
         "difficulty": "hard",
         "provider": "claude-4",
-        "tier": "medium",
-        "why": "rule 3: the new `made` boundary call changes the shared crate's host contract, which the server and every wasm host must agree on, and the create/Start move onto detached tasks across crates; torn, so hard"
+        "tier": "strong",
+        "why": "rule 3, design across crates: it changes jackioh-shared's host contract (a new boundary call another host must make) and the server that calls it"
       },
       "failures": 0,
       "forced": false,
