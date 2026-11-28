@@ -20424,17 +20424,8 @@
       "taken_asks": []
     },
     "5352": {
-      "action": "plan",
-      "asks": [
-        "c:7246390563"
-      ],
-      "build_next": {
-        "from_run": "46194355931",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-11-28T22:07:08Z",
-        "until": "2026-11-28T22:37:08Z"
-      },
+      "action": "build",
+      "asks": [],
       "difficulty_by": {
         "at": "2026-11-28T22:06:56Z",
         "difficulty": "medium",
@@ -20453,10 +20444,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5352/crates/server/src/actor/rooms.rs\", \"offset\": 400, \"limit\": 340}\n- Grep: {\"pattern\": \"spawn_start|fn all_started\", \"path\": \"/home/runner/work/_temp/work/item-5352/crates/server/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5352/crates/server/src/actor/rooms.rs\", \"offset\": 739, \"limit\": 90}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5352/crates/server/src/app.rs\", \"offset\": 1580, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5352/crates/server/src/lobby/mod.rs\", \"offset\": 1000, \"limit\": 80}\n- Grep: {\"pattern\": \"r5296000\", \"path\": \"/home/runner/work/_temp/work/item-5352/crates/server\", \"output_mode\": \"content\", \"-n\": true}\n- Bash: {\"command\": \"ls spec/rulings | tail -5; ls spec/pending; ls spec/rulings | grep -c R5; ls spec/rulings | grep R5[0-9][0-9][0-9]0 ; ls crates/server/tests crates/server/tests/api crates/server/tests/a\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5352/crates/server/tests/api/lobbies.rs\", \"offset\": 1670, \"limit\": 190}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5352/spec/rulings/R5296000.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5352/spec/pending/5296.md\"}\n- Bash: {\"command\": \"cd crates/server; grep -n \\\"R5296000\\\\|spawn_start\\\\|outlive\\\" README.md ../../spec/09-architecture/9.5-matchmaking-lifecycle.md | cut -c1-300; grep -n \\\"^async fn\\\\|^fn\\\\|^mod \\\\|^ asyn\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; sed -n 1,160p tests/api/challenges.rs; sed -n 525,575p tests/api/challenges.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; grep -n \\\"on_call\\\" -r src tests | head -30; grep -n \\\"pub async fn fake_lock\\\" -B2 -A12 tests/support/store.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5352/crates/server/src/db/fake.rs\", \"offset\": 480, \"limit\": 70}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; grep -n '\\\"rooms\\\\.\\\\|\\\"matches\\\\.start\\\\|\\\"matches\\\\.discardOpen\\\\|\\\"seats\\\\.fence\\\\|\\\"challenges\\\\.acceptRoom\\\\|\\\"profiles\\\\.se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; sed -n 2018,2200p tests/api/rematch.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; sed -n 24,48p tests/actor/rooms.rs; sed -n 90,220p tests/actor/rooms.rs; grep -n \\\"seats_fence\\\" -r src | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; grep -rn \\\"fn attach\\\\|fn connect\\\\|fn open_socket\\\\|fn socket\\\\|4404\\\" tests/support tests/actor/mod.rs tests/api/mod.rs tests/a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; sed -n 1,140p tests/support/socket.rs; grep -rn \\\"\\\\.attach(\\\" tests | head -10; grep -n \\\"pub async fn attach\\\\|pub fn attach\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; grep -rn \\\"matches.attach(\\\\|\\\\.attach(&\\\" tests/api tests/actor/rooms.rs tests/actor/ws_server.rs | head -6; grep -n \\\"pub fn cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; sed -n 1030,1060p tests/api/rematch.rs; grep -n \\\"currentMatchId\\\\|inMatchId\\\" tests/api/*.rs | head -8; grep -n \\\"use \\\\|fn in_m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; sed -n 559,606p tests/actor/rooms.rs; sed -n 650,700p tests/actor/rooms.rs; sed -n 716,735p tests/actor/rooms.rs; sed -n 1335,137\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352; grep -n \\\"5296\\\" spec/09-architecture/9.5-matchmaking-lifecycle.md | cut -c1-80; grep -n \\\"^- Rooms\\\\|^- \\\\*\\\\*Rooms\\\\|Rooms\\\" spec/09-architec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352; git show b1daab266a -- spec/09-architecture/9.5-matchmaking-lifecycle.md crates/server/README.md docs/implicit-states.md | cut -c1-1500 | grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352; sed -n 3p spec/09-architecture/9.5-matchmaking-lifecycle.md | fold -w 200 | tail -6; grep -n \\\"R5186000\\\\|R110\\\\b\\\" spec/09-architecture/9.5-ma\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352; sed -n 3p spec/09-architecture/9.5-matchmaking-lifecycle.md | grep -o \\\".\\\\{250\\\\}R1523000.\\\\{250\\\\}\\\" | head -3; grep -o \\\"joins a room.\\\\{300\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; grep -rn \\\"pub struct Room\\\\b\\\\|pub struct FrozenChoice\\\\|pub enum FrozenChoice\\\" -B3 src | head -20; grep -n \\\"fn join_refusal\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; grep -n 'call(f, \\\"matches\\\\.' src/db/fake.rs | head; grep -n \\\"pub async fn start\\\" -A40 src/actor/registry.rs | grep -n \\\"await\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5352/crates/server; grep -n \\\"rooms/:code/join\\\" README.md | cut -c1-700; grep -n \\\"tests/api/challenges\\\\|mod actor\\\\|mod api\\\" tests/server.rs test\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5352/.bot-plan.md\", \"content\": \"Draft (planner, #5352): medium. Change rooms::join (crates/server/src/actor/rooms.rs:484) to run claim_and_start via a\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One server handler (`rooms::join`) moves onto the existing `app::spawn_start` plus tests, a ruling and docs; no engine, AI, migration or cross-crate change, and about 8 files.\"} --> ## Goal `actor::rooms::join` runs `claim_and_start` on its own task throug\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-11-28T21:59:37Z",
       "owner_why": "it plans it",
@@ -20469,12 +20459,14 @@
       "provider": "claude-8",
       "queued_at": "2026-11-28T21:57:40Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46194355931",
+      "run_id": "pending:653aba1e-1795903903",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T21:59:37Z",
+      "started_at": "2026-11-28T22:12:04Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [
+        "c:7246390563"
+      ]
     },
     "5353": {
       "action": "build",
@@ -20918,9 +20910,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T22:11:27Z",
+    "at": "2026-11-28T22:12:04Z",
     "url": "",
-    "what": "build #5344 on claude-3"
+    "what": "build #5352 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-28T21:57:47Z",
