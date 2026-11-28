@@ -22965,6 +22965,8 @@
       }
     },
     "5330": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-28T15:14:50Z",
@@ -22978,8 +22980,11 @@
         "trail": "/pending/ | head; grep -n 'Patch notes players read' -A30 docs/issues-and-patches.md | head -50\", \"description\": \"See pending fragments and player-note docs\"}\n- Bash: {\"command\": \"ls crates/cards/patches/ | head; git log --oneline -30 --diff-filter=A --name-only -- 'crates/cards/patches/pending*' 2>/dev/null | head -20\", \"description\": \"Locate the pending fragment\u2026\n- Bash: {\"command\": \"git show 50dd7c8e75:crates/cards/patches/pending/radiant-rollback-point-brings-its-units-back-on-their.json\", \"description\": \"Show an example pending fragment\"}\n- Bash: {\"command\": \"echo \\\"- run 3: classify needs the checkout at its head: ran it from a detached worktree at a dangling commit of the tree (--root, --head). Stage 2 names classicplus-027 only, no rule. W\u2026\n- Bash: {\"command\": \"git show c16dbd637f:crates/cards/patches/pending/hero-armor-wears-down-by-1-with-each-hit-and-the-armor-cards.json | head -30; git show 0cb4d6fe2f:crates/cards/patches/pending/immutable-\u2026\n- Bash: {\"command\": \"grep -rhoE '\\\"name\\\": ?\\\"[^\\\"]*Zeph[^\\\"]*\\\"' crates/cards/data/*.json 2>/dev/null | sort -u | head; ls crates/cards/data 2>/dev/null | head; grep -rhoE '\\\"name\\\": ?\\\"(Cognitive Offloadin\u2026\n- Bash: {\"command\": \"grep -rlE 'Zephrys Zealotism' crates/cards --include=*.json | head -3; f=$(grep -rlE 'Zephrys Zealotism' crates/cards --include=*.json | head -1); grep -oE '\\\"name\\\": ?\\\"[^\\\"]*(Zeph|Cogn\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\np='crates/cards/patches/pending/zephrys-and-the-autopilot-count-a-hero-s-armor-wearing-down.json'\\nraw=open(p).read()\\nd=json.loads(raw)\\nd['notes']=\\\"Iss\u2026\n- Bash: {\"command\": \"rm -f /tmp/idx-5242; GIT_INDEX_FILE=/tmp/idx-5242 git read-tree HEAD && GIT_INDEX_FILE=/tmp/idx-5242 git add -A && tree=$(GIT_INDEX_FILE=/tmp/idx-5242 git write-tree) && head=$(GIT_AUTHO\u2026\n- Bash: {\"command\": \"grep -n 'pending\\\\|glob\\\\|forbidden\\\\|banned\\\\|OLD_WORDS\\\\|const .* = \\\\[' apps/web/src/wording.test.ts | head -30\", \"description\": \"See what the wording test checks\"}\n- Bash: {\"command\": \"sed -n '142,200p' apps/web/src/wording.test.ts | grep -n 'pattern\\\\|OLD_TUNING' | head -30; grep -n 'OLD_TUNING_WORDS =' apps/web/src/wording.test.ts\", \"description\": \"Read the retired v\u2026\n- Bash: {\"command\": \"git worktree remove --force /home/runner/work/_temp/work/jackioh-wt/classify-5242 && git worktree list | grep -c classify-5242; rm -f /tmp/idx-5242 /tmp/head-5242.sha /tmp/src-5242.patch\u2026\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E '^(warning|error)|Finished' | head -20\", \"description\": \"Run workspace clippy\", \"timeout\": 3000000}\n- Bash: {\"command\": \"cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts --no-fail-fast > /tmp/ws-test-5242.log 2>&1; echo \\\"exit $?\\\"; grep -E 'test result' /tmp/ws-test-5242.log | gr\u2026\n- Bash: {\"command\": \"git diff -- crates/engine/src crates/cards/src spec\", \"description\": \"Review the source and spec diff\"}\n- Bash: {\"command\": \"git diff -- crates/engine/src/subsystems/scorer.rs | sed -n '1,200p'\", \"description\": \"Review scorer.rs diff\"}\n- Bash: {\"command\": \"grep -n 'pub fn can_lose' -A12 crates/engine/src/state.rs\", \"description\": \"Check can_lose cost\"}\n- Bash: {\"command\": \"git diff -- crates/engine/src/damage.rs\", \"description\": \"Review damage.rs diff\"}\n- Bash: {\"command\": \"cat rustfmt.toml; git diff -U0 -- '*.rs' | grep '^+' | grep -v '^+++' | awk '{ if (length($0)-1 > 110) print length($0)-1\\\": \\\"$0 }' | head\", \"description\": \"Check added lines' widths\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State')\\nend=s.index('## Log')\\nstate='''## State\\n\\n- Run 3 (build, opus), 2026-11-28. Base f5826243b0 (HEAD; t\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5242/8d81b130-9dbf-476b-bf3d-f9963b68a935/tasks/bydbj03b9.output ]; do sleep 10; done; cat /tmp/claude-1001/-home-runner-wor\u2026\n- Bash: {\"command\": \"grep -c 'test result' /tmp/ws-test-5242.log; grep -E 'FAILED|panicked' /tmp/ws-test-5242.log | head; tail -3 /tmp/ws-test-5242.log\", \"description\": \"Peek at the workspace test log\"}\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/claude-1001/-home-runner-work--temp-work-item-5242/8d81b130-9dbf-476b-bf3d-f9963b68a935/tasks/bydbj03b9.output 2>/dev/null; do sleep 15; done; echo done\", \"de\u2026\n- TaskStop: {\"task_id\": \"b6v7i961m\"}\n- said: The workspace suite is still compiling and running in the background; I'll wait for its notification.\n- Bash: {\"command\": \"grep -c 'test result' /tmp/ws-test-5242.log; grep -E 'FAILED|panicked' /tmp/ws-test-5242.log | head -5\", \"description\": \"Check workspace test progress\"}\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5242/8d81b130-9dbf-476b-bf3d-f9963b68a935/tasks/bydbj03b9.output 2>/dev/null; do sleep 15\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5242/8d81b130-9dbf-476b-bf3d-f9963b68a935/tasks/bydbj03b9.output 2>/dev/null; do sleep 15\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5242/8d81b130-9dbf-476b-bf3d-f9963b68a935/tasks/bydbj03b9.output 2>/dev/null; do sleep 15\u2026\n- Bash: {\"command\": \"grep 'test result' /tmp/ws-test-5242.log | awk '{p+=$4; f+=$6; i+=$8} END {print \\\"passed\\\",p,\\\"failed\\\",f,\\\"ignored\\\",i}'; git status --porcelain; git status --porcelain -- apps/web/src\u2026\n- Bash: {\"command\": \"\\\"$CARGO_TARGET_DIR/release/jackioh\\\" catalog check 2>&1 | tail -2; echo \\\"- run 3: workspace tests 24560 passed, 0 failed; wire clean; catalog check run; /tmp base binary deleted. Done,\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Zephrys and the autopilot count a hero's Armor wearing down hit by hit when they look for lethal, and a hit that takes a floored hero to its floor wears its Armor\"} --> ## What changed The \u00a710.7 scorer now counts a hero's own Armor wearing down by 1 wit\u2026"
       },
       "issue": 5242,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-28T17:27:14Z",
         "from_run": "46158851668",
         "gates": [
           {
@@ -23071,7 +23076,11 @@
         "source": "build",
         "until": "2026-11-28T17:56:27Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-11-28T17:26:27Z",
+      "run_id": "pending:e86cd836-1795886814",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -23090,6 +23099,9 @@
         "provider": "claude-6",
         "run": "46158851668"
       },
+      "started_at": "2026-11-28T17:27:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -23103,9 +23115,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T17:19:10Z",
+    "at": "2026-11-28T17:27:14Z",
     "url": "",
-    "what": "build #5309 on claude-1"
+    "what": "review #5330 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-28T17:17:10Z",
