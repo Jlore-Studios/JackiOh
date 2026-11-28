@@ -21319,7 +21319,9 @@
     },
     "5243": {
       "action": "plan",
-      "asks": [],
+      "asks": [
+        "c:7242178579"
+      ],
       "build_next": {
         "from_run": "46170599938",
         "model": "sonnet",
@@ -21366,9 +21368,7 @@
       "started_at": "2026-11-28T17:27:45Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7242178579"
-      ],
+      "taken_asks": [],
       "waiting_comment": 7242372363
     },
     "5244": {
