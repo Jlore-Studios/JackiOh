@@ -226,8 +226,13 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
 
   it("R1177001 the grid names a token that prints a rarity by both, Token and the printed rarity, and every token as Token", () => {
     render(<AlmanacRoute />);
+    // One walk of the grid, not one per token: a query per token walks every cell again, and the pool holds
+    // every catalog token (214 since the Felinors vs Humans set shipped), which outran the test's timeout.
+    const cells = new Map(Array.from(document.querySelectorAll("[data-testid]"), (cell) => [cell.getAttribute("data-testid"), cell]));
     for (const token of TOKENS) {
-      const label = screen.getByTestId(poolCardId(token.id)).getAttribute("aria-label") ?? "";
+      const cell = cells.get(poolCardId(token.id));
+      if (cell === undefined) throw new Error(`${token.id}: no cell in the grid`);
+      const label = cell.getAttribute("aria-label") ?? "";
       const rarity = token.printedRarity === undefined ? "Token" : `Token, printed ${token.printedRarity}`;
       expect(label, token.id).toContain(`, ${rarity}`);
       if (token.printedRarity === undefined) expect(label, token.id).not.toContain("printed");
