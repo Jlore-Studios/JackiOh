@@ -20766,6 +20766,14 @@
       "queued_at": "2026-11-28T22:06:59Z",
       "requested_by": "jgoetzmann",
       "stop_requested": false
+    },
+    "5361": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-28T20:56:08Z",
+      "issue": 5339,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
