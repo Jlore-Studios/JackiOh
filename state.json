@@ -20103,10 +20103,10 @@
       "kind": "review",
       "live": "reviewing",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "agy",
       "queued_at": "2026-11-28T20:40:51Z",
-      "run_id": "46175696867",
-      "runs_on": "ubuntu-latest",
+      "run_id": "pending:03533275-1795898677",
+      "runs_on": "night-vm-agy",
       "self_check_findings": [],
       "session": {
         "action": "review",
@@ -20125,7 +20125,7 @@
         "provider": "claude-8",
         "run": "46175696867"
       },
-      "started_at": "2026-11-28T18:24:32Z",
+      "started_at": "2026-11-28T20:44:57Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -20473,9 +20473,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T20:44:21Z",
+    "at": "2026-11-28T20:44:57Z",
     "url": "",
-    "what": "review #5330 on claude-4"
+    "what": "review #5336 on agy"
   },
   "last_sweep": {
     "at": "2026-11-28T20:30:43Z",
