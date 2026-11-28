@@ -20670,8 +20670,10 @@
     "what": "plan #5353 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-11-28T21:21:57Z",
-    "notes": [],
+    "at": "2026-11-28T21:28:32Z",
+    "notes": [
+      "delivered review #5341 on claude-4 (run 46183997490): approved"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -21376,7 +21378,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T21:21:57Z",
+  "loop_tick": "2026-11-28T21:28:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
