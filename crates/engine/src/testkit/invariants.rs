@@ -104,7 +104,8 @@
 //!      restore's `radiantSet` (R4508001), an exile in a `LANE_TAKERS` card's run (R4508004) or by the
 //!      Black Hole's pull at a turn's end (R4577008), a `radiantSet` under Tears of the Kwzki Tree's world
 //!      (R4508003), the state check's switch out of a barred Defense and a Burn or Toxic tick (R4508005),
-//!      and the state check's evolution of a Unit whose "Evolves when" holds after the step (R4623000);
+//!      and the state check's evolution of a Unit whose "Evolves when" holds after the step (R4623000),
+//!      with what its unmarked Evolve text then does to it in the same run (R5297000);
 //!      a `cardResolved` whose play the step never saw ends its run (R4604003), a Burn tick a Divine
 //!      Shield takes and an exile aura arriving by a `transformed` are the game's (R4604004), a hole
 //!      opened in the step pulls as one it began with (R4604007), and a Burn's removal in a turn's end is
@@ -786,6 +787,7 @@ fn price_held(card: &CardInstance) -> Vec<&'static str> {
 /// R636, R3556008: whether an aura gives Windfury: a unit gone by an action's end may have attacked
 /// under one that woke inside it (S+ #63 Overdrive Dome, fuzz seeds 1596, 2217), and so may an animated
 /// card back in its backrow by then (R383, M #66 Fiery Waraxe, fuzz seed 1013, #4079).
+/// R5297001: so may a unit stolen later in the action (`changes_sides_later`, handicapped fuzz seed 15402).
 fn aura_gives_windfury(state: &GameState) -> bool {
     crate::layers::aura_entries(state).iter().any(|sourced| {
         sourced
@@ -1650,18 +1652,7 @@ fn killed_by_a_tick(before: &[GameEvent], id: &str) -> bool {
     before
         .iter()
         .rev()
-        .take_while(|event| {
-            !matches!(
-                event,
-                GameEvent::HookResolving { .. }
-                    | GameEvent::TrapFired { .. }
-                    | GameEvent::TurnEnded { .. }
-                    | GameEvent::TurnStarted { .. }
-                    | GameEvent::AutopilotEngaged { .. }
-                    | GameEvent::CardPlayed { .. }
-                    | GameEvent::CardResolved { .. }
-            )
-        })
+        .take_while(|event| !ends_a_run(event))
         .any(|event| {
             matches!(
                 event,
@@ -1675,9 +1666,38 @@ fn killed_by_a_tick(before: &[GameEvent], id: &str) -> bool {
         })
 }
 
+/// I21: whether `event` ends the run open before it, as the walk in `immune_reach_findings` reads it: a
+/// marker, a trap, a turn edge, the AI's turn, or a play's start or end.
+fn ends_a_run(event: &GameEvent) -> bool {
+    matches!(
+        event,
+        GameEvent::HookResolving { .. }
+            | GameEvent::TrapFired { .. }
+            | GameEvent::TurnEnded { .. }
+            | GameEvent::TurnStarted { .. }
+            | GameEvent::AutopilotEngaged { .. }
+            | GameEvent::CardPlayed { .. }
+            | GameEvent::CardResolved { .. }
+    )
+}
+
+/// I21, R5297000: whether `id`'s own `evolved` came in the run open now (`before`, the step's events ahead
+/// of the one judged, back to the last run's start). The settled state check queues a standing evolution's
+/// Evolve text behind it (`evolution::evolve_standing`), and that run marks nothing
+/// (`hook_marks::hook_kind_of` names no `evolve`), so what it does to its own card lands in whatever run was
+/// open: C+ #49 Jay Fungus's "Gain Poisonous" in M #21 API Key Fishing's end-of-turn run (fuzz seed 11717).
+fn evolved_in_the_run(before: &[GameEvent], id: &str) -> bool {
+    before
+        .iter()
+        .rev()
+        .take_while(|event| !ends_a_run(event))
+        .any(|event| matches!(event, GameEvent::Evolved { instance_id, .. } if instance_id == id))
+}
+
 /// I21, R4623000: whether `id` stands on the field after the step with its own "Evolves when" holding
 /// (R3536001): the settled state check's evolution (`evolution::evolve_standing`), the game's rule reading
-/// the card's own condition, whose `evolved` lands in the open run before its Evolve text's marker.
+/// the card's own condition, whose `evolved` lands in the open run, as its Evolve text then does with no
+/// marker of its own (R5297000, `evolved_in_the_run`).
 fn evolves_standing(after: &GameState, id: &str) -> bool {
     find_instance(after, id).is_some_and(|card| {
         matches!(card.zone, Zone::Field { .. })
@@ -1768,6 +1788,8 @@ fn pulled_into_the_hole(
 ///   whatever Spell the stage ran last;
 /// - R5166000: a killerless `destroyed` a play's announcement follows, past the tributed set's own events:
 ///   its Tribute (`paid_as_a_tribute`).
+/// - R5297000: an event naming a Unit after its own such `evolved` in the same run (`evolved_in_the_run`):
+///   its Evolve text, which the state check queues and which runs with no marker.
 ///
 /// - R4604004: a Burn tick a Divine Shield takes (`ticks_on`: its `divineShieldLost`, then the Burn's
 ///   removal), and an `exiled` once a card laying an exile aura arrives by a `transformed` (S+ #104
@@ -2039,6 +2061,9 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
                 {
                     true
                 }
+                // R5297000: its own Evolve text, which runs with no marker once the state check evolved it
+                // (R4623000).
+                _ if evolved_in_the_run(&events[..at], id) && evolves_standing(after, id) => true,
                 // R4604008: a Burn's removal at a turn's end is its tick's, whatever the tick's hit showed.
                 GameEvent::CounterChanged {
                     counter: crate::wire::CounterKind::Burn,
@@ -4586,6 +4611,15 @@ fn summoned_later(id: &str, later: &[GameEvent]) -> bool {
         .any(|event| matches!(event, GameEvent::Summoned { instance_id, .. } if instance_id == id))
 }
 
+/// R5297001: whether `later`, the rest of an action's events, moves `id` to another side (a
+/// `controlChanged`: a steal, an Allure's at a turn's start among them, R963): the state the action leaves
+/// reads it there, where the aura that gave it Windfury on the side it attacked from may not reach it.
+fn changes_sides_later(id: &str, later: &[GameEvent]) -> bool {
+    later
+        .iter()
+        .any(|event| matches!(event, GameEvent::ControlChanged { instance_id, .. } if instance_id == id))
+}
+
 pub fn create_invariant_monitor(start: &GameState) -> InvariantMonitor {
     InvariantMonitor::new(start)
 }
@@ -5820,11 +5854,15 @@ impl InvariantMonitor {
                     // R636, R3556008: one gone by the end may have had an aura's Windfury, read where the action left it.
                     // R383: an animated card back in its backrow by the action's end is read as a gone unit (fuzz
                     // seed 1013, #4079).
-                    let gone = find_instance(state, declarer).is_none_or(|card| {
-                        card.zone.z() != ZoneName::Field
-                            || (!matches!(card.zone, Zone::Field { row: Row::Units, .. })
-                                && crate::animated::face_type_of(state, card) != CardType::Unit)
-                    });
+                    // R5297001: so is one whose control changes later in the action (an Allure's steal at
+                    // the next turn's start, handicapped fuzz seed 15402): the state the action leaves holds
+                    // it on the other side.
+                    let gone = changes_sides_later(declarer, &events[index + 1..])
+                        || find_instance(state, declarer).is_none_or(|card| {
+                            card.zone.z() != ZoneName::Field
+                                || (!matches!(card.zone, Zone::Field { row: Row::Units, .. })
+                                    && crate::animated::face_type_of(state, card) != CardType::Unit)
+                        });
                     let per_turn = if self.windfury.get(declarer) == Some(&current)
                         || (gone && aura_gives_windfury(state))
                     {
