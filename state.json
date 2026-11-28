@@ -22657,6 +22657,13 @@
     "5312": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46167383582",
+        "model": "sonnet",
+        "provider": "claude-8",
+        "since": "2026-11-28T17:08:37Z",
+        "until": "2026-11-28T17:38:37Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
