@@ -392,9 +392,10 @@ JackiOh-Production.
 
 The Workers Paid plan is $5 a month. Static files cost nothing; the engine's module is one Worker
 request per download of it, which a browser then keeps a year. A container is billed for memory
-and disk while it is awake, and for CPU while it works: about $7 a month on top of the plan for one
-`basic` container awake all month, far less when it sleeps, and the plan's included usage covers
-the first hours. Staging's container sleeps whenever the team is away. Supabase is the Pro plan, $25
+and disk while it is awake, and for CPU while it works: about $27 a month on top of the plan for one
+`standard-1` container (1/2 vCPU, 4 GiB) awake all month, far less when it sleeps, and the plan's
+included usage covers the first hours. Each site ran `basic` (1/4 vCPU, 1 GiB, about $7 a month awake)
+until 2026-11-28, when both servers were killed loading the card statistics. Staging's container sleeps whenever the team is away. Supabase is the Pro plan, $25
 a month for the organization (jlore-studios), whose compute credit covers one project's smallest
 instance; the second project's instance is billed on top, and each project's disk past 8 GB
 (`db-size.yml` warns before then). GitHub Actions (a public repository) costs nothing. The levers are `SLEEP_AFTER`
@@ -456,7 +457,7 @@ Each site has a Supabase project of its own, both in the jlore-studios organizat
 | --- | --- | --- |
 | Project | JackiOh-Staging, `exmjdaswedxhnzmpzqrq`: the original project, which production used until the move | JackiOh-Production, `fuzpvmjdejvbjcarypyi`, made on 2026-11-01 |
 | Named in | `apps/web/.env.staging`, `wrangler.jsonc` `env.staging`, `infra/supabase.tf` | `apps/web/.env.production`, `wrangler.jsonc`'s top level, `infra/supabase.tf` |
-| Card statistics | the development lane's (`gather.yml`, through `STATS_IMPORT_DATABASE_URL`) and staging's own games | the same development lanes' (through `PRODUCTION_STATS_IMPORT_DATABASE_URL`) and players' games (R1933001) |
+| Card statistics | the development lane's (`gather.yml`, through `STATS_IMPORT_DATABASE_URL`) and staging's own games | the same development lane's, a finished run once a day (`gather-production.yml`, through `PRODUCTION_STATS_IMPORT_DATABASE_URL`, R5335000), and players' games (R1933001) |
 | Read by | `db-size.yml` through `STATS_IMPORT_DATABASE_URL` | `winrates-refresh.yml` and `db-size.yml` through `STATS_DATABASE_URL`, the read-only login `stats_reader` |
 
 `apps/web/src/net/env-production.test.ts` fails when the two builds name one project, or when a
@@ -489,5 +490,6 @@ public figures with development games until it has `PUBLIC_STATS_MIN_LIVE_GAMES`
 fewer than 100 players online at once a patch seldom gets there before the next ships. Production's data, copied from staging on 2026-11-03, left
 the development rows behind (R1933000 was in force); Actions -> cutover, step `dev-stats`, then
 replaced production's development rows with staging's, and the development lanes have filed into
-both since. Run `dev-stats` again whenever the two may have drifted, such as after an import that
+both since: staging's as they play, and since 2026-11-28 production's once a day, a gather run to a
+batch (R5335000). Run `dev-stats` again whenever the two may have drifted, such as after an import that
 reached staging's and failed on production's and was not rerun.

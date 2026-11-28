@@ -106,32 +106,53 @@ func Owning(ctx *hctx.Context, state *pyjson.Object, c *queue.Candidate, lanes *
 	if queue.NeedsPlan(c) && slices.ContainsFunc(LanePlanners(ctx, state, lanes, forced, quietOK),
 		func(seat *providers.Seat) bool {
 			return seat.Provider.ID == provider.ID && providers.TierAtLeast(seat.Tier, queue.PlanFloor(c))
-		}) {
+		}) && Fits(ctx, state, provider, c.Difficulty, forced, "plan") {
 		own.Free = true // it may plan it now, on the planning lane
 		return own
 	}
-	if Usable(ctx, state, provider, lanes, role, forced, quietOK) {
-		own.Free = true
-		return own
-	}
-	if busy := busyNow(ctx, state, provider, lanes, role); busy != "" {
-		own.Gone = fmt.Sprintf("`%s` %s", provider.ID, busy)
-		return own
-	}
 	now := ctx.Now()
-	reason := providers.Availability(provider, state, now, cfg.Timezone, cfg.Secrets, forced, true)
-	if reason == "" {
-		// Free but for the quiet check (claude-1, shared with its owner), which no reset lifts.
-		own.Gone = fmt.Sprintf("`%s` waits for its owner to be quiet", provider.ID)
-		return own
-	}
-	own.Gone = fmt.Sprintf("`%s` %s", provider.ID, reason)
-	if c.Forced || !cfg.HoldsFor(provider.ID) {
-		return own // queued to start now (`--force`), or an owner no item waits for
-	}
-	until, why := providers.FiveHourWait(provider, state, now, cfg.Timezone, cfg.Secrets)
-	if until.IsZero() {
-		return own // what keeps it is no 5-hour window: a weekly cap or refusal, its hours, …
+	var until time.Time
+	var why string
+	if Usable(ctx, state, provider, lanes, role, forced, quietOK) {
+		unfit := ""
+		if !forced {
+			unfit = Unfit(ctx, state, provider, c.Difficulty, CostRoles(c)...)
+		}
+		if unfit == "" {
+			own.Free = true
+			return own
+		}
+		// Its caps let it start, but its 5-hour window cannot hold the run (#5337): it waits
+		// until its owner's window can, near the reset, rather than go to a subscription that would
+		// start it afresh, its session lost.
+		own.Gone = fmt.Sprintf("`%s`: %s", provider.ID, unfit)
+		if !cfg.HoldsFor(provider.ID) {
+			return own // an owner no item waits for
+		}
+		cost, _ := RunCostOf(cfg.Pool, provider, c.Difficulty, CostRoles(c)...)
+		until, why = providers.FitsAt(provider, providers.PeekRecord(state, provider.ID), now, cfg.Timezone, cost), unfit
+		if until.IsZero() {
+			return own
+		}
+	} else {
+		if busy := busyNow(ctx, state, provider, lanes, role); busy != "" {
+			own.Gone = fmt.Sprintf("`%s` %s", provider.ID, busy)
+			return own
+		}
+		reason := providers.Availability(provider, state, now, cfg.Timezone, cfg.Secrets, forced, true)
+		if reason == "" {
+			// Free but for the quiet check (claude-1, shared with its owner), which no reset lifts.
+			own.Gone = fmt.Sprintf("`%s` waits for its owner to be quiet", provider.ID)
+			return own
+		}
+		own.Gone = fmt.Sprintf("`%s` %s", provider.ID, reason)
+		if c.Forced || !cfg.HoldsFor(provider.ID) {
+			return own // queued to start now (`--force`), or an owner no item waits for
+		}
+		until, why = providers.FiveHourWait(provider, state, now, cfg.Timezone, cfg.Secrets)
+		if until.IsZero() {
+			return own // what keeps it is no 5-hour window: a weekly cap or refusal, its hours, …
+		}
 	}
 	since := now
 	if begun := clock.ParseISO(c.HoldSince); !begun.IsZero() && !begun.After(now) {
