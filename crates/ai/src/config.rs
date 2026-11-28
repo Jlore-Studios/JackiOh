@@ -975,7 +975,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     evolve: 0.5,
     evolve_event_share: 0.25,
     // R5247000: an untuned start, as R2688000's is: half of what one of each event a unit's text answers
-    // gives.
+    // gives. #5247 screened it at 0.5 (training/improve.md, A screen): 400 games on improve-dev, 203-197,
+    // edge +0.015 (-0.007 to +0.037), 5 decided (4-1), 23 diverged vs control 69aeca9e0b, every game
+    // clean: inconclusive (R4319000), so its scenes settle it, and those in `tests/ai/triggers.rs` hold
+    // 0.5. Another arm is a screen of its own.
     trigger: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's own `brittle_discount`,
