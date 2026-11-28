@@ -21313,7 +21313,9 @@
     },
     "5243": {
       "action": "plan",
-      "asks": [],
+      "asks": [
+        "c:7242178579"
+      ],
       "failures": 0,
       "forced": false,
       "in_lane": true,
@@ -21332,9 +21334,7 @@
       "started_at": "2026-11-28T16:26:35Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7242178579"
-      ]
+      "taken_asks": []
     },
     "5244": {
       "action": "review",
