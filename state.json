@@ -20658,9 +20658,7 @@
       "started_at": "2026-11-28T22:12:04Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7246390563"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0
     },
     "5353": {
