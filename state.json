@@ -22796,6 +22796,10 @@
         {
           "at": "2026-11-28T17:54:17Z",
           "minutes": 4.3
+        },
+        {
+          "at": "2026-11-28T21:06:01Z",
+          "minutes": 8.4
         }
       ],
       "tokens_spent": [
@@ -24065,17 +24069,24 @@
           "cost": 0.0,
           "input": 122415,
           "output": 32111
+        },
+        {
+          "at": "2026-11-28T21:06:01Z",
+          "cache": 0,
+          "cost": 0.0,
+          "input": 220127,
+          "output": 51642
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-11-28T22:49:31Z",
-          "utilization": 0.03
+          "utilization": 0.08
         },
-        "observed_at": "2026-11-28T17:54:17Z",
+        "observed_at": "2026-11-28T21:06:01Z",
         "seven_day": {
           "resets_at": "2026-12-03T08:58:46Z",
-          "utilization": 0.96
+          "utilization": 0.98
         },
         "status": "allowed"
       }
@@ -45208,7 +45219,9 @@
       "2026-11-28T21:00:37Z,claude-8,stream,call,46189053558,43,2026-11-28T21:50:00Z,,,allowed,100,,",
       "2026-11-28T21:02:07Z,claude-8,stream,call,46189053558,44,2026-11-28T21:50:00Z,,,allowed,100,,",
       "2026-11-28T20:59:48Z,claude-1,ping,before,46189009333,35,2026-11-28T23:00:00Z,,,allowed,40,,",
-      "2026-11-28T21:00:05Z,claude-1,stream,call,46189009333,36,2026-11-28T23:00:00Z,,,allowed,40,,"
+      "2026-11-28T21:00:05Z,claude-1,stream,call,46189009333,36,2026-11-28T23:00:00Z,,,allowed,40,,",
+      "2026-11-28T20:49:16Z,agy,usage-command,before,46188012349,2,2026-11-28T22:49:31Z,95,2026-12-03T08:58:46Z,allowed,100,100,",
+      "2026-11-28T20:57:48Z,agy,usage-command,after,46188012349,8,2026-11-28T22:49:31Z,98,2026-12-03T08:58:46Z,allowed,100,100,"
     ],
     "runs": [
       "2026-11-28T21:03:49Z,46189053558,claude-8,opus,plan,5351,medium,planned,,3.7,54,26322,1972233,0.8657,42,44,,,4.5,,fresh,,1",
