@@ -15,7 +15,8 @@ use jackioh_server::cli::export_records::{
     render_records,
 };
 use jackioh_server::cli::import_dev_records::{
-    batch_of, import_dev_records, import_dev_records_totals_only, run_file_path,
+    ImportArgs, batch_named, batch_of, import_dev_records, import_dev_records_totals_as,
+    import_dev_records_totals_only, parse_import_args, run_file_path,
 };
 use jackioh_server::db::store::Db;
 use jackioh_server::economy::practice::{ClaimBucket, ClaimRefusal};
@@ -839,6 +840,75 @@ mod stats_import {
             totals_and_batches(&db).await,
             (StatsTotals::default(), IndexMap::new())
         );
+    }
+
+    #[tokio::test]
+    async fn r_new_a_named_batch_folds_once_whatever_its_file_holds() {
+        // gather-production.yml files each gather run into production as one file named for the run. A
+        // part run again after that changes the run's file, and the name keeps it from folding twice.
+        let db = Db::fake();
+        let one = dev("dev:v0.2.3:gather:1", json!({}));
+        let two = dev("dev:v0.2.3:gather:2", json!({}));
+        let first = lines(std::slice::from_ref(&one));
+        let batch = batch_named("gather-run:46125878731");
+        assert_eq!(batch.len(), 64);
+        assert_ne!(batch, batch_of(&first));
+        assert_ne!(batch, batch_named("gather-run:46125878732"));
+
+        let filed = import_dev_records_totals_as(&db, &first, batch.clone())
+            .await
+            .expect("the run's file folds");
+        assert_eq!(
+            (filed.folded, filed.again, filed.batch.as_str()),
+            (1, false, batch.as_str())
+        );
+
+        let grown = lines(&[one.clone(), two]);
+        let again = import_dev_records_totals_as(&db, &grown, batch.clone())
+            .await
+            .expect("the run's file is read again");
+        assert_eq!((again.read, again.folded, again.again), (2, 0, true));
+        let (totals, batches) = totals_and_batches(&db).await;
+        assert_eq!(totals, folded(&[one]));
+        assert_eq!(batches, [(batch, 1)].into_iter().collect::<IndexMap<_, _>>());
+    }
+
+    #[test]
+    fn r_new_stats_import_takes_a_batch_name_only_with_totals_only() {
+        let argv = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>();
+        assert_eq!(
+            parse_import_args(&argv(&[
+                "--totals-only",
+                "--batch-name",
+                "gather-run:7",
+                "run.jsonl"
+            ]))
+            .expect("named"),
+            ImportArgs {
+                path: "run.jsonl".to_owned(),
+                totals_only: true,
+                batch_name: Some("gather-run:7".to_owned()),
+            }
+        );
+        assert_eq!(
+            parse_import_args(&argv(&["run.jsonl", "--totals-only"])).expect("unnamed"),
+            ImportArgs {
+                path: "run.jsonl".to_owned(),
+                totals_only: true,
+                batch_name: None,
+            }
+        );
+        for refused in [
+            &["--batch-name", "gather-run:7", "run.jsonl"][..],
+            &["--totals-only", "--batch-name", "run.jsonl"][..],
+            &["--totals-only", "run.jsonl", "--batch-name"][..],
+            &["--totals-only", "--batch-name", "--totals-only", "run.jsonl"][..],
+            &["--totals-only"][..],
+            &["run.jsonl", "other.jsonl"][..],
+            &["--totals", "run.jsonl"][..],
+        ] {
+            assert!(parse_import_args(&argv(refused)).is_err(), "{refused:?}");
+        }
     }
 
     #[test]

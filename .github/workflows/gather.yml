@@ -1,8 +1,10 @@
 # The gather lane (#1976, R1976000; training/gather.md): development games of the newest patch,
-# played without a pause on GitHub's runners and filed as totals only into both projects' card
-# statistics, JackiOh-Staging's and JackiOh-Production's (R1933001, docs/deploy-cloudflare.md section
-# 8), so each site's figures always have fresh development games of the version that is live, beside
-# its live games.
+# played without a pause on GitHub's runners and filed as totals only into JackiOh-Staging's card
+# statistics as they are played. JackiOh-Production's take each finished run once a day, as one batch
+# (gather-production.yml, R_NEW): each file a batch filed into production as well rewrote most of a
+# version's card totals there about ten times an hour. So each site's figures have fresh development
+# games of the version that is live (production's a day behind at most), beside its live games
+# (R1933001, docs/deploy-cloudflare.md section 8).
 #
 # Since #3740 it runs all the time, on five of the organization's 60 hosted jobs since 2026-11-26 (two
 # before); CI and the bots take the rest. A run is five parts side by side, each playing GATHER_HOURS
@@ -10,12 +12,12 @@
 # browser's budget) on main as it was when the run started, in one process that writes each
 # GATHER_FILE_GAMES games to a file of their own as soon as they have all finished. Each file is filed
 # as it appears with `training/file-records.sh`: `jackioh-server stats-import --totals-only` over
-# STATS_IMPORT_DATABASE_URL (staging's) and then PRODUCTION_STATS_IMPORT_DATABASE_URL (no row per
-# game, each file claimed once by its SHA-256 in each database, so a rerun files no file twice). So
-# the statistics take the newest version's games every few minutes. As a run ends it starts
-# the next (`next`), which plays main as it is then: a version shipped meanwhile is played from the
-# next run on, within GATHER_HOURS. A schedule every six hours starts the lane again should that chain
-# stop. Until #3740 the workflow played 5,000 games of each new patch or set once, on the owner's PC.
+# STATS_IMPORT_DATABASE_URL, staging's (no row per game, each file claimed once by its SHA-256, so a
+# rerun files no file twice). So staging's statistics take the newest version's games every few
+# minutes, and the run's artifacts are what gather-production.yml files into production. As a run
+# ends it starts the next (`next`), which plays main as it is then: a version shipped meanwhile is
+# played from the next run on, within GATHER_HOURS. A schedule every six hours starts the lane again
+# should that chain stop. Until #3740 the workflow played 5,000 games of each new patch or set once, on the owner's PC.
 #
 # Game `n` of run `r` is `gather:<(r - 1) * GATHER_STRIDE + n>`, and part k plays from the k-th of the
 # run's equal slices of that stride, so no two runs or parts play the same game and no two files hold
@@ -27,8 +29,8 @@
 # On while the repository variable GATHER_ON_PATCH is `true` (Settings -> Secrets and variables ->
 # Actions -> Variables; named for the per-patch runs it began with). A dispatch (`gh workflow run
 # gather.yml [-f hours=…]`) plays main's newest version whatever the variable says, and starts a next
-# run only while the variable is `true`. Without either secret it plays, keeps the files, and files
-# them only where a secret is set.
+# run only while the variable is `true`. Without the secret it plays and keeps the files, and files
+# none.
 name: gather
 
 on:
@@ -100,8 +102,8 @@ jobs:
         run: cargo build --release -q -p jackioh-tools -p jackioh-server
       # One `stats` over the part's whole slice for HOURS hours, stopped by `timeout` at the deadline:
       # it writes each GATHER_FILE_GAMES games (by number) to a file of their own as soon as every one
-      # of them has finished, and the loop files each file into staging's and production's (R1933001)
-      # as it appears, every GATHER_POLL_SECONDS, while the games go on. Every part plays to the same
+      # of them has finished, and the loop files each file into staging's (production's take the run's
+      # artifacts once a day, R_NEW) as it appears, every GATHER_POLL_SECONDS, while the games go on. Every part plays to the same
       # deadline, so no run waits on a part that stopped early, and a slow game holds back only its own
       # file. The files the deadline cuts short are never written, so a rerun, which plays the same
       # games, writes the same files and files only those a database is missing (R1976000). A file a
@@ -114,7 +116,6 @@ jobs:
           PART: ${{ strategy.job-index }}
           PARTS: ${{ strategy.job-total }}
           STATS_IMPORT_DATABASE_URL: ${{ secrets.STATS_IMPORT_DATABASE_URL }}
-          PRODUCTION_STATS_IMPORT_DATABASE_URL: ${{ secrets.PRODUCTION_STATS_IMPORT_DATABASE_URL }}
         run: |
           set -euo pipefail
           if ! [[ "$HOURS" =~ ^[1-9][0-9]*$ ]] || [ "$HOURS" -gt "$GATHER_HOURS" ]; then
@@ -131,7 +132,6 @@ jobs:
           mkdir -p "$dir"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
           [ -n "$STATS_IMPORT_DATABASE_URL" ] || echo "::notice::STATS_IMPORT_DATABASE_URL is not set, so staging's statistics get none of these games"
-          [ -n "$PRODUCTION_STATS_IMPORT_DATABASE_URL" ] || echo "::notice::PRODUCTION_STATS_IMPORT_DATABASE_URL is not set, so production's statistics get none of these games"
           echo "## gather: $patch, part $((PART + 1)) of $PARTS, $HOURS hours from game $from, each $GATHER_FILE_GAMES filed as they finish" >> "$GITHUB_STEP_SUMMARY"
           timeout "$(( deadline - $(date +%s) ))" target/release/jackioh stats --series gather --patch "$patch" \
             --from "$from" --games "$slice" --out-every "$GATHER_FILE_GAMES" --out "$dir" > /dev/null &
@@ -154,7 +154,7 @@ jobs:
                 finished=$(( finished + got ))
                 files=$(( files + 1 ))
               else
-                echo "::warning::$(basename "$file") was not filed everywhere; the part fails at its end, and a rerun files it"
+                echo "::warning::$(basename "$file") was not filed; the part fails at its end, and a rerun files it"
                 unfiled=$(( unfiled + 1 ))
               fi
             done
@@ -173,7 +173,7 @@ jobs:
             exit 1
           fi
           if [ "$unfiled" -gt 0 ]; then
-            echo "::error::$unfiled files were not filed everywhere (above); rerun this job to file them"
+            echo "::error::$unfiled files were not filed (above); rerun this job to file them"
             exit 1
           fi
       - uses: actions/upload-artifact@v4
