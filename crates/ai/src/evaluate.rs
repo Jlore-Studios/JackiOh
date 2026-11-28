@@ -232,6 +232,7 @@ pub(crate) fn crumbles_before_swing(
 /// controller's turn start kills it, which keeps it out unless the body has Charge, or Rush when `at_hero` is
 /// false; a Burn that kills it alone ticks at the end of the turn under way (R4154000), so its body is back
 /// before that turn starts and swings. Either way a body that swings counts, at the unit's own reads, as before.
+/// A Fragile unit falls to a tick that deals it 1 or more (`tick_destroys`, R5236010).
 pub(crate) fn afflicted_before_swing(
     state: &GameState,
     unit: &CardInstance,
@@ -252,7 +253,7 @@ pub(crate) fn afflicted_before_swing(
     let cap = unit_damage_cap(state, unit);
     let mut shield = shielded;
     let (taken, _) = tick_damage(view, cap, burn, toxic, &mut shield, pool);
-    if taken < view.health {
+    if !tick_destroys(view, taken) {
         return false;
     }
     if !has_keyword(&view.keywords, KeywordKind::Reborn) {
@@ -262,7 +263,7 @@ pub(crate) fn afflicted_before_swing(
     // controller's next turn starts, so it is not summoning sick then and swings, the hero included.
     let mut shield = shielded;
     let (burned, _) = tick_damage(view, cap, burn, 0, &mut shield, pool);
-    if burned >= view.health {
+    if tick_destroys(view, burned) {
         return false;
     }
     let (_, body) = reborn_return(state, unit, w);
@@ -717,7 +718,7 @@ fn tick_damage(
 
 /// R3822000: `value`, a unit's worth inside its Brittle share, less what its Burn and Toxic will deal it
 /// over the next `AI_AFFLICTION_TICKS` ticks, and the share the unit keeps: 1, or `1 − unit_doomed / n`
-/// when the nth tick kills it. Each tick is Burn's hit, the first tick alone, since a Burn hits once at
+/// when the nth tick kills it (`tick_destroys`: a Fragile unit's first tick that deals it anything, R5236010). Each tick is Burn's hit, the first tick alone, since a Burn hits once at
 /// the end of the turn and is gone (R4154000, `burning_at`), then Toxic's at its controller's turn start
 /// (R3540001); an unspent Divine Shield
 /// negates the first (its worth goes), Armor meets Burn's and Toxic pierces it, the unit's own cap holds
@@ -752,13 +753,23 @@ fn afflicted(
             spent = w.keyword.divine_shield;
         }
         taken = taken.saturating_add(hit);
-        if taken >= view.health {
+        if tick_destroys(view, taken) {
             share = 1.0 - w.unit_doomed / f64::from(tick);
             break;
         }
     }
     let lost = spent + w.health * f64::from(taken.min(view.health.max(0)));
     (value - w.unit_affliction * lost, share)
+}
+
+/// R5236010: whether ticks that have dealt `view`'s unit `taken` in all destroy it: `taken` reaches its health,
+/// or it is Fragile (through the layers) and `taken` is 1 or more, since any damage that lowers a Fragile Unit's
+/// Health destroys it, a Burn's or a Toxic's tick with no source too (§4.4 step 7). `taken` is what is left past
+/// the shield, the Armor, the cap and the pools (`tick_damage`), so a tick they take whole leaves it standing,
+/// as in the engine; an Indestructible unit's ticks are never read. What the ticks deal is still only `taken`
+/// (`afflicted`'s `lost`): the death is the doomed share's.
+fn tick_destroys(view: &UnitView, taken: i32) -> bool {
+    taken >= view.health || (taken > 0 && has_keyword(&view.keywords, KeywordKind::Fragile))
 }
 
 /// R4154000: the Burn the `tick`th projected tick deals: the whole count on the first, since a Burn hits

@@ -152,9 +152,10 @@ hit from a source that exiles what it damages (M #72 The Banisher) reads as a Po
 and no Reborn body (`exile_on_damage_read`, R4065001, #4065; off in `GREEDY_EVAL`). A Fragile unit falls to
 any hit that deals it 1 or more, as to a Poisonous one (R5236010): in `blow` (so `fight`, `kills_and_survives`
 and the walk's Cleave splash), on a Taunt the walk hits and in `breaks_alone`, and on an attacker a First Strike
-Taunt or a strike back damages (`falls_to_first_strike`, `strike_back_spares`); a Divine Shield, an Armor or a
-pool that takes the hit whole, and Indestructible, hold it, as in the engine (no flag: the keyword is newer
-than every flag's yardstick, so `GREEDY_EVAL`'s walk reads it too). A unit that can only
+Taunt or a strike back damages (`falls_to_first_strike`, `strike_back_spares`), and to its own Burn or Toxic
+tick that deals it 1 or more (`tick_destroys`, so `afflicted` and `afflicted_before_swing`); a Divine Shield, an
+Armor or a pool that takes the hit whole, and Indestructible, hold it, as in the engine (no flag: the keyword is
+newer than every flag's yardstick, so `GREEDY_EVAL`'s walk reads it too). A unit that can only
 attack the Unit directly across from it (S+ #37 Scorch) threatens no face either, and an attacker that Ignores Taunt
 (S+ #121 Toxopid) is bound by no Taunt, Defense Position's included: `face_threat` asks
 `attack_restriction` of the first, as of a Unit in The Gauntlet's lanes, and `damage_past_taunts_with`
@@ -308,7 +309,8 @@ Burn and Toxic count by the ticks still to come over `AI_AFFLICTION_TICKS` of th
 point they will deal it, up to its health, and a Divine Shield they spend costs that share of its keyword
 worth; Armor meets Burn, Toxic pierces it, the unit's own cap holds both, and an Indestructible unit takes
 none. A unit the nth tick kills keeps `1 − unit_doomed / n` of itself, or its Brittle share if that is
-smaller. `coming_hero_ticks` reads a hero's ticks through `projected_hero_damage` and its side's refilled
+smaller; a Fragile unit's first tick that deals it anything kills it (R5236010), its `lost` still what the ticks
+deal. `coming_hero_ticks` reads a hero's ticks through `projected_hero_damage` and its side's refilled
 pools (R4064000), as `afflicted` reads a unit's, leaving it at least 1 life, and `hero_side` loses `hero_affliction` of that life's cost on the hero curve; the enemy's also counts
 at `enemy_health`. The reply already plays one tick a side. `GREEDY_EVAL` keeps all three at 0, and the
 learned features leave both counters out until a refit (R3535002).
