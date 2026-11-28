@@ -21409,6 +21409,9 @@
       "taken_asks": [],
       "verdict_rounds": 2
     },
+    "5247": {
+      "suggestion": true
+    },
     "5248": {
       "action": "build",
       "asks": [],
@@ -45995,6 +45998,13 @@
         "at": "2026-11-28T16:20:56Z",
         "number": 5285,
         "title": "Patch: a hit of 10 or more keeps the hit Unit's own shake, and a Unit killed by a hit of 20 or more still burns away",
+        "verdict": "approved",
+        "why": "approved by @MaxGoetzmann"
+      },
+      {
+        "at": "2026-11-28T16:21:05Z",
+        "number": 5247,
+        "title": "Patch: the AI prices a unit's Whenever, After and When triggers, as it already prices its turn, attack, Activate, Death and Evolve text",
         "verdict": "approved",
         "why": "approved by @MaxGoetzmann"
       }
