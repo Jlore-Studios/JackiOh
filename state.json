@@ -20070,15 +20070,11 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
-        "rejections": [
-          "gemini"
-        ],
+        "built_by": "claude-7",
+        "rejections": [],
         "reviews": [],
-        "sha": "b61627c2e7d4cb2466831783504ad1a992fc4fe0",
-        "tiers": {
-          "gemini": "medium"
-        }
+        "sha": "dcf70dec00aa894edb2cd49bf21f256383281c91",
+        "tiers": {}
       }
     },
     "5339": {
