@@ -1693,6 +1693,11 @@ mod r1989000_the_rematch_swaps_the_seats {
 // R3213000 — the open match socket pushes each seat its rematch status
 
 mod r3213000_rematch_frames {
+    use std::sync::atomic::AtomicBool;
+
+    use jackioh_server::api::rematch::rematch_seen;
+    use jackioh_shared::host::rematch::RematchSeen;
+
     use super::*;
     use crate::support::socket::{FakeSocket, create_fake_socket};
 
@@ -1917,6 +1922,75 @@ mod r3213000_rematch_frames {
         );
     }
 
+    /// R5296000: while the create is midway, its game started and neither seat flagged in it yet, the book
+    /// tells neither seat its id, nor does a frame pushed then; the frame its end pushes names it.
+    #[tokio::test(start_paused = true)]
+    async fn r5296000_the_book_and_the_frames_name_no_game_while_the_create_is_midway() {
+        let app = test_app().await;
+        let (a, b, finished) = names("frames-midway");
+        let token_a = active_profile(&app, &a, 1000.0).await;
+        let token_b = active_profile(&app, &b, 1000.0).await;
+        let (p1, p2) = held_match(&app, &finished, &a, &b, false).await;
+        assert_eq!(offer(&app, &token_a, &finished, STAKE_NORMAL).await.0, 200);
+        settle().await;
+        p1.clear();
+        p2.clear();
+
+        // At the first seat flag the game has started and neither seat is flagged: the book is read
+        // then, and the finished match's actor pushes its seats a frame then, as a presence change does.
+        let weak = Arc::downgrade(&app);
+        let read_midway: Arc<StdMutex<Option<PerPlayer<RematchSeen>>>> = Arc::default();
+        let kept = Arc::clone(&read_midway);
+        let midway = finished.clone();
+        let held = AtomicBool::new(false);
+        fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| -> Result<(), StoreError> {
+            if method == "profiles.setInMatch"
+                && !held.swap(true, Ordering::SeqCst)
+                && let Some(app) = weak.upgrade()
+            {
+                *kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) =
+                    Some(rematch_seen(&app, &midway, now_ms()));
+                if let Some(actor) = app.matches.get(&midway) {
+                    actor.tell_rematch();
+                }
+            }
+            Ok(())
+        }));
+        let (code, made) = offer(&app, &token_b, &finished, STAKE_NORMAL).await;
+        fake_lock(&app).await.on_call = None;
+        assert_eq!(code, 200, "{made}");
+        let rematch = made["matchId"].clone();
+        assert!(rematch.is_string(), "{made}");
+
+        let seen = read_midway
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+            .expect("the create flagged its seats");
+        for home in [PlayerId::P1, PlayerId::P2] {
+            assert_eq!(
+                (
+                    seen[home].you_offered,
+                    seen[home].opponent_offer,
+                    seen[home].match_id.clone()
+                ),
+                (Some(STAKE_NORMAL), Some(STAKE_NORMAL), None),
+                "{home:?}"
+            );
+        }
+        settle().await;
+        let normal = json!(STAKE_NORMAL);
+        for socket in [&p1, &p2] {
+            assert_eq!(
+                frames(socket),
+                vec![
+                    frame(normal.clone(), normal.clone(), true, json!(null)),
+                    frame(normal.clone(), normal.clone(), true, rematch.clone()),
+                ]
+            );
+        }
+    }
+
     #[tokio::test(start_paused = true)]
     async fn r3213000_a_seat_that_leaves_is_pushed_gone_to_the_seat_still_there() {
         let app = test_app().await;
@@ -1934,5 +2008,123 @@ mod r3213000_rematch_frames {
             frames(&p1),
             vec![frame(json!(STAKE_NORMAL), json!(null), false, json!(null))]
         );
+    }
+}
+
+// R5296000 — a rematch's create outlives the offer's request
+
+/// R5296000: the create runs on its own task, so an offer request cut off after its claim still ends with
+/// the rematch made, both seats flagged in it and told its id, or undone and its claim given back.
+mod r5296000_a_create_outlives_its_request {
+    use std::sync::atomic::AtomicBool;
+    use std::sync::mpsc;
+
+    use jackioh_server::app::all_started;
+    use jackioh_server::seats::Seat;
+
+    use super::*;
+
+    /// How long a test waits on a step that comes at once when the code is right.
+    const STUCK: Duration = Duration::from_secs(20);
+
+    /// A and B's finished match and A's offer; B's equal offer is then cut off while its create is held at
+    /// its first `method` call, which fails when `fail` once the hold lets go. Answers A, B, their tokens
+    /// and the finished match, once the create has ended on its own.
+    async fn dropped_at(
+        app: &Arc<App>,
+        tag: &str,
+        method: &'static str,
+        fail: bool,
+    ) -> (String, String, String, String, String) {
+        let (a, b, finished) = names(tag);
+        let token_a = active_profile(app, &a, 1000.0).await;
+        let token_b = active_profile(app, &b, 1000.0).await;
+        finished_match(app, &finished, &a, &b, json!({})).await;
+        assert_eq!(offer(app, &token_a, &finished, STAKE_NORMAL).await.0, 200);
+
+        let (entered_tx, entered) = mpsc::channel::<()>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = StdMutex::new(release_rx);
+        let held = AtomicBool::new(false);
+        fake_lock(app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
+            if called == method && !held.swap(true, Ordering::SeqCst) {
+                entered_tx.send(()).ok();
+                release_rx
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .recv_timeout(STUCK)
+                    .ok();
+                if fail {
+                    return Err(StoreError::Other("the database hiccuped".to_string()));
+                }
+            }
+            Ok(())
+        }));
+
+        let (offering, token, at) = (Arc::clone(app), token_b.clone(), finished.clone());
+        let request = tokio::spawn(async move { offer(&offering, &token, &at, STAKE_NORMAL).await });
+        entered.recv_timeout(STUCK).expect("the create reached the store");
+        // The request is cut off, as a client's timeout or a proxy closing the connection does.
+        request.abort();
+        assert!(request.await.is_err(), "the request was not cut off");
+        release.send(()).expect("the create waits on the test");
+        tokio::time::timeout(STUCK, all_started(app))
+            .await
+            .expect("the create ran to its end");
+        fake_lock(app).await.on_call = None;
+        (a, b, token_a, token_b, finished)
+    }
+
+    /// The rematch is made: both seats' status names it, it is the one live match, and both seats are
+    /// flagged and held in it.
+    async fn assert_made(app: &Arc<App>, a: &str, b: &str, token_a: &str, token_b: &str, finished: &str) {
+        let (code, seen) = status(app, token_a, finished).await;
+        assert_eq!(code, 200, "{seen}");
+        let id = seen["matchId"]
+            .as_str()
+            .expect("the rematch is named")
+            .to_string();
+        assert_eq!(status(app, token_b, finished).await.1["matchId"], json!(id));
+        assert_eq!(live_ids(app).await, vec![json!(id)]);
+        for who in [a, b] {
+            assert_eq!(in_match_of(app, who).await, json!(id), "{who}");
+            assert_eq!(app.seats.of(who), Some(Seat::Match(id.clone())), "{who}");
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5296000_an_offer_dropped_before_the_game_starts_still_makes_it() {
+        let app = test_app().await;
+        let (a, b, token_a, token_b, finished) =
+            dropped_at(&app, "dropped-start", "matches.create", false).await;
+        assert_made(&app, &a, &b, &token_a, &token_b, &finished).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5296000_an_offer_dropped_before_the_seats_are_flagged_still_flags_both() {
+        let app = test_app().await;
+        let (a, b, token_a, token_b, finished) =
+            dropped_at(&app, "dropped-flags", "profiles.setInMatch", false).await;
+        assert_made(&app, &a, &b, &token_a, &token_b, &finished).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5296000_an_offer_dropped_whose_create_then_fails_gives_the_claim_back() {
+        let app = test_app().await;
+        let (a, b, token_a, token_b, finished) =
+            dropped_at(&app, "dropped-fails", "profiles.setInMatch", true).await;
+        // Undone: no live match, neither seat flagged or held, and the claim names no game.
+        assert!(live_ids(&app).await.is_empty());
+        assert!(app.matches.live().is_empty());
+        for who in [&a, &b] {
+            assert_eq!(in_match_of(&app, who).await, Value::Null, "{who}");
+            assert_eq!(app.seats.of(who), None, "{who}");
+        }
+        assert_eq!(status(&app, &token_a, &finished).await.1["matchId"], Value::Null);
+        // The claim was given back: the next equal offer makes the rematch.
+        let (code, created) = offer(&app, &token_b, &finished, STAKE_NORMAL).await;
+        assert_eq!(code, 200, "{created}");
+        assert!(created["matchId"].is_string(), "{created}");
+        assert_made(&app, &a, &b, &token_a, &token_b, &finished).await;
     }
 }

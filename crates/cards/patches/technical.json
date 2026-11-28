@@ -1612,5 +1612,10 @@
   {"version":"v0.6.15","commit":"6344510f64168febad1ae0b88da0aef7015d9bb7","pr":5290,"title":"bot: a suggestion the judge never answered is judged again, by a retry and then by the next survey","kind":"internal"},
   {"version":"v0.6.15","commit":"815da2fda61f79445e2580339fb132755112b2b4","pr":5270,"title":"bot: build pass 1 for #5229","kind":"ai"},
   {"version":"v0.6.15","commit":"291017d9690eda599d28bfa1088f457cf8011f81","pr":5293,"title":"the deploys' statistics check waits out a container rollout instead of reading its 500 as a finished load","kind":"internal"},
-  {"version":"v0.6.15","commit":"551fc4c6c509a458d38ce7f48178518b9870a19f","pr":5294,"title":"the shatter sound stays under full scale at its loudest","kind":"app","player":"The glass-shatter sound no longer distorts at its loudest."}
+  {"version":"v0.6.15","commit":"551fc4c6c509a458d38ce7f48178518b9870a19f","pr":5294,"title":"the shatter sound stays under full scale at its loudest","kind":"app","player":"The glass-shatter sound no longer distorts at its loudest."},
+  {"version":"v0.6.16","commit":"71fca1b822f6febcb7dff849bde689a9285d699e","pr":5295,"title":"the deploys' statistics check ends its wait on a finished load, and starts one on a server that has loaded nothing","kind":"internal"},
+  {"version":"v0.6.16","commit":"42d989d840dbd1eeb536cd1aba49aa30e8ec4c76","pr":5299,"title":"patches log: b01f8a7..551fc4c","kind":"app"},
+  {"version":"v0.6.16","commit":"85d009a5d0428b477008b26f3477a0ed647e2488","pr":5292,"title":"voice lines at volume 0 no longer hold the practice AI, dip the music or download in the background, and effects at volume 0 dip no music","kind":"app"},
+  {"version":"v0.6.16","commit":"69a4ed25f3d4d7e4ec70464463adfede98b77c5c","pr":5301,"title":"patches cut: v0.6.16","kind":"app"},
+  {"version":"v0.6.16","commit":"f5826243b0c72797a397e851dd714edc08e9f5e0","pr":5303,"title":"write the card data JSON one record per line, about 260k fewer lines","kind":"app"}
 ]
