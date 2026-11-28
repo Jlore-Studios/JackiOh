@@ -1656,6 +1656,47 @@ mod tests {
         assert_eq!(snapshot(root), before, "a second run changes nothing");
     }
 
+    // R5289000: a retcon leaves patches.json and index.json a record per line, never two-space; a
+    // table folder's versions.json is a flat map of strings, whose two-space form is already its
+    // layout, so no writer of it can leave it misformatted.
+    #[test]
+    fn r5289000_a_retcon_writes_its_history_a_record_per_line() {
+        let dir = fixture();
+        let root = &dir.0;
+        let patches = root.join(PATCHES_REL);
+        let win_rates = patches.join("win_rates");
+        fs::create_dir_all(&win_rates).expect("a folder");
+        fs::write(win_rates.join(TABLE_VERSIONS_FILE), "{\"v0.1.1\":\"v0.1.0\"}").expect("a map");
+        let map = compute_map(root, &patches).expect("a map");
+        write_retcon(root, &map).expect("the write");
+        for (path, depth) in [
+            (patches.join("patches.json"), crate::format_json::PATCHES_DEPTH),
+            (patches.join("index.json"), crate::format_json::INDEX_DEPTH),
+        ] {
+            let text = fs::read_to_string(&path).expect("written");
+            assert_eq!(
+                crate::json_layout::layout(&text, depth),
+                text,
+                "{}",
+                path.display()
+            );
+            assert_ne!(
+                text,
+                format!("{}\n", js::stringify_pretty(&js::parse(&text).expect("JSON"))),
+                "{}",
+                path.display()
+            );
+        }
+        let versions = fs::read_to_string(win_rates.join(TABLE_VERSIONS_FILE)).expect("written");
+        assert_eq!(versions, "{\n  \"v0.1.0b\": \"v0.1.0\"\n}\n");
+        assert_eq!(
+            crate::json_layout::layout(&versions, crate::format_json::TABLE_VERSIONS_DEPTH),
+            versions
+        );
+        let held: IndexMap<String, String> = serde_json::from_str(&versions).expect("a map");
+        assert_eq!(versions, format!("{}\n", js::stringify_pretty(&held)));
+    }
+
     #[test]
     fn r1371000_a_record_is_marked_once() {
         let map: IndexMap<String, String> = [("v0.3.4", "v0.2.7b"), ("v0.3.12", "v0.3.4")]
