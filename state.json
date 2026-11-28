@@ -20737,14 +20737,8 @@
     "what": "plan #5353 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-11-28T21:13:29Z",
-    "notes": [
-      "delivered plan #5353 on claude-3 (run 46189095976): planned",
-      "started revise #5336 on claude-7 (run 46190619232)",
-      "started plan #5353 on claude-3 (run 46190669827)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
-    ],
+    "at": "2026-11-28T21:21:57Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -21449,7 +21443,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T21:13:29Z",
+  "loop_tick": "2026-11-28T21:21:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
