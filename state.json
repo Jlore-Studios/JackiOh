@@ -22167,6 +22167,17 @@
       "waiting_comment": 7237660341
     },
     "5296": {
+      "asks": [
+        "c:7242207739"
+      ],
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-11-28T16:23:56Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false,
       "suggestion": true
     },
     "5297": {
