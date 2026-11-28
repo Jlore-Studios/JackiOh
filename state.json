@@ -20981,13 +20981,26 @@
     "what": "plan #5358 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-11-28T21:57:47Z",
+    "at": "2026-11-28T22:06:06Z",
     "notes": [
-      "#5352 needs a plan",
-      "delivered review #5330 on claude-4 (run 46187963726): approved",
-      "started plan #5352 on claude-8 (run 46194355931)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "#5357 needs a plan",
+      "#5358 needs a plan",
+      "#5359 needs a plan",
+      "#5330: approved and green, so its strikes are cleared",
+      "delivered plan #5352 on claude-8 (run 46194355931): planned",
+      "delivered revise #5336 on claude-7 (run 46190619232): built",
+      "delivered build #5339 on claude-3 (run 46188966126): built",
+      "delivered plan #5344 on claude-3 (run 46185472491): planned",
+      "started review #5361 on claude-3 (run 46195342286)",
+      "started build #5344 on claude-3 (run 46195399653)",
+      "started build #5352 on claude-8 (run 46195450120)",
+      "started review #5336 on agy (run 46195502173)",
+      "started plan #5364 on claude-1 (run 46195555995)",
+      "started plan #5359 on claude-1 (run 46195599756)",
+      "started plan #5357 on claude-3 (run 46195648127)",
+      "started plan #5358 on claude-3 (run 46195696034)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 71%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-11-28T22:30:00Z; it can start a build or a plan again in 14m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` it refused a call; its limit resets at 2026-11-30T00:00:00Z; `agy` is busy; `gpt` it refused a call; its limit resets at 2026-11-29T16:16:12Z; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21693,7 +21706,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T21:57:47Z",
+  "loop_tick": "2026-11-28T22:06:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
