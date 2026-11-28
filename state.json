@@ -20784,28 +20784,20 @@
       "asks": [],
       "failures": 0,
       "forced": false,
-      "hold": {
-        "ends": "2026-11-29T00:30:03Z",
-        "lifted": "2026-11-28T23:04:27Z",
-        "owner": "claude-1",
-        "since": "2026-11-28T22:30:03Z",
-        "until": "2026-11-28T23:00:00Z",
-        "why": "5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)"
-      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-11-28T22:13:49Z",
-      "owner_why": "it plans it",
+      "owner": "claude-8",
+      "owner_since": "2026-11-28T23:06:32Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-11-28T22:06:59Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46195599756",
+      "run_id": "pending:534aeb36-1795907172",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T22:13:49Z",
+      "started_at": "2026-11-28T23:06:32Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 7246778828
@@ -21057,9 +21049,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T23:06:00Z",
+    "at": "2026-11-28T23:06:32Z",
     "url": "",
-    "what": "plan #5364 on claude-1"
+    "what": "plan #5359 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-28T22:57:41Z",
