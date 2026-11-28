@@ -289,6 +289,9 @@ fn grants() -> Vec<Keyword> {
         Keyword::Armor { n: 1 },
         Keyword::Armor { n: 3 },
         Keyword::Indestructible,
+        // R5236010: a Fragile unit falls to any hit that lowers its Health, the blow's, the strike back's,
+        // a Cleave hit's and a sweep's alike.
+        Keyword::Fragile,
     ]
 }
 

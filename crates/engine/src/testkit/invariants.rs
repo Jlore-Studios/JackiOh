@@ -77,7 +77,8 @@
 //!      the `combat_forecast` entry of a chosen `attack`, and `after` holds `PlayedAttack::read` of the
 //!      step to it, a Cleave attack's splash and a Trample attack's overflow included (R4290000); what it
 //!      skips is `foreseeable_attack`'s and `plain_combat`'s (a hook, a trap, a redirect, a damage chain,
-//!      a reflection, a prompt or a turn end). 1v1 only.
+//!      a reflection, a prompt, a turn end, or a unit of the other side in a secret grant's disguise,
+//!      which the forecast reads as its seat is shown, R5238001). 1v1 only.
 //!   I19 nothing reaches a Dormant card (§6.1 Dormant, §3.2, R1839000; #4454): `before` notes each Dormant
 //!      field card and its record (`SLUMBER_KEPT`); `after` fails an event that changes one and names it
 //!      (`reached_ids`) before its `awakened`, `starshipLaunched` or own `activated` (R1839001, R1839002),
@@ -4359,6 +4360,14 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     });
     let chained = |card: &CardInstance| card.split_chain.is_some() || card.shared_chain.is_some();
     if chained(attacker) || struck.iter().any(chained) {
+        return false;
+    }
+    // R5238001: the forecast reads the board its seat is shown, so a unit of the other side that wears a
+    // secret grant's disguise (FvH #46's decoys and target alike) reads as it is shown, not as it is: an
+    // attack that reaches one is judged by no forecast.
+    let disguised =
+        |card: &CardInstance| card.shown_to_opponent.is_some() && card.controller != attacker.controller;
+    if target.is_some_and(disguised) || struck.iter().any(disguised) {
         return false;
     }
     let script = crate::scripts::script_of(state, attacker);

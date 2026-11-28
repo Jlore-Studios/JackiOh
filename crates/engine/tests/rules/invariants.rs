@@ -1601,6 +1601,34 @@ fn r4111000_i18_an_attack_that_did_what_its_forecast_said_is_clean_and_counted()
     assert_eq!(monitor.forecast_judged(), 1);
 }
 
+/// R5238001: a unit of the other side in a secret grant's disguise reads to the seat as it is shown, not as
+/// it is, so an attack on it is judged by no forecast: one that drifted from it is no finding, and none is
+/// counted. A disguise of the attacker's own side is the truth to its seat, and its attack is judged.
+#[test]
+fn r5238001_i18_judges_no_attack_on_a_disguised_unit_of_the_other_side() {
+    let (mut state, attacker, defender) = i18_board("r5238001-i18-disguise");
+    find_instance_mut(&mut state, &defender)
+        .expect("the defender")
+        .shown_to_opponent = Some(vec![Keyword::Fragile]);
+    let (mut monitor, result) = i18_attack(&state, &attacker, &defender);
+    assert_eq!(
+        i18(&mut monitor, &drifted(&result.events, &defender), &result.state),
+        Vec::<String>::new()
+    );
+    assert_eq!(monitor.forecast_judged(), 0);
+
+    let (mut own, attacker, defender) = i18_board("r5238001-i18-own-disguise");
+    find_instance_mut(&mut own, &attacker)
+        .expect("the attacker")
+        .shown_to_opponent = Some(vec![Keyword::Fragile]);
+    let (mut monitor, result) = i18_attack(&own, &attacker, &defender);
+    assert_eq!(
+        i18(&mut monitor, &result.events, &result.state),
+        Vec::<String>::new()
+    );
+    assert_eq!(monitor.forecast_judged(), 1);
+}
+
 #[test]
 fn r4111000_i18_a_hit_one_off_the_forecast_names_both_cards_the_turn_and_both_sets_of_numbers() {
     let (state, attacker, defender) = i18_board("r4111000-i18-drift");

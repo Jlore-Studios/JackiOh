@@ -1176,8 +1176,11 @@ pub fn project_hit(
             hero_hit_wearing(state, *player, amount, pierce, &mut pools.worn[*player]),
         ),
         DamageTarget::Unit { instance } => {
-            // R4591004: a hit on a Unit immune to damage lands nothing, as `land` reads it.
-            if crate::effects::firewall::units_immune_now(state, instance) {
+            // R4591004: a hit on a Unit immune to damage lands nothing, as `land` reads it; R5237010: nor
+            // one from a source carrying a tag the Unit is immune to, step 0's (`spell_damage_cannot_reach`).
+            if crate::effects::firewall::units_immune_now(state, instance)
+                || crate::restrictions::tag_cannot_reach(state, source, instance)
+            {
                 return 0;
             }
             let view = crate::layers::unit_view(state, instance);

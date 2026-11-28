@@ -969,6 +969,8 @@ mod r5237010_immune_to_tag {
     const HUMAN_BLAST: &str = "fvhl-human-blast";
     /// The same with no tag.
     const PLAIN_BLAST: &str = "fvhl-plain-blast";
+    /// A 3/3 Human Unit.
+    const HUMAN_BRUTE: &str = "fvhl-human-brute";
 
     fn blast() -> Script {
         cast(|| effects::damage_all(json_as(json!({ "amount": BLAST_DAMAGE, "side": "enemy" }))))
@@ -991,7 +993,54 @@ mod r5237010_immune_to_tag {
                 blast(),
             ),
             (spell(PLAIN_BLAST, 523_082), blast()),
+            (
+                def(HUMAN_BRUTE, 523_083, "Unit", Some((3, 3)), vec![Tag::Human]),
+                Script::default(),
+            ),
         ]
+    }
+
+    /// The seat's forecast of `attacker`'s attack on `target`.
+    fn forecast(s: &Scenario, attacker: &str, target: &str) -> AttackForecast {
+        must(
+            combat_forecast(s.state(), P1)
+                .attacks
+                .into_iter()
+                .find(|entry| entry.attacker_id == attacker && entry.target_id == target),
+            "the attack's forecast",
+        )
+    }
+
+    #[test]
+    fn r5237010_the_forecast_reads_a_human_strike_back_on_it_as_the_hit_does() {
+        install(cards());
+        let mut s = board(
+            "r5237010-forecast-back",
+            json!({ "field": [WARDED], "hand": [FILLER] }),
+            json!({ "field": [HUMAN_BRUTE] }),
+        );
+        let (warded, brute) = (lane_id(&s, P1, 1), lane_id(&s, P2, 1));
+        let shown = forecast(&s, &warded, &brute);
+        assert_eq!((shown.dealt, shown.taken, shown.survives), (1, 0, true));
+        s.attack(warded.as_str(), brute.as_str());
+        s.expect_stats(warded.as_str(), json!({ "health": 6 }));
+        s.expect_stats(brute.as_str(), json!({ "health": 2 }));
+    }
+
+    #[test]
+    fn r5237010_the_forecast_reads_a_human_blow_on_it_as_the_hit_does() {
+        install(cards());
+        let mut s = board(
+            "r5237010-forecast-blow",
+            json!({ "field": [HUMAN_BRUTE], "hand": [FILLER] }),
+            json!({ "field": [WARDED] }),
+        );
+        let (brute, warded) = (lane_id(&s, P1, 1), lane_id(&s, P2, 1));
+        let shown = forecast(&s, &brute, &warded);
+        assert_eq!((shown.dealt, shown.taken, shown.kills), (0, 1, false));
+        s.attack(brute.as_str(), warded.as_str());
+        s.expect_stats(warded.as_str(), json!({ "health": 6 }));
+        s.expect_stats(brute.as_str(), json!({ "health": 2 }));
     }
 
     #[test]

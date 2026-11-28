@@ -1413,13 +1413,16 @@ fn splash_of(
     };
     let swept = swept_units(state, attacker, Some(defender), attack, &struck, &on_hero, pools);
     let exiles = exiles_on_damage(state, attacker);
-    let destroys = |dealt: i32| dealt > 0 && (poisons || exiles);
     let mut reached: Vec<Reached> = Vec::new();
     let splash = struck
         .iter()
         .filter(|hit| hit.unit.id != defender.id)
         .map(|hit| {
-            let health = unit_view(state, &hit.unit).health;
+            let view = unit_view(state, &hit.unit);
+            let health = view.health;
+            // R5236010: a Fragile unit falls to any hit that lowers its Health, as to a Poisonous one.
+            let fragile = has_keyword(&view.keywords, KeywordKind::Fragile);
+            let destroys = |dealt: i32| dealt > 0 && (poisons || exiles || fragile);
             // R4290001: a sweeping Cleaver's sweep hits the unit again after its Cleave hit (R3554008).
             let after = swept
                 .iter()
@@ -1453,14 +1456,16 @@ fn splash_of(
 
 /// R4379000, R3554008: what a sweep's hit on a unit no other hit of the attack struck does to it, read
 /// as a Cleave hit's is: any damage destroys it from a Poisonous attack and exiles it from one that
-/// exiles what it damages (R1124).
+/// exiles what it damages (R1124), and destroys a Fragile unit (R5236010).
 fn swept_reach(state: &GameState, attacker: &CardInstance, hit: &StruckUnit, poisons: bool) -> Reached {
     let dealt = hit.dealt;
     let exiled = dealt > 0 && exiles_on_damage(state, attacker);
+    let view = unit_view(state, &hit.unit);
+    let fragile = has_keyword(&view.keywords, KeywordKind::Fragile);
     Reached {
         id: hit.unit.id.clone(),
         dealt,
-        destroyed: dealt > 0 && (poisons || exiled || dealt >= unit_view(state, &hit.unit).health),
+        destroyed: dealt > 0 && (poisons || exiled || fragile || dealt >= view.health),
         exiled,
     }
 }
