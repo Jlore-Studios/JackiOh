@@ -567,7 +567,9 @@ pub struct EvalWeights {
     /// pressure terms, `wall_switches_priced` and `ready_gap`) wears the defending hero's own Armor 1 per hit it
     /// meets (§4.4 step 2, R5183000), Trample excesses first and then the free hits, through one count per walk
     /// (`subsystems::projected_hero_damage_worn`); a Pierce hit, an aura's or a modifier's Armor and a hero
-    /// immune to damage wear nothing. Off, each hit meets the whole Armor, as before.
+    /// immune to damage wear nothing. With it, the reply's and the move order's price of a hit on a hero
+    /// (`face_value`) adds the Armor of the hero's own the hit wears, at `hero_armor` a point
+    /// (`armor_wear_value`, R5310000, #5310). Off, each hit meets the whole Armor and prices no wear, as before.
     pub armor_wear_read: bool,
     /// R5229000, #5229: whether the static reads of a hit, read with `pool_and_conversion_read`, follow
     /// §4.4 step 7's riders (R3540002, R4783001, `riders_of`): a hit that leaves its target standing adds
@@ -833,7 +835,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     reborn_body_read: true,
     // #5228: on. Its screen, 400 games on improve-dev against the control at 50dd7c8e75, read 198-202, edge
     // -0.01 (-0.03 to 0.01); inconclusive (R4319000): 4 decided of 200 (won 1, lost 3), 29 diverged; its scene
-    // tests (crates/ai/tests/ai/armor_wear.rs) settle it (training/improve.md, A screen).
+    // tests (crates/ai/tests/ai/armor_wear.rs) settle it (training/improve.md, A screen). #5310 (R5310000, the
+    // wear in `face_value`): its screen, 400 games on improve-dev against the control at 11514b5a66, read
+    // 199-201, edge -0.005 (-0.027 to 0.017); inconclusive (R4319000): 5 decided of 200 (won 2, lost 3), 15
+    // diverged; its scene tests (crates/ai/tests/ai/armor_wear.rs) settle it (training/improve.md, A screen).
     armor_wear_read: true,
     // #5229: on. Its screen, 400 games on improve-dev against the control at cce57d1033, read 201-199,
     // edge 0.005 (-0.028 to 0.038); inconclusive (R4319000): 11 decided of 200 (won 6, lost 5), 35

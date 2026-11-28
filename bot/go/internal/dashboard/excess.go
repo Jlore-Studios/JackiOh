@@ -116,12 +116,44 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 	if cfg := ctx.Cfg; cfg.SuggestionsEnabled {
 		table = append(table, "", fmt.Sprintf("<sub>With %d or more spare, the bot runs a suggestion "+
 			"survey (`suggestions.spare_lanes`) on a spare lane, up to %d at once, one an area "+
-			"(`suggestions.areas`, #4026), up to %d open suggestions (`%s`: %d open now).</sub>",
+			"(`suggestions.areas`, #4026), up to %d open suggestions (`%s`: %d open now).%s</sub>",
 			cfg.SuggestionsSpareLanes, plan.MaxSurveys(cfg), cfg.SuggestionsMaxOpen,
-			config.LabelSuggestion, openSuggestions(issues)))
+			config.LabelSuggestion, openSuggestions(issues), surveysNow(ctx, state, spare)))
 	}
 	return append(lines, Fold("Which subscriptions have lanes free, why each is not working, and what "+
 		"counts", table)...)
+}
+
+// surveysNow is what the survey note adds where `run_costs` prices a survey (#5337): that a survey
+// runs on excess compute alone, and which spare subscriptions have it now, or why the first does
+// not (`plan.SurveyExcess`).
+func surveysNow(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes) string {
+	pool := ctx.Cfg.Pool
+	text := ""
+	var may []string
+	first := ""
+	for _, s := range spare {
+		if _, priced := pool.RunCosts.Of(s.Provider, "suggest", providers.RunCostAny); !priced {
+			continue
+		}
+		text = " A survey runs on excess compute alone (`run_costs`): on a strong seat (Opus), in a " +
+			"5-hour window that holds it and, after it, the dearest run work could still need there " +
+			"before the reset, with its week at or under its even pace."
+		if why := plan.SurveyExcess(ctx, state, s.Provider); why == "" {
+			may = append(may, "`"+s.Provider.ID+"`")
+		} else if first == "" {
+			first = "`" + s.Provider.ID + "`: " + why
+		}
+	}
+	switch {
+	case text == "":
+		return ""
+	case len(may) > 0:
+		return text + " Now on " + strings.Join(may, ", ") + "."
+	case first != "":
+		return text + " None has it now (" + first + ")."
+	}
+	return text
 }
 
 // othersOnGitHub is how many runs the other bots hold on GitHub's runners now, from their sections

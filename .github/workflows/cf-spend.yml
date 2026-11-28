@@ -21,9 +21,9 @@ on:
 env:
   # promote-production.yml's and deploy-staging.yml's account.
   CLOUDFLARE_ACCOUNT_ID: 3c0495fcdd2622a08e1a91b8de248b46
-  # The issue opens once the period's usage spend, or its projection, reaches this many dollars: about
-  # what both sites' `basic` containers would cost if neither ever slept, which the five-minute sleep
-  # (apps/edge) keeps far below.
+  # The issue opens once the period's usage spend, or its projection, reaches this many dollars: set when
+  # both sites ran `basic` containers, about what both would cost if neither ever slept. Since 2026-11-28
+  # they run `standard-1` (about $27 a month each awake), so a production that rarely sleeps reaches it.
   ALERT_DOLLARS: "15"
   # A projection counts only once this many days of the period have usage behind them; before then a
   # single busy first day would project a month of it.

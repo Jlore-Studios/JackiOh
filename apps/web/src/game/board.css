@@ -1979,8 +1979,10 @@ button.modifier-badge[data-open="true"] {
   animation-play-state: paused;
 }
 
-.game:not([data-reduced-motion="true"])[data-impact-tier="big"] .board [data-testid^="card-"],
-.game:not([data-reduced-motion="true"])[data-impact-tier="giga"] .board [data-testid^="card-"] {
+/* #5285: a card that is itself animating keeps its own animation (the hit Unit's jk-damage-shake, a dying
+   one's jk-dissolve), as the slam's and the takeover's wobbles below leave it its own; every other card wobbles. */
+.game:not([data-reduced-motion="true"])[data-impact-tier="big"] .board [data-testid^="card-"]:not([data-animating]),
+.game:not([data-reduced-motion="true"])[data-impact-tier="giga"] .board [data-testid^="card-"]:not([data-animating]) {
   animation: impact-card-wobble 250ms var(--ease-in-out) both;
 }
 

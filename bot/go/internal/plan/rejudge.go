@@ -38,9 +38,11 @@ const footerStart = "\n\n---\nSuggested by @"
 
 // Unjudged is the open suggestions the judge never answered, oldest first and at most `RejudgeMax`,
 // each as {number, title, body} with its body cut before the bot's footer. Skipped: one whose footer
-// or a bot comment already gives the judge's word, and one a person took up (a comment or a 👎,
-// `heldIn`), which waits for their vote. None while auto-approval is off.
-func Unjudged(ctx *hctx.Context) []*pyjson.Object {
+// or a bot comment already gives the judge's word, one a person took up (a comment or a 👎,
+// `heldIn`), which waits for their vote, and one in `claimed`, which a running survey is judging
+// already (`RejudgeClaimed`), so two surveys at once never judge the same one. None while
+// auto-approval is off.
+func Unjudged(ctx *hctx.Context, claimed map[int]bool) []*pyjson.Object {
 	if !ctx.Cfg.AutoApprove.Enabled || !config.Identity.Suggestions {
 		return nil
 	}
@@ -57,8 +59,11 @@ func Unjudged(ctx *hctx.Context) []*pyjson.Object {
 			break
 		}
 		number := issue.Int("number")
+		if claimed[number] {
+			continue
+		}
 		comments := ctx.GH.ListComments(number, 100)
-		if judgedIn(comments) || heldIn(ctx, issue, comments) != "" {
+		if JudgedIn(comments) || heldIn(ctx, issue, comments) != "" {
 			continue
 		}
 		body := issue.Str("body")
@@ -70,8 +75,20 @@ func Unjudged(ctx *hctx.Context) []*pyjson.Object {
 	return out
 }
 
-// judgedIn is whether one of `comments` is the bot's comment with the judge's word.
-func judgedIn(comments []*pyjson.Object) bool {
+// RejudgeClaimed is the suggestions the running surveys are judging again: each one's record keeps
+// the numbers its plan took (`rejudge`) until its delivery ends it (`EndSurvey`).
+func RejudgeClaimed(surveys []Survey) map[int]bool {
+	claimed := map[int]bool{}
+	for _, s := range surveys {
+		for _, n := range py.Each(s.Record.Get("rejudge")) {
+			claimed[py.MustInt(n)] = true
+		}
+	}
+	return claimed
+}
+
+// JudgedIn is whether one of `comments` is the bot's comment with the judge's word.
+func JudgedIn(comments []*pyjson.Object) bool {
 	for _, c := range comments {
 		if identity.Carries(c.Str("body"), JudgeMarker) {
 			return true
