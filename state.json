@@ -20496,15 +20496,8 @@
       "taken_asks": []
     },
     "5351": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46189053558",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-11-28T21:04:57Z",
-        "until": "2026-11-28T21:34:57Z"
-      },
       "difficulty_by": {
         "at": "2026-11-28T21:04:48Z",
         "difficulty": "medium",
@@ -20523,10 +20516,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: I'll start with the code the issue names.\n- Bash: {\"command\": \"ls .bot-plan.md 2>&1; grep -n \\\"win_rate\\\" crates/server/src/api/queue.rs | head -60; echo ---; grep -n \\\"win_rate\\\\|prepare_match\\\" crates/server/src/actor/rooms.rs crates/server/src/ac\u2026\n- Bash: {\"command\": \"sed -n 195,260p crates/server/src/actor/registry.rs; sed -n 1570,1590p crates/server/src/db/store.rs; sed -n 2150,2200p crates/server/src/api/stats.rs\"}\n- Bash: {\"command\": \"sed -n 560,720p crates/server/src/api/queue.rs\"}\n- Bash: {\"command\": \"sed -n 720,1000p crates/server/src/api/queue.rs\"}\n- Bash: {\"command\": \"cd crates/server/src; grep -n \\\"try_pair\\\" -r . | head -20; sed -n 1000,1260p api/queue.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server/src; sed -n 150,300p api/series.rs; grep -n \\\"start_series\\\\|start_game\\\\|fn \\\" api/series.rs | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server/src; sed -n 560,760p actor/rooms.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server/src; sed -n 105,145p api/series.rs; sed -n 470,560p actor/rooms.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; grep -rn \\\"matches\\\\s*$\\\\|\\\\.start(\\\\s*$\\\\|matches\\\\.start\\\\|claim_and_start\\\" src | grep -v \\\"^src/.*://\\\" | head -30; sed -n 28\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 1240,1320p src/api/stats.rs; grep -n \\\"R5296000\\\" -r tests src ../../spec/rulings | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351; ls spec/rulings | grep -E \\\"^R535[0-9]|^R5296\\\" ; ls spec/pending | head; cat spec/rulings/R3049000.md; cat spec/rulings/R5296000.md | head -40\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 1685,1860p tests/api/lobbies.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; grep -n \\\"on_call\\\" src/db/fake.rs | head; grep -n \\\"async fn load\\\\|fn totals_for\\\\|stats_\\\" src/api/stats.rs | head -30; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 1400,1425p tests/api/stats.rs; sed -n 5840,5880p tests/api/stats.rs; sed -n 55,110p tests/support/store.rs; sed -n 500,525\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; grep -n \\\"loadRecords\\\" -r src | head; sed -n 1160,1215p src/api/stats.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; grep -n \\\"card_stats\\\" src/app.rs | head; grep -n \\\"pub struct CardStatsCache\\\\|impl CardStatsCache\\\\|pub fn \\\\|pub async fn \\\" s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 1850,1990p src/api/stats.rs; grep -n \\\"fn blocking\\\" -A12 src/api/stats.rs | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; grep -n \\\"for the server's tests\\\\|for tests\\\\|doc(hidden)\\\\|test hook\\\\|testkit\\\" -r src | head -20; grep -n \\\"struct KeptReport\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 270,310p src/db/fake.rs; grep -n \\\"before_call\\\" -r src tests | head -12; grep -n \\\"pub struct FakeTables\\\" -A5 src/db/fak\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 236,250p src/db/fake.rs; sed -n 1280,1310p tests/actor/rooms.rs; sed -n 1,120p tests/api/queue.rs; grep -n \\\"^async fn \\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 180,225p tests/api/queue.rs; sed -n 455,495p tests/api/queue.rs; sed -n 805,835p tests/api/queue.rs; grep -n \\\"ladder_bots\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; grep -n \\\"paired_bot\\\\|fallback\\\\|seed_bot\\\\|async fn r1453\\\" tests/api/bots.rs | head -30; grep -n \\\"fn test_app_with\\\\|pub stru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 40,200p tests/api/bots.rs; grep -n \\\"r1453_.*seat\\\\|async fn r1453\\\" tests/api/bots.rs | sed -n 1,30p\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 1044,1076p tests/api/bots.rs; sed -n 225,240p tests/api/bots.rs; grep -n \\\"async fn harness\\\\|struct Harness\\\\|async fn jo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 25,60p tests/actor/rooms.rs; sed -n 100,225p tests/actor/rooms.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 147,200p src/db/fake.rs | grep -n \\\"bots\\\\|rooms\\\\|tickets\\\\|matches\\\"; grep -n \\\"pub struct Room \\\" -A22 src/db/store.rs \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 795,815p src/db/store.rs; grep -n \\\"pub struct BotTableRow\\\" -A20 src/db/fake.rs | grep -n \\\"in_match\\\\|pub\\\"; grep -n \\\"p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351/crates/server; sed -n 117,140p src/db/fake.rs | grep -n in_match; grep -n \\\"fn tickets_claim_for_bot\\\" -A30 src/db/fake.rs | grep -n \\\"in_match\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5351; sed -n 3905,3915p crates/server/src/db/fake.rs; ls spec/09-architecture; grep -rn \\\"R3049000\\\" spec/09-architecture* | head -5; cat spec/pendin\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5351/.bot-plan.md\", \"content\": \"# Draft plan #5351 (planner notes)\\nFindings: wait is in registry.rs prepare_match -> win_rate_snapshot; flags set ear\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Server-only change in one crate (queue.rs, rooms.rs, tests, a ruling note); no engine rules, AI, migration or cross-crate contract, and well under 40 files.\"} --> ## Goal A 1v1 start that the card statistics hold up must no longer flag players, or name a g\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-11-28T20:57:12Z",
       "owner_why": "it plans it",
@@ -20539,9 +20531,9 @@
       "provider": "claude-8",
       "queued_at": "2026-11-28T20:52:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46189053558",
+      "run_id": "pending:64b58660-1795900004",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T20:57:12Z",
+      "started_at": "2026-11-28T21:07:07Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20719,9 +20711,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T20:57:45Z",
+    "at": "2026-11-28T21:07:07Z",
     "url": "",
-    "what": "plan #5353 on claude-3"
+    "what": "build #5351 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-28T20:51:52Z",
