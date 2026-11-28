@@ -20737,14 +20737,13 @@
     "what": "plan #5353 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-11-28T21:04:07Z",
+    "at": "2026-11-28T21:13:29Z",
     "notes": [
-      "delivered plan #5351 on claude-8 (run 46189053558): planned",
-      "delivered review #5343 on claude-1 (run 46189009333): reviewed",
-      "delivered review #5336 on agy (run 46188012349): reviewed",
-      "started build #5351 on claude-8 (run 46189916957)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 36%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-11-28T23:00:00Z; it takes reviews only; it can start a build or a plan again in 52m; `claude-4` is busy; `claude-6` 5-hour usage is 71%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-11-28T22:30:00Z; it can start a build or a plan again in 1h 22m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` it refused a call; its limit resets at 2026-11-30T00:00:00Z; `agy` 7-day usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-03T08:58:46Z; it takes reviews only; it can start a build or a plan again in 107h 51m; `gpt` it refused a call; its limit resets at 2026-11-29T16:16:12Z; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 4 plan file(s) older than 7 days"
+      "delivered plan #5353 on claude-3 (run 46189095976): planned",
+      "started revise #5336 on claude-7 (run 46190619232)",
+      "started plan #5353 on claude-3 (run 46190669827)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21450,7 +21449,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T21:04:07Z",
+  "loop_tick": "2026-11-28T21:13:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
