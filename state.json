@@ -47298,6 +47298,9 @@
     "readings": [
       "2026-11-28T16:54:58Z,claude-3,stream,call,46167344627,88,2026-11-28T20:10:00Z,,,allowed,,,",
       "2026-11-28T16:57:59Z,claude-3,stream,call,46167344627,91,2026-11-28T20:10:00Z,,,allowed_warning,,,"
+    ],
+    "runs": [
+      "2026-11-28T16:58:07Z,46167344627,claude-3,opus,review,5326,hard,approved,,3.3,4,430,55779,0.5039,88,91,,,0.7,,none,,1"
     ]
   },
   "version": 1
