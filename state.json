@@ -23478,7 +23478,16 @@
       "feedback_since": "2026-11-28T17:45:58Z",
       "issue": 5243,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "4a2e39f72dda8dd71f1a25678582ded99e0a229b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
