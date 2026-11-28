@@ -17,7 +17,7 @@ use std::time::Duration;
 use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
 
-use jackioh_engine::LeanPick;
+use jackioh_engine::{LeanPick, WinRateTable};
 
 use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
@@ -568,11 +568,26 @@ fn dealt_portrait(seed: &str, seat: &str) -> Option<String> {
     Some(jackioh_engine::wire::pick_portrait_from_seed(&format!("{seed}:portrait:{seat}")).to_string())
 }
 
+/// R5351000: the win-rate snapshot (R3049000), taken once per sweep, before the first claim that needs it.
+async fn held_win_rates(app: &App, held: &mut Option<WinRateTable>) -> WinRateTable {
+    if let Some(table) = held {
+        return table.clone();
+    }
+    held.insert(crate::api::stats::win_rate_snapshot(app).await)
+        .clone()
+}
+
 /// Creates the paired match, or for Conquest the series, from two tickets this process has claimed.
 /// Best of 1 plays the two frozen decks and portraits (R642); All Random (R258) deals both from the
 /// seed, each on its own ticket's lean (R1372, R924000), into the match row so `(seed, decks, log)`
 /// replays it.
-async fn start_paired_match(app: &Arc<App>, a: &Ticket, b: &Ticket, match_id: &str) -> Result<(), ApiError> {
+async fn start_paired_match(
+    app: &Arc<App>,
+    a: &Ticket,
+    b: &Ticket,
+    match_id: &str,
+    win_rates: Option<WinRateTable>,
+) -> Result<(), ApiError> {
     if a.mode == QueueMode::Bo3 {
         return start_paired_series(app, a, b, match_id).await;
     }
@@ -676,7 +691,7 @@ async fn start_paired_match(app: &Arc<App>, a: &Ticket, b: &Ticket, match_id: &s
                 seats,
                 mode: None,
                 stake: None,
-                win_rates: None,
+                win_rates,
             },
         )
         .await;
@@ -837,6 +852,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         made: 0,
         failed: Vec::new(),
     };
+    let mut win_rates: Option<WinRateTable> = None;
 
     for a in &open {
         if taken.contains(&a.id) {
@@ -850,6 +866,13 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                 continue;
             }
 
+            // R5351000: before the claim, so a ticket stays open (and /api/me says queued) while the
+            // statistics load; a start that is never made never waits for them.
+            let table = if a.mode == QueueMode::Bo3 {
+                None
+            } else {
+                Some(held_win_rates(app, &mut win_rates).await)
+            };
             let match_id = new_uuid();
             // §9.5: "both tickets are claimed in one atomic statement". Everything before this line is
             // a guess; only a `true` here gives this process the right to create a match.
@@ -896,7 +919,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             // with them, win or lose of the start that follows.
             app.queue_presence.forget(&a.profile_id);
             app.queue_presence.forget(&b.profile_id);
-            match start_paired_match(app, a, b, &match_id).await {
+            match start_paired_match(app, a, b, &match_id, table).await {
                 Ok(()) => {
                     report.made += 1;
                     break;
@@ -918,7 +941,16 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     // R1453: only after every pair of people this sweep could make, so a person inside the window
     // always comes before a bot.
     if app.env.ladder_bots {
-        let bot_made = pair_with_bots(app, &open, &mut taken, &in_series, now, &mut report.failed).await?;
+        let bot_made = pair_with_bots(
+            app,
+            &open,
+            &mut taken,
+            &in_series,
+            now,
+            &mut report.failed,
+            &mut win_rates,
+        )
+        .await?;
         report.made += bot_made;
     }
 
@@ -936,6 +968,7 @@ async fn pair_with_bots(
     in_series: &IndexSet<String>,
     now: i64,
     failed: &mut Vec<FailedStart>,
+    win_rates: &mut Option<WinRateTable>,
 ) -> Result<usize, ApiError> {
     let due: Vec<&Ticket> = open
         .iter()
@@ -984,6 +1017,8 @@ async fn pair_with_bots(
             made += 1;
             continue;
         }
+        // R5351000: the statistics before any seat or claim, so the ticket stays open while they load.
+        let table = held_win_rates(app, win_rates).await;
         // R1523000: the person's seat and the bot's, or neither, before the claim; one taken since
         // the sweep's read leaves the ticket for the next sweep, as a lost claim does.
         let Ok(lease) = app.seats.reserve(
@@ -1022,7 +1057,7 @@ async fn pair_with_bots(
         busy.insert(bot.profile_id.clone());
         app.queue_presence.forget(&ticket.profile_id);
         // A failed start ends this pairing only: `start_bot_match` already freed both sides.
-        if let Err(error) = start_bot_match(app, ticket, bot, &match_id, lease).await {
+        if let Err(error) = start_bot_match(app, ticket, bot, &match_id, lease, table).await {
             tracing::warn!(event = "queue.start_failed", matchId = %match_id, tickets = %json_list(std::slice::from_ref(&ticket.id)), message = %error.message);
             failed.push(FailedStart {
                 ticket_ids: vec![ticket.id.clone()],
@@ -1132,6 +1167,7 @@ async fn start_bot_match(
     bot: &BotRow,
     match_id: &str,
     lease: Lease<'_>,
+    win_rates: WinRateTable,
 ) -> Result<(), ApiError> {
     let seed = seeds().shift_remove(&ticket.id).unwrap_or_else(new_seed);
     // R1989000: the seed's coin seats the person and the bot, the person's pin honored first.
@@ -1233,7 +1269,7 @@ async fn start_bot_match(
                     seats,
                     mode: None,
                     stake: None,
-                    win_rates: None,
+                    win_rates: Some(win_rates),
                 },
             )
             .await
