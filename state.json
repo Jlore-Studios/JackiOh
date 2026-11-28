@@ -22381,10 +22381,10 @@
     "what": "build #5308 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-11-28T15:41:09Z",
+    "at": "2026-11-28T15:48:26Z",
     "notes": [
-      "started suggest on claude-3 (run 46161227066)",
-      "started suggest on claude-1 (run 46161268063)",
+      "delivered plan #5308 on claude-3 (run 46160074050): planned",
+      "started build #5308 on claude-3 (run 46161911203)",
       "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -23091,7 +23091,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T15:41:09Z",
+  "loop_tick": "2026-11-28T15:48:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
