@@ -1037,20 +1037,22 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
         * kept
 }
 
-/// R4154400, R4812000, §2.3: the crystals a turn adds to a seat's maximum while its crystal count under the
-/// cap is under `MAX_MANA`.
+/// R4154400, R4812000, §2.3: the crystals a turn adds to a seat's maximum while its crystal count is under its
+/// cap (`next_turn_crystals`).
 const CRYSTALS_PER_TURN: i32 = 1;
 
 /// R4154400, R4812000, §2.3: the crystals `side`'s next refresh brings, read off the public counts and never
 /// through the handicap (R180), as `lost_crystals` reads them: this turn's maximum, `CRYSTALS_PER_TURN` more
-/// while its crystal count under the cap is under `MAX_MANA`, moved by the next-turn rider (`rider_crystals`).
+/// while its crystal count under the cap is under `MAX_MANA` raised by what effects raised the seat's cap for
+/// the rest of the game (`mana_cap_bonus`, FvH #18, R5223000), moved by the next-turn rider (`rider_crystals`).
 /// That count is the maximum less what stands on top of the cap (`max_mana_for`): the modifier for the rest
 /// of the game (`mana.perm_mod`) and the crystals stolen past the cap (R4331001). Not counted: temporary mana a
 /// later play might make, and a maximum §2.3 floors at 0, read as if nothing were floored.
 fn next_turn_crystals(side: &PlayerState) -> i32 {
     let max = side.mana.max;
     let capped = max - side.mana.perm_mod - stolen_mana_crystals_of(side);
-    let grown = if capped < MAX_MANA {
+    let cap = MAX_MANA + side.mana_cap_bonus.unwrap_or(0);
+    let grown = if capped < cap {
         max + CRYSTALS_PER_TURN
     } else {
         max
