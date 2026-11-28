@@ -10,10 +10,10 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, CardInstance, GameEvent, GameState,
-    KY_COMPETITION_MAX, NONCE_HISTORY, PLAYER_IDS, Phase, PlayerId, PromptKind, ReduceResult, Rng, Selection,
-    TurnLog, active_units_of, attack_target_of, find_instance, home_of, is_sick, legal_actions, max_mana_for,
-    opponent_of, owed_mana_of, reduce_unpiloted, self_def_ids, slot_of, stop_answer, subsystems, unit_view,
-    units_on_field_of,
+    KY_COMPETITION_MAX, NONCE_HISTORY, PLAYER_IDS, Phase, PlayerId, PromptKind, ReduceResult, Rng, Row,
+    Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of, card_at, enters_giga, find_instance,
+    home_of, is_open, is_sick, legal_actions, max_mana_for, opponent_of, owed_mana_of, reduce_unpiloted,
+    row_size, self_def_ids, slot_of, stop_answer, subsystems, unit_view, units_on_field_of,
 };
 use serde_json::Value;
 
@@ -1120,6 +1120,28 @@ pub fn lane_free_signature(state: &GameState, seat: PlayerId) -> String {
     position_signature(state, seat, true)
 }
 
+/// R5344001: each zone of `player`'s two rows, in lane order: the card standing there, `-` when it is
+/// open and `x` when it is not (a GIGA's covered zone, a Locked or reserved one).
+fn side_zones(state: &GameState, player: PlayerId) -> String {
+    [Row::Units, Row::Backrow]
+        .into_iter()
+        .map(|row| {
+            (1..=row_size(row))
+                .map(|lane| {
+                    let slot = ZoneSlot { player, row, lane };
+                    match card_at(state, slot) {
+                        Some(card) => card.id.clone(),
+                        None if is_open(state, slot) => "-".to_string(),
+                        None => "x".to_string(),
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(",")
+        })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
 /// The two signatures' one body; `lane_free` is R4132000's.
 fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> String {
     let opp = opponent_of(seat);
@@ -1225,6 +1247,16 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
             .collect::<Vec<_>>()
             .join(",")
     ));
+    // R5344001: while the seat holds a card that enters GIGA, where its own cards stand decides where that
+    // card fits (four zones, two lanes wide, R3546000), so each zone of its two rows is part of the
+    // position; said only then, so every other signature stays as it was.
+    if state.players[seat]
+        .hand
+        .iter()
+        .any(|card| enters_giga(state, card))
+    {
+        parts.push(format!("g{}", side_zones(state, seat)));
+    }
     // R1224: a debt is part of the position — but only when one is owed, so signatures without debt
     // stay exactly as they were.
     let owed = owed_mana_of(state, seat);

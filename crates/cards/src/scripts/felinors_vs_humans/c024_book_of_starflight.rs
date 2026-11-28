@@ -10,7 +10,8 @@
 //! resolves, each draw through the run's tally (R3563000). Nothing pauses this list, so the hook draws
 //! them. With no open zone nothing is summoned and nothing is drawn (R129). It launches by hand at its
 //! usual price (R1852003). The Radiant face's hull and pieces are Radiant (the hull's two faces are alike,
-//! R349).
+//! R349). The hull takes both pieces when the first is S #177 Cloaking Module, which makes it Immutable
+//! (R5344000: the summon made the hull).
 
 use jackioh_engine::prelude::*;
 
@@ -67,6 +68,7 @@ mod tests {
     const FILLER: &str = "core-005"; // Stockpile
     const TRAP: &str = "stand-in (1) Trap";
     const BODY: &str = "stand-in (1) 1/1";
+    const CLOAKING_MODULE: &str = "stinkyscape-177";
 
     fn holding(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
@@ -108,6 +110,27 @@ mod tests {
                 }
             }
             assert!(seen.len() > 2, "{seen:?}");
+        }
+
+        /// R5344000 (issue #5344): Cloaking Module is Immutable, so drawn first it makes the hull Immutable,
+        /// and the second piece still fuses in: the summon made the hull.
+        #[test]
+        fn r5344000_cloaking_module_drawn_first_still_leaves_the_second_piece() {
+            let seed = seed_where("starflight-cloak", |seed| {
+                let mut s = holding(false, seed);
+                s.play(ID, json!({}));
+                starship_pieces_of(&the_ship(&s))
+                    .first()
+                    .is_some_and(|piece| piece.def_id == CLOAKING_MODULE)
+            });
+            let mut s = holding(false, &seed);
+            s.play(ID, json!({}));
+            let ship = the_ship(&s);
+            assert!(is_immutable(s.state(), &ship), "Cloaking Module made the hull Immutable");
+            let pieces = starship_pieces_of(&ship);
+            assert_eq!(pieces.len(), 2, "{seed}: {pieces:?}");
+            assert_eq!(pieces[0].def_id, CLOAKING_MODULE);
+            assert!(prints_piece(&pieces[1].def_id), "{}", pieces[1].def_id);
         }
 
         #[test]

@@ -235,3 +235,59 @@ fn r4808000_an_animated_cards_two_homes_are_lane_variants() {
     assert_ne!(unit_lanes(&a), unit_lanes(&b));
     assert_eq!(lane_free_signature(&a, AI), lane_free_signature(&b, AI));
 }
+
+const SPECTRE: &str = "stinkyscapeplus-106";
+const PAWN: &str = "core-096";
+
+/// p1 holds Mr. Vanilla, and Spectre (S+ #106, GIGA) when `giga`, with three face-down My Pawns closing
+/// backrow lanes 3 to 5, so a GIGA fits at lanes 1 and 2 alone; then Mr. Vanilla into lane 1 or into
+/// lane 3: one Unit on the board either way, which `search_signature` lists with no lane.
+fn vanilla_placed(giga: bool) -> (GameState, GameState) {
+    register_cards();
+    let mut hand = vec![VANILLA];
+    if giga {
+        hand.push(SPECTRE);
+    }
+    let pawns: Vec<Value> = (3..=5)
+        .map(|lane| json!({ "def": PAWN, "faceUp": false, "lane": lane }))
+        .collect();
+    let root = scenario(json!({
+        "seed": "r5344001-giga",
+        "p1": { "hand": hand, "backrow": pawns, "library": LIBRARY, "mana": 10 },
+        "p2": { "hand": [VANILLA], "library": LIBRARY },
+    }))
+    .state()
+    .clone();
+    (
+        step(&root, &in_lane(&root, VANILLA, 1), 1),
+        step(&root, &in_lane(&root, VANILLA, 3), 2),
+    )
+}
+
+/// R5344001 (issue #5344): with a GIGA card in the seat's hand, where its Units stand decides whether it
+/// fits, so two placements that block and leave its one fit sign apart and offer different moves.
+#[test]
+fn r5344001_with_a_giga_card_in_hand_two_placements_that_change_its_fit_sign_apart() {
+    let (blocked, open) = vanilla_placed(true);
+    assert!(plays(&blocked, SPECTRE).is_empty(), "Mr. Vanilla in lane 1 leaves Spectre no fit");
+    assert!(!plays(&open, SPECTRE).is_empty(), "in lane 3 it leaves lanes 1 and 2");
+    let spectre = id_of(&open, SPECTRE);
+    let offers_spectre = |state: &GameState| {
+        candidate_actions(state, AI, Prices::NONE)
+            .iter()
+            .any(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == spectre))
+    };
+    assert!(!offers_spectre(&blocked));
+    assert!(offers_spectre(&open));
+    assert_ne!(search_signature(&blocked, AI), search_signature(&open, AI));
+    assert_ne!(lane_free_signature(&blocked, AI), lane_free_signature(&open, AI));
+}
+
+/// R5344001: with no GIGA card in hand the same two placements are lane variants, as before.
+#[test]
+fn r5344001_with_no_giga_card_in_hand_the_two_placements_stay_lane_variants() {
+    let (a, b) = vanilla_placed(false);
+    assert_ne!(unit_lanes(&a), unit_lanes(&b), "two placements");
+    assert_eq!(search_signature(&a, AI), search_signature(&b, AI));
+    assert_eq!(lane_free_signature(&a, AI), lane_free_signature(&b, AI));
+}

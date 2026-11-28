@@ -98,8 +98,9 @@ pub fn summon_starships(args: SummonStarshipsArgs) -> Effect {
             {
                 memory.price = args.price;
             }
+            // R5344000: the hull is this summon's, so an Immutable piece refuses none after it.
             for piece in &blueprint.pieces {
-                crate::starship::fuse_fresh_piece_into(&mut ctx.sink, &id, piece, radiant == Some(true));
+                crate::starship::fuse_fresh_piece_into(&mut ctx.sink, &id, piece, radiant == Some(true), true);
             }
         }
     })
@@ -172,12 +173,14 @@ pub fn launch_as_starship() -> Effect {
         let Some(id) = summon_hull(ctx, DORMANT_STARSHIP_DEF_ID, player, slot, None, source_id) else {
             return;
         };
+        // R5344000: the hull is this launch's, so it takes every piece back, an Immutable one first included.
         for piece in &pieces {
             crate::starship::fuse_fresh_piece_into(
                 &mut ctx.sink,
                 &id,
                 &piece.def_id,
                 piece.radiant == Some(true),
+                true,
             );
         }
         crate::slumber::awaken_card(&mut ctx.sink, &id);

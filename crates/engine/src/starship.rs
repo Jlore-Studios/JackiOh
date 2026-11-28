@@ -269,14 +269,15 @@ pub fn fuse_dead_piece(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
             None => return,
         },
     };
-    fuse_copy_into(sink, &ship_id, snapshot);
+    fuse_copy_into(sink, &ship_id, snapshot, false);
 }
 
 /// R3539001, R3539004: a copy of `snapshot`'s base version fuses into the Dormant Starship `ship_id`,
 /// the Starship kept, the copy on the face it was on (R469), the Starship never made a piece by it
-/// (R1852001). Nothing happens when the ship is gone, or when the fusion would pass
-/// `FUSED_CARDS_CAP` (R874000).
-fn fuse_copy_into(sink: &mut EngineSink<'_>, ship_id: &str, snapshot: &CardInstance) {
+/// (R1852001). `fresh` when the effect fusing it has just made the ship (`FuseArgs::fresh`, R4353003,
+/// R5344000): an Immutable piece fused before it then refuses no later piece of that effect. Nothing
+/// happens when the ship is gone, or when the fusion would pass `FUSED_CARDS_CAP` (R874000).
+fn fuse_copy_into(sink: &mut EngineSink<'_>, ship_id: &str, snapshot: &CardInstance, fresh: bool) {
     let owner = snapshot.controller;
     let Some(ship) = find_instance(sink.state, ship_id).cloned() else {
         return;
@@ -299,6 +300,7 @@ fn fuse_copy_into(sink: &mut EngineSink<'_>, ship_id: &str, snapshot: &CardInsta
             ingredients: vec![ship.clone(), copy],
             target: Some(ship),
             radiant_ingredients,
+            fresh: fresh.then_some(true),
             ..FuseArgs::default()
         },
     );
@@ -329,15 +331,23 @@ pub fn fuse_fresh_piece(sink: &mut EngineSink<'_>, player: PlayerId, def_id: &st
 
 /// R3539001, R3539004: a fresh card of `def_id`, owned by the ship's controller, fuses into the
 /// Dormant Starship `ship_id` as a dead piece's copy does, on its Radiant face when `radiant`.
-/// Nothing happens when the ship is gone.
-pub fn fuse_fresh_piece_into(sink: &mut EngineSink<'_>, ship_id: &str, def_id: &str, radiant: bool) {
+/// `ship_made` when the effect fusing it has just made the ship, a summon's or a launch's hull: the
+/// pieces it fuses all go in, though one of them made the hull Immutable (R5344000). Nothing happens
+/// when the ship is gone.
+pub fn fuse_fresh_piece_into(
+    sink: &mut EngineSink<'_>,
+    ship_id: &str,
+    def_id: &str,
+    radiant: bool,
+    ship_made: bool,
+) {
     let Some(ship) = find_instance(sink.state, ship_id) else {
         return;
     };
     let owner = ship.controller;
     let mut fresh = new_instance(sink.state, def_id, owner, Zone::Gone { player: owner });
     fresh.radiant = radiant;
-    fuse_copy_into(sink, ship_id, &fresh);
+    fuse_copy_into(sink, ship_id, &fresh, ship_made);
 }
 
 /// The mirror of `base_piece_def`: the definition of a fused card's hull — the card the others were
@@ -392,7 +402,7 @@ pub fn yard_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
             continue;
         };
         let def_id = piece.id.clone();
-        fuse_fresh_piece_into(sink, &id, &def_id, radiant);
+        fuse_fresh_piece_into(sink, &id, &def_id, radiant, false);
     }
 }
 

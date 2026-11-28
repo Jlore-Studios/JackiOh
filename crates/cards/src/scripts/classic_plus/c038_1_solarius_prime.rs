@@ -322,8 +322,14 @@ mod tests {
 
         #[test]
         fn its_own_spell_damage_raises_the_casts_hits_each_cast_deals_the_enemy_hero_at_least_4_in_all() {
+            // Which seeds cast a Spell that hits the enemy hero moves with every card joining the pool
+            // (#848), so a searched one that does joins the fixed ones.
+            let hits = seed_where("prime-hits", |seed| {
+                let (s, prime) = play_prime(seed, PrimeOptions::default());
+                !hero_damage_by_cast(&s, &prime).is_empty()
+            });
             let mut checked = 0;
-            for seed in seeds() {
+            for seed in seeds().into_iter().chain([hits]) {
                 let (s, prime) = play_prime(&seed, PrimeOptions::default());
                 for total in hero_damage_by_cast(&s, &prime) {
                     assert!(total >= 4, "{seed}");
@@ -335,8 +341,14 @@ mod tests {
 
         #[test]
         fn a_game_that_ends_midway_stops_the_rest_nothing_is_announced_after_the_game_is_over() {
+            // Which seeds end the game moves with every card joining the pool (#848), so a searched one
+            // that does joins the fixed ones.
+            let ends = seed_where("prime-ends", |seed| {
+                let (s, _) = play_prime(seed, PrimeOptions { p2_health: Some(1), ..PrimeOptions::default() });
+                events_json(&s).iter().any(|event| event["type"] == "gameOver")
+            });
             let mut ended = 0;
-            for seed in seeds() {
+            for seed in seeds().into_iter().chain([ends]) {
                 let (s, _) = play_prime(&seed, PrimeOptions { p2_health: Some(1), ..PrimeOptions::default() });
                 let events = events_json(&s);
                 let Some(over) = events.iter().position(|event| event["type"] == "gameOver") else {
@@ -419,8 +431,13 @@ mod tests {
 
         #[test]
         fn its_spell_damage_6_raises_the_casts_each_deals_the_enemy_hero_at_least_7_in_all() {
+            // A searched seed whose casts hit the enemy hero joins the fixed ones (#848).
+            let hits = seed_where("prime-radiant-hits", |seed| {
+                let (s, prime) = play_prime(seed, PrimeOptions { radiant: true, ..PrimeOptions::default() });
+                !hero_damage_by_cast(&s, &prime).is_empty()
+            });
             let mut checked = 0;
-            for seed in seeds() {
+            for seed in seeds().into_iter().chain([hits]) {
                 let (s, prime) = play_prime(&seed, PrimeOptions { radiant: true, ..PrimeOptions::default() });
                 for total in hero_damage_by_cast(&s, &prime) {
                     assert!(total >= 7, "{seed}");

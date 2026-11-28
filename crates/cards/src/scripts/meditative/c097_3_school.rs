@@ -157,7 +157,8 @@ mod tests {
             let def = crate::card_def(&units[0].def_id);
             assert_eq!(def.type_, CardType::Unit);
             assert!(!def.token);
-            assert!(matches!(def.cost, CardCost::Fixed(1)));
+            // R65: the pool reads a card's cost out of play, an embiggen card's base among it.
+            assert_eq!(jackioh_engine::catalog::query_cost(&def), 1, "{}", def.id);
             assert!(jackioh_engine::set_ships(def.set));
             assert!(!units[0].radiant);
             assert_eq!(units[0].controller, P1);
@@ -223,10 +224,13 @@ mod tests {
             s.activate(ID, json!({}));
             let units = summoned(&s);
             assert_eq!(units.len(), 1);
-            assert!(matches!(
-                crate::card_def(&units[0].def_id).cost,
-                CardCost::Fixed(2)
-            ));
+            // R65: the pool reads a card's cost out of play, an embiggen card's base among it.
+            assert_eq!(
+                jackioh_engine::catalog::query_cost(&crate::card_def(&units[0].def_id)),
+                2,
+                "{}",
+                units[0].def_id
+            );
             assert!(pool.contains(&units[0].def_id));
         }
 

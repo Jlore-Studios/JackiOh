@@ -112,8 +112,41 @@ fn deck_at(config: &MatchConfig, seat: PlayerId) -> &Vec<String> {
 
 /// Game n of the greedy baseline against the AI at `tier`.
 fn tier_game(tier: Tier, n: i32) -> MatchConfig {
+    tier_game_in(TUTORIAL_TIER.series, tier, n)
+}
+
+#[test]
+#[ignore = "TMP"]
+fn tmp_measure_series() {
+    let series: Vec<String> = std::env::var("TMP_SERIES").unwrap().split(',').map(String::from).collect();
+    let tiers: Vec<String> = std::env::var("TMP_TIERS").unwrap_or("tutorial".into()).split(',').map(String::from).collect();
+    std::thread::scope(|scope| {
+        for name in &series {
+            for tier_name in &tiers {
+                let name = name.clone();
+                let tier_name = tier_name.clone();
+                scope.spawn(move || {
+                    let tier = if tier_name == "easy" { Tier::Easy } else { Tier::Tutorial };
+                    let mut won = Vec::new();
+                    let leaked: &'static str = Box::leak(name.clone().into_boxed_str());
+                    for n in 1..=tier_games(tier) {
+                        let config = tier_game_in(leaked, tier, n);
+                        let record = play_match(&config, &mut MatchHooks::default());
+                        let human_won = record.result.as_ref().is_some_and(|r| r.winner == Winner::from(human_seat_of(n)));
+                        won.push(human_won);
+                    }
+                    let total = won.iter().filter(|w| **w).count();
+                    let first8 = won.iter().take(8).filter(|w| **w).count();
+                    eprintln!("TMP {name} {tier_name}: greedy won {total} of {} (seeds 1-8: {first8}) {:?}", won.len(), won);
+                });
+            }
+        }
+    });
+}
+
+fn tier_game_in(series: &'static str, tier: Tier, n: i32) -> MatchConfig {
     jackioh_cards::register_all();
-    let seed = format!("{}:greedy:{n}", TUTORIAL_TIER.series);
+    let seed = format!("{series}:greedy:{n}");
     let human_seat = human_seat_of(n);
     let ai_seat = human_seat.opponent();
     let ai_handicap = tier_handicap(tier);

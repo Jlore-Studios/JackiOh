@@ -354,17 +354,36 @@ mod tests {
         assert!(def.tags.contains(&Tag::Acclaimed) && def.type_ == CardType::Unit, "{}", def.id);
     }
 
-    #[test]
-    fn r1854002_two_acclaimed_units_of_yours_dying_meet_stage_2() {
-        let mut s = holding(false, "heist-stage-2", &[TYLANNT, HIT_JOB, HIT_JOB]);
+    /// The Heist played and Tylannt in lane 1, which meets Stage 1 and summons a random Acclaimed Unit:
+    /// the game and p1's Acclaimed Units on the field.
+    fn at_stage_1(seed: &str) -> (Scenario, Vec<String>) {
+        let mut s = holding(false, seed, &[TYLANNT, HIT_JOB, HIT_JOB]);
         played(&mut s);
         tylannt(&mut s, 1);
-        assert_eq!(stage(&s), Some(COMRADERY));
         let acclaimed: Vec<String> = (1..=5)
             .filter_map(|lane| s.unit(P1, lane))
             .filter(|unit| crate::card_def(&unit.def_id).tags.contains(&Tag::Acclaimed))
             .map(|unit| unit.id)
             .collect();
+        (s, acclaimed)
+    }
+
+    #[test]
+    fn r1854002_two_acclaimed_units_of_yours_dying_meet_stage_2() {
+        // Stage 1's Unit is random, and an Indestructible one survives the Hit Job: which seed summons
+        // one that dies moves with every card joining the pool (#848), so the seed is searched.
+        let seed = seed_where("heist-stage-2", |seed| {
+            let (mut s, acclaimed) = at_stage_1(seed);
+            if acclaimed.len() != 2 {
+                return false;
+            }
+            for id in &acclaimed {
+                s.play(HIT_JOB, json!({ "targets": pick::id(id) }));
+            }
+            acclaimed.iter().all(|id| s.card(id).zone.z() == ZoneName::Graveyard)
+        });
+        let (mut s, acclaimed) = at_stage_1(&seed);
+        assert_eq!(stage(&s), Some(COMRADERY));
         assert_eq!(acclaimed.len(), 2, "Tylannt and the Unit Stage 1 summoned");
         s.play(HIT_JOB, json!({ "targets": pick::id(&acclaimed[0]) }));
         assert_eq!(stage(&s), Some(COMRADERY));
