@@ -19746,9 +19746,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "agy",
-      "owner_since": "2026-11-28T21:06:20Z",
-      "owner_why": "its final audit of `b61627c2e7d4` asked for changes, and the auditor fixes its own findings",
+      "owner": "claude-7",
+      "owner_since": "2026-11-28T21:15:04Z",
+      "owner_why": "handed off from `agy`: `agy` 7-day usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-03T08:58:46Z",
       "pending_request": false,
       "planned_at": "2026-11-28T17:08:31Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
@@ -20092,7 +20092,7 @@
       "stop_requested": false
     },
     "5336": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "cross_rounds": 1,
@@ -20112,14 +20112,14 @@
           "where": "crates/tools/comment-density.json:4"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
-      "provider": "agy",
+      "provider": "claude-7",
       "queued_at": "2026-11-28T21:06:18Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "46188012349",
-      "runs_on": "night-vm-agy",
+      "run_id": "pending:8d780743-1795900483",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "review",
@@ -20139,7 +20139,7 @@
         "run": "46175696867"
       },
       "source": "cross-review",
-      "started_at": "2026-11-28T20:44:57Z",
+      "started_at": "2026-11-28T21:15:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -20732,9 +20732,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T21:07:07Z",
+    "at": "2026-11-28T21:15:04Z",
     "url": "",
-    "what": "build #5351 on claude-8"
+    "what": "revise #5336 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-28T21:04:07Z",
