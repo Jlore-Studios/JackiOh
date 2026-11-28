@@ -20670,9 +20670,12 @@
     "what": "build #5353 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-11-28T21:28:32Z",
+    "at": "2026-11-28T21:35:50Z",
     "notes": [
-      "delivered review #5341 on claude-4 (run 46183997490): approved"
+      "delivered plan #5353 on claude-3 (run 46190669827): planned",
+      "started build #5353 on claude-4 (run 46192549857)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21378,7 +21381,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T21:28:32Z",
+  "loop_tick": "2026-11-28T21:35:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
