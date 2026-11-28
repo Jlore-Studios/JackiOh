@@ -20782,6 +20782,13 @@
     "5359": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46199968579",
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-11-28T23:28:28Z",
+        "until": "2026-11-28T23:58:28Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
