@@ -20473,6 +20473,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5353": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -44100,6 +44103,13 @@
         "at": "2026-11-28T20:52:40Z",
         "number": 5351,
         "title": "Patch: a game found on a freshly woken server no longer sends its waiting player to a game that does not exist yet",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-28T20:53:19Z",
+        "number": 5353,
+        "title": "Patch: the AI counts the Locks on the opponent's empty unit zones as plays their next turn loses, so it casts Showdown",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
