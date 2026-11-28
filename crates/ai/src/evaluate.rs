@@ -2117,12 +2117,17 @@ fn soak_past_taunts(
             };
             // R4402000: the Taunt's strike back, read on the stand as the hit finds it. The hit destroys the
             // Taunt as the walk below reads it: no shield, some damage, no Indestructible, and its health or
-            // more, Poisonous or exiling (R1124). §4.3: a Ranged attacker takes none from a non-Ranged Taunt
-            // (R783000), and one with First Strike none from a Taunt without it that its hit destroys (step
-            // 1); any other strike back lands even when the hit destroys the Taunt (step 2, R59).
+            // more, Poisonous or exiling (R1124), or any on a Fragile Taunt (R5236010; no Taunt is
+            // Indestructible, R347). §4.3: a Ranged attacker takes none from a non-Ranged Taunt (R783000), and
+            // one with First Strike none from a Taunt without it that its hit destroys (step 1); any other
+            // strike back lands even when the hit destroys the Taunt (step 2, R59).
+            let fragile = has_keyword(&stands[i].view.keywords, KeywordKind::Fragile);
             let fells = dealt > 0
                 && !has_keyword(&stands[i].view.keywords, KeywordKind::Indestructible)
-                && (dealt >= stands[i].health || has_keyword(&keywords, KeywordKind::Poisonous) || exiling);
+                && (dealt >= stands[i].health
+                    || has_keyword(&keywords, KeywordKind::Poisonous)
+                    || exiling
+                    || fragile);
             let survives = !w.strike_back_survival_read
                 || !takes_strike_back(state, attacker, &stands[i].unit)
                 || (fells
@@ -2230,8 +2235,9 @@ fn soak_past_taunts(
             if dealt <= 0 {
                 continue;
             }
-            // Step 7: Poisonous destroys with any damage dealt.
-            poisoned = has_keyword(&keywords, KeywordKind::Poisonous);
+            // Step 7: Poisonous destroys with any damage dealt, and so does any hit on a Fragile Taunt
+            // (R5236010).
+            poisoned = has_keyword(&keywords, KeywordKind::Poisonous) || fragile;
             // R1124, R4065001: an exiling hit removes it with any damage dealt.
             exiled = exiling;
             stands[i].health -= dealt;
@@ -2370,9 +2376,10 @@ fn left_behind(state: &GameState, stand: &TauntStand, exiled: bool, w: &EvalWeig
 
 /// R3937000: whether `attacker`'s one hit of `attack` destroys `stand` as the walk left it: no Divine Shield
 /// takes it, no First Strike destroys the attacker first, and what gets past the Armor is the stand's
-/// health or more, or any of it from a Poisonous attacker or, by `w`'s flag, one that exiles what it
-/// damages (R4065001). With `pools.read`, a hit that converts destroys nothing (R4064001), and the
-/// defender's `pool` left soaks what it can first (R4064000).
+/// health or more, or any of it from a Poisonous attacker, on a Fragile stand (R5236010; no Taunt is
+/// Indestructible, R347) or, by `w`'s flag, from one that exiles what it damages (R4065001). With
+/// `pools.read`, a hit that converts destroys nothing (R4064001), and the defender's `pool` left soaks what
+/// it can first (R4064000).
 fn breaks_alone(
     state: &GameState,
     attacker: &CardInstance,
@@ -2397,7 +2404,8 @@ fn breaks_alone(
     dealt > 0
         && (dealt >= stand.health
             || has_keyword(&unit_view(state, attacker).keywords, KeywordKind::Poisonous)
-            || exiles_what_it_damages(state, attacker, w))
+            || exiles_what_it_damages(state, attacker, w)
+            || has_keyword(&stand.view.keywords, KeywordKind::Fragile))
 }
 
 /// R4257000: where in `bound` the first Cleave attacker stands whose one hit destroys `stand` alone
@@ -2427,8 +2435,9 @@ fn first_giga_splash_breaker(
 /// §4.3 step 1 and R93, as `subsystems::lethal`'s private `falls_to_first_strike` reads it: a First Strike Taunt
 /// strikes an attacker without it first, and an attacker that falls there never lands its hit. The strike back runs
 /// the §4.4 steps that can stop it (Divine Shield, Armor, which a Pierce Taunt skips, R346, the attacker's own cap,
-/// R2179005, Indestructible, the zero rule); a Poisonous Taunt destroys with any damage, and by `w`'s flag one
-/// that exiles what it damages removes with any (R4065001; `subsystems::lethal`'s copy does not read the exile).
+/// R2179005, Indestructible, the zero rule); a Poisonous Taunt destroys with any damage, any damage destroys
+/// a Fragile attacker (R5236010), and by `w`'s flag a Taunt that exiles what it damages removes with any
+/// (R4065001; `subsystems::lethal`'s copy does not read the exile).
 /// A Ranged attacker takes none from a non-Ranged Taunt (R783000). With `pools.read`, a Taunt whose hits
 /// convert destroys nothing (R4064001), and the attacker's whole pool meets its strike back (R4064000).
 /// With a `standing` (R4402000), the attacker meets it with the shield and health the walk's earlier strikes
@@ -2469,15 +2478,17 @@ fn falls_to_first_strike(
     dealt > 0
         && (has_keyword(&view.keywords, KeywordKind::Poisonous)
             || exiles_what_it_damages(state, taunt, w)
+            || has_keyword(&mine.keywords, KeywordKind::Fragile)
             || dealt >= health)
 }
 
 /// R4402000: whether `attacker` survives `stand`'s strike back (§4.3; step 1's when the Taunt alone has First
 /// Strike, step 2's otherwise), `me` its standing, which the strike back updates: the §4.4 steps it shares
 /// with `falls_to_first_strike` (Divine Shield, which it pops, Armor, which a Pierce Taunt skips, R346, the
-/// attacker's own cap, R2179005, Indestructible, the zero rule, a Poisonous strike, an exiling one by `w`'s
-/// flag, R4065001), and with `pools.read` a Taunt whose hits convert destroying nothing (R4064001) and the
-/// attacker's whole pool meeting the strike (R4064000). The caller asks only when one comes (R783000).
+/// attacker's own cap, R2179005, Indestructible, the zero rule, a Poisonous strike, any strike on a Fragile
+/// attacker, R5236010, an exiling one by `w`'s flag, R4065001), and with `pools.read` a Taunt whose hits
+/// convert destroying nothing (R4064001) and the attacker's whole pool meeting the strike (R4064000). The
+/// caller asks only when one comes (R783000).
 fn strike_back_spares(
     state: &GameState,
     attacker: &CardInstance,
@@ -2505,7 +2516,8 @@ fn strike_back_spares(
     me.health -= dealt;
     me.destroyed = me.health <= 0
         || has_keyword(&stand.view.keywords, KeywordKind::Poisonous)
-        || exiles_what_it_damages(state, &stand.unit, w);
+        || exiles_what_it_damages(state, &stand.unit, w)
+        || has_keyword(&mine.keywords, KeywordKind::Fragile);
     !me.destroyed
 }
 
