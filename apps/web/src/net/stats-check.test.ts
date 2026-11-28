@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { API_REQUEST_TIMEOUT_SECONDS } from "@jackioh/server-config";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { cardStatsPath } from "./api.ts";
+import { cardStatsPath, type StatsLoading } from "./api.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../../../..");
@@ -28,6 +28,16 @@ const PRODUCTION = read(".github/workflows/promote-production.yml");
 function setting(name: string): string {
   return new RegExp(`^ {8}${name}: "?([^"\\n]+)"?$`, "mu").exec(ACTION)?.[1] ?? "";
 }
+
+/**
+ * #5300: the stand-in's answers to `GET /api/stats/loading`, typed by the client's own `StatsLoading`, which
+ * holds the server's camelCase names, so the check cannot be tested against a field the server never sends.
+ */
+const PROBE: Record<"idle" | "true" | "done", StatsLoading> = {
+  idle: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null },
+  true: { loading: true, step: 2, steps: 3, elapsedMs: 4000, expectedMs: null },
+  done: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: 180_000 },
+};
 
 describe("the card statistics' check (#5174)", () => {
   it("asks for the Cards tab's first read, on the page's default match type", () => {
@@ -123,9 +133,9 @@ case $url in
       down) printf 'Internal Server Error' > "$body"; printf '500' ;;
       gave-up) printf '000'; exit 28 ;;
       missing) printf '{"error":"not found"}' > "$body"; printf '404' ;;
-      idle) printf '{"loading":false,"step":0,"steps":5,"elapsed_ms":0,"expected_ms":null}' > "$body"; printf '200' ;;
-      true) printf '{"loading":true,"step":2,"steps":5,"elapsed_ms":4000,"expected_ms":null}' > "$body"; printf '200' ;;
-      *) printf '{"loading":false,"step":0,"steps":5,"elapsed_ms":0,"expected_ms":180000}' > "$body"; printf '200' ;;
+      idle) printf '%s' '${JSON.stringify(PROBE.idle)}' > "$body"; printf '200' ;;
+      true) printf '%s' '${JSON.stringify(PROBE.true)}' > "$body"; printf '200' ;;
+      *) printf '%s' '${JSON.stringify(PROBE.done)}' > "$body"; printf '200' ;;
     esac
     exit 0
     ;;
@@ -225,6 +235,19 @@ describe("the card statistics' check, run as GitHub runs it (bash -e)", () => {
     expect(out).toContain("1 cards in 1.5s (attempt 2 of 2)");
     expect(loadingAsks).toBe(3);
     expect(kicked).toBe(1);
+  });
+
+  it("R5186000 ends its wait once the server says a load finished, read by the names the server answers with", () => {
+    // #5300: the check read `expected_ms`, which the server (`StatsLoading`, camelCase) never sends, so a finished
+    // load read as none: every poll asked for the statistics again, and the wait ran its whole LOAD_WAIT_SECONDS.
+    expect(SCRIPT).toContain('elif .expectedMs != null then "done"');
+    expect(SCRIPT).not.toMatch(/expected_ms|elapsed_ms/u);
+    const { status, out, loadingAsks, kicked } = check(["500", "200"], ["true", "done"]);
+    expect(status).toBe(0);
+    expect(loadingAsks).toBe(2);
+    expect(kicked).toBe(0);
+    expect(out).not.toContain("has not loaded the card statistics");
+    expect(out).toContain("1 cards in 1.5s (attempt 2 of 2)");
   });
 
   it("stops waiting at once for a server without the loading route", () => {
