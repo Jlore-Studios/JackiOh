@@ -20505,6 +20505,14 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5354": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-28T17:36:01Z",
+      "issue": 5247,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
