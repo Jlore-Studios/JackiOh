@@ -20415,6 +20415,13 @@
     "5352": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-28T22:06:56Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "One server handler (`rooms::join`) moves onto the existing `app::spawn_start` plus tests, a ruling and docs; no engine, AI, migration or cross-crate change, and about 8 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
