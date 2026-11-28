@@ -45634,7 +45634,8 @@
       "2026-11-28T23:26:44Z,claude-3,refusal,call,46200591795,100,2026-11-29T01:10:00Z,,,rejected,,,2026-11-29T01:10:00Z"
     ],
     "runs": [
-      "2026-11-28T23:04:16Z,46198717758,claude-8,opus,revise,5342,hard,built,,8.2,24,5243,657801,1.2875,5,6,,,47.8,claude-8,resumed,,1"
+      "2026-11-28T23:04:16Z,46198717758,claude-8,opus,revise,5342,hard,built,,8.2,24,5243,657801,1.2875,5,6,,,47.8,claude-8,resumed,,1",
+      "2026-11-28T23:26:45Z,46200591795,claude-3,opus,plan,5380,hard,interrupted,refusal,6.8,0,0,0,9.5551,72,100,,,4.2,,fresh,,1"
     ]
   },
   "version": 1
