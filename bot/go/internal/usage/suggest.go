@@ -74,6 +74,13 @@ var (
 	PlanLoadDay   = 6
 	PlanLoadWeeks = 2
 	PlanLoadSpare = 50.0
+
+	// A `run_costs` entry (#5337) may move when, over `SuggestDays`, at least `RunCostMinRuns` runs
+	// of its role and difficulty ran alone on their account and were not cut off, and the
+	// `RunCostPercentile` of the 5-hour share they spent is `RunCostStepPoints` or more from it.
+	RunCostMinRuns    = 10
+	RunCostPercentile = 0.75
+	RunCostStepPoints = 5.0
 )
 
 // Suggestion is one row of the table: the subscription it is about ("" for the pool's or the
@@ -106,6 +113,7 @@ func Suggestions(ctx *hctx.Context, f *Facts) []*Suggestion {
 	if s := SuggestHoldMinutes(ctx, f); s != nil {
 		out = append(out, s)
 	}
+	out = append(out, SuggestRunCosts(ctx, f)...)
 	x.suggested = out
 	return out
 }
@@ -509,4 +517,77 @@ func joinAnd(parts []string) string {
 		out += part
 	}
 	return out + " and " + parts[len(parts)-1]
+}
+
+// SuggestRunCosts: each `run_costs` entry (#5337) the history has moved away from. Over
+// `SuggestDays`, the runs of its role and difficulty on the subscriptions it holds for that ran
+// alone on their account (no other run of it between their start, their end less their model
+// minutes, and their end) and were not cut off, with both 5-hour readings and no reset between
+// them: at least `RunCostMinRuns`, the `RunCostPercentile` of the share each spent
+// (`util_5h_end - util_5h_start`) `RunCostStepPoints` or more from the entry. Their minutes go with
+// it, at the same percentile. A survey's runs are `suggest` with no difficulty (`any`).
+func SuggestRunCosts(ctx *hctx.Context, f *Facts) []*Suggestion {
+	costs := ctx.Cfg.Pool.RunCosts
+	if costs == nil {
+		return nil
+	}
+	from := f.Now.Add(-days(SuggestDays))
+	type spent struct{ share, minutes []float64 }
+	seen := map[string]*spent{}
+	for _, p := range subscriptionsOf(ctx, f) {
+		if !costs.Matches(p) {
+			continue
+		}
+		runs := runsSince(f, p.ID, from)
+		for i, run := range runs {
+			if run.StopReason != "" || !run.Util5hStart.OK || !run.Util5hEnd.OK || !run.ModelMinutes.OK ||
+				run.Util5hEnd.V < run.Util5hStart.V {
+				continue
+			}
+			start := run.EndedAt.Add(-time.Duration(run.ModelMinutes.V * float64(time.Minute)))
+			alone := true
+			for j, other := range runs {
+				otherStart := other.EndedAt.Add(-time.Duration(other.ModelMinutes.V * float64(time.Minute)))
+				if j != i && otherStart.Before(run.EndedAt) && other.EndedAt.After(start) {
+					alone = false
+					break
+				}
+			}
+			if !alone {
+				continue
+			}
+			difficulty := run.Difficulty
+			if run.Kind == "suggest" {
+				difficulty = providers.RunCostAny
+			}
+			key := run.Kind + "." + difficulty
+			if seen[key] == nil {
+				seen[key] = &spent{}
+			}
+			seen[key].share = append(seen[key].share, run.Util5hEnd.V-run.Util5hStart.V)
+			seen[key].minutes = append(seen[key].minutes, run.ModelMinutes.V)
+		}
+	}
+	var out []*Suggestion
+	for _, role := range providers.RunCostRoles {
+		byDifficulty := costs.Costs[role]
+		for _, difficulty := range []string{"medium", "hard", providers.RunCostAny} {
+			cost, ok := byDifficulty[difficulty]
+			got := seen[role+"."+difficulty]
+			if !ok || got == nil || len(got.share) < RunCostMinRuns {
+				continue
+			}
+			points, _ := percentile(got.share, RunCostPercentile)
+			minutes, _ := percentile(got.minutes, RunCostPercentile)
+			if math.Abs(points-share(cost.Share)) < RunCostStepPoints {
+				continue
+			}
+			out = append(out, &Suggestion{Key: fmt.Sprintf("run_costs.%s.%s", role, difficulty),
+				Now:       fmt.Sprintf("%s over %s min", pctText(share(cost.Share)), N(round1(cost.Minutes)).String()),
+				Suggested: fmt.Sprintf("%s over %s min", pctText(points), N(math.Ceil(minutes)).String()),
+				Evidence: fmt.Sprintf("the %d runs of it that ran alone and were not cut off over %d days: their "+
+					"%.0fth percentile", len(got.share), SuggestDays, RunCostPercentile*100)})
+		}
+	}
+	return out
 }
