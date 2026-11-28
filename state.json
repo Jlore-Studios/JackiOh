@@ -22248,7 +22248,9 @@
     },
     "5296": {
       "action": "plan",
-      "asks": [],
+      "asks": [
+        "c:7242207739"
+      ],
       "difficulty_by": {
         "at": "2026-11-28T17:42:56Z",
         "difficulty": "hard",
@@ -22288,9 +22290,7 @@
       "started_at": "2026-11-28T17:28:15Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7242207739"
-      ],
+      "taken_asks": [],
       "waiting_comment": 7242373327
     },
     "5297": {
