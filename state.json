@@ -22004,6 +22004,9 @@
       "taken_asks": [],
       "verdict_rounds": 2
     },
+    "5285": {
+      "suggestion": true
+    },
     "5289": {
       "action": "build",
       "asks": [],
@@ -45970,6 +45973,13 @@
         "title": "Patch: the AI counts the Armor a hit wears off a hero even when the Armor takes the hit whole, so it expects an armored hero to be chipped at",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-28T16:20:56Z",
+        "number": 5285,
+        "title": "Patch: a hit of 10 or more keeps the hit Unit's own shake, and a Unit killed by a hit of 20 or more still burns away",
+        "verdict": "approved",
+        "why": "approved by @MaxGoetzmann"
       }
     ],
     "declined": [
