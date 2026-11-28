@@ -20969,6 +20969,13 @@
     "5364": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46199924835",
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-11-28T23:37:45Z",
+        "until": "2026-11-29T00:07:45Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
