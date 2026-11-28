@@ -1,0 +1,17 @@
+{
+  "title": "A GIGA unit on the board draws no GIGA mark",
+  "sources": "Issue #5357",
+  "notes": "R5357000: a GIGA unit on the board draws no GIGA glyph and no GIGA keyword chip, its four-zone frame showing the keyword; KEYWORD_VISUALS.GIGA.onField is false. The hand, rules text, hover and inspect still list GIGA; Frenzy and Evasive are unchanged. Presentation only.",
+  "player": {
+    "title": "GIGA units no longer wear a GIGA mark on the board",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A GIGA unit on the board no longer draws a GIGA glyph or keyword chip, since its four-zone frame already shows it. GIGA still shows in your hand, on the card's text and in hover and inspect."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
