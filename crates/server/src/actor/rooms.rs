@@ -449,7 +449,8 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
 }
 
 /// POST /api/rooms/:code/join — claim room and start game (§9.5, R264); `&Arc<App>`, not SURFACE
-/// §11.2's `&App`, since `Registry::start` takes one.
+/// §11.2's `&App`, since `Registry::start` takes one. R5352000: from its claim on it runs on its own task
+/// (`app::spawn_start`), so a request cut off midway still ends with the game started or the join undone.
 pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let profile_id = caller_of(&req)?.profile.id.clone();
     let choice = read_mode_choice(&req.body)?;
@@ -481,16 +482,24 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     }
 
     let frozen = freeze_choice(app, &profile_id, &choice).await?;
-    let started = claim_and_start(
-        app,
-        &room,
-        &profile_id,
-        &frozen,
-        joiner_seed,
-        joiner_seat,
-        |taken| join_refusal(&profile_id, taken),
-    )
-    .await?;
+    // R5352000: from its claim on, the join runs on a task of its own (R5296000's), so a request cut off
+    // midway still ends with the game started or everything put back.
+    let task_app = Arc::clone(app);
+    let (task_room, task_profile, task_frozen) = (room.clone(), profile_id.clone(), frozen);
+    let started = crate::app::spawn_start(app, async move {
+        claim_and_start(
+            &task_app,
+            &task_room,
+            &task_profile,
+            &task_frozen,
+            joiner_seed,
+            joiner_seat,
+            |taken| join_refusal(&task_profile, taken),
+        )
+        .await
+    })
+    .await
+    .map_err(|error| ApiError::internal(format!("the join stopped: {error}")))??;
     Ok(json_response(
         200,
         json!({
