@@ -22263,7 +22263,7 @@
       "provider": "claude-4",
       "queued_at": "2026-11-28T16:23:56Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:8efc0773-1795886877",
+      "run_id": "46170642475",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-11-28T17:28:15Z",
       "stop_requested": false,
