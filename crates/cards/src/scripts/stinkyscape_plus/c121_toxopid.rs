@@ -1,6 +1,7 @@
 //! SPEC §8.12 S+ #121 Toxopid, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
 //! **Float** reduces mana.
-//! **Cry:** Summon 3 **Toxopid Legs** in random zones on the field, destroying the Units there
+//! **Cry:** Summon 3 **Toxopid Legs** in random zones on either side of the field, destroying the Units
+//! there. Legs avoid Dormant cards.
 //! **Crater**
 //! **Immutable**
 //! **Indestructible** while **Toxopid Legs** are on the field
@@ -9,7 +10,8 @@
 //! **End of turn: Toxic 2** all enemies
 //! \~\~\~
 //! **Float** reduces mana.
-//! **Cry:** Summon 4 **Radiant Toxopid Legs** in random zones on your opponent's field, destroying the Units there
+//! **Cry:** Summon 4 **Radiant Toxopid Legs** in random zones on your opponent's field, destroying the
+//! Units there. Legs avoid Dormant cards.
 //! **Crater**
 //! **Immutable**
 //! **Indestructible** while **Toxopid Legs** are on the field
@@ -24,7 +26,10 @@
 //! each drawn zone that is free, standing in a backrow zone (`summon`'s `backrow`); with fewer zones
 //! fewer Legs land, and no prompt opens. A Leg
 //! belongs to the side it lands on and Craters. R3560006: Indestructible while any Leg stands. Float
-//! and Toxic are the engine's. R4783021: a Taunt binds it as it binds any attacker.
+//! and Toxic are the engine's. R4783021: a Taunt binds it as it binds any attacker. R5347009: issue #5347
+//! asked that the Legs avoid Dormant cards and may land on the opponent's side; the draw already passed
+//! every zone holding a Dormant card by and the base face's already reached both sides, so the text says
+//! both and the script is unchanged.
 //!
 //! Issue #5048 made the Legs Flexible and let them crush; before it (`script_before_crushing_legs`,
 //! R767000) the Cry landed them in random empty unit zones only (R4154300). Issue #4783 (Stinkyscape+
@@ -521,6 +526,67 @@ mod tests {
         assert!(own > 0 && theirs > 0, "both sides take Legs over the seeds: {own} own, {theirs} enemy");
         assert!(backrow > 0, "a Leg stands in a backrow zone on some seed");
         assert!(crushed > 0, "a Leg crushes a Unit on some seed");
+    }
+
+    /// R5347009: a Leg never lands on a Dormant card, on either side and in either row, so a Dormant Unit
+    /// stands through the Cry; the other zones take the Legs, the opponent's among them.
+    #[test]
+    fn r5347009_legs_avoid_dormant_cards_and_land_on_the_opponents_side_too() {
+        let mut theirs = 0;
+        for n in 0..SEEDS {
+            let mut s = weapon_board(
+                &format!("s121-dormant-{n}"),
+                json!({ "mana": 10, "hand": [ID], "field": units_in(BODY, 2..=5) }),
+                json!({ "field": units_in(VANILLA, 1..=5) }),
+            );
+            let mut sleepers = Vec::new();
+            for (player, lane) in [(P1, 2), (P1, 3), (P2, 1), (P2, 2), (P2, 3)] {
+                let id = s.unit_at(player, lane).id;
+                s.card_mut(id.as_str()).slumber = Some(Slumber { turns: Some(2) });
+                sleepers.push((player, lane, id));
+            }
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(all_legs(&s), 3, "seed {n}: three Legs land elsewhere");
+            for (player, lane, id) in &sleepers {
+                assert_eq!(s.unit_at(*player, *lane).id, *id, "seed {n}: the Dormant Unit stands");
+            }
+            theirs += legs_of(&s, P2).len() + backrow_legs_of(&s, P2).len();
+        }
+        assert!(theirs > 0, "the opponent's side takes Legs over the seeds");
+    }
+
+    /// R5347009: with fewer zones free of Dormant cards than Legs, fewer Legs land, none on a Dormant
+    /// card (R129).
+    #[test]
+    fn r5347009_with_too_few_zones_fewer_legs_land_and_none_on_a_dormant_card() {
+        let mut s = weapon_board(
+            "s121-dormant-few",
+            json!({
+                "mana": 10,
+                "hand": [ID],
+                "field": units_in(BODY, 2..=5),
+                "backrow": [TRAP, TRAP, TRAP, TRAP, TRAP],
+            }),
+            json!({ "field": units_in(VANILLA, 1..=5), "backrow": [TRAP, TRAP, TRAP, TRAP, TRAP] }),
+        );
+        let mut awake = Vec::new();
+        for (player, lanes) in [(P1, 2..=5), (P2, 1..=5)] {
+            for lane in lanes {
+                let id = s.unit_at(player, lane).id;
+                if (player, lane) == (P2, 4) || (player, lane) == (P1, 5) {
+                    awake.push(id);
+                } else {
+                    s.card_mut(id.as_str()).slumber = Some(Slumber { turns: Some(2) });
+                }
+            }
+        }
+        s.play(ID, json!({ "zone": 1 }));
+        assert_eq!(all_legs(&s), 2, "the two zones with no Dormant card");
+        assert_eq!(legs_of(&s, P2), vec![4]);
+        assert_eq!(legs_of(&s, P1), vec![5]);
+        for id in awake {
+            s.expect_in_zone(id.as_str(), "graveyard");
+        }
     }
 
     #[test]

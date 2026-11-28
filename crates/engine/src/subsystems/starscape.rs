@@ -10,8 +10,11 @@
 //! the Radiant face, R4154203), as two abilities `has` switches between (R752), so the card has one at a
 //! time.
 
-use crate::config::{STARSCAPE_EDGE_TRAVELS, STARSCAPE_REWARDS, STARSCAPE_TRAVEL_MANA};
-use crate::effects::travel_starscape;
+use crate::config::{
+    STARSCAPE_CHART, STARSCAPE_CHART_BEFORE_5347, STARSCAPE_EDGE_TRAVELS, STARSCAPE_REWARDS,
+    STARSCAPE_TRAVEL_MANA,
+};
+use crate::effects::travel_starscape_charting;
 use crate::rng::Rng;
 use crate::script::{
     ActivationCost, ActivationDecl, ActivationUses, ConditionContext, HasHook, condition_hook, hook,
@@ -26,10 +29,11 @@ pub const STARSCAPE_TRAVEL_ABILITY: &str = "travel";
 /// R1847002: the Radiant face's free first travel each turn.
 pub const STARSCAPE_FREE_TRAVEL_ABILITY: &str = "free-travel";
 
-/// R1847000: a new map, its nodes drawn uniformly from `STARSCAPE_REWARDS`, the edge last.
-pub(crate) fn chart(rng: &mut Rng) -> Vec<StarscapeReward> {
+/// R1847000: a new map, its nodes drawn uniformly from `charted` (`STARSCAPE_CHART` since issue #5347,
+/// R5347010), the edge last.
+pub(crate) fn chart(rng: &mut Rng, charted: &[StarscapeReward]) -> Vec<StarscapeReward> {
     let mut nodes: Vec<StarscapeReward> = (1..STARSCAPE_EDGE_TRAVELS)
-        .filter_map(|_| rng.pick(STARSCAPE_REWARDS).map(|&(reward, _)| reward))
+        .filter_map(|_| rng.pick(charted).copied())
         .collect();
     nodes.push(StarscapeReward::Edge);
     nodes
@@ -60,13 +64,15 @@ pub fn starscape_traveled_this_turn(state: &GameState, player: PlayerId) -> bool
         .is_some_and(|map| map.travelled_on == state.turn)
 }
 
-/// One travel ability: Activate ♾️, no targets or modes, while a node is left (R1847001).
+/// One travel ability: Activate ♾️, no targets or modes, while a node is left (R1847001); a map it charts
+/// is drawn from `charted` (R5347010).
 fn travel_ability(
     id: &str,
     label: &str,
     cost: Option<ActivationCost>,
     has: Option<HasHook>,
     edge_def_id: &'static str,
+    charted: &'static [StarscapeReward],
 ) -> ActivationDecl {
     ActivationDecl {
         id: id.to_string(),
@@ -79,7 +85,7 @@ fn travel_ability(
             can_travel_starscape(c.state, c.controller)
         })),
         has,
-        run: hook(move |_| vec![travel_starscape(edge_def_id)]),
+        run: hook(move |_| vec![travel_starscape_charting(edge_def_id, charted)]),
     }
 }
 
@@ -112,15 +118,27 @@ pub fn starscape_travel_free(state: &GameState, player: PlayerId, free: i32) -> 
 
 /// R1847002: the abilities a card declares to travel its controller's map, the edge giving
 /// `edge_def_id`: the paid travel, and on the Radiant face a free one before this turn's first travel.
-/// The scripts through v0.6.6h (`starscape_abilities_free` since issue #4154).
+/// The scripts through v0.6.6h (`starscape_abilities_free` since issue #4154), charting as they did, Mana
+/// among the rewards (`STARSCAPE_CHART_BEFORE_5347`, R5347010).
 pub fn starscape_abilities(radiant: bool, edge_def_id: &'static str) -> Vec<ActivationDecl> {
-    starscape_abilities_free(i32::from(radiant), edge_def_id)
+    starscape_abilities_charting(i32::from(radiant), edge_def_id, STARSCAPE_CHART_BEFORE_5347)
 }
 
 /// R1847002, R4154203: the abilities a card declares to travel its controller's map, the edge giving
 /// `edge_def_id`: the paid travel, and, when its controller's first `free` travels each turn are free
-/// (`starscape_travel_free`), a free one in its place while the next travel is.
+/// (`starscape_travel_free`), a free one in its place while the next travel is. A map they chart is
+/// drawn from `STARSCAPE_CHART`, with no Mana (R5347010).
 pub fn starscape_abilities_free(free: i32, edge_def_id: &'static str) -> Vec<ActivationDecl> {
+    starscape_abilities_charting(free, edge_def_id, STARSCAPE_CHART)
+}
+
+/// R1847002, R4154203, R5347010: `starscape_abilities_free`, a map they chart drawn from `charted`: the
+/// scripts kept for the replays before issue #5347 chart from `STARSCAPE_CHART_BEFORE_5347`.
+pub fn starscape_abilities_charting(
+    free: i32,
+    edge_def_id: &'static str,
+    charted: &'static [StarscapeReward],
+) -> Vec<ActivationDecl> {
     let paid = Some(ActivationCost {
         mana: Some(STARSCAPE_TRAVEL_MANA),
         ..ActivationCost::default()
@@ -132,6 +150,7 @@ pub fn starscape_abilities_free(free: i32, edge_def_id: &'static str) -> Vec<Act
             paid,
             None,
             edge_def_id,
+            charted,
         )];
     }
     vec![
@@ -143,6 +162,7 @@ pub fn starscape_abilities_free(free: i32, edge_def_id: &'static str) -> Vec<Act
                 starscape_travel_free(a.state, a.self_.controller, free)
             })),
             edge_def_id,
+            charted,
         ),
         travel_ability(
             STARSCAPE_TRAVEL_ABILITY,
@@ -152,6 +172,7 @@ pub fn starscape_abilities_free(free: i32, edge_def_id: &'static str) -> Vec<Act
                 !starscape_travel_free(a.state, a.self_.controller, free)
             })),
             edge_def_id,
+            charted,
         ),
     ]
 }
