@@ -20141,6 +20141,13 @@
     "5339": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46185420399",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-11-28T20:53:53Z",
+        "until": "2026-11-28T21:23:53Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
