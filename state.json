@@ -22655,15 +22655,8 @@
       "taken_asks": []
     },
     "5312": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46167383582",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-11-28T17:08:37Z",
-        "until": "2026-11-28T17:38:37Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -22675,10 +22668,9 @@
         "reason": "planned on sonnet",
         "trail": "ls/src crates/tools/tests scripts | head -120; cat crates/tools/Cargo.toml\"}\n- Bash: {\"command\": \"grep -rn \\\"5311\\\" --include=* -I . 2>/dev/null --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git | head; grep -n \\\"proc-macro2\\\\|^syn\\\\|name = \\\\\\\"syn\\\\\\\"\\\\|name = \\\\\\\"p\u2026\n- Bash: {\"command\": \"sed -n 1,200p crates/tools/src/main.rs\"}\n- Bash: {\"command\": \"grep -n -A3 'name = \\\"proc-macro2\\\"\\\\|name = \\\"syn\\\"' Cargo.lock | head -30; sed -n 1,80p Cargo.toml; ls ~/.cargo/registry 2>/dev/null | head\"}\n- Bash: {\"command\": \"cat crates/tools/src/format_json.rs | head -120; cat crates/tools/src/changed.rs | head -80\"}\n- Bash: {\"command\": \"grep -rIli \\\"comment density\\\\|comment-density\\\\|comment bytes\\\" --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git . | head; cat crates/tools/clippy.toml; grep -n \\\"pub \u2026\n- Bash: {\"command\": \"cd crates/tools/tests; wc -l acceptance.rs; grep -n \\\"^fn \\\\|^#\\\\[test\\\\]\\\\|^use \\\\|^const \\\\|^static \\\" acceptance.rs | head -150; grep -n \\\"workspace.dependencies\\\\|Cargo.lock\\\\|proc-m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; sed -n 691,730p crates/tools/tests/acceptance.rs; sed -n 766,982p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; sed -n 1,140p scripts/ci-scope.sh\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; sed -n 140,330p scripts/ci-scope.sh\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; sed -n 330,520p scripts/ci-scope.sh\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; which node go pnpm; node --version; go version; ls node_modules | head -30; ls node_modules/typescript/package.json; grep -n '\\\"typescript\\\"' p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"^ [a-z-]*:$\\\" .github/workflows/ci.yml | head -40; cat .github/ci/rust-test.toml | head -60; ls .github/actions\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; sed -n 364,420p .github/workflows/ci.yml; cat .github/actions/setup/action.yml | head -60; grep -n \\\"tools\\\" .github/ci/rust-test.toml | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; cat vitest.config.ts | head -60; sed -n 1,40p apps/web/src/net/promote-production.test.ts; ls scripts; sed -n 1,30p scripts/og-image.mjs; cat .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; ls crates apps crates/wasm; git ls-files | grep -E '\\\\.(go|mjs|js|cjs|jsx)$' | grep -v '^bot/' | head -30; echo ---; git ls-files | grep -E '\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; git ls-files crates apps | grep -E '\\\\.(rs|ts|tsx|js|mjs)$' | while read f; do head -n 3 \\\"$f\\\" | grep -qiE 'generated|do not edit' && echo \\\"$\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"rust_tools_wasm\\\" apps/web/src/net/ci-scope.test.ts crates/tools/tests/acceptance.rs | head -60; wc -l apps/web/src/net/ci-scope.test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"onFor(\\\\\\\"apps\\\\|onFor(\\\\\\\"e2e\\\\|\\\\\\\"apps/\\\\|\\\\\\\"e2e/\\\" apps/web/src/net/ci-scope.test.ts | head -50; sed -n 700,740p apps/web/src/ne\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"function changeFiles\\\" -B3 -A40 apps/web/src/net/ci-scope.test.ts | head -90\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"tools\\\" scripts/mutants.sh | head -20; sed -n 100,135p crates/tools/tests/acceptance.rs | head -5; sed -n 2218,2243p crates/tools/tes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; cat .gitignore | head -60; grep -n \\\"format-json\\\\|classify\\\" crates/tools/README.md | head; sed -n 1,30p crates/tools/README.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"^| Command |\\\" -A12 crates/tools/README.md | cut -c1-260; grep -n \\\"format-json\\\\|^## \\\\|^### \\\" crates/tools/README.md | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"pub struct Args\\\" -B3 -A25 crates/tools/src/spec.rs | head -60; sed -n 1403,1440p crates/tools/src/classify.rs; grep -n \\\"origin/main\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/pm2/src && cd /tmp/pm2 && cat > Cargo.toml <<'E'\\n[package]\\nname=\\\"pm2\\\"\\nversion=\\\"0.1.0\\\"\\nedition=\\\"2024\\\"\\n[dependencies]\\nproc-macro2=\\\"1.0.107\\\"\\nE\\ncat > src/main.r\u2026\n- Bash: {\"command\": \"cd /tmp/pm2 && timeout 300 cargo run 2>&1 | tail -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"format-json\\\\|format_json\\\" docs/v0.3.0/SURFACE.md | head; grep -rn \\\"format-json\\\" --include=*.rs --include=*.md --include=*.yml -l \u2026\n- tool error: Exit code 2 /bin/bash: eval: line 1: unexpected EOF while looking for matching ``'\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"format-json\\\" docs/v0.3.0/SURFACE.md | head -3; grep -rln \\\"format-json\\\" --include=*.rs --include=*.md --include=*.yml --include=*.s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; ls deny.toml .cargo 2>&1 | head; grep -rln \\\"yaml_serde\\\" --include=*.md --include=*.toml --include=*.rs --include=*.yml . 2>/dev/null | grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; grep -n \\\"yaml_serde\\\" docs/v0.3.0/SURFACE.md | cut -c1-300\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5312; sed -n 166,174p docs/v0.3.0/SURFACE.md | cut -c1-220; grep -n \\\"comment\\\\|TS_\\\\|\\\\.ts\\\\b\\\" crates/tools/tests/acceptance.rs | grep -n \\\"fn \\\\|c\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5312/.bot-plan.md\", \"content\": \"# Draft (planner, #5312)\\nFindings: rust-test CI jobs run with node:false (no node_modules/typescript) -> ratchet + re\u2026\n- said: ## Goal Add `cargo jackioh comments diff` and `comments report` to `crates/tools`, plus a density ratchet. `diff` fails when a changed file differs from the base in more than comments and whitespace. It uses Rust tokens via `proc-macro2`, the `typescript` scanner through `scripts/comments-ts.mjs`, \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-11-28T16:51:31Z",
       "owner_why": "it plans it",
@@ -22691,9 +22683,9 @@
       "provider": "claude-8",
       "queued_at": "2026-11-28T16:32:44Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46167383582",
+      "run_id": "pending:64d20e06-1795885775",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T16:51:31Z",
+      "started_at": "2026-11-28T17:09:53Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -23030,9 +23022,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T17:01:01Z",
+    "at": "2026-11-28T17:09:53Z",
     "url": "",
-    "what": "review #5327 on claude-6"
+    "what": "build #5312 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-28T16:58:43Z",
