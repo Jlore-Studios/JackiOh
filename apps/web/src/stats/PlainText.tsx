@@ -101,7 +101,7 @@ export function PlainCard({ def }: { def: CardDef }): ReactElement {
         <strong className="plain-card__name">{readerName(def)}</strong>
         <span className="plain-card__cost">{`${t("Cost")} ${base.cost.text}`}</span>
       </p>
-      <p className="plain-card__line">{[base.typeLine, ...base.tagChips.map((chip) => chip.text)].join(" · ")}</p>
+      <p className="plain-card__line">{[base.typeLine, ...base.tagChips.map((chip) => chip.full)].join(" · ")}</p>
       <FaceLines face={base} />
       <FaceLines
         face={radiant}
