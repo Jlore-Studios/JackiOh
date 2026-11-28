@@ -40091,41 +40091,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-08T20:37:22Z",
-        "every": 5,
-        "findings": 0,
-        "head": "e8f7c3bd5dfd3dcee6c83d017831f2d24f140a52",
-        "issue": 3393,
-        "merged_at": "2026-11-08T19:36:29Z",
-        "n": 150,
-        "pr": 3438,
-        "queued_at": "2026-11-08T19:36:29Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42520350763",
-        "sha": "3ea20043dddfe1aae9f1ead4b497b690512d4b3e",
-        "started_at": "2026-11-08T20:29:09Z",
-        "status": "done",
-        "title": "Patch: every Meditative+ and Training Grounds card drawn as what it is: a scene of its own for each, richer the rarer",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -43613,7 +43578,9 @@
           "provider": "claude-8"
         },
         "difficulty": "hard",
+        "done_at": "2026-11-28T21:05:38Z",
         "every": 5,
+        "findings": 0,
         "head": "e4b2f350cc6da629dac252c95af79a2942ddac39",
         "issue": 5310,
         "merged_at": "2026-11-28T20:41:32Z",
@@ -43626,12 +43593,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:d9501d9e-1795899382",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46189009333",
         "sha": "d988db2ea8b27f503eb857be48a8c9cfea8606b5",
         "started_at": "2026-11-28T20:56:40Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the AI counts the Armor a hit wears off a hero even when the Armor takes the hit whole, so it expects an armored hero to be chipped at",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 650
