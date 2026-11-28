@@ -22249,19 +22249,9 @@
     },
     "5296": {
       "action": "plan",
-      "asks": [
-        "c:7242207739"
-      ],
+      "asks": [],
       "failures": 0,
       "forced": false,
-      "hold": {
-        "ends": "2026-11-28T18:36:30Z",
-        "lifted": "2026-11-28T17:25:40Z",
-        "owner": "claude-4",
-        "since": "2026-11-28T16:36:30Z",
-        "until": "2026-11-28T17:20:00Z",
-        "why": "5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
@@ -22273,12 +22263,14 @@
       "provider": "claude-4",
       "queued_at": "2026-11-28T16:23:56Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46165221472",
+      "run_id": "pending:8efc0773-1795886877",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T16:27:02Z",
+      "started_at": "2026-11-28T17:28:15Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7242207739"
+      ],
       "waiting_comment": 7242373327
     },
     "5297": {
@@ -23107,9 +23099,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T17:27:45Z",
+    "at": "2026-11-28T17:28:15Z",
     "url": "",
-    "what": "plan #5243 on claude-4"
+    "what": "plan #5296 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-28T17:17:10Z",
