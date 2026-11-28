@@ -45255,7 +45255,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5309": {
+        "at": "2026-11-28T16:10:48Z",
+        "why": "Confirmed: `spawn_hand_field_spell` (`crates/ai/src/evaluate.rs:2722`) sets every Field Spell at `first_entry_zone`, and the sandbox spawn goes through `summon`, whose named-lane GIGA check (`effects/summon.rs:309-314`) refuses an anchor the card doesn't fit, so `turn_hook_prices` records no price (`:3074`). R2477000 keys that price by definition, so a Drill the search plays reads as a blank card "
+      }
+    },
     "auto_approved": [
       "2026-11-28T00:33:19Z",
       "2026-11-28T00:33:19Z",
