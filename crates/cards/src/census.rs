@@ -485,7 +485,8 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::WarDoctrine => stinkyscape(4),
         // S01: C+ #49 Jay Fungus gains the tag, beside the Stinkyscape set's two.
         // Felinors vs Humans #111 Vicious Fledgeling.
-        Tag::Swarm => 1 + stinkyscape(2) + stinkyscape_plus(15) + felinors_vs_humans(1),
+        // Issue #5347: S+ #142.2 Swarm Golem is tagged Swarm, no longer Mindustrial.
+        Tag::Swarm => 1 + stinkyscape(2) + stinkyscape_plus(16) + felinors_vs_humans(1),
         // R2511000: Training Grounds #41 to #60, its twenty Legacy cards.
         Tag::Legacy => training_grounds(20),
         // #2521: the Stinkyscape set's six Resources, T-reknite, T-korrelite, T-gellium, T-axnit,
@@ -497,7 +498,7 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::Starship => stinkyscape(1) + stinkyscape_plus(10),
         // R3535002: the Stinkyscape+ set's family tags (counts from SP6, recounted against catalog.json
         // for the release, #3573).
-        Tag::Mindustrial => stinkyscape_plus(78),
+        Tag::Mindustrial => stinkyscape_plus(77),
         Tag::Mineral => stinkyscape_plus(7),
         Tag::AutomaAlpha => stinkyscape_plus(5),
         Tag::AutomaBeta => stinkyscape_plus(5),

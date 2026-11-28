@@ -260,10 +260,6 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
       detail: "Summon the Tools of Cremation: after you play the leftmost card in your hand, give random cards in your graveyard Flashback.",
     },
   },
-  "stinkyscapeplus-132": {
-    α: { label: "α", detail: "Add a Dagger to your hand. The first time you play each Automa-α cost card, add the next cost one to your hand." },
-    β: { label: "β", detail: "Add a Flare to your hand. The first time you play each Automa-β cost card, add the next cost one to your hand." },
-  },
 };
 
 /** Showdown's five lanes, `lane-1` to `lane-5`, each named by where it sits on the board. */
