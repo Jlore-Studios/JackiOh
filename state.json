@@ -22456,6 +22456,13 @@
     "5309": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-28T16:25:27Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule line 2: it changes the AI's pricing of hand cards, so its decisions, in crates/ai/src/evaluate.rs."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
