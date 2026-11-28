@@ -21454,17 +21454,8 @@
       "verdict_rounds": 2
     },
     "5247": {
-      "action": "plan",
-      "asks": [
-        "c:7242169153"
-      ],
-      "build_next": {
-        "from_run": "46169108646",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-11-28T17:35:13Z",
-        "until": "2026-11-28T18:05:13Z"
-      },
+      "action": "build",
+      "asks": [],
       "difficulty_by": {
         "at": "2026-11-28T17:35:06Z",
         "difficulty": "hard",
@@ -21483,10 +21474,9 @@
         "reason": "planned on opus",
         "trail": "temp/work/item-5247; grep -rn \\\"\\\\\\\"--save\\\\\\\"\\\" crates/tools/src | head -5; grep -n \\\"save\\\" crates/tools/README.md | head -10\", \"description\": \"Check arena --save\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; sed -n 101,140p training/improve.md; grep -rn \\\"decision_prices\\\\b\\\" crates/ --include=*.rs | grep -v \\\"^crates/ai/src/decide.rs\\\" | head\", \"de\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; sed -n 140,170p training/improve.md; grep -n \\\"Purity\\\\|R4648000\\\\|R3064000\\\" crates/ai/README.md | head -20\", \"description\": \"Read improve.md \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; sed -n 14,22p crates/ai/README.md; sed -n 250,280p crates/ai/README.md\", \"description\": \"Read AI README Purity and evaluation paragraphs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; sed -n 830,905p crates/ai/src/config.rs | grep -n \\\"health\\\\|hand_card\\\\|opponent_hand\\\\|enemy_hand\\\\|keyword\\\\|taunt\\\" | head -20\", \"descripti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; sed -n 836,880p crates/ai/src/config.rs\", \"description\": \"Read AI_EVAL keyword weights\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5247/crates/ai/src/evaluate.rs\", \"offset\": 939, \"limit\": 25}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; grep -n \\\"pub struct AiTurnResult\\\" -A12 crates/ai/src/*.rs; grep -n \\\"pub fn play_ai_turn\\\" -A5 crates/ai/src/*.rs\", \"description\": \"Read AiTu\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247/crates/engine/src; grep -rn \\\"pub fn deal_damage\\\\b\\\\|pub fn deal_damage(\\\\|pub struct DamageArgs\\\\|pub enum DamageTarget\\\\|pub struct CastOptio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; cat crates/ai/clippy.toml | head -60\", \"description\": \"Read the AI crate's clippy bans\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; grep -rln \\\"EvalWeights\\\\|evolve_event_share\\\\|evolveEventShare\\\" crates apps --include=*.rs --include=*.ts --include=*.tsx --include=*.json 2>\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; grep -rn \\\"EvalWeights {\\\" crates/ai/tests crates/ai/src crates/tools crates/shared 2>/dev/null | grep -v \\\"\\\\.\\\\.AI_EVAL\\\\|\\\\.\\\\.GREEDY_EVAL\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; grep -n \\\"AI_EVAL\\\\|GREEDY_EVAL\\\\|config.rs\\\" crates/tools/tests/acceptance.rs | head -20; grep -rn \\\"fn .*greedy.*zero\\\\|GREEDY_EVAL\\\\.\\\" crat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; git log --oneline -12 --stat -- crates/ai/src/config.rs | grep -v \\\"^ .*|.*[0-9]\\\" | head -30; git log -3 --format=\\\"%h %s\\\" -- crates/ai/src/c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; git show --stat --format=\\\"%h %s\\\" 9264821f30 | head -30\", \"description\": \"Show files of the #5246 AI build commit\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; git log -6 --format=\\\"%h %ad %s\\\" --date=short -- crates/server/tests/fixtures/practice-claim.json; grep -n \\\"JACKIOH_RECORD_PRACTICE_CLAIM\\\\|f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; grep -rn \\\"practice-claim.json\\\" crates/server/tests/*.rs crates/server/tests/*/*.rs 2>/dev/null | head -5\", \"description\": \"Find the server te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; sed -n 2155,2172p crates/server/tests/api/practice.rs; grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/server/Cargo.toml | head -20\", \"description\": \"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; grep -rn \\\"awaken_prices\\\\|AwakenPrice\\\\|evolve_prices\\\" docs/ crates/ai/src/lib.rs crates/ai/tests/ai/surface.rs crates/wasm 2>/dev/null | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; cat crates/ai/src/lib.rs | sed -n 1,55p | grep -n \\\"pub use\\\\|pub mod\\\" | head -30\", \"description\": \"Check AI crate re-exports\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; grep -rn \\\"TriggerPrice\\\\|trigger_prices\\\\|fn trigger_price\\\\|AI_TRIGGER_PROBE\\\\|enum Staged\\\\b\\\" crates/ --include=*.rs | head\", \"description\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; sed -n 1582,1716p crates/ai/src/evaluate.rs | grep -n \\\"hand\\\\|library\\\" | head -30\", \"description\": \"Check how material values each side's han\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247/spec/rulings; for r in R0063 R0070 R0185 R0186 R0345 R923000 R923001 R923003 R2424000 R2688000 R3064000 R4595003 R4648000 R4811000 R4319000 R015\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5247/.bot-plan.md\", \"content\": \"# Draft plan #5247 (opus planner, run 2) \\u2014 working notes\\n\\n## Verified in the code (base 11514b5a66)\\n- evaluate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247/crates/engine/src; grep -rn \\\"pub fn set_ships\\\" -A20 *.rs | head -30\", \"description\": \"Check which sets ship\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247/crates/engine/src; grep -rn \\\"fn set_ships\\\" -A15 --include=*.rs . | head -25\", \"description\": \"Locate set_ships definition\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; grep -n \\\"classify\\\" crates/tools/README.md | head -5 | cut -c1-900\", \"description\": \"Read classify's documented behavior\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5247; grep -n \\\"SHEEPISH\\\\|MY_PAWN\\\\|POLYMORPH\\\" crates/ai/tests/ai/attack_hooks.rs | head -3; grep -n \\\"\\\\\\\"backrow\\\\\\\"\\\" crates/ai/tests/ai/attack_\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5247/.bot-plan.md\", \"content\": \"# Draft plan #5247 (opus planner, run 2)\\n\\nStatus: research done; final plan written as the final message of this run\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2, the AI: a new root price probe in crates/ai/src/evaluate.rs that changes the AI's decisions and search\"} --> ## Goal `unit_worth` gets a term for a unit's event triggers. Once per decision, at the root, `trigger_prices` runs on a sandbox. For each fi\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-11-28T17:10:55Z",
       "owner_why": "handed off from `claude-3`: its owner `claude-3` cannot take it now",
@@ -21499,12 +21489,14 @@
       "provider": "claude-7",
       "queued_at": "2026-11-28T16:21:07Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46169108646",
+      "run_id": "pending:f634bd10-1795887341",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-28T17:10:55Z",
+      "started_at": "2026-11-28T17:36:01Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [
+        "c:7242169153"
+      ]
     },
     "5248": {
       "action": "build",
@@ -23106,9 +23098,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T17:28:15Z",
+    "at": "2026-11-28T17:36:01Z",
     "url": "",
-    "what": "plan #5296 on claude-4"
+    "what": "build #5247 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-28T17:25:19Z",
