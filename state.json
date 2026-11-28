@@ -23728,6 +23728,14 @@
         "sha": "06b7b2cefd4c4f85eadbc195e2dfc3f8f642bec1",
         "tiers": {}
       }
+    },
+    "5343": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-28T16:52:00Z",
+      "issue": 5310,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
