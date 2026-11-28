@@ -729,6 +729,8 @@ describe("scripts/ci-scope.sh", () => {
     // acceptance.rs holds each crate's and app's comment density to its ceiling (#5312): a comment added runs it.
     expect(tools({ "apps/web/src/x.ts": "// a note\n" })).toBe(true);
     expect(tools({ "crates/server/src/x.rs": "/* a note */\n" })).toBe(true);
+    // A line added to a block or JSDoc comment starts with `*` and holds no marker.
+    expect(tools({ "apps/web/src/x.ts": " * more words of a doc comment\n" })).toBe(true);
     expect(tools({ "apps/web/src/x.test.ts": "export const x = 1;\n" })).toBe(false);
     expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
     expect(tools({ "docs/x.json": "readFileSync(\n" })).toBe(false);

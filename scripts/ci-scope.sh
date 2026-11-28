@@ -152,10 +152,12 @@
 #    all ship (#2257), and holds each crate's and app's comment density to its ceiling in
 #    crates/tools/comment-density.json (#5312), so a diff there that adds a line holding a reader call
 #    (`readFileSync(`, `include_str!(`, `include_bytes!(`, `read_to_string(`), `CARGO_MANIFEST_DIR`,
-#    `#[ignore`, `preview_sets(` or a comment marker (`//`, `/*`) runs tools, wasm, and so does a diff
+#    `#[ignore`, `preview_sets(`, a comment marker (`//`, `/*`) or a line that starts with `*` (the
+#    continuation of a block or JSDoc comment) runs tools, wasm, and so does a diff
 #    that removes a line that is not a comment from a Rust or TS/JS source under apps/ or crates/: it
 #    raises that unit's density without adding a line (the merge queue runs this script too, so nothing
-#    else would catch it before main's push).
+#    else would catch it before main's push). A text line added inside a block comment that starts
+#    with no `*` and no marker is the one rise this does not see; the daily run is its backstop.
 #  - web runs for everything but what no web test, build or typecheck reads: the server's and the
 #    tools' crates (except each manifest, which every cargo command loads, and the files
 #    the web's tests read there: env.rs, app.rs (whose probe routes apps/edge's config test holds),
@@ -454,7 +456,7 @@ done
 
 # acceptance.rs's scans, which read every source under apps/, crates/ and e2e/.
 if git diff --no-renames -U0 "$base...$head" -- apps crates e2e 2>/dev/null |
-  grep -qE '^\+.*(readFileSync\(|include_str!\(|include_bytes!\(|read_to_string\(|CARGO_MANIFEST_DIR|#\[ignore|preview_sets\(|//|/\*)'; then
+  grep -qE '^\+.*(readFileSync\(|include_str!\(|include_bytes!\(|read_to_string\(|CARGO_MANIFEST_DIR|#\[ignore|preview_sets\(|//|/\*)|^\+[[:space:]]*\*'; then
   on rust_tools_wasm
 fi
 
