@@ -1,13 +1,13 @@
 {
   "apps/admin": 112050,
   "apps/edge": 183456,
-  "apps/web": 162221,
-  "crates/ai": 234526,
+  "apps/web": 162219,
+  "crates/ai": 234958,
   "crates/cards": 176563,
   "crates/engine": 193446,
   "crates/run": 178408,
-  "crates/server": 185051,
-  "crates/shared": 215232,
-  "crates/tools": 184888,
+  "crates/server": 185181,
+  "crates/shared": 215476,
+  "crates/tools": 184817,
   "crates/wasm": 274035
 }
