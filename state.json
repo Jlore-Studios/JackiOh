@@ -21457,11 +21457,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-28T17:07:55Z",
+        "at": "2026-11-28T17:35:06Z",
         "difficulty": "hard",
-        "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2: it changes the AI's evaluation and adds a root probe in crates/ai/src, and the weight needs a deal screen."
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "Rule 2, the AI: a new root price probe in crates/ai/src/evaluate.rs that changes the AI's decisions and search"
       },
       "failures": 0,
       "forced": false,
