@@ -20231,6 +20231,8 @@
     "5341": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "197d30a6d11cce21d394a4617636dd965fc83c7b",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-28T17:45:58Z",
