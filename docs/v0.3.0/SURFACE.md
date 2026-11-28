@@ -170,6 +170,7 @@ on this list during Waves 1–3.
 | unicode-script | 0.5.8 | — | server (username checks, R1432–R1434) |
 | unicode-segmentation | 1.13.3 | — | server (username checks, R1432–R1434) |
 | yaml_serde | 0.10.7 | — | tools (tests only: `export_card_text.rs` reads `crates/cards/card-text.yaml`, #2498; no pure crate takes it, CLAUDE.md rule 4) |
+| proc-macro2 | 1.0.107 | — | tools (`comments diff`'s Rust token comparison, #5312; no pure crate takes it, CLAUDE.md rule 4) |
 
 Crate edges (path dependencies; every crate also takes the third-party crates its rows above name):
 

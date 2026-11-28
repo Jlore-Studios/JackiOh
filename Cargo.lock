@@ -1332,6 +1332,7 @@ dependencies = [
  "jackioh-run",
  "jackioh-shared",
  "jackioh-wasm-core",
+ "proc-macro2",
  "rayon",
  "serde",
  "serde_json",

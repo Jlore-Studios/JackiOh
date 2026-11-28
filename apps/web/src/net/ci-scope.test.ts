@@ -726,6 +726,9 @@ describe("scripts/ci-scope.sh", () => {
     expect(tools({ "crates/server/src/x.rs": '#[test]\n#[ignore = "daily: a sweep"]\nfn x() {}\n' })).toBe(true);
     // acceptance.rs holds every `preview_sets(&[…])` to a set that has not shipped (R1420, #2257).
     expect(tools({ "crates/server/tests/x.rs": "let _preview = preview_sets(&[SetName::Boss]);\n" })).toBe(true);
+    // acceptance.rs holds each crate's and app's comment density to its ceiling (#5312): a comment added runs it.
+    expect(tools({ "apps/web/src/x.ts": "// a note\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "/* a note */\n" })).toBe(true);
     expect(tools({ "apps/web/src/x.test.ts": "export const x = 1;\n" })).toBe(false);
     expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
     expect(tools({ "docs/x.json": "readFileSync(\n" })).toBe(false);

@@ -67,6 +67,8 @@ unicode-script = { version = "0.5.8" }
 unicode-segmentation = { version = "1.13.3" }
 # crates/tools/tests/export_card_text.rs reads crates/cards/card-text.yaml (#2498); no pure crate takes it (CLAUDE.md rule 4).
 yaml_serde = { version = "0.10.7" }
+# crates/tools/src/comments.rs lexes Rust to compare two files' tokens (#5312); no pure crate takes it (CLAUDE.md rule 4). Already in the lock through serde_derive.
+proc-macro2 = { version = "1.0.107" }
 
 # `cargo test` optimizes the rules and the cards (and the JSON they hash), keeping debug assertions
 # and overflow checks: the card, rules and tools tests play whole games through `reduce`, `legal_actions`,
