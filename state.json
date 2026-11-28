@@ -21457,6 +21457,13 @@
     "5247": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-28T17:07:55Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2: it changes the AI's evaluation and adds a root probe in crates/ai/src, and the weight needs a deal screen."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
