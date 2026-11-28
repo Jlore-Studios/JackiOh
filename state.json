@@ -41721,41 +41721,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-08T07:03:44Z",
-        "every": 5,
-        "findings": 0,
-        "head": "f138ac5cc1f004d34712eee309bbe8efda70c7b6",
-        "issue": 3390,
-        "merged_at": "2026-11-08T06:26:39Z",
-        "n": 145,
-        "pr": 3427,
-        "queued_at": "2026-11-08T06:26:39Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42456646406",
-        "sha": "b01bbd555cba846961161b376ac5bbe08c769e58",
-        "started_at": "2026-11-08T06:54:49Z",
-        "status": "done",
-        "title": "Patch: every Classic+ card drawn as what it is: a scene of its own for each, richer the rarer",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -45242,7 +45207,10 @@
           "provider": "claude-6"
         },
         "difficulty": "hard",
+        "done_at": "2026-11-28T15:28:07Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 5308,
         "head": "e93cb4fdf4d44a60d202959fa418918f0711b84c",
         "issue": 5289,
         "merged_at": "2026-11-28T15:14:38Z",
@@ -45255,12 +45223,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:55c35ad8-1795878901",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46158891611",
         "sha": "f5826243b0c72797a397e851dd714edc08e9f5e0",
         "started_at": "2026-11-28T15:15:16Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: write the card data JSON one record per line, about 260k fewer lines",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 645
