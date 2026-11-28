@@ -209,6 +209,9 @@ string_union! {
     /// Infinite Assault cards, FvH #116 to #197, a provenance tag like Legacy that is never a random
     /// deck's theme), Roblox-Tool (FvH #19 Trowel and #20 Bomb) and Golem (FvH #100.1 Felinor Golem
     /// and #100.2 Human Golem), which the server admits from migration 0102 (R5235002).
+    /// Issue #5382 adds Losecon (the cards that lose their controller the game, S #4.4 Last Word, S+
+    /// Alnilam and FvH #82 The Last Meow, Wincon's mirror) and gives Golem to the Golem tokens of the
+    /// earlier sets, which the server admits from migration 0103 (R5382000).
     pub enum Tag {
         Human = "Human",
         Felinor = "Felinor",
@@ -261,6 +264,7 @@ string_union! {
         Plagiarized = "Plagiarized",
         RobloxTool = "Roblox-Tool",
         Golem = "Golem",
+        Losecon = "Losecon",
         Token = "Token",
     }
 }

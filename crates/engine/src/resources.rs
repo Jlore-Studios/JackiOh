@@ -91,6 +91,44 @@ pub fn roll_resource_unique(
     Some(id)
 }
 
+/// R5382003: a rarity's rank, Common lowest and Mythic highest (`PrintedRarity::ALL`'s order).
+fn rarity_rank(state: &GameState, def_id: Option<&str>) -> Option<usize> {
+    let rarity = def_id.and_then(|id| resource_rarity(state, id))?;
+    PrintedRarity::ALL.iter().position(|each| *each == rarity)
+}
+
+/// R5382003 (Stinkyscape #64 to #66, the Miners v3 to v5, since issue #5382): a Resource rolled as
+/// `roll_resource_unique` rolls it, Lucky X rolling X more times (§6.1) and keeping the rarest, the
+/// earlier roll on a tie; below 0, keeping the commonest. Each roll reads the run's tally as it was, and
+/// only the kept one counts in it (R3563000). With no Lucky it is the one roll.
+pub fn roll_resource_lucky(
+    state: &GameState,
+    rng: &mut Rng,
+    pool: Option<&[String]>,
+    tally: &mut DrawTally,
+    lucky: i32,
+) -> Option<String> {
+    if lucky == 0 {
+        return roll_resource_unique(state, rng, pool, tally);
+    }
+    let seen = tally.clone();
+    let kept = rng.lucky(
+        lucky,
+        |rng| roll_resource_unique(state, rng, pool, &mut seen.clone()),
+        |kept, next| {
+            if rarity_rank(state, next.as_deref()) > rarity_rank(state, kept.as_deref()) {
+                next
+            } else {
+                kept
+            }
+        },
+    );
+    if let Some(id) = &kept {
+        record_draw(tally, id);
+    }
+    kept
+}
+
 /// R1840001, R1853002: a whole number drawn uniformly in one face's sell range.
 pub fn draw_sell_price(rng: &mut Rng, price: ResourcePrice) -> i32 {
     price.sell_min + rng.int(price.sell_max.max(price.sell_min) - price.sell_min + 1)

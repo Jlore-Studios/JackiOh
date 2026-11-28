@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::effects::targets::{PlayerSpec, player_of};
 use crate::marketplace::add_fixed_market_lot;
-use crate::resources::{add_market_credits, gain_resource, is_resource_card, roll_resource_unique};
+use crate::resources::{add_market_credits, gain_resource, is_resource_card};
 use crate::script::Effect;
 
 /// R1855002: the memory key of a board replacement's rider naming the card's own Resource pool (a list
@@ -30,6 +30,10 @@ pub struct GainResourcesArgs {
     pub pool: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill: Option<bool>,
+    /// R5382003: each Resource is rolled with the running card's Lucky (`query::lucky_on`), keeping the
+    /// rarest (the Miners v3 to v5, since issue #5382); absent, one roll as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lucky: Option<bool>,
 }
 
 /// R1840002, R2250000: gain random Resources one at a time, each rolled as it is gained and added to the
@@ -51,12 +55,24 @@ pub fn gain_resources(args: GainResourcesArgs) -> Effect {
             .and_then(|card| card.memory.get(RESOURCE_POOL_KEY))
             .and_then(|value| serde_json::from_value(value.clone()).ok())
             .or_else(|| args.pool.clone());
+        // R5382003: the running card's Lucky, read once as the gain begins.
+        let lucky = if args.lucky == Some(true) {
+            ctx.self_
+                .as_ref()
+                .map_or(0, |card| crate::query::lucky_on(&*ctx.sink.state, card))
+        } else {
+            0
+        };
         for _ in 0..count.max(0) {
             let sink = &mut ctx.sink;
             // R3563000: each roll draws through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
-            let Some(def_id) =
-                roll_resource_unique(sink.state, sink.rng, pool.as_deref(), &mut ctx.draw_tally)
-            else {
+            let Some(def_id) = crate::resources::roll_resource_lucky(
+                sink.state,
+                sink.rng,
+                pool.as_deref(),
+                &mut ctx.draw_tally,
+                lucky,
+            ) else {
                 return;
             };
             gain_resource(sink, player, &def_id, radiant);

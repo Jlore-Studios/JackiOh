@@ -14412,6 +14412,7 @@ const ALLOWED_TAGS: &[&str] = &[
     "Plagiarized",
     "Roblox-Tool",
     "Golem",
+    "Losecon",
     "Token",
 ];
 
