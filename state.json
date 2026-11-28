@@ -20095,24 +20095,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "gemini"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "gemini",
-            "provider": "agy",
-            "run": "46195502173",
-            "tier": "medium"
-          }
-        ],
-        "sha": "dcf70dec00aa894edb2cd49bf21f256383281c91",
-        "tiers": {
-          "gemini": "medium"
-        }
+        "reviews": [],
+        "sha": "04ffd23cd16b54f35ba22133f92cd5d60e53c0bd",
+        "tiers": {}
       }
     },
     "5339": {
