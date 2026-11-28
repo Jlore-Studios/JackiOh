@@ -20486,6 +20486,13 @@
     "5351": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-28T21:04:48Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Server-only change in one crate (queue.rs, rooms.rs, tests, a ruling note); no engine rules, AI, migration or cross-crate contract, and well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
