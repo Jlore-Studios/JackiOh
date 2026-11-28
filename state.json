@@ -21305,6 +21305,9 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "5243": {
+      "suggestion": true
+    },
     "5244": {
       "action": "review",
       "asks": [],
@@ -46022,6 +46025,13 @@
         "at": "2026-11-28T16:21:05Z",
         "number": 5247,
         "title": "Patch: the AI prices a unit's Whenever, After and When triggers, as it already prices its turn, attack, Activate, Death and Evolve text",
+        "verdict": "approved",
+        "why": "approved by @MaxGoetzmann"
+      },
+      {
+        "at": "2026-11-28T16:21:52Z",
+        "number": 5243,
+        "title": "Patch: a dungeon run's Armor artifacts give Armor sized for Armor that wears, as the Armor cards were, and the run's rulings stop saying that Armor is never spent",
         "verdict": "approved",
         "why": "approved by @MaxGoetzmann"
       }
