@@ -1,0 +1,20 @@
+{
+  "title": "Patch: Zephrys and the autopilot count a hero's Armor wearing down hit by hit",
+  "sources": "issue #5242",
+  "notes": "Issue #5242 (R5183000): the §10.7 scorer counts the board's hits and a Charge candidate's as one series against a hero's own Armor, smallest first, each wearing it, so Zephrys, Zephrys Zealotism and the dry runs of the autopilot and the judge read lethal as the pipeline deals it; and a hit that takes a floored hero (R2201000) to its floor wears its Armor. Plays: Zephrys Zealotism, the card classify's games show playing differently. No script changes, so none is kept.",
+  "player": {
+    "title": "Zephrys counts Armor wearing down",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Zephrys, Zephrys Zealotism and the autopilot that plays the rest of your turn now count Armor wearing down with each hit when they look for a winning attack.",
+      "In a lesson, a hit that brings your hero down to its lowest health now wears down its Armor."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "classicplus-027"
+  ]
+}

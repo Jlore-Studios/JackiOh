@@ -9,6 +9,7 @@
 
 use std::cmp::Ordering;
 
+use jackioh_engine::state::{ModifierExpiry, ModifierKind, PlayerModifier};
 use jackioh_engine::subsystems::scorer::{
     ScorePriority, Scored, ScorerOptions, ZEPHYRS_INDEX, candidate_defs, compare_scored,
     projected_board_damage, rank, top_three,
@@ -573,5 +574,162 @@ mod r1446_the_perfect_pool {
             .map(|entry| entry.id.clone())
             .collect();
         assert_ne!(handed, by_id);
+    }
+}
+
+/// R5183000 (issue #5242): the scorer counts the board's hits on the enemy hero, and a Charge
+/// candidate's with them, as one series against the hero's own Armor, smallest first, each hit the
+/// Armor meets wearing 1 off it as the pipeline does. A grant's and a modifier's Armor stay whole, and a
+/// Pierce hit neither meets nor wears it. Each def below joins the catalog through `game`, never `pool`.
+mod r5183000_the_armor_wears_hit_by_hit {
+    use super::*;
+
+    const ONE_ATTACK: &str = "sco-one";
+    fn one_attack() -> CardDef {
+        def("one", json!({ "index": "11", "attack": 1, "health": 1 }))
+    }
+    const FIVE_ATTACK: &str = "sco-five";
+    fn five_attack() -> CardDef {
+        def("five", json!({ "index": "12", "attack": 5, "health": 5 }))
+    }
+    const PIERCER: &str = "sco-piercer";
+    fn piercer() -> CardDef {
+        def(
+            "piercer",
+            json!({ "index": "13", "attack": 2, "health": 2, "keywords": [{ "kind": "Pierce" }] }),
+        )
+    }
+    /// A Charge body that adds no hit of its own.
+    const ZERO_CHARGER: &str = "sco-zero-charger";
+    fn zero_charger() -> CardDef {
+        def(
+            "zero-charger",
+            json!({ "index": "14", "attack": 0, "health": 1, "keywords": [{ "kind": "Charge" }] }),
+        )
+    }
+    /// The issue's (4)-cost 4-attack Charge body, the whole of the viewer's 4 mana.
+    const COSTLY_CHARGER: &str = "sco-costly-charger";
+    fn costly_charger() -> CardDef {
+        def(
+            "costly-charger",
+            json!({ "index": "15", "cost": 4, "attack": 4, "health": 4, "keywords": [{ "kind": "Charge" }] }),
+        )
+    }
+
+    /// The §10.7 priority `id` ranks at for p1.
+    fn priority_of(state: &GameState, id: &str) -> ScorePriority {
+        rank(state, P1, &no_options())
+            .into_iter()
+            .find(|entry| entry.def.id == id)
+            .unwrap_or_else(|| panic!("{id} is not ranked"))
+            .priority
+    }
+
+    #[test]
+    fn r5183000_three_2_attack_units_into_2_armor_of_the_heros_own_deal_3() {
+        let mut state = game("r5183000-three-into-two", &[]);
+        state.players.p2.hero.armor = 2;
+        put(&mut state, VANILLA, slot(P1, Row::Units, 1));
+        // One hit alone: the Armor takes it whole.
+        assert_eq!(projected_board_damage(&state, P1), 0);
+
+        put(&mut state, VANILLA, slot(P1, Row::Units, 2));
+        put(&mut state, VANILLA, slot(P1, Row::Units, 3));
+        // 0, then 2 − 1, then 2 past no Armor.
+        assert_eq!(projected_board_damage(&state, P1), 3);
+        assert_eq!(state.players.p2.hero.armor, 2, "a projection writes no state");
+    }
+
+    #[test]
+    fn r5183000_hits_of_1_and_5_into_3_armor_deal_3_smallest_first() {
+        let mut state = game("r5183000-smallest-first", &[one_attack(), five_attack()]);
+        state.players.p2.hero.armor = 3;
+        // The board's own order sends the 5 first (2, then 0); smallest first, the 1 wears the Armor
+        // to 2 and the 5 deals 3.
+        put(&mut state, FIVE_ATTACK, slot(P1, Row::Units, 1));
+        put(&mut state, ONE_ATTACK, slot(P1, Row::Units, 2));
+        assert_eq!(projected_board_damage(&state, P1), 3);
+    }
+
+    #[test]
+    fn r5183000_a_pierce_hit_neither_meets_nor_wears_the_armor() {
+        let mut state = game("r5183000-pierce", &[piercer()]);
+        state.players.p2.hero.armor = 2;
+        put(&mut state, PIERCER, slot(P1, Row::Units, 1));
+        put(&mut state, VANILLA, slot(P1, Row::Units, 2));
+        put(&mut state, VANILLA, slot(P1, Row::Units, 3));
+        // The Pierce hit lands whole and leaves the Armor at 2: 2 + 0 + (2 − 1).
+        assert_eq!(projected_board_damage(&state, P1), 3);
+    }
+
+    #[test]
+    fn r5183000_a_modifiers_armor_stays_whole_across_the_series() {
+        let mut state = game("r5183000-modifier", &[]);
+        state.players.p2.hero.armor = 1;
+        state.players.p2.mods.push(PlayerModifier {
+            id: "r5183000-armor".into(),
+            expiry: ModifierExpiry::Never,
+            kind: ModifierKind::HeroArmor { amount: 1 },
+        });
+        for lane in 1..=3 {
+            put(&mut state, VANILLA, slot(P1, Row::Units, lane));
+        }
+        // Armor 2, one point of it the modifier's: 0, then 2 − 1 twice.
+        assert_eq!(projected_board_damage(&state, P1), 2);
+    }
+
+    #[test]
+    fn r5183000_a_charge_body_is_lethal_once_the_boards_hit_wears_the_armor() {
+        for main in [false, true] {
+            // Without a dry run the printed Charge body is read; in the main phase the dry run plays it.
+            let at = |health: i32| {
+                let mut state = game("r5183000-charge", &[costly_charger()]);
+                if main {
+                    state.phase = Phase::Main;
+                }
+                put(&mut state, VANILLA, slot(P1, Row::Units, 1));
+                state.players.p1.mana.current = 4;
+                state.players.p2.hero.health = health;
+                state.players.p2.hero.armor = 2;
+                state
+            };
+
+            // The 2 wears the Armor to 1, and the 4 then deals 3.
+            let state = at(3);
+            for charger in [CHARGER, COSTLY_CHARGER] {
+                assert_eq!(
+                    priority_of(&state, charger),
+                    ScorePriority::Lethal,
+                    "{charger} at 3 health, main phase {main}"
+                );
+            }
+            let state = at(4);
+            for charger in [CHARGER, COSTLY_CHARGER] {
+                assert_ne!(
+                    priority_of(&state, charger),
+                    ScorePriority::Lethal,
+                    "{charger} at 4 health, main phase {main}"
+                );
+            }
+        }
+    }
+
+    /// The dry run's lethal flag reads `projected_board_damage`, as the autopilot's `trial` does.
+    #[test]
+    fn r5183000_the_dry_run_reads_the_boards_hits_wearing_the_armor() {
+        let mut state = game("r5183000-dry-run", &[zero_charger()]);
+        state.phase = Phase::Main;
+        for lane in 1..=3 {
+            put(&mut state, VANILLA, slot(P1, Row::Units, lane));
+        }
+        state.players.p1.mana.current = 4;
+        state.players.p2.hero.health = 3;
+        state.players.p2.hero.armor = 2;
+        assert_eq!(priority_of(&state, ZERO_CHARGER), ScorePriority::Lethal);
+
+        // Without a dry run the printed body counts only when it adds to what the board deals, and 0 adds
+        // nothing.
+        state.phase = Phase::Setup;
+        assert_ne!(priority_of(&state, ZERO_CHARGER), ScorePriority::Lethal);
     }
 }
