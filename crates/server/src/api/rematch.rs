@@ -86,8 +86,8 @@ pub fn sweep_rematch_offers(app: &App, now: i64) -> usize {
 }
 
 /// R3213000: what each seat of `match_id` is told of its rematch at `now`, in seat order, under one look at
-/// the book.
-pub(crate) fn rematch_seen(app: &App, match_id: &str, now: i64) -> PerPlayer<RematchSeen> {
+/// the book. Public so the tests read it too.
+pub fn rematch_seen(app: &App, match_id: &str, now: i64) -> PerPlayer<RematchSeen> {
     let mut book = offers(app);
     let p1 = book.seen(match_id, PlayerId::P1, now);
     let p2 = book.seen(match_id, PlayerId::P2, now);
@@ -98,6 +98,29 @@ pub(crate) fn rematch_seen(app: &App, match_id: &str, now: i64) -> PerPlayer<Rem
 fn tell_seats(app: &App, match_id: &str) {
     if let Some(actor) = app.matches.get(match_id) {
         actor.tell_rematch();
+    }
+}
+
+/// R5296000: the claim on `finished`'s rematch of `generation` while its create runs. Dropped however the
+/// create ends, it gives the claim back (which keeps a game `made` published), then tells the seats
+/// (R3213000: the book's lock let go first).
+struct Creating {
+    app: Arc<App>,
+    finished: String,
+    generation: u32,
+}
+
+impl Creating {
+    /// Publishes the made game, both seats flagged in it; the drop that follows tells the seats.
+    fn made(self, id: &str) {
+        offers(&self.app).made(&self.finished, self.generation, id);
+    }
+}
+
+impl Drop for Creating {
+    fn drop(&mut self) {
+        offers(&self.app).release(&self.finished, self.generation);
+        tell_seats(&self.app, &self.finished);
     }
 }
 
@@ -373,6 +396,26 @@ async fn rematch_mode(app: &App, finished: &MatchRow) -> Result<QueueMode, ApiEr
     Ok(mode.unwrap_or(QueueMode::Bo1))
 }
 
+/// R5296000: the create `claim` holds, of `finished`'s rematch, on its own task (`app::spawn_start`), so a
+/// request cut off midway still ends it made, or undone and its claim given back. The new game's id is
+/// published only once both seats are flagged in it.
+async fn make_game(
+    app: Arc<App>,
+    finished: MatchRow,
+    seat: PlayerId,
+    stakes: RematchStakes,
+    leans: (Option<LeanPick>, Option<LeanPick>),
+    new_id: String,
+    claim: Creating,
+) -> Result<(), ApiError> {
+    let mode = rematch_mode(&app, &finished).await?;
+    create_rematch(&app, &finished, mode, stakes, leans, &new_id).await?;
+    claim.made(&new_id);
+    // R1442: the offer that made the rematch, among the finished match's signals.
+    crate::actor::telemetry::note_rematch(&app, &finished.id, seat, true).await;
+    Ok(())
+}
+
 /// The match a `:matchId` route names and the caller's seat in it, or the 404 anyone else gets
 /// (§9.1): a missing match and another profile's match answer the same.
 async fn callers_match(app: &App, req: &Req, profile: &Profile) -> Result<(MatchRow, PlayerId), ApiError> {
@@ -465,8 +508,8 @@ async fn offer_as(
 
     let now = now_ms();
     // One new game per pair of equal offers: the check and the claim are one step under one lock, so two
-    // offers landing together cannot mint two games; a failed create clears the claim. R2685000: an
-    // offer past the finished match's window lapses silently.
+    // offers landing together cannot mint two games; the claim names no game until its create made it
+    // (R5296000). R2685000: an offer past the finished match's window lapses silently.
     let outcome = offers(app).offer(
         &match_row.id,
         match_row.finished_at,
@@ -477,7 +520,6 @@ async fn offer_as(
         &new_uuid(),
     );
 
-    let made = matches!(outcome, OfferOutcome::Claimed { .. });
     let match_id = match outcome {
         // R2685000: a lapsed offer records nothing, tells no actor and makes no game: the entry that
         // already made one is how a seat that offers or polls late still learns where to go.
@@ -488,22 +530,32 @@ async fn offer_as(
             generation,
             leans,
         } => {
-            let created = async {
-                let mode = rematch_mode(app, match_row).await?;
-                create_rematch(app, match_row, mode, stakes, leans, &new_id).await
-            }
-            .await;
-            if let Err(error) = created {
-                offers(app).release(&match_row.id, generation);
-                // R3213000: the offer stands while the claim is given back, and the seats are told so.
-                tell_seats(app, &match_row.id);
-                return Err(error);
-            }
-            Some(new_id)
+            // R5296000: the create outlives this request, and its claim, held from here, tells the seats
+            // however it ends (R3213000: the offer stands while a failed create's claim is given back).
+            let claim = Creating {
+                app: Arc::clone(app),
+                finished: match_row.id.clone(),
+                generation,
+            };
+            crate::app::spawn_start(
+                app,
+                make_game(
+                    Arc::clone(app),
+                    match_row.clone(),
+                    seat,
+                    stakes,
+                    leans,
+                    new_id.clone(),
+                    claim,
+                ),
+            )
+            .await
+            .map_err(|error| ApiError::internal(format!("the rematch's create stopped: {error}")))??;
+            return Ok(Some(new_id));
         }
     };
-    // R1442: the offer, and whether it made the rematch, among the finished match's signals.
-    crate::actor::telemetry::note_rematch(app, &match_row.id, seat, made).await;
+    // R1442: the offer, which made no rematch, among the finished match's signals.
+    crate::actor::telemetry::note_rematch(app, &match_row.id, seat, false).await;
     if match_id.is_none()
         && let Some(actor) = app.matches.get(&match_row.id)
     {

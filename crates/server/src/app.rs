@@ -95,6 +95,9 @@ pub struct App {
     /// SPEC §11 R2422000: how many practice claims are settling now (`api::practice`), so the
     /// shutdown drain waits for every one before it closes the store.
     pub practice_settles: tokio::sync::watch::Sender<usize>,
+    /// SPEC §11 R5296000: how many rematch creates and lobby Starts run now on a task of their own
+    /// ([`spawn_start`]), so the shutdown drain waits for every one before it closes the store.
+    pub starts_running: tokio::sync::watch::Sender<usize>,
     /// SPEC §11 R3500001: the seeds whose settle runs now in this process (`api::practice`), so the
     /// retention sweep never folds a claim a live settle still works on.
     pub practice_settling: Mutex<std::collections::BTreeSet<String>>,
@@ -1326,6 +1329,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         economy_live: crate::config::ECONOMY_LIVE,
         practice_verifications: tokio::sync::Semaphore::new(crate::config::PRACTICE_VERIFY_CONCURRENCY),
         practice_settles: tokio::sync::watch::Sender::new(0),
+        starts_running: tokio::sync::watch::Sender::new(0),
         practice_settling: Mutex::new(std::collections::BTreeSet::new()),
         spends: crate::economy::spend_slots::SpendSlots::default(),
         news,
@@ -1585,12 +1589,46 @@ pub fn shutdown_signal() -> std::io::Result<impl Future<Output = ()> + Send + 's
     })
 }
 
+/// [[R5296000]]: one start running on its own task, counted on `App::starts_running` from before the task
+/// is spawned until it ends, so the shutdown drain waits for it ([`all_started`]).
+struct Starting(Arc<App>);
+
+impl Drop for Starting {
+    fn drop(&mut self) {
+        self.0
+            .starts_running
+            .send_modify(|running| *running = running.saturating_sub(1));
+    }
+}
+
+/// [[R5296000]]: runs `start` (a rematch's create, a lobby's Start) on a task of its own, which outlives the
+/// request that awaits it: a request cut off midway no longer stops the start between its steps, so it
+/// ends made or undone. The caller awaits the handle; a panic inside answers as its `JoinError`.
+pub fn spawn_start<T: Send + 'static>(
+    app: &Arc<App>,
+    start: impl Future<Output = T> + Send + 'static,
+) -> JoinHandle<T> {
+    app.starts_running.send_modify(|running| *running += 1);
+    let starting = Starting(Arc::clone(app));
+    tokio::spawn(async move {
+        let _starting = starting;
+        start.await
+    })
+}
+
+/// [[R5296000]]: resolves once no start runs on its own task, those whose callers have gone included. The
+/// shutdown drain awaits it before it closes the store (`serve_until`).
+pub async fn all_started(app: &App) {
+    let mut running = app.starts_running.subscribe();
+    let _ = running.wait_for(|running| *running == 0).await;
+}
+
 /// Serves `app` on `listener` until `shutdown` resolves, then drains and answers `Ok`.
 ///
 /// NOT IN SPEC (#861): probes and shutdown are operational, like `loops.rs` (#842). The drain, at
 /// most `drain` long, stops every actor so result writes land and waits for every socket (axum's
-/// graceful shutdown counts no upgraded one) and settling practice claim (R2422000) before it closes
-/// the store. `pg::close` waits for checked-out connections, so it sits inside the `drain` timeout:
+/// graceful shutdown counts no upgraded one), settling practice claim (R2422000) and rematch create or
+/// lobby Start on its own task (R5296000) before it closes the store. `pg::close` waits for checked-out connections, so it sits inside the `drain` timeout:
 /// do not move it out. Past `drain` it logs `server.drain_timed_out` and still answers `Ok`.
 pub async fn serve_until<F>(
     app: Arc<App>,
@@ -1629,6 +1667,9 @@ where
         actor::ws_server::all_closed(&app).await;
         // R2422000: a claim's check and pay outlive its request, so they are waited for apart.
         crate::api::practice::all_settled(&app).await;
+        // R5296000: so does a rematch's create or a lobby's Start. One that lands after `matches.drain`
+        // drains the actor it starts (#4114).
+        all_started(&app).await;
         app.db.close().await;
         (served, matches)
     })
