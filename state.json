@@ -21339,6 +21339,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-11-28T15:14:50Z",
       "stop_requested": false,
+      "strike_log": [
+        "CI still failed after 1 fix(es)"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
