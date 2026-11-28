@@ -13,4 +13,10 @@ export type HeldCard = { holderId: string, holderMark: number, to: PlayerId, car
  * it was in the hand, with no reset, and exiled rather than summoned once the holder leaves the
  * field. Only ever `Some(true)`.
  */
-exileOnRelease?: true, };
+exileOnRelease?: true, 
+/**
+ * R5347000: a card only its holder's Death brings back (`effects::hold::summon_held_beneath`, S #135.1
+ * Sack's "Death: Summon the Unit stuffed into this"): a holder gone any other way leaves it exiled.
+ * Only ever `Some(true)`.
+ */
+atDeath?: true, };
