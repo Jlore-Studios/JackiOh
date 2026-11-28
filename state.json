@@ -21320,9 +21320,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-11-28T19:04:38Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-6` 5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-11-28T22:30:00Z; it can start again only in 3h 25m, more than the 120 minutes an item waits for its owner",
+      "owner": "claude-4",
+      "owner_since": "2026-11-28T20:16:28Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-6` 5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-11-28T22:30:00Z; it can start again only in 3h 25m, more than the 120 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-11-28T15:13:24Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
@@ -23013,7 +23013,7 @@
       }
     },
     "5330": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -23052,15 +23052,15 @@
       "issue": 5242,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-6",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-11-28T19:13:23Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "46178595559",
+      "run_id": "pending:1dcbeec1-1795896961",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -23081,7 +23081,7 @@
         "run": "46172280058"
       },
       "source": "ci",
-      "started_at": "2026-11-28T18:57:12Z",
+      "started_at": "2026-11-28T20:16:28Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -23868,9 +23868,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-28T20:15:47Z",
+    "at": "2026-11-28T20:16:28Z",
     "url": "",
-    "what": "plan #5344 on claude-3"
+    "what": "revise #5330 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-28T20:06:52Z",
