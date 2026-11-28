@@ -20512,6 +20512,99 @@
       "feedback_since": "2026-11-28T17:36:01Z",
       "issue": 5247,
       "kind": "revise",
+      "own_review": {
+        "from_run": "46171349080",
+        "gates": [
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "rustfmt",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo fmt --check",
+            "seconds": 9.3,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "catalog",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh catalog check",
+            "seconds": 0.3,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "patches",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh patches check",
+            "seconds": 8.2,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "rulings",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh spec check",
+            "seconds": 5.8,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "clippy",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo clippy --workspace --all-targets -- -D warnings",
+            "seconds": 0.7,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 124,
+            "inconclusive": true,
+            "name": "cargo tests",
+            "ok": false,
+            "pre_existing": false,
+            "run": "cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+            "seconds": 1800.0,
+            "skipped": "",
+            "tail": "ner/work/_temp/work/item-5247/crates/run)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-shared v0.5.0 (/home/runner/work/_temp/work/item-5247/crates/shared)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-wasm-core v0.5.0 (/home/runner/work/_temp/work/item-5247/crates/wasm/core)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-server v0.5.0 (/home/runner/work/_temp/work/item-5247/crates/server)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-wasm v0.5.0 (/home/runner/work/_temp/work/item-5247/crates/wasm)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-tools v0.5.0 (/home/runner/work/_temp/work/item-5247/crates/tools)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-wasm-c v0.5.0 (/home/runner/work/_temp/work/item-5247/crates/wasm/c)\n\u001b[1m\u001b[92m    Finished\u001b[0m `test` profile [unoptimized] target(s) in 23m 28s\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_ai-c7aed76ab8f80fb4)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/ai.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/ai-b40c3379fe16e77d)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/ai_slow.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/ai_slow-36975224f5a5028c)\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_cards-3a7be67bd231ee5f)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/cards.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/cards-07999dc736ee9355)\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_engine-22be45e52c4334dc)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/export_config.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/export_config-be79721f1f95dd2f)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/golden.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/golden-a0a277d8517c2a58)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/rules.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/rules-b11811a9621adb5e)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/rules_2.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/rules_2-8726a4112dbccddc)\n\n(timed out after 1800s)"
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "web tests",
+            "ok": true,
+            "pre_existing": false,
+            "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
+            "seconds": 25.6,
+            "skipped": "",
+            "tail": ""
+          }
+        ],
+        "head": "487aedcbc7076d8cedc9a1cd555de9d1787ca544",
+        "kind": "build",
+        "model": "opus",
+        "provider": "claude-7",
+        "round_tier": "strong",
+        "rounds_on": 5247,
+        "rounds_used": 0,
+        "since": "2026-11-28T20:54:41Z",
+        "source": "build",
+        "until": "2026-11-28T21:24:41Z"
+      },
+      "queued_at": "2026-11-28T20:54:41Z",
       "self_check_findings": [],
       "votes": {
         "approvals": [],
