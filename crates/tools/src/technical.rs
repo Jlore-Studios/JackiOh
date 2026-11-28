@@ -579,6 +579,25 @@ mod tests {
         assert!(log(&repo.0, "HEAD", &BTreeMap::new()).is_err());
     }
 
+    // R5289000: `patches log` writes technical.json a commit a line, never in the two-space form.
+    #[test]
+    fn r5289000_patches_log_writes_a_commit_a_line() {
+        let repo = Repo::new();
+        let (base, _) = four_commits(&repo);
+        log(&repo.0, &format!("{base}..HEAD"), &BTreeMap::new()).unwrap();
+        let text = fs::read_to_string(repo.0.join(TECHNICAL_PATH)).unwrap();
+        assert_eq!(
+            crate::json_layout::layout(&text, crate::format_json::TECHNICAL_DEPTH),
+            text
+        );
+        let parsed = crate::patches::js::parse(&text).unwrap();
+        assert_ne!(
+            text,
+            format!("{}\n", crate::patches::js::stringify_pretty(&parsed))
+        );
+        assert_eq!(text.lines().count(), 5, "`[`, the three commits, `]`");
+    }
+
     #[test]
     fn r1369000_the_newest_x_is_the_last_patch_or_major_recorded_or_read_from_changes() {
         let change =
