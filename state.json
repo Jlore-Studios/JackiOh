@@ -20625,9 +20625,13 @@
     "what": "plan #5352 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-28T21:50:34Z",
+    "at": "2026-11-28T21:57:47Z",
     "notes": [
-      "delivered revise #5342 on claude-8 (run 46188069504): approved"
+      "#5352 needs a plan",
+      "delivered review #5330 on claude-4 (run 46187963726): approved",
+      "started plan #5352 on claude-8 (run 46194355931)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21333,7 +21337,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-28T21:50:34Z",
+  "loop_tick": "2026-11-28T21:57:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
