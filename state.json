@@ -22569,11 +22569,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-28T16:24:53Z",
+        "at": "2026-11-28T16:49:34Z",
         "difficulty": "hard",
         "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2: it changes the AI's decisions (`face_value` in crates/ai/src/reply.rs, which sets the reply's attack ranking and the seat's own move order), and it needs a screen under training/improve.md."
+        "tier": "strong",
+        "why": "rule line 2, the AI: it changes how the opponent model and the move order price an attack (crates/ai/src/reply.rs)"
       },
       "failures": 0,
       "forced": false,
