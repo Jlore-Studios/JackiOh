@@ -22249,6 +22249,13 @@
     "5296": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-28T17:42:56Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "rule 3: the new `made` boundary call changes the shared crate's host contract, which the server and every wasm host must agree on, and the create/Start move onto detached tasks across crates; torn, so hard"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
