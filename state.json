@@ -20462,6 +20462,9 @@
       "started_at": "2026-11-28T20:15:47Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5351": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -44083,6 +44086,13 @@
         "title": "Patch: a rematch sends its players to the new game only once they can join it, and a rematch or lobby start cut off midway still finishes or undoes its game",
         "verdict": "approved",
         "why": "approved by @MaxGoetzmann"
+      },
+      {
+        "at": "2026-11-28T20:52:40Z",
+        "number": 5351,
+        "title": "Patch: a game found on a freshly woken server no longer sends its waiting player to a game that does not exist yet",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
