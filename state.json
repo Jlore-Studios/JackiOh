@@ -45592,6 +45592,9 @@
     "readings": [
       "2026-11-28T22:55:42Z,claude-8,ping,before,46198717758,5,2026-11-29T03:00:00Z,,,allowed,85,,",
       "2026-11-28T22:56:16Z,claude-8,stream,call,46198717758,6,2026-11-29T03:00:00Z,,,allowed,85,,"
+    ],
+    "runs": [
+      "2026-11-28T23:04:16Z,46198717758,claude-8,opus,revise,5342,hard,built,,8.2,24,5243,657801,1.2875,5,6,,,47.8,claude-8,resumed,,1"
     ]
   },
   "version": 1
