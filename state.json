@@ -22064,6 +22064,13 @@
     "5285": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-28T16:35:39Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: it changes two CSS selectors in apps/web/src/game/board.css and adds one test to Board.test.tsx. It touches no engine rules, AI, cross-crate contract or migration, and about 2 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
