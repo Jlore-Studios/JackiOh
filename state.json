@@ -22333,6 +22333,13 @@
     "5308": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46160074050",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-11-28T15:49:05Z",
+        "until": "2026-11-28T16:19:05Z"
+      },
       "difficulty_by": {
         "at": "2026-11-28T15:48:58Z",
         "difficulty": "hard",
