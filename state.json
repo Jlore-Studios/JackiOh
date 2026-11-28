@@ -21260,7 +21260,8 @@
       },
       "started_at": "2026-11-28T23:13:56Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7247574227
     }
   },
   "labels_synced": "e752b3263433d01e",
