@@ -22254,7 +22254,8 @@
       "started_at": "2026-11-28T16:27:02Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7242373327
     },
     "5297": {
       "action": "build",
