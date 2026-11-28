@@ -38,7 +38,7 @@ use crate::config::{
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
     NextSwing, Prices, activation_prices, attack_hook_prices, awaken_prices, death_prices, evaluate_priced,
-    evolve_prices, prompt_activation_prices, turn_hook_prices,
+    evolve_prices, prompt_activation_prices, trigger_prices, turn_hook_prices,
 };
 use crate::lethal::{find_lethal_reaching, trim_lethal};
 use crate::match_::replacements_for;
@@ -492,10 +492,11 @@ pub fn probe_world(public: &GameState, seat: PlayerId, ground: &DetGround) -> Ga
     )
 }
 
-/// R2424000, R2477000, R2564000, R2565000, R2603000, R2687000, R2688000, R3064000, R4648000: every Death
-/// (a backrow card's and a hand Field Spell's among them), turn hook, Activate, attack hook, Dormant card's
-/// awakening and Evolve card's evolution the seat can read, priced once on the probe world (`probe_world` of `public`) for the
-/// whole decision from `counter`'s nodes; all are priced before any is passed, so no probe reads a price.
+/// R2424000, R2477000, R2564000, R2565000, R2603000, R2687000, R2688000, R3064000, R4648000, R5247000: every
+/// Death (a backrow card's and a hand Field Spell's among them), turn hook, Activate, attack hook, Dormant
+/// card's awakening, Evolve card's evolution and unit's text that answers a staged event the seat can read,
+/// priced once on the probe world (`probe_world` of `public`) for the whole decision from `counter`'s nodes;
+/// all are priced before any is passed, so no probe reads a price.
 /// R4197000: and, at the seat's own prompt whose card can take a power, what each answer's power gives
 /// (`prompt_activation_prices`).
 pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Prices {
@@ -508,6 +509,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
     let attack_hooks = attack_hook_prices(probe, seat, counter);
     let awakenings = awaken_prices(probe, seat, counter);
     let evolutions = evolve_prices(probe, seat, counter);
+    let triggers = trigger_prices(probe, seat, counter);
     Prices {
         deaths,
         turn_hooks,
@@ -515,6 +517,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
         attack_hooks,
         awakenings,
         evolutions,
+        triggers,
         pool_loss: None,
     }
 }
@@ -597,9 +600,10 @@ fn plan(
     let budget = scaled;
     let counter: &dyn NodeCounter = &narrow;
 
-    // R2424000, R2477000, R2564000, R2688000, R3064000, R4648000: the decision's prices (`decision_prices`,
-    // each Evolve card's evolution among them), from the searched section's nodes, passed to every step
-    // below. R4188000: with the pool's coming loss `decide_with_pool_loss` was given.
+    // R2424000, R2477000, R2564000, R2688000, R3064000, R4648000, R5247000: the decision's prices
+    // (`decision_prices`, each Evolve card's evolution and each unit's answered events among them), from the
+    // searched section's nodes, passed to every step below. R4188000: with the pool's coming loss
+    // `decide_with_pool_loss` was given.
     let prices = Prices {
         pool_loss: pool_loss.map(|loss| (seat, loss)),
         ..decision_prices(&probe, seat, counter)

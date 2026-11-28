@@ -478,12 +478,18 @@ pub fn surcharge_nodes(state: &GameState, actor: PlayerId, action: &ActionBody) 
     }
 }
 
-/// R4595003: the nodes a step's own events cost beyond its one: one for every
-/// `AI_SEARCH.events_per_node` past `AI_SEARCH.free_events`.
+/// R4595003: the nodes a step's own events cost beyond its one (`events_surcharge`).
 pub fn event_surcharge_nodes(stepped: &ReduceResult) -> usize {
+    events_surcharge(stepped.events.len())
+}
+
+/// R4595003: the nodes a step that emitted `events` costs beyond its one: one for every
+/// `AI_SEARCH.events_per_node` past `AI_SEARCH.free_events`. The trigger probes' casts and hits pay it too
+/// (R5247000).
+pub(crate) fn events_surcharge(events: usize) -> usize {
     let free = usize::try_from(AI_SEARCH.free_events).unwrap_or(0);
     match usize::try_from(AI_SEARCH.events_per_node) {
-        Ok(per) if per > 0 => stepped.events.len().saturating_sub(free) / per,
+        Ok(per) if per > 0 => events.saturating_sub(free) / per,
         _ => 0,
     }
 }
