@@ -23080,9 +23080,11 @@
         "sha": "fafcb750421d88f554212d6bca658e0e23071d7e"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-28T16:36:39Z",
+      "forced": false,
       "handoff": {
         "at": "2026-11-28T17:37:47Z",
         "family": "claude",
@@ -23092,6 +23094,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md | cut -c1-300; ls; wc -l .bot-journal.md\"}\n- Grep: {\"pattern\": \"impact-tier\", \"path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/board.css\", \"output_mode\": \"content\", \"-n\": true, \"-C\": 4}\n- Bash: {\"command\": \"sed -n 60,200p .bot-notes.md | cut -c1-200; tail -30 .bot-journal.md | cut -c1-300\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/Board.test.tsx\", \"limit\": 150}\n- Bash: {\"command\": \"cd apps/web/src/game && grep -n 'slam-tier\\\\|data-takeover' board.css | head -30; sed -n 2190,2240p board.css\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/Board.test.tsx\", \"old_string\": \" expect(buttonsCss.replace(/\\\\s+/g, \\\" \\\")).toContain(pair);\\n });\\n\\n it\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5285 && echo \\\"- $(date -u +%H:%M) run: added test first (red check), then CSS fix\\\" >> .bot-notes.md && (pnpm --dir apps/web test src/game/Board.tes\u2026\n- said: Red as planned. Now the fix.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5285/apps/web/src/game/board.css\", \"old_string\": \".game:not([data-reduced-motion=\\\"true\\\"])[data-impact-tier=\\\"big\\\"] .board [da\u2026\n- Bash: {\"command\": \"(pnpm --dir apps/web test src/game/Board.test.tsx src/game/Game.test.tsx src/motion.test.ts src/game/rootVars.test.ts 2>&1 | grep -v '^::error' | tail -25); pnpm exec eslint apps/web/src\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -10; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -n 134,154p apps/web/src/game/Board.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/Board.test.tsx'\\ns=open(p).read()\\nold=s[s.index(' for (const rule of css.matchAll(/([^{}]+)'):s.index(' // The filter must not pass vacuously')]\\\u2026\n- Bash: {\"command\": \"cp apps/web/src/game/board.css /tmp/board.fixed.css && git show HEAD:apps/web/src/game/board.css > apps/web/src/game/board.css && (pnpm --dir apps/web test src/game/Board.test.tsx 2>&1 |\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.rstrip()+'''\\n\\n## State (updated by the build run)\\n\\nDone: board.css impact rule now `:not([data-animating])` on both select\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a hit of 10 or more keeps the hit Unit's own shake, and a Unit killed by a hit of 20 or more still burns away\"} --> ## What changed - **`apps/web/src/game/board.css`**: the impact wobble rule now ends both selectors in `:not([data-animating])`, as the s\u2026"
       },
+      "interruptions": 0,
       "issue": 5285,
       "kind": "review",
       "live": "reviewing",
