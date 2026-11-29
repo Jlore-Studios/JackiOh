@@ -18262,11 +18262,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-4",
       "merge_owner_gave_up": {
-        "at": "2026-11-29T17:53:37Z",
-        "provider": "claude-6",
-        "sha": "edf38c4d4d92322001b1f8e5763e2dff78979606"
+        "at": "2026-11-29T21:39:04Z",
+        "provider": "claude-4",
+        "sha": "67f144a54bc5a5e81aa7177550e9befd2c6e8463"
       },
       "pending_request": false,
       "provider": "claude-4",
