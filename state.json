@@ -23316,15 +23316,8 @@
       }
     },
     "5440": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46275863022",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-11-29T15:08:24Z",
-        "until": "2026-11-29T15:38:24Z"
-      },
       "difficulty_by": {
         "at": "2026-11-29T15:08:13Z",
         "difficulty": "medium",
@@ -23343,10 +23336,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; ls .bot-plan.md 2>&1; sed -n 120,200p crates/server/src/daily/invites.rs; sed -n 380,470p crates/server/src/daily/invites.rs\"}\n- Grep: {\"pattern\": \"daily_seek_claim|daily_seek_reopen|reopen_seek\", \"path\": \"crates/server\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 8560,8740p crates/server/src/db/pg.rs; sed -n 3425,3460p crates/server/src/db/store.rs; sed -n 5380,5500p crates/server/src/db/fake.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 470,540p crates/server/src/daily/invites.rs; sed -n 270,330p crates/server/src/daily/invites.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; ls spec/pending | tail; ls spec/rulings | grep -E \\\"R54[0-9]{2}\\\" ; cat spec/rulings/R5418000.md; grep -n \\\"seek\\\" spec/09-architecture/9.13-da\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; cat spec/pending/5418.md | head -20; sed -n 2040,2200p crates/server/tests/api/queue.rs; grep -n \\\"fn on_call\\\" -B3 -A25 crates/server/src/db/f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; grep -n \\\"on_call\\\" crates/server/src/db/*.rs | head -20; grep -n \\\"^fn call\\\\|^pub fn call\\\" -A15 crates/server/src/db/fake.rs | head -40; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 270,300p crates/server/src/db/fake.rs; grep -n \\\"pub async fn begin\\\" -A25 crates/server/src/db/fake.rs | head -50; sed -n 2161,2200p cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 470,600p crates/server/src/daily/games.rs; grep -n \\\"async fn has_room_locked\\\\|async fn has_room\\\\b\\\" -A25 crates/server/src/daily/*.rs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; grep -n \\\"BeforeCall\\\\|CallOutcome\\\" crates/server/src/db/*.rs | head -30; grep -rn \\\"before_call\\\" crates/server/tests | head -8; grep -n \\\"se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 235,256p crates/server/src/db/fake.rs; sed -n 1040,1160p crates/server/tests/api/daily.rs; sed -n 1516,1570p crates/server/tests/api/dai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 14955,15110p crates/server/tests/store/contract.rs; sed -n 1435,1500p crates/server/tests/store/postgres.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; grep -rn \\\"seekClaim\\\\|seek_claim\\\" --include=* . -l 2>/dev/null | grep -v target | head; grep -n \\\"DAILY_\\\" crates/server/src/config.rs | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 1700,1740p crates/server/src/config.rs; grep -n \\\"seekClaim\\\\|seek_claim\\\" spec/rulings/R4019000.md; grep -n \\\"patch\\\\|fragment\\\" docs/i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 890,904p crates/server/README.md; grep -rn \\\"reopen\\\\|puts the seek\\\\|claim commits\\\\|goes back to the queue\\\\|put back\\\" spec/09-archit\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; grep -rn \\\"daily_invites\\\" crates/server/migrations/*.sql | grep -i \\\"policy\\\\|row level\\\\|grant\\\" | head; grep -n \\\"async fn run_as\\\" -A22 cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 196,230p crates/server/migrations/0089_daily_games.sql; grep -n \\\"ACTING_ROLE\\\" crates/server/src/db/pg.rs | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; grep -n \\\"async fn kept_window\\\" -A40 crates/server/src/api/stats.rs | head -80; grep -rn \\\"pub .*gate\\\\|pub .*hold\\\\|pub .*Semaphore\\\\|pub .*N\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; grep -rln \\\"r5351000\\\\|r5352000\\\" crates/server/tests | head; grep -n \\\"r5351000\\\" crates/server/tests/api/*.rs | head -5\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5440; sed -n 3440,3540p crates/server/tests/api/queue.rs\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5440/.bot-plan.md\", \"content\": \"Draft: plan for #5440 written in final message (medium; server-only, no migration). Findings: fake store tx holds a mu\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Server-only change in crates/server (store methods, one handler, tests, spec); no engine, AI, migration or cross-crate contract, about 10 files.\"} --> ## Goal A daily seek that finds a waiting seek takes it only inside the transaction that writes their gam\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-11-29T14:59:47Z",
       "owner_why": "it plans it",
@@ -23359,9 +23351,9 @@
       "provider": "claude-1",
       "queued_at": "2026-11-29T14:56:40Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46275863022",
+      "run_id": "pending:6b8d8775-1795965169",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-29T14:59:47Z",
+      "started_at": "2026-11-29T15:13:30Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23665,9 +23657,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T15:12:35Z",
+    "at": "2026-11-29T15:13:30Z",
     "url": "",
-    "what": "review #5442 on claude-7"
+    "what": "build #5440 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-29T14:55:17Z",
