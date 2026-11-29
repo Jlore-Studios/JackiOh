@@ -22877,6 +22877,14 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5428": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-29T09:05:00Z",
+      "issue": 5414,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
