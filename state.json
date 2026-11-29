@@ -23940,7 +23940,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-4",
-      "run_id": "pending:c2400896-1795983634",
+      "run_id": "46306011929",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-11-29T20:21:01Z",
       "stop_requested": false,
