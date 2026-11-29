@@ -787,6 +787,71 @@ describe("sorting by win rate (B34)", () => {
     });
     expect(asked()).toBe(2);
   });
+
+  /** Stubs `fetch` so every card-statistics read answers `read` and the loading probe answers `probe` (once
+   *  `gate`, if any, opens); returns how many of each were asked. */
+  function stubReads(
+    read: () => Promise<Response>,
+    probe: () => Promise<Response>,
+    gate?: Promise<void>,
+  ): { reads: () => number; probes: () => number } {
+    let reads = 0;
+    let probes = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/loading") {
+          probes += 1;
+          return gate === undefined ? probe() : gate.then(probe);
+        }
+        if (url.pathname !== "/api/stats/cards") return new Promise<Response>(() => {});
+        reads += 1;
+        return read();
+      }),
+    );
+    return { reads: () => reads, probes: () => probes };
+  }
+
+  const LOADING_ANSWER = (): Promise<Response> => Promise.resolve(new Response(JSON.stringify(LOADING), { status: 200 }));
+
+  it("R5449000 B34 an unreachable read whose loading probe fails says failed with Retry", async () => {
+    const { reads, probes } = stubReads(FAIL, FAIL);
+    mount();
+    sortBy("winRate", "desc");
+    await screen.findByTestId(DB_WINRATE_RETRY);
+    expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveAttribute("data-state", "failed");
+    expect(reads()).toBe(1);
+    expect(probes()).toBe(1);
+  });
+
+  it("R5449000 B34 a read that fails otherwise says failed with Retry even while the server loads", async () => {
+    const { reads, probes } = stubReads(() => Promise.resolve(new Response("{}", { status: 500 })), LOADING_ANSWER);
+    mount();
+    sortBy("winRate", "desc");
+    await screen.findByTestId(DB_WINRATE_RETRY);
+    expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveAttribute("data-state", "failed");
+    expect(reads()).toBe(1);
+    expect(probes()).toBe(0);
+  });
+
+  it("R5449000 B34 leaving the win-rate sort while the read is being asked again sends no further card-statistics request", async () => {
+    let open: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const { reads, probes } = stubReads(FAIL, LOADING_ANSWER, gate);
+    mount();
+    sortBy("winRate", "desc");
+    await waitFor(() => expect(probes()).toBe(1));
+    fireEvent.change(screen.getByTestId(DB_SORT), { target: { value: "name" } });
+    await act(async () => {
+      open();
+      await gate;
+    });
+    expect(reads()).toBe(1);
+    expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
+  });
 });
 
 

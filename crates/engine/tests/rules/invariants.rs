@@ -2290,6 +2290,29 @@ fn r4111000_played_attack_reads_a_return_and_an_exile_as_gone_and_an_alternative
     assert!(PlayedAttack::read(&[hit("hero-p2", 3)], &hero_death, &attacker, "hero-p2", &[]).kills);
 }
 
+/// R5359001: a `fused` whose kept card `result_id` is, by its definition `def_id`.
+fn fused_event(ingredient_id: &str, result_id: &str, def_id: &str) -> GameEvent {
+    json_as(json!({
+        "type": "fused",
+        "instanceIds": [ingredient_id, result_id],
+        "resultInstanceId": result_id,
+        "defId": def_id,
+    }))
+}
+
+/// A `bounced` of `id` to `owner`'s hand.
+fn bounced_event(id: &str, def_id: &str, owner: &str) -> GameEvent {
+    json_as(json!({ "type": "bounced", "instanceId": id, "defId": def_id, "owner": owner }))
+}
+
+/// R5359000: `state` with a plain `fx-1` Unit in p1's unit zone `lane`, GIGA as a Fuse that kept it grew
+/// it: its id.
+fn grown_giga(state: &mut GameState, lane: i32) -> String {
+    let id = put(state, "fx-1", slot(P1, Row::Units, lane), json!({})).id;
+    find_instance_mut(state, &id).expect("the kept card").giga = Some(true);
+    id
+}
+
 // I19: nothing reaches a Dormant card (§6.1 Dormant, §3.2, R1839000; #4454). Proved on synthetic events
 // for each kind that names a card, on edited records, and on real steps over `fixtures/slumber.rs`'s
 // Dormant cards and the engine's own board verbs (a swap, a rotation, a board exile, a slash).
@@ -2736,6 +2759,64 @@ mod i19 {
                 "{direction:?}"
             );
         }
+    }
+
+    /// R5359001: a Fuse's GIGA growth bounces what the kept card now covers, a Dormant card among it, and
+    /// I19 allows the bounce after the growing `fused`; with no growth before it, the bounce is a reach. A
+    /// hull's `starshipFused` after a growth's bounces still frees the hull's own fuse (R1852000).
+    #[test]
+    fn r5359001_a_giga_growth_bounces_a_dormant_card_and_i19_allows_it() {
+        let (before, id) = dormant_board("r5359001-i19");
+        let mut after = before.clone();
+        let mut card = find_instance(&after, &id).expect("the Dormant card").clone();
+        move_to_zone(
+            &mut after,
+            &mut card,
+            OffFieldZone::Hand,
+            MoveToZoneOptions::default(),
+        );
+        let kept = grown_giga(&mut after, 1);
+        let bounce = bounced_event(&id, "fx-21", "p2");
+        assert_eq!(
+            i19(
+                &before,
+                &[fused_event("i19-gone", &kept, "fx-1"), bounce.clone()],
+                &after
+            ),
+            Vec::<String>::new()
+        );
+        only(
+            &i19(&before, &[bounce], &after),
+            &id,
+            &["I19 reached Dormant", "bounced"],
+        );
+
+        // A Dormant hull a growth makes GIGA: its `starshipFused` follows the growth's bounces.
+        let (before, hull) = dormant_board("r5359001-i19-hull");
+        let mut after = before.clone();
+        find_instance_mut(&mut after, &hull).expect("the hull").giga = Some(true);
+        let other = put(&mut after, "fx-2", slot(P1, Row::Units, 3), json!({})).id;
+        let docked: GameEvent = json_as(json!({
+            "type": "starshipFused",
+            "player": "p2",
+            "instanceId": hull,
+            "pieceId": "i19-piece",
+            "defId": "fx-3",
+            "pieces": 1,
+        }));
+        let grown = [
+            fused_event("i19-piece", &hull, "fx-21"),
+            bounced_event(&other, "fx-2", "p1"),
+            docked.clone(),
+        ];
+        assert_eq!(i19(&before, &grown, &after), Vec::<String>::new());
+        // A fuse that grows nothing has no bounces to pass: the hull's own fuse is a reach again.
+        find_instance_mut(&mut after, &hull).expect("the hull").giga = None;
+        only(
+            &i19(&before, &grown, &after),
+            &hull,
+            &["I19 reached Dormant", "fused"],
+        );
     }
 
     #[test]
@@ -4062,6 +4143,36 @@ mod i21 {
             .filter(|finding| finding.contains("I21"))
             .collect();
         assert_eq!(clean, Vec::<String>::new());
+    }
+
+    /// R5359001: a Fuse's GIGA growth in a Spell's run (S+ Supernova's Alnilam) bounces what the kept card
+    /// now covers, an immune Unit among it, and I21 allows the bounce after the growing `fused`; with no
+    /// growth before it, the Spell's bounce is a reach.
+    #[test]
+    fn r5359001_a_giga_growth_bounces_an_immune_unit_and_i21_allows_it() {
+        let mut state = playing("r5359001-i21");
+        let id = put(&mut state, IMMUNE, slot(P1, Row::Units, 2), json!({})).id;
+        let before = state.clone();
+        let mut after = moved(&before, &id, OffFieldZone::Hand);
+        let kept = grown_giga(&mut after, 1);
+        let bounce = bounced_event(&id, IMMUNE, "p1");
+        assert_eq!(
+            i21(
+                &before,
+                &[
+                    marker(SPELL),
+                    fused_event("i21-gone", &kept, "fx-1"),
+                    bounce.clone()
+                ],
+                &after
+            ),
+            Vec::<String>::new()
+        );
+        only(
+            &i21(&before, &[marker(SPELL), bounce], &after),
+            &id,
+            &["I21", "bounced"],
+        );
     }
 
     #[test]
