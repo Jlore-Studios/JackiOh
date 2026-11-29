@@ -22339,6 +22339,8 @@
       }
     },
     "5407": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-29T04:11:02Z",
@@ -22352,8 +22354,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; git status --short | head; ls apps/web/src/wasm/pkg 2>/dev/null | head -3; git diff HEAD~1 --stat | tail -1; (cargo run --release -q -p jackioh\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; ls apps/web/src/wasm/pkg 2>&1 | head -3; ls node_modules >/dev/null 2>&1 && echo nm\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; pnpm --dir apps/web test src/perf/layerBudgets.test.tsx src/emotes/PortraitArt.test.tsx src/cards/CardMarks.test.tsx src/cards/keywordVisuals.t\u2026\n- said: Meanwhile, update the notes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Goal')\\ns=s[:i]+'''## State\\n\\nAll plan steps buil\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5391/*/tasks/b9ik27ebe.output ]; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5391/*/tasks/b7er\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5391/*/tasks/b7er3w6jh.output; grep -E \\\"Test Files|Tests \\\" /tmp/vt.out\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fewer compositor layers per looping effect, so each frame commits less\"} --> Portraits, card marks and the one keyword that was still spending two layers now run a small, named number of animations. The vitest and spec checks pass. The Cypress spec, the\u2026"
       },
       "issue": 5391,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T05:35:36Z",
         "from_run": "46223668289",
         "gates": [
           {
@@ -22445,7 +22450,11 @@
         "source": "build",
         "until": "2026-11-29T06:01:28Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-11-29T05:31:28Z",
+      "run_id": "pending:98d1e1dd-1795930501",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22464,6 +22473,9 @@
         "provider": "claude-1",
         "run": "46223668289"
       },
+      "started_at": "2026-11-29T05:35:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22625,9 +22637,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T05:34:46Z",
+    "at": "2026-11-29T05:35:36Z",
     "url": "",
-    "what": "review #5400 on claude-3"
+    "what": "review #5407 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-29T05:20:10Z",
