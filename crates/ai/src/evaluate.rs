@@ -28,8 +28,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::{
-    BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DUOS_OWN_HEALTH, FIRST_GRADE, HAND_CAP_MAX, HERO_HEALTH,
-    JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS, TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
+    BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DUOS_OWN_HEALTH, DURABILITY_SPENT_OUT, FIRST_GRADE,
+    HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS,
+    TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
 };
 use jackioh_engine::effects::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::evolution::{can_evolve, evolve_now};
@@ -60,8 +61,9 @@ use serde::{Deserialize, Serialize};
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of};
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
-    AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_HAND_ACTIVATION_PROBE_NODES,
-    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS, AI_TURN_HOOK_PROBE_NODES, EvalWeights,
+    AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
+    AI_HAND_ACTIVATION_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS,
+    AI_TURN_HOOK_PROBE_NODES, EvalWeights,
 };
 use crate::reply::{Known, hidden_card_ids, visible_activation};
 use crate::simulate::{create_sub_counter, note_sim_panic, simulate};
@@ -493,11 +495,14 @@ fn held_power(card: &CardInstance) -> Option<&str> {
 pub type AttackHookPrice = ActivationPrice;
 
 /// R2564000, R2603000: what one use of `unit`'s Activate gives its controller, by `prices`, while it has
-/// an ability to use (`abilities_of`: a Vanilla card has none). 0 with `Prices::NONE`, for a card its root
+/// an ability to use (`abilities_of`: a Vanilla card has none) and, with Durability, a use left to spend on it
+/// (`durability_left`, R5223001: at 0 its Activates are refused and a Unit stands on, R5236001, so it reads no
+/// use even under the price its root gave a copy with uses left). 0 with `Prices::NONE`, for a card its root
 /// did not price, and at a zero `activation` weight (no reading).
 fn activation_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     keyed_price(w.activation, &prices.activations, unit, || {
         !subsystems::abilities_of(state, unit).is_empty()
+            && subsystems::durability_left(state, unit).is_none_or(|left| left > DURABILITY_SPENT_OUT)
     })
 }
 
@@ -799,7 +804,7 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
         };
         value += w.attack * f64::from(view.attack) * share;
     }
-    value = with_keywords(value, &view.keywords, w);
+    value = with_keywords(value, &view.keywords, view.health, w);
     // §4.1: Defense Position's Taunt and Armor +1 are the position's, not the unit's: their worth is the
     // damage they soak, which `face_threat` and the reply already count, so here they count for only
     // `positionGrants`. `defenseOwnTauntKept` keeps a unit's own Taunt in full and discounts Armor only
@@ -952,20 +957,35 @@ fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -
     if !has_keyword(keywords, KeywordKind::CantAttack) {
         value += w.attack * f64::from(attack);
     }
-    with_keywords(value, keywords, w)
+    with_keywords(value, keywords, health, w)
 }
 
 /// `value` with each keyword's weight added, in the order the keywords stand, and Spell Damage's by its n.
-fn with_keywords(mut value: f64, keywords: &[Keyword], w: &EvalWeights) -> f64 {
+/// Fragile's is no flat worth (R5223001): it is taken once for each point of `health` past
+/// `AI_FRAGILE_KEPT_HEALTH`, as a share of `w.health`, since any hit that damages a Fragile unit destroys it
+/// (R5236010), and not at all on an Indestructible unit, which that hit does not destroy (R69).
+fn with_keywords(mut value: f64, keywords: &[Keyword], health: i32, w: &EvalWeights) -> f64 {
     for keyword in keywords {
         if let Some(weight) = w.keyword.of(keyword.kind()) {
-            value += weight;
+            value += match keyword {
+                Keyword::Fragile => weight * w.health * f64::from(fragile_points(keywords, health)),
+                _ => weight,
+            };
         }
         if let Keyword::SpellDamage { n } = keyword {
             value += w.spell_damage * f64::from(*n);
         }
     }
     value
+}
+
+/// R5223001: the points of `health` a Fragile unit holds past `AI_FRAGILE_KEPT_HEALTH`, none on an
+/// Indestructible one (R69).
+fn fragile_points(keywords: &[Keyword], health: i32) -> i32 {
+    if has_keyword(keywords, KeywordKind::Indestructible) {
+        return 0;
+    }
+    health.saturating_sub(AI_FRAGILE_KEPT_HEALTH).max(0)
 }
 
 /// #1143: what the face an own hand card will enter with is worth over its printed base face
