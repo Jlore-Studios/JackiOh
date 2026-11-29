@@ -22641,15 +22641,6 @@
       "failures": 0,
       "feedback_since": "2026-11-29T08:38:48Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-11-29T11:58:56Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nPass 2 for #5423. Review's only findings: four required checks red in CI run 46249871461. The logs show FULL/CLIPPY/etc. empty in each summary job: the `changes` job produced no outputs (ci.yml says a failed `changes` job leaves every line empty and fails each summary job). No piece actually failed. `sh scripts/ci-scope.sh <base> HEAD` runs fine locally. No code change made; the cause is outside the diff.\n\n## Log\n- Ran ci-scope.sh locally on the diff: prints full=true etc. fine.\n- fmt, spec check run again.\n- Pass 3: re-checked. matrix.py runs fine locally; ci-scope.sh fine; fmt and spec check pass; code unchanged. The red checks are summary jobs seeing empty `changes` outputs; nothing in the diff causes it. Reported as outside the diff.\n",
-        "provider": "claude-8",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git status --short | head; git log --oneline -3; grep -n \\\"changes:\\\" -A60 .github/workflows/ci.yml | head -120\"}\n- Bash: {\"command\": \"python3 .github/ci/matrix.py matrix | head -20; echo rc=$?; git fetch -q origin main 2>&1 | tail -1; git log --oneline origin/main -3 2>&1\"}\n- Bash: {\"command\": \"sed -n 234,330p .github/workflows/ci.yml\"}\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; cargo jackioh spec check 2>&1 | tail -2; cargo jackioh classify --base origin/main --claims 2>&1 | tail -2; git status --porcelain | head\", \"timeout\": 4\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims >/dev/null 2>&1; echo rc=$?; cat >> .bot-notes.md <<'EOF'\\n- Pass 3: re-checked. matrix.py runs fine locally; ci-scope.sh fine; fmt and\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Conquest game's id reaches its players only once both can join it, and its start outlives the pick that began it\"} --> I made no code change this pass. The four red required checks do not come from this diff, and I could not confirm the cause because \u2026"
-      },
       "interruptions": 0,
       "issue": 5417,
       "kind": "review",
