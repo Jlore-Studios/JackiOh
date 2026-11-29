@@ -49,6 +49,9 @@ pub mod query;
 /// R5106000: the War Doctrine text S #137 Starfleet Commander and S #176 Preemptive Strike share.
 pub(crate) mod war_doctrine;
 
+/// R5382004: the Automa Units' Tribute, Burns and Overload Cry since issue #5382.
+pub(crate) mod automa;
+
 /// Classic+ #42 KY's Test's problem bank (R420).
 pub mod ky_test_bank;
 

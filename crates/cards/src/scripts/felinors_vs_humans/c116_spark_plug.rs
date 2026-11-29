@@ -1,30 +1,42 @@
-//! SPEC §8.14 FvH #116 Plagiarized: Spark Plug, a frozen copy of IA #49 Spark Plug (R2195003, FV4), a card of
-//! the held Felinors vs Humans set, built by #5235.
+//! SPEC §8.14 FvH #116 Plagiarized: Spark Plug, a copy of IA #49 Spark Plug (R2195003, FV4), a card of the
+//! Felinors vs Humans set, built by #5235.
+//!   Base:    "Rush. When this attacks: Gain {mana} mana this turn." (mana 1)
+//!   Radiant: "Rush. When this attacks: Gain {mana} mana this turn." (mana 2)
 //!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
+//! The code was a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
 //! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Spark Plug`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #49: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #49 Spark Plug ((0) Unit, Common, 2/1 → 4/2), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Rush. Death: Gain {mana} mana this turn." (mana 1)
-//!   Radiant: "Rush. Death: Gain {mana} mana this turn." (mana 2)
-//!
-//! Rush is the catalog's. Its Death gains the declared `mana` for this turn (`gain_mana`, §6.3),
-//! which may pass the max (§2.3).
+//! `Plagiarized: Spark Plug`, tagged Plagiarized only. Its change from IA #49 since issue #5382 (R5382009):
+//! its Death is a "When this attacks" (`when_attacks`, run for the attacker as the attack is declared, the
+//! shape of Classic #13 Boots on the Ground's), which gains the declared `mana` for this turn (`gain_mana`,
+//! §6.3), which may pass the max (§2.3). Through v0.7.0 it was IA #49's Death (`script_before_5382`,
+//! R767000). Rush is the catalog's.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-116";
 
+/// "Gain {mana} mana this turn".
+fn spark() -> Hook {
+    hook(|ctx| vec![gain_mana(json_as(json!({ "amount": param(&*ctx, "mana") })))])
+}
+
 pub fn script() -> CardScripts {
     let base = Script {
-        death: Some(hook(|ctx| {
-            vec![gain_mana(json_as(json!({ "amount": param(&*ctx, "mana") })))]
-        })),
+        when_attacks: Some(spark()),
         ..Script::default()
     };
     // The same script: the Radiant face's 2 is its declared `mana`.
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+/// R767000: the scripts through v0.7.0, IA #49's Death (issue #5382). `KEPT_SCRIPTS` folds those replays under
+/// it.
+pub fn script_before_5382() -> CardScripts {
+    let base = Script {
+        death: Some(spark()),
+        ..Script::default()
+    };
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -48,7 +60,7 @@ mod tests {
         }))
     }
 
-    /// Play the Plug and Rush it into the wall; it dies and its Death resolves.
+    /// Play the Plug and Rush it into the wall; it dies of the hit.
     fn ram(s: &mut Scenario) {
         s.play(ID, json!({ "zone": 1 }));
         let plug = s.unit_at(P1, 1);
@@ -56,26 +68,34 @@ mod tests {
         s.expect_in_zone(&plug, "graveyard");
     }
 
-    mod base {
-        use super::*;
-
-        #[test]
-        fn its_death_gains_1_mana() {
-            let mut s = board(false);
+    /// R5382009: its attack gains the mana, once an attack, and its death gains none.
+    #[test]
+    fn r5382009_each_attack_gains_the_mana_and_its_death_none() {
+        for (radiant, gain) in [(false, 1), (true, 2)] {
+            let mut s = board(radiant);
             s.expect_mana(P1, 4);
             ram(&mut s);
-            s.expect_mana(P1, 5);
+            s.expect_mana(P1, 4 + gain);
+            // A second Plug that destroys nothing: the gain is the attack's, not the death's.
+            let mut s = scenario(json!({
+                "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": ["core-005"], "library": crate::filler(4) },
+                "p2": { "field": ["stand-in (1) 0/30"], "hand": ["core-005"], "library": crate::filler(4) },
+            }));
+            let before = s.state().players.p1.mana.current;
+            let plug = s.unit_at(P1, 1);
+            s.attack(&plug, s.unit_at(P2, 1));
+            s.expect_in_zone(&plug, "field");
+            assert_eq!(s.state().players.p1.mana.current, before + gain, "radiant {radiant}");
         }
     }
 
-    mod radiant {
-        use super::*;
-
-        #[test]
-        fn its_death_gains_2_mana() {
-            let mut s = board(true);
+    /// R767000: the script kept for v0.7.0 and before gained the mana on its Death.
+    #[test]
+    fn r767000_the_kept_script_gains_on_its_death() {
+        crate::under_kept(ID, super::script_before_5382(), || {
+            let mut s = board(false);
             ram(&mut s);
-            s.expect_mana(P1, 6);
-        }
+            s.expect_mana(P1, 5);
+        });
     }
 }

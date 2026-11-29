@@ -902,6 +902,17 @@ pub fn legal_embiggen_choices(state: &GameState, card: &CardInstance) -> Vec<boo
 /// #129's "it has no Tribute condition", #138's "they have Tribute 1"), in place of the printed one.
 pub const TRIBUTE_SET_KEY: &str = "tributeSet";
 
+/// R5382004: the `memory` key an effect that adds a card to a hand sets when the card has no Overload
+/// (Stinkyscape+ #129's "It has no Overload", since issue #5382).
+pub const NO_OVERLOAD_KEY: &str = "noOverload";
+
+/// R5382004: whether an effect added the card with no Overload: its own "Overload (X)" pays nothing.
+/// Kept on its `memory` in hand and deck and on the field it enters, until a graveyard, an exile or the
+/// field's reset takes it (R78, R215), as `TRIBUTE_SET_KEY` is.
+pub fn overload_waived_on(card: &CardInstance) -> bool {
+    card.memory.get(NO_OVERLOAD_KEY).and_then(Value::as_bool) == Some(true)
+}
+
 /// R3565000: the Tribute X an effect set on the card as it added it to a hand, or `None` when none did.
 /// Kept on its `memory` in hand and deck until a graveyard, an exile or the field's reset takes it
 /// (R78, R215), as `float::tribute_lowered` is.

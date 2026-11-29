@@ -1,63 +1,39 @@
-//! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R386, R1420, R3535000, R3540002, R3565003): (3) Unit, Mindustrial, Token, Automa-ζ, a card of the held
-//! Stinkyscape+ set.
-//! 14/18  
-//! **Tribute 2**  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Windfury**  
-//! **Pierce**  
-//! **Armor 3**  
-//! **Flying**  
-//! **Can’t Defend**  
-//! Damage also **Burns 4**  
-//! \~\~\~  
-//! 28/36  
-//! **Tribute 2**  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Windfury**  
-//! **Pierce**  
-//! **Armor 3**  
-//! **Flying**  
-//! **Can’t Defend**  
-//! Damage also **Burns 8**
+//! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R386, R1420, R3535000, R3540002, R3565003, R5382004): (3) Unit,
+//! Mindustrial, Token, Automa-ζ, a card of the Stinkyscape+ set.
+//!   Base:    "Tribute 1, Rush, Windfury, Flying, Ranged, Armor 4. Damage also Burns {burns}." (burns 4)
+//!   Radiant: "Tribute 1, Rush, Windfury, Flying, Ranged, Pierce, Armor 8. Damage also Burns {burns}." (8)
 //!
-//! The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its own (R3565003). Tribute 2
-//! is the one the two share (R101), and the keywords are catalog data; "Damage also Burns N" is the rider
-//! (R3540002), N declared as `burns` per face (R386). Issue #4292 took the Radiant face's Rush, catalog data
-//! (R767000): it was Scepter's, which keeps it, so this face is the two cards' union less Rush (R4292000).
+//! The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its own (R3565003). Since issue
+//! #5382 (R5382004) Tribute 1 is the one the two share (R101), through `crate::automa`, and the keywords, the
+//! two cards' union again, and the Armor are catalog data; "Damage also Burns N" is the rider (R3540002), N
+//! declared as `burns` per face (R386). Through v0.7.0 it printed Tribute 2, Immutable, Immune to Spells,
+//! Can't Defend, Pierce on both faces and Armor 3, with no Rush (R4292000; `script_before_5382`, R767000).
 
 use jackioh_engine::prelude::*;
 
+use crate::automa::{automa, before_5382};
+
 pub const ID: &str = "stinkyscapeplus-133-4";
 
-/// "Tribute 2" (R101; R3565003: the one Tribute the two fused cards share).
-const TRIBUTE: i32 = 2;
+/// "Tribute 1" (R101; R3565003: the one Tribute the two fused cards share).
+const TRIBUTE: i32 = 1;
+/// "Tribute 2", through v0.7.0.
+const TRIBUTE_BEFORE_5382: i32 = 2;
 
-/// The printed Burns of each face, which the catalog declares as `burns` (R386); the engine reads the flag
-/// through `declared_or`, which moves it only by what a tune moved the declared number.
+/// The printed Burns of each face, which the catalog declares as `burns` (R386).
 const BASE_BURNS: i32 = 4;
 const RADIANT_BURNS: i32 = 8;
 
-/// R3540002: "Damage also Burns N" as the `burnsOnDamage` flag, with its Tribute (R101).
-fn rides(burns: i32) -> Script {
-    Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
-            burns_on_damage: Some(burns),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: automa(Some(TRIBUTE), Some(BASE_BURNS), false),
+        radiant: automa(Some(TRIBUTE), Some(RADIANT_BURNS), false),
     }
 }
 
-pub fn script() -> CardScripts {
-    CardScripts {
-        base: rides(BASE_BURNS),
-        radiant: rides(RADIANT_BURNS),
-    }
+/// R767000: the scripts through v0.7.0, Tribute 2 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
 
 // S+ #133.4 Sceptumbra — SPEC §8.12 row 133.4.
@@ -117,7 +93,7 @@ mod tests {
     }
 
     #[test]
-    fn r3565003_tribute_2_is_required() {
+    fn r3565003_r5382004_tribute_1_is_required() {
         for radiant in [false, true] {
             let mut s = in_hand(radiant, TRIBUTE as usize);
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
@@ -137,17 +113,20 @@ mod tests {
 
     #[test]
     fn armor_is_printed() {
-        assert_eq!(on_field(false, json!([])).stats(ID).armor, 3);
-        assert_eq!(on_field(true, json!([])).stats(ID).armor, 3);
+        assert_eq!(on_field(false, json!([])).stats(ID).armor, 4);
+        assert_eq!(on_field(true, json!([])).stats(ID).armor, 8);
     }
 
+    /// Issue #5382 left Pierce on the Radiant face alone: the base face's hit meets the Armor; both burn.
     #[test]
-    fn r3565003_pierces_armor_and_burns_4_per_hit() {
+    fn r5382004_only_the_radiant_face_pierces_and_both_burn() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
+            let hit = ATTACK[usize::from(radiant)];
+            let dealt = if radiant { hit } else { hit - 5 };
+            assert_eq!(s.stats(wall.as_str()).health, 60 - dealt, "radiant {radiant}");
             assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
         }
     }
@@ -193,6 +172,7 @@ mod tests {
         s.expect_refused(|s| s.attack(ID, wall.as_str()));
     }
 
+    /// R3565003, R5382004: since issue #5382 each face is the two cards' union again.
     #[test]
     fn r3565003_carries_both_fused_cards_keywords() {
         crate::register_all();
@@ -200,38 +180,26 @@ mod tests {
         for ingredient in INGREDIENTS {
             let card = crate::card_def(ingredient);
             for (radiant, face, of) in [(false, &fused.base, &card.base), (true, &fused.radiant, &card.radiant)] {
-                // R4292000: the Radiant face drops Scepter's Rush, which the next test proves.
-                let kept = of.keywords.iter().filter(|keyword| !(radiant && **keyword == Keyword::Rush));
-                for keyword in kept {
+                for keyword in &of.keywords {
                     assert!(face.keywords.contains(keyword), "radiant {radiant}: {ID} lacks {keyword:?} of {ingredient}");
                 }
             }
         }
     }
 
+    /// R4292000 took Scepter's Rush off this Radiant face; since issue #5382 (R5382004) it prints Rush on
+    /// both faces, as Scepter's Radiant face and both of Antumbra's do.
     #[test]
-    fn r4292000_radiant_drops_scepter_s_rush() {
+    fn r4292000_r5382004_the_radiant_face_takes_scepter_s_rush_back() {
         crate::register_all();
-        let scepter = INGREDIENTS[0];
         let rush = |id: &str| crate::card_def(id).radiant.keywords.contains(&Keyword::Rush);
-        assert!(rush(scepter), "{scepter} keeps Rush");
-        assert!(!rush(ID), "{ID} prints no Rush");
-        // The play: `radiant::cannot_attack_on_its_summon_turn_with_no_rush_since_issue_4292`.
+        assert!(rush(INGREDIENTS[0]), "{} keeps Rush", INGREDIENTS[0]);
+        assert!(rush(ID), "{ID} prints Rush again");
     }
 
     #[test]
-    fn immune_to_spells_no_spell_reaches_it() {
-        for radiant in [false, true] {
-            let s = crate::weapon_board(
-                "s133-4",
-                json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": ["stand-in (0) Spell"] }),
-                json!({}),
-            );
-            let card = s.unit_at(P1, 1);
-            let spell = s.card("stand-in (0) Spell").clone();
-            assert!(immune_to_spells(s.state(), &card), "radiant {radiant}");
-            assert!(spell_cannot_reach(s.state(), Some(&spell), &card), "radiant {radiant}");
-        }
+    fn r5382004_a_spell_reaches_it_since_issue_5382() {
+        crate::automa::checks::r5382004_a_spell_reaches_it(ID);
     }
 
     #[test]
@@ -248,36 +216,29 @@ mod tests {
     }
 
     #[test]
-    fn cant_defend() {
+    fn r5382004_it_may_defend_since_issue_5382() {
+        crate::automa::checks::r5382004_it_may_defend(ID);
+    }
+
+    /// Issue #5382 gave both faces Rush: it attacks a Unit, never the hero, the turn it is played.
+    #[test]
+    fn r5382004_both_faces_rush_a_unit_the_turn_it_is_played() {
         for radiant in [false, true] {
-            let mut s = on_field(radiant, json!([WALL]));
-            s.expect_refused(|s| s.switch_position(ID));
+            let mut s = in_hand(radiant, TRIBUTE as usize);
+            play(&mut s, TRIBUTE);
+            s.expect_refused(|s| s.attack(ID, "hero"));
+            let wall = s.unit_at(P2, 1).id;
+            s.attack(ID, wall.as_str());
+            assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
         }
     }
 
-    mod base {
-        use super::*;
-
-        #[test]
-        fn cannot_attack_on_its_summon_turn() {
-            let mut s = in_hand(false, TRIBUTE as usize);
-            play(&mut s, TRIBUTE);
-            let wall = s.unit_at(P2, 1).id;
-            s.expect_refused(|s| s.attack(ID, wall.as_str()));
-        }
-    }
-
-    mod radiant {
-        use super::*;
-
-        #[test]
-        fn cannot_attack_on_its_summon_turn_with_no_rush_since_issue_4292() {
-            let mut s = in_hand(true, TRIBUTE as usize);
-            play(&mut s, TRIBUTE);
-            // The Radiant face prints no Rush since issue #4292, so it waits a turn as the base face does.
-            assert!(!keywords_of(s.state(), s.card(ID)).contains(&Keyword::Rush));
-            let wall = s.unit_at(P2, 1).id;
-            s.expect_refused(|s| s.attack(ID, wall.as_str()));
+    /// R767000: the kept scripts ask the Tribute v0.7.0 asked.
+    #[test]
+    fn r767000_the_kept_script_asks_the_old_tribute() {
+        let kept = script_before_5382();
+        for face in [&kept.base, &kept.radiant] {
+            assert_eq!(face.flags().tribute, Some(TRIBUTE_BEFORE_5382));
         }
     }
 }

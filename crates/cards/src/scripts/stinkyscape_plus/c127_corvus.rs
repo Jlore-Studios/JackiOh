@@ -1,15 +1,16 @@
 //! SPEC §8.12 S+ #127 Corvus, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
 //! 0/20
 //! **Can’t attack, Can’t defend**
-//! **Tribute 3**
+//! **Tribute 2**
 //! **Activate 1: Choose** an enemy tile deal 80 **Pierce** deal damage to all Units between that row and this
 //! \~\~\~
 //! 0/40
 //! **Can’t attack, Can’t defend**
-//! **Tribute 3**
+//! **Tribute 2**
 //! **Activate 1: Choose** an enemy tile deal 80 **Cleave Pierce** deal damage to all Units between that row and this
 //!
-//! Tribute 3 is the script's `tribute` (R101). R3554005: the Activate takes any enemy tile and the
+//! Tribute 2 (Tribute 3 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
+//! `tribute` (R101). R3554005: the Activate takes any enemy tile and the
 //! line between this and it hits every Unit on it — friend or foe — piercing Armor, drawn as a laser;
 //! the Radiant face Cleaves each neighbour not yet hit.
 
@@ -17,8 +18,10 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-127";
 
-/// "Tribute 3" (R101).
-const TRIBUTE: i32 = 3;
+/// "Tribute 2" (R101).
+const TRIBUTE: i32 = 2;
+/// "Tribute 3", through v0.7.0 (issue #5382).
+const TRIBUTE_BEFORE_5382: i32 = 3;
 
 /// "Activate 1": one use a turn (R384).
 const USES: i32 = 1;
@@ -40,10 +43,10 @@ fn rules(ctx: &EffectContext<'_>) -> LineRules {
     }
 }
 
-fn face() -> Script {
+fn face(tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         activations: vec![ActivationDecl {
@@ -64,8 +67,16 @@ fn face() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(),
-        radiant: face(),
+        base: face(TRIBUTE),
+        radiant: face(TRIBUTE),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, Tribute 3 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: face(TRIBUTE_BEFORE_5382),
+        radiant: face(TRIBUTE_BEFORE_5382),
     }
 }
 

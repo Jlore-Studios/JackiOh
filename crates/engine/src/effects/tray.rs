@@ -30,16 +30,23 @@ pub struct GainResourcesArgs {
     pub pool: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill: Option<bool>,
-    /// R5382003: each Resource is rolled with the running card's Lucky (`query::lucky_on`), keeping the
-    /// rarest (the Miners v3 to v5, since issue #5382); absent, one roll as before.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lucky: Option<bool>,
 }
 
 /// R1840002, R2250000: gain random Resources one at a time, each rolled as it is gained and added to the
 /// hand, so a gain into a full hand burns (R4) and the next is rolled all the same. A pool that holds no
 /// Resource gains nothing and draws nothing.
 pub fn gain_resources(args: GainResourcesArgs) -> Effect {
+    gain_resources_with(args, false)
+}
+
+/// R5382003 (Stinkyscape #64 to #66, the Miners v3 to v5, since issue #5382): `gain_resources`, each
+/// Resource rolled with the running card's Lucky (`query::lucky_on`), keeping the rarest
+/// (`resources::roll_resource_lucky`).
+pub fn gain_lucky_resources(args: GainResourcesArgs) -> Effect {
+    gain_resources_with(args, true)
+}
+
+fn gain_resources_with(args: GainResourcesArgs, lucky: bool) -> Effect {
     Effect::new("gainResources", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let count = if args.fill == Some(true) {
@@ -56,7 +63,7 @@ pub fn gain_resources(args: GainResourcesArgs) -> Effect {
             .and_then(|value| serde_json::from_value(value.clone()).ok())
             .or_else(|| args.pool.clone());
         // R5382003: the running card's Lucky, read once as the gain begins.
-        let lucky = if args.lucky == Some(true) {
+        let lucky = if lucky {
             ctx.self_
                 .as_ref()
                 .map_or(0, |card| crate::query::lucky_on(&*ctx.sink.state, card))

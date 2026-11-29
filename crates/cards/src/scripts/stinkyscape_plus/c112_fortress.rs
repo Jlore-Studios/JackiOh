@@ -1,76 +1,61 @@
 //! SPEC §8.12 S+ #112 Fortress, a card of the Stinkyscape+ set (R1420, R3535000). Built by S12 (#3545).
-//! 6/3  
-//! **Tribute 1**  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Pierce**  
-//! **Armor 2**  
-//! **\~\~\~**  
-//! 12/6  
-//! **Tribute 1**  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Pierce**  
-//! **Armor 4**
+//!   Base:    "Ranged, Armor 3. Damage also Burns {burns}. Cry: Overload ({mana})." (burns 2, mana 1)
+//!   Radiant: "Rush, Ranged, Armor 6. Damage also Burns {burns}. Cry: Overload ({mana})." (burns 4, mana 1)
 //!
-//! Tribute 1 is the script's `tribute` (R101, R366); the other keywords and Armor 2 / 4 are catalog data.
-//! Issue #4292 took the Radiant face's Rush, catalog data too (R767000).
+//! Since issue #5382 (R5382004): the Burns are the rider (R3540002), N declared as `burns` (R386), and the Cry
+//! is `crate::automa`'s Overload, which a card added with no Overload (S+ #129) does not pay; Ranged, Rush and
+//! the Armor are catalog data. Through v0.7.0 it printed Tribute 1, Immutable, Immune to Spells, Pierce and
+//! Armor 2 (Radiant 4), with no Burns and no Overload (`script_before_5382`, R767000); issue #4292 took the
+//! Radiant face's Rush, which issue #5382 gave back.
 
 use jackioh_engine::prelude::*;
 
+use crate::automa::{automa, before_5382};
+
 pub const ID: &str = "stinkyscapeplus-112";
 
-/// "Tribute 1" (R101).
-const TRIBUTE: i32 = 1;
+/// The printed Burns of each face, which the catalog declares as `burns` (R386).
+const BASE_BURNS: i32 = 2;
+const RADIANT_BURNS: i32 = 4;
+/// "Tribute 1" (R101), through v0.7.0.
+const TRIBUTE_BEFORE_5382: i32 = 1;
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
-    // The Radiant face changes the stats, catalog data, and keeps the Tribute (its Rush went in issue #4292).
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: automa(None, Some(BASE_BURNS), true),
+        radiant: automa(None, Some(RADIANT_BURNS), true),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, Tribute 1 and no Burns or Overload (issue #5382). `KEPT_SCRIPTS`
+/// folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    before_5382(Some(TRIBUTE_BEFORE_5382), None)
 }
 
 // S+ #112 Fortress — SPEC §8.12 row 112.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
+    use jackioh_engine::testkit::PlayerId::P2;
     use jackioh_engine::testkit::*;
 
-    const FODDER: &str = "stand-in (0) 1/1";
+    use crate::automa::checks;
+
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
     const ATTACK: [i32; 2] = [6, 12];
     const HEALTH: [i32; 2] = [3, 6];
+    const ARMOR: [i32; 2] = [3, 6];
+    const OVERLOAD: i32 = 1;
 
     /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s112", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
 
-    /// The card in hand with `fodder` units to pay its Tribute.
-    fn in_hand(radiant: bool, fodder: usize) -> Scenario {
-        crate::weapon_board(
-            "s112",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": vec![FODDER; fodder] }),
-            json!({ "field": [WALL] }),
-        )
-    }
-
-    /// Plays it into lane 1, paying the units in lanes 1..=`tribute`.
-    fn play(s: &mut Scenario, tribute: i32) {
-        let tributes: Vec<String> = (1..=tribute).map(|lane| s.unit_at(P1, lane).id).collect();
-        let opts = if tributes.is_empty() { json!({ "zone": 1 }) } else { json!({ "zone": 1, "tributes": tributes }) };
-        s.play(ID, opts);
+    fn burns(radiant: bool) -> i32 {
+        if radiant { RADIANT_BURNS } else { BASE_BURNS }
     }
 
     #[test]
@@ -85,24 +70,35 @@ mod tests {
     }
 
     #[test]
-    fn tribute_1_is_paid_in_units() {
-        for radiant in [false, true] {
-            let mut s = in_hand(radiant, TRIBUTE as usize);
-            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
-            s.expect_refused(|s| s.play(ID, json!({ "zone": 5 })));
-            let fodder: Vec<String> = (1..=TRIBUTE).map(|lane| s.unit_at(P1, lane).id).collect();
-            play(&mut s, TRIBUTE);
-            for id in &fodder {
-                s.expect_in_zone(id.as_str(), "graveyard");
-            }
-            assert_eq!(s.unit_at(P1, 1).def_id, ID, "radiant {radiant}");
-        }
+    fn r5382004_it_asks_no_tribute_since_issue_5382() {
+        checks::r5382004_it_asks_no_tribute(ID);
+    }
+
+    #[test]
+    fn r5382004_its_cry_overloads_1() {
+        checks::r5382004_its_cry_overloads_its_controller(ID, OVERLOAD);
+    }
+
+    #[test]
+    fn r5382004_added_with_no_overload_it_pays_none() {
+        checks::r5382004_added_with_no_overload_its_cry_pays_none(ID);
+    }
+
+    #[test]
+    fn r5382004_only_the_radiant_face_has_rush() {
+        checks::r5382004_only_the_radiant_face_attacks_the_turn_it_is_played(ID, false);
+    }
+
+    #[test]
+    fn r5382004_a_spell_reaches_it_since_issue_5382() {
+        checks::r5382004_a_spell_reaches_it(ID);
     }
 
     #[test]
     fn armor_is_printed() {
-        assert_eq!(on_field(false, json!([])).stats(ID).armor, 2);
-        assert_eq!(on_field(true, json!([])).stats(ID).armor, 4);
+        for radiant in [false, true] {
+            assert_eq!(on_field(radiant, json!([])).stats(ID).armor, ARMOR[usize::from(radiant)], "radiant {radiant}");
+        }
     }
 
     #[test]
@@ -111,57 +107,40 @@ mod tests {
         s.end_turn();
         let enemy = s.unit_at(P2, 1).id;
         s.attack(enemy.as_str(), ID);
-        assert_eq!(s.stats(ID).health, 3 - (4 - 2));
+        assert_eq!(s.stats(ID).health, HEALTH[0] - (4 - ARMOR[0]).max(0));
     }
 
+    /// Issue #5382 took its Pierce: Armor takes its hit, and the Burns still ride it.
     #[test]
-    fn pierces_armor() {
+    fn r5382004_armor_takes_its_hit_and_it_burns() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
+            let armored = (ATTACK[usize::from(radiant)] - 5).max(0);
+            assert_eq!(s.stats(wall.as_str()).health, 60 - armored, "radiant {radiant}");
+            assert_eq!(query::burn_on(s.card(wall.as_str())), burns(radiant), "radiant {radiant}");
         }
     }
 
     #[test]
-    fn immune_to_spells_no_spell_reaches_it() {
+    fn declared_burns_match_the_script() {
         for radiant in [false, true] {
-            let s = crate::weapon_board(
-                "s112",
-                json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": ["stand-in (0) Spell"] }),
-                json!({}),
-            );
-            let card = s.unit_at(P1, 1);
-            let spell = s.card("stand-in (0) Spell").clone();
-            assert!(immune_to_spells(s.state(), &card), "radiant {radiant}");
-            assert!(spell_cannot_reach(s.state(), Some(&spell), &card), "radiant {radiant}");
+            let s = on_field(radiant, json!([]));
+            let declared = param_value(s.state(), Some(s.card(ID)), "burns", ParamValueOptions::default());
+            assert_eq!(declared, burns(radiant), "radiant {radiant}");
         }
     }
 
-    mod base {
-        use super::*;
-
-        #[test]
-        fn cannot_attack_on_its_summon_turn() {
-            let mut s = in_hand(false, 1);
-            play(&mut s, 1);
-            let wall = s.unit_at(P2, 1).id;
-            s.expect_refused(|s| s.attack(ID, wall.as_str()));
-        }
-    }
-
-    mod radiant {
-        use super::*;
-
-        #[test]
-        fn cannot_attack_on_its_summon_turn_with_no_rush_since_issue_4292() {
-            let mut s = in_hand(true, 1);
-            play(&mut s, 1);
-            // The Radiant face prints no Rush since issue #4292, so it waits a turn as the base face does.
-            assert!(!keywords_of(s.state(), s.card(ID)).contains(&Keyword::Rush));
-            let wall = s.unit_at(P2, 1).id;
-            s.expect_refused(|s| s.attack(ID, wall.as_str()));
+    /// R767000: the kept scripts ask Tribute 1 and give no Burns, as v0.7.0 did.
+    #[test]
+    fn r767000_the_kept_script_asks_tribute_1_and_burns_nothing() {
+        let kept = script_before_5382();
+        for face in [&kept.base, &kept.radiant] {
+            let flags = face.flags();
+            assert_eq!(flags.tribute, Some(TRIBUTE_BEFORE_5382));
+            assert_eq!(flags.burns_on_damage, None);
+            assert!(face.cry.is_none());
         }
     }
 }

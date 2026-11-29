@@ -1,27 +1,15 @@
 //! SPEC §8.12 S+ #72 Foreshadow, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! **Indestructable**  
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **Immutable, Immune to Spells**  
-//! **Flexible**  
-//! **Tribute 5**  
-//! **Ranged**  
-//! 20/20  
-//! When an enemy unit is summoned attack it and Overload (1)  
-//! \~\~\~  
-//! **Indestructable**  
-//! **Can’t defend**  
-//! **Immutable, Immune to Spells**  
-//! **Flexible**  
-//! **Tribute 5**  
-//! **Ranged**  
-//! 40/40  
-//! When an enemy unit is summoned attack it and Overload (1)
+//!   Base:    "Tribute 5, Flexible, Indestructible, Immutable, Immune to Spells, Can't attack, Ranged. Float
+//!            reduces Tribute requirement by 1. When an enemy Unit is summoned, attack it and Overload ({mana})."
+//!   Radiant: the same without Can't attack, 40/40.
 //!
-//! Tribute 5 is the script's `tribute` (R101); every other keyword is catalog data. An enemy summon is
-//! answered at once (R3550000) with one trigger's two effects: a forced attack on the arrival, then 1
-//! less mana next turn — each doing what it can, so a summon that can't be attacked still costs the
-//! mana (R3555003). Both faces share the script; the Radiant face drops Can't attack in the catalog.
+//! Tribute 5 is the script's `tribute` (R101), and since issue #5382 each of its owner's Floats lowers it 1
+//! while it waits in hand, never below 0 (`float_lowers_tribute`, R1841003, R5382006); every other keyword is
+//! catalog data, and issue #5382 took its Can't Defend. An enemy summon is answered at once (R3550000) with one
+//! trigger's two effects: a forced attack on the arrival, then 1 less mana next turn — each doing what it
+//! can, so a summon that can't be attacked still costs the mana (R3555003). Both faces share the script; the
+//! Radiant face drops Can't attack in the catalog. Through v0.7.0 no Float lowered its Tribute
+//! (`script_before_5382`, R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -30,12 +18,19 @@ pub const ID: &str = "stinkyscapeplus-072";
 /// "Tribute 5" (R101).
 const TRIBUTE: i32 = 5;
 
-fn foreshadow() -> Script {
+/// One face; `floats` adds "Float reduces Tribute requirement by 1" (R1841003), since issue #5382.
+fn foreshadow(floats: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             tribute: Some(TRIBUTE),
             ..StaticFlags::default()
         }),
+        // R1841003, R5382006: each of its owner's Floats lowers its Tribute 1 while it waits in hand.
+        hand_triggers: if floats {
+            vec![float_lowers_tribute("stinkyscapeplus-072-float-hand")]
+        } else {
+            vec![]
+        },
         triggers: vec![
             TriggerDef::new(
                 "foreshadow",
@@ -62,8 +57,17 @@ fn foreshadow() -> Script {
 pub fn script() -> CardScripts {
     // The Radiant face may declare attacks; both faces answer summons the same way.
     CardScripts {
-        base: foreshadow(),
-        radiant: foreshadow(),
+        base: foreshadow(true),
+        radiant: foreshadow(true),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, whose Tribute no Float lowered (issue #5382). `KEPT_SCRIPTS` folds
+/// those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: foreshadow(false),
+        radiant: foreshadow(false),
     }
 }
 
@@ -126,6 +130,26 @@ mod tests {
         let tributes: Vec<String> = (1..=5).map(|lane| s.unit_at(P1, lane).id).collect();
         let tributes: Vec<&str> = tributes.iter().map(String::as_str).collect();
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
+    }
+
+    /// R5382006: since issue #5382 each of p1's Floats lowers its Tribute 1 while it waits in hand, as R1841003
+    /// reads "Float reduces Tribute requirement by 1".
+    #[test]
+    fn r5382006_each_float_lowers_its_tribute_in_hand() {
+        let mut s = weapon_board("s072-float", json!({ "hand": [ID], "library": crate::filler(8) }), json!({}));
+        let tribute = |s: &Scenario| tribute_cost_of(s.state(), s.card(ID));
+        assert_eq!(tribute(&s), TRIBUTE);
+        s.end_turn();
+        assert_eq!(tribute(&s), TRIBUTE - 1, "p1's turn ended with mana unspent");
+        s.end_turn().end_turn();
+        assert_eq!(tribute(&s), TRIBUTE - 2);
+    }
+
+    /// R767000: the script kept for v0.7.0 and before has no Float trigger.
+    #[test]
+    fn r767000_the_kept_script_lowers_no_tribute() {
+        let kept = script_before_5382();
+        assert!(kept.base.hand_triggers.is_empty() && kept.radiant.hand_triggers.is_empty());
     }
 
     #[test]
