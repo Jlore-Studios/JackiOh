@@ -23620,8 +23620,10 @@
     "what": "revise #5394 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-29T16:42:54Z",
-    "notes": [],
+    "at": "2026-11-29T16:49:59Z",
+    "notes": [
+      "delivered review #5443 on claude-7 (run 46279875552): approved"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -24326,7 +24328,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T16:42:54Z",
+  "loop_tick": "2026-11-29T16:49:59Z",
   "machine_disk": {
     "issue": null,
     "reading": {
