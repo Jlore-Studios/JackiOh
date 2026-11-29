@@ -23292,6 +23292,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "ed2a1bbc88946db209812ea16942efc5d9d81f69"
       },
+      "closed_at": "2026-11-29T17:33:39Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -23303,6 +23304,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-3",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
