@@ -45196,7 +45196,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5414": {
+        "at": "2026-11-29T08:01:40Z",
+        "why": "Confirmed on main: \u00a76.1 and R5236020 say every luck-based roll, the cards' own included, subtracts Unlucky, and R5236021's X row (numbers.rs:238-260, is_luck_based) lets a Nerf put Unlucky 1 on all four cards, since each prints Lucky 1 on its Radiant face; yet Soul Shot sums only Lucky (c025_soul_shot.rs:40), both Dreams add only granted Lucky (given_lucky_on, c023_reoccurring_dream.rs:52, c049_re"
+      }
+    },
     "auto_approved": [
       "2026-11-28T12:48:41Z",
       "2026-11-28T14:20:51Z",
