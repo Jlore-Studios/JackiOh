@@ -6,7 +6,7 @@
 //!   Radiant: "Add a random Radiant Wincon card to your hand, and its Radiant plan: a Radiant Base Camp
 //!            for Reach the Summit; a Radiant Star Chart for Alteran Reach; a Radiant Infinite Reserves
 //!            for A Glimpse into the Endless Sea; for Aestheticize the Game, Discover a Radiant Spa Day,
-//!            Garage Sale or Leg Day."
+//!            Radiant Garage Sale or Radiant Leg Day." (R5355001)
 //!
 //! THE PICK is one draw of the match rng over the Wincon pool (`{ tags: [Wincon] }`, the non-token
 //! cards of the sets that ship, R380, in catalog order, so it replays, R60; never this card, R387),

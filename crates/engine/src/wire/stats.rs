@@ -20,7 +20,7 @@ use serde_json::{Map, Value};
 use crate::catalog::RULE_MADE_DEF_IDS;
 use crate::config::{
     ADJUSTED_FIELD_MIN_CARDS, ADJUSTED_FIELD_SPREAD_FLOOR, ADJUSTED_WIN_RATE_CENTER,
-    ADJUSTED_WIN_RATE_PRIOR_SPREAD, COIN_DEF_ID, NORMAL_TIER_A_FROM, NORMAL_TIER_BAND_HIGH,
+    ADJUSTED_WIN_RATE_PRIOR_SPREAD, CO_PLAYED_KEPT, COIN_DEF_ID, NORMAL_TIER_A_FROM, NORMAL_TIER_BAND_HIGH,
     NORMAL_TIER_BAND_LOW, NORMAL_TIER_C_FROM, RADIANT_TIER_A_FROM, RADIANT_TIER_BAND_HIGH,
     RADIANT_TIER_BAND_LOW, RADIANT_TIER_C_FROM, ROLL_COIN_SIDES, ROLL_EXPECTED_SCALE, STATS_INTERVAL_Z,
     STATS_SHARE_PRECISION, TIER_A_FROM, TIER_BAND_HIGH, TIER_BAND_LOW, TIER_C_FROM, VARIANT_X_GROUP_FROM,
@@ -1426,6 +1426,30 @@ impl CardTotal {
                 }
             }
         }
+        self.keep_co();
+    }
+
+    /// R5387000: keeps the `CO_PLAYED_KEPT` co-played cards with the most games, a tie in the order first
+    /// met (the drill-down's order), and each face's counts of those alone, so a card's totals hold at
+    /// most that many co-played cards however many cards it has shared a deck with. A card let go keeps
+    /// nothing of its count; met again, it counts from then.
+    pub fn keep_co(&mut self) {
+        if self.co.len() <= CO_PLAYED_KEPT {
+            return;
+        }
+        let mut ranked: Vec<(&String, &CoCount)> = self.co.iter().collect();
+        ranked.sort_by(|a, b| b.1.games.cmp(&a.1.games).then_with(|| a.1.first.cmp(&b.1.first)));
+        let kept: IndexSet<String> = ranked
+            .into_iter()
+            .take(CO_PLAYED_KEPT)
+            .map(|(card, _)| card.clone())
+            .collect();
+        self.co.retain(|card, _| kept.contains(card));
+        for face in [&mut self.radiant, &mut self.normal] {
+            if face.get().is_some() {
+                face.get_mut().co.retain(|card, _| kept.contains(card));
+            }
+        }
     }
 }
 
@@ -1998,6 +2022,8 @@ impl StatsTotals {
                         }
                     }
                 }
+                // R5387000: a card keeps its `CO_PLAYED_KEPT` partners with the most games.
+                total.keep_co();
             }
 
             for &card in &used {
@@ -8279,5 +8305,110 @@ mod tests {
         assert_eq!(to_fixed(-0.01, 1), "-0.0");
         assert_eq!(to_fixed(0.0, 1), "0.0");
         assert_eq!(to_fixed(100.0 / 3.0, 1), "33.3");
+    }
+
+    // R5387000: a card's totals keep its `CO_PLAYED_KEPT` co-played cards with the most games, so they
+    // grow with the cards and not with their pairs.
+    mod r5387000_co_played_kept {
+        use super::*;
+
+        /// Record `n`: p1's deck is `a`, `hot` and `p<n>`, p2's holds no `a`, and p1 wins.
+        fn met(n: usize) -> GameRecord {
+            let mut record = record();
+            record.id = format!("r{n:04}");
+            let partner = format!("p{n:04}");
+            record.game.seats.p1 = seat(&["a", "hot", &partner], &[], &[], &[]);
+            record.game.seats.p2 = seat(&["z"], &[], &[], &[]);
+            record
+        }
+
+        fn co_of_a(totals: &StatsTotals) -> &IndexMap<String, CoCount> {
+            &totals.cards.values().next().expect("one key")["a"].co
+        }
+
+        fn total_with(card: &str, partners: &[(&str, i64, &str)]) -> CardTotal {
+            let mut total = CardTotal::new(card);
+            for &(other, games, first) in partners {
+                let first = FirstMet {
+                    record: first.to_string(),
+                    seat: 0,
+                    index: 0,
+                };
+                total.co.insert(
+                    other.to_string(),
+                    CoCount {
+                        games,
+                        wins: 0,
+                        first,
+                    },
+                );
+                total
+                    .radiant
+                    .get_mut()
+                    .co
+                    .insert(other.to_string(), DrillCount { games, wins: 0 });
+            }
+            total
+        }
+
+        #[test]
+        fn r5387000_a_fold_keeps_the_partners_met_most_and_counts_them_whole() {
+            let games = CO_PLAYED_KEPT + 6;
+            let mut totals = StatsTotals::default();
+            for n in 0..games {
+                totals.fold(&met(n), true);
+            }
+            let co = co_of_a(&totals);
+            assert_eq!(co.len(), CO_PLAYED_KEPT);
+            // `hot` shared every deck: kept, its count whole.
+            let hot = &co["hot"];
+            assert_eq!(
+                (hot.games, hot.wins),
+                (i64::try_from(games).unwrap(), i64::try_from(games).unwrap())
+            );
+            // The once-met partners tie on one game each: those met first stay, the rest are let go.
+            for n in 0..games {
+                assert_eq!(
+                    co.contains_key(&format!("p{n:04}")),
+                    n < CO_PLAYED_KEPT - 1,
+                    "p{n:04}"
+                );
+            }
+        }
+
+        #[test]
+        fn r5387000_adding_totals_keeps_the_bound_and_each_face_counts_the_kept_alone() {
+            let xs: Vec<String> = (0..CO_PLAYED_KEPT).map(|n| format!("x{n:04}")).collect();
+            let ys: Vec<String> = (0..CO_PLAYED_KEPT).map(|n| format!("y{n:04}")).collect();
+            let mine: Vec<(&str, i64, &str)> = xs.iter().map(|x| (x.as_str(), 2, x.as_str())).collect();
+            let mut theirs: Vec<(&str, i64, &str)> = ys.iter().map(|y| (y.as_str(), 1, y.as_str())).collect();
+            theirs[0].1 = 5;
+            let mut total = total_with("a", &mine);
+            total.add(&total_with("a", &theirs));
+
+            assert_eq!(total.co.len(), CO_PLAYED_KEPT);
+            // y0000's five games lead; then the x cards' two each, the one met last let go.
+            assert_eq!(total.co["y0000"].games, 5);
+            assert!(xs[..CO_PLAYED_KEPT - 1].iter().all(|x| total.co.contains_key(x)));
+            assert!(!total.co.contains_key(&xs[CO_PLAYED_KEPT - 1]));
+            assert!(ys[1..].iter().all(|y| !total.co.contains_key(y)));
+            // A face keeps the counts of the kept cards alone.
+            let radiant = total.radiant.get().expect("a radiant face");
+            assert_eq!(
+                radiant.co.keys().collect::<Vec<_>>(),
+                total.co.keys().collect::<Vec<_>>()
+            );
+        }
+
+        #[test]
+        fn r5387000_keeping_changes_nothing_at_or_under_the_bound() {
+            let names: Vec<String> = (0..CO_PLAYED_KEPT).map(|n| format!("c{n:04}")).collect();
+            let partners: Vec<(&str, i64, &str)> =
+                names.iter().map(|c| (c.as_str(), 1, c.as_str())).collect();
+            let mut total = total_with("a", &partners);
+            let before = total.clone();
+            total.keep_co();
+            assert_eq!(total, before);
+        }
     }
 }
