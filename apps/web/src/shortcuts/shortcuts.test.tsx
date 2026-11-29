@@ -144,9 +144,20 @@ describe("R2126000 shortcut hints", () => {
     expect(screen.getByTestId(INSPECT_SHEET)).toBeTruthy();
   });
 
-  it("R2126000 the site footer says Ctrl/Cmd+K opens the command menu", () => {
+  it("R5373000 the site footer names no keyboard shortcut, on a Windows device and on a Mac", () => {
+    const expectNoHint = (): void => {
+      expect(screen.queryByTestId(SHORTCUT_HINT_TESTID)).toBeNull();
+      expect(screen.queryByTestId(KBD_TESTID)).toBeNull();
+      expect(document.querySelector('[data-testid="site-footer-shortcut"]')).toBeNull();
+      expect(screen.getByTestId(siteFooterTestid.root).textContent).not.toMatch(/command menu|ctrl|⌘/i);
+    };
     render(<SiteFooter />);
-    expect(screen.getByTestId(siteFooterTestid.shortcut).textContent).toBe("Press Ctrl+K for the command menu");
+    expectNoHint();
+    cleanup();
+
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(MAC);
+    render(<SiteFooter />);
+    expectNoHint();
   });
 
   it("R2126000 hints are hidden under a touch-only media query", () => {
@@ -160,10 +171,6 @@ describe("R2126000 shortcut hints", () => {
     );
     expect(screen.queryByTestId(KBD_TESTID)).toBeNull();
     expect(screen.queryByTestId(SHORTCUT_HINT_TESTID)).toBeNull();
-    cleanup();
-
-    render(<SiteFooter />);
-    expect(screen.queryByTestId(siteFooterTestid.shortcut)).toBeNull();
     cleanup();
 
     toolbar();
