@@ -22249,13 +22249,16 @@
     "what": "revise #5342 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-29T04:29:00Z",
+    "at": "2026-11-29T04:40:47Z",
     "notes": [
-      "delivered review #5330 on claude-6 (run 46224487746): reviewed",
-      "delivered build #5389 on claude-4 (run 46216538181): built",
-      "started review #5404 on claude-6 (run 46225263085)",
-      "started revise #5393 on claude-4 (run 46225333132)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` it refused a call; its limit resets at 2026-11-30T00:00:00Z; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` it refused a call; its limit resets at 2026-11-29T16:16:12Z; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)"
+      "delivered review #5404 on claude-6 (run 46225263085): reviewed",
+      "delivered revise #5354 on claude-8 (run 46220851047): built",
+      "delivered build #5344 on claude-3 (run 46210208173): built",
+      "started review #5405 on claude-3 (run 46226175334)",
+      "started review #5354 on claude-8 (run 46226234672)",
+      "started revise #5342 on claude-6 (run 46226306006)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22961,7 +22964,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T04:29:00Z",
+  "loop_tick": "2026-11-29T04:40:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
