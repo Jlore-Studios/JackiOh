@@ -844,6 +844,13 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         {
             referenced.insert(record.def_id.clone());
         }
+        // R5224000: the recursion log is public history too (R4589000: no view redacts it), and its
+        // Recursion cards summon and copy by the ids it keeps, a fused Unit's that died among them, so
+        // a definition it names stays though no card shows it.
+        if let Some(log) = &next.players[player].recursion {
+            referenced.extend(log.played.iter().map(|play| play.def_id.clone()));
+            referenced.extend(log.deaths.iter().map(|death| death.def_id.clone()));
+        }
     }
     // A kept continuation runs by the definition it names (`Resume.defId`), which outlives its card: a
     // fused unit token's Death, its card gone (R11). One of a hidden card's own is not the seat's to read.
