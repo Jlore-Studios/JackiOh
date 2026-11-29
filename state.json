@@ -22862,15 +22862,8 @@
       }
     },
     "5426": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46255224477",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-11-29T11:20:22Z",
-        "until": "2026-11-29T11:50:22Z"
-      },
       "difficulty_by": {
         "at": "2026-11-29T11:20:13Z",
         "difficulty": "medium",
@@ -22889,10 +22882,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"ls .bot-plan.md 2>/dev/null; sed -n 280,420p apps/web/src/i18n/i18n.test.ts\"}\n- Bash: {\"command\": \"sed -n 95,150p apps/web/src/i18n/i18n.ts; grep -n \\\"PROPER_NAMES\\\" -A25 apps/web/src/writing.test.ts | head -80\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 1,80p i18n/i18n.test.ts; grep -n \\\"chaosLabels\\\\|HAN\\\\b\\\\|ENGLISH_RUN\\\\|catchingKey\\\\|function modifierLabels\\\" i18n/i18n.test.ts | head -30; sed -n 330,420p writ\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; sed -n 82,140p apps/web/src/i18n/i18n.test.ts; sed -n 250,272p apps/web/src/writing.test.ts; sed -n 296,304p apps/web/src/writing.test.ts; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; grep -rn \\\"\\\\\\\"prompt\\\\\\\"\\\\|prompt: Some\\\\|PROMPT: &str\\\\|prompt:\\\" crates/cards/src/scripts crates/engine/src/effects --include=*.rs | grep -v\u2026\n- said: Let me write the scan as a prototype to enumerate the real prompts.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; mkdir -p /tmp/scan; cat > /tmp/scan/scan.mjs <<'EOF'\\nimport { readdirSync, readFileSync, statSync } from \\\"node:fs\\\";\\nimport { join } from \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; cat > /tmp/scan/miss.mjs <<'EOF'\\nimport { readFileSync } from \\\"node:fs\\\";\\nconst zh=JSON.parse(readFileSync(\\\"apps/web/src/i18n/zh-CN.json\\\",\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; python3 - <<'EOF'\\nimport re,glob\\nfiles=glob.glob(\\\"crates/cards/src/scripts/**/*.rs\\\",recursive=True)+glob.glob(\\\"crates/engine/src/effects/*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; for s in \\\"Discover a (2) Cost or less Felinor Unit\\\" \\\"Discover a Radiant (3) Cost or less Felinor Unit\\\" \\\"Discover a Felinor Unit\\\" \\\"Discov\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; cat > /tmp/scan/scan2.mjs <<'EOF'\\nimport { readdirSync, readFileSync, statSync } from \\\"node:fs\\\";\\nimport { join } from \\\"node:path\\\";\\nfunct\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; grep -n \\\"Discover a\\\\|Felinors vs\\\\|Stinkyscape\\\\|Mindustrial\\\\|Automa\\\\|Jelly\\\\|Acclaimed\\\\|Starship\\\\|Toxopid\\\\|BUSTED\\\\|Terminus card\\\\|Loo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; node -e '\\nconst zh=require(\\\"./apps/web/src/i18n/zh-CN.json\\\");\\nconst id=Object.entries(zh).filter(([k,v])=>k===v&&/[A-Za-z]+\\\\s[A-Za-z]+/.te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; python3 - <<'EOF'\\nimport json,re\\nc=json.load(open(\\\"crates/cards/chinese.json\\\"))\\nprint(list(c.items())[0])\\ncat=json.load(open(\\\"crates/car\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; node -e '\\nconst zh=require(\\\"./apps/web/src/i18n/zh-CN.json\\\");\\nfor(const k of [\\\"Cry\\\",\\\"Death\\\",\\\"Fragile\\\",\\\"Module\\\",\\\"Modules\\\",\\\"Acclai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; sed -n 186,245p apps/web/src/writing.test.ts; sed -n 296,300p apps/web/src/writing.test.ts; node -e '\\nconst cat=require(\\\"./crates/cards/catal\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; grep -n \\\"Object.\\\\(keys\\\\|entries\\\\|values\\\\)(zhCN\\\\|zhCN as\\\" apps/web/src/i18n/i18n.test.ts apps/web/src/*.test.ts apps/web/src/i18n/*.test.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; grep -rln \\\"zh-CN.json\\\" apps/web/src e2e crates/tools/tests scripts 2>/dev/null | head; grep -rn \\\"unused\\\\|dead key\\\\|stale\\\" apps/web/src/i1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; sed -n 28p docs/ADDING_CARDS.md; git log --oneline -3 -- apps/web/src/i18n/zh-CN.json | cat\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; grep -o '\\\"[^\\\"]*\\\\(Module\\\\|lane\\\\b\\\\|combat keyword\\\\|enemy tile\\\\|tile\\\\)[^\\\"]*\\\": \\\"[^\\\"]*\\\"' apps/web/src/i18n/zh-CN.json | head -14; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; grep -o '\\\"[^\\\"]*[Kk]eyword[^\\\"]*\\\": \\\"[^\\\"]*\\\"' apps/web/src/i18n/zh-CN.json | head -6; python3 - <<'EOF'\\nimport json\\nc=json.load(open(\\\"cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; grep -o '\\\"[^\\\"]*permanent[^\\\"]*\\\": \\\"[^\\\"]*\\\"' apps/web/src/i18n/zh-CN.json | head -4; grep -o '\\\"Steal one[^\\\"]*\\\": \\\"[^\\\"]*\\\"' apps/web/src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; find crates/engine/src/effects -mindepth 1 -type d; node -e '\\nconst o=JSON.parse(require(\\\"fs\\\").readFileSync(\\\"/tmp/scan/out.json\\\"));const u\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; grep -o '[^\\uff0c\\u3002\\uff1a]*BUSTED[^\\uff0c\\u3002\\uff1a]*' crates/cards/chinese.json | head -3; grep -rn \\\"Slash the board\\\" crates/engine/sr\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5426/.bot-plan.md\", \"content\": \"# Draft plan #5426 (medium)\\nFindings: widened scan (5 shapes: \\\"prompt\\\": \\\"..\\\", \\\"prompt\\\": if..{\\\"a\\\"}else{\\\"b\\\"},\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No engine, AI, migration or cross-crate design: one JSON dictionary, one web test, one test guard list and one doc row, about 4 files, with no change under crates/.\"} --> ## Goal Under `zh-CN`, every prompt title a card script or the engine opens through a\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-11-29T11:02:10Z",
       "owner_why": "it plans it",
@@ -22905,9 +22897,9 @@
       "provider": "claude-6",
       "queued_at": "2026-11-29T10:59:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46255224477",
+      "run_id": "pending:2975e480-1795951254",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-29T11:02:10Z",
+      "started_at": "2026-11-29T11:21:25Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23063,9 +23055,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T11:12:37Z",
+    "at": "2026-11-29T11:21:25Z",
     "url": "",
-    "what": "review #5428 on claude-7"
+    "what": "build #5426 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T11:09:01Z",
