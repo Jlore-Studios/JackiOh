@@ -23532,13 +23532,14 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-3",
       "queued_at": "2026-11-29T17:11:15Z",
-      "run_id": "46288315892",
+      "run_id": "pending:c7dd09cc-1795976057",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check": true,
       "spot_check_n": 675,
-      "started_at": "2026-11-29T17:12:32Z",
+      "started_at": "2026-11-29T18:14:39Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -23729,9 +23730,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T18:14:04Z",
+    "at": "2026-11-29T18:14:39Z",
     "url": "",
-    "what": "review #5451 on gpt"
+    "what": "spot-check #5446 on claude-3"
   },
   "last_sweep": {
     "at": "2026-11-29T18:00:29Z",
@@ -46698,7 +46699,15 @@
         "n": 675,
         "pr": 5446,
         "queued_at": "2026-11-29T18:11:22Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:c7dd09cc-1795976057",
         "sha": "1efa9d387ee4c9a81970dda98f15e295944e9771",
+        "started_at": "2026-11-29T18:14:39Z",
         "status": "queued",
         "title": "Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it",
         "tries": 0
