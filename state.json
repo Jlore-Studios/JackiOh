@@ -22793,6 +22793,8 @@
       }
     },
     "5423": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-29T08:38:48Z",
@@ -22806,8 +22808,11 @@
         "trail": "/server/src/actor/match_actor.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/shared/src/series.rs'\\ns=open(p).read()\\ns=s.replace('''pub fn project_series(series: &SeriesRow, viewer_profile_id: &str, now: i64) -> Option<SeriesView> {\\n'\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/shared/tests/series.rs'\\ns=open(p).read()\\ns=s.replace(\\\"pick_deck, project_series,\\\\n rate_series,\\\",\\\"pick_deck, project_series,\\\\n project_series_when, rate\u2026\n- said: Now the server api. Edit series.rs.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/src/api/series.rs'\\ns=open(p).read()\\ndef rep(a,b,n=1):\\n global s\\n assert s.count(a)>=1,a\\n s=s.replace(a,b,n)\\nrep(\\\"game_ended, game_seats, new_seri\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/src/actor/match_actor.rs'\\ns=open(p).read()\\ns=s.replace(''' if let Some(shared) = actor.upgrade() {\\n MatchActor { shared }.push_series(&series, &[home\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/actor/series_recovery.rs'\\ns=open(p).read()\\na=''' assert_eq!(view[\\\"status\\\"], \\\"playing\\\");\\n assert_eq!(view[\\\"currentMatchId\\\"], FIRST_MATCH);\u2026\n- Bash: {\"command\": \"sed -n 140,184p crates/server/tests/api/series.rs; sed -n 200,345p crates/server/tests/api/series.rs; sed -n 405,440p crates/server/tests/api/series.rs; sed -n 1142,1176p crates/server/t\u2026\n- Bash: {\"command\": \"sed -n 2000,2100p crates/server/tests/api/rematch.rs; grep -n \\\"pub async fn fail_on\\\\|pub async fn stop_failing\\\\|pub async fn sample_at_first_load\\\\|pub async fn stop_sampling\\\\|pub st\u2026\n- Bash: {\"command\": \"grep -rn \\\"seats_fence\\\\|seats.fence\\\" crates/server/src | head; grep -n \\\"fn fake_ref\\\\|fn store\\\\|macro_rules\\\" crates/server/tests/support/store.rs | head\"}\n- Bash: {\"command\": \"grep -rn \\\"currentMatchId\\\" crates/server/src/api/auth.rs | head -5; grep -n \\\"api/auth/me\\\" crates/server/tests/api/*.rs | head -3; sed -n 28,34p crates/server/tests/support/store.rs; s\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/series.rs'\\ns=open(p).read()\\n# test 5 inside r3213000 mod: append before the final closing brace of file\\nassert s.rstrip().endswith(\\\"}\\\")\\n\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/series.rs'\\ns=open(p).read()\\ns=s.replace(''' let (app, token) = (Arc::clone(&h.app), h.tokens.bob);\\n let request = tokio::spawn(async move {\u2026\n- said: Meanwhile, the spec files.\n- Bash: {\"command\": \"cat spec/rulings/R5352000.md; cat spec/pending/5352.md; sed -n 16p spec/09-architecture/9.5-matchmaking-lifecycle.md; grep -n \\\"series/:id\\\" crates/server/README.md; ls spec/rulings | gr\u2026\n- Bash: {\"command\": \"cat > spec/rulings/R5417000.md <<'E'\\n---\\nid: R5417000\\ntitle: \\\"A Conquest game's id reaches its players only once both can join it, and its start outlives the pick that began it (issu\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5417/*/tasks/b8g7povhv.output | tail -40\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-5417/*/tasks/b8g7povhv.output tail -40. To wait for a condition, use Monitor with an until-loop \u2026\n- Monitor: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5417/*/tasks/b8g7povhv.output; do sleep 5; done; tail -50 /tmp/claude-1001/-home-runner-work--tem\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -q \\\"test result\\\\|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5417/*/tasks/b8g7povhv.output; do sleep 5; done'; tail -50 /tmp/claude-1001\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/series.rs'\\ns=open(p).read()\\na=''' assert_eq!(pick(&h, h.tokens.alice, json!(1)).await.0, 200);\\n assert_eq!(pick(&h, h.tokens.bob, json!(1))\u2026\n- Bash: {\"command\": \"echo \\\"- tests+spec+README written, 5 server tests pass. Remaining: full server suite, shared, fmt, clippy, spec check, classify, wire diff.\\\" >> .bot-notes.md\\ncargo fmt 2>&1 | tail -3;\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-shared 2>&1 | grep -E \\\"test result|FAILED|r5417000|error\\\" | head; (cargo test -p jackioh-server --test server 2>&1 | grep -E \\\"test result|FAILED|failed\\\" | head \u2026\n- said: Shared needs the testkit feature; rerun with proper flags and see summaries.\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features jackioh-engine/testkit 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | head; cargo test -p jackioh-server --test server 2>&1 | grep -E \\\"test res\u2026\n- Bash: {\"command\": \"timeout 100 bash -c 'until grep -q \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5417/*/tasks/btcf88gn3.output; do sleep 5; done'; grep -E \\\"test result|FAILED|panic\u2026\n- Bash: {\"command\": \"timeout 110 bash -c 'until [ \\\"$(grep -c \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5417/*/tasks/btcf88gn3.output)\\\" -ge 4 ]; do sleep 5; done'; grep -E \\\"test re\u2026\n- said: All 2038 server tests pass. Now fmt, clippy, spec check, classify.\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-server -p jackioh-shared --all-targets -- -D warnings 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -8; git status --porcelain -- apps/web/src/wire; git fetch -q origin main 2>&1|tail -1; cargo jackioh classify --base origin/main --claims 2>&1 | tai\u2026\n- Bash: {\"command\": \"grep -rn \\\"push_series\\\\|tell_series\\\" crates --include=*.rs | grep -v \\\"^crates/server/src/\\\\(actor/match_actor\\\\|api/series\\\\|api/results\\\\)\\\" | head\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Conquest game's id reaches its players only once both can join it, and its start outlives the pick that began it\"} --> ## What changed A Conquest series now names its next game only to a player who can open it, and the game's start no longer dies with\u2026"
       },
       "issue": 5417,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T09:58:11Z",
         "from_run": "46243595712",
         "gates": [
           {
@@ -22899,7 +22904,11 @@
         "source": "build",
         "until": "2026-11-29T10:26:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-11-29T09:56:59Z",
+      "run_id": "pending:d115988c-1795946255",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22918,6 +22927,9 @@
         "provider": "claude-8",
         "run": "46243595712"
       },
+      "started_at": "2026-11-29T09:58:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22931,9 +22943,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T09:40:41Z",
+    "at": "2026-11-29T09:58:11Z",
     "url": "",
-    "what": "review #5421 on claude-6"
+    "what": "review #5423 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-29T09:47:19Z",
