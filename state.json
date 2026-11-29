@@ -22782,9 +22782,7 @@
     },
     "5432": {
       "action": "plan",
-      "asks": [
-        "c:7259893499"
-      ],
+      "asks": [],
       "difficulty_by": {
         "at": "2026-11-29T18:11:51Z",
         "difficulty": "hard",
@@ -22807,24 +22805,26 @@
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-11-29T17:46:34Z",
-      "owner_why": "it plans it",
+      "owner": "claude-1",
+      "owner_since": "2026-11-29T18:15:18Z",
+      "owner_why": "handed off from `claude-3`: its owner `claude-3` cannot take it now",
       "pending_request": false,
       "planned_at": "2026-11-29T18:11:54Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2026-11-29T17:42:14Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46291483268",
+      "run_id": "pending:9235a378-1795976092",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-29T17:46:34Z",
+      "started_at": "2026-11-29T18:15:18Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [
+        "c:7259893499"
+      ]
     },
     "5433": {
       "action": "review",
@@ -23730,9 +23730,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T18:14:39Z",
+    "at": "2026-11-29T18:15:18Z",
     "url": "",
-    "what": "spot-check #5446 on claude-3"
+    "what": "plan #5432 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-29T18:00:29Z",
