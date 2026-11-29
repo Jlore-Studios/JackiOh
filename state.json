@@ -22616,11 +22616,11 @@
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "46248523209",
+            "run": "46261739137",
             "tier": "strong"
           }
         ],
-        "sha": "7ccd7f4a9b371c32e99c740812b231e865a579d3",
+        "sha": "9d79950cd199e4be91813f3bd01c81e14c18a7cc",
         "tiers": {
           "claude": "strong"
         }
