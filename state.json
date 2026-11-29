@@ -22265,6 +22265,13 @@
     "5414": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T08:24:33Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 1: `random_targets::mayor_luck` is an engine rule (`crates/engine/src/random_targets.rs`), and the change adds a ruling and kept scripts across the engine, cards and spec."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
