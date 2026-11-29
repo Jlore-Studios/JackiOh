@@ -29,7 +29,7 @@ a sign-in by username, which it makes with the account's address and answers wit
 
 | Layer | Modules | Rule |
 | --- | --- | --- |
-| Boot and routes | `main.rs`, `app.rs`, `loops.rs` | the route table (`ROUTES`, in the order the router tries them), the background loops (each started through `loops::spawn_supervised`, which logs a panic as `loop.crashed` or a return as `loop.returned`, both alerts, and restarts the loop; the sweeps feed each step's result to a `loops::FailingStreak`, #3770), `serve`; on SIGTERM or Ctrl-C, `serve_until`'s drain (loops aborted, requests finished, each live match checkpointed and its actor stopped with 1001, and each co-op actor checkpointed, then stopped, #4169; both registries marked draining first, so a match `start` or a rebuild makes once the drain has begun, a rebuild in flight across it or begun after it among them, is stopped the same way, never kept live, every practice claim still settling waited for, R2422000, every rematch create and lobby Start on its own task too, R5296000, every room join too, R5352000, store closed) inside `SHUTDOWN_DRAIN_SECONDS` |
+| Boot and routes | `main.rs`, `app.rs`, `loops.rs` | the route table (`ROUTES`, in the order the router tries them), the background loops (each started through `loops::spawn_supervised`, which logs a panic as `loop.crashed` or a return as `loop.returned`, both alerts, and restarts the loop; the sweeps feed each step's result to a `loops::FailingStreak`, #3770), `serve`; on SIGTERM or Ctrl-C, `serve_until`'s drain (loops aborted, requests finished, each live match checkpointed and its actor stopped with 1001, and each co-op actor checkpointed, then stopped, #4169; both registries marked draining first, so a match `start` or a rebuild makes once the drain has begun, a rebuild in flight across it or begun after it among them, is stopped the same way, never kept live, every practice claim still settling waited for, R2422000, every rematch create and lobby Start on its own task too, R5296000, every room join too, R5352000, every queue enqueue's sweep too, R5418000, store closed) inside `SHUTDOWN_DRAIN_SECONDS` |
 | Handlers | `api/*.rs` | `pub async fn <name>(app: &Arc<App>, req: Req) -> ApiResult`; no SQL of their own |
 | Match | `actor/match_actor.rs`, `clock.rs`, `registry.rs`, `rooms.rs`, `ws_server.rs`, `seats.rs` | state in memory; time from `tokio::time`. The 1v1 actor decides no clock, reconnect or rematch rule (#3101): `jackioh_shared::host`'s pure machine does (`step(host, event, now) -> (host, outputs)`: which clock runs and what an expiry becomes, the disconnect grace, the order every view is sent in, the aim relay, a bot's turn, what a rematch offer meets), and the actor feeds it events and carries out its outputs: a tokio timer (`clock.rs` is only that), a socket send, a store write. The Duos actor is the same driver over `host::duos`'s machine (the mulligan, round and prompt clocks, the grace after which the AI plays a person's seat, the AI's pause and fallback, the ceiling's retry), and `duos/again.rs` keeps the request, the store reads and the wake-up of an offer waiting on a create around `host::again`'s book. `seats.rs` is the seat ledger, the one game each profile holds (a match, a series not over or a co-op match), which every door into a game reserves all its seats through in one step before it writes; the in-match flag stays its record and second guard, boot fills it from the database after bumping `app.seat_epoch`, the reaper's tick reconciles it (`seats.drift`), and a claim on an older epoch writes nothing (R1523000) |
 | Wire | `actor/protocol.rs`, `actor/contracts.rs` | every WebSocket frame |
@@ -242,7 +242,7 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `GET`, `POST` | `/api/decks/:id/versions`, `/api/decks/:id/versions/:versionId/restore` | active | the caller's deck's earlier versions, newest first, `{ versions }`, each `{ id, name, cards, savedAt }`, which every save keeps (R2100000); a restore, `{ catalogVersion }`, saves one's name and cards as the deck's, checked as a `PUT` is, and as a new version, answering `{ deck, versions }`; another account's deck is 404 `not_found`, as a missing one |
 | `PUT`, `DELETE` | `/api/trios/:id` | active | trios (R252) |
 | `POST` | `/api/trios/import` | active | a trio code's decks and trio in one transaction (R340, R341) |
-| `POST`, `DELETE` | `/api/queue` | active | enqueue `{ mode: "bo1", deckId }`, `{ mode: "bo3", trioId }` or `{ mode: "random" }` (R257, R253), or leave; a ticket unheard from for `QUEUE_TICKET_STALE_MS` is canceled before it can pair (R897000); a ticket stamped with an earlier catalog version, one that waited through a card patch, is canceled at the next sweep, fenced by the seat epoch (R5159000); 409 `already_in_match` in a live match, a series or a co-op match (R264, R1065000); 409 `already_queued` for a caller already queued, its open ticket's id as `details.ticketId`; a pair's start fails, through its failed-start cleanup, for a seat the ledger finds taken, and a sweep on an older epoch claims no pair, leaving both tickets open (R1523000) |
+| `POST`, `DELETE` | `/api/queue` | active | enqueue `{ mode: "bo1", deckId }`, `{ mode: "bo3", trioId }` or `{ mode: "random" }` (R257, R253), or leave; a ticket unheard from for `QUEUE_TICKET_STALE_MS` is canceled before it can pair (R897000); a ticket stamped with an earlier catalog version, one that waited through a card patch, is canceled at the next sweep, fenced by the seat epoch (R5159000); 409 `already_in_match` in a live match, a series or a co-op match (R264, R1065000); 409 `already_queued` for a caller already queued, its open ticket's id as `details.ticketId`; a pair's start fails, through its failed-start cleanup, for a seat the ledger finds taken, and a sweep on an older epoch claims no pair, leaving both tickets open (R1523000); the pairing sweep an enqueue runs is on its own task, so a cut-off request still ends with each claimed pair started or undone (R5418000) |
 | `GET` | `/api/queue/population` | user | the queue readout: each mode's expected wait and the last hour's games (R640002), counted at most once per `QUEUE_READOUT_CACHE_TTL_SECONDS` and kept for every caller (R1996000) |
 | `GET`, `POST`, `DELETE` | `/api/rooms`, `/api/rooms/:code`, `/api/rooms/:code/join` | active | a room code in a mode, and its atomic claim (R264); 409 `already_in_match` for a caller in a match, a series or a co-op match, `conflict` for a host in one (R264, R1065000), the ledger's answer to a join racing another door (R1523000); 503 `unavailable` while a newer server holds the seats (R1523000); the caller's open rooms, newest first, never a challenge's; the host's cancel of a room nobody has joined, `200 {cancelled}`, idempotent, 404 for another's room and 409 for a challenge's (R1075000); a code past R4008000's allowance is 429 `rate_limited`; a join runs on its own task from its claim on, so a cut-off request still ends with the game started or the join undone (R5352000) |
 | `GET`, `POST` | `/api/series/:id`, `/pick`, `/forfeit` | active | a Conquest series as its player may see it, a sealed pick, a forfeit (R330–R336) |
@@ -666,7 +666,7 @@ it offered and picked (R4672002); the totals keep each card's `variants`, `outpu
 a seat once a game by face, no migration (R4672003). `stats-cards --card=<id>` prints its variants and
 outputs tables after its other tables, and `--json` writes them as `choices`; no public route reads them yet.
 
-The public answers `/stats` reads first are kept in the database (R5364000, migration 0104), so a server that
+The public answers `/stats` reads first are kept in the database (R5364000, migration 0105), so a server that
 boots, after a deploy or a wake from its sleep, answers them without loading the snapshot. Each fold into the
 totals (`stats_totals_add`: a record's write, a development batch, `stats-import`, `stats-fold`) bumps the one
 row of `stats_totals_generation` as its last statement, in its own transaction; a fold of nothing bumps
@@ -1564,16 +1564,6 @@ sums (R1483000), read one day of the account's `game` rows, not its whole histor
 `tests/sql/01_schema_invariants.sql` CHECK 26 and CHECK 27 plan them with sequential scans off, and fail
 when the list sorts or a ledger filters the day.
 
-Migration 0099 widens the `cards` tag check once more, as 0088 did, with #4577's nine Infinite Assault tags
-(R4577001) — the eight doctrine tags Hallucination, Overclock, Batch, Recursion, Jailbreak, Firewall, Scraper
-and Singularity, and Commander — so the check names the engine's whole `Tag` union again. The set is a
-single-player set (R4577000; held while it was built, open since its release, #4597), which never ships, so
-`seed-catalog` writes none of its cards; the day it does, nothing fails. It rewrites no row. `tests/sql/01_schema_invariants.sql` CHECK 18 probes every tag.
-
-Migration 0103 widens it once more with #5382's Losecon (R5382000), the tag of the cards that lose their
-controller the game, so the check names the whole `Tag` union again; #5382's Golem tags on the earlier sets'
-Golem tokens need no change. It rewrites no row.
-
 Migration 0100 gives a daily seat 0012's rule for a 1v1 seat (R4621000), as 0051 gave a co-op seat.
 `daily_games.p1_profile_id` and `p2_profile_id` become nullable and `on delete set null`, replacing 0089's
 cascade, so a deleted account's seat on a finished daily game empties while the game stays on the other
@@ -1602,16 +1592,14 @@ to 2 ms, the sample from 4 ms to under 0.1 ms and the reaper's pass over 400 liv
 `tests/sql/01_schema_invariants.sql` CHECK 29 holds each index to its shape and plans each read with sequential
 scans off.
 
-Migration 0102 widens the `cards` tag check once more, as 0099 did, with #5235's three Felinors vs Humans tags
-(R5235002), Plagiarized, Roblox-Tool and Golem, so the check names the engine's whole `Tag` union again. The set
-was held while it was built (R5235000), so `seed-catalog` wrote none of its cards until wave 1's release shipped it
-(#5222, R5222000); since then it writes them all, and nothing fails. It rewrites no row. `tests/sql/01_schema_invariants.sql` CHECK 18 probes every tag.
+Migration 0104 drops `cards_tags_check` (R5435000), the closed tag list 0002 added and 0010, 0015, 0020, 0026,
+0030, 0043, 0058, 0065, 0069, 0070, 0083, 0088, 0099, 0102 and 0103 each put back with their patch's tags.
+`seed-catalog` checks each entry's tags against the engine's `Tag::ALL` before it connects, so a new tag needs no
+migration. It rewrites no row; 0003's Token rule and 0084's Legacy rule still read the column.
+`tests/sql/01_schema_invariants.sql` CHECK 18 checks the constraint is gone and that a tag no migration names is
+accepted.
 
-Migration 0103 widens it once more with #5382's Losecon (R5382000), the tag of the cards that lose their
-controller the game, so the check names the whole `Tag` union again; #5382's Golem tags on the earlier sets'
-Golem tokens need no change. It rewrites no row.
-
-Migration 0104 adds `stats_totals_generation` and `stats_answers` (R5364000) and only adds objects:
+Migration 0105 adds `stats_totals_generation` and `stats_answers` (R5364000) and only adds objects:
 `stats_totals_generation` is one row (`singleton`, held true by its check), seeded at 0, its `generation`
 bumped by `stats_totals_add` as each fold's last statement; `stats_answers` one row per kept public answer of
 the card statistics, keyed by route and query, its `body` the bytes the route sends (`bytea`, compressed at

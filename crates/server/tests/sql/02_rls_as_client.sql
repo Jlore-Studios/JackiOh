@@ -428,7 +428,7 @@ declare
   -- R2124000): each account's spend keys and the answers they replay. `practice_claim_counts`
   -- (0078, #2884): how practice claims ended each day, which the offline export alone reads.
   -- `lobbies` (0090, R3730000): each member's frozen pick, whole decklists, as `matches`.
-  -- `stats_answers` and `stats_totals_generation` (0104, R5364000): the card statistics' public answers
+  -- `stats_answers` and `stats_totals_generation` (0105, R5364000): the card statistics' public answers
   -- as the server kept them and the totals' generation, which the server alone writes and serves.
   forbidden constant text[] := array['invite_codes', 'code_attempts', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',

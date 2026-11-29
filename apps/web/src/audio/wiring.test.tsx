@@ -99,6 +99,7 @@ function recordingMusic(): MusicPlayer & { intros: string[]; stings: string[] } 
     playSting: (id) => {
       stings.push(id);
     },
+    stopSting: () => undefined,
     preloadIntros: () => undefined,
     intro: () => intros.at(-1) ?? null,
     resetResume: () => undefined,

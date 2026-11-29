@@ -1,4 +1,4 @@
-//! #87 Pocket Chaos (SPEC §8.4, §10.6, R4, R11, R12, R33, R73, R81, R88).
+//! #87 Pocket Chaos (SPEC §8.4, §10.6, R4, R11, R12, R33, R73, R81, R88, R5380000).
 //!
 //! (4). Base: "Choose one: Swap hero health, boards or decks. Add a Pocket Chaos with (1) less base
 //! cost to your opponent's hand, unless that's (0). Exile this." Radiant: "… You may add a Pocket
@@ -8,7 +8,9 @@
 //! BOTH choices are declared play choices, not prompts (R81 names #87; §10.6 reserves `PendingChoice`
 //! for choices made DURING resolution). The two option sets are disjoint, so this file never indexes
 //! `chosenOptions(ctx)`. A play with no swap mode fizzles that clause; the rest still resolves (§6.3).
-//! Each swap is R73's, owned by the engine's swap effect (R12, R18, R33, R88; §3.1).
+//! Each swap is R73's, owned by the engine's swap effect (R12, R18, R33, R88; §3.1): a board swap puts a
+//! card into its mirror zone though that zone is Locked, since a Lock refuses only plays (R5380000), and
+//! bounces it home only from a reserved or void one (R88).
 //!
 //! The gift is a fresh, non-Radiant card (a full hand burns it, §2.4, R4): R57's "carries the radiant
 //! flag" is about copies of an existing card. Its base cost is a `costOverride` (R742), kept in every
@@ -284,7 +286,7 @@ mod tests {
         }
 
         #[test]
-        fn r88_locks_stay_with_their_zones_so_a_card_whose_destination_is_locked_bounces_home() {
+        fn r5380000_locks_stay_with_their_zones_and_a_card_whose_destination_is_locked_lands_there() {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "p1": { "hand": [CHAOS, FILLER], "field": [{ "def": GARY, "lane": 1 }] },
@@ -296,14 +298,14 @@ mod tests {
 
             s.play(CHAOS, json!({ "modes": ["board"] }));
 
-            // R88, following R14: an ordinary return to the controller's hand (R747).
-            s.expect_in_zone(&gary, "hand");
-            assert!(s.hand(Some(P1)).iter().any(|card| card.id == gary.id));
-            assert!(s.unit(P2, 1).is_none());
+            // R5380000: a Lock refuses only plays, so the swap puts Gary into it, under p2.
+            assert_eq!(s.unit(P2, 1).map(|unit| unit.id), Some(gary.id.clone()));
+            assert_eq!(s.card(&gary).controller, P2);
             // The lock is a zone flag: it neither traveled nor was cleared.
             assert!(is_locked(s.state(), slot(P2, 1)));
             assert!(!is_locked(s.state(), slot(P1, 1)));
-            s.expect_events(json!(["swapped", "bounced"]));
+            assert_eq!(s.count("bounced"), 0);
+            s.expect_events(json!(["swapped", "controlChanged"]));
         }
 
         #[test]

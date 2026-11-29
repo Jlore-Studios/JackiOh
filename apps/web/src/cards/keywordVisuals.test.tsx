@@ -11,6 +11,7 @@ import { CATALOG } from "@jackioh/cards";
 import { KEYWORD_KINDS, UNPRINTED_KEYWORD_KINDS, type Keyword, type KeywordKind, type UnitView } from "@jackioh/shared";
 
 import { unit } from "../test/fixtures.ts";
+import { isFullArtCard } from "./fullArt.ts";
 import { DRAWN_BY_MINION } from "./KeywordFx.tsx";
 import { KEYWORD_MARK } from "./keywordMarks.ts";
 import {
@@ -282,21 +283,75 @@ describe("R438 a unit with each keyword renders its treatment", () => {
     });
   }
 
-  it("R438 Taunt's shield is the Taunt treatment, and the steel ring still keys on data-taunt", () => {
+  it("R438 Taunt's shield is the Taunt treatment, and a unit without Taunt wears neither shield nor ring", () => {
     const cf = renderUnit({ keywords: [{ kind: "Taunt" }] });
     expect(cf.getAttribute("data-taunt")).toBe("true");
     expect(fxOf(cf, "Taunt")?.querySelector(".kw-taunt-shield")).not.toBeNull();
-    // #3341: over the art's rim (the picture runs up to the frame), on the portrait's ::after.
-    expect(
-      cardsCss.rules.some((rule) =>
-        rule.selectors.some((s) => norm(s) === '.cf[data-layout="minion"][data-taunt="true"]:not([data-full-art="true"]) .cf-portrait::after'),
-      ),
-    ).toBe(true);
-    // The shield moved: nothing draws it twice.
-    expect(cardsCss.text).not.toMatch(/data-taunt="true"\]\s*\.cf-portrait::before/);
+    // R5358000: no rectangular ring on the portrait any more; the shield is the treatment's.
+    expect(cardsCss.rules.some((rule) => rule.selectors.some((s) => s.includes("data-taunt") && s.includes(".cf-portrait")))).toBe(false);
     const none = renderUnit({ keywords: [] });
     expect(none.hasAttribute("data-taunt")).toBe(false);
     expect(fxOf(none, "Taunt")).toBeNull();
+  });
+
+  it("R5358000 Taunt's shield is drawn on the oval, the art-first and the full-art face, and no rule hides it", () => {
+    const ART_FIRST_DEF_ID = Object.values(CATALOG).find((def) => def.type === "Unit" && def.rarity === "Legendary" && !isFullArtCard(def.id))?.id;
+    expect(ART_FIRST_DEF_ID).toBeDefined();
+    const faces: [string, string][] = [
+      ["oval", DEF_ID],
+      ["full-art", FULL_ART_DEF_ID],
+      ["art-first", ART_FIRST_DEF_ID ?? ""],
+    ];
+    for (const [look, id] of faces) {
+      const cf = renderUnit({ keywords: [{ kind: "Taunt" }] }, id);
+      const fx = fxOf(cf, "Taunt");
+      expect(fx?.parentElement?.classList.contains("cf-scale"), look).toBe(true);
+      expect(fx?.querySelector(".kw-taunt-shield"), look).not.toBeNull();
+      expect(cf.hasAttribute("data-full-art"), look).toBe(look === "full-art");
+      // A full-art face runs its art to the foot as well, so it is art-first too (R3339000).
+      expect(cf.hasAttribute("data-art-first"), look).toBe(look !== "oval");
+      cleanup();
+    }
+    const hiding = css.rules.filter((rule) => rule.decls.get("display") === "none");
+    expect(hiding.some((rule) => rule.selectors.some((sel) => /Taunt|kw-taunt/.test(sel)))).toBe(false);
+    expect(hiding.some((rule) => rule.selectors.some((sel) => sel.includes('[data-keyword-fx="Stack"]')))).toBe(true);
+  });
+
+  it("R5358000 Taunt's shield is the art's box, over the portrait and under the plate, gems and chips, and still", () => {
+    const rulesFor = (selector: string): Rule[] => css.rules.filter((rule) => rule.media === null && rule.selectors.some((sel) => norm(sel) === selector));
+    const box = rulesFor('.cf .kw-fx[data-keyword-fx="Taunt"]')[0]?.decls;
+    expect(box?.get("z-index")).toBe("1");
+    for (const side of ["top", "left", "right"]) expect(box?.get(side), side).toBe("0");
+    expect(box?.get("bottom")).toBe("var(--kw-portrait-bottom)");
+    expect(rulesFor('.cf[data-layout="minion"][data-art-first="true"] .kw-fx[data-keyword-fx="Taunt"]')[0]?.decls.get("bottom")).toBe("0");
+
+    const zOf = (selector: string): number =>
+      Number(
+        cardsCss.rules
+          .filter((rule) => rule.media === null && rule.decls.has("z-index") && rule.selectors.some((s) => norm(s) === selector))
+          .at(-1)
+          ?.decls.get("z-index"),
+      );
+    for (const over of [".cf .card-name", ".cf .stats", ".cf .cost-gem", ".cf .keywords"]) expect(1, over).toBeLessThan(zOf(over));
+
+    const shield = rulesFor(".cf .kw-taunt-shield")[0]?.decls;
+    expect(shield?.get("clip-path")).toBe("var(--kw-taunt-ring)");
+    const background = shield?.get("background") ?? "";
+    for (const stop of ["lit", "mid", "dark", "shade"]) expect(background, stop).toContain(`var(--kw-taunt-steel-${stop})`);
+    expect(background).not.toContain("#");
+
+    const tokens = rulesFor(".cf").find((rule) => rule.decls.has("--kw-taunt-ring"))?.decls;
+    for (const name of ["--kw-taunt-steel-lit", "--kw-taunt-steel-mid", "--kw-taunt-steel-dark", "--kw-taunt-steel-shade", "--kw-taunt-ink", "--kw-taunt-outline"]) {
+      expect(tokens?.has(name), name).toBe(true);
+    }
+    expect(box?.get("filter")).toBe("drop-shadow(0 0 var(--kw-taunt-outline) var(--kw-taunt-ink))");
+    expect(tokens?.get("--kw-taunt-ring")).toMatch(/^polygon\(evenodd, 50% 0, 97% 9%, 95% 56%, 50% 100%, 5% 56%, 3% 9%/);
+
+    const moving = css.rules.filter((rule) => rule.selectors.some((sel) => sel.includes("kw-taunt") || sel.includes('data-keyword-fx="Taunt"')));
+    for (const rule of moving) for (const prop of ["animation", "animation-name", "transition"]) expect(rule.decls.has(prop), `${rule.selectors[0]} ${prop}`).toBe(false);
+    expect(KEYWORD_VISUALS.Taunt.motion).toBeNull();
+    const cf = renderUnit({ keywords: [{ kind: "Taunt" }] });
+    expect(fxOf(cf, "Taunt")?.hasAttribute("data-kw-motion")).toBe(false);
   });
 
   it("R438 the Divine Shield bubble sits under the name plate, and the chip column stops above it", () => {

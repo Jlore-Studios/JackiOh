@@ -1,4 +1,4 @@
--- The card statistics' kept answers and the totals' generation (migration 0104, SPEC §9.11, R5364000).
+-- The card statistics' kept answers and the totals' generation (migration 0105, SPEC §9.11, R5364000).
 -- Runs after 58_moderation_audit.sql. The client's refusal on both tables is 02_rls_as_client.sql's CHECK 3,
 -- with the other server-only tables.
 \set ON_ERROR_STOP on
@@ -80,31 +80,31 @@ begin
 end $$;
 rollback;
 
-\echo '### R5364000: 0104 re-applies over rows of its own and changes none ###'
+\echo '### R5364000: 0105 re-applies over rows of its own and changes none ###'
 begin;
 update public.stats_totals_generation set generation = 5 where singleton;
 insert into public.stats_answers (key, generation, catalog_version, build, built_at, body)
 values ('play-rates', 5, 'v0.7.0', null, 1, convert_to('{"decks":0,"cards":[]}', 'UTF8'));
 -- What run.sh's apply_migration filters, a re-run's "already exists, skipping", is quieted here.
 set local client_min_messages = warning;
-\i /tmp/0104_stats_answers.sql
+\i /tmp/0105_stats_answers.sql
 set local client_min_messages = notice;
 do $$
 begin
   if (select generation from public.stats_totals_generation where singleton) is distinct from 5 then
-    raise exception 'FAIL (R5364000): re-applying 0104 moved the generation off 5';
+    raise exception 'FAIL (R5364000): re-applying 0105 moved the generation off 5';
   end if;
   if (select count(*) from public.stats_totals_generation) <> 1 then
-    raise exception 'FAIL (R5364000): re-applying 0104 added a generation row';
+    raise exception 'FAIL (R5364000): re-applying 0105 added a generation row';
   end if;
   if (select count(*) from public.stats_answers) <> 1 then
-    raise exception 'FAIL (R5364000): re-applying 0104 changed the kept answers';
+    raise exception 'FAIL (R5364000): re-applying 0105 changed the kept answers';
   end if;
   if exists (select 1 from pg_policies
               where schemaname = 'public' and tablename in ('stats_answers', 'stats_totals_generation')) then
-    raise exception 'FAIL (R5364000): re-applying 0104 left a policy on stats_answers or stats_totals_generation';
+    raise exception 'FAIL (R5364000): re-applying 0105 left a policy on stats_answers or stats_totals_generation';
   end if;
-  raise notice 'OK (R5364000): 0104 re-applies over its own rows and changes none';
+  raise notice 'OK (R5364000): 0105 re-applies over its own rows and changes none';
 end $$;
 rollback;
 

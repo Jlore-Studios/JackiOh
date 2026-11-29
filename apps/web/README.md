@@ -610,6 +610,8 @@ generated `.d.ts`, so run one of them (or the script) once first.
 `frameBudgets.ts` names every budget and duration (CLAUDE.md rule 9), `frameStats.ts` the pure
 summarize-and-judge the e2e spec shares. The probe itself runs as e2e spec 50
 (`pnpm --dir e2e probe:frames`).
+`layerBudgets.ts` names how many animations one looping effect may run, a portrait, a keyword treatment and a
+mark's aura each (issue #5391, R5391000); `perf/layerBudgets.test.tsx` holds each to it.
 
 Both deployed builds are `production` mode, so neither serves the dev-only routes; `build:staging`
 puts `.env.staging` in the build's environment (`node --env-file`), where Vite never overwrites a
@@ -624,6 +626,10 @@ styles and requests (`connect-src` names it beside Supabase). `scripts/check-pro
 
 The tests share their support in `src/test/`: `setup.ts` patches jsdom's gaps (`matchMedia`,
 `scrollTo` and a `PointerEvent` that keeps `pointerType`) and loads the engine before any test file;
+`lazyTables.ts` holds `installLazyTablesForTests`, which installs every lazily loaded table (the Chinese
+card tables, the scene tables, the cosmetic offers and the sound-effect recipes): `setup.ts` awaits it before
+any test file loads, and the component specs' support (`e2e/support/component.tsx`) awaits it before any spec
+loads, so a table the client starts loading lazily is added there once (#5437);
 `fixtures.ts` holds the fixture `PlayerView`s; `stubServer.ts` the stubbed `fetch`, `must` and sign-in;
 `settle.ts` the one wait for the page to settle, whose depth (`ticks`, `macrotasks`) and fake-timer
 mode (`advance`, `runAllTimers`) are named options; `history.ts` the browser's Back and Forward

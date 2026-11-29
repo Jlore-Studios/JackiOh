@@ -429,8 +429,12 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../migrations/0103_losecon_tag.sql"),
     ),
     (
-        "0104_stats_answers.sql",
-        include_str!("../../migrations/0104_stats_answers.sql"),
+        "0104_cards_tags_open.sql",
+        include_str!("../../migrations/0104_cards_tags_open.sql"),
+    ),
+    (
+        "0105_stats_answers.sql",
+        include_str!("../../migrations/0105_stats_answers.sql"),
     ),
 ];
 

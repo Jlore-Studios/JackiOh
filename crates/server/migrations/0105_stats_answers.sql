@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0104: the card statistics' kept answers and the totals' generation
+-- Migration 0105: the card statistics' kept answers and the totals' generation
 -- (issue #5364, R5364000)
 -- ============================================================================
 -- Serves SPEC §9.11, R3067000, R5174000 and R5364000.
@@ -29,7 +29,7 @@
 -- service_role (BYPASSRLS) reads or writes either table. Neither holds an
 -- account or a game.
 --
--- Apply order: ... -> 0103 -> 0104 (this file).
+-- Apply order: ... -> 0104 -> 0105 (this file).
 -- Safe to re-apply: every statement is guarded.
 -- ============================================================================
 

@@ -1,5 +1,8 @@
 //! C+ #25 Soul Shot (SPEC §8.7 row 25): destroy a random enemy Unit a Spell may affect; Lucky X picks X
 //! more and keeps the best by R414's comparator.
+//!
+//! Unlucky X (a Nerf's, R5236021) counts against Lucky (`lucky_on`, R5236020): a net below 0 picks again
+//! and keeps the worse (R5414000). `script_kept_5414` keeps the pick that read Lucky alone (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -29,14 +32,17 @@ fn better(state: &GameState) -> impl Fn(CardInstance, CardInstance) -> CardInsta
 }
 
 /// One random enemy Unit a Spell may affect, Lucky X picks keeping the best; none on an empty board.
-fn pick(ctx: &mut EffectContext<'_>) -> Vec<String> {
+/// `unlucky` off is the pick before issue #5414, which read the card's Lucky alone.
+fn pick(ctx: &mut EffectContext<'_>, unlucky: bool) -> Vec<String> {
     let pool = cards_in_scope(ctx, &json_as(json!({ "side": "enemy" })));
     if pool.is_empty() {
         return Vec::new();
     }
-    // R987: the controller's Luck rolls extra times beside the card's own Lucky.
+    // R987: the controller's Luck rolls extra times beside the card's own Lucky. R5236020, R5414000: the
+    // card's own is its net luck, Lucky less Unlucky (`lucky_on`).
     let lucky = match ctx.live_self() {
         None => 0,
+        Some(me) if unlucky => lucky_on(&*ctx.state, me),
         Some(me) => numbered_sum(&card_keywords(&*ctx.state, me), KeywordKind::Lucky).unwrap_or(0),
     } + luck_of(&*ctx.state, ctx.controller);
     // The state and the rng are two fields of the sink: the comparator reads the one while the rolls draw
@@ -58,11 +64,12 @@ fn pick(ctx: &mut EffectContext<'_>) -> Vec<String> {
     chosen.map(|card| vec![card.id]).unwrap_or_default()
 }
 
-pub fn script() -> CardScripts {
+/// Both faces; `unlucky` is on since issue #5414 (R5414000).
+fn soul_shot(unlucky: bool) -> CardScripts {
     let base = Script {
-        cry: Some(hook(|_ctx| {
+        cry: Some(hook(move |_ctx| {
             vec![for_each_card(ForEachCardArgs {
-                cards: Arc::new(pick),
+                cards: Arc::new(move |ctx: &mut EffectContext<'_>| pick(ctx, unlucky)),
                 each: Arc::new(|instance_id: &str| {
                     destroy(json_as(
                         json!({ "target": { "of": "instance", "instanceId": instance_id } }),
@@ -77,6 +84,16 @@ pub fn script() -> CardScripts {
     let radiant = base.clone();
 
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    soul_shot(true)
+}
+
+/// R767000: until issue #5414 the pick read the card's Lucky alone, so a Nerf's Unlucky did nothing;
+/// `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_kept_5414() -> CardScripts {
+    soul_shot(false)
 }
 
 // C+ #25 Soul Shot — SPEC §8.7 row 25, BUILD M9 Classic+ row C+ 25 (R46, R60, R129).
@@ -253,6 +270,101 @@ mod tests {
                 lucky_big += i32::from(lucky);
             }
             assert!(lucky_big > plain_big);
+        }
+
+        /// R5414000 by the rng itself: a base face a Nerf gave Unlucky 1 picks the next two draws of the
+        /// match rng over the enemy Units in lane order and keeps the worse by R414's comparator. Of two
+        /// different picks the `loser_lane` one must die, and some seed must be one where a plain pick (the
+        /// first draw) would take the other; of one Unit picked twice, that one.
+        fn expect_unlucky_keeps(p2: Value, lanes: &[i32], loser_lane: i32) {
+            let (mut split, mut same, mut flipped) = (0, 0, 0);
+            for seed in 1..=24 {
+                let mut s = shot(p2.clone(), false, &format!("r5414000-{seed}"));
+                crate::nerf_unlucky(&mut s, SHOT, 1);
+                let pool: Vec<String> = lanes
+                    .iter()
+                    .map(|lane| s.unit(P2, *lane).map(|unit| unit.id).unwrap_or_default())
+                    .collect();
+                let loser = s.unit(P2, loser_lane).map(|unit| unit.id).unwrap_or_default();
+                let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+                let first = rng.pick(&pool).cloned();
+                let second = rng.pick(&pool).cloned();
+                s.play(SHOT, json!({}));
+                let expected = if first == second {
+                    same += 1;
+                    first.unwrap_or_default()
+                } else {
+                    split += 1;
+                    if first.as_ref() != Some(&loser) {
+                        flipped += 1;
+                    }
+                    loser
+                };
+                assert_eq!(destroyed_ids(&s), vec![expected], "seed {seed}");
+            }
+            assert!(split > 0);
+            assert!(same > 0);
+            assert!(flipped > 0, "no seed where one plain pick would take the other Unit");
+        }
+
+        #[test]
+        fn r5414000_unlucky_1_on_the_base_face_destroys_the_worse_a_damaged_1_4_over_a_4_4() {
+            expect_unlucky_keeps(
+                json!({ "field": [{ "def": MOTHS, "lane": 1, "damage": 10 }, { "def": VANILLA, "lane": 2 }] }),
+                &[1, 2],
+                1,
+            );
+        }
+
+        #[test]
+        fn r5414000_unlucky_1_on_the_base_face_destroys_the_worse_a_3_4_over_a_9_9() {
+            expect_unlucky_keeps(
+                json!({ "field": [{ "def": SMALL, "lane": 1 }, { "def": BIG, "lane": 2 }] }),
+                &[1, 2],
+                1,
+            );
+        }
+
+        /// R5414000: the Radiant face's Lucky 1 and a Nerf's Unlucky 1 net 0, so it takes one plain pick:
+        /// the same Unit and the same draws as a base face with neither.
+        #[test]
+        fn r5414000_a_radiant_soul_shot_with_unlucky_1_takes_one_plain_pick() {
+            let board = json!({ "field": [{ "def": SMALL, "lane": 1 }, { "def": BIG, "lane": 2 }] });
+            let cast = |seed: i32, radiant: bool, unlucky: bool| -> (bool, u32) {
+                let mut s = shot(board.clone(), radiant, &format!("r5414000-radiant-{seed}"));
+                if unlucky {
+                    crate::nerf_unlucky(&mut s, SHOT, 1);
+                }
+                let before = s.state().rng_cursor;
+                s.play(SHOT, json!({}));
+                assert_eq!(destroyed_ids(&s).len(), 1);
+                (s.unit(P2, 2).is_none(), s.state().rng_cursor - before)
+            };
+            for seed in 1..=24 {
+                assert_eq!(cast(seed, true, true), cast(seed, false, false), "seed {seed}");
+            }
+        }
+
+        /// R5414000, R767000: the script kept from before issue #5414 reads the card's Lucky alone, so a
+        /// Nerf's Unlucky 1 on the base face changes neither the pick nor the draws.
+        #[test]
+        fn r5414000_r767000_the_kept_script_reads_no_unlucky() {
+            crate::under_kept(SHOT, script_kept_5414(), || {
+                let board = json!({ "field": [{ "def": SMALL, "lane": 1 }, { "def": BIG, "lane": 2 }] });
+                let cast = |seed: i32, unlucky: bool| -> (bool, u32) {
+                    let mut s = shot(board.clone(), false, &format!("r5414000-kept-{seed}"));
+                    if unlucky {
+                        crate::nerf_unlucky(&mut s, SHOT, 1);
+                    }
+                    let before = s.state().rng_cursor;
+                    s.play(SHOT, json!({}));
+                    assert_eq!(destroyed_ids(&s).len(), 1);
+                    (s.unit(P2, 2).is_none(), s.state().rng_cursor - before)
+                };
+                for seed in 1..=24 {
+                    assert_eq!(cast(seed, true), cast(seed, false), "seed {seed}");
+                }
+            });
         }
 
         mod radiant {

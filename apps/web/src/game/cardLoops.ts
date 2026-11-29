@@ -1,12 +1,12 @@
 // R5389000: what a card's looping decorations cost of the shared loop budget (motionSlots.ts's `MOTION_LOOP_MAX`), and the
 // name of what it runs, which ages its one claim (`look`). Each decoration costs the `infinite` rules it runs at once
-// (`MOTION_LOOP_COSTS`): the glow (R3608000), Divine Shield's cocoon, the marks' aura with its motes and one glyph a mark
+// (`MOTION_LOOP_COSTS`): the glow (R3608000), Divine Shield's cocoon, the marks' aura with its mote groups (R5391000) and one glyph a mark
 // (R437), the zzz (R849000), the spent mark (#258), a Mythic's hand shimmer (R3345000), a face-down card's breath and
 // its light and the viewer's own veil (R2111000), the countered bubbles (R667) and the Dormant seal (R1839000). It reads
 // only what the card's view already draws (CLAUDE.md rule 7).
 
 import { MOTION_LOOP_COSTS } from "../cards/constants.ts";
-import { MARK_MOTES } from "../cards/marks.ts";
+import { MARK_MOTE_PHASES } from "../cards/marks.ts";
 
 /** The decorations a card draws, as Card.tsx reads them off its view and its highlight. */
 export type CardLoopsInput = {
@@ -33,7 +33,7 @@ export function cardLoops(input: CardLoopsInput): CardLoops {
   const parts: [string, number][] = [];
   if (input.glow) parts.push(["glow", MOTION_LOOP_COSTS.glow]);
   if (input.shield) parts.push(["shield", MOTION_LOOP_COSTS.shield]);
-  if (input.aura) parts.push([`marks:${String(input.marks)}`, MOTION_LOOP_COSTS.aura + MARK_MOTES + input.marks]);
+  if (input.aura) parts.push([`marks:${String(input.marks)}`, MOTION_LOOP_COSTS.aura + MARK_MOTE_PHASES + input.marks]);
   if (input.spent) parts.push(["spent", MOTION_LOOP_COSTS.spent]);
   if (input.sick) parts.push(["sick", MOTION_LOOP_COSTS.sick]);
   if (input.mythicInHand) parts.push(["mythic", MOTION_LOOP_COSTS.mythicHand]);

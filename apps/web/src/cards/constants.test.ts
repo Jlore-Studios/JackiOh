@@ -42,6 +42,7 @@ import {
   MINION_ART_FOOT_SHARE,
   MOTION_LOOP_COSTS,
   MOTION_LOOP_MAX,
+  MOTION_LOOP_SHED_MAX,
   NAME_TIER_MAX,
   OUT_OF_FRAME_SUBJECT_PCT,
   OUT_OF_FRAME_SUBJECT_SINK_PCT,
@@ -93,6 +94,10 @@ describe("cards constants", () => {
     expect(ART_DWELL_MS).toBe(150);
     expect(COSMETIC_FOIL_ANIMATED_MAX).toBe(6);
     expect(MOTION_LOOP_MAX).toBe(16);
+    // R5390000: the loops stage keeps some decorations moving: fewer than the whole budget, more than none (the still stage's).
+    expect(MOTION_LOOP_SHED_MAX).toBe(8);
+    expect(MOTION_LOOP_SHED_MAX).toBeGreaterThan(0);
+    expect(MOTION_LOOP_SHED_MAX).toBeLessThan(MOTION_LOOP_MAX);
     expect(MOTION_LOOP_COSTS).toEqual({
       glow: 1,
       shield: 1,

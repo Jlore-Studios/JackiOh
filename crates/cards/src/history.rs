@@ -46,9 +46,9 @@ use crate::scripts::core::{
     c002_speciesist, c004_gary_the_gambler, c021_hinder, c023_reoccurring_dream, c029_giga_glowy_jelly_bean,
     c032_prem_panther, c033_unstable_clone_machine, c042_eugenics, c043_big_felinor,
     c049_snom_bunny_mind_control, c050_k_pop_fanatic, c051_1_kys_empty_notebook, c052_silly_silas,
-    c054_straaza, c059_unbiased_immigration, c065_1_spikey_pillow, c065_masochism_mask, c069_call_to_arms,
-    c070_spiteful_stab, c073_anti_oneshot_armor, c074_adaptive_ui, c075_infinite_reserves, c079_twinspell,
-    c080_zao_gao, c081_radiant_saintess, c083_transmogulate, c084_going_long,
+    c054_straaza, c059_unbiased_immigration, c060_bear_honeypot, c065_1_spikey_pillow, c065_masochism_mask,
+    c069_call_to_arms, c070_spiteful_stab, c073_anti_oneshot_armor, c074_adaptive_ui, c075_infinite_reserves,
+    c079_twinspell, c080_zao_gao, c081_radiant_saintess, c083_transmogulate, c084_going_long,
     c085_unlicensed_experimentation, c089_corpse_eater, c098_heroic_power,
 };
 use crate::scripts::infinite_assault::c224_rollback_point;
@@ -74,13 +74,13 @@ use crate::scripts::stinkyscape::{
     c004_olivian_expanse, c007_the_greatest_heist, c009_ticketed, c010_1_inner_fire, c010_2_divine_spirit,
     c010_3_power_word_shield, c011_2_arcane_missiles, c013_asphyxiants_cloud, c016_rod_of_ages,
     c018_1_melchior, c018_3_casper, c018_imitated_instrumentality, c023_warp_disruptor,
-    c024_warp_disruptor_ii, c026_zolarketh, c033_drone_core_vii, c034_drone_core_viii, c035_drone_core_ix,
-    c036_drone_core_x, c042_core_researcher, c045_drone_commander, c046_circadian_halfcycler, c049_spacemine,
-    c050_beam_v3, c051_repeater_v3, c052_cannon_v3, c053_flak_v3, c054_beam_v4, c055_repeater_v4,
-    c056_cannon_v4, c057_flak_v4, c058_beam_v5, c059_repeater_v5, c060_cannon_v5, c061_flak_v5, c070_zzoth,
-    c074_paragon_x, c080_galaxy, c083_halo, c086_prototype_x2, c087_siva_1, c094_tmack_trav,
-    c096_ocean_tsunami, c109_xxfreshjack, c110_ikwzki, c111_shockwave447, c112_job_application,
-    c115_scornboi, c116_megabase, c119_unsecure_system, c129_jlockeeds_missile_pod,
+    c024_warp_disruptor_ii, c025_kys_tricknology, c026_zolarketh, c033_drone_core_vii, c034_drone_core_viii,
+    c035_drone_core_ix, c036_drone_core_x, c042_core_researcher, c045_drone_commander,
+    c046_circadian_halfcycler, c049_spacemine, c050_beam_v3, c051_repeater_v3, c052_cannon_v3, c053_flak_v3,
+    c054_beam_v4, c055_repeater_v4, c056_cannon_v4, c057_flak_v4, c058_beam_v5, c059_repeater_v5,
+    c060_cannon_v5, c061_flak_v5, c070_zzoth, c074_paragon_x, c080_galaxy, c083_halo, c086_prototype_x2,
+    c087_siva_1, c094_tmack_trav, c096_ocean_tsunami, c109_xxfreshjack, c110_ikwzki, c111_shockwave447,
+    c112_job_application, c115_scornboi, c116_megabase, c119_unsecure_system, c129_jlockeeds_missile_pod,
     c134_felinor_containment_chamber, c135_1_sack, c135_sacked, c137_firststrike_capability,
     c140_rush_token_launcher, c143_book_launcher, c148_alteran_reach, c149_wildar, c153_stimmycheck,
     c154_dice_of_doom, c158_stratos_swarm, c163_swear_loyalities, c165_the_trade_union, c168_drone_hanger,
@@ -134,8 +134,8 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// (R4424000), #4440 (R4440003: Profe Yates's exile; R4440050 to R4440055, and the Tributes of
 /// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
 /// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
-/// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000) and #5382 (R5382001 to
-/// R5382014).
+/// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000), #5382 (R5382001 to
+/// R5382014) and #5414 (R5414000).
 /// A card patch before them kept none, and a game it alters is refused by its final hash.
 /// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
 /// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
@@ -1641,6 +1641,30 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:felinors-vs-humans-the-release-the-set-ships",
         twinspell_before_durability,
     ),
+    // #5380 (R5380002): Bear Honeypot, KY's Tricknology and The House before an empty Locked unit zone
+    // counted as room (R4779000: keyed by the pending fragment). Bear Honeypot's is kept at v0.5.9f too,
+    // the last version before it declared `tokens` (#2657), so each row covers versions declaring the
+    // numbers its own does.
+    (
+        c060_bear_honeypot::ID,
+        "v0.5.9f",
+        c060_bear_honeypot::script_kept_5380,
+    ),
+    (
+        c060_bear_honeypot::ID,
+        "fragment:a-unit-put-into-a-locked-zone-stands-there-and-never-dies-or",
+        c060_bear_honeypot::script_kept_5380,
+    ),
+    (
+        c025_kys_tricknology::ID,
+        "fragment:a-unit-put-into-a-locked-zone-stands-there-and-never-dies-or",
+        c025_kys_tricknology::script_kept_5380,
+    ),
+    (
+        c007_the_house::ID,
+        "fragment:a-unit-put-into-a-locked-zone-stands-there-and-never-dies-or",
+        c007_the_house::script_kept_5380,
+    ),
     // #5382 (R5382001 to R5382014): Humans vs Felinors Balance Patch I's script changes, kept until the
     // fragment that ships them does (R4779000).
     // Reignclipse's versions through v0.6.8 declared a `damage` number beside its `burns` (R4293000): the same
@@ -1901,6 +1925,23 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c039_call_to_chaos_training_grounds_edition::ID,
         "fragment:stinkyscape-balance-changes-ix",
         c039_call_to_chaos_training_grounds_edition::script_kept_5347,
+    ),
+    // #5414 (R5414000): Soul Shot's pick and both Reoccurring Dreams' roll before they read the card's
+    // Unlucky (R4779000: keyed by the pending fragment).
+    (
+        crate::scripts::classic_plus::c025_soul_shot::ID,
+        "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger",
+        crate::scripts::classic_plus::c025_soul_shot::script_kept_5414,
+    ),
+    (
+        c023_reoccurring_dream::ID,
+        "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger",
+        c023_reoccurring_dream::script_kept_5414,
+    ),
+    (
+        crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+        "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger",
+        crate::scripts::training_grounds::c049_reoccurring_dream::script_kept_5414,
     ),
 ];
 
@@ -3499,5 +3540,44 @@ mod tests {
 
         assert!(catalog_defs_at("v0.0.0-unknown").is_none());
         assert!(catalog_at("v0.0.0-unknown").is_none());
+    }
+
+    /// R5414000, R767000: a game recorded on v0.7.0, the first version with Unlucky, folds Soul Shot and
+    /// both Reoccurring Dreams under the scripts kept from before issue #5414, which read no Unlucky; Core
+    /// #23's games through v0.4.4b still fold under its printed odds.
+    #[test]
+    fn r5414000_r767000_games_before_it_fold_soul_shot_and_both_dreams_under_the_kept_scripts() {
+        const KEY: &str = "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger";
+        let kept: [KeptScript; 3] = [
+            (
+                crate::scripts::classic_plus::c025_soul_shot::ID,
+                KEY,
+                crate::scripts::classic_plus::c025_soul_shot::script_kept_5414,
+            ),
+            (
+                c023_reoccurring_dream::ID,
+                KEY,
+                c023_reoccurring_dream::script_kept_5414,
+            ),
+            (
+                crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+                KEY,
+                crate::scripts::training_grounds::c049_reoccurring_dream::script_kept_5414,
+            ),
+        ];
+        for (id, key, script) in kept {
+            let at = kept_row("v0.7.0", id).unwrap_or_else(|| panic!("{id}: a kept row covers v0.7.0"));
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
+            assert!(
+                kept_row(crate::CATALOG_VERSION, id).is_some(),
+                "{id}: pending, it covers the newest"
+            );
+        }
+        let at = kept_row("v0.4.4b", c023_reoccurring_dream::ID).expect("the v0.4.4b row");
+        assert!(std::ptr::fn_addr_eq(
+            KEPT_SCRIPTS[at].2,
+            c023_reoccurring_dream::script_v0_4_4b as fn() -> CardScripts
+        ));
     }
 }

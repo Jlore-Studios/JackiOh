@@ -37,6 +37,7 @@ function recordingPlayer(): MusicPlayer & { requests: MusicRequest[]; intros: st
       rec.stops += 1;
     },
     playSting: () => undefined,
+    stopSting: () => undefined,
     preloadIntros: () => undefined,
     intro: () => intros.at(-1) ?? null,
     resetResume: () => undefined,

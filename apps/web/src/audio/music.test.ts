@@ -54,13 +54,14 @@ const MANIFEST: MusicManifest = {
   },
 };
 
-type Rig = { engine: AudioEngine; audio: FakeAudio; player: MusicPlayer; fetch: FakeFetch; focus: { focused: boolean; fire(): void } };
+type Rig = { engine: AudioEngine; audio: FakeAudio; player: MusicPlayer; fetch: FakeFetch; focus: { focused: boolean; fire(): void }; page: { visibility: DocumentVisibilityState } };
 
 const live: { engine: AudioEngine; player: MusicPlayer }[] = [];
 
 async function rig(options: { unlock?: boolean; saveData?: () => boolean; manifest?: MusicManifest } = {}): Promise<Rig> {
   const factory = fakeContextFactory({ decodedSeconds: 30 });
-  const engine = createAudioEngine({ createContext: factory.create, speech: null, visibility: () => "visible" });
+  const page = { visibility: "visible" as DocumentVisibilityState };
+  const engine = createAudioEngine({ createContext: factory.create, speech: null, visibility: () => page.visibility });
   const fetch = new FakeFetch();
   const listeners = new Set<() => void>();
   const focus = {
@@ -90,6 +91,7 @@ async function rig(options: { unlock?: boolean; saveData?: () => boolean; manife
     player,
     fetch,
     focus,
+    page,
   };
 }
 
@@ -877,6 +879,57 @@ describe("R3332002 a card's sting is its intro's opening", () => {
     r.player.stopIntro();
     expect(rampsTo(second.gain, 0)).toHaveLength(1);
     expect(stung(r)).toEqual(["intro-a", "intro-b"]);
+  });
+
+  it("R3332002 a sting asked for while the page is hidden starts no source, and one asked for once visible does", async () => {
+    const r = await playing();
+    r.page.visibility = "hidden";
+    r.player.playSting("intro-a");
+    await settle();
+    // The helper reads the effects bus, which is closed while hidden.
+    r.page.visibility = "visible";
+    expect(stings(r)).toEqual([]);
+    expect(stung(r)).toEqual([]);
+    r.player.playSting("intro-a");
+    await settle();
+    expect(stings(r)).toHaveLength(1);
+    expect(r.audio.violations).toEqual([]);
+  });
+
+  it("R3332002 a sting asked for while visible, whose file decodes after the page hides, starts no source", async () => {
+    const r = await playing();
+    r.fetch.modes.set(url("intro-a"), "hang");
+    r.player.playSting("intro-a");
+    await settle();
+    r.page.visibility = "hidden";
+    r.fetch.release(url("intro-a"));
+    await settle();
+    r.page.visibility = "visible";
+    expect(stings(r)).toEqual([]);
+    expect(stung(r)).toEqual([]);
+    expect(r.audio.violations).toEqual([]);
+  });
+
+  it("R3332002 stopSting fades a playing sting out within MUSIC_INTRO_CUT_FADE_S, and calls off a loading one", async () => {
+    const r = await playing();
+    r.player.playSting("intro-a");
+    await settle();
+    r.audio.advance(0.5);
+    r.player.stopSting();
+    const [sting] = stings(r);
+    if (sting === undefined) throw new Error("no sting");
+    expect(rampsTo(sting.gain, 0).at(-1)).toBeCloseTo(3 + MUSIC_INTRO_CUT_FADE_S, 9);
+    expect(sting.source.stopTime).toBeLessThan(2.5 + MUSIC_LEAD_S + MUSIC_STING_S);
+    // One still loading never starts.
+    r.fetch.modes.set(url("intro-b"), "hang");
+    r.player.playSting("intro-b");
+    await settle();
+    r.player.stopSting();
+    r.fetch.release(url("intro-b"));
+    await settle();
+    expect(stings(r)).toHaveLength(1);
+    expect(stung(r)).toEqual(["intro-a"]);
+    expect(r.audio.violations).toEqual([]);
   });
 
   it("R3332002 a sting whose file is not ready MUSIC_INTRO_LATE_S after its moment is dropped, and dispose stops one playing", async () => {

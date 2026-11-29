@@ -3,7 +3,7 @@
 //! object is a `const` of a struct named after it (SURFACE §4.2).
 
 use jackioh_engine::config::{
-    CN_TECH_MIN_GAMES, HERO_HEALTH, KY_COMPETITION_MAX, MARKETPLACE_CREDITS_PER_MANA,
+    CN_TECH_MIN_GAMES, HAND_CAP_MAX, HERO_HEALTH, KY_COMPETITION_MAX, MARKETPLACE_CREDITS_PER_MANA,
 };
 use jackioh_engine::{KeywordKind, SetName};
 use serde::{Deserialize, Serialize};
@@ -178,7 +178,8 @@ pub struct AiSearch {
     pub discount_lines: i32,
     /// R4595002: the cards whose discount `discount_lines` keeps searching: Infinite Assault #72 Overclock
     /// to Infinity, the one the sweep found the beam cutting. A shipped card is not listed, so shipped
-    /// decks search as before (#4595's fork screen).
+    /// decks search as before (#4595's fork screen), but for R5224002's FvH #34 Half-True Craft a Card,
+    /// whose fused card reaches the hand at (0): its sweep of record found the beam cutting it too.
     pub discount_def_ids: &'static [&'static str],
     /// R4595003: a simulated step pays one more node for every this many events it emitted past
     /// `free_events`, so a step that runs a long chain (a summon loop to the engine's cap) costs the
@@ -297,7 +298,10 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     hand_grants_signed: true,
     position_switches: 2,
     discount_lines: 1,
-    discount_def_ids: &["infiniteassault-072"],
+    // R5224002: FvH #34 is listed unscreened (training/improve.md, A screen), though it is a shipped
+    // card: a line the listing keeps is played on and scored like any other, so only a game that deals
+    // #34 can change, and discount_lines.rs's r5224002_ test settles it.
+    discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
     events_per_node: 100,
     free_events: 1_000,
     max_auto_answers: 8,
@@ -734,6 +738,11 @@ pub struct EvalWeights {
     /// R4648000: how close a card counts as standing to evolving when it waits on an event (its own
     /// trigger, a Stack, or a hand the seat cannot see: `evaluate::EvolveCondition::Event`).
     pub evolve_event_share: f64,
+    /// R5247000: the share of what the events a unit's text answers give its controller
+    /// (`evaluate::trigger_price`: one of each event the root stages that its triggers name, summed) that
+    /// `unit_worth` adds, inside the Brittle share, the seat's units and the enemy's alike. At 0 nothing
+    /// reads it and the root spends no probe node on it.
+    pub trigger: f64,
     /// R3822000: for each point of damage a unit's Burn and Toxic will deal it over `AI_AFFLICTION_TICKS`
     /// of its controller's turn starts (`evaluate::afflicted`), up to its health, the share of a `health`
     /// point taken off its worth; a Divine Shield a tick takes costs the same share of
@@ -785,6 +794,12 @@ pub struct EvalWeights {
     /// R5246000, R4590001: per live `RandomTargetsNextSpell` on a side (`evaluate::coming_random_targets`,
     /// IA #130 Prompt Injection), taken off that side in `material`.
     pub random_targets: f64,
+    /// R5353000: per play the seat's opponent's coming turn loses to Locks on its empty unit zones
+    /// (`evaluate::locked_unit_plays`), in crystals, scaled by `next_turn_mana`. The seat's own side is never read.
+    pub enemy_zone_lock: f64,
+    /// R5413000: per crystal an infinite-mana card on a side's field will free it
+    /// (`evaluate::infinite_mana_worth`), scaled by `next_turn_mana` and the card's nearness to waking.
+    pub infinite_mana: f64,
     /// Per point of faceThreat(enemy) against the seat.
     pub threat_per_damage: f64,
     /// When faceThreat(enemy) >= the seat's life (`effective_life`, R964000), less the pool's coming loss
@@ -995,6 +1010,12 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // smoke gate read 20, 16 and 18 of 20.
     evolve: 0.5,
     evolve_event_share: 0.25,
+    // R5247000: an untuned start, as R2688000's is: half of what one of each event a unit's text answers
+    // gives. #5247 screened it at 0.5 (training/improve.md, A screen): 400 games on improve-dev, 203-197,
+    // edge +0.015 (-0.007 to +0.037), 5 decided (4-1), 23 diverged vs control 69aeca9e0b, every game
+    // clean: inconclusive (R4319000), so its scenes settle it, and those in `tests/ai/triggers.rs` hold
+    // 0.5. Another arm is a screen of its own.
+    trigger: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's own `brittle_discount`,
     // since both ends come at the same stage. At 0.5 the smoke gate read 20, 18 and 18 of 20; at 0, 19, 18
@@ -1046,6 +1067,21 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // inconclusive (R4319000): 0 decided of 200 (won 0, lost 0), 0 diverged; its scene tests settle it
     // (training/improve.md, A screen). 0 turns it off (GREEDY_EVAL).
     random_targets: 1.0,
+    // R5353000 (issue #5353): 2.0, about a two-crystal play, untuned. Each play the opponent's coming turn
+    // loses to Locks on its empty unit zones (Meditative #98 Showdown, IA #125 Zone Lock, S #3 Meteor) counts
+    // against that player, at next-turn crystals' worth. Its fork screen on improve-dev against the control
+    // at 409e6785d7 read 200 trunk games, 7 forks, 2 live, edge +0.188 (-0.150 to +0.525); inconclusive
+    // (R4319000), so its scene tests (crates/ai/tests/ai/zone_lock.rs) settle it (training/improve.md, A
+    // screen). 0 turns it off (GREEDY_EVAL).
+    enemy_zone_lock: 2.0,
+    // R5413000 (issue #5413): 2.0, untuned. Each crystal an infinite-mana card on a side's field (S+ #56 Impact
+    // Reactor) will free it, its hand's cost above its maximum mana, counts for that side at next-turn crystals'
+    // worth, shared by the Dormant turns the card has left. Its scenes (crates/ai/tests/ai/infinite_mana.rs) pass
+    // from 0.5 to at least 4.0; at 0.25 a 4/4 beats the Reactor beside 21 crystals of 7-drops on every seed. Its
+    // screen, 400 games on improve-dev against the control b5f64a3db3, read 200-200, edge +0.000 (+0.000 to
+    // +0.000); inconclusive (R4319000): 0 decided of 200 (won 0, lost 0), 1 diverged; its scene tests settle it
+    // (training/improve.md, A screen). 0 turns it off (GREEDY_EVAL).
+    infinite_mana: 2.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
     pressure_per_damage: 0.5,
@@ -1060,6 +1096,18 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
 /// a coming turn (`evaluate::coming_cost_hike`). Start at 1.
 pub const AI_TAXED_PLAYS: i32 = 1;
 const _: () = assert!(AI_TAXED_PLAYS >= 1);
+
+/// R5353000 (issue #5353): the most plays a coming turn is read to make, which Locks on its empty unit
+/// zones can cost it (`evaluate::locked_unit_plays`). Start at 2.
+pub const AI_LOCKED_PLAYS: i32 = 2;
+const _: () = assert!(AI_LOCKED_PLAYS >= 1);
+
+/// R5413000 (issue #5413): the fewest crystals an infinite-mana card is read to free a side
+/// (`evaluate::infinite_mana_freed`), one unseen card's price (`AI_EVAL.opponent_hand_cost`): an empty
+/// hand still draws.
+pub const AI_INFINITE_MANA_MIN_FREED: f64 = 2.0;
+const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
+const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
 
 /// R5223001: the health a Fragile unit's worth keeps whole (`keyword.fragile` takes the rest): its first point,
 /// which takes the one hit that damages it, as a 1-health body's does.
@@ -1083,6 +1131,8 @@ const _: () = assert!(AI_EVAL.dead_tradable_discount >= 0.0 && AI_EVAL.dead_trad
 const _: () = assert!(AI_EVAL.credits_card_discount >= 0.0 && AI_EVAL.credits_card_discount <= 1.0);
 // R4648000: a share, so a card waiting on an event never counts for more than its whole evolution.
 const _: () = assert!(AI_EVAL.evolve_event_share >= 0.0 && AI_EVAL.evolve_event_share <= 1.0);
+// R5247000: a share, so a unit's text never counts for more than what one of each staged event gives.
+const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
 
 /// R4154402: the cards whose turn hooks destroy every permanent with a Plague Counter that the player whose
 /// turn starts controls (Classic #62 Living Bomb, R400): its start-of-turn hook its controller's, its
@@ -1157,6 +1207,23 @@ pub const AI_AWAKEN_PROBE_NODES: usize = 16;
 /// for each unevolved Evolve card on either field, and a spawn (one node, two on a full unit row) and an
 /// evolve for each own hand Unit with an Evolve text.
 pub const AI_EVOLVE_PROBE_NODES: usize = 16;
+
+/// R5247000: the most nodes a decision's trigger probes (`evaluate::trigger_prices`) spend: two (the
+/// unit's and its hookless twin's) per staged summon, play or hit its text answers, three per staged death
+/// (the victim's spawn, then two destroys), and a spawn more per own hand Unit: about three engines, on
+/// either field or in the seat's hand.
+pub const AI_TRIGGER_PROBE_NODES: usize = 24;
+
+/// R5247000: the Unit the trigger probes summon, play and destroy, Core #8 Mr. Vanilla, a (1) 4/4 with no
+/// text, so nothing but the unit priced answers its arrival or its death.
+pub const AI_TRIGGER_PROBE_UNIT: &str = "core-008";
+
+/// R5247000: the Spell the trigger probes cast for the unit's opponent, Core #10 Rapid Replenish, cast
+/// Vanilla, so its own text runs nothing.
+pub const AI_TRIGGER_PROBE_SPELL: &str = "core-010";
+
+/// R5247000: the damage the trigger probes deal the unit itself, the least hit there is.
+pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen here, so tuning AI_EVAL changes the AI and never
@@ -1258,6 +1325,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     awaken: 0.0,
     evolve: 0.0,
     evolve_event_share: 0.0,
+    trigger: 0.0,
     unit_affliction: 0.0,
     unit_doomed: 0.0,
     hero_affliction: 0.0,
@@ -1276,6 +1344,8 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     cost_hike: 0.0,
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
+    enemy_zone_lock: 0.0,
+    infinite_mana: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
     pressure_per_damage: 0.5,
@@ -1459,6 +1529,19 @@ pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 /// again from the graveyard (Classic #90 In Too Deep's reward) scored a little better each cast than
 /// ending the turn, so the AI cast it until the match's action cap (#1885).
 pub const AI_SAME_CARD_PLAYS_PER_TURN: usize = 3;
+
+/// R5224001: the most cards the AI plays in one turn, whatever their instances (`turnLog.cardsPlayed`);
+/// past it no play is a candidate until the next turn, and the turn's attacks, abilities and End turn are
+/// left. `AI_SAME_CARD_PLAYS_PER_TURN` caps one instance, so a card that hands back a fresh copy of itself
+/// as it is played dodges it: S+ #83 Offworld Replicant, Stacked on its own lane while IA #72 Overclock to
+/// Infinity made every card cost (0), evolved and added a new Replicant to the hand each play, each play
+/// scoring a little better than ending the turn, and the Hard AI played 559 of them in one turn, to the
+/// sweep's action cap (FvH #144 Plagiarized: Doomsday Clock's `timeout` ban, game
+/// `sweep:hard:felinorsvshumans-144:radiant:6`). A backstop sized as every card the largest hand holds
+/// (`HAND_CAP_MAX`) played the most times one card may be: a turn that plays its hand, refills it and
+/// plays it again comes nowhere near it, and only a loop reaches it. Unscreened (training/improve.md, A
+/// screen): it changes only a turn that has played 42 cards, so plays_per_turn.rs's tests settle it.
+pub const AI_PLAYS_PER_TURN: usize = HAND_CAP_MAX as usize * AI_SAME_CARD_PLAYS_PER_TURN;
 
 /// `AI_WIN_RATE`'s shape: how a deal's `strength` leans the draw on the win-rate table it is handed
 /// (`AiDeckOptions::win_rates`, R3049002).

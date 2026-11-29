@@ -3,8 +3,9 @@
    `span.kw-fx[data-keyword-fx="<kind>"][data-kw-layer]` inside the minion's `.cf-scale`, sized in
    the card's own `cq` units like the rest of the face, and it never takes a pointer event.
 
-   Stacking inside `.cf-scale` (cards.css): the frames behind the portrait (Taunt's shield, the
-   Stack's card edges) at 0; the portrait at 1 and the Divine Shield bubble over it at 1; the veils
+   Stacking inside `.cf-scale` (cards.css): the frame behind the portrait (the
+   Stack's card edges) at 0; the portrait at 1, Taunt's shield ring over it at 1 (R5358000, after it in the DOM) and
+   the Divine Shield bubble over it at 1; the veils
    and the frames over the ring at 2 but before the name plate and the crest in the DOM, so both
    still paint over them; the glyph row at 3 along the top edge between the cost gem and the switch
    button; the gems at 3 and the chips at 4. Nothing here covers the attack and health gems or the
@@ -68,6 +69,17 @@
 
   /* The portrait's box (cards.css `.cf .cf-portrait`; R3046000: a full-art unit's, and #3341: any unit's, below), which the veils share. */
   --kw-portrait-bottom: calc(var(--mf-stat, 28cqmin) + var(--mf-plate, 11cqh) * 0.5);
+
+  /* R5358000: Taunt's shield ring over the art's edge. The ring is the old heater shield's outline (the first seven
+     points, closed on its apex) and the same shape scaled in about 5.5% (the rest), joined by a seam from the apex
+     that is walked twice, so `evenodd` leaves the inside empty. */
+  --kw-taunt-steel-lit: #e3e7ef;
+  --kw-taunt-steel-mid: #9aa3b8;
+  --kw-taunt-steel-dark: #5a6275;
+  --kw-taunt-steel-shade: #3a404e;
+  --kw-taunt-ink: var(--pal-slate-800);
+  --kw-taunt-outline: max(1px, 0.5cqmin);
+  --kw-taunt-ring: polygon(evenodd, 50% 0, 97% 9%, 95% 56%, 50% 100%, 5% 56%, 3% 9%, 50% 0, 50% 4.8%, 91.4% 12.9%, 89.6% 55.2%, 50% 94.8%, 10.4% 55.2%, 8.6% 12.9%, 50% 4.8%);
 }
 
 .cf .kw-fx {
@@ -91,20 +103,23 @@
 
 /* ------------------------------------------------------------------------------ frames ----- */
 
-/* Taunt: the steel heater shield behind the portrait (was the portrait's ::before). */
+/* Taunt: the steel heater shield as a ring over the portrait's edge (R5358000). The span is the art's box, after the
+   portrait in the DOM at z 1, so it lies over the art and under the name plate (2), the gems (3) and the chips (4); a
+   dark outline round the ring's shape (drop-shadow follows the clip) sets it off on any art. */
 .cf .kw-fx[data-keyword-fx="Taunt"] {
-  z-index: 0;
+  z-index: 1;
   top: 0;
-  left: 0.5cqw;
-  right: 0.5cqw;
-  bottom: calc(var(--kw-portrait-bottom) - 9cqh);
+  right: 0;
+  bottom: var(--kw-portrait-bottom);
+  left: 0;
+  filter: drop-shadow(0 0 var(--kw-taunt-outline) var(--kw-taunt-ink));
 }
 
 .cf .kw-taunt-shield {
-  clip-path: polygon(50% 0, 97% 9%, 95% 56%, 50% 100%, 5% 56%, 3% 9%);
+  clip-path: var(--kw-taunt-ring);
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--pal-white) 18%, transparent), transparent 30% 70%, color-mix(in srgb, var(--pal-black) 25%, transparent)),
-    linear-gradient(180deg, #e3e7ef, #9aa3b8 40%, #5a6275 75%, #3a404e);
+    linear-gradient(180deg, var(--kw-taunt-steel-lit), var(--kw-taunt-steel-mid) 40%, var(--kw-taunt-steel-dark) 75%, var(--kw-taunt-steel-shade));
 }
 
 /* Stack: two card edges stepped out above and right of the portrait, cards under this one. */
@@ -183,15 +198,20 @@
 /* R3046000: a full-art unit's portrait is the whole art, a rectangle from the top of the panel to the name band
    (cards.css), so the veils fill it, square, and the frames that stood round the oval portrait share its bottom edge.
    #3341: so is any other unit's, now: its art runs up to the frame, from the panel's top and sides down to half a gem
-   above its foot (`--mf-art-foot`). Taunt's shield and the Stack's card edges stand behind the portrait, which now
-   covers them, so they are not drawn: Taunt keeps a steel ring over the art's edge (cards.css), the Stack its chip and
-   its buried count. */
+   above its foot (`--mf-art-foot`). The Stack's card edges stand behind the portrait, which now covers them, so they
+   are not drawn: the Stack keeps its chip and its buried count. Taunt's shield is drawn again, as a ring over the art
+   (R5358000, above). */
 .cf[data-layout="minion"][data-full-art="true"] {
   --kw-portrait-bottom: var(--mf-plate, 11cqh);
 }
 
 .cf[data-layout="minion"]:not([data-full-art="true"]) {
   --kw-portrait-bottom: var(--mf-art-foot, 14cqmin);
+}
+
+/* R5358000: an art-first face, full art or not, runs its art to the foot (cards.css), so its Taunt ring does too. */
+.cf[data-layout="minion"][data-art-first="true"] .kw-fx[data-keyword-fx="Taunt"] {
+  bottom: 0;
 }
 
 .cf[data-layout="minion"] .kw-fx[data-kw-layer="veil"] {
@@ -201,7 +221,6 @@
   border-radius: 0;
 }
 
-.cf[data-layout="minion"] .kw-fx[data-keyword-fx="Taunt"],
 .cf[data-layout="minion"] .kw-fx[data-keyword-fx="Stack"] {
   display: none;
 }
@@ -1064,13 +1083,15 @@
   }
 }
 
+/* R5391000: the amplitude is a share of the wrapper's whole box now, the old 2% and -1.5% of an edge's
+   box (about 77% by 56% of the face). */
 @keyframes kw-edge-shift {
   0%,
   100% {
     transform: translate(0, 0);
   }
   50% {
-    transform: translate(2%, -1.5%);
+    transform: translate(1.55%, -0.86%);
   }
 }
 
