@@ -20604,14 +20604,11 @@
     "what": "review #5468 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-11-29T21:27:41Z",
+    "at": "2026-11-29T21:38:37Z",
     "notes": [
-      "delivered build #5432 on claude-1 (run 46304471815): interrupted",
-      "delivered build #5460 on claude-6 (run 46303547318): built",
-      "delivered review #5405 on claude-3 (run 46281003721): interrupted",
-      "started review #5405 on claude-3 (run 46312592979)",
-      "started review #5467 on claude-6 (run 46312647490)",
-      "started build #5432 on claude-8 (run 46312704034)",
+      "#5394: green and waiting for a person to merge it, so `claude-4` gives up its claim on it",
+      "delivered build #5453 on claude-7 (run 46299698477): built",
+      "started review #5468 on claude-7 (run 46313478807)",
       "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -21318,7 +21315,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T21:27:41Z",
+  "loop_tick": "2026-11-29T21:38:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
