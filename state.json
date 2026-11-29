@@ -46840,7 +46840,8 @@
     "runs": [
       "2026-11-29T04:41:13Z,46225263085,claude-6,opus,review,5404,hard,reviewed,,4.4,74,23201,3840366,2.1207,4,8,,,0.3,,none,,1",
       "2026-11-29T04:31:39Z,46220851047,claude-8,opus,revise,5354,hard,built,,19.8,104,22415,4453341,2.1181,3,7,,,65.8,claude-7,fresh,other,1",
-      "2026-11-29T04:33:14Z,46210208173,claude-3,opus,build,5344,hard,built,,150,0,0,0,,4,69,,,310.7,claude-3,resumed,,1"
+      "2026-11-29T04:33:14Z,46210208173,claude-3,opus,build,5344,hard,built,,150,0,0,0,,4,69,,,310.7,claude-3,resumed,,1",
+      "2026-11-29T04:50:13Z,46223598042,claude-1,opus,plan,5399,hard,planned,,37.1,202,87491,21033939,27.8905,0,13,,,66.5,claude-1,resumed,,1"
     ]
   },
   "version": 1
