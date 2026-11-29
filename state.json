@@ -23726,6 +23726,9 @@
         "sha": "2dc1afea1db960588d63ea5fad796291f1ee34cc",
         "tiers": {}
       }
+    },
+    "5453": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47501,6 +47504,13 @@
         "title": "Patch: the fuzz monitor's Immune to Spells check (I21) learns from the engine which card's effect made each change, instead of guessing it from animation markers",
         "verdict": "approved",
         "why": "approved by @MaxGoetzmann"
+      },
+      {
+        "at": "2026-11-29T18:23:14Z",
+        "number": 5453,
+        "title": "Patch: the fuzz monitor's forecast check (I18) learns from the engine which attack hooks and replacements ran, instead of skipping every attack while a card that could run one is on the board",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
