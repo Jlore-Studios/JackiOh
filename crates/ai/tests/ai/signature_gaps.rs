@@ -269,8 +269,14 @@ fn vanilla_placed(giga: bool) -> (GameState, GameState) {
 #[test]
 fn r5344001_with_a_giga_card_in_hand_two_placements_that_change_its_fit_sign_apart() {
     let (blocked, open) = vanilla_placed(true);
-    assert!(plays(&blocked, SPECTRE).is_empty(), "Mr. Vanilla in lane 1 leaves Spectre no fit");
-    assert!(!plays(&open, SPECTRE).is_empty(), "in lane 3 it leaves lanes 1 and 2");
+    assert!(
+        plays(&blocked, SPECTRE).is_empty(),
+        "Mr. Vanilla in lane 1 leaves Spectre no fit"
+    );
+    assert!(
+        !plays(&open, SPECTRE).is_empty(),
+        "in lane 3 it leaves lanes 1 and 2"
+    );
     let spectre = id_of(&open, SPECTRE);
     let offers_spectre = |state: &GameState| {
         candidate_actions(state, AI, Prices::NONE)

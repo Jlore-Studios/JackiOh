@@ -1383,7 +1383,7 @@ fn forecast_attack(
         taken,
         kills: kills || deaths.goes(&defender.id),
         survives: survives && !deaths.goes(&attacker.id),
-        pops: !falls && hit > 0 && is_shielded(state, defender),
+        pops: !falls && hit > 0 && is_shielded(state, attacker, defender),
         attacker_size,
         target_size: theirs.attack + theirs.health,
         splash,
@@ -1439,7 +1439,7 @@ fn splash_of(
             });
             SplashHit {
                 kills,
-                pops: attack > 0 && is_shielded(state, &hit.unit),
+                pops: attack > 0 && is_shielded(state, attacker, &hit.unit),
                 instance_id: hit.unit.id.clone(),
                 dealt: hit.dealt,
             }
@@ -1654,11 +1654,13 @@ pub(crate) fn exiles_on_damage(state: &GameState, source: &CardInstance) -> bool
 }
 
 /// Whether a unit's Divine Shield is up (§6.1): the view drops a spent one.
-/// Whether a hit on `unit` pops its Divine Shield: one immune to damage keeps it (R4591004).
-fn is_shielded(state: &GameState, unit: &CardInstance) -> bool {
+/// Whether a hit on `unit` pops its Divine Shield: one immune to damage keeps it (R4591004), and so does
+/// one immune to a tag `source` carries, whose hit is no damage instance at all (R5237010, R5344003).
+fn is_shielded(state: &GameState, source: &CardInstance, unit: &CardInstance) -> bool {
     unit_has(state, unit, KeywordKind::DivineShield)
         && unit.divine_shield_spent != Some(true)
         && !crate::effects::firewall::units_immune_now(state, unit)
+        && !crate::restrictions::tag_cannot_reach(state, Some(source), unit)
 }
 
 /// §4.4 steps 1 to 4 on a unit, read as `damage.rs`'s pipeline reads them (`damage::project_hit`,

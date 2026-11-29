@@ -5,7 +5,9 @@
 //!
 //! Cloaked is catalog data. The reveal fires as a trap firing (R4586002): a trigger on its own
 //! `trapFired` opens the enemy-Unit pick as it resolves, and the resume deals the declared
-//! `damage`. A face-up play never fires it, and with no target nothing happens (R61).
+//! `damage`. A face-up play never fires it, and with no target nothing happens (R61). A later firing of
+//! a face-up Field Trap holding its text (`trapFired.again`, a fused one) is no reveal (R2657001), so it
+//! answers nothing; answering it fed each firing the next (R5344004).
 //!
 //! Engine: `chooseTarget` + `damage` (R4586002). Built by C2 (#4586).
 
@@ -16,14 +18,15 @@ pub const ID: &str = "infiniteassault-026";
 /// The resume step answering the reveal's pick.
 const LANCER: &str = "lancer";
 
-/// Its own Cloaked reveal's firing.
+/// Its own Cloaked reveal's firing: a firing again of a face-up Field Trap holding this text is no
+/// reveal (R2657001, R5344004).
 fn own_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = &ctx.self_ else {
         return false;
     };
     matches!(
         event,
-        GameEvent::TrapFired { instance_id, .. } if *instance_id == me.id
+        GameEvent::TrapFired { instance_id, again, .. } if *instance_id == me.id && *again != Some(true)
     )
 }
 
@@ -71,7 +74,7 @@ mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
     use jackioh_engine::testkit::*;
 
-    use super::{ID, LANCER};
+    use super::{ID, LANCER, own_reveal};
     use crate::scenario;
 
     const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
@@ -141,6 +144,31 @@ mod tests {
             let set = crate::set_cloaked(&mut s, P1, ID, 1);
             s.activate(&set, json!({ "ability": jackioh_engine::alt_play::CLOAKED_REVEAL }));
             assert!(s.state().pending.is_none(), "no target, no prompt (R61)");
+        }
+
+        /// R5344004 (issue #5344, fuzz seed 3736): a face-up Field Trap that fused this text in fired
+        /// again on its own firing, each pick opening the next, forever. A firing again is no reveal
+        /// (R2657001), so the trigger answers the reveal alone.
+        #[test]
+        fn r5344004_a_firing_again_is_no_reveal_and_answers_nothing() {
+            let s = revealed(false, "lancer-again");
+            let mut state = s.state().clone();
+            let me = s.card(ID).clone();
+            let fired = |again: Option<bool>| GameEvent::TrapFired {
+                instance_id: me.id.clone(),
+                def_id: me.def_id.clone(),
+                controller: P1,
+                row: Row::Units,
+                lane: 1,
+                again,
+                attacker_id: None,
+            };
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
+            let mut ctx = make_context(&mut sink, Some(&me), HookOptions::default());
+            assert!(own_reveal(&mut ctx, &fired(None)), "the reveal");
+            assert!(!own_reveal(&mut ctx, &fired(Some(true))), "a firing again");
         }
 
         #[test]

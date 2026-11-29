@@ -2452,15 +2452,20 @@ impl Heaviest {
 /// The largest absolute number a card instance carries: its damage, buffs, cost changes, X, exertion
 /// count, overridden stats, counters, Brittle count, play count, tuned numbers and every number in its
 /// memory. Turn stamps (`summoned_turn`, `frozen`, Brittle's `since`) are left out: they count turns,
-/// which the game's own cap bounds.
-pub(crate) fn largest_number(card: &CardInstance) -> i64 {
+/// which the game's own cap bounds. So is a cost override that keeps a cost one of the card's own
+/// definitions prints (`keeps_a_printed_cost`, R5344002), a price and not a growth; `state` (the one
+/// the card is in) resolves a fused card's definitions.
+pub(crate) fn largest_number(state: Option<&GameState>, card: &CardInstance) -> i64 {
     let mut most = 0_i64;
     let mut see = |n: i32| most = most.max(i64::from(n).abs());
     see(card.damage);
     see(card.buffs.attack);
     see(card.buffs.health);
     see(card.cost_mod);
-    card.cost_override.into_iter().for_each(&mut see);
+    card.cost_override
+        .filter(|cost| !keeps_a_printed_cost(state, card, *cost))
+        .into_iter()
+        .for_each(&mut see);
     card.x.into_iter().for_each(&mut see);
     card.exertion.attacks.into_iter().for_each(&mut see);
     if let Some(stats) = &card.stats_override {
@@ -2480,6 +2485,19 @@ pub(crate) fn largest_number(card: &CardInstance) -> i64 {
         }
     }
     card.memory.values().map(largest_in_json).fold(most, i64::max)
+}
+
+/// R5344002 (issue #5344, fuzz seed 4168): whether `cost`, a card's cost override, is the printed cost
+/// of one of its own definitions (`self_def_ids`: itself, or a fused card's every ingredient). C+ #31
+/// Fusion Lab fuses a random card into a hand card whose "cost doesn't change", so a fused FvH #16.1
+/// Travertine Stack keeps its printed (9999) as an override, which no action grew.
+fn keeps_a_printed_cost(state: Option<&GameState>, card: &CardInstance, cost: i32) -> bool {
+    jackioh_engine::catalog::self_def_ids(state, &card.def_id)
+        .iter()
+        .any(|id| {
+            jackioh_engine::catalog::find_def(state, id)
+                .is_some_and(|def| def.cost == jackioh_engine::CardCost::Fixed(cost))
+        })
 }
 
 /// The turn stamps `largest_number` leaves out, by their JSON names, left out of a card record a
@@ -2512,7 +2530,7 @@ pub(crate) fn largest_in_json(value: &Value) -> i64 {
 pub(crate) fn weigh(events: &[GameEvent], state: &GameState) -> [i64; 3] {
     let (largest, instances) = jackioh_engine::every_instance(state)
         .fold((0_i64, 0_i64), |(largest, count), card| {
-            (largest.max(largest_number(card)), count + 1)
+            (largest.max(largest_number(Some(state), card)), count + 1)
         });
     [
         i64::try_from(most_events_in_a_turn(events)).unwrap_or(i64::MAX),
@@ -2550,7 +2568,7 @@ pub(crate) fn acting_card(state: &GameState, body: &ActionBody) -> Option<String
 /// The def id of the first instance carrying `value` as its largest number.
 fn holder_of_largest(state: &GameState, value: i64) -> String {
     jackioh_engine::every_instance(state)
-        .find(|card| largest_number(card) == value)
+        .find(|card| largest_number(Some(state), card) == value)
         .map_or_else(|| "no card".to_string(), |card| card.def_id.clone())
 }
 
@@ -2615,9 +2633,9 @@ pub(crate) fn weigh_duos(events: &[DuosEvent], state: &DuosState) -> [i64; 3] {
     let (largest, instances) = state
         .duels
         .iter()
-        .flat_map(jackioh_engine::every_instance)
-        .fold((0_i64, 0_i64), |(largest, count), card| {
-            (largest.max(largest_number(card)), count + 1)
+        .flat_map(|duel| jackioh_engine::every_instance(duel).map(move |card| (duel, card)))
+        .fold((0_i64, 0_i64), |(largest, count), (duel, card)| {
+            (largest.max(largest_number(Some(duel), card)), count + 1)
         });
     [
         i64::try_from(events.len()).unwrap_or(i64::MAX),
@@ -2640,9 +2658,9 @@ fn duos_holder_of_largest(state: &DuosState, value: i64) -> String {
     state
         .duels
         .iter()
-        .flat_map(jackioh_engine::every_instance)
-        .find(|card| largest_number(card) == value)
-        .map_or_else(|| "no card".to_string(), |card| card.def_id.clone())
+        .flat_map(|duel| jackioh_engine::every_instance(duel).map(move |card| (duel, card)))
+        .find(|(duel, card)| largest_number(Some(duel), card) == value)
+        .map_or_else(|| "no card".to_string(), |(_, card)| card.def_id.clone())
 }
 
 /// `growth_breach` over the Duos wave: the message of the first measure past its `DUOS_GROWTH_*_BOUND`.
@@ -5219,11 +5237,11 @@ pub(crate) mod tests {
             let mut state = begun.state.clone();
             let card = &mut state.players[PlayerId::P1].library[0];
             card.buffs.health = -700;
-            assert_eq!(largest_number(card), 700);
+            assert_eq!(largest_number(None, card), 700);
             card.buffs.health = 0;
             card.memory
                 .insert("activations".to_string(), json!({ "turn": 3, "count": 4100 }));
-            assert_eq!(largest_number(card), 4100);
+            assert_eq!(largest_number(None, card), 4100);
             card.memory.clear();
             // Issue #3800: a card record on a memory (R3550007's side snapshot) counts no turn stamp.
             card.memory.insert(
@@ -5231,21 +5249,48 @@ pub(crate) mod tests {
                 json!({ "turn": 12, "side": { "units": [[{ "frozen": FROZEN_FOREVER, "summonedTurn": 9,
                     "brittle": [{ "count": 2, "since": 11 }], "buffs": { "attack": 1, "health": 30 } }]] } }),
             );
-            assert_eq!(largest_number(card), 30);
+            assert_eq!(largest_number(None, card), 30);
             // Issue #4816: nor a launched Starship's launch order there (R1852005).
             card.memory.insert(
                 SIDE_SNAPSHOT_KEY.to_string(),
                 json!({ "turn": 12, "side": { "backrow": [{ "starship": { "launched": 2542, "pieces": [] },
                     "buffs": { "attack": 0, "health": 30 } }] } }),
             );
-            assert_eq!(largest_number(card), 30);
+            assert_eq!(largest_number(None, card), 30);
             card.memory.clear();
             card.tuning = Some(Tuning {
                 numbers: Some(IndexMap::from([("times".to_string(), 33_724)])),
                 ..Tuning::default()
             });
-            assert_eq!(largest_number(card), 33_724);
+            assert_eq!(largest_number(None, card), 33_724);
             assert_eq!(weigh(&[], &state)[1], 33_724);
+        }
+
+        /// R5344002 (issue #5344, fuzz seed 4168): C+ #31 Fusion Lab keeps a fused FvH #16.1 Travertine
+        /// Stack at its printed (9999) by a cost override, which is no growth; an override no definition
+        /// of the card prints still is.
+        #[test]
+        fn r5344002_a_cost_override_that_keeps_a_printed_cost_is_no_growth() {
+            register_all();
+            let _preview = preview_every_set();
+            let begun = begin_game(&create_game(&CreateGameOptions {
+                seed: "jackioh-fuzz-1".to_string(),
+                decks: decks_for_seed(1),
+                ..CreateGameOptions::default()
+            }));
+            let mut state = begun.state.clone();
+            let card = &mut state.players[PlayerId::P1].library[0];
+            *card = CardInstance {
+                def_id: "t-4:classic-021+felinorsvshumans-016-1".to_string(),
+                cost_override: Some(9999),
+                ..card.clone()
+            };
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.cost_override = Some(9998);
+            assert_eq!(largest_number(None, card), 9998);
+            card.def_id = "classic-021".to_string();
+            card.cost_override = Some(9999);
+            assert_eq!(largest_number(None, card), 9999);
         }
 
         #[test]

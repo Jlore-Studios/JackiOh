@@ -1432,17 +1432,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "TMP"]
-    fn tmp_measure_ai_vs_greedy_fixture_50() {
-        jackioh_cards::register_all();
-        let matchup = parse_matchup("ai-vs-greedy").unwrap();
-        let played: Vec<i32> = (1..=50).collect();
-        let run = play_fixture_gate(matchup, &played);
-        let lost: Vec<String> = run.games.iter().filter(|g| !g.won).map(|g| g.seed.clone()).collect();
-        eprintln!("TMP ai-vs-greedy fixture 1-50: {} wins, needed {} at 50, {} at 4; not won: {lost:?}", run.wins, needed(matchup, 50), needed(matchup, 4));
-    }
-
-    #[test]
     fn fixture_game_config_deals_both_seats_from_the_frozen_fixture_pool() {
         jackioh_cards::register_all();
         check_fixture_game_config(parse_matchup("ai-vs-greedy").unwrap()).unwrap();

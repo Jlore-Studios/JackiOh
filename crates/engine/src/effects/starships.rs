@@ -100,7 +100,13 @@ pub fn summon_starships(args: SummonStarshipsArgs) -> Effect {
             }
             // R5344000: the hull is this summon's, so an Immutable piece refuses none after it.
             for piece in &blueprint.pieces {
-                crate::starship::fuse_fresh_piece_into(&mut ctx.sink, &id, piece, radiant == Some(true), true);
+                crate::starship::fuse_fresh_piece_into(
+                    &mut ctx.sink,
+                    &id,
+                    piece,
+                    radiant == Some(true),
+                    true,
+                );
             }
         }
     })

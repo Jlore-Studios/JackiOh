@@ -3,12 +3,13 @@
 //! and node budgets while blind to hidden cards (R185).
 
 use jackioh_ai::{
-    AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, Decision, DecisionReason, Prices, SearchBudget, StoppedBy,
-    create_node_counter, decide, hidden_instance_ids, redact, simulate, surcharge_nodes,
+    AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, Decision, DecisionReason, Prices,
+    SearchBudget, StoppedBy, create_node_counter, decide, hidden_instance_ids, redact, simulate,
+    surcharge_nodes,
 };
 use jackioh_engine::testkit::{
-    ActionBody, GameState, PlayerId, Value, create_rng, cursor_where, find_instance, hash_state, legal_actions,
-    subsystems,
+    ActionBody, GameState, PlayerId, Value, create_rng, cursor_where, find_instance, hash_state,
+    legal_actions, subsystems,
 };
 
 use super::support::{TEST_BUDGET, register_cards};
@@ -254,10 +255,12 @@ fn r5044000_a_root_move_that_spends_the_last_node_leaves_the_beam_its_end_turn()
     const HEALTH_PAST_THE_WEAR: i32 = 6;
     at.state.players.p1.hero.health += HEALTH_PAST_THE_WEAR;
     // The world the AI's stream deals decides whether Meditative #21's play runs ahead into the seat's
-    // win (a lethal played before the beam, or a won line the beam finds before the budget runs out), and
-    // which world that is moves with every card or keyword joining a random pool (R5236011's Nerf menu,
-    // #848): the first cursor of the stream, from the pinned one on, whose world holds no win for the
-    // seat keeps the budget case #5044 pinned.
+    // win or loss (a lethal played before the beam, or a won or lost line the beam ends on before the
+    // budget runs out), and how much of the 150 nodes the lethal walk leaves the beam: a world whose beam
+    // could not close even End turn takes R4595001's one-ply step, a Search with no line. Which world a
+    // cursor deals moves with every card or keyword joining a random pool (R5236011's Nerf menu, #848):
+    // the first cursor of the stream, from the pinned one on, whose world holds neither a win nor a loss
+    // for the seat and whose beam closed a line or fell back keeps the budget case #5044 pinned.
     let decide_at = |cursor: u32| {
         decide(
             &at.state,
@@ -267,7 +270,9 @@ fn r5044000_a_root_move_that_spends_the_last_node_leaves_the_beam_its_end_turn()
     };
     let cursor = cursor_where(&at.rng_seed, |cursor| {
         decide_at(cursor).is_some_and(|d| {
-            d.reason != DecisionReason::Lethal && d.stats.score <= AI_EVAL.win * AI_WON_SCORE_SHARE
+            d.reason != DecisionReason::Lethal
+                && d.stats.score.abs() <= AI_EVAL.win * AI_WON_SCORE_SHARE
+                && (d.stats.lines > 0 || d.reason == DecisionReason::Fallback)
         })
     });
     let d = decide_at(cursor).expect("a decision");
