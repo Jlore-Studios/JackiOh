@@ -23639,6 +23639,13 @@
     "5449": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T17:44:53Z",
+        "difficulty": "medium",
+        "provider": "gpt",
+        "tier": "medium",
+        "why": "No hard-item rule applies: this is a focused web-client retry/UI change plus tests and one ruling, with no engine, AI, cross-crate design, migration, or large file count."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
