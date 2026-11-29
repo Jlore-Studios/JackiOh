@@ -22389,11 +22389,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-29T08:24:33Z",
+        "at": "2026-11-29T08:53:02Z",
         "difficulty": "hard",
-        "provider": "claude-4",
-        "tier": "medium",
-        "why": "Rule 1: `random_targets::mayor_luck` is an engine rule (`crates/engine/src/random_targets.rs`), and the change adds a ruling and kept scripts across the engine, cards and spec."
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Engine rules: it changes random_targets::mayor_luck in crates/engine/src/, which every random target a Mayor draws reads"
       },
       "failures": 0,
       "forced": false,
