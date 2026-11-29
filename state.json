@@ -20527,13 +20527,10 @@
     "what": "plan #5470 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-11-29T22:17:27Z",
+    "at": "2026-11-29T22:25:11Z",
     "notes": [
-      "#5470 needs a plan",
-      "started plan #5470 on claude-7 (run 46317067742)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "#5470: typed it Task"
+      "delivered plan #5470 on claude-7 (run 46317067742): interrupted",
+      "delivered review #5469 on claude-4 (run 46315609381): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21239,7 +21236,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T22:17:27Z",
+  "loop_tick": "2026-11-29T22:25:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
