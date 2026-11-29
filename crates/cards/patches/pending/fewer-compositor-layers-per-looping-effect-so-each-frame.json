@@ -1,0 +1,17 @@
+{
+  "title": "Fewer compositor layers per looping effect, so each frame commits less",
+  "sources": "issue #5391",
+  "notes": "R5391000: a hero portrait, a card's marks and the Stack keyword draw their moving pieces in a few animated groups instead of one animation each; no card plays differently.",
+  "player": {
+    "title": "A busy board draws more smoothly",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Portraits, keyword effects and card marks use fewer animated layers, so a busy board draws more smoothly."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
