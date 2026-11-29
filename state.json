@@ -21195,6 +21195,7 @@
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 654,
       "started_at": "2026-11-29T00:56:57Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -44681,7 +44682,7 @@
         "verdict": "clean"
       }
     ],
-    "count": 653
+    "count": 654
   },
   "statistics": {
     "at": "2026-11-29T02:45:27Z"
