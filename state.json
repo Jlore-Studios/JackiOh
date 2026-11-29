@@ -22261,6 +22261,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5414": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -45913,6 +45916,13 @@
         "at": "2026-11-29T08:00:54Z",
         "number": 5413,
         "title": "Patch: the AI counts the infinite mana a Dormant Impact Reactor gives once it wakes, so it plays the card",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T08:01:45Z",
+        "number": 5414,
+        "title": "Patch: Soul Shot, both Reoccurring Dreams and Mayor Medinamogger roll worse with Unlucky, as every other luck roll does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
