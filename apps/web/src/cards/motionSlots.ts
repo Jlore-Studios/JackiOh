@@ -6,14 +6,22 @@
 // hands its slot to the next face in the same tick. The hand and the board share the one budget. The page hidden pauses
 // every face (`usePageVisible`) without making one newly visible the newest.
 //
+// R5389000: the same queue keeps a second limit, `MOTION_LOOP_MAX` looping decoration animations (a card's glow, marks,
+// zzz, spent mark, Divine Shield, face-down breath and veil, countered bubbles, Dormant seal and Mythic hand shimmer, the
+// board heroes' portrait idle, the hindered crystals). One host makes one claim that costs the `infinite` rules it runs
+// (`useLoopSlot`); claims go hovered or focused first, then glowing, then the rest, the newest first in each, a claim's age
+// taken again whenever what it runs changes. A claim too large for what is left is passed over for smaller ones behind it.
+// A host past the limit holds its loops still where they stand (`--loop-play`, index.css) and takes a freed slot back in
+// the same tick, without remounting. Faces and loops never share a slot.
+//
 // Presentation only (CLAUDE.md rule 7).
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 
 import type { Rarity } from "@jackioh/shared";
 
 import { shedLevel, shedStillsFaces, subscribeShed } from "../fx/shed.ts";
-import { COSMETIC_FOIL_ANIMATED_MAX } from "./constants.ts";
+import { COSMETIC_FOIL_ANIMATED_MAX, MOTION_LOOP_MAX } from "./constants.ts";
 
 /** R3340000: the rarities that rank ahead of the rest: a Mythic first, then a Legendary. */
 export type SlotRarity = "Mythic" | "Legendary" | null;
@@ -46,14 +54,47 @@ export function allocate(claims: readonly SlotClaim[], max: number): Set<symbol>
   return new Set(ordered.slice(0, max).map((claim) => claim.token));
 }
 
+/** R5389000: what a looping decoration's host ranks by: the pointer or focus on it, and whether it glows (playable or ready). */
+export type LoopRank = { hovered: boolean; ready: boolean };
+
+/** A host with no claim to rank ahead: the heroes' portraits, the mana tray, every card that neither glows nor is hovered. */
+export const REST_LOOP_RANK: LoopRank = { hovered: false, ready: false };
+
+/** One host's loop claim: who, how it ranks, its age and how many looping animations it runs. */
+export type LoopClaim = { token: symbol; rank: LoopRank; seq: number; cost: number };
+
+/** The tiers a loop claim falls in, first to last: hovered, glowing, the rest. */
+function loopTierOf(rank: LoopRank): number {
+  if (rank.hovered) return 0;
+  return rank.ready ? 1 : 2;
+}
+
+/**
+ * R5389000: the tokens whose loops run within `budget` animations: the claims by tier, then newest first, each taken while
+ * its cost fits what is left; one that does not fit is passed over for smaller ones behind it.
+ */
+export function allocateLoops(claims: readonly LoopClaim[], budget: number): Set<symbol> {
+  const ordered = [...claims].sort((a, b) => loopTierOf(a.rank) - loopTierOf(b.rank) || b.seq - a.seq);
+  const moving = new Set<symbol>();
+  let used = 0;
+  for (const claim of ordered) {
+    if (used + claim.cost > budget) continue;
+    used += claim.cost;
+    moving.add(claim.token);
+  }
+  return moving;
+}
+
 const claims = new Map<symbol, SlotClaim>();
+const loopClaims = new Map<symbol, LoopClaim>();
 const holders = new Set<symbol>();
 const listeners = new Set<() => void>();
 let counter = 0;
 
-/** Re-runs the allocation and tells the faces only when who holds a slot changed. */
+/** Re-runs both allocations and tells the faces and the hosts only when who holds a slot changed. */
 function refresh(): void {
   const next = allocate([...claims.values()], COSMETIC_FOIL_ANIMATED_MAX);
+  for (const token of allocateLoops([...loopClaims.values()], MOTION_LOOP_MAX)) next.add(token);
   if (next.size === holders.size && [...next].every((token) => holders.has(token))) return;
   holders.clear();
   for (const token of next) holders.add(token);
@@ -87,6 +128,32 @@ function rerank(token: symbol, rank: SlotRank): void {
   const standing = claims.get(token);
   if (standing === undefined || (standing.rank.hovered === rank.hovered && standing.rank.rarity === rank.rarity)) return;
   claims.set(token, { ...standing, rank });
+  refresh();
+}
+
+function claimLoop(token: symbol, rank: LoopRank, seq: number, cost: number): void {
+  loopClaims.set(token, { token, rank, seq, cost });
+  refresh();
+}
+
+function releaseLoop(token: symbol): void {
+  loopClaims.delete(token);
+  refresh();
+}
+
+/** Moves a standing loop claim to `rank`, keeping its age; a host with no claim is left alone. */
+function rerankLoop(token: symbol, rank: LoopRank): void {
+  const standing = loopClaims.get(token);
+  if (standing === undefined || (standing.rank.hovered === rank.hovered && standing.rank.ready === rank.ready)) return;
+  loopClaims.set(token, { ...standing, rank });
+  refresh();
+}
+
+/** Gives a standing loop claim its new age and cost in one allocation; a host with no claim, or no change, is left alone. */
+function reshapeLoop(token: symbol, seq: number, cost: number): void {
+  const standing = loopClaims.get(token);
+  if (standing === undefined || (standing.seq === seq && standing.cost === cost)) return;
+  loopClaims.set(token, { ...standing, seq, cost });
   refresh();
 }
 
@@ -126,6 +193,122 @@ export function useMotionSlot(wanted: boolean, rank: SlotRank): boolean {
   return active && holds;
 }
 
+/**
+ * R5389000: the keyframes of every looping decoration the loop budget holds. Each rule that runs one of them takes its
+ * play state from `--loop-play` (loopBudget.test.tsx holds the stylesheets to it).
+ */
+export const MOTION_LOOP_KEYFRAMES: readonly string[] = [
+  "glow-breathe-ready",
+  "glow-breathe-condition",
+  "fx-shield-pulse",
+  "fx-hindered-glint",
+  "marks-shimmer",
+  "marks-crackle",
+  "marks-drift",
+  "marks-twinkle",
+  "jk-spent-drift",
+  "cf-sick-drift",
+  "cf-mythic-hand-shimmer",
+  "jk-facedown-breathe",
+  "jk-facedown-glow",
+  "jk-veil-drift",
+  "countered-rise",
+  "cf-dormant-pulse",
+  "portrait-breathe",
+  "portrait-mote",
+];
+
+/**
+ * R5389000: whether this host's looping decorations run now: it `wanted` to (claiming when it mounts or starts to want,
+ * releasing when it stops or unmounts), it runs some (`cost`, its looping animations) and its claim fits among the first
+ * `MOTION_LOOP_MAX` animations by `rank`. `look` names what it runs: when it changes, the claim takes a new age, so what
+ * changed ranks first in its tier; a release while the tab is hidden keeps the age. At the shed's faces stage only a
+ * hovered host keeps its claim (R3351000).
+ */
+export function useLoopSlot(wanted: boolean, rank: LoopRank, cost: number, look: string): boolean {
+  const [token] = useState(() => Symbol("loop-slot"));
+  const stills = useSyncExternalStore(subscribeShed, () => shedStillsFaces(shedLevel()), () => false);
+  const active = wanted && cost > 0 && (!stills || rank.hovered);
+  const standing = useRef(rank);
+  const shape = useRef({ look, cost });
+  const age = useRef<{ look: string; seq: number } | null>(null);
+  useEffect(() => {
+    standing.current = rank;
+    shape.current = { look, cost };
+  });
+  useEffect(() => {
+    if (!active) return undefined;
+    claimLoop(token, standing.current, ageOf(age, shape.current.look), shape.current.cost);
+    return () => {
+      releaseLoop(token);
+    };
+  }, [active, token]);
+  useEffect(() => {
+    if (!active) return;
+    reshapeLoop(token, ageOf(age, look), cost);
+  }, [active, token, look, cost]);
+  useEffect(() => {
+    rerankLoop(token, { hovered: rank.hovered, ready: rank.ready });
+  }, [token, rank.hovered, rank.ready]);
+  const holds = useSyncExternalStore(
+    subscribe,
+    () => holders.has(token),
+    () => false,
+  );
+  return active && holds;
+}
+
+/** The claim's age for `look`: the one it has while `look` is unchanged, else a new one, the newest. */
+function ageOf(age: { current: { look: string; seq: number } | null }, look: string): number {
+  if (age.current === null || age.current.look !== look) age.current = { look, seq: nextSequence() };
+  return age.current.seq;
+}
+
+/**
+ * R5389000: whether the pointer or focus is on the element at `ref` while `enabled`, for a loop claim's rank. Focus stays
+ * while it moves inside the element. `shape` names which element the ref holds, so a new one is listened to.
+ */
+export function useHostEngaged(ref: RefObject<HTMLElement | null>, enabled: boolean, shape: string): boolean {
+  const [engaged, setEngaged] = useState(false);
+  useEffect(() => {
+    const host = ref.current;
+    if (!enabled || host === null) return undefined;
+    let pointer = false;
+    let focus = false;
+    const update = (): void => {
+      setEngaged(pointer || focus);
+    };
+    const enter = (): void => {
+      pointer = true;
+      update();
+    };
+    const leave = (): void => {
+      pointer = false;
+      update();
+    };
+    const focusIn = (): void => {
+      focus = true;
+      update();
+    };
+    const focusOut = (event: FocusEvent): void => {
+      focus = event.relatedTarget instanceof Node && host.contains(event.relatedTarget);
+      update();
+    };
+    host.addEventListener("pointerenter", enter);
+    host.addEventListener("pointerleave", leave);
+    host.addEventListener("focusin", focusIn);
+    host.addEventListener("focusout", focusOut);
+    return () => {
+      host.removeEventListener("pointerenter", enter);
+      host.removeEventListener("pointerleave", leave);
+      host.removeEventListener("focusin", focusIn);
+      host.removeEventListener("focusout", focusOut);
+      setEngaged(false);
+    };
+  }, [ref, enabled, shape]);
+  return enabled && engaged;
+}
+
 function subscribeVisibility(listener: () => void): () => void {
   document.addEventListener("visibilitychange", listener);
   return () => {
@@ -142,9 +325,10 @@ export function usePageVisible(): boolean {
   );
 }
 
-/** Test seam: drops every claim, every holder and every listener. */
+/** Test seam: drops every claim (the loops' too), every holder and every listener. */
 export function resetMotionSlotsForTests(): void {
   claims.clear();
+  loopClaims.clear();
   holders.clear();
   listeners.clear();
   counter = 0;

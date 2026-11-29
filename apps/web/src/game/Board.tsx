@@ -60,7 +60,9 @@ import { KeywordLossProvider, keywordLossesFrom } from "./keywordLoss.ts";
 import { AwakeningProvider, awakeningsFrom } from "./awakening.ts";
 import { WearerProvider, seatDeckCosmetics, useSeatDeckCosmetics, type Wear } from "./wearer.ts";
 import Backdrop from "./Backdrop.tsx";
-import { DEFAULT_CARD_COSMETICS, useCosmetics, useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
+import { DEFAULT_CARD_COSMETICS, useCosmetics, useLoopMotion, useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
+import { REST_LOOP_RANK } from "../cards/motionSlots.ts";
+import { hinderedCrystals } from "../fx/manaMarks.ts";
 import { useCardSettings } from "../cards/settings.ts";
 
 // Order matters: highlights.css paints the glow over board.css's borders (S7); table.css restyles
@@ -164,21 +166,28 @@ function ManaTray({
   credit,
   animating,
   infinite,
+  hindered,
 }: {
   side: Side;
   mana: { current: number; max: number };
   credit?: CreditView;
   animating?: AnimatingMap;
   infinite?: boolean;
+  /** R5389000: the crystals the view says the next refresh will not fill, each a glint (fx/manaMarks.ts). */
+  hindered: number;
 }): ReactElement {
   const testId = `mana-${side}`;
   const crystals = Math.max(mana.max, mana.current);
   // R1224: the instalment the last refresh took locks that many of the tray's top crystals.
   const locked = credit?.locked ?? 0;
+  // R5389000: the hindered crystals' glints make one claim on the shared loop budget; with none claimed they hold still
+  // (fx.css), so a mark the effects layer lays before the view reaches the tray waits for it.
+  const glinting = useLoopMotion(hindered > 0, REST_LOOP_RANK, hindered, `hindered:${String(hindered)}`);
   return (
     <span
       className="mana"
       data-testid={testId}
+      data-loop-motion={hindered > 0 ? (glinting ? "on" : "held") : undefined}
       data-current={mana.current}
       data-max={mana.max}
       data-animating={animating?.get(testId)}
@@ -476,7 +485,7 @@ function Seat({
           {aside}
         </div>
       )}
-      <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} />
+      <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} hindered={hinderedCrystals(seat)} />
       {/* R1847000: the seat's starscape map, both seats' once its player has first traveled. */}
       {seat.starscape !== undefined && <StarscapeMap side={side} starscape={seat.starscape} />}
       <span className="piles">

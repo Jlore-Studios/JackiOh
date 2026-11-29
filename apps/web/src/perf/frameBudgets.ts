@@ -36,6 +36,17 @@ export const FRAME_PROBE_LOOP_SECONDS = 3;
  * Largest p95: idle 350.0 -> budget 1800; combat 566.7 -> budget 2900. Largest task
  * counts: idle 1 -> 5; combat 39 -> 200. Dropped share stays 100% (every frame over the
  * 25 ms threshold under software rendering), so only p95 and long tasks gate.
+ *
+ * Re-measured 2026-11-29 for #5389 (R5389000's shared loop budget, `MOTION_LOOP_MAX` = 16) on
+ * the bot's machine (headless Chrome for Testing 154) via `pnpm --dir e2e probe:frames` (the
+ * before run and runs 1-2) and the same with `-- --json` (run 3); median/p95 in ms:
+ *   before (base 0571c39): idle 16.7/33.3, dropped 7.3%, tasks 1, idle running animations 62;
+ *                          combat 16.7/50.0, dropped 26.6%, tasks 6
+ *   run 1: idle 16.7/33.3, dropped 5.4%, tasks 1, idle running animations 36; combat 16.7/50.1, tasks 9
+ *   run 2: idle 16.7/16.8, dropped 3.5%, tasks 1, idle running animations 36; combat 16.7/50.0, tasks 8
+ *   run 3: idle 16.7/16.8, dropped 1.7%, tasks 1, idle running animations 36; combat 16.7/50.0, tasks 8
+ * The busy board's idle running animations fall from 62 to 36 and its idle p95 is no worse. Every
+ * phase ran far under the 2026-11-10 numbers on this machine, so the budgets above are kept.
  */
 export const FRAME_P95_BUDGET_IDLE_MS = 1800;
 
