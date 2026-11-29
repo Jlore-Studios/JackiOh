@@ -23846,11 +23846,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-29T18:41:15Z",
+        "at": "2026-11-29T19:23:49Z",
         "difficulty": "hard",
         "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2 (the AI): it changes the evaluation `material` in crates/ai/src/evaluate.rs and adds an `EvalWeights` field in crates/ai/src/config.rs, so every search decision can score differently."
+        "tier": "strong",
+        "why": "rule 2, the AI: it adds a term to the AI's evaluation (crates/ai/src/evaluate.rs) and a weight to AI_EVAL"
       },
       "failures": 0,
       "forced": false,
