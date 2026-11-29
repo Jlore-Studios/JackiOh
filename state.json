@@ -45218,12 +45218,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5415": {
-        "at": "2026-11-29T08:02:35Z",
-        "why": "Confirmed: the sting reaches the effects bus through `sfxOutput()` (`engine.ts:1216`), which has no hidden-tab check, unlike `accepting()` (`engine.ts:544`) and `crowdOutput()` (`engine.ts:1218`), so a Legendary played while the tab is hidden still sounds; and a board leaving never stops a sting, against R3332002's words, because `leave()` and the director's `dispose` reach only `stopIntro` (`musi"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-28T12:48:41Z",
       "2026-11-28T14:20:51Z",
@@ -45232,7 +45227,8 @@
       "2026-11-28T20:52:37Z",
       "2026-11-28T20:53:17Z",
       "2026-11-29T08:00:52Z",
-      "2026-11-29T08:01:42Z"
+      "2026-11-29T08:01:42Z",
+      "2026-11-29T08:02:38Z"
     ],
     "decided": [
       {
