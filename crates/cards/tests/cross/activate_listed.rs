@@ -61,7 +61,7 @@ const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 118] = [
+const ACTIVATE_CARDS: [&str; 119] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -152,6 +152,7 @@ const ACTIVATE_CARDS: [&str; 118] = [
     "stinkyscapeplus-035",
     "stinkyscapeplus-038",
     "stinkyscapeplus-055",
+    "stinkyscapeplus-057",
     "stinkyscapeplus-059",
     "stinkyscapeplus-061-1",
     "stinkyscapeplus-109",
@@ -2512,6 +2513,8 @@ mod stinkyscape {
         const ARC: &str = "stinkyscapeplus-038";
         const THORIUM: &str = "stinkyscapeplus-048";
         const REACTOR: &str = "stinkyscapeplus-055";
+        const PHASE_WEAVER: &str = "stinkyscapeplus-057";
+        const PHASE_FABRIC: &str = "stinkyscapeplus-046";
         const MASS_DRIVER: &str = "stinkyscapeplus-059";
         const LANCER: &str = "stinkyscapeplus-109";
         const SEI: &str = "stinkyscapeplus-124";
@@ -2789,6 +2792,33 @@ mod stinkyscape {
             );
             uses_left(&s, &id, 1);
         });
+
+        // R5382007: since issue #5382 the Radiant face's Activate, once a turn, adds a Radiant Phase Fabric at (0);
+        // the base face prints none.
+        #[test]
+        fn r5382007_sp_n57_phase_weaver() {
+            let weaver = |radiant: bool| {
+                open(scenario(json!({
+                    "p1": { "backrow": [on(PHASE_WEAVER, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+                    "p2": { "hand": [FILLER], "library": [X, X] },
+                })))
+            };
+            let base = weaver(false);
+            assert!(
+                listed(&base, &base.card(PHASE_WEAVER).id).is_empty(),
+                "the base face prints no Activate"
+            );
+            let mut s = weaver(true);
+            let id = s.card(PHASE_WEAVER).id.clone();
+            activate_listed(&mut s, PHASE_WEAVER, any);
+            let fabric = must(
+                s.hand(P1).into_iter().find(|card| card.def_id == PHASE_FABRIC),
+                "the Phase Fabric it added",
+            );
+            assert!(fabric.radiant);
+            assert_eq!(fabric.cost_override, Some(0));
+            uses_left(&s, &id, 1);
+        }
 
         // R3556007: the Activate queues a delivery: at the start of its controller's `count`th own turn, two
         // Minerals of its face at (0) (and a Resource).

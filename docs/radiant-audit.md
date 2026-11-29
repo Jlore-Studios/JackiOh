@@ -1027,7 +1027,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-033 | True Conservative | Meets | The stats double 4/4 → 8/8 (3/3 → 6/6 through v0.6.7k, issue #4285) and the Cry adds a rider: your own Units become their strongest version instead of just a past one. |
 | stinkyscapeplus-034 | Neoconservative | Meets | The stats double 5/3 → 10/6 and the Cry adds a Radiant Jlockeed card from the past instead of a plain one: a rider-level raise. |
 | stinkyscapeplus-035 | Scatter | Meets | 0 attack stays 0 and health doubles 6 → 12. Uses per turn rise 1 → 2 and the damage 0~2 → 1~3 (average 1 → 2, 2×); the Flying damage rises 8 → 10. |
-| stinkyscapeplus-036 | Duo | Meets | The stats double 2/1 → 4/2 and Pierce is added to Flexible, Can't Defend, Ranged and Windfury: a keyword more. |
+| stinkyscapeplus-036 | Duo | Meets | The stats double 2/1 → 4/2 and Pierce is added to Flexible, Ranged and Windfury: a keyword more (Can't Defend gone from both faces since issue #5382). |
 | stinkyscapeplus-037 | Scorch | Meets | Since issue #3951 the stats double 1/5 → 2/10 and the Burn its hits add doubles 5 → 10, so both halves meet R275; neither face has Cloaked or ten attacks a turn any more. |
 | stinkyscapeplus-038 | Arc | Meets | 0 attack stays 0 and health doubles 4 → 8 (5 → 10 through v0.6.7k, issue #4285). The Activate's uses per turn rise 2 → 5 (2.5×); each chain still deals 2 damage. |
 | stinkyscapeplus-039 | Mindustrial Cross-over | Meets | It discovers a Radiant Mindustrial Unit instead of a plain one, and the pick costs (1) less: two riders on an effect with no number. |
@@ -1037,9 +1037,9 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-043 | Segment | Meets | The base counters only the first enemy Ranged attack or Activate each turn; the Radiant face counters all of them: a broader scope. |
 | stinkyscapeplus-044 | Blast Compound | Meets | The attack given rises +2 → +6 (3×); Cleave and the locked tile are the same on both faces. |
 | stinkyscapeplus-045 | Surge Alloy | Meets | The Unit gets Charge instead of Rush, a stronger keyword, and Windfury as on the base face. |
-| stinkyscapeplus-046 | Phase Fabric | Meets | The Radiant face gives Can't be Attacked on top of Immutable, Immune to Spells and Divine Shield, a keyword more, and doubles the Armor 2 → 4 (issue #3996). |
+| stinkyscapeplus-046 | Phase Fabric | Meets | The Radiant face gives Evasive on top of Immutable and Immune to Spells, a keyword more, and doubles the Armor 2 → 4 (issue #3996); since issue #5382 neither face gives Divine Shield. |
 | stinkyscapeplus-047 | Plastanium | Meets | The health given rises +2 → +6 (3×); Divine Shield is the same on both faces. |
-| stinkyscapeplus-048 | Thorium | Meets | The buff rises +5/+5 → +10/+10 (2×); Brittle 1 is the same on both faces. |
+| stinkyscapeplus-048 | Thorium | Meets | The buff rises +6/+6 → +12/+12 (2×) and, since issue #5382, the Radiant face's Brittle 1 → 2 keeps the Unit a turn longer: a lighter drawback beside it. |
 | stinkyscapeplus-049 | Metaglass | Meets | Both faces give Ranged, and the attack beside it rises +1 → +5 (5×; until issue #4783 the base face gave Ranged alone and the Radiant face +3): past twice on a one-mana rider, the designer's numbers. |
 | stinkyscapeplus-050 | Graphite | Meets | The Radiant face adds First Strike to Pierce, Deft and the extra attack from Frenzy: a keyword more. |
 | stinkyscapeplus-051 | Chains Bind Me | Meets | The Buff or Nerf applied when the permanent awakens rises 2 → 5 times (2.5×); the Dormant for 2 turns is the same on both faces. |
@@ -1048,7 +1048,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-054 | Pneumatic Drill | Meets | The card added each End of turn is a Radiant Mineral or Radiant Resource instead of a plain one: a rider-level raise. |
 | stinkyscapeplus-055 | Thorium Reactor | Meets | Its numbers are identical (4 mana, 1 card, 12% blow-up for 30), but the Radiant face adds Lucky 1 to its luck-based blow-up chance: a keyword rider. |
 | stinkyscapeplus-056 | Impact Reactor | Meets | The Cry's Overload halves, 2 → 1 (4 → 2 next turn and 2 → 1 after until issue #4783), while the Dormant for 2 turns and the infinite mana are the same: a drawback half as heavy is the upgrade. |
-| stinkyscapeplus-057 | Phase Weaver | Meets | The Phase Fabric added at the end of its owner's turn costs (0) on the Radiant face: a cost rider on an effect with no number. |
+| stinkyscapeplus-057 | Phase Weaver | Meets | The base face adds a Radiant Phase Fabric at the end of its owner's turn; since issue #5382 the Radiant face's Activate adds one at (0) whenever its owner wants it, once a turn: the same card, free and on demand, about 2×. |
 | stinkyscapeplus-058 | Phase Conveyer | Meets | 0 attack stays 0 and health doubles 3 → 6. The Start of turn adds a Radiant Mineral and a Radiant Resource instead of plain ones: a rider-level raise. |
 | stinkyscapeplus-059 | Mass Driver | Meets | The Activate still waits 2 turns, but then adds two Radiant Minerals costing (0) and a Radiant Resource instead of plain ones: a rider-level raise. |
 | stinkyscapeplus-060 | Radi | Meets | The stats double 1/1 → 2/2 and the Cry discovers an Epic Weapon instead of a Rare one (still one), a higher-rarity pool: a rider-level raise. |
@@ -1066,7 +1066,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-070 | Spaceberry | Meets | It still shuffles 3 Cast on draw cards into your deck, but they are Radiant ones instead of plain: a rider-level raise. |
 | stinkyscapeplus-071 | Mindustrial Contract | Meets | It still adds 3 random Mindustrial cards, but they are Radiant ones instead of plain: a rider-level raise. |
 | stinkyscapeplus-072 | Foreshadow | Meets | The stats double 20/20 → 40/40 and the Can't attack drawback is dropped, so it can attack; Tribute 5 and the 1 mana lost are the same: a lighter drawback. |
-| stinkyscapeplus-073 | Ripple | Meets | The stats double 4/16 → 8/32 and the Can't attack drawback is dropped, so it can attack; the summon trigger is the same: a lighter drawback. |
+| stinkyscapeplus-073 | Ripple | Designer's word (effect half) | Stats double 4/16 → 8/32, but since issue #5382 both faces may attack and defend (Flexible, Ranged) and the summon trigger is the same, so the effect half is the designer's printed word. |
 | stinkyscapeplus-074 | Galaxia | Meets | The stats double 4/6 → 8/12 and the Aura on the first Unit you play each turn rises +3 → +6 Attack (2×). |
 | stinkyscapeplus-075 | J-lease S-Space EX-plorer | Meets | The stats double 5/5 → 10/10 and the Evolve puts a Radiant Pack on top of your deck instead of a plain one: a rider-level raise. |
 | stinkyscapeplus-075-1 | J-lease S-Space EX-plorer Pack | Meets | It still adds 5 random Radiant Stinkyscape or Stinkyscape+ cards on draw, but they now cost (0): a cost rider. |
@@ -1103,18 +1103,18 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-105 | Spacersi | Meets | Stats double 5/8 → 10/16, and the Cry transforms your other Units into ones that cost (2) more instead of (1) more (2×), so both halves meet R275. |
 | stinkyscapeplus-106 | Spectre | Designer's word (effect half) | Stats double 3/12 → 6/24, but the keywords (Flexible, Indestructible, GIGA, Windfury, Ranged, Pierce) are identical on both faces, so the effect half is the designer's printed word. |
 | stinkyscapeplus-107 | Fuse | Designer's word (effect half) | Stats double 2/5 → 4/10 and Armor 5 → 10 (2×), but the lane damage rises only 5x → 7x (1.4×) and the adjacent-lane damage 3x → 4x (1.3×) with no rider, so the effect half is the designer's printed word. |
-| stinkyscapeplus-108 | Swarmer | Meets | Stats double 2/4 → 4/8, and the Radiant face adds Pierce to Armor 1, Can't Defend, Ranged, Cleave and Flexible: one keyword more on a keyword-only unit, which meets R275. |
-| stinkyscapeplus-109 | Lancer | Meets | Stats double 2/4 → 4/8 and Armor 2 → 4 (2×); the Activate may be used 2 times a turn instead of 1 and its Pierce damage rises 5 → 8 (1.6×), about 3× the damage a turn, so it meets R275. |
-| stinkyscapeplus-110 | Dagger | Meets | Stats double 2/1 → 4/2, and the Radiant face adds Rush to Immutable, Immune to Spells and Ranged: one keyword more on a keyword-only unit, which meets R275. |
-| stinkyscapeplus-111 | Mace | Meets | Stats double 2/2 → 4/4 and the Burn rises 1 → 2 (2×), so both halves meet R275; its Rush went in issue #4292. |
-| stinkyscapeplus-112 | Fortress | Meets | Stats double 6/3 → 12/6 and Armor 2 → 4 (2×), so it meets R275; its Rush went in issue #4292. |
-| stinkyscapeplus-113 | Scepter | Meets | Stats double 8/5 → 16/10, and the Radiant face adds Rush to its keyword list (Armor stays 3): one keyword more, which meets R275. |
-| stinkyscapeplus-114 | Reign | Meets | Stats double 12/8 → 24/16 and the Burn rises 4 → 8 (2×), so both halves meet R275; its Rush went in issue #4292. |
-| stinkyscapeplus-115 | Flare | Meets | Stats double 1/1 → 2/2, and the Radiant face adds Reborn to Flying, Ranged, Rush and Can't Defend: one keyword more on a keyword-only unit, which meets R275. |
-| stinkyscapeplus-116 | Horizon | Meets | Stats double 3/1 → 6/2, and the Radiant face adds Reborn to Flying, Ranged, Rush and Can't Defend: one keyword more on a keyword-only unit, which meets R275. |
-| stinkyscapeplus-117 | Zenith | Meets | Stats double 5/3 → 10/6 and the Burn rises 3 → 6 (2×), so both halves meet R275; its Rush went in issue #4292. |
-| stinkyscapeplus-118 | Antumbra | Meets | Stats double 6/13 → 12/26 and the Burn rises 4 → 8 (2×), so both halves meet R275; its Rush went in issue #4292. |
-| stinkyscapeplus-119 | Eclipse | Meets | Stats double 9/17 → 18/34, Armor rises 3 → 6 and the Burn 7 → 14 (2×), so both halves meet R275 (the numbers since issue #4154); its Rush went in issue #4292. |
+| stinkyscapeplus-108 | Swarmer | Meets | Stats double 2/4 → 4/8, and the Radiant face adds Pierce to Armor 1, Ranged, Cleave and Flexible: one keyword more on a keyword-only unit, which meets R275 (Can't Defend gone from both since issue #5382). |
+| stinkyscapeplus-109 | Lancer | Meets | 0 attack stays 0 and health doubles 6 → 12 (since issue #5382, from 2/4 → 4/8) and Armor 2 → 4 (2×); the Activate may be used 2 times a turn instead of 1 and its Pierce damage rises 5 → 8 (1.6×), about 3× the damage a turn, so it meets R275. |
+| stinkyscapeplus-110 | Dagger | Meets | Stats double 2/1 → 4/2, and the Radiant face adds Rush to Ranged: one keyword more on a keyword-only unit, which meets R275 (Immutable and Immune to Spells gone since issue #5382). |
+| stinkyscapeplus-111 | Mace | Meets | Stats double 2/2 → 4/4, the Burn rises 1 → 2 (2×) and since issue #5382 the Radiant face adds Rush, so both halves meet R275. |
+| stinkyscapeplus-112 | Fortress | Meets | Stats double 6/3 → 12/6, Armor 3 → 6 and the Burn 2 → 4 (2×) with the same Overload (1), and since issue #5382 the Radiant face adds Rush, so both halves meet R275. |
+| stinkyscapeplus-113 | Scepter | Meets | Stats double 8/5 → 16/10, Armor 4 → 8 and the Burn 3 → 6 (2×), and the Radiant face adds Rush (issue #5382), so both halves meet R275. |
+| stinkyscapeplus-114 | Reign | Meets | Stats double 12/8 → 24/16, Armor 5 → 10 and the Burn 4 → 8 (2×), and since issue #5382 the Radiant face adds Rush, so both halves meet R275. |
+| stinkyscapeplus-115 | Flare | Meets | Stats double 1/1 → 2/2, and since issue #5382 the Radiant face adds Pierce to Rush, Flying and Ranged: one keyword more on a keyword-only unit, which meets R275. |
+| stinkyscapeplus-116 | Horizon | Meets | Stats double 3/1 → 6/2, and since issue #5382 the Radiant face adds Pierce to Rush, Flying and Ranged: one keyword more on a keyword-only unit, which meets R275. |
+| stinkyscapeplus-117 | Zenith | Meets | Stats double 5/3 → 10/6 and the Burn rises 3 → 6 (2×) with the same Overload (1), and since issue #5382 the Radiant face adds Pierce, so both halves meet R275. |
+| stinkyscapeplus-118 | Antumbra | Meets | Stats double 6/13 → 12/26 and the Burn rises 4 → 8 (2×), and since issue #5382 the Radiant face adds Pierce, so both halves meet R275. |
+| stinkyscapeplus-119 | Eclipse | Meets | Stats double 9/17 → 18/34 and the Burn rises 7 → 14 (2×) (the numbers since issue #4154), and since issue #5382 the Radiant face adds Pierce, so both halves meet R275. |
 | stinkyscapeplus-120 | Crawler | Meets | Stats double 2/1 → 4/2 (3/1 → 6/2 until issue #4440), and its Death adds a Radiant Toxopid in place of a plain one, or takes (3) off a held one against (2) (issue #4154), so both halves meet R275. |
 | stinkyscapeplus-121 | Toxopid | Meets | Stats double 10/10 → 20/20, the end-of-turn Toxic rises 2 → 4 (2×) and the Cry summons 4 Radiant Toxopid Legs against 3 plain ones, in random zones of the opponent's field only rather than of either side (issue #4154), both faces' Legs avoiding Dormant cards (issue #5347), so both halves meet R275. |
 | stinkyscapeplus-121-1 | Toxopid Leg | Designer's word (effect half) | Stats double 2/8 → 4/16, but its keywords (Crater, Can't attack, Taunt) and its Immune to Toxic (issue #4154) are identical on both faces, so the effect half is the designer's printed word. |
@@ -1125,22 +1125,22 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-126 | Vela | Meets | Attack stays 0 and health doubles 10 → 20. The Activate's 8 Pierce damage to the Units in the line now also Cleaves: a broader scope that meets R275. |
 | stinkyscapeplus-127 | Corvus | Meets | Attack stays 0 and health doubles 20 → 40. The Activate's 80 Pierce damage to the Units in the line now also Cleaves: a broader scope that meets R275. |
 | stinkyscapeplus-128 | Additive Reconstructor | Meets | The card it adds each turn is a Radiant (0) or (1) Cost Automa card instead of a plain one: a Radiant rider that meets R275. |
-| stinkyscapeplus-129 | Multiplicative Reconstructor | Meets | The card it adds each turn is a Radiant (2) Cost Automa card (still with no Tribute condition) instead of a plain one: a Radiant rider that meets R275. |
-| stinkyscapeplus-130 | Exponential Reconstructor | Meets | The Automa-δ card it adds each turn is Radiant (still with no Tribute condition) instead of plain: a Radiant rider that meets R275. |
-| stinkyscapeplus-131 | Tetrative Reconstructor | Meets | The Automa-Ω card it adds each turn is Radiant (still with no Tribute condition) instead of plain: a Radiant rider that meets R275. |
+| stinkyscapeplus-129 | Multiplicative Reconstructor | Meets | The card it adds each turn is a Radiant (2) Cost Automa card (with no Overload since issue #5382) instead of a plain one: a Radiant rider that meets R275. |
+| stinkyscapeplus-130 | Exponential Reconstructor | Meets | The Automa-δ card it adds each turn is Radiant (still with no Tribute cost) instead of plain: a Radiant rider that meets R275. |
+| stinkyscapeplus-131 | Tetrative Reconstructor | Meets | The Automa-Ω card it adds each turn is Radiant (still with no Tribute cost, and the same Overload (2) since issue #5382) instead of plain: a Radiant rider that meets R275. |
 | stinkyscapeplus-132 | Great Paperclip Theory II | Meets | The Dagger or Flare it adds is Radiant, and so is each next-cost Automa-α or β card added when you first play one: a Radiant rider that meets R275; since issue #5347 the Radiant face also chooses its path where the base face takes one at random. |
 | stinkyscapeplus-133 | Great Paperclip Theory III | Meets | It adds a Radiant Daglare where the base adds a Daglare, and each follow-up Automa-ζ card is Radiant too: a broader scope and a Radiant rider that meet R275. |
-| stinkyscapeplus-133-1 | Daglare | Meets | Stats double 3/2 → 6/4, and the Radiant face adds Reborn to Immutable, Immune to Spells, Rush, Ranged, Flying and Can't Defend: one keyword more on a keyword-only unit, which meets R275. |
-| stinkyscapeplus-133-2 | Macizon | Meets | Stats double 5/3 → 10/6 and the Burn rises 1 → 2 (2×), so both halves meet R275; the Reborn it took from Horizon went in issue #4292 (R4292000). |
-| stinkyscapeplus-133-3 | Fortnith | Meets | Stats double 11/6 → 22/12, Armor 2 → 4 and the Burn 3 → 6 (2×), so both halves meet R275; its Rush went in issue #4292. |
-| stinkyscapeplus-133-4 | Sceptumbra | Meets | Stats double 14/18 → 28/36 and the Burn rises 4 → 8 (2×), so both halves meet R275; the Rush it took from Scepter went in issue #4292 (R4292000). |
-| stinkyscapeplus-133-5 | Reignclipse | Meets | Stats double 19/23 → 38/46 and the one Burn line rises 9 → 18 (2×), so both halves meet R275; its Rush went in issue #4292. |
+| stinkyscapeplus-133-1 | Daglare | Meets | Stats double 3/2 → 6/4, and since issue #5382 the Radiant face adds Pierce to Rush, Flying and Ranged: one keyword more on a keyword-only unit, which meets R275. |
+| stinkyscapeplus-133-2 | Macizon | Meets | Stats double 5/3 → 10/6 and the Burn rises 1 → 2 (2×), and since issue #5382 the Radiant face adds Pierce, so both halves meet R275. |
+| stinkyscapeplus-133-3 | Fortnith | Meets | Stats double 11/6 → 22/12, Armor 3 → 6 and the Burn 3 → 6 (2×) with the same Overload (1), and since issue #5382 the Radiant face adds Pierce, so both halves meet R275. |
+| stinkyscapeplus-133-4 | Sceptumbra | Meets | Stats double 14/18 → 28/36, Armor 4 → 8 and the Burn 4 → 8 (2×), and since issue #5382 the Radiant face adds Pierce, so both halves meet R275. |
+| stinkyscapeplus-133-5 | Reignclipse | Meets | Stats double 19/23 → 38/46, Armor 5 → 10 and the one Burn line 9 → 18 (2×), and since issue #5382 the Radiant face adds Pierce, so both halves meet R275. |
 | stinkyscapeplus-134 | Basket of Crawlers | Meets | It still adds 2 Crawlers to your hand (3 until issue #4353), but they are Radiant Crawlers, with twice the stats and damage: a Radiant rider that meets R275. |
 | stinkyscapeplus-135 | Crawler Swarm | Meets | It still fills your board with Crawlers, but they are Radiant Crawlers, with twice the stats and damage: a Radiant rider that meets R275. |
 | stinkyscapeplus-136 | Crawler Assembly Line | Meets | The Activate still summons 1 Crawler, but a Radiant Crawler instead of a plain one: a Radiant rider that meets R275. |
 | stinkyscapeplus-137 | The Perfect Pair | Meets | The Automa-δ and its paired Automa-Ω card it adds are both Radiant instead of plain: a Radiant rider that meets R275. |
-| stinkyscapeplus-138 | Delta Definition | Meets | It still adds 3 Automa-δ cards (with Tribute 1 when Embiggened), but they are Radiant ones: a Radiant rider that meets R275. |
-| stinkyscapeplus-139 | Operation Omega | Meets | It still adds 2 Automa-Ω cards (with Tribute 2 when Embiggened), but they are Radiant ones: a Radiant rider that meets R275. |
+| stinkyscapeplus-138 | Delta Definition | Meets | It still adds 3 Automa-δ cards (with no Tribute cost when Embiggened, since issue #5382), but they are Radiant ones: a Radiant rider that meets R275. |
+| stinkyscapeplus-139 | Operation Omega | Meets | It still adds 2 Automa-Ω cards (with no Tribute cost when Embiggened, since issue #5382), but they are Radiant ones: a Radiant rider that meets R275. |
 | stinkyscapeplus-140 | Automa Reintegration Plan | Meets | The Automa Unit it discovers is a Radiant one, which still gains Starship Piece: a Radiant rider that meets R275. |
 | stinkyscapeplus-141 | Stinky 1x Engineer | Meets | Stats double 2/3 → 4/6, and the Cry destroys 3 other random permanents where the base only nerfs them: a stronger effect on the same count, which meets R275. |
 | stinkyscapeplus-142 | Call to Chaos (Mindustrial-Swarm Edition) | Meets | The Radiant face resolves three different random effects in the order listed against one, every number unchanged (issue #4154's and issue #4783's cuts are on both faces), as every Call to Chaos does, which meets R275. |
@@ -1158,7 +1158,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-152 | Venomous Rounds | Meets | Stats double 1/4 → 2/8 (2/1 → 4/2 until issue #4783) and the Toxic its damage applies rises 2 → 4 (2×), so both halves meet R275. |
 | stinkyscapeplus-153 | Noxious Rounds | Designer's word (effect half) | Stats double 3/1 → 6/2 (issue #4440, R4440005; 1/1 → 2/2 before it, and 6/1 in v0.6.11d), but its text (Starship Piece, Equip, damage dealt is Toxic) has no number and is identical on both faces, so the effect half is the designer's printed word. |
 | stinkyscapeplus-154 | Chaos Accelerator | Meets | Stats double 3/6 → 6/12, and the Call to Chaos it casts when launched is a random Radiant one instead of a plain one: a Radiant rider that meets R275. |
-| stinkyscapeplus-155 | The Far Vagabond | Meets | The Terminus Starship it summons can be launched for (0) instead of (3): the whole launch price removed, a lighter cost that meets R275. |
+| stinkyscapeplus-155 | The Far Vagabond | Meets | The Terminus Starship it summons can be launched for (0) instead of (2), and since issue #5382 it and every Starship Piece of it are Radiant: the whole launch price removed and a Radiant rider, which meets R275. |
 | stinkyscapeplus-156 | Horizon Breaker | Meets | Stats double 4/6 → 8/12 (3/6 → 6/12 through v0.6.7k, issue #4285), and the Terminus card it casts when launched is a random Radiant one instead of a plain one: a Radiant rider that meets R275. |
 | stinkyscapeplus-157 | Phantom Shipyard | Meets | Attack and health stay 0/0. The shipyard fuses a random Radiant Starship Piece each turn instead of a plain one, a Radiant rider that meets R275; the Activate 3 launch is unchanged. |
 | stinkyscapeplus-158 | Quick Chaos | Meets | The Spell cast on draw is a random Radiant Spell instead of a plain one, still with random targets, and the base face's discard of a random card (issue #4783) is gone: a Radiant rider and a drawback dropped, which meets R275. |
@@ -1172,7 +1172,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-166 | Mindustrial Revolution | Meets | The Mindustrial card it adds each turn, and since issue #4353 at once as well, the same on each face, is Radiant instead of plain and costs (1) less: a Radiant rider and a discount that meet R275. |
 | stinkyscapeplus-t-tears-of-the-kwzki-tree | Tears of the Kwzki Tree | Meets | Both faces make every card Radiant for the rest of the game and buff all cards at the end of any turn; the Radiant face also gains 4 mana: an added rider that meets R275. |
 | stinkyscapeplus-t-supernova | Supernova | Meets | It still fuses all Units on the board into an Alnilam, but the Alnilam is a Radiant one, with twice the stats and a longer Brittle: a Radiant rider that meets R275. |
-| stinkyscapeplus-t-alnilam | Alnilam | Meets | Stats double 10/10 → 20/20 and Brittle rises 3 → 5, so it lasts longer before its Death loses the game: a lighter drawback plus the stats, which meets R275. |
+| stinkyscapeplus-t-alnilam | Alnilam | Meets | Stats double 10/10 → 20/20 with Windfury on both faces, and Brittle rises 3 → 5, so it lasts longer before its Death loses the game: a lighter drawback plus the stats, which meets R275. |
 | stinkyscapeplus-t-the-enigmata | The Enigmata | Meets | The Radiant face adds a rider: your hero gains Armor 5 before the players take turns casting Jogg's box until the game ends. That is a rider that meets R275. |
 | stinkyscapeplus-t-warhero-token | Warhero Token | Meets | The Credits it gains equal twice the Warhero Tokens' worth instead of once that worth (2×), so it meets R275. |
 | stinkyscapeplus-t-terminus-starship-ark-of-ashes | Ark of Ashes | Meets | Attack and health stay 0/0, and the Starship comes holding Radiant Patcher Nanobots, Radiant Defensive Crystal and Radiant Hull Booster instead of plain pieces: a Radiant rider that meets R275. |
@@ -1195,7 +1195,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-001 | NGMI Joe | Meets | Stats double 8/8 → 16/16, and the Nerf moves from the end of your turn to the start of it, so the Radiant body keeps its full size through the opponent's turn: a lighter drawback, which R275 counts as the upgrade. |
 | felinorsvshumans-002 | M.O.T.H.E.R | Meets | Stats double 9/7 → 18/14 with Tribute 2 on both, and the cut on the chosen card rises (3) → (5); the cascade outward then runs five steps instead of three, about 2.8× the total discount on a full hand. |
 | felinorsvshumans-003 | KY's Pocket Galaxy | Meets | The same set to (2) on every card in your hand and deck, and the Radiant face also Replenishes your mana: an added rider. |
-| felinorsvshumans-004 | KY's Unification Mandate | Designer's word (effect half) | The set stats rise 5/5 → 8/8 (1.6×) for the board now and every later summon, short of 2×: the designer's printed numbers stand. |
+| felinorsvshumans-004 | KY's Unification Mandate | Meets | Since issue #5382 the set stats rise 4/4 → 8/8 (2×) for the board now and every later summon, so the Radiant face is twice the base one. |
 | felinorsvshumans-005 | Reanimator | Meets | Stats double 2/5 → 4/10, and the random Unit with a Death becomes a Discovered Radiant one (a choice of three, twice the stats), summoned before its Death runs. |
 | felinorsvshumans-006 | Overpaid Intern | Meets | Stats double 2/2 → 4/4 with Tradable on both, and the Cry Steals the enemy backrow card instead of destroying it: the card changes sides, a stronger effect. |
 | felinorsvshumans-007 | Whimsy! | Meets | The same Immune to Spells and Indestructible on a Unit, held for two turns instead of one (2×). |
@@ -1203,13 +1203,13 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-009 | Whimsy and Joy! | Meets | It adds a Radiant Whimsy! and a Radiant Joy! instead of plain ones, each lasting twice as long: about 2×. |
 | felinorsvshumans-010 | Shadow Judge | Designer's word (stat half) | The Cry widens from one permanent to it and the permanents beside it (a broader scope), but the stats rise only 4/3 → 6/4 (1.5× and 1.33×), below the stat half: the designer's printed numbers. |
 | felinorsvshumans-011 | Ban Hammer | Meets | Stats double 1/1 → 2/2, and the Radiant face adds Rush to Equip and Poisonous: a keyword more. |
-| felinorsvshumans-012 | Mr. Big | Meets | A vanilla Unit with no effect to raise; its stats triple 2/3 → 6/9. |
+| felinorsvshumans-012 | Mr. Big | Meets | A Tradable Unit with no other text to raise; its stats triple 2/2 → 6/6. |
 | felinorsvshumans-013 | Mr. Small | Meets | A vanilla Unit with no effect to raise; its stats triple 20/20 → 60/60. |
 | felinorsvshumans-014 | Direwolf | Designer's word (effect half) | Stats double 7/2 → 14/4, but the keywords are the same on both faces (Rush, Frenzy, First Strike): none is added or strengthened. |
-| felinorsvshumans-015 | Unstable Magma-Cell | Meets | Stats double 5/5 → 10/10, and Brittle 2 → 3 keeps it on the field a turn longer: a lighter drawback. |
+| felinorsvshumans-015 | Unstable Magma-Cell | Meets | Stats double 6/6 → 12/12, and Brittle 2 → 3 keeps it on the field a turn longer: a lighter drawback. |
 | felinorsvshumans-016 | Travertine | Meets | The same Travertine Stacks (one, or six Embiggened), each a Radiant Stack instead of a plain one (twice the mana and Credits, and a Radiant Golem): about 2×. |
-| felinorsvshumans-016-1 | Travertine Stack | Meets | The mana rises 2 → 4 and the Credits 15 → 30 (2×), and the Golem it summons is a Radiant one. |
-| felinorsvshumans-016-2 | Travertine Golem | Designer's word (stat half) | Its Attack and Armor rise from your Float last turn to three times it (3×, under the same cap of 15), but its printed 0/5 stays 0/5, below the stat half: the designer's printed numbers. |
+| felinorsvshumans-016-1 | Travertine Stack | Meets | The mana it gives next turn rises 2 → 4 and the Credits 15 → 30 (2×), and the Living Travertine it summons is a Radiant one. |
+| felinorsvshumans-016-2 | Living Travertine | Designer's word (stat half) | Its Attack and Armor rise from your Float last turn to three times it (3×, under the same cap of 15), but its printed 0/5 stays 0/5, below the stat half: the designer's printed numbers. |
 | felinorsvshumans-017 | Jlockeed Shredder-14 | Meets | Stats double 16/22 → 32/44, the End of turn's damage rises 2 → 4 (2×) four times over, and the Radiant face adds Pierce; the Float line is on both faces. |
 | felinorsvshumans-018 | Villa-D Moneybags | Meets | Stats double 4/4 → 8/8, the raise to the max mana cap rises 2 → 4 (2×), and the two cards of (5) or more are Radiant ones. |
 | felinorsvshumans-019 | Trowel | Meets | The Activate's Wall of Bricks is a Radiant one (0/10, Brittle 2): twice the wall for the same use. |
@@ -1231,14 +1231,14 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-033 | Unstoppable Force | Meets | Stats double 50/50 → 100/100, and the Radiant face adds Windfury to Indestructible and Immune to Spells: a keyword more. |
 | felinorsvshumans-034 | Half-True Craft a Card | Designer's word (effect half) | It Discovers and fuses three cards instead of two into the free result (1.5×), short of 2×: the designer's printed numbers stand. |
 | felinorsvshumans-035 | Looksmaxxer | Meets | Stats double 1/1 → 2/2, the same copy of the highest Attack and Health, and the Radiant face then Buffs it twice: an added rider. |
-| felinorsvshumans-036 | Heartrock | Meets | The same Asteroid each end of turn you spend all your mana, a Radiant one instead of a plain one: a rider-level raise. |
-| felinorsvshumans-037 | Old Grum | Meets | Stats double 20/20 → 40/40 with GIGA and Reborn on both faces, and the Radiant face drops Untributable: a lighter drawback. |
+| felinorsvshumans-036 | Heartrock | Meets | The same incrementally better Asteroid each end of turn you spend all your mana, a Radiant one instead of a plain one: a rider-level raise. |
+| felinorsvshumans-037 | Old Grum | Meets | Stats double 20/20 → 40/40 with GIGA, Can't Defend and Reborn on both faces, and the Radiant face drops Untributable: a lighter drawback. |
 | felinorsvshumans-038 | Short Term Loan | Meets | The same 3 mana now, and the Overload falls 4 → 1: a much lighter drawback, which R275 counts as the upgrade. |
 | felinorsvshumans-039 | Whisperer of KY | Meets | Stats double 5/8 → 10/16, and the Cry shuffles three Cast on draw copies of each Spell instead of one (3×). |
 | felinorsvshumans-040 | Travel Master Drungar | Meets | Stats double 3/3 → 6/6 with Tribute 1 on both faces, the Units it Recruits become Radiant, and the Overload falls 4 → 2: a rider and a lighter drawback. |
-| felinorsvshumans-041 | Icecream Vender | Meets | Stats double 2/8 → 4/16, Durability rises 2 → 4 and the Activate's uses per turn 1 → 2 (2× each). |
+| felinorsvshumans-041 | Icecream Vendor | Meets | Stats double 2/8 → 4/16, Durability rises 2 → 4 and the Activate's uses per turn 1 → 2 (2× each). |
 | felinorsvshumans-042 | Big Billy | Meets | Stats double 6/6 → 12/12; the shrink to 3/3 moves from your own side to the opponent's, so a Radiant Billy keeps his size on your side: a lighter drawback. |
-| felinorsvshumans-043 | Dragons Bain | Meets | Stats double 3/5 → 6/10, the End of turn's 5 damage lands twice instead of once (2×), and the Radiant face adds Pierce. |
+| felinorsvshumans-043 | Dragon's Bane | Meets | Stats double 3/5 → 6/10, the End of turn's 5 damage lands twice instead of once (2×), and the Radiant face adds Pierce. |
 | felinorsvshumans-044 | Felinor Converter | Meets | Stats double 5/4 → 10/8 with Rush on both faces, and the Cry summons a copy of this instead of transforming another friendly Unit into one: a body more instead of a swap. |
 | felinorsvshumans-045 | Subject 9 | Meets | Stats double 5/5 → 10/10, and the same five Traps are Recruited (put on the field) instead of drawn, the shortfall summoned too: a broader effect for no mana. |
 | felinorsvshumans-046 | Manifestor | Meets | Stats double 2/1 → 4/2, and the two (2) Cost Units are Radiant ones (twice the stats each): about 2×. |
@@ -1247,10 +1247,10 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-049 | Candle Master | Meets | Stats double 2/1 → 4/2, and the Candle Shot it summons is a Radiant one (twice the damage per use). |
 | felinorsvshumans-049-1 | Candle Shot | Meets | The same Pierce and Durability 3, and each Activate's damage rises 1 → 2 (2×). |
 | felinorsvshumans-050 | Field Kit | Meets | The Activate's damage rises 2 → 4 (2×), the Radiant face adds Pierce, and the Trap it summons is a Radiant one; Durability 2 on both faces. |
-| felinorsvshumans-051 | Scavengers Ingenuity | Meets | The same Felinor drawn from your deck, whose gift rises +3/+3 → +9/+9 (3×). |
+| felinorsvshumans-051 | Scavenger's Ingenuity | Meets | The same Felinor drawn from your deck, whose gift rises +3/+3 → +9/+9 (3×). |
 | felinorsvshumans-052 | Ace Hunter Jay | Meets | Stats double 2/4 → 4/8, the bonus against Felinors rises +3 → +6 (2×), and the Aura adds Rush to Ranged. |
-| felinorsvshumans-053 | Jay Sharp Shooter | Meets | Stats double 1/4 → 2/8, and each (1) Activate's Pierce damage rises 3 → 6 (2×). |
-| felinorsvshumans-054 | Intrepid initiate | Designer's word (stat half) | The gain rises +3 → +6 Attack (2×) and comes after every Spell instead of the first one only, but Attack stays 2 (2/3 → 2/6), below the stat half: the designer's printed numbers. |
+| felinorsvshumans-053 | Jay Sharpshooter | Meets | Stats double 1/4 → 2/8, and each (1) Activate's Pierce damage rises 3 → 6 (2×). |
+| felinorsvshumans-054 | Intrepid Initiate | Designer's word (stat half) | The gain rises +3 → +6 Attack (2×) and comes after every Spell instead of the first one only, but Attack stays 2 (2/3 → 2/6), below the stat half: the designer's printed numbers. |
 | felinorsvshumans-055 | Adorable Infestation | Meets | Echo 1 casts the same +1/+1, Felinor Token and Felinor Token in hand twice (2×). |
 | felinorsvshumans-056 | Pressure Plate | Meets | The same random enemy Unit destroyed, and the Radiant face takes the Units adjacent to it too: a broader scope. |
 | felinorsvshumans-057 | Otherworldly Hunting | Meets | The same Kill Command, Tackling and Felinor Companion, all Radiant: about 2× each. |
@@ -1281,8 +1281,8 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-072-2 | Swipe | Meets | The damage rises 4 → 8 to the target and 1 → 2 to the rest (2×), with Pierce on both faces. |
 | felinorsvshumans-072-3 | Savage Roar | Meets | The Attack given to your Units rises +2 → +4 (2×), with Deft on both faces. |
 | felinorsvshumans-073 | Bloodforged Crusader | Meets | Stats double 3/2 → 6/4, the rest-of-game gift to your Humans rises +2/+2 → +4/+4 (2×), and the five Human Units shuffled in are Radiant ones. |
-| felinorsvshumans-074 | Yile, Acceleration Supremist | Designer's word (stat half) | Its Cry and Death add a Radiant Post Human Aesthetist and shuffle a Radiant Prime instead of plain ones, but the stats stay 2/6 → 2/6 (FV2 keeps the designer's numbers), below the stat half. |
-| felinorsvshumans-074-1 | Yile, Acceleration Supremist Prime | Meets | Stats double 9/5 → 18/10 with the same Overload (4) and (2) price, and the four Discovered Units it fuses are Radiant ones. |
+| felinorsvshumans-074 | Yile, Acceleration Supremacist | Designer's word (stat half) | Its Cry and Death add a Radiant Post Human Aesthetist and shuffle a Radiant Prime instead of plain ones, but the stats stay 2/6 → 2/6 (FV2 keeps the designer's numbers), below the stat half. |
+| felinorsvshumans-074-1 | Yile, Acceleration Supremacist Prime | Meets | Stats double 9/5 → 18/10 with the same Overload (4) and (2) price, and the four Discovered Units it fuses are Radiant ones. |
 | felinorsvshumans-075 | Illinois Jones | Meets | Stats double 5/4 → 10/8, and the Cry Steals the enemy Field Spell instead of destroying it, with the same draw: a stronger effect. |
 | felinorsvshumans-076 | Desecrator | Meets | Stats double 1/1 → 2/2 with Crater on both faces, and the gain per exiled card rises +1/+1 → +2/+2 (2×). |
 | felinorsvshumans-077 | Anaphylaxis | Meets | The discount with a Felinor rises (2) → (3), and the Radiant face adds Flashback, so the same destroy can be cast twice: about 2×. |
@@ -1318,7 +1318,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-102 | Diving Gryphon | Meets | Stats double 3/1 → 6/2 with Rush on both faces, and the Rush card its Death draws becomes Radiant: an added rider. |
 | felinorsvshumans-103 | Frantic Forager | Meets | Stats double 2/2 → 4/4, and the affordable Spell with Temporary 1 is a Radiant one: a rider-level raise. |
 | felinorsvshumans-104 | Dark Skies | Meets | Each hit rises 1 → 2 (2×) over the same two hits per card in hand, with Pierce and the Combo draw on both faces. |
-| felinorsvshumans-105 | Maddended Felinor | Meets | Stats double 12/12 → 24/24, and the Cry attacks only enemy Units instead of every other Unit: the friendly half of the drawback is gone. |
+| felinorsvshumans-105 | Maddened Felinor | Meets | Stats double 12/12 → 24/24, and the Cry attacks only enemy Units instead of every other Unit: the friendly half of the drawback is gone. |
 | felinorsvshumans-106 | Rock Addict | Meets | Stats double 2/3 → 4/6, and the Radiant face adds an Auspicious Rock beside the Dud: a card more. |
 | felinorsvshumans-107 | KY, Himself | Designer's word (stat half) | The same hand swap, and the Radiant face cuts the cards you get by (1): an added rider; but the stats rise only 1/3 → 2/3, health below the stat half. |
 | felinorsvshumans-108 | Rush Token Boss | Meets | Stats double 8/10 → 16/20, and the two Rush Tokens it summons each end of turn are Radiant ones (twice the stats, and Cleave). |
@@ -1342,7 +1342,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-113 | Ball Knower | Meets | Stats double 1/1 → 2/2, the gain for picking the Unit from the past rises +3/+3 → +6/+6 (2×), and the Discovered Unit is a Radiant one. |
 | felinorsvshumans-114 | Kethspiracy | Meets | The same Starship Piece for every simple Human and Felinor card of yours, and the Radiant face also cuts their cost by (2): an added rider. |
 | felinorsvshumans-115 | Call to Chaos Vending Machine | Meets | The same Durability 3 random Call to Chaos, with no (2) to pay on the Radiant face: the same effect free, about 2× at its cost. |
-| felinorsvshumans-116 | Plagiarized: Spark Plug | Meets | Stats double 2/1 → 4/2 with Rush on both, and the Death's mana rises 1 → 2 (2×), so both halves meet R275. |
+| felinorsvshumans-116 | Plagiarized: Spark Plug | Meets | Stats double 2/1 → 4/2 with Rush on both, and the mana each attack gains rises 1 → 2 (2×), so both halves meet R275. |
 | felinorsvshumans-117 | Plagiarized: Backdoor | Meets | It Steals two random cards from their hand instead of one (2×) when they play a Spell, so it meets R275. |
 | felinorsvshumans-118 | Plagiarized: Benchmark Run | Meets | The same copy of the highest enemy Attack and Health, and the Radiant face adds Rush, so the copied body can trade the turn it is set: an added rider. |
 | felinorsvshumans-119 | Plagiarized: Scrap Prototype | Meets | Stats double 2/2 → 4/4 (FV4), and the Death shuffles two copies instead of one (2×), each with +2/+2 instead of +1/+1 (2×), so both halves meet R275. |
@@ -1378,7 +1378,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-149 | Plagiarized: Inevitable | Meets | The End of turn gift rises +1/+1 → +2/+2 per turn on the field (2×), so it meets R275. |
 | felinorsvshumans-150 | Plagiarized: Merge Conflict | Meets | The same Fuse of two friendly Units, and the Radiant result has Rush and Divine Shield: added riders, so it meets R275. |
 | felinorsvshumans-151 | Plagiarized: Logic Bomb | Meets | Stats double 0/6 → 0/12 with Can't attack on both faces, and the countdown shortens to 2 turns from 3, so it meets R275. |
-| felinorsvshumans-152 | Plagiarized: Mana Leech | Meets | Stats double 2/4 → 4/8, and the Cry Steals two mana crystals instead of one (2×), so both halves meet R275. |
+| felinorsvshumans-152 | Plagiarized: Mana Leech | Meets | Stats double 2/4 → 4/8, and the Cry Steals two empty mana crystals instead of one (2×), so both halves meet R275. |
 | felinorsvshumans-153 | Plagiarized: Overclocked Core | Meets | Stats double 1/5 → 2/10; the (1) cut and the 1 to your hero are the same, and the Radiant face adds +1 Attack to your Units: an added rider, so it meets R275. |
 | felinorsvshumans-154 | Plagiarized: Patch Tuesday Exploit | Meets | It Nerfs every card in the opponent's hand twice instead of once (2×), so it meets R275. |
 | felinorsvshumans-155 | Plagiarized: Patient Machine | Meets | Stats double 5/6 → 10/12 with the same 1-turn Dormant, and the Radiant awakening deals 4 damage to a random enemy: an added rider, so it meets R275. |

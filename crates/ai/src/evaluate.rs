@@ -46,15 +46,16 @@ use jackioh_engine::{
     awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, cannot_attack, card_at,
     card_keywords, card_type_of_face, converts_to, credit_lapsing, damage_pool_of, death_hook_of,
     effective_cost, effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut,
-    first_entry_zone, flags_of, frozen_next_turn, gauntlet_acts, has_keyword, heal_multiplier_of,
-    hero_armor_of, hero_burn_of, hero_toxic_of, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga,
-    is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable,
-    left_field_after, legal_actions, lost_refreshes_left, modifier_is_live, new_instance, outcome_for,
-    owed_mana_of, own_cost, params_of, pays_credits_like_a_resource, pierces, pile_at, plague_on,
-    playable_from_graveyard, query_cost, queue_hook, reborn_body_of, reset_instance, riders_of, script_of,
-    settle, slots_of, stats_with_buffs, stolen_mana_crystals_of, subsystems, sync_fused_scripts,
-    takes_strike_back, toxic_on, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view,
-    units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
+    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, is_asleep, is_dormant_starship,
+    is_extra_turn_card, is_giga, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
+    is_temporary_card, is_tradable, left_field_after, legal_actions, lost_refreshes_left, modifier_is_live,
+    new_instance, outcome_for, owed_mana_of, own_cost, params_of, pays_credits_like_a_resource, pierces,
+    pile_at, plague_on, playable_from_graveyard, query_cost, queue_hook, reborn_body_of, reset_instance,
+    riders_of, script_of, settle, slots_of, stats_with_buffs, stolen_mana_crystals_of, subsystems,
+    sync_fused_scripts, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook,
+    unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
+    yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -2707,14 +2708,18 @@ fn stays_once_played(world: &GameState, card: &CardInstance) -> bool {
 
 /// R923001: `card`, a Unit in `seat`'s hand, spawned onto `world`'s field (a fresh card of its definition
 /// and face) in the zone a summon would take (`first_entry_zone`); on a full unit row the first zone whose
-/// pile is a single card is cleared first, by the sandbox's remove. `None` when the counter refuses a
-/// step; `Some(None)` when no zone can be made or a tool is refused.
+/// pile is a single card is cleared first, by the sandbox's remove. R5309000: one that enters GIGA at the
+/// anchor a summon would take (`spawn_hand_giga`). `None` when the counter refuses a step; `Some(None)`
+/// when no zone can be made or a tool is refused.
 fn spawn_hand_unit(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
+    if giga::enters_giga(world, card) {
+        return spawn_hand_giga(world, seat, card, Row::Units, counter);
+    }
     let cleared;
     let (room, slot) = match first_entry_zone(world, seat, Row::Units) {
         Some(slot) => (world, slot),
@@ -2768,18 +2773,86 @@ fn spawn_at(
 
 /// R923001, R2565000, R2687000: `card`, a Field Spell in `seat`'s hand, spawned into the backrow zone a
 /// play would take (`first_entry_zone`, a fresh card of its definition and face), with the state after
-/// it and the card as it stands. `None` when the counter refuses the step; `Some(None)` on a full
-/// backrow or a refused tool.
+/// it and the card as it stands; R5309000: one that enters GIGA at the anchor a play would take
+/// (`spawn_hand_giga`). `None` when the counter refuses the step; `Some(None)` on a full backrow or a
+/// refused tool.
 fn spawn_hand_field_spell(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
+    if giga::enters_giga(world, card) {
+        return spawn_hand_giga(world, seat, card, Row::Backrow, counter);
+    }
     let Some(slot) = first_entry_zone(world, seat, Row::Backrow) else {
         return Some(None);
     };
     spawn_at(world, seat, card, slot, counter)
+}
+
+/// R391, R5309000: the leftmost anchor in `row` of `seat`'s side whose four zones (`giga::spanned_slots`)
+/// are each open or emptied by tributing the seat's own Units (`freed_by_tribute`), with the ids of those
+/// Units, a GIGA Unit over two of the zones once: at most `tribute` of them. `None` when none is in reach.
+fn tribute_anchor(
+    world: &GameState,
+    seat: PlayerId,
+    row: Row,
+    tribute: usize,
+) -> Option<(jackioh_engine::ZoneSlot, Vec<String>)> {
+    let own: Vec<String> = units_on_field_of(world, seat)
+        .into_iter()
+        .map(|unit| unit.id.clone())
+        .collect();
+    slots_of(seat, row).into_iter().find_map(|anchor| {
+        let mut paid: Vec<String> = Vec::new();
+        for slot in giga::spanned_slots(anchor)? {
+            if is_open(world, slot) {
+                continue;
+            }
+            if !freed_by_tribute(world, &slot, &own) {
+                return None;
+            }
+            let held = card_at(world, slot).or_else(|| giga::covering(world, slot))?;
+            if !paid.contains(&held.id) {
+                paid.push(held.id.clone());
+            }
+        }
+        (paid.len() <= tribute).then_some((anchor, paid))
+    })
+}
+
+/// R5309000: `card`, a card in `seat`'s hand that enters GIGA (R3546002), spawned into `row` at the anchor
+/// a play would take (R3546000): the leftmost fit (`giga::entry_anchor`), else the leftmost its Tribute
+/// (`tribute_cost_of`) can clear (`tribute_anchor`, R391), those Units removed first by the sandbox, as
+/// `spawn_hand_unit` clears a full row's zone. `None` when the counter refuses a step; `Some(None)` when no
+/// anchor can be made or a tool is refused.
+fn spawn_hand_giga(
+    world: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    row: Row,
+    counter: &dyn NodeCounter,
+) -> Option<Option<(GameState, CardInstance)>> {
+    let (anchor, paid) = match giga::entry_anchor(world, seat, row) {
+        Some(anchor) => (anchor, Vec::new()),
+        None => {
+            let tribute = usize::try_from(tribute_cost_of(world, card)).unwrap_or(0);
+            let Some(found) = tribute_anchor(world, seat, row, tribute) else {
+                return Some(None);
+            };
+            found
+        }
+    };
+    let mut cleared: Option<GameState> = None;
+    for instance_id in paid {
+        let room = cleared.as_ref().unwrap_or(world);
+        let Some(next) = sandbox_step(room, seat, SandboxOp::Remove { instance_id }, counter)? else {
+            return Some(None);
+        };
+        cleared = Some(next);
+    }
+    spawn_at(cleared.as_ref().unwrap_or(world), seat, card, anchor, counter)
 }
 
 /// R2424000, R2687000: `death_probe` for a Unit or a Field Spell in `seat`'s hand, placed on its field
@@ -2986,7 +3059,8 @@ fn turn_hook_probe(
 
 /// R2477000, R2565000, R2689000: `turn_hook_probe` for a Field Spell or a Unit in `seat`'s hand, set or
 /// placed first (R923001's spawn): a Field Spell as `spawn_hand_field_spell` sets it (a full backrow
-/// prices nothing), a Unit as `spawn_hand_unit` does.
+/// prices nothing), a Unit as `spawn_hand_unit` does, a card that enters GIGA where a play would anchor it
+/// (R5309000; one with no anchor prices nothing).
 fn spawned_turn_hook_probe(
     world: &GameState,
     seat: PlayerId,

@@ -21,6 +21,18 @@ import { mixHex, RADIANT_PALETTE } from "./themes.ts";
 
 export const STINKYSCAPE_PLUS_PREFIX = "stinkyscapeplus-";
 
+/**
+ * R5382015: the cards whose painter subject is read off another card's name, the owner's call: S+ #108 Swarmer is
+ * drawn as S+ #91 Tsunami is, a Mindustrial turret's crew under the overlay, never the bug swarm its name would
+ * draw (issue #5382).
+ */
+export const SUBJECT_AS: Readonly<Record<string, string>> = { "stinkyscapeplus-108": "Tsunami" };
+
+/** R5382015: the name a card's painter subject is read off, its own unless `SUBJECT_AS` names another. */
+export function subjectName(defId: string, name: string | undefined): string | undefined {
+  return Object.hasOwn(SUBJECT_AS, defId) ? SUBJECT_AS[defId] : name;
+}
+
 /** Whether an id draws the set's own art: every entry of the held set, its tokens included. */
 export function isStinkyscapePlusArt(defId: string): boolean {
   return defId.startsWith(STINKYSCAPE_PLUS_PREFIX);
@@ -459,7 +471,7 @@ export function stinkyscapePlusSvg(
 ): string {
   if (Object.hasOwn(TERMINUS_SHIPS, defId)) return shipSvg(TERMINUS_SHIPS[defId] as ShipLook, radiant, motion, seedId, part);
   if (Object.hasOwn(AUTOMA_ZETA, defId)) return zetaSvg(AUTOMA_ZETA[defId] as ZetaLook, radiant, motion, seedId, part);
-  const svg = stinkyscapeSvg(defId, name, tags, type, radiant, motion, seedId, part);
+  const svg = stinkyscapeSvg(defId, subjectName(defId, name), tags, type, radiant, motion, seedId, part);
   if (!partDraws(part, "props")) return svg;
   const overlay = moving("props", mindustrialOverlay(seedId, radiant), motion);
   const end = svg.endsWith(`${VIGNETTE}</svg>`) ? svg.length - VIGNETTE.length - "</svg>".length : svg.length - "</svg>".length;
@@ -472,6 +484,6 @@ export function stinkyscapePlusColors(def: Pick<CardDef, "id" | "name" | "tags" 
   if (ship !== null) return [ship.trim, ship.hull, ship.glow];
   const zeta = Object.hasOwn(AUTOMA_ZETA, def.id) ? (AUTOMA_ZETA[def.id] as ZetaLook) : null;
   if (zeta !== null) return [mixHex(zeta.hull, "#ffffff", 0.6), zeta.hull, zeta.glow];
-  const paint = FAMILY_PAINTS[stinkySubject(def.id, def.name, def.tags, def.type).family];
+  const paint = FAMILY_PAINTS[stinkySubject(def.id, subjectName(def.id, def.name), def.tags, def.type).family];
   return [paint.light, paint.nebula[0], paint.glow];
 }

@@ -323,16 +323,17 @@ pub fn tag_count(tag: Tag) -> usize {
         // Training Grounds #1, #2, #3, #5, #8, #9, #18, #25, #28, #32 and #38, and the Legacy cards #41, #43,
         // #53 and #54.
         // Stinkyscape+ #61 Jayaad joined them in issue #4154, and #4.1 Profe Yates Prime in issue #4440.
-        // Felinors vs Humans #1, #2, #5, #6, #10, #12, #13, #15, #18, #22, #35, #40, #41, #42, #47, #48, #49,
+        // Felinors vs Humans #1, #2, #5, #6, #10, #12, #13, #18, #22, #35, #40, #41, #42, #47, #48, #49,
         // #52, #53, #54, #59, #60, #63, #64, #67, #68, #69, #73, #74, #74.1, #75, #76, #78, #78.1, #79, #83,
-        // #90, #95, #100.2, #101, #103, #106, #107, #108, #109, #110 and #113 (R5222000).
+        // #90, #95, #100.2, #101, #103, #106, #107, #108, #109, #110 and #113 (R5222000); issue #5382 took
+        // it off #15 Unstable Magma-Cell and gave it to #46 Manifestor and #99 Jlorewalker Cho.
         Tag::Human => {
             39 + meditative(16)
                 + meditative_plus(5)
                 + stinkyscape(21)
                 + training_grounds(15)
                 + stinkyscape_plus(13)
-                + felinors_vs_humans(47)
+                + felinors_vs_humans(48)
         }
         // Not Core #62 Friend of Felinors nor Classic #32 Felinor Feelings (#1837, R1837000).
         // Stinkyscape #87.
@@ -524,10 +525,23 @@ pub fn tag_count(tag: Tag) -> usize {
         // FV4). Plagiarized is every reprint's, FvH #116 to #197 (#196 Plagiarized: Singularity beside
         // Wincon); the tokens the reprints make stay the Infinite Assault's and carry none. Roblox-Tool
         // is FvH #19 Trowel's and #20 Bomb's; Golem FvH #100.1 Felinor Golem's and #100.2 Human
-        // Golem's (not #16.2 Travertine Golem, which prints no Golem tag).
+        // Golem's (not #16.2 Travertine Golem, which prints no Golem tag and is Living Travertine since
+        // issue #5382).
         Tag::Plagiarized => felinors_vs_humans(82),
         Tag::RobloxTool => felinors_vs_humans(2),
-        Tag::Golem => felinors_vs_humans(2),
+        // R5382000: and the earlier sets' Golem tokens: Core #95.1 Chaos Golem, Classic+ #73.1 Classic
+        // Golem, Meditative #95.1 CN Golem, Stinkyscape #150.1 Stinkyscape Golem, Training Grounds
+        // #39.1 Training-Grounds Golem, and Stinkyscape+ #142.1 Mindustrial Golem and #142.2 Swarm Golem.
+        Tag::Golem => {
+            2 + meditative(1)
+                + stinkyscape(1)
+                + training_grounds(1)
+                + stinkyscape_plus(2)
+                + felinors_vs_humans(2)
+        }
+        // R5382000: Stinkyscape #4.4 Last Word, Stinkyscape+ T-alnilam Alnilam and Felinors vs Humans
+        // #82 The Last Meow, the cards that lose their controller the game.
+        Tag::Losecon => stinkyscape(1) + stinkyscape_plus(1) + felinors_vs_humans(1),
         // Every token of the sets that ship carries it, so its count is their tokens' sum (R1420).
         Tag::Token => CENSUS
             .iter()

@@ -102,9 +102,9 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("sweepAdjacent", OWN),
     ("attacksOnlyAcross", OWN),
     ("immuneToToxic", OWN),
-    // R5235000: the held Felinors vs Humans set's: #88 Cattail's mistaken tag, #100.1 and #100.2's
-    // immunity to a tribe and #112.12 Debuff Module's Radiant Toxic, each its own card's.
-    ("harmIgnoresTags", OWN),
+    // R5235000: the Felinors vs Humans set's: #100.1 and #100.2's immunity to a tribe and #112.12 Debuff
+    // Module's Radiant Toxic, each its own card's (#88 Cattail's mistaken tag, `harmIgnoresTags`, is its
+    // script kept for v0.7.0 since issue #5382, R5382008).
     ("immuneToTag", OWN),
     ("damageAlsoToxic", OWN),
     ("healToDamage", TRAP),
@@ -157,7 +157,7 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
     ),
     (
         "felinorsvshumans-016-2",
-        "Travertine Golem's aura sets its own Attack and Armor from last turn's Float (R5039000)",
+        "Living Travertine's aura sets its own Attack and Armor from last turn's Float (R5039000)",
     ),
     (
         "felinorsvshumans-069",
