@@ -36,7 +36,7 @@
   "felinorsvshumans-015": "none: keywords only", // Unstable Magma-Cell
   "felinorsvshumans-016": { cast: { motif: "send" } }, // Travertine
   "felinorsvshumans-016-1": { cast: { motif: "conjure" } }, // Travertine Stack
-  "felinorsvshumans-016-2": "none: token; its stats are standing, with no moment to draw", // Travertine Golem
+  "felinorsvshumans-016-2": "none: token; its stats are standing, with no moment to draw", // Living Travertine
   "felinorsvshumans-017": { trigger: { motif: "barrage", palette: "Tech/laser" } }, // Jlockeed Shredder-14
   "felinorsvshumans-018": { cry: { motif: "deal", palette: "Hustle/cash" } }, // Villa-D Moneybags
   "felinorsvshumans-019": { cast: { motif: "conjure" }, activate: { motif: "conjure" }, aura: { look: "timber", scope: "zone" } }, // Trowel
@@ -63,9 +63,9 @@
   "felinorsvshumans-038": { cast: { motif: "mana", palette: "Hustle/cash" } }, // Short Term Loan
   "felinorsvshumans-039": { cry: { motif: "deal", palette: "Nerd/ink" } }, // Whisperer of KY
   "felinorsvshumans-040": { cry: { motif: "conjure" } }, // Travel Master Drungar
-  "felinorsvshumans-041": { activate: { motif: "hex" } }, // Icecream Vender
+  "felinorsvshumans-041": { activate: { motif: "hex" } }, // Icecream Vendor
   "felinorsvshumans-042": { cry: { motif: "nova" } }, // Big Billy
-  "felinorsvshumans-043": { trigger: { motif: "bolt" } }, // Dragons Bain
+  "felinorsvshumans-043": { trigger: { motif: "bolt" } }, // Dragon's Bane
   "felinorsvshumans-044": { cry: { motif: "transmute", palette: "Beast/felinor" } }, // Felinor Converter
   "felinorsvshumans-045": { cry: { motif: "flight" } }, // Subject 9
   "felinorsvshumans-046": { cry: { motif: "conjure" } }, // Manifestor
@@ -74,10 +74,10 @@
   "felinorsvshumans-049": { cry: { motif: "conjure" } }, // Candle Master
   "felinorsvshumans-049-1": { activate: { motif: "bolt" }, aura: { look: "ember", scope: "zone" } }, // Candle Shot
   "felinorsvshumans-050": { cast: { motif: "conjure" }, activate: { motif: "bolt" }, aura: { look: "storm", palette: "Physical/steel", scope: "zone" } }, // Field Kit
-  "felinorsvshumans-051": { cast: { motif: "flight", palette: "Beast/felinor" } }, // Scavengers Ingenuity
+  "felinorsvshumans-051": { cast: { motif: "flight", palette: "Beast/felinor" } }, // Scavenger's Ingenuity
   "felinorsvshumans-052": "none: its Aura is a standing bonus, with no moment to draw", // Ace Hunter Jay
-  "felinorsvshumans-053": { activate: { motif: "bolt" } }, // Jay Sharp Shooter
-  "felinorsvshumans-054": { trigger: { motif: "bless" } }, // Intrepid initiate
+  "felinorsvshumans-053": { activate: { motif: "bolt" } }, // Jay Sharpshooter
+  "felinorsvshumans-054": { trigger: { motif: "bless" } }, // Intrepid Initiate
   "felinorsvshumans-055": { cast: { motif: "conjure", palette: "Beast/felinor" } }, // Adorable Infestation
   "felinorsvshumans-056": { cast: { motif: "snap" } }, // Pressure Plate
   "felinorsvshumans-057": { cast: { motif: "send" } }, // Otherworldly Hunting
@@ -108,8 +108,8 @@
   "felinorsvshumans-072-2": { cast: { motif: "nova" } }, // Swipe
   "felinorsvshumans-072-3": { cast: { motif: "bless" } }, // Savage Roar
   "felinorsvshumans-073": { cry: { motif: "wipe", palette: "Dark/blood" } }, // Bloodforged Crusader
-  "felinorsvshumans-074": { cry: { motif: "send", palette: "Tech/hologram" }, death: { motif: "send", palette: "Tech/hologram" } }, // Yile, Acceleration Supremist
-  "felinorsvshumans-074-1": { cry: { motif: "deal", palette: "Tech/hologram" } }, // Yile, Acceleration Supremist Prime
+  "felinorsvshumans-074": { cry: { motif: "send", palette: "Tech/hologram" }, death: { motif: "send", palette: "Tech/hologram" } }, // Yile, Acceleration Supremacist
+  "felinorsvshumans-074-1": { cry: { motif: "deal", palette: "Tech/hologram" } }, // Yile, Acceleration Supremacist Prime
   "felinorsvshumans-075": { cry: { motif: "bolt" } }, // Illinois Jones
   "felinorsvshumans-076": { cry: { motif: "vanish", palette: "Dark/curse" } }, // Desecrator
   "felinorsvshumans-077": { cast: { motif: "bolt" } }, // Anaphylaxis
@@ -145,7 +145,7 @@
   "felinorsvshumans-102": { death: { motif: "flight" } }, // Diving Gryphon
   "felinorsvshumans-103": { cry: { motif: "send" } }, // Frantic Forager
   "felinorsvshumans-104": { cast: { motif: "barrage", palette: "Dark/shadow" } }, // Dark Skies
-  "felinorsvshumans-105": "none: its Cry is a run of attacks, which the attack rows draw", // Maddended Felinor
+  "felinorsvshumans-105": "none: its Cry is a run of attacks, which the attack rows draw", // Maddened Felinor
   "felinorsvshumans-106": { cry: { motif: "send", palette: "Hustle/ore" } }, // Rock Addict
   "felinorsvshumans-107": { cry: { motif: "shift" } }, // KY, Himself
   "felinorsvshumans-108": { trigger: { motif: "conjure" } }, // Rush Token Boss
@@ -169,7 +169,7 @@
   "felinorsvshumans-113": { cry: { motif: "deal" } }, // Ball Knower
   "felinorsvshumans-114": { cast: { motif: "bless", palette: "Tech/starfield" } }, // Kethspiracy
   "felinorsvshumans-115": { cast: { motif: "conjure" }, activate: { motif: "deal" }, aura: { look: "orbit", palette: "Tech/hologram", scope: "zone" } }, // Call to Chaos Vending Machine
-  "felinorsvshumans-116": { death: { motif: "mana", palette: "Tech/glitch" } }, // Plagiarized: Spark Plug
+  "felinorsvshumans-116": "none: its mana comes as it attacks, which takes no hook marker", // Plagiarized: Spark Plug
   "felinorsvshumans-117": { cast: { motif: "recall", palette: "Tech/glitch" } }, // Plagiarized: Backdoor
   "felinorsvshumans-118": { cast: { motif: "bless" } }, // Plagiarized: Benchmark Run
   "felinorsvshumans-119": { death: { motif: "send", palette: "Tech/glitch" } }, // Plagiarized: Scrap Prototype

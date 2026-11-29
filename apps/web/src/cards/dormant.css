@@ -58,6 +58,7 @@
 
 .cf .cf-dormant .cf-dormant-anim {
   animation: cf-dormant-pulse var(--cf-dormant-pulse) ease-in-out infinite alternate;
+  animation-play-state: var(--loop-play, running);
 }
 
 @keyframes cf-dormant-pulse {

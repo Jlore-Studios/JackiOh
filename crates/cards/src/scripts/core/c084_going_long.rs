@@ -227,6 +227,29 @@ mod tests {
             assert_eq!(shown_armor(&s, P1), 2, "Going Long's stays whole");
         }
 
+        /// R5183000 (issue #5242): the §10.7 scorer's board projection wears the hero's own Armor hit by
+        /// hit and leaves Going Long's whole, as the pipeline does.
+        #[test]
+        fn r5183000_the_scorers_board_projection_leaves_its_armor_whole_hit_by_hit() {
+            let three = json!({ "def": SPECIESIST, "statsOverride": { "attack": 3, "health": 3 } });
+            let board = |p1: Value| {
+                scenario(json!({
+                    "active": "p2",
+                    "p1": p1,
+                    "p2": { "field": [three.clone(), three.clone(), three.clone()], "hand": [STOCKPILE] },
+                }))
+            };
+
+            // Armor 3, 1 of it the hero's own: 3 − 3, then 3 − 2 twice.
+            let s = board(json!({ "backrow": [GOING_LONG], "hand": [STOCKPILE], "armor": 1 }));
+            assert_eq!(shown_armor(&s, P1), 3);
+            assert_eq!(jackioh_engine::subsystems::projected_board_damage(s.state(), P2), 2);
+
+            // Going Long's 2 alone: 3 − 2 three times.
+            let s = board(json!({ "backrow": [GOING_LONG], "hand": [STOCKPILE] }));
+            assert_eq!(jackioh_engine::subsystems::projected_board_damage(s.state(), P2), 3);
+        }
+
         #[test]
         fn your_hero_the_armor_protects_its_controller_only() {
             let mut s = scenario(json!({

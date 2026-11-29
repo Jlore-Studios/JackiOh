@@ -29,8 +29,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::{
-    BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DUOS_OWN_HEALTH, FIRST_GRADE, HAND_CAP_MAX, HERO_HEALTH,
-    JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS, TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
+    BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DUOS_OWN_HEALTH, DURABILITY_SPENT_OUT, FIRST_GRADE,
+    HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS,
+    TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
 };
 use jackioh_engine::effects::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::evolution::{can_evolve, evolve_now};
@@ -46,26 +47,26 @@ use jackioh_engine::{
     attack_restriction, attacks_per_turn, awaken_card, backrow_is_public, board_totals, brittle_due_by,
     burn_on, cannot_attack, card_at, card_keywords, card_type_of_face, cast_card, converts_to,
     credit_lapsing, damage_pool_of, deal_damage, death_hook_of, effective_cost, effective_life, exit_mark,
-    face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of, frozen_next_turn,
-    gauntlet_acts, has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, is_asleep,
-    is_dormant_starship, is_extra_turn_card, is_giga, is_sick, is_slumbering, is_standing_unit,
-    is_starship_piece, is_temporary_card, is_tradable, left_field_after, legal_actions, lost_refreshes_left,
-    modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
-    pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
-    queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of, stats_with_buffs,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_strike_back, toxic_on,
-    trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused,
-    with_pool_hold, yard_at_turn_start,
+    face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of, freed_by_tribute,
+    frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of,
+    hero_toxic_of, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_open, is_sick,
+    is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, left_field_after,
+    legal_actions, lost_refreshes_left, modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost,
+    params_of, pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard,
+    query_cost, queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of,
+    stats_with_buffs, stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_strike_back, toxic_on,
+    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
+    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of};
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
-    AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_HAND_ACTIVATION_PROBE_NODES,
-    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE,
-    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
-    EvalWeights,
+    AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
+    AI_HAND_ACTIVATION_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS,
+    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
+    AI_TURN_HOOK_PROBE_NODES, EvalWeights,
 };
 use crate::reply::{Known, hidden_card_ids, visible_activation};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
@@ -236,6 +237,7 @@ pub(crate) fn crumbles_before_swing(
 /// controller's turn start kills it, which keeps it out unless the body has Charge, or Rush when `at_hero` is
 /// false; a Burn that kills it alone ticks at the end of the turn under way (R4154000), so its body is back
 /// before that turn starts and swings. Either way a body that swings counts, at the unit's own reads, as before.
+/// A Fragile unit falls to a tick that deals it 1 or more (`tick_destroys`, R5236010).
 pub(crate) fn afflicted_before_swing(
     state: &GameState,
     unit: &CardInstance,
@@ -256,7 +258,7 @@ pub(crate) fn afflicted_before_swing(
     let cap = unit_damage_cap(state, unit);
     let mut shield = shielded;
     let (taken, _) = tick_damage(view, cap, burn, toxic, &mut shield, pool);
-    if taken < view.health {
+    if !tick_destroys(view, taken) {
         return false;
     }
     if !has_keyword(&view.keywords, KeywordKind::Reborn) {
@@ -266,7 +268,7 @@ pub(crate) fn afflicted_before_swing(
     // controller's next turn starts, so it is not summoning sick then and swings, the hero included.
     let mut shield = shielded;
     let (burned, _) = tick_damage(view, cap, burn, 0, &mut shield, pool);
-    if burned >= view.health {
+    if tick_destroys(view, burned) {
         return false;
     }
     let (_, body) = reborn_return(state, unit, w);
@@ -499,11 +501,14 @@ fn held_power(card: &CardInstance) -> Option<&str> {
 pub type AttackHookPrice = ActivationPrice;
 
 /// R2564000, R2603000: what one use of `unit`'s Activate gives its controller, by `prices`, while it has
-/// an ability to use (`abilities_of`: a Vanilla card has none). 0 with `Prices::NONE`, for a card its root
+/// an ability to use (`abilities_of`: a Vanilla card has none) and, with Durability, a use left to spend on it
+/// (`durability_left`, R5223001: at 0 its Activates are refused and a Unit stands on, R5236001, so it reads no
+/// use even under the price its root gave a copy with uses left). 0 with `Prices::NONE`, for a card its root
 /// did not price, and at a zero `activation` weight (no reading).
 fn activation_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     keyed_price(w.activation, &prices.activations, unit, || {
         !subsystems::abilities_of(state, unit).is_empty()
+            && subsystems::durability_left(state, unit).is_none_or(|left| left > DURABILITY_SPENT_OUT)
     })
 }
 
@@ -820,10 +825,10 @@ fn tick_damage(
 }
 
 /// R3822000: `value`, a unit's worth inside its Brittle share, less what its Burn and Toxic will deal it
-/// over the next `AI_AFFLICTION_TICKS` ticks, and the share the unit keeps: 1, or `1 − unit_doomed / n`
-/// when the nth tick kills it. Each tick is Burn's hit, the first tick alone, since a Burn hits once at
-/// the end of the turn and is gone (R4154000, `burning_at`), then Toxic's at its controller's turn start
-/// (R3540001); an unspent Divine Shield
+/// over the next `AI_AFFLICTION_TICKS` ticks, up to the health that worth counts (`counted_health`), and the share the unit keeps: 1, or `1 − unit_doomed / n`
+/// when the nth tick kills it (`tick_destroys`: a Fragile unit's first tick that deals it anything, R5236010).
+/// Each tick is Burn's hit, the first tick alone, since a Burn hits once at the end of the turn and is gone
+/// (R4154000, `burning_at`), then Toxic's at its controller's turn start (R3540001); an unspent Divine Shield
 /// negates the first (its worth goes), Armor meets Burn's and Toxic pierces it, the unit's own cap holds
 /// both (R2179005), and an Indestructible unit takes none. With `w.pool_and_conversion_read`, its side's
 /// damage pools soak what they can of each tick's hits, refilled at the turn start before it (R4064000);
@@ -856,13 +861,34 @@ fn afflicted(
             spent = w.keyword.divine_shield;
         }
         taken = taken.saturating_add(hit);
-        if taken >= view.health {
+        if tick_destroys(view, taken) {
             share = 1.0 - w.unit_doomed / f64::from(tick);
             break;
         }
     }
-    let lost = spent + w.health * f64::from(taken.min(view.health.max(0)));
+    let lost = spent + w.health * f64::from(taken).min(counted_health(view, w));
     (value - w.unit_affliction * lost, share)
+}
+
+/// R5223001: the health `unit_worth` counts on `view`'s unit, at most what its ticks can take of it in `afflicted`:
+/// its health, less what `keyword.fragile` takes off a Fragile unit's points past its first (`fragile_points`),
+/// so the health a Fragile unit's worth already leaves out is not taken off again.
+fn counted_health(view: &UnitView, w: &EvalWeights) -> f64 {
+    let health = f64::from(view.health.max(0));
+    if !has_keyword(&view.keywords, KeywordKind::Fragile) {
+        return health;
+    }
+    health + w.keyword.fragile * f64::from(fragile_points(&view.keywords, view.health))
+}
+
+/// R5236010: whether ticks that have dealt `view`'s unit `taken` in all destroy it: `taken` reaches its health,
+/// or it is Fragile (through the layers) and `taken` is 1 or more, since any damage that lowers a Fragile Unit's
+/// Health destroys it, a Burn's or a Toxic's tick with no source too (§4.4 step 7). `taken` is what is left past
+/// the shield, the Armor, the cap and the pools (`tick_damage`), so a tick they take whole leaves it standing,
+/// as in the engine; an Indestructible unit's ticks are never read. The death is the doomed share's, and
+/// `afflicted`'s `lost` takes what the ticks deal only up to the health the worth counts (`counted_health`).
+fn tick_destroys(view: &UnitView, taken: i32) -> bool {
+    taken >= view.health || (taken > 0 && has_keyword(&view.keywords, KeywordKind::Fragile))
 }
 
 /// R4154000: the Burn the `tick`th projected tick deals: the whole count on the first, since a Burn hits
@@ -893,7 +919,7 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
         };
         value += w.attack * f64::from(view.attack) * share;
     }
-    value = with_keywords(value, &view.keywords, w);
+    value = with_keywords(value, &view.keywords, view.health, w);
     // §4.1: Defense Position's Taunt and Armor +1 are the position's, not the unit's: their worth is the
     // damage they soak, which `face_threat` and the reply already count, so here they count for only
     // `positionGrants`. `defenseOwnTauntKept` keeps a unit's own Taunt in full and discounts Armor only
@@ -1049,20 +1075,35 @@ fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -
     if !has_keyword(keywords, KeywordKind::CantAttack) {
         value += w.attack * f64::from(attack);
     }
-    with_keywords(value, keywords, w)
+    with_keywords(value, keywords, health, w)
 }
 
 /// `value` with each keyword's weight added, in the order the keywords stand, and Spell Damage's by its n.
-fn with_keywords(mut value: f64, keywords: &[Keyword], w: &EvalWeights) -> f64 {
+/// Fragile's is no flat worth (R5223001): it is taken once for each point of `health` past
+/// `AI_FRAGILE_KEPT_HEALTH`, as a share of `w.health`, since any hit that damages a Fragile unit destroys it
+/// (R5236010), and not at all on an Indestructible unit, which that hit does not destroy (R69).
+fn with_keywords(mut value: f64, keywords: &[Keyword], health: i32, w: &EvalWeights) -> f64 {
     for keyword in keywords {
         if let Some(weight) = w.keyword.of(keyword.kind()) {
-            value += weight;
+            value += match keyword {
+                Keyword::Fragile => weight * w.health * f64::from(fragile_points(keywords, health)),
+                _ => weight,
+            };
         }
         if let Keyword::SpellDamage { n } = keyword {
             value += w.spell_damage * f64::from(*n);
         }
     }
     value
+}
+
+/// R5223001: the points of `health` a Fragile unit holds past `AI_FRAGILE_KEPT_HEALTH`, none on an
+/// Indestructible one (R69).
+fn fragile_points(keywords: &[Keyword], health: i32) -> i32 {
+    if has_keyword(keywords, KeywordKind::Indestructible) {
+        return 0;
+    }
+    health.saturating_sub(AI_FRAGILE_KEPT_HEALTH).max(0)
 }
 
 /// #1143: what the face an own hand card will enter with is worth over its printed base face
@@ -2773,14 +2814,18 @@ fn stays_once_played(world: &GameState, card: &CardInstance) -> bool {
 
 /// R923001: `card`, a Unit in `seat`'s hand, spawned onto `world`'s field (a fresh card of its definition
 /// and face) in the zone a summon would take (`first_entry_zone`); on a full unit row the first zone whose
-/// pile is a single card is cleared first, by the sandbox's remove. `None` when the counter refuses a
-/// step; `Some(None)` when no zone can be made or a tool is refused.
+/// pile is a single card is cleared first, by the sandbox's remove. R5309000: one that enters GIGA at the
+/// anchor a summon would take (`spawn_hand_giga`). `None` when the counter refuses a step; `Some(None)`
+/// when no zone can be made or a tool is refused.
 fn spawn_hand_unit(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
+    if giga::enters_giga(world, card) {
+        return spawn_hand_giga(world, seat, card, Row::Units, counter);
+    }
     let cleared;
     let (room, slot) = match first_entry_zone(world, seat, Row::Units) {
         Some(slot) => (world, slot),
@@ -2834,18 +2879,86 @@ fn spawn_at(
 
 /// R923001, R2565000, R2687000: `card`, a Field Spell in `seat`'s hand, spawned into the backrow zone a
 /// play would take (`first_entry_zone`, a fresh card of its definition and face), with the state after
-/// it and the card as it stands. `None` when the counter refuses the step; `Some(None)` on a full
-/// backrow or a refused tool.
+/// it and the card as it stands; R5309000: one that enters GIGA at the anchor a play would take
+/// (`spawn_hand_giga`). `None` when the counter refuses the step; `Some(None)` on a full backrow or a
+/// refused tool.
 fn spawn_hand_field_spell(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
+    if giga::enters_giga(world, card) {
+        return spawn_hand_giga(world, seat, card, Row::Backrow, counter);
+    }
     let Some(slot) = first_entry_zone(world, seat, Row::Backrow) else {
         return Some(None);
     };
     spawn_at(world, seat, card, slot, counter)
+}
+
+/// R391, R5309000: the leftmost anchor in `row` of `seat`'s side whose four zones (`giga::spanned_slots`)
+/// are each open or emptied by tributing the seat's own Units (`freed_by_tribute`), with the ids of those
+/// Units, a GIGA Unit over two of the zones once: at most `tribute` of them. `None` when none is in reach.
+fn tribute_anchor(
+    world: &GameState,
+    seat: PlayerId,
+    row: Row,
+    tribute: usize,
+) -> Option<(jackioh_engine::ZoneSlot, Vec<String>)> {
+    let own: Vec<String> = units_on_field_of(world, seat)
+        .into_iter()
+        .map(|unit| unit.id.clone())
+        .collect();
+    slots_of(seat, row).into_iter().find_map(|anchor| {
+        let mut paid: Vec<String> = Vec::new();
+        for slot in giga::spanned_slots(anchor)? {
+            if is_open(world, slot) {
+                continue;
+            }
+            if !freed_by_tribute(world, &slot, &own) {
+                return None;
+            }
+            let held = card_at(world, slot).or_else(|| giga::covering(world, slot))?;
+            if !paid.contains(&held.id) {
+                paid.push(held.id.clone());
+            }
+        }
+        (paid.len() <= tribute).then_some((anchor, paid))
+    })
+}
+
+/// R5309000: `card`, a card in `seat`'s hand that enters GIGA (R3546002), spawned into `row` at the anchor
+/// a play would take (R3546000): the leftmost fit (`giga::entry_anchor`), else the leftmost its Tribute
+/// (`tribute_cost_of`) can clear (`tribute_anchor`, R391), those Units removed first by the sandbox, as
+/// `spawn_hand_unit` clears a full row's zone. `None` when the counter refuses a step; `Some(None)` when no
+/// anchor can be made or a tool is refused.
+fn spawn_hand_giga(
+    world: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    row: Row,
+    counter: &dyn NodeCounter,
+) -> Option<Option<(GameState, CardInstance)>> {
+    let (anchor, paid) = match giga::entry_anchor(world, seat, row) {
+        Some(anchor) => (anchor, Vec::new()),
+        None => {
+            let tribute = usize::try_from(tribute_cost_of(world, card)).unwrap_or(0);
+            let Some(found) = tribute_anchor(world, seat, row, tribute) else {
+                return Some(None);
+            };
+            found
+        }
+    };
+    let mut cleared: Option<GameState> = None;
+    for instance_id in paid {
+        let room = cleared.as_ref().unwrap_or(world);
+        let Some(next) = sandbox_step(room, seat, SandboxOp::Remove { instance_id }, counter)? else {
+            return Some(None);
+        };
+        cleared = Some(next);
+    }
+    spawn_at(cleared.as_ref().unwrap_or(world), seat, card, anchor, counter)
 }
 
 /// R2424000, R2687000: `death_probe` for a Unit or a Field Spell in `seat`'s hand, placed on its field
@@ -3083,7 +3196,8 @@ fn turn_hook_probe(
 
 /// R2477000, R2565000, R2689000: `turn_hook_probe` for a Field Spell or a Unit in `seat`'s hand, set or
 /// placed first (R923001's spawn): a Field Spell as `spawn_hand_field_spell` sets it (a full backrow
-/// prices nothing), a Unit as `spawn_hand_unit` does.
+/// prices nothing), a Unit as `spawn_hand_unit` does, a card that enters GIGA where a play would anchor it
+/// (R5309000; one with no anchor prices nothing).
 fn spawned_turn_hook_probe(
     world: &GameState,
     seat: PlayerId,
