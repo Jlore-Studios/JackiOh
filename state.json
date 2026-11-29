@@ -20096,7 +20096,7 @@
     "5336": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "medium",
       "ci_early": true,
       "ci_fixed_head": "4e922e7b48ae32f56d35542f486a08826e659989",
       "ci_fixes": 3,
@@ -20115,7 +20115,7 @@
         "by": "`claude` (strong)",
         "sha": "7df11fabfe7ff55553927cb49c54c76bd762671b"
       },
-      "cross_rounds": 0,
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -20123,14 +20123,21 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5312,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "Comment density ceilings for crates/cards, crates/engine, and crates/server are lower than the branch's current densities, causing the ratchet test comments_density_stays_under_each_ceiling to fail.",
+          "evidence": "Following the merge of origin/main into the branch in commit 4e922e7b48, crates/cards has 3,000,776 comment bytes of 16,992,458 total bytes (176,595 ppm vs ceiling 176,563 ppm); crates/engine has 2,796,361 comment bytes of 14,453,490 total bytes (193,474 ppm vs ceiling 193,456 ppm); and crates/server has 1,550,199 comment bytes of 8,371,242 total bytes (185,182 ppm vs ceiling 185,181 ppm). In crates/tools/tests/acceptance.rs, density_excesses reports these 3 units and assert!(excesses.is_empty()) panics.",
+          "severity": "blocking",
+          "where": "crates/tools/comment-density.json:5"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "agy",
       "question": "",
-      "queued_at": "2026-11-29T02:44:13Z",
+      "queued_at": "2026-11-29T03:06:13Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
@@ -20155,7 +20162,7 @@
         "provider": "claude-6",
         "run": "46201887778"
       },
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-11-29T02:47:18Z",
       "stop_requested": false,
       "taken_asks": [],
