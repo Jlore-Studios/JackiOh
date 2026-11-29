@@ -19981,7 +19981,7 @@
       "queued_at": "2026-11-28T22:16:29Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "pending:8284e303-1795918671",
+      "run_id": "46215190053",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
