@@ -1416,14 +1416,18 @@ mod concurrency {
         ctx.finish().await;
     }
 
-    /// How long the second claim may take while the first holds its seek's lock: far past a claim's
-    /// own time, far short of a wait on the first transaction, which never ends while it waits.
-    const SKIP_LOCKED_PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
+    /// How long the second claim and the first's commit may take together: far past a claim's own
+    /// time, far short of a wait that never ends.
+    const SEEK_CLAIM_PATIENCE: std::time::Duration = std::time::Duration::from_secs(10);
 
-    /// §9.13: a claim that meets a seek another open transaction has just taken skips it (`for update
-    /// skip locked`) and takes the next, rather than waiting on it or taking it twice.
+    /// How long the first claim's transaction stays open before it commits, while the second claim
+    /// of the same seek is waiting on its row.
+    const SEEK_CLAIM_HOLD: std::time::Duration = std::time::Duration::from_millis(300);
+
+    /// R5440000, §9.13: of two claims of one seek by id at once, the second waits for the first's row
+    /// and is then refused (the seek is no longer open); the next seek is still claimable.
     #[tokio::test]
-    async fn s913_two_seek_claims_at_once_take_two_seeks_without_waiting() {
+    async fn r5440000_the_second_of_two_seek_claims_by_id_at_once_is_refused() {
         use jackioh_server::db::store::{DailyInviteKind, DailyInviteRow, DailyInviteState, QueueMode};
 
         let Some(ctx) = setup().await else { return };
@@ -1459,8 +1463,15 @@ mod concurrency {
             .begin(Some(me.as_str()))
             .await
             .expect("the first claim's transaction");
+        let peeked = first
+            .daily_seek_peek(QueueMode::Bo1, 3, &me, now)
+            .await
+            .expect("the peek")
+            .map(|row| row.id);
+        assert_eq!(peeked.as_deref(), Some(seeks[0].as_str()));
+        let first_match = uuid();
         let took = first
-            .daily_seek_claim(QueueMode::Bo1, 3, &me, &uuid(), now)
+            .daily_seek_claim(&seeks[0], QueueMode::Bo1, 3, &me, &first_match, now)
             .await
             .expect("the first claim")
             .map(|row| row.id);
@@ -1468,18 +1479,30 @@ mod concurrency {
             .begin(Some(you.as_str()))
             .await
             .expect("the second claim's transaction");
-        let next = tokio::time::timeout(
-            SKIP_LOCKED_PATIENCE,
-            second.daily_seek_claim(QueueMode::Bo1, 3, &you, &uuid(), now),
-        )
+        let second_match = uuid();
+        let (refused, committed) = tokio::time::timeout(SEEK_CLAIM_PATIENCE, async {
+            tokio::join!(
+                second.daily_seek_claim(&seeks[0], QueueMode::Bo1, 3, &you, &second_match, now),
+                async {
+                    tokio::time::sleep(SEEK_CLAIM_HOLD).await;
+                    first.commit().await
+                }
+            )
+        })
         .await
-        .expect("the second claim waited on the first's lock")
-        .expect("the second claim")
-        .map(|row| row.id);
-        first.commit().await.expect("the first claim commits");
+        .expect("the second claim waited on the first's row, then answered");
+        committed.expect("the first claim commits");
+        let refused = refused.expect("the second claim");
+        let next = second
+            .daily_seek_claim(&seeks[1], QueueMode::Bo1, 3, &you, &uuid(), now)
+            .await
+            .expect("the claim of the next seek")
+            .map(|row| row.id);
         second.commit().await.expect("the second claim commits");
         racing_pool.close().await;
-        assert_eq!((took, next), (Some(seeks[0].clone()), Some(seeks[1].clone())));
+        assert_eq!(took, Some(seeks[0].clone()));
+        assert!(refused.is_none(), "the second claim of one seek is refused");
+        assert_eq!(next, Some(seeks[1].clone()));
         ctx.finish().await;
     }
 }
