@@ -23885,6 +23885,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5457": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47683,6 +47686,13 @@
         "at": "2026-11-29T18:24:50Z",
         "number": 5455,
         "title": "Patch: the AI counts the Radiant marks and discounts its play puts on the cards in its own deck, so it casts Selective Breeding",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T19:21:00Z",
+        "number": 5457,
+        "title": "Patch: the e2e specs take the engine's generated action, selection and prompt types instead of a hand-kept copy",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
