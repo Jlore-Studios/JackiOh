@@ -20618,7 +20618,7 @@
       "verdict_rounds": 2
     },
     "5354": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -20652,23 +20652,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5247,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-11-29T09:57:47Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "46250031930",
+      "run_id": "pending:19293685-1795952253",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check": true,
       "spot_check_n": 665,
-      "started_at": "2026-11-29T09:58:58Z",
+      "started_at": "2026-11-29T11:38:05Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 5,
@@ -22966,9 +22967,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T11:37:21Z",
+    "at": "2026-11-29T11:38:05Z",
     "url": "",
-    "what": "suggestions (tests) on claude-3"
+    "what": "spot-check #5354 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T11:28:03Z",
@@ -45906,7 +45907,15 @@
         "n": 665,
         "pr": 5354,
         "queued_at": "2026-11-29T11:37:53Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:19293685-1795952253",
         "sha": "c891f7119a062d29fd464e1691c71f527f2328e3",
+        "started_at": "2026-11-29T11:38:05Z",
         "status": "queued",
         "title": "Patch: the AI prices a unit's Whenever, After and When triggers, as it already prices its turn, attack, Activate, Death and Evolve text",
         "tries": 0
