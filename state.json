@@ -20838,15 +20838,8 @@
     "what": "review #5473 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-29T23:20:18Z",
-    "notes": [
-      "delivered suggest on claude-8 (run 46321513926): suggested",
-      "delivered plan #5472 on claude-3 (run 46320593004): blocked",
-      "delivered build #5432 on claude-8 (run 46312704034): built",
-      "started review #5473 on claude-8 (run 46323031982)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
-    ],
+    "at": "2026-11-29T23:29:13Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -21551,7 +21544,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T23:20:18Z",
+  "loop_tick": "2026-11-29T23:29:13Z",
   "machine_disk": {
     "issue": null,
     "reading": {
