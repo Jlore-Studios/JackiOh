@@ -23639,6 +23639,13 @@
     "5449": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46289337587",
+        "model": "gpt-5.6-sol",
+        "provider": "gpt",
+        "since": "2026-11-29T17:45:03Z",
+        "until": "2026-11-29T18:15:03Z"
+      },
       "difficulty_by": {
         "at": "2026-11-29T17:44:53Z",
         "difficulty": "medium",
