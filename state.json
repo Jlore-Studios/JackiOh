@@ -23175,11 +23175,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-29T13:46:41Z",
+        "at": "2026-11-29T14:22:13Z",
         "difficulty": "hard",
         "provider": "claude-7",
-        "tier": "medium",
-        "why": "Rule 2: the change is in `crates/ai/src/evaluate.rs` and alters how the AI prices a unit, which changes its decisions."
+        "tier": "strong",
+        "why": "rule 2, the AI: it changes how crates/ai/src/evaluate.rs scores units and keys the root's turn-hook prices"
       },
       "failures": 0,
       "forced": false,
