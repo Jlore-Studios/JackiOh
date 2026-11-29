@@ -26,8 +26,10 @@
       "Living Travertine (once Travertine Golem) has Taunt."
     ],
     "changes": [
-      "Dagger, Mace, Fortress, Scepter and Reign lose Immutable and Immune to Spells: they are Ranged, the Radiant ones Rush, Fortress and Scepter Burn too, Fortress Overloads 1, and Scepter asks Tribute 1, Reign Tribute 2.",
-      "Flare, Horizon, Zenith, Antumbra and Eclipse all have Rush, lose Can't Defend, and Pierce on their Radiant face only; Zenith Overloads 1 instead of Tribute 1, Antumbra asks Tribute 1, Eclipse Tribute 2.",
+      "Dagger, Mace, Fortress, Scepter and Reign lose Immutable and Immune to Spells: they are Ranged, and the Radiant ones have Rush.",
+      "Fortress and Scepter Burn too; Fortress Overloads 1, Scepter asks Tribute 1 and Reign Tribute 2.",
+      "Flare, Horizon, Zenith, Antumbra and Eclipse all have Rush, lose Can't Defend, and Pierce on their Radiant face only.",
+      "Zenith Overloads 1 instead of Tribute 1, Antumbra asks Tribute 1 and Eclipse Tribute 2.",
       "Daglare, Macizon, Fortnith, Sceptumbra and Reignclipse follow their two cards: Rush and Flying, no Immutable, Immune to Spells or Can't Defend, Pierce on the Radiant face.",
       "Multiplicative Reconstructor's card has no Overload, and the Embiggened Operation Omega and Delta Definition add cards with no Tribute cost.",
       "Swarmer, Tsunami, Duo and Foreshadow can defend, and Scatter and Ripple can attack and defend; Arc and Spectre are Flexible.",

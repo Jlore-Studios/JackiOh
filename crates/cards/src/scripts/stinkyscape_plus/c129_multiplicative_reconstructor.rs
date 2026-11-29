@@ -196,9 +196,9 @@ mod tests {
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -PRINTED_OVERLOAD);
         }
 
-        /// R767000: the script kept for v0.7.0 and before adds the card with its Tribute set to none.
+        /// R3565000, R767000: the script kept for v0.7.0 and before adds the card with its Tribute set to none.
         #[test]
-        fn r767000_the_kept_script_adds_it_with_no_tribute_and_its_overload() {
+        fn r3565000_the_kept_script_adds_it_with_no_tribute_and_its_overload() {
             crate::under_kept(ID, script_before_5382(), || {
                 let mut s = reconstructing(false, "s129-kept");
                 let card = next_turn(&mut s);

@@ -4197,7 +4197,7 @@
     "felinorsvshumans-016-1": { // Travertine Stack
       cast: { voice: "narrator", effect: "manaRelease" },
     },
-    "felinorsvshumans-016-2": { // Travertine Golem
+    "felinorsvshumans-016-2": { // Living Travertine
       play: { voice: "brute-golem", effect: "stoneThud" },
       attack: { voice: "brute-golem" },
       death: { voice: "brute-golem", effect: "crumble" },
@@ -4300,7 +4300,7 @@
       attack: { voice: "hero" },
       death: { voice: "hero" },
     },
-    "felinorsvshumans-041": { // Icecream Vender
+    "felinorsvshumans-041": { // Icecream Vendor
       play: { voice: "sapi-diner" },
       attack: { voice: "sapi-diner" },
       death: { voice: "sapi-diner" },
@@ -4310,7 +4310,7 @@
       attack: { voice: "brute", effect: "heavyStomp" },
       death: { voice: "brute" },
     },
-    "felinorsvshumans-043": { // Dragons Bain
+    "felinorsvshumans-043": { // Dragon's Bane
       play: { voice: "sapi-villain" },
       attack: { voice: "sapi-villain" },
       death: { voice: "sapi-villain" },
@@ -4351,7 +4351,7 @@
     "felinorsvshumans-050": { // Field Kit
       cast: { voice: "sapi-hero", effect: "physicalRelease" },
     },
-    "felinorsvshumans-051": { // Scavengers Ingenuity
+    "felinorsvshumans-051": { // Scavenger's Ingenuity
       cast: { voice: "digger", effect: "drawRelease" },
     },
     "felinorsvshumans-052": { // Ace Hunter Jay
@@ -4359,12 +4359,12 @@
       attack: { voice: "hero" },
       death: { voice: "hero" },
     },
-    "felinorsvshumans-053": { // Jay Sharp Shooter
+    "felinorsvshumans-053": { // Jay Sharpshooter
       play: { voice: "sapi-hero" },
       attack: { voice: "sapi-hero", effect: "sharpCrack" },
       death: { voice: "sapi-hero" },
     },
-    "felinorsvshumans-054": { // Intrepid initiate
+    "felinorsvshumans-054": { // Intrepid Initiate
       play: { voice: "sapi-heroine" },
       attack: { voice: "sapi-heroine" },
       death: { voice: "sapi-heroine" },
@@ -4490,12 +4490,12 @@
       attack: { voice: "sapi-hero", effect: "bladeSwish" },
       death: { voice: "sapi-hero" },
     },
-    "felinorsvshumans-074": { // Yile, Acceleration Supremist
+    "felinorsvshumans-074": { // Yile, Acceleration Supremacist
       play: { voice: "prof" },
       attack: { voice: "prof" },
       death: { voice: "prof" },
     },
-    "felinorsvshumans-074-1": { // Yile, Acceleration Supremist Prime
+    "felinorsvshumans-074-1": { // Yile, Acceleration Supremacist Prime
       play: { voice: "prof" },
       attack: { voice: "prof" },
       death: { voice: "prof" },
@@ -4659,7 +4659,7 @@
     "felinorsvshumans-104": { // Dark Skies
       cast: { voice: "sapi-villain", effect: "shadowRelease" },
     },
-    "felinorsvshumans-105": { // Maddended Felinor
+    "felinorsvshumans-105": { // Maddened Felinor
       play: { voice: "sapi-cat" },
       attack: { voice: "sapi-cat", effect: "bigCatPounce" },
       death: { voice: "sapi-cat" },

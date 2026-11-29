@@ -9058,7 +9058,7 @@ felinorsvshumans-016-1: # Travertine Stack
     name: 石灰华石堆
     base: 当你打出或弃掉这张牌时：在你的下个回合获得{mana}点法力值，获得{credits}信用点，并召唤一个活石灰华。
     radiant: 当你打出或弃掉这张牌时：在你的下个回合获得{mana}点法力值，获得{credits}信用点，并召唤一个光辉活石灰华。
-felinorsvshumans-016-2: # Travertine Golem
+felinorsvshumans-016-2: # Living Travertine
   flavour: Carved from leftovers. It remembers every coin you left on the table.
   voice:
     play: Stone wakes. Stone remembers.
@@ -9296,7 +9296,7 @@ felinorsvshumans-040: # Travel Master Drungar
     name: 旅行大师德鲁加
     base: "献祭1\n战吼：从每个系列中各招募一个单位。过载({mana})。"
     radiant: "献祭1\n战吼：从每个系列中各招募一个单位，并使它们变为光辉。过载({mana})。"
-felinorsvshumans-041: # Icecream Vender
+felinorsvshumans-041: # Icecream Vendor
   flavour: Two flavours, vanilla and frozen. He has been asked about chocolate and does not discuss it.
   voice:
     play: Two flavours. Pick one.
@@ -9316,8 +9316,8 @@ felinorsvshumans-042: # Big Billy
     name: 大比利
     base: "堆叠\n可以打出到任意一方。\n战吼：如果你将此牌打出到你的一方，它变为{stats}/{stats}。消灭此单位下方的单位。"
     radiant: "堆叠\n可以打出到任意一方。\n战吼：如果你将此牌打出到你对手的一方，它变为{shrink}/{shrink}。消灭此单位下方的单位。"
-felinorsvshumans-043: # Dragons Bain
-  flavour: Spelled wrong, aimed right. The dragons have stopped correcting it.
+felinorsvshumans-043: # Dragon's Bane
+  flavour: Spelled right at last, and still aimed right. The dragons wish it had stayed a typo.
   voice:
     play: No dragons? Anyone, then.
     attack: Bane!
@@ -9402,7 +9402,7 @@ felinorsvshumans-050: # Field Kit
     name: 野外工具包
     base: "耐久2\n激活：对一个敌人造成{damage}点伤害。召唤一张法力值消耗为(1)或(2)的随机陷阱。"
     radiant: "耐久2，穿透\n激活：对一个敌人造成{damage}点伤害。召唤一张法力值消耗为(1)或(2)的随机光辉陷阱。"
-felinorsvshumans-051: # Scavengers Ingenuity
+felinorsvshumans-051: # Scavenger's Ingenuity
   flavour: One cardboard box, two bottle caps and a very determined cat.
   voice:
     cast: Found one! Shiny and ready!
@@ -9420,7 +9420,7 @@ felinorsvshumans-052: # Ace Hunter Jay
     name: 王牌猎手杰伊
     base: 光环：你的单位拥有远程，并且在攻击猫族时拥有+{bonus}攻击力。
     radiant: 光环：你的单位拥有远程和突袭，并且在攻击猫族时拥有+{bonus}攻击力。
-felinorsvshumans-053: # Jay Sharp Shooter
+felinorsvshumans-053: # Jay Sharpshooter
   flavour: Jay takes one shot per coin, and he has never once been short on coins.
   voice:
     play: One coin, one shot.
@@ -9430,7 +9430,7 @@ felinorsvshumans-053: # Jay Sharp Shooter
     name: 神射手杰伊
     base: 激活：支付(1)以造成{damage}点穿透伤害。
     radiant: 激活：支付(1)以造成{damage}点穿透伤害。
-felinorsvshumans-054: # Intrepid initiate
+felinorsvshumans-054: # Intrepid Initiate
   flavour: First lesson, first spell, first shield. She is already asking about lesson two.
   voice:
     play: Ready to learn!
@@ -9711,7 +9711,7 @@ felinorsvshumans-073: # Bloodforged Crusader
     name: 血铸十字军
     base: 战吼：放逐你场上以及你的手牌、牌库和墓地中的每个非人类单位。在本局对战的剩余时间内，你的人类拥有+{stats}/+{stats}。将{humans}张随机人类单位牌洗入你的牌库。
     radiant: 战吼：放逐你场上以及你的手牌、牌库和墓地中的每个非人类单位。在本局对战的剩余时间内，你的人类拥有+{stats}/+{stats}。将{humans}张随机光辉人类单位牌洗入你的牌库。
-felinorsvshumans-074: # Yile, Acceleration Supremist
+felinorsvshumans-074: # Yile, Acceleration Supremacist
   flavour: Faster is better and fastest is best. She has not slowed down since the last century.
   voice:
     play: Accelerate. Always accelerate.
@@ -9721,7 +9721,7 @@ felinorsvshumans-074: # Yile, Acceleration Supremist
     name: 加速至上主义者伊乐
     base: "战吼：将一张后人类美学家置入你的手牌。\n亡语：将一张至尊加速至上主义者伊乐洗入你的牌库。"
     radiant: "战吼：将一张光辉后人类美学家置入你的手牌。\n亡语：将一张光辉至尊加速至上主义者伊乐洗入你的牌库。"
-felinorsvshumans-074-1: # Yile, Acceleration Supremist Prime
+felinorsvshumans-074-1: # Yile, Acceleration Supremacist Prime
   flavour: Past human, past felinor, past caring. The future arrives at whatever speed she picks.
   voice:
     play: The future is fused.
@@ -10067,7 +10067,7 @@ felinorsvshumans-104: # Dark Skies
     name: 暗黑天空
     base: "穿透\n对一个随机单位造成{damage}点伤害。你手牌中每有一张牌，便重复{repeat}次。\n连击：抽{draw}张牌。"
     radiant: "穿透\n对一个随机单位造成{damage}点伤害。你手牌中每有一张牌，便重复{repeat}次。\n连击：抽{draw}张牌。"
-felinorsvshumans-105: # Maddended Felinor
+felinorsvshumans-105: # Maddened Felinor
   flavour: Three in the morning, something set it off, and everything in the house is now a target.
   voice:
     play: Zoomies! Everyone! Now!

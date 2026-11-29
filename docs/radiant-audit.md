@@ -1209,7 +1209,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-015 | Unstable Magma-Cell | Meets | Stats double 6/6 → 12/12, and Brittle 2 → 3 keeps it on the field a turn longer: a lighter drawback. |
 | felinorsvshumans-016 | Travertine | Meets | The same Travertine Stacks (one, or six Embiggened), each a Radiant Stack instead of a plain one (twice the mana and Credits, and a Radiant Golem): about 2×. |
 | felinorsvshumans-016-1 | Travertine Stack | Meets | The mana it gives next turn rises 2 → 4 and the Credits 15 → 30 (2×), and the Living Travertine it summons is a Radiant one. |
-| felinorsvshumans-016-2 | Travertine Golem | Designer's word (stat half) | Its Attack and Armor rise from your Float last turn to three times it (3×, under the same cap of 15), but its printed 0/5 stays 0/5, below the stat half: the designer's printed numbers. |
+| felinorsvshumans-016-2 | Living Travertine | Designer's word (stat half) | Its Attack and Armor rise from your Float last turn to three times it (3×, under the same cap of 15), but its printed 0/5 stays 0/5, below the stat half: the designer's printed numbers. |
 | felinorsvshumans-017 | Jlockeed Shredder-14 | Meets | Stats double 16/22 → 32/44, the End of turn's damage rises 2 → 4 (2×) four times over, and the Radiant face adds Pierce; the Float line is on both faces. |
 | felinorsvshumans-018 | Villa-D Moneybags | Meets | Stats double 4/4 → 8/8, the raise to the max mana cap rises 2 → 4 (2×), and the two cards of (5) or more are Radiant ones. |
 | felinorsvshumans-019 | Trowel | Meets | The Activate's Wall of Bricks is a Radiant one (0/10, Brittle 2): twice the wall for the same use. |
@@ -1236,9 +1236,9 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-038 | Short Term Loan | Meets | The same 3 mana now, and the Overload falls 4 → 1: a much lighter drawback, which R275 counts as the upgrade. |
 | felinorsvshumans-039 | Whisperer of KY | Meets | Stats double 5/8 → 10/16, and the Cry shuffles three Cast on draw copies of each Spell instead of one (3×). |
 | felinorsvshumans-040 | Travel Master Drungar | Meets | Stats double 3/3 → 6/6 with Tribute 1 on both faces, the Units it Recruits become Radiant, and the Overload falls 4 → 2: a rider and a lighter drawback. |
-| felinorsvshumans-041 | Icecream Vender | Meets | Stats double 2/8 → 4/16, Durability rises 2 → 4 and the Activate's uses per turn 1 → 2 (2× each). |
+| felinorsvshumans-041 | Icecream Vendor | Meets | Stats double 2/8 → 4/16, Durability rises 2 → 4 and the Activate's uses per turn 1 → 2 (2× each). |
 | felinorsvshumans-042 | Big Billy | Meets | Stats double 6/6 → 12/12; the shrink to 3/3 moves from your own side to the opponent's, so a Radiant Billy keeps his size on your side: a lighter drawback. |
-| felinorsvshumans-043 | Dragons Bain | Meets | Stats double 3/5 → 6/10, the End of turn's 5 damage lands twice instead of once (2×), and the Radiant face adds Pierce. |
+| felinorsvshumans-043 | Dragon's Bane | Meets | Stats double 3/5 → 6/10, the End of turn's 5 damage lands twice instead of once (2×), and the Radiant face adds Pierce. |
 | felinorsvshumans-044 | Felinor Converter | Meets | Stats double 5/4 → 10/8 with Rush on both faces, and the Cry summons a copy of this instead of transforming another friendly Unit into one: a body more instead of a swap. |
 | felinorsvshumans-045 | Subject 9 | Meets | Stats double 5/5 → 10/10, and the same five Traps are Recruited (put on the field) instead of drawn, the shortfall summoned too: a broader effect for no mana. |
 | felinorsvshumans-046 | Manifestor | Meets | Stats double 2/1 → 4/2, and the two (2) Cost Units are Radiant ones (twice the stats each): about 2×. |
@@ -1247,10 +1247,10 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-049 | Candle Master | Meets | Stats double 2/1 → 4/2, and the Candle Shot it summons is a Radiant one (twice the damage per use). |
 | felinorsvshumans-049-1 | Candle Shot | Meets | The same Pierce and Durability 3, and each Activate's damage rises 1 → 2 (2×). |
 | felinorsvshumans-050 | Field Kit | Meets | The Activate's damage rises 2 → 4 (2×), the Radiant face adds Pierce, and the Trap it summons is a Radiant one; Durability 2 on both faces. |
-| felinorsvshumans-051 | Scavengers Ingenuity | Meets | The same Felinor drawn from your deck, whose gift rises +3/+3 → +9/+9 (3×). |
+| felinorsvshumans-051 | Scavenger's Ingenuity | Meets | The same Felinor drawn from your deck, whose gift rises +3/+3 → +9/+9 (3×). |
 | felinorsvshumans-052 | Ace Hunter Jay | Meets | Stats double 2/4 → 4/8, the bonus against Felinors rises +3 → +6 (2×), and the Aura adds Rush to Ranged. |
-| felinorsvshumans-053 | Jay Sharp Shooter | Meets | Stats double 1/4 → 2/8, and each (1) Activate's Pierce damage rises 3 → 6 (2×). |
-| felinorsvshumans-054 | Intrepid initiate | Designer's word (stat half) | The gain rises +3 → +6 Attack (2×) and comes after every Spell instead of the first one only, but Attack stays 2 (2/3 → 2/6), below the stat half: the designer's printed numbers. |
+| felinorsvshumans-053 | Jay Sharpshooter | Meets | Stats double 1/4 → 2/8, and each (1) Activate's Pierce damage rises 3 → 6 (2×). |
+| felinorsvshumans-054 | Intrepid Initiate | Designer's word (stat half) | The gain rises +3 → +6 Attack (2×) and comes after every Spell instead of the first one only, but Attack stays 2 (2/3 → 2/6), below the stat half: the designer's printed numbers. |
 | felinorsvshumans-055 | Adorable Infestation | Meets | Echo 1 casts the same +1/+1, Felinor Token and Felinor Token in hand twice (2×). |
 | felinorsvshumans-056 | Pressure Plate | Meets | The same random enemy Unit destroyed, and the Radiant face takes the Units adjacent to it too: a broader scope. |
 | felinorsvshumans-057 | Otherworldly Hunting | Meets | The same Kill Command, Tackling and Felinor Companion, all Radiant: about 2× each. |
@@ -1281,8 +1281,8 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-072-2 | Swipe | Meets | The damage rises 4 → 8 to the target and 1 → 2 to the rest (2×), with Pierce on both faces. |
 | felinorsvshumans-072-3 | Savage Roar | Meets | The Attack given to your Units rises +2 → +4 (2×), with Deft on both faces. |
 | felinorsvshumans-073 | Bloodforged Crusader | Meets | Stats double 3/2 → 6/4, the rest-of-game gift to your Humans rises +2/+2 → +4/+4 (2×), and the five Human Units shuffled in are Radiant ones. |
-| felinorsvshumans-074 | Yile, Acceleration Supremist | Designer's word (stat half) | Its Cry and Death add a Radiant Post Human Aesthetist and shuffle a Radiant Prime instead of plain ones, but the stats stay 2/6 → 2/6 (FV2 keeps the designer's numbers), below the stat half. |
-| felinorsvshumans-074-1 | Yile, Acceleration Supremist Prime | Meets | Stats double 9/5 → 18/10 with the same Overload (4) and (2) price, and the four Discovered Units it fuses are Radiant ones. |
+| felinorsvshumans-074 | Yile, Acceleration Supremacist | Designer's word (stat half) | Its Cry and Death add a Radiant Post Human Aesthetist and shuffle a Radiant Prime instead of plain ones, but the stats stay 2/6 → 2/6 (FV2 keeps the designer's numbers), below the stat half. |
+| felinorsvshumans-074-1 | Yile, Acceleration Supremacist Prime | Meets | Stats double 9/5 → 18/10 with the same Overload (4) and (2) price, and the four Discovered Units it fuses are Radiant ones. |
 | felinorsvshumans-075 | Illinois Jones | Meets | Stats double 5/4 → 10/8, and the Cry Steals the enemy Field Spell instead of destroying it, with the same draw: a stronger effect. |
 | felinorsvshumans-076 | Desecrator | Meets | Stats double 1/1 → 2/2 with Crater on both faces, and the gain per exiled card rises +1/+1 → +2/+2 (2×). |
 | felinorsvshumans-077 | Anaphylaxis | Meets | The discount with a Felinor rises (2) → (3), and the Radiant face adds Flashback, so the same destroy can be cast twice: about 2×. |
@@ -1318,7 +1318,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-102 | Diving Gryphon | Meets | Stats double 3/1 → 6/2 with Rush on both faces, and the Rush card its Death draws becomes Radiant: an added rider. |
 | felinorsvshumans-103 | Frantic Forager | Meets | Stats double 2/2 → 4/4, and the affordable Spell with Temporary 1 is a Radiant one: a rider-level raise. |
 | felinorsvshumans-104 | Dark Skies | Meets | Each hit rises 1 → 2 (2×) over the same two hits per card in hand, with Pierce and the Combo draw on both faces. |
-| felinorsvshumans-105 | Maddended Felinor | Meets | Stats double 12/12 → 24/24, and the Cry attacks only enemy Units instead of every other Unit: the friendly half of the drawback is gone. |
+| felinorsvshumans-105 | Maddened Felinor | Meets | Stats double 12/12 → 24/24, and the Cry attacks only enemy Units instead of every other Unit: the friendly half of the drawback is gone. |
 | felinorsvshumans-106 | Rock Addict | Meets | Stats double 2/3 → 4/6, and the Radiant face adds an Auspicious Rock beside the Dud: a card more. |
 | felinorsvshumans-107 | KY, Himself | Designer's word (stat half) | The same hand swap, and the Radiant face cuts the cards you get by (1): an added rider; but the stats rise only 1/3 → 2/3, health below the stat half. |
 | felinorsvshumans-108 | Rush Token Boss | Meets | Stats double 8/10 → 16/20, and the two Rush Tokens it summons each end of turn are Radiant ones (twice the stats, and Cleave). |
