@@ -23382,6 +23382,9 @@
         "provider": "claude-3",
         "since": "2026-11-29T14:32:18Z"
       }
+    },
+    "5440": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47106,6 +47109,13 @@
         "at": "2026-11-29T13:21:27Z",
         "number": 5438,
         "title": "Patch: lesson 2's coach finds Armor when Armor takes part of a hit, as attacking its Taunt wall does, not only when it takes the whole hit",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T14:56:37Z",
+        "number": 5440,
+        "title": "Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
