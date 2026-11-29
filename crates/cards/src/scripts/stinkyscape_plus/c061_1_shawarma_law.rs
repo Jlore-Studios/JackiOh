@@ -3,7 +3,8 @@
 //!   Base:    "End of turn: Every Unit eats a Shawarma, with one of these effects. First Shawarma: It gains
 //!            +{health} Health. Second Shawarma: It gains Can't attack. Third Shawarma: It gains Can't
 //!            Defend and Brittle {brittle2}. A Unit eats at most three Shawarmas."
-//!   Radiant: the same, then "Your Units stop at one Shawarma."
+//!   Radiant: the same, then "Your Units stop at one Shawarma." and "Activate: Tribute this."
+//!   Both faces print Brittle 4 first since issue #5347.
 //!
 //! R3566006: at its controller's End of turn (R62) every non-Dormant Unit of both sides eats a Shawarma.
 //! The count is the Unit's own, in its `memory` under `shawarmasEaten` (`remember_onto`), so every Law
@@ -13,7 +14,13 @@
 //! (R386); the rung each count serves is below. R4154302: a Unit that has eaten three eats no more, its
 //! count staying at three; through v0.6.6h (`script_v0_6_6h`, R767000) every Shawarma after the third
 //! froze it.
+//!
+//! R5347003: issue #5347 gave both faces Brittle 4, a catalog keyword (R638): the Law crumbles at the start
+//! of its controller's fourth turn after it lands. The Radiant face also has "Activate: Tribute this."
+//! (once a turn, R384, no cost), which sacrifices it from its backrow zone (R403); `script_kept_5347`
+//! keeps the Radiant face without it for the replays before (R767000).
 
+use jackioh_engine::effects::sacrifice;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-061-1";
@@ -66,10 +73,33 @@ fn serving(ctx: &EffectContext<'_>, id: &str, n: i64) -> Vec<Effect> {
     }
 }
 
+/// R5347003: the Radiant face's "Activate: Tribute this.", its id.
+const TRIBUTE: &str = "tribute";
+
+/// R5347003: the Radiant face's "Activate: Tribute this.", once a turn.
+fn tribute_this() -> ActivationDecl {
+    ActivationDecl {
+        id: TRIBUTE.to_string(),
+        label: "Tribute this".to_string(),
+        uses: ActivationUses::Count(1),
+        cost: None,
+        targets: vec![],
+        modes: vec![],
+        can_activate: None,
+        has: None,
+        run: hook(|_ctx| vec![sacrifice(json_as(json!({ "target": { "of": "self" } })))]),
+    }
+}
+
 /// The face: today's when `through_v0_6_6h` is false, else the one v0.6.6h and before ran, whose Units ate
-/// on past the third and froze.
-fn law(radiant: bool, through_v0_6_6h: bool) -> Script {
+/// on past the third and froze; with `tributes`, the Radiant face's Activate (R5347003, since issue #5347).
+fn law(radiant: bool, through_v0_6_6h: bool, tributes: bool) -> Script {
     Script {
+        activations: if radiant && tributes {
+            vec![tribute_this()]
+        } else {
+            Vec::new()
+        },
         end_of_turn: Some(hook(move |ctx| {
             let mut effects = Vec::new();
             for unit in eaters(ctx) {
@@ -95,22 +125,32 @@ fn law(radiant: bool, through_v0_6_6h: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: law(false, false),
-        radiant: law(true, false),
+        base: law(false, false, true),
+        radiant: law(true, false, true),
+    }
+}
+
+/// R767000: before issue #5347 the Radiant face had no Activate; `KEPT_SCRIPTS` folds those replays under
+/// it. Its Brittle 4 is catalog data, which the replays' catalogs lack.
+pub fn script_kept_5347() -> CardScripts {
+    CardScripts {
+        base: law(false, false, false),
+        radiant: law(true, false, false),
     }
 }
 
 /// R767000: what it ran through v0.6.6h, before issue #4154: every Shawarma after the third froze the Unit.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
-        base: law(false, true),
-        radiant: law(true, true),
+        base: law(false, true, false),
+        radiant: law(true, true, false),
     }
 }
 
 // S+ #61.1 Shawarma Law — SPEC §8.12 row 61.1 (R3566006).
 #[cfg(test)]
 mod tests {
+    use jackioh_engine::subsystems::activate::activate_actions_for;
     use jackioh_engine::testkit::*;
 
     use super::{EATEN, ID, script_v0_6_6h};
@@ -146,6 +186,46 @@ mod tests {
 
     fn has(s: &Scenario, unit: &CardInstance, kind: KeywordKind) -> bool {
         has_keyword(&s.stats(unit).keywords, kind)
+    }
+
+    /// R5347003, R638: both faces print Brittle 4, so the Law crumbles at the fourth tick of its count,
+    /// the start of its controller's turn, two turns after it lands at the soonest.
+    #[test]
+    fn r5347003_both_faces_crumble_at_their_brittle_4() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, 1);
+            let law = s.backrow(P1, 1).expect("the Law").id;
+            assert!(s.stats(law.as_str()).keywords.contains(&Keyword::Brittle { n: 4 }), "radiant {radiant}");
+            let mut rounds = 0;
+            while s.backrow(P1, 1).is_some_and(|card| card.id == law) {
+                round(&mut s);
+                rounds += 1;
+                assert!(rounds <= 5, "radiant {radiant}: Brittle 4 crumbles it");
+            }
+            assert_eq!(rounds, 4, "radiant {radiant}");
+        }
+    }
+
+    /// R5347003: the Radiant face's "Activate: Tribute this." sacrifices it from its zone; the base face
+    /// has no Activate.
+    #[test]
+    fn r5347003_the_radiant_face_tributes_itself_and_the_base_face_cannot() {
+        let mut s = board(true, 1);
+        let law = s.backrow(P1, 1).expect("the Law");
+        s.activate(law.id.as_str(), json!({ "ability": super::TRIBUTE }));
+        assert!(s.backrow(P1, 1).is_none(), "tributed");
+        let s = board(false, 1);
+        let law = s.backrow(P1, 1).expect("the Law");
+        assert!(activate_actions_for(s.state(), P1, &law).is_empty());
+    }
+
+    #[test]
+    fn r767000_the_kept_script_has_no_activate_on_the_radiant_face() {
+        crate::under_kept(ID, super::script_kept_5347(), || {
+            let s = board(true, 1);
+            let law = s.backrow(P1, 1).expect("the Law");
+            assert!(activate_actions_for(s.state(), P1, &law).is_empty());
+        });
     }
 
     #[test]

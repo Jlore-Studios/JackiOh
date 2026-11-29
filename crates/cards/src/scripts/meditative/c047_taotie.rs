@@ -1,7 +1,8 @@
 //! M #47 饕餮 (SPEC §8.8 row 47): (4) Unit, CN, Legendary, 2/2 → 4/4 (0/1 → 0/2 from v0.5.12 through
 //! v0.6.5b).
 //!
-//! Base:    "Activate: Fuse a random enemy Unit into this, then Freeze this. Has an extra turn cooldown."
+//! Base:    "Activate: Fuse a random enemy Unit into this, then Freeze this now and at the start of your
+//!          next turn. Has an extra turn cooldown."
 //! Radiant: "Activate: Fuse a random enemy Unit into this."
 //! Engine (R3996002): an Activate, once a turn with no cost (R384), offered while 饕餮 is not Immutable
 //! and an enemy Unit stands that is not Immutable, with this as the kept target and one ingredient drawn
@@ -9,7 +10,10 @@
 //! each pile, both the unit row and a Flying Unit standing in the backrow, R1081000; never a Field Spell
 //! or a Trap, face-up or face-down, and never an Immutable one, R1020). The base face then Freezes 饕餮
 //! (§6.3 Freeze), which costs it its attack this turn, or its next turn and that turn's Activate once it
-//! has attacked (R2246000). Since issue #4154 the base face's Activate also has an extra turn cooldown, as
+//! has attacked (R2246000). R5347008: since issue #5347 it Freezes 饕餮 again at the start of its
+//! controller's next turn, a delayed step aimed at its stay (`delay` with `watch`, R174: one that left the
+//! field meanwhile is not frozen), so that turn begins Frozen too; `script_kept_5347` keeps the one Freeze
+//! for the replays before it (R767000). Since issue #4154 the base face's Activate also has an extra turn cooldown, as
 //! the Beams' (R1841000): a use sits out its user's next turn, on top of the Freeze; the Radiant face's
 //! has none. The fusion is R77 and R102's: this keeps its instance, zone, damage, Radiant
 //! flag and this turn's use; the eaten card ceases to exist with no Death. Through v0.6.5b it was "End of
@@ -25,6 +29,8 @@ pub const ID: &str = "meditative-047";
 
 /// The Activate's id.
 const DEVOUR: &str = "devour";
+/// R5347008: the delayed step of the base face's second Freeze.
+const REFREEZE: &str = "refreeze";
 /// "Activate": once a turn (R384).
 const USES: i32 = 1;
 
@@ -46,13 +52,14 @@ fn has_meal(state: &GameState, me: &CardInstance, controller: PlayerId) -> bool 
             .any(|unit| !is_immutable(state, unit))
 }
 
-/// R3996002: "Activate: Fuse a random enemy Unit into this[, then Freeze this][. Has an extra turn
-/// cooldown]." (`cooldown`, R1841000, the base face's since issue #4154).
-fn devour(freeze_self: bool, cooldown: bool) -> ActivationDecl {
-    let label = if freeze_self {
-        "Fuse a random enemy Unit into this, then Freeze this"
-    } else {
-        "Fuse a random enemy Unit into this"
+/// R3996002: "Activate: Fuse a random enemy Unit into this[, then Freeze this][ now and at the start of
+/// your next turn][. Has an extra turn cooldown]." (`cooldown`, R1841000, the base face's since issue
+/// #4154; `refreeze`, R5347008, since issue #5347).
+fn devour(freeze_self: bool, cooldown: bool, refreeze: bool) -> ActivationDecl {
+    let label = match (freeze_self, refreeze) {
+        (true, true) => "Fuse a random enemy Unit into this, then Freeze this now and at the start of your next turn",
+        (true, false) => "Fuse a random enemy Unit into this, then Freeze this",
+        _ => "Fuse a random enemy Unit into this",
     };
     ActivationDecl {
         id: DEVOUR.to_string(),
@@ -77,9 +84,17 @@ fn devour(freeze_self: bool, cooldown: bool) -> ActivationDecl {
             })))];
             if freeze_self {
                 effects.push(freeze(FreezeArgs {
-                    target: TargetSpec::Instance { instance_id: id },
+                    target: TargetSpec::Instance { instance_id: id.clone() },
                     forever: None,
                 }));
+                if refreeze {
+                    effects.push(delay(json_as(json!({
+                        "at": { "phase": "start", "player": "self" },
+                        "step": REFREEZE,
+                        "watch": id,
+                        "next": true,
+                    }))));
+                }
             }
             effects
         }),
@@ -111,28 +126,50 @@ fn taotie_end_of_turn(radiant: bool, field_ingredient: fn() -> Value) -> Script 
     }
 }
 
-/// Both faces' Activates; `cooldown`: whether the base face's has an extra turn cooldown (issue #4154).
-fn devouring(cooldown: bool) -> CardScripts {
+/// R5347008: the base face's second Freeze, at the start of its controller's next turn.
+fn refrozen() -> Hook {
+    hook(|ctx| {
+        let Some(me) = ctx.live_self() else {
+            return vec![];
+        };
+        vec![freeze(FreezeArgs {
+            target: TargetSpec::Instance {
+                instance_id: me.id.clone(),
+            },
+            forever: None,
+        })]
+    })
+}
+
+/// Both faces' Activates; `cooldown`: whether the base face's has an extra turn cooldown (issue #4154);
+/// `refreeze`: whether it Freezes again at the start of the next turn (R5347008, issue #5347).
+fn devouring(cooldown: bool, refreeze: bool) -> CardScripts {
     CardScripts {
         base: Script {
-            activations: vec![devour(true, cooldown)],
+            activations: vec![devour(true, cooldown, refreeze)],
+            delayed: refreeze.then(refrozen),
             ..Script::default()
         },
         radiant: Script {
-            activations: vec![devour(false, false)],
+            activations: vec![devour(false, false, false)],
             ..Script::default()
         },
     }
 }
 
 pub fn script() -> CardScripts {
-    devouring(true)
+    devouring(true, true)
+}
+
+/// R767000: before issue #5347 the base face Froze it once; `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_kept_5347() -> CardScripts {
+    devouring(true, false)
 }
 
 /// R767000: after v0.6.5b through v0.6.6h the base face's Activate had no extra turn cooldown (issue
 /// #4154); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_6h() -> CardScripts {
-    devouring(false)
+    devouring(false, false)
 }
 
 /// R767000: through v0.6.5b an end of turn ate a random enemy Unit, the Radiant face a random card of
@@ -288,12 +325,45 @@ mod tests {
                 let target = (1..=UNIT_ZONES).find_map(|lane| s.unit(P2, lane)).expect("an enemy Unit left").id;
                 s.expect_refused_with(|s| s.attack(id.as_str(), target.as_str()), "Frozen");
                 assert_eq!(offers(&s, &id), 0);
+                // R5347008: Frozen again as its next turn starts, so that turn's attack is lost too.
+                s.end_turn().end_turn();
+                assert!(s.card(&id).frozen.is_some(), "frozen again at the start of its next turn");
+                s.expect_refused_with(|s| s.attack(id.as_str(), target.as_str()), "Frozen");
                 s.end_turn().end_turn();
                 assert!(s.card(&id).frozen.is_none(), "thawed at the cleanup of the turn it lost the attack in");
             }
 
-            /// R1841000: since issue #4154 the base face's Activate has an extra turn cooldown: thawed on its
-            /// next turn, it still sits that turn out, and it is offered again the turn after.
+            /// R5347008, R174: the second Freeze is aimed at its stay: one that left the field and came
+            /// back is not frozen by it.
+            #[test]
+            fn r5347008_one_that_left_the_field_is_not_frozen_again() {
+                let mut s = table("taotie-refreeze-left", json!([]), json!([{ "def": BODY, "lane": 1 }, HARMLESS]));
+                let id = taotie_id(&s);
+                devour(&mut s, &id);
+                crate::run_as(
+                    &mut s,
+                    jackioh_engine::effects::bounce(json_as(json!({ "target": { "of": "instance", "instanceId": id } }))),
+                    P1,
+                );
+                s.end_turn().end_turn();
+                assert!(s.card(&id).frozen.is_none(), "nothing froze it in the hand");
+            }
+
+            #[test]
+            fn r767000_the_kept_script_freezes_it_once() {
+                crate::under_kept(TAOTIE, super::super::super::script_kept_5347(), || {
+                    let mut s = table("taotie-freeze", json!([]), json!([{ "def": BODY, "lane": 1 }, HARMLESS]));
+                    let id = taotie_id(&s);
+                    devour(&mut s, &id);
+                    assert!(s.card(&id).frozen.is_some(), "frozen");
+                    s.end_turn().end_turn();
+                    assert!(s.card(&id).frozen.is_none(), "thawed: no second Freeze");
+                });
+            }
+
+            /// R1841000: since issue #4154 the base face's Activate has an extra turn cooldown: it sits its
+            /// next turn out (Frozen again then since issue #5347, R5347008), and it is offered again, thawed,
+            /// the turn after.
             #[test]
             fn r1841000_its_activate_sits_out_its_next_turn_and_comes_back_the_turn_after() {
                 let mut s = table("taotie-cooldown", json!([]), json!([{ "def": BODY, "lane": 1 }, HARMLESS, HARMLESS]));
@@ -302,10 +372,11 @@ mod tests {
                 devour(&mut s, &id);
 
                 s.end_turn().end_turn();
-                assert!(s.card(&id).frozen.is_none(), "thawed");
+                // R5347008: Frozen again as its next turn starts, the turn its cooldown sits out.
+                assert!(s.card(&id).frozen.is_some(), "frozen again");
                 assert_eq!(offers(&s, &id), 0, "cooling down");
-                s.expect_refused_with(|s| devour(s, &id), "cooling down");
                 s.end_turn().end_turn();
+                assert!(s.card(&id).frozen.is_none(), "thawed");
                 assert_eq!(offers(&s, &id), 1, "usable again");
                 devour(&mut s, &id);
                 let meals = s.events().iter().filter(|event| matches!(event, GameEvent::Fused { .. })).count();
