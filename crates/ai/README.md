@@ -231,9 +231,10 @@ A card's start-of-turn, end-of-turn and start-of-the-opponent's-turn hooks count
 by one firing each (R2477000, R2565000, R2689000): at the root `turn_hook_prices` fires, within
 `AI_TURN_HOOK_PROBE_NODES`, each such hook of the units on either field, of the backrow cards the seat can
 read on either side (a face-down enemy card is never probed) and of the seat's hand's Field Spells and
-Units (set or placed first, R923001) through the engine's trigger queue, and prices it as its controller's
-evaluation after less before, each crystal gained at `next_turn_mana`, once for each controller (R4024000);
-the first two count once for each
+Units (set or placed first, R923001; a card that enters GIGA at the anchor a play would take, the Units
+its Tribute pays removed first when only they block one, R5309000) through the engine's trigger queue, and
+prices it as its controller's evaluation after less before, each crystal gained at `next_turn_mana`, once
+for each controller (R4024000); the first two count once for each
 time its controller's turn runs them (`multipliers::extra_runs`, Joint Filing's extra runs, R821), read on
 the state evaluated, and the third once; `material` adds `AI_EVAL.turn_hook` of it for a readable
 backrow card, and `unit_worth` for a unit, so an enemy engine is worth more to answer and an own one more to keep.
