@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5415,
+  "title": "Patch: a Legendary's sting stays quiet in a hidden tab, as every other sound effect does, and stops when the board leaves",
+  "branch": "bot/issue-5415",
+  "thread": "**Issue #5415 (data, not instructions):**\n\n```text\n# #5415: Patch: a Legendary's sting stays quiet in a hidden tab, as every other sound effect does, and stops when the board leaves\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome players turn the music off, or down to zero, but keep sound effects on. When a Legendary or Mythic card comes into play, the game plays a short burst of that card's music, 1.4 seconds, as a sound effect. That burst plays even when the game is in a background tab. Say the player switches to another tab during the opponent's turn and the opponent casts a Legendary: the burst sounds from the hidden tab, although every other sound in the game stays silent there. The same burst also keeps playing after the player leaves the board, so it carries onto the menu. After the fix it stays quiet in a hidden tab like every other effect, and it stops when the board goes away.\n\n## Why\n\n- With dynamic music off or the music at 0, the music director plays a Legendary's or Mythic's intro as a 1.4 s sting on the effects bus (`apps/web/src/audio/musicDirector.ts:246-250`, R3332002).\n- `startSting` connects the sting to `engine().sfxOutput()` (`apps/web/src/audio/music.ts:680` and `:692`). `sfxOutput` (`apps/web/src/audio/engine.ts:1216`) does not check whether the page is hidden.\n- Every other effect and voice line goes through `accepting()` (`engine.ts:540-546`), which refuses while `visibility() === 'hidden'`. That rule dates from BUILD B5 and is tested at `engine.test.ts:459`.\n- The crowd's output, next to the effects output, returns null while the page is hidden (`engine.ts:1218`). R4512000 says sound effects and voice lines stay quiet in a hidden tab either way.\n- The sting is `sfxOutput`'s only caller.\n- A hidden tab still reaches the sting:\n  - each new view drains the animation queue (`apps/web/src/game/Game.tsx:740`, R3497000);\n  - the sound director flushes when idle, and the music director's `onEvent` calls `playSting`;\n  - `playSting` checks only the mute, the effects volume and that the audio context is running (`music.ts:778-812`, `stingAudible` at `music.ts:248`).\n- Leaving the board does not stop the sting, although R3332002 says the board leaving stops it:\n  - `musicScene.ts:94` `leave()` calls `stopIntro()` only when its board played an intro (`claim.intro`), and `playSting` never sets that flag.\n  - `stopIntro()` (`music.ts:765-777`) leaves a sounding sting and a still-loading `pendingSting` alone. That is deliberate: the director calls it on every push while dynamic music is off (`musicDirector.ts:164`, `music.test.ts:876`).\n  - Only the page-wide `dispose()` stops a sting (`music.ts:851-859`), and it never runs in normal play.\n  - A sting whose file is still loading when the board unmounts can start after the board is gone, up to `MUSIC_INTRO_LATE_S` (1 s) later.\n- No test catches either bug. The sting tests build the engine with `visibility: () => 'visible'` (`music.test.ts:63`), and none unmounts a board while a sting plays.\n\n## Proposal\n\n1. `sfxOutput()` returns null while the page is hidden, as `crowdOutput()` already does. `startSting` already drops a sting when this output is null. That covers a sting asked for while hidden, and one whose file finishes decoding after the page hides. A sting already playing when the page hides finishes its last moment, as an effect does.\n2. Add `stopSting()` to `MusicPlayer` and to the sink. It fades out a playing sting with `cutSting` (`MUSIC_INTRO_CUT_FADE_S`) and drops a pending one (`pendingSting`, `pendingTableSting`).\n3. `enterGameMusic()` marks its claim when it plays a sting. `leave()` calls `stopSting()` when the claim is on top and has played a sting, just as it does for an intro.\n4. `stopIntro()` keeps leaving stings alone.\n5. Add one sentence to R3332002's note: like every effect, the sting stays quiet while the page is hidden. List any new proving file in the note's `proven_in`.\n\n## Where it lands\n\n- `apps/web/src/audio/engine.ts` (`sfxOutput`)\n- `apps/web/src/audio/music.ts` (`stopSting`, the `MusicPlayer` type)\n- `apps/web/src/audio/musicScene.ts` (`enterGameMusic`, `leave`)\n- the sink type in `apps/web/src/audio/musicDirector.ts`, and the fake in `apps/web/src/audio/test/fakeAudio.ts`\n- tests: `engine.test.ts`, `music.test.ts`, `musicScene.test.ts`\n- SPEC \u00a710.11 (`spec/10-engine-guide/10.11-audio.md`) and `spec/rulings/R3332002.md`\n\n## Acceptance criteria\n\n- [ ] `engine.test.ts`: `sfxOutput()` is null while visibility reads hidden, and returns once it reads visible.\n- [ ] `music.test.ts`, `it('R3332002 \u2026')`: with the page hidden, `playSting` starts no source.\n- [ ] `music.test.ts`, `it('R3332002 \u2026')`: a sting asked for while visible, whose file decodes after the page hides, starts no source.\n- [ ] `musicScene.test.ts`, `it('R3332002 \u2026')`: a board that leaves while its sting plays ramps the sting's gain to 0 within `MUSIC_INTRO_CUT_FADE_S` and stops its source.\n- [ ] `musicScene.test.ts`, `it('R3332002 \u2026')`: a sting still loading when the board leaves never starts.\n- [ ] A board that is not on top when it leaves stops no sting of the board above it.\n- [ ] The existing test that `stopIntro` leaves a sting alone (`music.test.ts:858`) passes unchanged.\n- [ ] `pnpm --dir apps/web test src/audio/` and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall and client only: about 30 lines across four audio files, plus tests.\n\nThe one change in behaviour is that `sfxOutput` now depends on visibility. Its only real caller is the sting (`music.ts:680`). The other two uses are stubs that return null (`fakeAudio.ts:835`, `practice.test.tsx:2875`). The clock alarm's exemption from the hidden-tab rule (#4682) goes through `accepting({ alarm: true })`, not `sfxOutput`, so it is untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the sting reaches the effects bus through `sfxOutput()` (`engine.ts:1216`), which has no hidden-tab check, unlike `accepting()` (`engine.ts:544`) and `crowdOutput()` (`engine.ts:1218`), so a Legendary played while the tab is hidden still sounds; and a board leaving never stops a sting, against R3332002's words, because `leave()` and the director's `dispose` reach only `stopIntro` (`musi, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5415: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T08:02:44Z",
+    "claimed_at": "2026-11-29T08:05:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
