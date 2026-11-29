@@ -23737,6 +23737,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5455": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47518,6 +47521,13 @@
         "at": "2026-11-29T18:23:14Z",
         "number": 5453,
         "title": "Patch: the fuzz monitor's forecast check (I18) learns from the engine which attack hooks and replacements ran, instead of skipping every attack while a card that could run one is on the board",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T18:24:50Z",
+        "number": 5455,
+        "title": "Patch: the AI counts the Radiant marks and discounts its play puts on the cards in its own deck, so it casts Selective Breeding",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
