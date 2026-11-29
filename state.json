@@ -20702,9 +20702,13 @@
     "what": "suggestions (ai) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-29T22:59:15Z",
+    "at": "2026-11-29T23:05:32Z",
     "notes": [
-      "#5470 is held for `claude-7` until 17:10 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+      "#5470 is held for `claude-7` until 17:10 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "delivered suggest on claude-8 (run 46319927443): suggested",
+      "started suggest on claude-8 (run 46321513926)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-11-29T23:10:00Z; it can start a build or a plan again in 2m; `claude-8` is busy; `claude-1` 5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-11-30T01:00:00Z; it can start a build or a plan again in 52m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` it refused a call; its limit resets at 2026-11-30T00:00:00Z; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` is idle, but nothing queued is for it; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5470 held for `claude-7` until 17:10 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21410,7 +21414,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T22:59:15Z",
+  "loop_tick": "2026-11-29T23:05:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
