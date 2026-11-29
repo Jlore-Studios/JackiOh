@@ -15,10 +15,10 @@ caller passes in. The clock arrives only as a callback (`AiOptions::should_stop`
 `SweepOptions`'s `now`); a decision the sweep's clock found slow goes out the same way, to `SweepOptions`'s `retime`
 (R977000), which `cargo jackioh sweep` answers against the perf gate's yardstick. A node counter keeps its tallies in `Cell`, which the lint allows.
 The Death, the turn-hook, the activation, the attack-hook and the awakening prices of a decision (R2424000,
-R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000) and the trigger prices (R5247000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
+R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), and each side's crystals an infinite-mana card frees it (R5413000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
 through the search to the scorers that read them. `decide` takes them from `decision_prices` on its `probe_world`.
 Any call outside a decision passes
-`Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing. The crate holds no thread-local.
+`Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
 
 `src/` never depends on `jackioh-cards`. Callers call `jackioh_cards::register_all()` first: the WASM
 module, the `jackioh` tools, and this crate's tests (dev-dependency).
@@ -239,6 +239,8 @@ for each controller (R4024000); the first two count once for each
 time its controller's turn runs them (`multipliers::extra_runs`, Joint Filing's extra runs, R821), read on
 the state evaluated, and the third once; `material` adds `AI_EVAL.turn_hook` of it for a readable
 backrow card, and `unit_worth` for a unit, so an enemy engine is worth more to answer and an own one more to keep.
+A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
+engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's
 (R2603000): at the root `activation_prices` ends the seat's turn and then the enemy's, within
 `AI_ACTIVATION_PROBE_NODES`; at the start of each player's next turn it tries that player's units' uses,
@@ -315,6 +317,14 @@ keyword lost or a harmful one gained, a step a number moved the worse way, never
 an Upgrade wrote. Each live `RandomTargetsNextSpell` on a side (IA #130 Prompt Injection) counts against it at
 `random_targets` (1.0) (`coming_random_targets`), beside `coming_refreshes` rather than in it, so a reply that
 spends one keeps no credit. `GREEDY_EVAL` keeps both at 0.
+A card on a side's field whose flags hold `infinite_mana` (S+ #56 Impact Reactor, R3548004) counts for that side in
+`material` (`infinite_mana_worth`, R5413000): the crystals it frees (`infinite_mana_freed`: the hand's cost above the
+side's `mana.max`, the seat's own card by card without the infinite-mana cards in it, an enemy's by its size at
+`opponent_hand_cost`, R185, never below `AI_INFINITE_MANA_MIN_FREED`, 2.0) at `next_turn_mana` each, times
+`infinite_mana` (2.0), times each such card's nearness to waking: 1 awake, `slumber_turn_share` to the power of its
+Dormant turns left, `slumber_waiting_share` with no countdown (R2380000's shares). A decision reads the freed
+crystals once on its probe world (`Prices::infinite_freed`), so no line's own plays move them and keeping a card in
+hand earns nothing; outside a decision the term reads the state it scores. `GREEDY_EVAL` keeps 0.
 A card beneath one of the seat's own Stack piles counts `AI_EVAL.dormant_share`, a half, of its
 `unit_worth` (`dormant_worth`, R3695001), so the Drone Battleship counts its two lower layers; the
 enemy's count `dormant_card` each, and `GREEDY_EVAL` keeps 0.

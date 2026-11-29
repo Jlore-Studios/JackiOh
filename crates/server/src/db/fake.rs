@@ -5431,8 +5431,54 @@ pub fn daily_invites_close_between(
     Ok(closed)
 }
 
+/// The filter `daily_seek_peek` and `daily_seek_claim` share (R5440000): `pg.rs`'s `seek_fits!`.
+fn seek_fits(
+    tables: &FakeTables,
+    row: &DailyInviteRow,
+    mode: QueueMode,
+    per_move_days: i32,
+    me: &str,
+    now: i64,
+) -> bool {
+    row.kind == DailyInviteKind::Seek
+        && row.state == DailyInviteState::Open
+        && row.mode == mode
+        && row.per_move_days == per_move_days
+        && row.from_profile != me
+        && row.expires_at > now
+        && !tables
+            .social
+            .blocks
+            .iter()
+            .any(|block| joins(&block.blocker, &block.blocked, &row.from_profile, me))
+        // R4019000: a banned account's open seeks pair with no one, until an unban.
+        && tables
+            .profiles
+            .iter()
+            .any(|p| p.id == row.from_profile && p.status == ProfileStatus::Active)
+}
+
+pub fn daily_seek_peek(
+    f: &mut FakeTx<'_>,
+    mode: QueueMode,
+    per_move_days: i32,
+    me: &str,
+    now: i64,
+) -> Result<Option<DailyInviteRow>, StoreError> {
+    call(f, "daily.seekPeek")?;
+    let tables = f.tables();
+    Ok(tables
+        .daily
+        .invites
+        .iter()
+        .filter(|row| seek_fits(tables, row, mode, per_move_days, me, now))
+        .min_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)))
+        .cloned())
+}
+
 pub fn daily_seek_claim(
     f: &mut FakeTx<'_>,
+    seek_id: &str,
     mode: QueueMode,
     per_move_days: i32,
     me: &str,
@@ -5441,36 +5487,11 @@ pub fn daily_seek_claim(
 ) -> Result<Option<DailyInviteRow>, StoreError> {
     call(f, "daily.seekClaim")?;
     let tables = f.tables();
-    let blocks = &tables.social.blocks;
-    let blocked = |from: &str| {
-        blocks
-            .iter()
-            .any(|block| joins(&block.blocker, &block.blocked, from, me))
-    };
-    // R4019000: a banned account's open seeks pair with no one, until an unban.
-    let seeker_active = |from: &str| {
-        tables
-            .profiles
-            .iter()
-            .any(|p| p.id == from && p.status == ProfileStatus::Active)
-    };
     let Some(at) = tables
         .daily
         .invites
         .iter()
-        .enumerate()
-        .filter(|(_, row)| {
-            row.kind == DailyInviteKind::Seek
-                && row.state == DailyInviteState::Open
-                && row.mode == mode
-                && row.per_move_days == per_move_days
-                && row.from_profile != me
-                && row.expires_at > now
-                && !blocked(&row.from_profile)
-                && seeker_active(&row.from_profile)
-        })
-        .min_by(|(_, a), (_, b)| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)))
-        .map(|(at, _)| at)
+        .position(|row| row.id == seek_id && seek_fits(tables, row, mode, per_move_days, me, now))
     else {
         return Ok(None);
     };

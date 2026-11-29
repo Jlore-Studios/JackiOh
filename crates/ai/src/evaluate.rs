@@ -36,7 +36,9 @@ use jackioh_engine::config::{
 use jackioh_engine::effects::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::evolution::{can_evolve, evolve_now};
 use jackioh_engine::float::float_cuts_in_hand;
+use jackioh_engine::grants::has_end_of_turn_grant;
 use jackioh_engine::multipliers::{Multiplied, extra_runs};
+use jackioh_engine::state::GrantOn;
 use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, CardDef, CardInstance, CardType, CastOptions,
     CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent, GameEventType, GameState,
@@ -51,13 +53,13 @@ use jackioh_engine::{
     frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of,
     hero_toxic_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open,
     is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable,
-    left_field_after, legal_actions, lost_refreshes_left, modifier_is_live, new_instance, outcome_for,
-    owed_mana_of, own_cost, params_of, pays_credits_like_a_resource, pierces, pile_at, plague_on,
-    playable_from_graveyard, query_cost, queue_hook, reborn_body_of, reset_instance, riders_of, script_of,
-    settle, slots_of, start_slumber_on_field, stats_with_buffs, stolen_mana_crystals_of, subsystems,
-    sync_fused_scripts, takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook,
-    unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
-    yard_at_turn_start,
+    lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left, modifier_is_live,
+    new_instance, outcome_for, owed_mana_of, own_cost, params_of, pays_credits_like_a_resource, pierces,
+    pile_at, plague_on, playable_from_graveyard, query_cost, queue_hook, reborn_body_of, reset_instance,
+    riders_of, script_of, settle, slots_of, start_slumber_on_field, stats_with_buffs,
+    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
+    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
+    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -65,9 +67,9 @@ use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
-    AI_HAND_ACTIVATION_PROBE_NODES, AI_LOCKED_PLAYS, AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES,
-    AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
-    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, EvalWeights,
+    AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PLAGUE_BOMBS,
+    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
+    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, EvalWeights,
 };
 use crate::reply::{Known, hidden_card_ids, visible_activation};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
@@ -353,14 +355,29 @@ fn death_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: 
     }
 }
 
-/// R2477000, R2565000, R2689000, R4024000: what one firing of a card's turn hooks gives its controller,
-/// as a decision's root priced it (`turn_hook_prices`), and the card it prices: its definition, its face
-/// and its controller, so the same card the search moves or sets later reads the same price. The
-/// controller is in the key since each copy's hooks fire on a different board, as `ActivationPrice`'s is.
+/// R5436000: the End of turn abilities `card` was granted (FvH #79 Post Human Aesthetist's, R5237006), in
+/// the order granted, by which a turn-hook price tells a granted copy from a bare one (`TurnHookPrice`). A
+/// granted Death changes no turn hook, so it is left out. An iterator, so `TurnHookPrice::is_for`, which
+/// every unit score runs, allocates nothing.
+fn end_of_turn_grants(card: &CardInstance) -> impl Iterator<Item = &Grant> {
+    card.grants
+        .iter()
+        .flatten()
+        .filter(|grant| grant.on == Some(GrantOn::EndOfTurn))
+}
+
+/// R2477000, R2565000, R2689000, R4024000, R5436000: what one firing of a card's turn hooks gives its
+/// controller, as a decision's root priced it (`turn_hook_prices`), and the card it prices: its definition,
+/// its face, its granted End of turn abilities (`end_of_turn_grants`) and its controller, so the same card
+/// the search moves or sets later reads the same price. The grants are in the key since a granted copy
+/// fires more than a bare copy of the same card, as `DeathPrice` keeps its grants; the controller since
+/// each copy's hooks fire on a different board, as `ActivationPrice`'s is.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TurnHookPrice {
     pub def_id: String,
     pub radiant: bool,
+    /// R5436000: the End of turn abilities the card held when it was priced (`end_of_turn_grants`).
+    pub grants: Vec<Grant>,
     pub controller: PlayerId,
     pub price: f64,
     /// R2689000: what one firing of its start-of-the-opponent's-turn hook gives its controller, which no
@@ -373,6 +390,7 @@ impl TurnHookPrice {
         Self {
             def_id: card.def_id.clone(),
             radiant: card.radiant,
+            grants: end_of_turn_grants(card).cloned().collect(),
             controller: card.controller,
             price: 0.0,
             opponent_turn: 0.0,
@@ -380,13 +398,16 @@ impl TurnHookPrice {
     }
 
     fn is_for(&self, card: &CardInstance) -> bool {
-        self.def_id == card.def_id && self.radiant == card.radiant && self.controller == card.controller
+        self.def_id == card.def_id
+            && self.radiant == card.radiant
+            && self.controller == card.controller
+            && self.grants.iter().eq(end_of_turn_grants(card))
     }
 }
 
 /// R2424000, R2477000, R2564000, R2688000, R3064000, R4648000, R5247000: the prices a decision's root
 /// probed, passed by reference from `decide` through the search to every scorer that reads them, and in a
-/// Duos duel the pool's coming loss (R4188000).
+/// Duos duel the pool's coming loss (R4188000), and each side's crystals an infinite-mana card frees it (R5413000).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Prices {
     pub deaths: Vec<DeathPrice>,
@@ -401,6 +422,10 @@ pub struct Prices {
     /// R4188000: in a Duos duel, the deciding seat and what the enemy board of its teammate's duel is
     /// about to take off the team's shared pool next round (`duos_pool_loss`). None in every 1v1 decision.
     pub pool_loss: Option<(PlayerId, i32)>,
+    /// R5413000: each side's crystals an infinite-mana card frees it (`infinite_mana_freed`), read once on the
+    /// decision's probe world, so no line's own plays move them. Empty outside a decision, where
+    /// `infinite_mana_worth` reads them off the state it scores.
+    pub infinite_freed: Vec<(PlayerId, f64)>,
 }
 
 impl Prices {
@@ -414,6 +439,7 @@ impl Prices {
         evolutions: Vec::new(),
         triggers: Vec::new(),
         pool_loss: None,
+        infinite_freed: Vec::new(),
     };
 
     /// R4188000: the pool's coming loss when `seat` is the seat it was read for, else 0. The evaluation
@@ -424,22 +450,40 @@ impl Prices {
             _ => 0,
         }
     }
+
+    /// R5413000: the crystals an infinite-mana card frees `player` as the decision's root read them, None
+    /// outside a decision.
+    pub fn infinite_freed_of(&self, player: PlayerId) -> Option<f64> {
+        self.infinite_freed
+            .iter()
+            .find(|(of, _)| *of == player)
+            .map(|(_, freed)| *freed)
+    }
 }
 
 /// R2477000, R2689000: whether the face `card` runs has a start-of-turn, an end-of-turn or a
-/// start-of-the-opponent's-turn hook (`script_of`: a Vanilla card has none).
+/// start-of-the-opponent's-turn hook (`script_of`: a Vanilla card has none). The printed text alone: an
+/// End of turn another card granted it is `runs_turn_hook`'s (R5436000).
 fn has_turn_hook(state: &GameState, card: &CardInstance) -> bool {
     let script = script_of(state, card);
     script.start_of_turn.is_some() || script.end_of_turn.is_some() || script.start_of_opponent_turn.is_some()
 }
 
-/// R2477000, R2689000: what `card`'s turn hooks give its controller, by `prices`, while its face has
-/// one (`has_turn_hook`): its start-of-turn and end-of-turn firing once for each time its controller's
-/// turn runs those hooks, 1 + the turn-hook multiplier's extra runs for that controller on `state`
-/// (`extra_runs`, floored at 0 as `queue_hooks_in_trigger_order` floors it; Meditative #9 Joint
-/// Filing, R820, R821), so a line that removes the multiplier reads the lost firings, and its
-/// start-of-the-opponent's-turn firing once, which no multiplier repeats (R821). 0 where `prices` has
-/// no entry and at a zero `turn_hook` weight.
+/// R5436000: whether `card` runs a turn hook: one its face prints (`has_turn_hook`), or an End of turn
+/// another card granted it (`has_end_of_turn_grant`), which the engine runs as the holder's own
+/// (`end_of_turn_hook_of`, R5237006).
+fn runs_turn_hook(state: &GameState, card: &CardInstance) -> bool {
+    has_turn_hook(state, card) || has_end_of_turn_grant(card)
+}
+
+/// R2477000, R2689000, R5436000: what `card`'s turn hooks give its controller, by `prices`, while it runs
+/// one (`runs_turn_hook`: one its face prints, or an End of turn it was granted, R5237006): its
+/// start-of-turn and end-of-turn firing once for each time its controller's turn runs those hooks, 1 + the
+/// turn-hook multiplier's extra runs for that controller on `state` (`extra_runs`, floored at 0 as
+/// `queue_hooks_in_trigger_order` floors it; Meditative #9 Joint Filing, R820, R821), so a line that
+/// removes the multiplier reads the lost firings, and its start-of-the-opponent's-turn firing once, which
+/// no multiplier repeats (R821). A granted End of turn takes the multiplier as the holder's own hooks do,
+/// since the engine runs it as one of them. 0 where `prices` has no entry and at a zero `turn_hook` weight.
 fn turn_hook_price(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     if w.turn_hook == 0.0 {
         return 0.0;
@@ -447,7 +491,7 @@ fn turn_hook_price(state: &GameState, card: &CardInstance, w: &EvalWeights, pric
     let Some(entry) = prices.turn_hooks.iter().find(|entry| entry.is_for(card)) else {
         return 0.0;
     };
-    if !has_turn_hook(state, card) {
+    if !runs_turn_hook(state, card) {
         return 0.0;
     }
     let runs = 1 + extra_runs(state, card.controller, Multiplied::TurnHooks).max(0);
@@ -682,8 +726,8 @@ pub enum EvolveCondition {
 }
 
 /// R4648000: what one run of an unevolved card's Evolve text gives its controller, as a decision's root
-/// priced it (`evolve_prices`), and how the root read its road there, keyed as `TurnHookPrice` is, its
-/// controller included since each copy evolves onto a different board.
+/// priced it (`evolve_prices`), and how the root read its road there, keyed by its definition, its face and
+/// its controller, the controller since each copy evolves onto a different board.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EvolvePrice {
     pub def_id: String,
@@ -1646,7 +1690,8 @@ fn slumber_worth(
 
 /// R3575402: what one turn start's fuse gives a shipyard's controller (`yard_probe`), by `prices`, while
 /// it lies Dormant as a Starship (`yard_fires`). It is no hook of its text (`has_turn_hook`), so
-/// `turn_hook_price` never counts it, and it fuses while the card sleeps, so `slumber_worth` adds it
+/// `turn_hook_price` never counts it while the shipyard holds no granted End of turn, which none can be
+/// given (R5436000), and it fuses while the card sleeps, so `slumber_worth` adds it
 /// outside the slumber share: the probe's own evaluation already reads the hull at that share. 0 where
 /// `prices` has no entry and at a zero `turn_hook` weight.
 fn yard_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
@@ -1789,8 +1834,9 @@ fn hero_side(state: &GameState, player: PlayerId, ticks: i32, w: &EvalWeights) -
 /// Everything on one side but the hero: the board and the cards dormant under its piles, what it has
 /// banked, what its coming refreshes will or will not give, the misfires waiting on its next Spells
 /// (R5246000), the backrow (an enemy face-down card by the cost it shows, never a Unit standing there,
-/// R2490000), the hand (an enemy's by its size, less the Nerfs written on it, R5246000), the cards in its
-/// graveyard it may still play from there (#2928), the library and the fatigue draws it has taken.
+/// R2490000), the infinite mana a card on its field will give it (R5413000), the hand (an enemy's by its
+/// size, less the Nerfs written on it, R5246000), the cards in its graveyard it may still play from there
+/// (#2928), the library and the fatigue draws it has taken.
 fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
     let side = &state.players[player];
     let mut value = 0.0;
@@ -1884,6 +1930,11 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
             _ => value += w.enemy_face_down,
         }
     }
+    // R5413000: the infinite mana a card on the side's field will give it. No reading at a zero share (the
+    // frozen baseline's).
+    if w.infinite_mana != 0.0 {
+        value += w.infinite_mana * infinite_mana_worth(state, player, seat, w, prices);
+    }
 
     let doomed = discards_hand(state, player);
     if player == seat {
@@ -1922,6 +1973,62 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     }
 
     value + w.library_card * (side.library.len() as f64).min(w.library_comfort)
+}
+
+/// R5413000: the crystals an infinite-mana card frees `player`: its hand's cost above its maximum mana, at
+/// least `AI_INFINITE_MANA_MIN_FREED` (an empty hand still draws). The seat's own hand is read card by card
+/// (`own_cost`; an X-cost card counts 0, an infinite-mana card none, since it is what frees them), an enemy's
+/// by its size at `opponent_hand_cost`, never its hidden cards (R185).
+pub fn infinite_mana_freed(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights) -> f64 {
+    let side = &state.players[player];
+    let cost = if player == seat {
+        side.hand
+            .iter()
+            .filter(|card| flags_of(state, card).infinite_mana != Some(true))
+            .map(|card| f64::from(own_cost(state, card).unwrap_or(0).max(0)))
+            .sum::<f64>()
+    } else {
+        side.hand.len() as f64 * w.opponent_hand_cost
+    };
+    (cost - f64::from(side.mana.max)).max(AI_INFINITE_MANA_MIN_FREED)
+}
+
+/// R5413000: what the infinite mana the cards on `player`'s field will give it is worth, before its weight:
+/// the crystals it frees (the decision's root reading in `prices`, else `infinite_mana_freed` of `state`) at
+/// `next_turn_mana` each, times the nearness of each card whose flags hold `infinite_mana` (`flags_of`, so a
+/// fused card's count) among the side's units and the backrow cards the seat can read: 1 awake,
+/// `slumber_turn_share` to the power of the Dormant turns it has left, `slumber_waiting_share` with no
+/// countdown (R2380000's shares). A face-down card's text sleeps (R1487000).
+fn infinite_mana_worth(
+    state: &GameState,
+    player: PlayerId,
+    seat: PlayerId,
+    w: &EvalWeights,
+    prices: &Prices,
+) -> f64 {
+    let backrow = state.players[player]
+        .backrow
+        .iter()
+        .flatten()
+        .filter(|card| !is_standing_unit(state, card) && readable_by(state, card, seat));
+    let mut nearness = 0.0;
+    for card in units_on_field_of(state, player).into_iter().chain(backrow) {
+        if flags_of(state, card).infinite_mana != Some(true) || lasting_text_dormant(state, card) {
+            continue;
+        }
+        nearness += match card.slumber {
+            None => 1.0,
+            Some(Slumber { turns: Some(turns) }) => w.slumber_turn_share.powi(turns.max(0)),
+            Some(Slumber { turns: None }) => w.slumber_waiting_share,
+        };
+    }
+    if nearness == 0.0 {
+        return 0.0;
+    }
+    let freed = prices
+        .infinite_freed_of(player)
+        .unwrap_or_else(|| infinite_mana_freed(state, player, seat, w));
+    w.next_turn_mana * freed * nearness
 }
 
 /// The face damage `attacker`'s board could deal the other hero next turn, as AI_EVAL reads it
@@ -3333,13 +3440,15 @@ fn turn_and_yard_probe(
     })
 }
 
-/// R2477000, R2565000, R2689000, R4024000: the turn-hook prices a decision of `seat`'s passes (`Prices`),
-/// probed on `world` (R185), each card once for each controller (`TurnHookPrice::is_for`), so each side's
-/// copy is priced on its own board, the seat's own copies first: its field and backrow cards with a turn
-/// hook (`TURN_HOOKS`, a start-of-the-opponent's-turn hook among them), then the enemy's units and the
-/// backrow cards the seat can read (`readable_by`), each priced as its controller's, then each Field Spell
-/// or Unit in the seat's hand with one (R923001), which shares the price of the seat's own copy on the
-/// board. Probed as `death_prices` is, at most `AI_TURN_HOOK_PROBE_NODES` nodes from `counter`.
+/// R2477000, R2565000, R2689000, R4024000, R5436000: the turn-hook prices a decision of `seat`'s passes
+/// (`Prices`), probed on `world` (R185), each card once for each controller and once for each set of End
+/// of turn abilities it was granted (`TurnHookPrice::is_for`), so each side's copy is priced on its own
+/// board and a granted copy apart from a bare one, the seat's own copies first: its field and backrow
+/// cards with a turn hook (`TURN_HOOKS`, a start-of-the-opponent's-turn hook among them, and a granted End
+/// of turn, R5237006), then the enemy's units and the backrow cards the seat can read (`readable_by`), each
+/// priced as its controller's, then each Field Spell or Unit in the seat's hand with one (R923001), which
+/// shares the price of the seat's own copy on the board that holds no granted End of turn (a hand card
+/// holds none, R78). Probed as `death_prices` is, at most `AI_TURN_HOOK_PROBE_NODES` nodes from `counter`.
 pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<TurnHookPrice> {
     if AI_EVAL.turn_hook == 0.0 || world.pending.is_some() || world.result.is_some() {
         return Vec::new();

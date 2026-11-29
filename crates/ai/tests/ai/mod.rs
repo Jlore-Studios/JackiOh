@@ -45,6 +45,7 @@ pub mod graveyard_plays;
 pub mod hallucination;
 pub mod heavy_steps;
 pub mod hidden_nerfs;
+pub mod infinite_mana;
 pub mod keyword_costs;
 pub mod ky_competition;
 pub mod last_resort;

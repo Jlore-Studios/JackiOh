@@ -102,17 +102,18 @@ export type LoadCarry = { since: number; share: number };
  * `STATS_LOADING_AFTER_MS` on, whether or not the server has answered, it redraws every
  * `STATS_LOADING_TICK_MS` on the page's own clock, and asks the server every `STATS_LOADING_POLL_MS`. A
  * reported load's elapsed time is carried forward between answers; with none reported, the page's own wait
- * stands in. The bar never draws less than it drew (R5219000), mounted again or not: the page's wait and the
- * share drawn are kept in `carryRef`, so a bar mounted again while the same read waits (the page's tab left
- * and opened again) is timed from that read's wait and starts from the share drawn.
+ * stands in. The bar never draws less than it drew (R5219000), mounted again or not when the page passes a
+ * `carryRef`: the page's wait and the share drawn are kept there, so a bar mounted again while the same read
+ * waits (the page's tab left and opened again) is timed from that read's wait and starts from the share drawn.
+ * Without one, the bar is timed from its own mount.
  */
-export function StatsLoadProgress({ carryRef }: { carryRef: { current: LoadCarry | null } }): ReactElement | null {
+export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarry | null } }): ReactElement | null {
   const [view, setView] = useState<BarView | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    const carry = carryRef.current ?? { since: Date.now(), share: 0 };
-    carryRef.current = carry;
+    const carry = carryRef?.current ?? { since: Date.now(), share: 0 };
+    if (carryRef !== undefined) carryRef.current = carry;
     let heard: { answer: StatsLoading; at: number } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let ticker: ReturnType<typeof setInterval> | undefined;
