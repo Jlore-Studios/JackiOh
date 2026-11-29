@@ -23565,23 +23565,25 @@
     },
     "5447": {
       "action": "plan",
+      "archived": {
+        "at": "2026-11-29T18:34:17Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "a person with access to the repository's Actions opens job 141410221139 of super run 46282833062 (`e2e component (2/3)`, on `_staging` at `51158d7`). They paste into #5447 the name of the step that failed and its last lines. For a test failure, that means the spec file, the full test title and the error block Cypress prints under `N failing`. They also say whether the `cypress-component-2` artifact holds a screenshot, and which. Then they put `bot:build` back on the issue. Neither planner nor builder can read a GitHub log, and the failure does not reproduce here (evidence below), so a fix written now would be a guess."
+      },
       "asks": [],
-      "in_lane": true,
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-11-29T17:22:38Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-11-29T18:34:06Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
       "planned_tier": "strong",
       "provider": "claude-4",
+      "question": "a person with access to the repository's Actions opens job 141410221139 of super run 46282833062 (`e2e component (2/3)`, on `_staging` at `51158d7`). They paste into #5447 the name of the step that failed and its last lines. For a test failure, that means the spec file, the full test title and the error block Cypress prints under `N failing`. They also say whether the `cypress-component-2` artifact holds a screenshot, and which. Then they put `bot:build` back on the issue. Neither planner nor builder can read a GitHub log, and the failure does not reproduce here (evidence below), so a fix written now would be a guess.",
       "run_id": "46289258597",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-11-29T17:22:38Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "5449": {
