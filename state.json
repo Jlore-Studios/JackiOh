@@ -23457,16 +23457,8 @@
     "what": "plan #5436 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-11-29T13:45:34Z",
-    "notes": [
-      "delivered plan #5436 on claude-7 (run 46267235607): planned",
-      "delivered plan #5435 on claude-6 (run 46267158340): planned",
-      "delivered build #5431 on claude-3 (run 46260958447): built",
-      "started review #5439 on claude-3 (run 46269524684)",
-      "started build #5435 on claude-6 (run 46269603956)",
-      "started plan #5436 on claude-7 (run 46269681611)",
-      "nothing more to start: nothing is queued"
-    ],
+    "at": "2026-11-29T13:58:56Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -24171,7 +24163,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T13:45:34Z",
+  "loop_tick": "2026-11-29T13:58:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
