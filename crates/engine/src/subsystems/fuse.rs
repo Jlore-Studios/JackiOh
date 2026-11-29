@@ -612,6 +612,9 @@ fn derive_context<'b>(ctx: &'b mut EffectContext<'_>) -> EffectContext<'b> {
         embiggened,
         data,
         mana_before_play,
+        // R5432000: the derived list's events are the running card's, in the span its own context keeps.
+        #[cfg(feature = "testkit")]
+        run_from: None,
     }
 }
 
@@ -715,7 +718,7 @@ fn in_ingredient(effect: Effect, patch: IndexMap<String, Value>) -> Effect {
         let tally = {
             let mut inner = in_place(ctx, &apply_patch);
             apply(&mut inner);
-            inner.draw_tally
+            std::mem::take(&mut inner.draw_tally)
         };
         ctx.draw_tally = tally;
     };
@@ -726,7 +729,7 @@ fn in_ingredient(effect: Effect, patch: IndexMap<String, Value>) -> Effect {
             let (built, tally) = {
                 let mut inner = in_place(ctx, &patch);
                 let built = expand(&mut inner, memo);
-                (built, inner.draw_tally)
+                (built, std::mem::take(&mut inner.draw_tally))
             };
             ctx.draw_tally = tally;
             EffectPart {
@@ -753,7 +756,7 @@ fn ingredient_part(
         let (effects, tally) = {
             let mut inner = in_place(at, &patch);
             let effects = build(&mut inner);
-            (effects, inner.draw_tally)
+            (effects, std::mem::take(&mut inner.draw_tally))
         };
         at.draw_tally = tally;
         // The part needs nothing handed to its rebuild; `null` says so in a form JSON keeps, where an
@@ -1727,7 +1730,7 @@ fn with_choices(effect: Effect, targets: Vec<Selection>, modes: Vec<String>) -> 
                 inner.targets = targets.clone();
                 inner.modes = modes.clone();
                 apply(&mut inner);
-                inner.draw_tally
+                std::mem::take(&mut inner.draw_tally)
             };
             ctx.draw_tally = tally;
         }),
@@ -1808,7 +1811,7 @@ fn fused_cry(faces: &[Face]) -> Option<Hook> {
                             inner.targets = targets.clone();
                             inner.modes = modes.clone();
                             let built = cry(&mut inner);
-                            (built, inner.draw_tally)
+                            (built, std::mem::take(&mut inner.draw_tally))
                         };
                         at.draw_tally = tally;
                         built

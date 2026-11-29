@@ -2,6 +2,7 @@
 //! R312, R466), I8 (issues #1192, #1574) and I14 (#3062), and I21's Spell sweep (#4508). Test paths:
 //! SURFACE §4.1, §8.
 
+use jackioh_engine::testkit::seams::{GameStep, RunSpan, RunStream, push_stream};
 use jackioh_engine::testkit::*;
 
 const VANILLA: &str = "core-008";
@@ -3807,6 +3808,8 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
             })),
             event(json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": "p2" })),
         ];
+        // The run record the engine would keep of the fabricated list, read off its marker (R5432000).
+        push_stream(RunStream::from_markers(&state.seed, &events));
         let found: Vec<String> = monitor
             .after(&events, &state)
             .into_iter()
@@ -3851,10 +3854,12 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
         (s, id)
     }
 
-    /// The I21 findings of `events` on `state`'s step, through a fresh monitor.
-    fn i21_of(state: &GameState, events: &[GameEvent]) -> Vec<String> {
+    /// The I21 findings of `events` on `state`'s step, through a fresh monitor, with the run record the
+    /// engine would keep of them (R5432000): their marker's, and the `inner` spans of its game steps.
+    fn i21_of(state: &GameState, events: &[GameEvent], inner: &[RunSpan]) -> Vec<String> {
         let mut monitor = create_invariant_monitor(state);
         monitor.before(state, state.active, &ActionBody::EndTurn);
+        push_stream(RunStream::from_markers(&state.seed, events).with_spans(inner));
         monitor
             .after(events, state)
             .into_iter()
@@ -3920,7 +3925,9 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
                 })),
                 event(json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": side })),
             ];
-            let found = i21_of(&state, &events);
+            // The pull runs in the turn's end, which the record holds as the game's.
+            let pull = [RunSpan::game(2..3, GameStep::Turn)];
+            let found = i21_of(&state, &events, if reach { &[] } else { &pull });
             assert_eq!(found.len(), usize::from(reach), "lane {lane}, {side}: {found:?}");
             if reach {
                 assert!(found[0].contains(DRONE_CORE_VII), "{}", found[0]);
@@ -4197,8 +4204,9 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
     const IMMUNE: &str = "stand-in (1) 4/4 Immune to Spells";
 
     /// The I21 findings of a Call to Chaos run exiling p1's immune stand-in, the step beginning on
-    /// `before` and ending on `after`.
-    fn i21_of(before: &GameState, after: &GameState, id: &str) -> Vec<String> {
+    /// `before` and ending on `after`; `by_the_board` when the record holds the exile as the state check's
+    /// (R5432000), as the engine keeps a standing exile aura's.
+    fn i21_of(before: &GameState, after: &GameState, id: &str, by_the_board: bool) -> Vec<String> {
         let mut monitor = create_invariant_monitor(before);
         monitor.before(before, PlayerId::P2, &ActionBody::EndTurn);
         let events = [
@@ -4211,6 +4219,10 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
             })),
             event(json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": "p1" })),
         ];
+        let board = [RunSpan::game(1..2, GameStep::StateCheck)];
+        push_stream(
+            RunStream::from_markers(&after.seed, &events).with_spans(if by_the_board { &board } else { &[] }),
+        );
         monitor
             .after(&events, after)
             .into_iter()
@@ -4239,7 +4251,7 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
             "the stand-in's id names nothing on the field after the step"
         );
         assert_eq!(
-            i21_of(before.state(), with_scornboi.state(), &id),
+            i21_of(before.state(), with_scornboi.state(), &id, true),
             no_violations()
         );
         // With no exile aura standing, the Spell's exile of the immune Unit is a reach.
@@ -4248,7 +4260,7 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
             "p1": { "library": library },
             "p2": { "library": library },
         }));
-        let found = i21_of(before.state(), without.state(), &id);
+        let found = i21_of(before.state(), without.state(), &id, false);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains(CALL_TO_CHAOS), "{}", found[0]);
     }
@@ -4301,6 +4313,15 @@ mod r4599004_an_exile_aura_arriving_in_the_step_is_the_board_s {
         events.push(event(
             json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": "p1" }),
         ));
+        // The record: the arrived aura's exile is the state check's (R5432000).
+        let check = [RunSpan::game(2..3, GameStep::StateCheck)];
+        push_stream(
+            RunStream::from_markers(&after.state().seed, &events).with_spans(if arrives {
+                &check
+            } else {
+                &[]
+            }),
+        );
         monitor
             .after(&events, after.state())
             .into_iter()

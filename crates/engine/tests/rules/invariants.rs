@@ -3574,29 +3574,61 @@ mod i21 {
     use jackioh_engine::subsystems::board_history::{
         RollBackArgs, RollBackSides, record_board_snapshot, roll_back,
     };
+    use jackioh_engine::testkit::seams::{DestroyMark, GameStep, RunCard, RunSpan, RunStream, push_stream};
 
     use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone};
 
     use crate::rules::fixtures::freeze::{blizzard, frost, goad, register_freeze_fixtures, warded};
     use crate::rules::fixtures::harness::run_effect;
+    use crate::rules::fixtures::run_record::{self, register_run_record_fixtures};
 
     const IMMUNE: &str = "stand-in (1) 4/4 Immune to Spells";
     const PLAIN: &str = "stand-in (1) 4/4";
     const SPELL: &str = "stand-in (0) Spell";
     const FIELD_SPELL: &str = "stand-in (0) Field Spell";
 
-    /// I21 of one step from `before` to `after`, read as the fuzz reads it.
-    fn i21(before: &GameState, events: &[GameEvent], after: &GameState) -> Vec<String> {
+    /// I21 of one fabricated step from `before` to `after`, read as the fuzz reads it, with the run record
+    /// the engine would keep of it (R5432000): the one its markers stand for (`RunStream::from_markers`),
+    /// with the `inner` spans a game step would add over it and the destroy `marks` its lists would leave.
+    fn i21_in(
+        before: &GameState,
+        events: &[GameEvent],
+        after: &GameState,
+        inner: &[RunSpan],
+        marks: &[DestroyMark],
+    ) -> Vec<String> {
         let mut monitor = create_invariant_monitor(before);
         monitor.before(before, before.active, &ActionBody::EndTurn);
+        push_stream(
+            RunStream::from_markers(&after.seed, events)
+                .with_spans(inner)
+                .with_marks(marks),
+        );
         invariant("I21", monitor.after(events, after))
     }
 
-    /// I21 of the step `act` takes on `s`.
+    /// `i21_in` with the record the markers stand for alone.
+    fn i21(before: &GameState, events: &[GameEvent], after: &GameState) -> Vec<String> {
+        i21_in(before, events, after, &[], &[])
+    }
+
+    /// I21 of the step `act` takes on `s`, read off the run record the engine kept of it (R5432000).
     fn i21_of(s: &mut Scenario, act: impl FnOnce(&mut Scenario)) -> Vec<String> {
         let before = s.state().clone();
+        let mut monitor = create_invariant_monitor(&before);
+        monitor.before(&before, before.active, &ActionBody::EndTurn);
         act(s);
-        i21(&before, s.last_events(), s.state())
+        invariant("I21", monitor.after(s.last_events(), s.state()))
+    }
+
+    /// The record of a game step over `range` of a fabricated list.
+    fn game(range: std::ops::Range<usize>, step: GameStep) -> RunSpan {
+        RunSpan::game(range, step)
+    }
+
+    /// The record of `def_id`'s list, run by the card `id`, over `range` of a fabricated list.
+    fn by_card(range: std::ops::Range<usize>, id: &str, def_id: &str) -> RunSpan {
+        RunSpan::card(range, RunCard::named(id, def_id))
     }
 
     /// p1's first main phase with an immune stand-in in p2's unit zone 1, and its id.
@@ -3974,9 +4006,16 @@ mod i21 {
                 .collect()
         };
         // A Unit's hook marked the immune Unit destroyed (R59), then cast a Spell before any state check:
-        // the Spell's state check collects the Unit's mark, with no killer and no marker of its own.
+        // the Spell's state check collects the Unit's mark, with no killer and no marker of its own. The
+        // record holds the death as the state check's, and the mark as the Unit's list's (R5432000).
         assert_eq!(
-            i21(&before, &inside(Some(PLAIN), None), &after),
+            i21_in(
+                &before,
+                &inside(Some(PLAIN), None),
+                &after,
+                &[game(3..4, GameStep::StateCheck)],
+                &[DestroyMark::new(&id, 1, RunCard::named("i21-source", PLAIN))],
+            ),
             Vec::<String>::new()
         );
         // Cast inside a Spell's run, or played by a seat with no run open, the death is the Spell's.
@@ -4042,6 +4081,7 @@ mod i21 {
         let branch = |state: &GameState, action: &Action| -> ReduceResult {
             let mut result = reduce(state, action);
             result.events.extend(hit.iter().cloned());
+            push_stream(RunStream::from_markers(&state.seed, &result.events));
             result
         };
         let found: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
@@ -4189,7 +4229,10 @@ mod i21 {
             "maxHealth": 4,
         }));
         let struck = [marker(SPELL), declared.clone(), damage_event(&id, 4), destroyed];
-        assert_eq!(i21(&state, &struck, &state), Vec::<String>::new());
+        assert_eq!(
+            i21_in(&state, &struck, &state, &[game(1..4, GameStep::Combat)], &[]),
+            Vec::<String>::new()
+        );
         // The AI's turn (M+ #18) plays its own actions, a switch among them.
         let engaged: GameEvent =
             json_as(json!({ "type": "autopilotEngaged", "player": "p1", "turn": state.turn }));
@@ -4201,10 +4244,12 @@ mod i21 {
         );
         // The attack's window ends at the Spell's next marker: a buff there is a reach.
         only(
-            &i21(
+            &i21_in(
                 &state,
                 &[marker(SPELL), declared, marker(SPELL), buffed(&id)],
                 &state,
+                &[game(1..2, GameStep::Combat)],
+                &[],
             ),
             &id,
             &["I21", "buffed"],
@@ -4224,7 +4269,13 @@ mod i21 {
             .granted_keywords
             .push(Keyword::CantDefend);
         assert_eq!(
-            i21(&state, &[marker(SPELL), switched.clone()], &barred),
+            i21_in(
+                &state,
+                &[marker(SPELL), switched.clone()],
+                &barred,
+                &[game(1..2, GameStep::StateCheck)],
+                &[],
+            ),
             Vec::<String>::new()
         );
         // With nothing barring Defense, the switch is the Spell's.
@@ -4259,9 +4310,17 @@ mod i21 {
             json_as(json!({ "type": "counterChanged", "instanceId": id, "counter": "burn", "value": 0 }));
         for absorbed in [false, true] {
             let burn = [marker(SPELL), tick("Burn", absorbed), cleared.clone()];
-            assert_eq!(i21(&state, &burn, &state), Vec::<String>::new(), "{absorbed}");
+            assert_eq!(
+                i21_in(&state, &burn, &state, &[game(1..3, GameStep::Turn)], &[]),
+                Vec::<String>::new(),
+                "{absorbed}"
+            );
             let toxic = [marker(SPELL), tick("Toxic", absorbed)];
-            assert_eq!(i21(&state, &toxic, &state), Vec::<String>::new(), "{absorbed}");
+            assert_eq!(
+                i21_in(&state, &toxic, &state, &[game(1..2, GameStep::Turn)], &[]),
+                Vec::<String>::new(),
+                "{absorbed}"
+            );
         }
         // A Burn cleared with no tick before it, and a hit with a source, are the Spell's.
         only(
@@ -4342,11 +4401,17 @@ mod i21 {
             cleared.clone(),
             death(None),
         ];
-        assert_eq!(i21(&before, &burned, &after), Vec::<String>::new());
+        assert_eq!(
+            i21_in(&before, &burned, &after, &[game(2..5, GameStep::Turn)], &[]),
+            Vec::<String>::new()
+        );
         // The tick's reading allows the kill alone, whatever the `destroyed`'s max health reads: a
         // hit of 1 against a max health of 4 leaves the layers' reading (R4599008) out of it.
         let poisoned = [marker(SPELL), tick(&id, "Toxic", 1, false), death(None)];
-        assert_eq!(i21(&before, &poisoned, &after), Vec::<String>::new());
+        assert_eq!(
+            i21_in(&before, &poisoned, &after, &[game(1..3, GameStep::Turn)], &[]),
+            Vec::<String>::new()
+        );
         // A hit the tick never landed, a tick on another Unit, a tick before the Spell's own marker
         // and a death credited to the running Spell (R4599001) leave the death the Spell's.
         let absorbed = [
@@ -4362,8 +4427,22 @@ mod i21 {
         ];
         let earlier = [tick(&id, "Toxic", 1, false), hand_trigger.clone(), death(None)];
         let killed = [hand_trigger, tick(&id, "Burn", 5, false), death(Some("i21-held"))];
-        for events in [&absorbed[..], &elsewhere, &earlier, &killed] {
-            only(&i21(&before, events, &after), &id, &["I21", "destroyed", SPELL]);
+        // The record holds each tick as the turn's end's, where the engine runs it (R5432000).
+        let turn_end: [&[RunSpan]; 4] = [
+            &[game(1..3, GameStep::Turn)],
+            &[],
+            &[],
+            &[game(1..2, GameStep::Turn)],
+        ];
+        for (events, inner) in [&absorbed[..], &elsewhere, &earlier, &killed]
+            .into_iter()
+            .zip(turn_end)
+        {
+            only(
+                &i21_in(&before, events, &after, inner, &[]),
+                &id,
+                &["I21", "destroyed", SPELL],
+            );
         }
     }
 
@@ -4405,7 +4484,16 @@ mod i21 {
                 .any(|event| matches!(event, GameEvent::HookResolving { .. })),
             "{events:?}"
         );
-        assert_eq!(i21(&state, &events, &after), Vec::<String>::new());
+        assert_eq!(
+            i21_in(
+                &state,
+                &events,
+                &after,
+                &[game(evolved..events.len(), GameStep::StateCheck)],
+                &[]
+            ),
+            Vec::<String>::new()
+        );
         // With its condition not holding after the step, the `evolved` is the Spell's (its `evolve` verb).
         let opened = moved(&after, &beside, OffFieldZone::Graveyard);
         only(&i21(&state, &events, &opened), &id, &["I21", "evolved"]);
@@ -4444,7 +4532,20 @@ mod i21 {
         };
         let mut own = events.clone();
         own.insert(evolved + 1, gain());
-        assert_eq!(i21(&state, &own, &after), Vec::<String>::new());
+        // The record: the state check's, and inside it the evolved Unit's own list (R5432000).
+        assert_eq!(
+            i21_in(
+                &state,
+                &own,
+                &after,
+                &[
+                    by_card(evolved + 1..evolved + 2, &id, FULL),
+                    game(evolved..own.len(), GameStep::StateCheck),
+                ],
+                &[]
+            ),
+            Vec::<String>::new()
+        );
         // Before its `evolved`, or after another run's marker, the same grant is the Spell's.
         let mut early = events.clone();
         early.insert(evolved, gain());
@@ -4457,7 +4558,13 @@ mod i21 {
         marked.insert(evolved + 1, marker(SPELL));
         marked.insert(evolved + 2, gain());
         only(
-            &i21(&state, &marked, &after),
+            &i21_in(
+                &state,
+                &marked,
+                &after,
+                &[game(evolved..evolved + 1, GameStep::StateCheck)],
+                &[],
+            ),
             &id,
             &["I21", "keywordGranted", SPELL],
         );
@@ -4504,7 +4611,13 @@ mod i21 {
         let gone = moved(&state, &id, OffFieldZone::Graveyard);
         // The lethal hit was credited to a Unit (R42): it is judged where it landed.
         assert_eq!(
-            i21(&state, &[marker(SPELL), died(&id, Some("i21-killer"), 4)], &gone),
+            i21_in(
+                &state,
+                &[marker(SPELL), died(&id, Some("i21-killer"), 4)],
+                &gone,
+                &[game(1..2, GameStep::StateCheck)],
+                &[],
+            ),
             Vec::<String>::new()
         );
         // A death naming no killer, at full health, is the Spell's destroy, and one credited to the
@@ -4571,7 +4684,11 @@ mod i21 {
         // R62's tail follows the triggers answering the `turnEnded` with no marker of its own.
         for kind in ["whenever", "endOfTurn"] {
             let tail = [ended.clone(), hook(kind), buffed(&id)];
-            assert_eq!(i21(&state, &tail, &state), Vec::<String>::new(), "{kind}");
+            assert_eq!(
+                i21_in(&state, &tail, &state, &[game(2..3, GameStep::Turn)], &[]),
+                Vec::<String>::new(),
+                "{kind}"
+            );
         }
         // A cast at the turn's end is still a Spell's run, and so is a standing trigger before it.
         only(
@@ -4595,7 +4712,13 @@ mod i21 {
         let gone = moved(&state, &id, OffFieldZone::Graveyard);
         // An aura's loss left its max health at the 3 damage it held, and the state check destroyed it.
         assert_eq!(
-            i21(&state, &[marker(SPELL), died(&id, None, 3)], &gone),
+            i21_in(
+                &state,
+                &[marker(SPELL), died(&id, None, 3)],
+                &gone,
+                &[game(1..2, GameStep::StateCheck)],
+                &[],
+            ),
             Vec::<String>::new()
         );
         // A sourceless Burn tick in the step adds to the damage held (R4508005).
@@ -4608,7 +4731,13 @@ mod i21 {
             "via": "Burn",
         }));
         assert_eq!(
-            i21(&state, &[marker(SPELL), tick, died(&id, None, 5)], &gone),
+            i21_in(
+                &state,
+                &[marker(SPELL), tick, died(&id, None, 5)],
+                &gone,
+                &[game(1..3, GameStep::Turn)],
+                &[],
+            ),
             Vec::<String>::new()
         );
         // With health to spare, the death is the Spell's destroy.
@@ -4646,10 +4775,12 @@ mod i21 {
         // Fuzz seed 14921: the autopilot's play paid its Tribute after a Spell's standing trigger in the
         // deck resolved, with no marker of its own (§10.5 steps 2 and 3).
         assert_eq!(
-            i21(
+            i21_in(
                 &state,
                 &[marker(SPELL), died(&id, None, 4), to_graveyard(&id), announced()],
-                &gone
+                &gone,
+                &[game(1..4, GameStep::Playout)],
+                &[],
             ),
             Vec::<String>::new()
         );
@@ -4717,10 +4848,12 @@ mod i21 {
         let gone = moved(&state, &id, OffFieldZone::Graveyard);
         assert!(gone.delayed.is_empty(), "the entry went with its Unit");
         assert_eq!(
-            i21(
+            i21_in(
                 &state,
                 &[marker(SPELL), allure_off(&id), died(&id, None, 4)],
-                &gone
+                &gone,
+                &[game(1..3, GameStep::Turn)],
+                &[],
             ),
             Vec::<String>::new()
         );
@@ -4728,10 +4861,12 @@ mod i21 {
         let mut taken = state.clone();
         taken.delayed.clear();
         assert_eq!(
-            i21(
+            i21_in(
                 &state,
                 &[marker(SPELL), allure_off(&id), control_changed(&id)],
-                &taken
+                &taken,
+                &[game(1..3, GameStep::Turn)],
+                &[],
             ),
             Vec::<String>::new()
         );
@@ -4759,7 +4894,7 @@ mod i21 {
         );
         // The steal is one event: a Spell's destroy after it is the Spell's.
         only(
-            &i21(
+            &i21_in(
                 &state,
                 &[
                     marker(SPELL),
@@ -4768,6 +4903,8 @@ mod i21 {
                     died(&id, None, 4),
                 ],
                 &gone,
+                &[game(1..3, GameStep::Turn)],
+                &[],
             ),
             &id,
             &["I21", "destroyed"],
@@ -4862,7 +4999,13 @@ mod i21 {
         let cleared: GameEvent =
             json_as(json!({ "type": "counterChanged", "instanceId": id, "counter": "burn", "value": 0 }));
         assert_eq!(
-            i21(&before, &[marker(SPELL), shield_lost.clone(), cleared], &before),
+            i21_in(
+                &before,
+                &[marker(SPELL), shield_lost.clone(), cleared],
+                &before,
+                &[game(1..3, GameStep::Turn)],
+                &[],
+            ),
             Vec::<String>::new()
         );
         only(
@@ -4882,10 +5025,12 @@ mod i21 {
             "newInstanceId": "i21-exiler",
         }));
         assert_eq!(
-            i21(
+            i21_in(
                 &before,
                 &[marker(SPELL), transformed.clone(), exiled(&id)],
-                &banished
+                &banished,
+                &[game(2..3, GameStep::StateCheck)],
+                &[],
             ),
             Vec::<String>::new()
         );
@@ -4938,7 +5083,10 @@ mod i21 {
             });
             after
         };
-        assert_eq!(i21(&before, &pull, &holed(2)), Vec::<String>::new());
+        assert_eq!(
+            i21_in(&before, &pull, &holed(2), &[game(2..3, GameStep::Turn)], &[]),
+            Vec::<String>::new()
+        );
         // No hole, or one two lanes away that the pull cannot reach it from: the Spell's exile, a reach.
         only(&i21(&before, &pull, &banished), &id, &["I21", "exiled"]);
         only(&i21(&before, &pull, &holed(3)), &id, &["I21", "exiled"]);
@@ -4955,10 +5103,12 @@ mod i21 {
         // After the turn's `turnEnded`, inside a Spell's run, the Burn's removal with no hit of its own
         // before it (a tick of 0 shows nothing; a damage chain's echoes may come between).
         assert_eq!(
-            i21(
+            i21_in(
                 &state,
                 &[turn_ended.clone(), marker(SPELL), cleared.clone()],
-                &state
+                &state,
+                &[game(2..3, GameStep::Turn)],
+                &[],
             ),
             Vec::<String>::new()
         );
@@ -4966,7 +5116,13 @@ mod i21 {
         let mut ending = state.clone();
         ending.phase = Phase::End;
         assert_eq!(
-            i21(&ending, &[marker(SPELL), cleared.clone()], &ending),
+            i21_in(
+                &ending,
+                &[marker(SPELL), cleared.clone()],
+                &ending,
+                &[game(1..2, GameStep::Turn)],
+                &[],
+            ),
             Vec::<String>::new()
         );
         // Once the next turn has started, or outside a turn's end, the removal is the Spell's.
@@ -5016,6 +5172,123 @@ mod i21 {
             &i21(&state, &[marker(SPELL), nerf], &state),
             &id,
             &["I21", "degraded"],
+        );
+    }
+
+    // R5432000 (#5432): I21 reads the engine's run record, so it judges the runs no marker opens, and a
+    // destroy a Spell's list marks is the Spell's though the state check pushes its `destroyed`. Each card
+    // of `fixtures::run_record` reaches past the engine's own immunity check.
+
+    /// p1's main phase with `p1_hand`, 10 mana and nothing that ends its turn by itself; p2's immune
+    /// stand-in in its unit zone 1, and its id.
+    fn reach_board(p1_hand: Value) -> (Scenario, String) {
+        register_run_record_fixtures();
+        let library = json!([plain.id, plain.id, plain.id, plain.id]);
+        let mut s = scenario(json!({
+            "seed": "r5432000",
+            "active": "p1",
+            "p1": { "hand": p1_hand, "mana": 10, "library": library },
+            "p2": { "hand": [plain.id], "field": [{ "def": IMMUNE, "lane": 1 }], "library": library },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let id = s.unit(P2, 1).expect("the immune stand-in").id;
+        (s, id)
+    }
+
+    #[test]
+    fn r5432000_a_destroy_a_spell_marks_and_the_state_check_collects_names_the_spell() {
+        let (mut s, id) = reach_board(json!([run_record::mark.id]));
+        let found = i21_of(&mut s, |s| {
+            s.play(run_record::mark.id.as_str(), json!({}));
+        });
+        only(&found, &id, &["I21", "destroyed", run_record::mark.id.as_str()]);
+        // A Unit's Cry leaving the same mark is no Spell's, though the same state check collects it.
+        let (mut s, id) = reach_board(json!([run_record::mark_unit.id]));
+        let found = i21_of(&mut s, |s| {
+            s.play(run_record::mark_unit.id.as_str(), json!({ "zone": 2 }));
+        });
+        assert_eq!(found, Vec::<String>::new());
+        assert!(
+            find_instance(s.state(), &id).is_none_or(|card| card.zone.z() != ZoneName::Field),
+            "the Unit's mark destroyed the stand-in"
+        );
+    }
+
+    #[test]
+    fn r5432000_a_spell_s_delayed_step_reaches_an_immune_unit() {
+        let (mut s, id) = reach_board(json!([run_record::later.id]));
+        let found = i21_of(&mut s, |s| {
+            s.play(run_record::later.id.as_str(), json!({}));
+        });
+        assert_eq!(found, Vec::<String>::new());
+        let found = i21_of(&mut s, |s| {
+            s.end_turn();
+        });
+        only(&found, &id, &["I21", "buffed", run_record::later.id.as_str()]);
+    }
+
+    #[test]
+    fn r5432000_a_spell_s_on_play_hook_reaches_an_immune_unit() {
+        let (mut s, id) = reach_board(json!([plain.id]));
+        put(
+            s.state_mut(),
+            &run_record::on_play.id,
+            slot(P1, Row::Backrow, 1),
+            json!({}),
+        );
+        let found = i21_of(&mut s, |s| {
+            s.play(plain.id.as_str(), json!({ "zone": 2 }));
+        });
+        only(&found, &id, &["I21", "buffed", run_record::on_play.id.as_str()]);
+    }
+
+    #[test]
+    fn r5432000_a_spell_s_continuation_after_its_prompt_reaches_an_immune_unit() {
+        let (mut s, id) = reach_board(json!([run_record::ask.id]));
+        let found = i21_of(&mut s, |s| {
+            s.play(run_record::ask.id.as_str(), json!({}));
+        });
+        assert_eq!(found, Vec::<String>::new());
+        assert!(s.state().pending.is_some(), "the Spell asks");
+        let found = i21_of(&mut s, |s| {
+            s.answer(json!([{ "pick": "hero", "player": "p2" }]));
+        });
+        only(&found, &id, &["I21", "buffed", run_record::ask.id.as_str()]);
+    }
+
+    #[test]
+    fn r5432000_a_spell_s_standing_trigger_at_a_turn_s_end_reaches_an_immune_unit() {
+        // The blind spot R4599007 recorded: from a turn's end, a Spell's standing trigger opened no run.
+        let (mut s, id) = reach_board(json!([run_record::hand.id]));
+        let found = i21_of(&mut s, |s| {
+            s.end_turn();
+        });
+        only(&found, &id, &["I21", "buffed", run_record::hand.id.as_str()]);
+    }
+
+    #[test]
+    fn r5432000_the_r5117000_crush_and_the_r4599000_switch_fail_i21_with_their_fixes_reverted() {
+        // R5117000: a Spell's crush of the immune stand-in's zone, the engine's check undone.
+        let (mut s, id) = reach_board(json!([run_record::crush.id]));
+        assert_eq!(run_record::CRUSHED_LANE, 1, "the stand-in's zone");
+        let found = i21_of(&mut s, |s| {
+            s.play(run_record::crush.id.as_str(), json!({}));
+        });
+        only(&found, &id, &["I21", "destroyed", run_record::crush.id.as_str()]);
+        // R4599000 (#4867): Call to Chaos (Stinky Edition)'s switch to Attack, its check undone.
+        let (mut s, id) = reach_board(json!([run_record::switch.id]));
+        find_instance_mut(s.state_mut(), &id)
+            .expect("the immune stand-in")
+            .position = Some(Position::Def);
+        let found = i21_of(&mut s, |s| {
+            s.play(run_record::switch.id.as_str(), json!({}));
+        });
+        only(
+            &found,
+            &id,
+            &["I21", "positionSwitched", run_record::switch.id.as_str()],
         );
     }
 }

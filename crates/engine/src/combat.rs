@@ -1514,6 +1514,20 @@ pub(crate) fn force_attack_with(
     target: &AttackTarget,
     allies: bool,
 ) {
+    // R5432000: what an attack pushes is the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    force_attack_with_now(sink, attacker, target, allies);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn force_attack_with_now(
+    sink: &mut EngineSink<'_>,
+    attacker: &CardInstance,
+    target: &AttackTarget,
+    allies: bool,
+) {
     if sink.state.result.is_some() {
         return;
     }
@@ -1671,6 +1685,20 @@ pub fn force_attacks_on(
     target: &AttackTarget,
     since: Option<u32>,
 ) {
+    // R5432000: the attacks' events are the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    force_attacks_on_now(sink, attackers, target, since);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn force_attacks_on_now(
+    sink: &mut EngineSink<'_>,
+    attackers: &[CardInstance],
+    target: &AttackTarget,
+    since: Option<u32>,
+) {
     let since = since.unwrap_or_else(|| crate::stays::exit_mark(sink.state));
     for (at, attacker) in attackers.iter().enumerate() {
         if sink.state.result.is_some() {
@@ -1808,6 +1836,21 @@ pub fn force_attacks_random(
     times: i32,
     since: Option<u32>,
 ) {
+    // R5432000: the attacks' events are the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    force_attacks_random_now(sink, attacker, among, times, since);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn force_attacks_random_now(
+    sink: &mut EngineSink<'_>,
+    attacker: &CardInstance,
+    among: AttackAmong,
+    times: i32,
+    since: Option<u32>,
+) {
     let since = since.unwrap_or_else(|| crate::stays::exit_mark(sink.state));
     let mut made = 0;
     while made < times {
@@ -1877,6 +1920,15 @@ pub fn run_owed_forced_random(sink: &mut EngineSink<'_>, item: &WorkItem) {
 /// compulsion with the one change R173 never allows elsewhere. A hero never strikes back (§4.3), the
 /// combat has its own state check, and the unit restrictions still hold.
 pub fn force_attack_own_hero(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
+    // R5432000: the attack's events are the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    force_attack_own_hero_now(sink, attacker);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn force_attack_own_hero_now(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
     if sink.state.result.is_some() {
         return;
     }
@@ -1908,6 +1960,15 @@ pub fn force_attack_own_hero(sink: &mut EngineSink<'_>, attacker: &CardInstance)
 /// on the field (`active_units_of`, active player's first; none beneath a Stack, R13, nor carried,
 /// R446), never a hero. Each is its own combat and state check; a question owes the rest (R113).
 pub fn run_melee(sink: &mut EngineSink<'_>, attacks: i32) {
+    // R5432000: the melee's attacks are the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    run_melee_now(sink, attacks);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn run_melee_now(sink: &mut EngineSink<'_>, attacks: i32) {
     let mut left = attacks;
     while left > 0 {
         if sink.state.result.is_some() {
