@@ -23888,6 +23888,13 @@
     "5457": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T19:35:32Z",
+        "difficulty": "medium",
+        "provider": "gpt",
+        "tier": "medium",
+        "why": "None of the hard criteria applies: this is a two-file e2e-only type refactor with no engine rules, AI, cross-crate design, migration, or large diff."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
