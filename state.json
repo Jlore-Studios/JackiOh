@@ -22465,6 +22465,14 @@
         "sha": "a1494ed2b87f65f9f2acdfd22614d0e4914dd41b",
         "tiers": {}
       }
+    },
+    "5408": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-29T02:07:24Z",
+      "issue": 5380,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
