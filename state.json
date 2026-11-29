@@ -21953,6 +21953,7 @@
     "5404": {
       "action": "review",
       "asks": [],
+      "cross_rounds": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-29T02:35:42Z",
