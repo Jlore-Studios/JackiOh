@@ -23073,6 +23073,8 @@
       }
     },
     "5434": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-29T11:21:25Z",
@@ -23086,8 +23088,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; head -c 1500 .bot-notes.md; echo; sed -n 1,30p apps/web/src/i18n/i18n.test.ts; sed -n 60,140p apps/web/src/i18n/i18n.test.ts; tail -5 apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; grep -n \\\"half translated\\\\|zhCN\\\\b\\\" apps/web/src/i18n/i18n.test.ts | head; sed -n 365,420p apps/web/src/i18n/i18n.test.ts; sed -n 262,290p ap\u2026\n- said: Now write the JSON entries.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; cat > /tmp/entries.json <<'EOF'\\n{\\n\\\"Plague Crawler: place Plague Counters on a permanent\\\": \\\"\\u761f\\u75ab\\u722c\\u884c\\u8005\\uff1a\\u5728\\u4e0\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; python3 -I - <<'EOF'\\np='apps/web/src/i18n/i18n.test.ts'\\ns=open(p,encoding='utf8').read()\\nhelpers='''\\n/** Every `.rs` file under a directory\u2026\n- said: Meanwhile, the doc row and writing.test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; python3 -I - <<'EOF'\\np='docs/ADDING_CARDS.md'\\ns=open(p,encoding='utf8').read()\\na=\\\"so no fragment claims it | `tests/cross/chinese.rs` |\\\"\\n\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5426/*/tasks/bnbmnnjff.output | tail -40\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-5426/*/tasks/bnbmnnjff.output tail -40. To wait for a condition, use Monitor with an until-loop \u2026\n- Bash: {\"command\": \"until grep -qE \\\"Tests +[0-9]|Test Files|ERR\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5426/*/tasks/bnbmnnjff.output; do sleep 3; done; tail -50 /tmp/claude-1001/-home-runner-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; python3 -I - <<'EOF'\\np='apps/web/src/writing.test.ts'\\ns=open(p,encoding='utf8').read()\\na=' \\\"Infinite Assault\\\",\\\\n'\\ns=s.replace(a,a+' // S\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; cp apps/web/src/i18n/zh-CN.json /tmp/zh.bak; grep -v '\\\"Look at your opponent.s hand\\\":' /tmp/zh.bak > apps/web/src/i18n/zh-CN.json; pnpm --dir\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5426; git diff --stat; pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm --dir apps/web test src/i18n/i18n.test.ts 2>&1 | grep -E \\\"Tests \\\"\", \"time\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every question a card asks its player reads in Chinese for a Chinese reader\"} --> Every prompt title that a card script or the engine writes as a string literal now has a Simplified Chinese entry in `zh-CN.json`. A new test fails on any that doesn't. ##\u2026"
       },
       "issue": 5426,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T12:39:51Z",
         "from_run": "46256837345",
         "gates": [
           {
@@ -23179,7 +23184,11 @@
         "source": "build",
         "until": "2026-11-29T13:08:33Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-11-29T12:38:33Z",
+      "run_id": "pending:ec2298b9-1795955954",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -23198,6 +23207,9 @@
         "provider": "claude-6",
         "run": "46256837345"
       },
+      "started_at": "2026-11-29T12:39:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -23211,9 +23223,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T12:29:59Z",
+    "at": "2026-11-29T12:39:51Z",
     "url": "",
-    "what": "review #5433 on claude-4"
+    "what": "review #5434 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T12:27:13Z",
