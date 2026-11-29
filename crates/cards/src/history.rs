@@ -135,7 +135,7 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
 /// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
 /// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000), #5382 (R5382001 to
-/// R5382014) and #5431 (R4594005).
+/// R5382014), #5414 (R5414000) and #5431 (R4594005).
 /// A card patch before them kept none, and a game it alters is refused by its final hash.
 /// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
 /// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
@@ -1926,6 +1926,23 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-ix",
         c039_call_to_chaos_training_grounds_edition::script_kept_5347,
     ),
+    // #5414 (R5414000): Soul Shot's pick and both Reoccurring Dreams' roll before they read the card's
+    // Unlucky (R4779000: keyed by the pending fragment).
+    (
+        crate::scripts::classic_plus::c025_soul_shot::ID,
+        "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger",
+        crate::scripts::classic_plus::c025_soul_shot::script_kept_5414,
+    ),
+    (
+        c023_reoccurring_dream::ID,
+        "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger",
+        c023_reoccurring_dream::script_kept_5414,
+    ),
+    (
+        crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+        "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger",
+        crate::scripts::training_grounds::c049_reoccurring_dream::script_kept_5414,
+    ),
     // #5431 (R4594005): Plagiarized: Rollback Point's Radiant face summoned its copies Radiant, as IA #224's did
     // before #5158, until they came back on their printed face (R4779000: keyed by the pending fragment).
     (
@@ -3530,5 +3547,44 @@ mod tests {
 
         assert!(catalog_defs_at("v0.0.0-unknown").is_none());
         assert!(catalog_at("v0.0.0-unknown").is_none());
+    }
+
+    /// R5414000, R767000: a game recorded on v0.7.0, the first version with Unlucky, folds Soul Shot and
+    /// both Reoccurring Dreams under the scripts kept from before issue #5414, which read no Unlucky; Core
+    /// #23's games through v0.4.4b still fold under its printed odds.
+    #[test]
+    fn r5414000_r767000_games_before_it_fold_soul_shot_and_both_dreams_under_the_kept_scripts() {
+        const KEY: &str = "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger";
+        let kept: [KeptScript; 3] = [
+            (
+                crate::scripts::classic_plus::c025_soul_shot::ID,
+                KEY,
+                crate::scripts::classic_plus::c025_soul_shot::script_kept_5414,
+            ),
+            (
+                c023_reoccurring_dream::ID,
+                KEY,
+                c023_reoccurring_dream::script_kept_5414,
+            ),
+            (
+                crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+                KEY,
+                crate::scripts::training_grounds::c049_reoccurring_dream::script_kept_5414,
+            ),
+        ];
+        for (id, key, script) in kept {
+            let at = kept_row("v0.7.0", id).unwrap_or_else(|| panic!("{id}: a kept row covers v0.7.0"));
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
+            assert!(
+                kept_row(crate::CATALOG_VERSION, id).is_some(),
+                "{id}: pending, it covers the newest"
+            );
+        }
+        let at = kept_row("v0.4.4b", c023_reoccurring_dream::ID).expect("the v0.4.4b row");
+        assert!(std::ptr::fn_addr_eq(
+            KEPT_SCRIPTS[at].2,
+            c023_reoccurring_dream::script_v0_4_4b as fn() -> CardScripts
+        ));
     }
 }

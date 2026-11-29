@@ -797,6 +797,9 @@ pub struct EvalWeights {
     /// R5353000: per play the seat's opponent's coming turn loses to Locks on its empty unit zones
     /// (`evaluate::locked_unit_plays`), in crystals, scaled by `next_turn_mana`. The seat's own side is never read.
     pub enemy_zone_lock: f64,
+    /// R5413000: per crystal an infinite-mana card on a side's field will free it
+    /// (`evaluate::infinite_mana_worth`), scaled by `next_turn_mana` and the card's nearness to waking.
+    pub infinite_mana: f64,
     /// Per point of faceThreat(enemy) against the seat.
     pub threat_per_damage: f64,
     /// When faceThreat(enemy) >= the seat's life (`effective_life`, R964000), less the pool's coming loss
@@ -1071,6 +1074,14 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // (R4319000), so its scene tests (crates/ai/tests/ai/zone_lock.rs) settle it (training/improve.md, A
     // screen). 0 turns it off (GREEDY_EVAL).
     enemy_zone_lock: 2.0,
+    // R5413000 (issue #5413): 2.0, untuned. Each crystal an infinite-mana card on a side's field (S+ #56 Impact
+    // Reactor) will free it, its hand's cost above its maximum mana, counts for that side at next-turn crystals'
+    // worth, shared by the Dormant turns the card has left. Its scenes (crates/ai/tests/ai/infinite_mana.rs) pass
+    // from 0.5 to at least 4.0; at 0.25 a 4/4 beats the Reactor beside 21 crystals of 7-drops on every seed. Its
+    // screen, 400 games on improve-dev against the control b5f64a3db3, read 200-200, edge +0.000 (+0.000 to
+    // +0.000); inconclusive (R4319000): 0 decided of 200 (won 0, lost 0), 1 diverged; its scene tests settle it
+    // (training/improve.md, A screen). 0 turns it off (GREEDY_EVAL).
+    infinite_mana: 2.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
     pressure_per_damage: 0.5,
@@ -1090,6 +1101,13 @@ const _: () = assert!(AI_TAXED_PLAYS >= 1);
 /// zones can cost it (`evaluate::locked_unit_plays`). Start at 2.
 pub const AI_LOCKED_PLAYS: i32 = 2;
 const _: () = assert!(AI_LOCKED_PLAYS >= 1);
+
+/// R5413000 (issue #5413): the fewest crystals an infinite-mana card is read to free a side
+/// (`evaluate::infinite_mana_freed`), one unseen card's price (`AI_EVAL.opponent_hand_cost`): an empty
+/// hand still draws.
+pub const AI_INFINITE_MANA_MIN_FREED: f64 = 2.0;
+const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
+const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
 
 /// R5223001: the health a Fragile unit's worth keeps whole (`keyword.fragile` takes the rest): its first point,
 /// which takes the one hit that damages it, as a 1-health body's does.
@@ -1327,6 +1345,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
+    infinite_mana: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
     pressure_per_damage: 0.5,
