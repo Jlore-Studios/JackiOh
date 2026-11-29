@@ -21577,7 +21577,7 @@
       "started_at": "2026-11-29T18:43:53Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
