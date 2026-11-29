@@ -20072,15 +20072,15 @@
       "ci_sha": "dcf70dec00aa894edb2cd49bf21f256383281c91",
       "cleared": {
         "approver": {
-          "family": "gemini",
-          "model": "gemini-3.8-flash-high",
-          "provider": "agy",
-          "tier": "medium"
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
         },
-        "at": "2026-11-28T22:23:21Z",
-        "built_by": "claude-7",
-        "by": "`gemini` (medium)",
-        "sha": "dcf70dec00aa894edb2cd49bf21f256383281c91"
+        "at": "2026-11-29T01:25:13Z",
+        "built_by": "claude-6",
+        "by": "`claude` (strong)",
+        "sha": "7df11fabfe7ff55553927cb49c54c76bd762671b"
       },
       "cross_rounds": 0,
       "died": 0,
@@ -20102,7 +20102,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "agy",
+      "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
