@@ -21452,6 +21452,7 @@
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 660,
       "started_at": "2026-11-29T06:40:09Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -45305,9 +45306,33 @@
         "title": "Patch: Zephrys and the autopilot count a hero's Armor wearing down hit by hit when they look for lethal, and a hit that takes a floored hero to its floor wears its Armor",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "26c557be218471c5e4bd6f8760e46d2952358a6f",
+        "issue": 5353,
+        "merged_at": "2026-11-29T08:17:43Z",
+        "n": 660,
+        "pr": 5393,
+        "queued_at": "2026-11-29T08:17:43Z",
+        "sha": "b5f64a3db3eb0b7aaf23beef37cdbbfce152e956",
+        "status": "queued",
+        "title": "Patch: the AI counts the Locks on the opponent's empty unit zones as plays their next turn loses, so it casts Showdown",
+        "tries": 0
       }
     ],
-    "count": 659
+    "count": 660
   },
   "statistics": {
     "at": "2026-11-29T08:11:27Z"
