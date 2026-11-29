@@ -22250,6 +22250,9 @@
         "sha": "1d9205590ee450239e96a1813e5fa1d21e02069b",
         "tiers": {}
       }
+    },
+    "5413": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -45906,6 +45909,13 @@
         "title": "Patch: a room join or challenge accept cut off midway still starts its game or gives the room back",
         "verdict": "approved",
         "why": "approved by @MaxGoetzmann"
+      },
+      {
+        "at": "2026-11-29T08:00:54Z",
+        "number": 5413,
+        "title": "Patch: the AI counts the infinite mana a Dormant Impact Reactor gives once it wakes, so it plays the card",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
