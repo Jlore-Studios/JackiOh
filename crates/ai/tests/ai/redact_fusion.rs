@@ -106,6 +106,7 @@ mod redact_keeps_what_a_fused_card_is_built_from_r185 {
             to: HUMAN,
             card,
             exile_on_release: None,
+            at_death: None,
         }]);
         let public = redact(&state, AI);
         let mut keys: Vec<String> = public.transient_defs.keys().cloned().collect();

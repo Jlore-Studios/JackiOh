@@ -309,8 +309,8 @@ opens, and a card opens its inspect detail at `/almanac?card=<id>`. Presentation
 `subscribeTouchOnly` for `TOUCH_ONLY_QUERY`. `shortcuts/Kbd.tsx` draws them: `useShortcutHints`,
 `Kbd` (one keycap) and `ShortcutHint` (a sentence around some, `t("Focus the card, then press {keys} to inspect")`).
 They show in the hover preview of a card (`keyHint` on `useInspectTrigger`, "Focus the card, then press I to inspect"),
-in the Undo, Redo and replay step and turn buttons' tooltips, in the command menu (Enter on the
-selected entry, a legend of its keys) and in the site footer (Ctrl/⌘+K). A touch-only device
+in the Undo, Redo and replay step and turn buttons' tooltips and in the command menu (Enter on the
+selected entry, a legend of its keys); the site footer names none (R5373000). A touch-only device
 (`(hover: none) and (pointer: coarse)`) shows no hint, though `aria-keyshortcuts` stays. A widget's
 own keys (Enter, Space, Escape in a dialog) are unhinted, and no hint adds a key:
 `shortcuts/shortcuts.test.tsx`'s `BOARD_KEY_HANDLERS` freezes the key handlers of the board's sources,

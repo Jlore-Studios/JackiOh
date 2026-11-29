@@ -152,9 +152,14 @@ hit from a source that exiles what it damages (M #72 The Banisher) reads as a Po
 and no Reborn body (`exile_on_damage_read`, R4065001, #4065; off in `GREEDY_EVAL`). A Fragile unit falls to
 any hit that deals it 1 or more, as to a Poisonous one (R5236010): in `blow` (so `fight`, `kills_and_survives`
 and the walk's Cleave splash), on a Taunt the walk hits and in `breaks_alone`, and on an attacker a First Strike
-Taunt or a strike back damages (`falls_to_first_strike`, `strike_back_spares`); a Divine Shield, an Armor or a
-pool that takes the hit whole, and Indestructible, hold it, as in the engine (no flag: the keyword is newer
-than every flag's yardstick, so `GREEDY_EVAL`'s walk reads it too). A unit that can only
+Taunt or a strike back damages (`falls_to_first_strike`, `strike_back_spares`), and to its own Burn or Toxic
+tick that deals it 1 or more (`tick_destroys`, so `afflicted` and `afflicted_before_swing`); a Divine Shield, an
+Armor or a pool that takes the hit whole, and Indestructible, hold it, as in the engine (no flag: the keyword is
+newer than every flag's yardstick, so `GREEDY_EVAL`'s walk reads it too). Its worth has no flat entry:
+`unit_worth` takes `AI_EVAL.keyword.fragile` (−1.0) of a `health` point for each point of health a Fragile unit
+holds past its first, since those soak nothing, and none on an Indestructible unit (R5223001); Unlucky counts
+`keyword.unlucky` (−0.2), Lucky's worth negated, once for each entry as Lucky does, so Lucky 1 and Unlucky 1
+count as no luck (R5236020). `GREEDY_EVAL` gives both nothing. A unit that can only
 attack the Unit directly across from it (S+ #37 Scorch) threatens no face either, and an attacker that Ignores Taunt
 (S+ #121 Toxopid) is bound by no Taunt, Defense Position's included: `face_threat` asks
 `attack_restriction` of the first, as of a Unit in The Gauntlet's lanes, and `damage_past_taunts_with`
@@ -239,7 +244,9 @@ A unit's Activate counts by one use (R2564000), and so does a face-up backrow ca
 then its face-up backrow cards' (`activate_sources`), as the reply does (`visible_activation`), and
 prices the best as the controller's evaluation after less before, each crystal at `next_turn_mana`;
 `unit_worth` adds `AI_EVAL.activation` of it for both sides' units, and `material` for each readable
-backrow card, inside its Brittle share. `activate_sources` lists each Dormant card acting for its
+backrow card, inside its Brittle share, while it has a use left: a Unit whose Durability is spent prices none,
+whatever its root priced its key at (R5223001, R5236001). Durability is no keyword weight, since one use is all
+the evaluation counts. `activate_sources` lists each Dormant card acting for its
 awakening alone too (R3575404, R1839002: a Dormant Starship's launch, and the `wakesBy` ability a hull's
 text names, R3539000), and for that use alone the card need not be the instance left standing, since a
 shipyard's launch exiles the hull and stands a fresh Starship in its place. `slumber_worth` counts
@@ -309,7 +316,8 @@ Burn and Toxic count by the ticks still to come over `AI_AFFLICTION_TICKS` of th
 point they will deal it, up to its health, and a Divine Shield they spend costs that share of its keyword
 worth; Armor meets Burn, Toxic pierces it, the unit's own cap holds both, and an Indestructible unit takes
 none. A unit the nth tick kills keeps `1 − unit_doomed / n` of itself, or its Brittle share if that is
-smaller. `coming_hero_ticks` reads a hero's ticks through `projected_hero_damage` and its side's refilled
+smaller; a Fragile unit's first tick that deals it anything kills it (R5236010), and takes no more of its health
+than the one point its worth counts (`counted_health`, R5223001). `coming_hero_ticks` reads a hero's ticks through `projected_hero_damage` and its side's refilled
 pools (R4064000), as `afflicted` reads a unit's, leaving it at least 1 life, and `hero_side` loses `hero_affliction` of that life's cost on the hero curve; the enemy's also counts
 at `enemy_health`. The reply already plays one tick a side. `GREEDY_EVAL` keeps all three at 0, and the
 learned features leave both counters out until a refit (R3535002).
@@ -568,9 +576,9 @@ gated card in by name. Emptying the list lifts the gate and deals every deck as 
 #732 did once it had measured the AI on the Meditative set, the list's one set until then. It held the
 Stinkyscape set from its release (issue #1884) until issue #1885 measured the AI on it: gating a set that
 ships before the AI is trained on it is listing it there. It held the Stinkyscape+ set from its release
-(issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000). It holds the
-Felinors vs Humans set alone from its release (issue #5222, R5222000) until wave 2's sweep (issue #5223)
-measures the AI on it. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
+(issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000), and the
+Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's sweep of record measured the
+AI on it (issue #5223, R5223002); the list is empty. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.

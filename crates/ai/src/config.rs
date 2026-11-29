@@ -417,6 +417,16 @@ pub struct KeywordWeights {
     /// controller's own included, and it never stands in Defense Position.
     #[serde(rename = "Evasive")]
     pub evasive: f64,
+    /// R5236010, R5223001: any damage that lowers its Health destroys it. No flat worth: `with_keywords` takes it
+    /// once for each point of health the unit holds past `AI_FRAGILE_KEPT_HEALTH`, as a share of `health`'s
+    /// worth, and nothing on an Indestructible unit, which a Fragile hit does not destroy (R69). So it costs a
+    /// unit more the more health it has, and never more than leaves it the body of an X/1.
+    #[serde(rename = "Fragile")]
+    pub fragile: f64,
+    /// R5236020, R5223001: each luck roll of the card's counts this much less Lucky, a net below 0 kept as the
+    /// worst of the extra rolls. Counted as `lucky` is, once for each entry whatever its n.
+    #[serde(rename = "Unlucky")]
+    pub unlucky: f64,
 }
 
 impl KeywordWeights {
@@ -446,6 +456,8 @@ impl KeywordWeights {
             KeywordKind::Flashback => Some(self.flashback),
             KeywordKind::Windfury => Some(self.windfury),
             KeywordKind::Evasive => Some(self.evasive),
+            KeywordKind::Fragile => Some(self.fragile),
+            KeywordKind::Unlucky => Some(self.unlucky),
             _ => None,
         }
     }
@@ -880,6 +892,15 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // 80415dd992: inconclusive (R4319000), 2 live forks; its scene tests
         // (crates/ai/tests/ai/evasive.rs) settle it.
         evasive: 1.0,
+        // R5223001: by reasoning, unscreened (#5223 ran no screen). A Fragile unit's health past its first
+        // point soaks no hit that damages it (R5236010: any such hit destroys it), and soaking damage is what
+        // `health` prices, so each such point counts none of it: the whole share. Its first point still takes
+        // a hit, as a 1-health body's does, and its scene tests (crates/ai/tests/ai/keyword_costs.rs) settle it.
+        fragile: -1.0,
+        // R5223001: by reasoning, unscreened (#5223 ran no screen). Unlucky X is Lucky X's opposite: the net
+        // luck is Lucky less Unlucky (R5236020), so Lucky 1 and Unlucky 1 roll as no luck at all and their
+        // entries cancel, `lucky` negated; its scene tests (crates/ai/tests/ai/keyword_costs.rs) settle it.
+        unlucky: -0.2,
     },
     spell_damage: 0.5,
     brittle_discount: 0.5,
@@ -1040,6 +1061,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
 pub const AI_TAXED_PLAYS: i32 = 1;
 const _: () = assert!(AI_TAXED_PLAYS >= 1);
 
+/// R5223001: the health a Fragile unit's worth keeps whole (`keyword.fragile` takes the rest): its first point,
+/// which takes the one hit that damages it, as a 1-health body's does.
+pub const AI_FRAGILE_KEPT_HEALTH: i32 = 1;
+
 /// R3822000: the ticks over which the evaluation reads Burn and Toxic (`evaluate::afflicted`,
 /// `evaluate::coming_hero_ticks`): Toxic, which never fades, over its controller's next four turn starts;
 /// a Burn, which hits once at the end of the turn and is gone (R4154000), on the first alone.
@@ -1047,6 +1072,9 @@ pub const AI_AFFLICTION_TICKS: i32 = 4;
 const _: () = assert!(AI_AFFLICTION_TICKS >= 1);
 const _: () = assert!(AI_EVAL.unit_affliction >= 0.0 && AI_EVAL.unit_affliction <= 1.0);
 const _: () = assert!(AI_EVAL.unit_doomed >= 0.0 && AI_EVAL.unit_doomed <= 1.0);
+// R5223001: a Fragile unit's health past its first point counts at most none of its worth, never less.
+const _: () = assert!(AI_EVAL.keyword.fragile >= -1.0 && AI_EVAL.keyword.fragile <= 0.0);
+const _: () = assert!(AI_FRAGILE_KEPT_HEALTH >= 1);
 // R3951100: at most 1, so a reward held in hand is never worth more than the Radiant play that takes it.
 const _: () = assert!(AI_EVAL.feng_shui_outlook >= 0.0 && AI_EVAL.feng_shui_outlook <= 1.0);
 // R4154400: a share, so a dead Tradable card is never worth less than nothing.
@@ -1190,6 +1218,8 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
         flashback: 0.0,
         windfury: 0.0,
         evasive: 0.0,
+        fragile: 0.0,
+        unlucky: 0.0,
     },
     spell_damage: 0.0,
     brittle_discount: 0.0,
@@ -1420,9 +1450,9 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// (`gated_sets: Some(vec![])`) is dealt from every set. A lean on a gated set leans on the newest
 /// ungated set instead. Meditative was gated until #732 (MN08 of #496), Stinkyscape from #1884 until
 /// #1885's sweep (R1885000), and Stinkyscape+ from its release (#3573) until fullsend 2's sweep (#3574,
-/// R3574000) measured the AI on it. Felinors vs Humans is gated from its release (wave 1, #5222,
-/// R5222000) until wave 2's sweep (#5223) measures the AI on it.
-pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::FelinorsVsHumans];
+/// R3574000) measured the AI on it, and Felinors vs Humans from its release (wave 1, #5222, R5222000)
+/// until wave 2's sweep of record (#5223, R5223002) measured the AI on it.
+pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 
 /// The most times the AI plays one card (one instance) in a turn; past it the card is no candidate
 /// until the next turn. Only a card that comes back after each play reaches it: a (0) Spell castable
