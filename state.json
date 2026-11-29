@@ -22933,6 +22933,9 @@
           "claude": "strong"
         }
       }
+    },
+    "5426": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -46614,6 +46617,13 @@
         "at": "2026-11-29T08:13:40Z",
         "number": 5418,
         "title": "Patch: a queue join cut off midway still starts the games its pairing claimed, or undoes them at once",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T10:59:41Z",
+        "number": 5426,
+        "title": "Patch: every question a card asks its player reads in Chinese for a Chinese reader",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
