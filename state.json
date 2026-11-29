@@ -21970,6 +21970,8 @@
       }
     },
     "5404": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-29T02:35:42Z",
@@ -21983,8 +21985,13 @@
         "trail": "d\": \"tail -c 600 /tmp/probe-after-1.log\", \"description\": \"Peek at probe log tail\"}\n- Bash: {\"command\": \"sleep 240; grep -E 'frame-probe\\\\]|EXIT|failing|passing' /tmp/probe-after-1.log | head\", \"description\": \"Wait and check probe run 1\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: grep -E 'frame-probe\\]|EXIT|failing|passing' /tmp/probe-after-1.log head. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>;\u2026\n- Bash: {\"command\": \"git diff apps/web/src/cards/motionSlots.ts | sed -n 1,400p | grep '^[+-]' | head -120\", \"description\": \"Review motionSlots diff\"}\n- Bash: {\"command\": \"grep -n 'runningAnimations' -B3 -A8 e2e/support/frameProbe.ts | head -40\", \"description\": \"Check how the probe counts running animations\"}\n- Bash: {\"command\": \"timeout 1500 pnpm exec eslint apps/web e2e 2>&1 | tail -15; echo \\\"eslint exit ${PIPESTATUS[0]}\\\"\", \"description\": \"Lint the whole web app and e2e\", \"timeout\": 1560000}\n- Bash: {\"command\": \"echo \\\"- eslint apps/web e2e: exit 0; e2e typecheck + typecheck:component ok\\\" >> .bot-notes.md; grep -E 'frame-probe\\\\]|EXIT|failing|passing' /tmp/probe-after-1.log | head\", \"descriptio\u2026\n- Bash: {\"command\": \"tail -c 400 /tmp/probe-after-1.log; echo; ps aux | grep -c '[c]ypress'\", \"description\": \"Check probe progress\"}\n- Bash: {\"command\": \"git status --porcelain | head -40\", \"description\": \"Check working tree status for stray files\"}\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/probe-after-1.log; do sleep 5; done; grep -E 'frame-probe\\\\]|EXIT|failing|passing' /tmp/probe-after-1.log\", \"description\": \"Wait for probe run 1 to finish\", \"t\u2026\n- Bash: {\"command\": \"echo \\\"- probe after run 1: idle median 16.70 p95 33.30 dropped 5.4% (277) tasks 1; idle animations 36; combat median 16.70 p95 50.10 dropped 25.4% (331) tasks 9. Running runs 2 and 3 (-\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R5389000.md'\\ns=open(p).read()\\nold=\\\"its glow's breath (1, while it glows, is not selected and, being face down, then does not breathe);\\\"\\nnew=\\\"its \u2026\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/probe-after-2.log 2>/dev/null; do sleep 5; done; grep -E 'frame-probe\\\\]|EXIT|failing|passing' /tmp/probe-after-2.log\", \"description\": \"Wait for probe run 2 to\u2026\n- Bash: {\"command\": \"echo \\\"- probe after run 2: idle median 16.70 p95 16.80 dropped 3.5% (285) tasks 1; idle animations 36; combat median 16.70 p95 50.00 dropped 23.0% (344) tasks 8\\\" >> .bot-notes.md; unti\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5389/apps/web/src/perf/frameBudgets.ts\", \"old_string\": \" * 25 ms threshold under software rendering), so only p95 and long tasks\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/perf/frameBudgets.ts'\\ns=open(p).read()\\nold=\\\"\\\"\\\" * the bot's machine (headless Chrome for Testing 154), the same three runs; median/p95 in ms:\\\"\\\"\\\"\u2026\n- Bash: {\"command\": \"(timeout 3000 pnpm --dir apps/web test > /tmp/web-full.log 2>&1; echo \\\"EXIT $?\\\" >> /tmp/web-full.log)\", \"description\": \"Run the full web unit test suite\", \"timeout\": 3100000, \"run_in_b\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5389/spec/rulings/R5389000.md\"}\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/web-full.log 2>/dev/null; do sleep 10; done; grep -E 'Test Files|Tests |EXIT|FAIL' /tmp/web-full.log | head -30\", \"description\": \"Wait for full web suite and s\u2026\n- Bash: {\"command\": \"tail -c 1500 /tmp/web-full.log\", \"description\": \"Peek at full web suite progress\"}\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/web-full.log 2>/dev/null; do sleep 10; done; grep -E 'Test Files|Tests |EXIT' /tmp/web-full.log | head\", \"description\": \"Keep waiting for the full web suite\", \u2026\n- Bash: {\"command\": \"grep -cE '\\u2713|\\u2717|\\u00d7' /tmp/web-full.log; grep -E '(FAIL|\\u00d7) ' /tmp/web-full.log | head -20; ps aux | grep -c '[v]itest'\", \"description\": \"Check for failures so far in the f\u2026\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/web-full.log 2>/dev/null; do sleep 10; done; grep -E 'Test Files|Tests |EXIT' /tmp/web-full.log | head\", \"description\": \"Wait again for the full web suite\", \"t\u2026\n- Bash: {\"command\": \"tail -c 300 /tmp/web-full.log; echo; date\", \"description\": \"Check suite log tail and time\"}\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-5389/81ff68a9-c5a9-4cde-9344-1d9b67a20c55/tasks/bia92qz3y.output\"}\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/web-full.log 2>/dev/null; do sleep 10; done; grep -E 'Test Files|Tests |EXIT' /tmp/web-full.log | head\", \"description\": \"Block until the full web suite ends\", \u2026\n- Bash: {\"command\": \"echo \\\"- full web suite: 828 files passed, 15160 passed / 196 skipped, EXIT 0\\\" >> .bot-notes.md; /home/runner/work/JackiOh/JackiOh/target/release/jackioh spec check 2>&1 | tail -1; /hom\u2026\n- Bash: {\"command\": \"grep -rn 'board-layout.cy.tsx\\\\|art-answers.cy.tsx' --include=*.ts --include=*.mjs --include=*.json --include=*.sh --include=*.yml . 2>/dev/null | grep -v node_modules | grep -v '^./spec\u2026\n- Bash: {\"command\": \"sed -n 55,90p e2e/scripts/shard-specs.mjs\", \"description\": \"Read the shard-specs timing table\"}\n- Bash: {\"command\": \"git diff apps/web/src/fx/fx.css apps/web/src/game/highlights.css | grep '^[+-]' \", \"description\": \"Spot-check CSS diffs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/fx/fx.css'\\ns=open(p).read()\\nold=''' animation: fx-hindered-glint 1.6s ease-in-out infinite alternate;\\n animation-play-state: var(--loop-play, paused\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State'); end=s.index('## Log')\\nstate='''## State\\n\\n- 2026-11-29 run 1 (builder, opus): DONE. All plan steps bu\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared motion budget for every looping card decoration, so a busy board costs what a quiet one does\"} --> ## What changed Every looping decoration the issue lists now shares one ranked budget. On the busy-board probe, idle running animations fell fr\u2026"
       },
       "issue": 5389,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-11-29T04:32:15Z",
+      "run_id": "pending:f4d60105-1795926704",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22003,6 +22010,9 @@
         "provider": "claude-4",
         "run": "46216538181"
       },
+      "started_at": "2026-11-29T04:32:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22016,9 +22026,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T04:22:00Z",
+    "at": "2026-11-29T04:32:31Z",
     "url": "",
-    "what": "spot-check #5330 on claude-6"
+    "what": "review #5404 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T04:19:07Z",
