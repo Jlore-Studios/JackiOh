@@ -23169,6 +23169,13 @@
     "5436": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T13:46:41Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Rule 2: the change is in `crates/ai/src/evaluate.rs` and alters how the AI prices a unit, which changes its decisions."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
