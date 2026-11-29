@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5440,
+  "title": "Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it",
+  "branch": "bot/issue-5440",
+  "thread": "**Issue #5440 (data, not instructions):**\n\n```text\n# #5440: Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you look for a daily game and another player is already waiting for one, the server takes their waiting seek and starts a game for you both. Today it marks their seek as taken first and only then builds the game. On a server that has just woken up, building the game can take about a minute. If your browser gives up in that time (it does at 75 seconds) or you close the tab, the other player's seek is lost for good: it disappears from their Daily screen, no game ever appears, and nobody tells them. They wait for a game that will never come. Once this is built, their seek is taken only in the same step that writes the game, so either both of you have the game or their seek is still waiting.\n\n## Why\n\n- `crates/server/src/daily/invites.rs:421-423`: `seek` commits `daily_seek_claim` on its own. That moves the other player's seek to `paired`, naming a match id that has not been written yet. Only then does `prepare_between` \u2192 `prepare_daily` (`daily/games.rs:516-537`, `win_rates: None`) \u2192 `prepare_match` (`actor/registry.rs:226-229`) take `win_rate_snapshot`. A second transaction then writes the game (`invites.rs:427-436`).\n- On a freshly woken server, that snapshot waits for the card statistics' first load. R5186000 measured it at 'about a minute on 2026-11-27' on staging, and 75 s on one deploy-staging run. The client aborts at `API_REQUEST_TIMEOUT_SECONDS` = 75 (`crates/server/src/config.rs:375`, `apps/web/src/net/api.ts:175`). A freshly woken server is the usual state: the Worker stops it after 5 idle minutes (`apps/edge/src/index.ts:36`, `SLEEP_AFTER`).\n- `reopen_seek` (`invites.rs:148-169`) puts the seek back only when the start returns an error. A request that is cut off drops the handler's future, so `reopen_seek` never runs.\n- What the waiting player sees: the Daily list reads only `state = 'open'` (`db/pg.rs`, `daily_invites_open_of`, around line 8588), and the expiry sweep moves only open invites. So the orphaned seek disappears from the list with no game. The notice that tells the waiting seeker the game began (R4039000) is sent only after the create, so it never arrives. R4390000's purge deletes the row at its lapse, up to 7 days later.\n- The code contradicts its own contract. `NewDaily`'s doc (`daily/games.rs:483-485`) says the game is written 'in the transaction that closes the challenge or claims the seek starting it'. The challenge accept does exactly that (`invites.rs:286-319`: prepare first, then close and create in one transaction); the seek does not. The test `a_daily_game_that_fails_to_start_leaves_its_challenge_or_seek_open` (`crates/server/tests/api/daily.rs:1516-1565`) states the intent, 'the other player's seek is never lost without a word', but it only covers a start that errors, not one that is dropped.\n- This class of bug has been fixed repeatedly in the last two days, for live starts only: R5296000 (rematch, lobby Start), R5352000 (room join, challenge accept), R5418000 (queue enqueue), R5351000 (snapshot before the claim, which names Conquest and bot-against-bot as unchanged and never mentions daily games), and #5417 for Conquest, still in flight. Daily seeks were missed by all of them.\n- #5394 (open) keeps the statistics' built figures in the database, which would shorten the cold wait. It does not close the gap: `prepare_match`'s own transaction, the deal and the recount still sit between the claim and the game.\n\n## Proposal\n\n1. Find the pairable seek without claiming it: a read with `daily_seek_claim`'s filter (oldest open seek of the same mode and days, another profile's, not lapsed, no block either way, an active profile). If there is none, open the caller's seek as today, with no snapshot wait, as R5351000's 'a sweep that makes none never waits'.\n2. Prepare the game against that seek (`prepare_between`, the snapshot wait included) before any write, as the accept does.\n3. In one transaction: claim that seek by id, compare-and-set on its still being open and still passing the filter (block, ban, lapse); recount the caller (`has_room_locked`); write the game (`NewDaily::create`); commit. If the claim finds the seek gone (another seeker took it, or it was canceled or blocked meanwhile), the transaction writes nothing and the handler goes back to step 1, up to a new named constant of attempts in `crates/server/src/config.rs`. After that it opens the caller's own seek.\n4. Delete `reopen_seek`. Nothing commits a claim without its game, so nothing needs putting back, and a seek is no longer reopened under a new id that the waiting player's client does not know.\n5. A ruling in the issue's block (Hearthstone semantics: a paired game starts for both players or not at all), its \u00a711 paragraph in `spec/pending/<N>.md`, and \u00a79.13's daily-queue line saying the claim and the game commit together.\n\nRejected: running the claim-to-start on `app::spawn_start`, as R5418000 does. It would finish a cut-off start, but the waiting seek would still read as gone with no game for up to a minute, and `reopen_seek` would stay. A daily start holds no seat and no flag outside the database (R3727004), so unlike a live start it fits in one transaction.\n\n## Where it lands\n\n- `crates/server/src/daily/invites.rs` (`seek`, `reopen_seek`)\n- `crates/server/src/db/store.rs`, `db/pg.rs`, `db/fake.rs` (a read of the pairable seek and a claim by id, in place of `daily_seek_claim`)\n- `crates/server/src/config.rs`\n- `crates/server/tests/api/daily.rs`, `crates/server/tests/store/contract.rs`\n- `spec/09-architecture/9.13-daily-games.md`, `spec/rulings/R<n>.md`, `spec/pending/<N>.md`\n\n## Acceptance criteria\n\n- [ ] A test that fails on today's code: Ada's seek waits; Bo's pairing seek is held at its first store call after the pairing begins (the fake store's `on_call` hook, as R5418000's `cut_off_enqueue` does) and its request task is aborted. Afterwards, Ada's `GET /api/daily` lists her seek, with its id unchanged, or lists the game for both of them. Never neither.\n- [ ] While Bo's pairing is held in its prepare, Ada's seek still lists as open.\n- [ ] Two seekers racing for one waiting seek start exactly one game. The other pairs with the next waiting seek or opens its own.\n- [ ] A seek blocked, canceled or banned between the read and the claim is not claimed, and no game is written.\n- [ ] The store contract covers the claim by id on Postgres and the fake: the second of two claims on one seek is refused.\n- [ ] The existing daily tests pass, `a_daily_game_that_fails_to_start_leaves_its_challenge_or_seek_open`, R4019000's and R3727004's included.\n- [ ] The ruling's proving test is named after it, and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nMedium: about 8 files, no migration. The new claim's SQL needs the same RLS context (`run_as`) and the same block, ban and lapse filters as today's claim. Leaving one out would pair players that R4019000 or a block forbids, so the tests above cover each one. The retry loop is bounded by its constant. A pairing seek's answer still comes after the prepare, as it does now.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `data` \u2192 `priority:high`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: `seek` (`crates/server/src/daily/invites.rs:421-423`) commits `daily_seek_claim` alone, then awaits `prepare_between` \u2192 `prepare_match`'s `win_rate_snapshot` (`actor/registry.rs:226-229`), which waits out the cold statistics load (R5186000: about a minute, against the client's 75 s timeout), off any `spawn_start` task, so a cut-off request drops the future before `reopen_seek` r, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5440: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T14:56:40Z",
+    "claimed_at": "2026-11-29T14:59:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
