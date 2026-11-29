@@ -723,9 +723,9 @@ fn tick_damage(
 
 /// R3822000: `value`, a unit's worth inside its Brittle share, less what its Burn and Toxic will deal it
 /// over the next `AI_AFFLICTION_TICKS` ticks, and the share the unit keeps: 1, or `1 − unit_doomed / n`
-/// when the nth tick kills it (`tick_destroys`: a Fragile unit's first tick that deals it anything, R5236010). Each tick is Burn's hit, the first tick alone, since a Burn hits once at
-/// the end of the turn and is gone (R4154000, `burning_at`), then Toxic's at its controller's turn start
-/// (R3540001); an unspent Divine Shield
+/// when the nth tick kills it (`tick_destroys`: a Fragile unit's first tick that deals it anything, R5236010).
+/// Each tick is Burn's hit, the first tick alone, since a Burn hits once at the end of the turn and is gone
+/// (R4154000, `burning_at`), then Toxic's at its controller's turn start (R3540001); an unspent Divine Shield
 /// negates the first (its worth goes), Armor meets Burn's and Toxic pierces it, the unit's own cap holds
 /// both (R2179005), and an Indestructible unit takes none. With `w.pool_and_conversion_read`, its side's
 /// damage pools soak what they can of each tick's hits, refilled at the turn start before it (R4064000);
