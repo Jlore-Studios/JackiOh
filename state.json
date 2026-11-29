@@ -23240,15 +23240,8 @@
       "taken_asks": []
     },
     "5438": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46267396715",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-11-29T13:34:15Z",
-        "until": "2026-11-29T14:04:15Z"
-      },
       "difficulty_by": {
         "at": "2026-11-29T13:34:04Z",
         "difficulty": "medium",
@@ -23267,10 +23260,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5438/apps/web/src/tutorial/discoveries.ts\", \"offset\": 1, \"limit\": 260}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5438/apps/web/src/tutorial/scripts/keywords.ts\"}\n- Grep: {\"pattern\": \"soaks up|Armor\", \"path\": \"/home/runner/work/_temp/work/item-5438/apps/web/src\", \"glob\": \"*.{ts,tsx,json}\", \"output_mode\": \"count\"}\n- Grep: {\"pattern\": \"soaks up|soak\", \"path\": \"/home/runner/work/_temp/work/item-5438/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!wire/generated/**\"}\n- Grep: {\"pattern\": \"damageAbsorbed|armor\", \"path\": \"/home/runner/work/_temp/work/item-5438/apps/web/src/tutorial\", \"output_mode\": \"content\", \"glob\": \"*.ts\"}\n- Grep: {\"pattern\": \"absorbed\", \"path\": \"/home/runner/work/_temp/work/item-5438/apps/web/src/wire/generated/GameEvent.ts\", \"output_mode\": \"content\", \"-o\": true}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438/apps/web/src; sed -n 127p wire/generated/GameEvent.ts | cut -c1-900; sed -n 259p wire/generated/GameEvent.ts | cut -c1-600; grep -n \\\"FIELD_GUID\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438/apps/web/src/tutorial; sed -n 255,330p discovery.test.ts; sed -n 360,400p discovery.test.ts; ls; grep -n \\\"momentOf\\\\|keywordsScript\\\\|scripts/k\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438/apps/web/src; sed -n 335,360p tutorial/discovery.test.ts; sed -n 1,135p tutorial/coach.test.ts; grep -n \\\"defense-position\\\" -B2 -A8 tutorial/di\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438/apps/web/src/tutorial; sed -n 256,345p coach.test.ts; sed -n 195,215p coach.ts; grep -n \\\"export function attackBy\\\\|export function either\\\\|ex\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438/apps/web/src; sed -n 1,80p test/fixtures.ts | head -120; grep -n \\\"export function unit\\\\b\\\\|export function unit(\\\" -A25 test/fixtures.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438; grep -rn \\\"damageAbsorbed\\\" spec/09* spec/rulings/R2205*.md spec/rulings/R136*.md 2>/dev/null | cut -c1-300 | head; ls spec | head -30; grep -r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438; grep -n \\\"Armor\\\" spec/rulings/R2205001.md spec/rulings/R2205003.md spec/rulings/R2434001.md | cut -c1-400; grep -rn \\\"Armor\\\" spec/09-architec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438; git log --oneline -6 -- apps/web/src/tutorial/discoveries.ts; c=$(git log --format=%h -1 -- apps/web/src/tutorial/discoveries.ts); git show --s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438/apps/web/src/tutorial/scripts; wc -l keywords.test.ts; grep -n \\\"it(\\\\|describe(\\\\|^import\\\\|^function\\\\|^const\\\" keywords.test.ts | head -40; c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5438/apps/web/src/tutorial; grep -n \\\"export function coachObserve\\\" -A75 coach.ts | head -130; grep -n \\\"guide\\\" coach.ts | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5438/.bot-plan.md\", \"content\": \"Draft: plan for #5438 \\u2014 change discoveries.ts armor predicate + 3 sentences + zh-CN + tests (discovery.test.ts, c\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only: one predicate, three sentences with zh-CN entries and tests in apps/web/src/tutorial; no engine, AI, cross-crate, migration or 40-file change, so none of rule lines 1-5 holds.\"} --> ## Goal Lesson 2's coach finds **Armor** the first time Armor\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-11-29T13:25:32Z",
       "owner_why": "it plans it",
@@ -23283,9 +23275,9 @@
       "provider": "claude-8",
       "queued_at": "2026-11-29T13:21:30Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46267396715",
+      "run_id": "pending:768079e8-1795959405",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-29T13:25:32Z",
+      "started_at": "2026-11-29T13:37:32Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23293,9 +23285,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T13:36:31Z",
+    "at": "2026-11-29T13:37:32Z",
     "url": "",
-    "what": "build #5437 on claude-7"
+    "what": "build #5438 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-29T13:17:41Z",
