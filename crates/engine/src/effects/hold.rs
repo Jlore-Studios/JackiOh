@@ -4,14 +4,16 @@
 //!
 //! A held card waits in `state.held` beside its holder, its stay ended (R78's reset, R174: every effect
 //! aimed at it ends); `card_on_card::release_held` summons it again at the state check after its holder
-//! leaves the field, any way it leaves. A face-down card is never held: nothing hidden goes beneath one.
+//! leaves the field, any way it leaves. R5347000: a hold `at_death` (the Sack's, since issue #5347) is
+//! brought back by its holder's Death alone (`summon_held_beneath`), and a holder gone any other way leaves
+//! it exiled. A face-down card is never held: nothing hidden goes beneath one.
 //!
 //! R1865000: Stinkyscape #112 Job Application's "send a card from your hand in as your resume" sets a
 //! hand card aside the same way, and its Interview's reward gives it back.
 
 use serde::{Deserialize, Serialize};
 
-use crate::effects::summon::{SummonPlacement, summon_fresh};
+use crate::effects::summon::{SummonPlacement, summon_existing_card, summon_fresh};
 use crate::effects::targets::{PlayerSpec, TargetSpec, instance_by_id_or_spec, player_of, self_on_its_stay};
 use crate::effects::tune::{TuneDirection, tune_once};
 use crate::script::Effect;
@@ -52,6 +54,10 @@ pub struct HoldArgs {
     pub release: Option<HoldRelease>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub holder: Option<NewHolder>,
+    /// R5347000: only the holder's Death brings the card back (`summon_held_beneath`); a holder gone any
+    /// other way leaves it exiled (`HeldCard.at_death`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at_death: Option<bool>,
 }
 
 /// R1850003: take the face-up permanent `target` names off the field and hold it beneath the running
@@ -123,7 +129,33 @@ pub fn hold_beneath(args: HoldArgs) -> Effect {
             to,
             card: taken,
             exile_on_release: None,
+            at_death: args.at_death.filter(|at_death| *at_death),
         });
+    })
+}
+
+/// R5347000: S #135.1 Sack's "Death: Summon the Unit stuffed into this": every card held `at_death`
+/// beneath the running card (its holder's id the running card's), in the order taken, summoned for the
+/// player it returns to at R64's placement, summoning sick and with no Cry (R1), or exiled with no zone to
+/// enter, as `card_on_card::release_held` summons. Its holder's own Death runs it, the holder off the
+/// field by then, so it reads no stay; a card that holds nothing summons nothing.
+pub fn summon_held_beneath() -> Effect {
+    Effect::new("summonHeldBeneath", move |ctx| {
+        let Some(me) = ctx.self_.as_ref().map(|me| me.id.clone()) else {
+            return;
+        };
+        let Some(held) = ctx.state.held.take() else {
+            return;
+        };
+        let (mine, kept): (Vec<HeldCard>, Vec<HeldCard>) = held
+            .into_iter()
+            .partition(|entry| entry.holder_id == me && entry.at_death == Some(true));
+        ctx.state.held = if kept.is_empty() { None } else { Some(kept) };
+        for entry in mine {
+            if summon_existing_card(ctx, &entry.card, entry.to).is_none() {
+                crate::zones::exile_to_pile(&mut ctx.sink, entry.card);
+            }
+        }
     })
 }
 
@@ -173,6 +205,7 @@ pub fn set_aside_from_hand(args: SetAsideArgs) -> Effect {
             to: card.owner,
             card: taken,
             exile_on_release: Some(true),
+            at_death: None,
         });
     })
 }

@@ -106,6 +106,8 @@ pub fn add_to_hand_at(
 ) -> AddToHandOutcome {
     let full = crate::query::room_in(sink.state, instance.owner, crate::zones::OffFieldZone::Hand) == 0;
     if full {
+        // R5355000: the face it burned with, for the board's notice, read before the move.
+        let radiant = instance.radiant.then_some(true);
         let landed = crate::zones::move_to_zone(
             sink.state,
             instance,
@@ -116,6 +118,7 @@ pub fn add_to_hand_at(
             instance_id: instance.id.clone(),
             def_id: instance.def_id.clone(),
             owner: instance.owner,
+            radiant,
         });
         // B5 E5: where it landed — its graveyard, or wherever a replacement sent it; a unit token none (R11).
         crate::zones::report_graveyard_landing(sink, instance, landed);

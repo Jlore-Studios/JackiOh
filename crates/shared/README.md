@@ -78,7 +78,8 @@ A transition never reads a clock: it takes `now`, and the host passes the time i
 ## `src/config.rs`
 
 `MS_PER_SECOND`, `SERIES_WINS_NEEDED` (R330), `SERIES_MAX_GAMES` (R334) and `SERIES_PICK_SECONDS`
-(R333); the face model's `TEMPORARY_LAST_COUNT` (R637, R2179001) and Glitch's `GLITCH_SEED`, `GLITCH_SWAP_IN`,
+(R333); the face model's `TEMPORARY_LAST_COUNT` (R637, R2179001), its tag row's `TAG_SHORT_FROM_CHIPS`,
+`TAG_SHORT_MAX_CHARS` and `TAG_ROW_MOST_CHIPS` (R5375000) and Glitch's `GLITCH_SEED`, `GLITCH_SWAP_IN`,
 `GLITCH_MARK_IN` and `GLITCH_ODDS_SCALE` (issue #170); the match host's: `TURN_CLOCK_SECONDS`,
 `PROMPT_CLOCK_SECONDS` (R79), `MULLIGAN_CLOCK_SECONDS` (R268), `DISCONNECT_GRACE_SECONDS`,
 `MATCH_CEILING_MINUTES`, `MATCH_SERVER_ACTION_RETRY_MS` (R776000), `BOT_WRITE_RETRY_MS` (R1452),
@@ -193,7 +194,7 @@ never state, so a hidden card cannot be named by it.
   spans to elements and Roblox to RichText.
 - **Final words.** Everything a face prints is in the reader's language: the name and text (from the Chinese
   card table for a Chinese card, R1301, or for any card when the reader reads Chinese, R711000), the type line,
-  tag chips, keyword words, state badges and their sentences, the tuning chips and tooltips, the glossary
+  tag chips (each in its tag's short form on a row of two or more, its whole word in `full`, R5375000), keyword words, state badges and their sentences, the tuning chips and tooltips, the glossary
   entries, a Heroic Power's rolled power and a Quest's stage. The translations of those strings are
   `data/zh-CN.json` (English sentence to words; a key with `{name}` tokens also matches a finished sentence,
   as the engine's quest texts arrive); the web's UI strings stay in `apps/web/src/i18n/`.

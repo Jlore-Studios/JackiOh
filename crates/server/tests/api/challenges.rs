@@ -570,6 +570,123 @@ mod b49_accept_decline_cancel_and_expiry {
     }
 }
 
+// R5352000 — a challenge's accept outlives its request
+
+mod r5352000_a_challenge_accept_outlives_its_request {
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    use jackioh_server::actor::ws_server::Socket;
+    use jackioh_server::app::all_started;
+    use jackioh_server::db::store::StoreError;
+    use jackioh_server::seats::Seat;
+
+    use super::*;
+    use crate::support::store::fake_lock;
+
+    /// How long a test waits on a step that comes at once when the code is right.
+    const STUCK: Duration = Duration::from_secs(20);
+
+    /// A challenge whose friend's accept (the room's join) is cut off while its first store call after the
+    /// claim is held, which fails when `fail` once the hold lets go. Answers `(challengeId, roomCode)`,
+    /// once the join has ended on its own.
+    async fn dropped_accept(p: &Pair, fail: bool) -> (String, String) {
+        let (challenge_id, room_code) = p.challenged().await;
+        let (entered_tx, entered) = mpsc::channel::<()>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = Mutex::new(release_rx);
+        let fences = AtomicUsize::new(0);
+        fake_lock(&p.app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
+            // The claim's own transaction fences first; the next fence is the one after the claim.
+            if called == "seats.fence" && fences.fetch_add(1, Ordering::SeqCst) == 1 {
+                entered_tx.send(()).ok();
+                release_rx
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .recv_timeout(STUCK)
+                    .ok();
+                if fail {
+                    return Err(StoreError::Other("the database hiccuped".to_string()));
+                }
+            }
+            Ok(())
+        }));
+
+        let (app, token, path) = (
+            Arc::clone(&p.app),
+            p.friend.token.clone(),
+            format!("/api/rooms/{room_code}/join"),
+        );
+        let request = tokio::spawn(async move { api(&app, "POST", &path, &token, random_room()).await });
+        entered.recv_timeout(STUCK).expect("the accept reached the store");
+        // The request is cut off, as a client's timeout or a proxy closing the connection does.
+        request.abort();
+        assert!(request.await.is_err(), "the request was not cut off");
+        release.send(()).expect("the accept waits on the test");
+        tokio::time::timeout(STUCK, all_started(&p.app))
+            .await
+            .expect("the accept ran to its end");
+        fake_lock(&p.app).await.on_call = None;
+        (challenge_id, room_code)
+    }
+
+    async fn current_match(p: &Pair, who: &Account) -> Value {
+        let (status, body) = api(&p.app, "GET", "/api/auth/me", &who.token, Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+        body["currentMatchId"].clone()
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5352000_a_challenge_accept_whose_request_is_dropped_still_starts_its_game() {
+        let p = pair().await;
+        dropped_accept(&p, false).await;
+
+        let Some(Seat::Match(id)) = p.app.seats.of(&p.friend.id) else {
+            panic!("the friend holds no match seat");
+        };
+        assert_eq!(p.app.seats.of(&p.challenger.id), Some(Seat::Match(id.clone())));
+        for who in [&p.challenger, &p.friend] {
+            assert_eq!(current_match(&p, who).await, json!(id));
+        }
+        let (socket, _frames) = Socket::channel();
+        assert!(
+            p.app
+                .matches
+                .attach(&p.app, &id, &p.challenger.id, socket)
+                .await
+                .is_ok()
+        );
+        assert!(p.none_listed().await);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5352000_a_challenge_accept_whose_request_is_dropped_and_whose_game_fails_is_put_back() {
+        let p = pair().await;
+        let (_, unknown) = join_room(&p.app, &p.friend, "ZZZZZZ", random_room()).await;
+        let (_, room_code) = dropped_accept(&p, true).await;
+
+        for who in [&p.challenger, &p.friend] {
+            assert_eq!(current_match(&p, who).await, Value::Null);
+            assert_eq!(p.app.seats.of(&who.id), None);
+        }
+        {
+            let store = fake(&p.app);
+            let data = store.lock().await;
+            assert!(data.tables.matches.is_empty(), "no game started");
+            assert!(
+                !data.tables.rooms.iter().any(|room| room.code == room_code),
+                "the room went with the join"
+            );
+        }
+        let (status, body) = join_room(&p.app, &p.friend, &room_code, random_room()).await;
+        assert_eq!((status, &body), (404, &unknown));
+        // The accepted row holds no open challenge's place between the pair.
+        p.challenged().await;
+    }
+}
+
 // R1689000 — a challenge lives only as long as its friendship
 
 mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {

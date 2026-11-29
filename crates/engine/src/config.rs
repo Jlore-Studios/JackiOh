@@ -1281,13 +1281,14 @@ pub const CHAOS_TG_CARDS: i32 = 3;
 pub const CHAOS_TG_CARD_COST: i32 = 1;
 /// §8.11 row 39 entry 3: "and gain 2 mana", after the cards are added (R3135000).
 pub const CHAOS_TG_CARDS_MANA: i32 = 2;
-/// §8.11 row 39 entry 4: "gain 5 mana", which may pass max (§2.3; 8 through v0.5.11r, 6 through v0.6.6h).
-pub const CHAOS_TG_MANA: i32 = 5;
+/// §8.11 row 39 entry 4: "gain 4 mana", which may pass max (§2.3; 8 through v0.5.11r, 6 through v0.6.6h, 5
+/// before issue #5347, R5347013).
+pub const CHAOS_TG_MANA: i32 = 4;
 /// §8.11 row 39 entry 4: "and draw 2 cards".
 pub const CHAOS_TG_DRAW: i32 = 2;
-/// §8.11 row 39 entry 5: "summon 4 random Training Grounds permanents" (R2200000; 6 through v0.5.11r, 5
-/// through v0.6.6h).
-pub const CHAOS_TG_PERMANENTS: i32 = 4;
+/// §8.11 row 39 entry 5: "summon 3 random Training Grounds permanents" (R2200000; 6 through v0.5.11r, 5
+/// through v0.6.6h, 4 before issue #5347, R5347013).
+pub const CHAOS_TG_PERMANENTS: i32 = 3;
 /// §8.11 row 39 entry 6: "add 2 random Radiant Training Grounds cards to your hand".
 pub const CHAOS_TG_RADIANT_CARDS: i32 = 2;
 /// §8.11 row 39 entry 6: "and gain 1 mana", after the cards are added (R3135000).
@@ -1314,6 +1315,10 @@ pub const CHAOS_TG_MANA_V0_6_6H: i32 = 6;
 pub const CHAOS_TG_PERMANENTS_V0_6_6H: i32 = 5;
 /// R4154304, R767000: entry 7's Rush Tokens through v0.6.6h.
 pub const CHAOS_TG_ARMY_TOKENS_V0_6_6H: i32 = 3;
+/// R5347013, R767000: entry 4's mana before issue #5347 (`CHAOS_TG_EFFECTS_BEFORE_5347`).
+pub const CHAOS_TG_MANA_BEFORE_5347: i32 = 5;
+/// R5347013, R767000: entry 5's permanents before issue #5347.
+pub const CHAOS_TG_PERMANENTS_BEFORE_5347: i32 = 4;
 
 // §8.12 row 142 S+ #142 Call to Chaos (Mindustrial-Swarm Edition), R3570000–R3570005.
 /// §8.12 row 142 entries 1, 2 and 6, R3570000: the price the cards the edition adds cost, `costOverride` (R65);
@@ -1710,18 +1715,20 @@ pub const MARKETPLACE_FIXED_LOT_STOCK: i32 = 1;
 /// Rare Resource's (Gellium's 3 to 10) through v0.6.6h, and since issue #4154 ("sells for ~25% more")
 /// that range's ends a quarter higher, rounded to the nearest Credit, a half up (4 to 13 through
 /// v0.6.9n); since issue #4440 ("sells for ~15% more", R4440001) each end of that 15% higher, rounded the
-/// same way: 5 to 15. Named for the hand sale it priced until issue #4410 (R1861000). `buy` is never
-/// read: such a card is no Resource and its lot, if any, is priced as a card.
+/// same way (5 to 15 through issue #5347); since issue #5347 ("sells for ~40% more", R5347011) each end of
+/// that 40% higher, rounded the same way: 7 to 21. Named for the hand sale it priced until issue #4410
+/// (R1861000). `buy` is never read: such a card is no Resource and its lot, if any, is priced as a card.
 pub const HAND_SALE_PRICE: ResourcePrice = ResourcePrice {
-    sell_min: 5,
-    sell_max: 15,
+    sell_min: 7,
+    sell_max: 21,
     buy: 0,
 };
-/// R4410000, R4154206, R4440001: `HAND_SALE_PRICE` on the Radiant face, a Radiant Rare Resource's 6 to 20
-/// a quarter higher (8 to 25), and that 15% higher: 9 to 29.
+/// R4410000, R4154206, R4440001, R5347011: `HAND_SALE_PRICE` on the Radiant face, a Radiant Rare
+/// Resource's 6 to 20 a quarter higher (8 to 25), that 15% higher (9 to 29), and that 40% higher: 13 to
+/// 41.
 pub const HAND_SALE_RADIANT_PRICE: ResourcePrice = ResourcePrice {
-    sell_min: 9,
-    sell_max: 29,
+    sell_min: 13,
+    sell_max: 41,
     buy: 0,
 };
 
@@ -1735,13 +1742,29 @@ pub const HAND_SALE_RADIANT_PRICE: ResourcePrice = ResourcePrice {
 pub const STARSCAPE_EDGE_TRAVELS: i32 = 20;
 /// R1847002: a travel's mana, the Radiant face's first each turn free.
 pub const STARSCAPE_TRAVEL_MANA: i32 = 1;
-/// R1847000, R1847001: the rewards a node before the edge may hold, one entry each, drawn uniformly,
-/// and each one's amount: the health healed, the cards drawn, the mana gained, the damage dealt.
+/// R1847000, R1847001: each reward a node before the edge may hold and its amount: the health healed,
+/// the cards drawn, the mana gained, the damage dealt. Which are drawn is `STARSCAPE_CHART`: a map charted
+/// before issue #5347 may hold Mana, one charted since holds none (R5347010).
 pub const STARSCAPE_REWARDS: &[(StarscapeReward, i32)] = &[
     (StarscapeReward::Heal, 3),
     (StarscapeReward::Draw, 1),
     (StarscapeReward::Mana, 1),
     (StarscapeReward::Damage, 2),
+];
+/// R1847000, R5347010: the rewards a node before the edge is drawn from, uniformly, since issue #5347
+/// took the mana gained off the map ("Remove the gain back mana award").
+pub const STARSCAPE_CHART: &[StarscapeReward] = &[
+    StarscapeReward::Heal,
+    StarscapeReward::Draw,
+    StarscapeReward::Damage,
+];
+/// R1847000, R767000: the rewards a node was drawn from before issue #5347, Mana among them, which the
+/// scripts kept for those replays chart from.
+pub const STARSCAPE_CHART_BEFORE_5347: &[StarscapeReward] = &[
+    StarscapeReward::Heal,
+    StarscapeReward::Draw,
+    StarscapeReward::Mana,
+    StarscapeReward::Damage,
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -2369,6 +2392,12 @@ pub const PATCH_MIN_CARDS: usize = 50;
 /// card's stats window must log before its figures are live-only. Fewer, and the card shows its
 /// previous window; the previous window short too, and AI development games pad the current one.
 pub const PUBLIC_STATS_MIN_LIVE_GAMES: i64 = 1000;
+
+/// R5387000: the co-played cards a card's totals keep (`CardTotal::keep_co`), those with the most games,
+/// so the totals grow with the cards and not with their pairs. Above the drill-down's list
+/// (`CARD_STATS_CO_PLAYED_TOP` in the server's config, held to it there), so the cards it shows are
+/// those a card met most.
+pub const CO_PLAYED_KEPT: usize = 64;
 
 // ---------------------------------------------------------------------------------------------
 // Whole-game figures (#1994, R1994000; SPEC §9.11)

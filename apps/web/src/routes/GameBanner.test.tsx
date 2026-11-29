@@ -104,9 +104,85 @@ describe("R765 the menus' game banner", () => {
       practiceResume: "practice-resume",
       live: "live-game-banner",
       rejoin: "live-game-rejoin",
+      abandon: "live-game-abandon",
+      abandonDialog: "live-game-abandon-dialog",
+      abandonConfirm: "live-game-abandon-confirm",
+      abandonCancel: "live-game-abandon-cancel",
+      abandonFailed: "live-game-abandon-failed",
       queueFound: "queue-found",
       queueFoundOpponent: "queue-found-opponent",
     });
+  });
+});
+
+describe("R5381000 Abandon beside Rejoin", () => {
+  const MATCH = { kind: "match", id: "m-1", path: paths.match("m-1") } as const;
+  const SERIES = { kind: "series", id: "s-1", path: paths.series("s-1") } as const;
+
+  it("R5381000 a match's and a series' banner offer Abandon before Rejoin; a co-op game's keeps Rejoin alone", () => {
+    const { rerender } = render(<LiveGameBanner game={MATCH} abandon={vi.fn()} />);
+    const abandon = screen.getByTestId(gameBannerTestid.abandon);
+    expect(abandon.tagName).toBe("BUTTON");
+    expect(abandon).toHaveTextContent("Abandon");
+    expect(abandon.compareDocumentPosition(screen.getByTestId(gameBannerTestid.rejoin)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    rerender(<LiveGameBanner game={SERIES} abandon={vi.fn()} />);
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toBeInTheDocument();
+    rerender(<LiveGameBanner game={{ kind: "duos", id: "d-1", path: paths.duos("d-1") }} abandon={vi.fn()} />);
+    expect(screen.queryByTestId(gameBannerTestid.abandon)).toBeNull();
+    expect(screen.getByTestId(gameBannerTestid.rejoin)).toBeInTheDocument();
+  });
+
+  it("R5381000 Abandon asks first, Stay is the default, and Stay sends nothing and gives Abandon the focus back", () => {
+    const abandon = vi.fn(() => Promise.resolve());
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    // A press focuses the button it presses, as a browser's click or a keyboard's Enter does.
+    screen.getByTestId(gameBannerTestid.abandon).focus();
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    const dialog = screen.getByTestId(gameBannerTestid.abandonDialog);
+    expect(dialog).toHaveTextContent("Abandon this game?");
+    expect(dialog).toHaveTextContent("You concede it, and your opponent wins.");
+    expect(screen.getByTestId(gameBannerTestid.abandonCancel)).toHaveFocus();
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonCancel));
+    expect(screen.queryByTestId(gameBannerTestid.abandonDialog)).toBeNull();
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toHaveFocus();
+    expect(abandon).not.toHaveBeenCalled();
+  });
+
+  it("R5381000 confirmed, it gives the game up, waits for the server, and the banner goes", async () => {
+    let finish: () => void = () => undefined;
+    const abandon = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = () => {
+            resolve();
+          };
+        }),
+    );
+    render(<LiveGameBanner game={SERIES} abandon={abandon} />);
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    expect(screen.getByTestId(gameBannerTestid.abandonDialog)).toHaveTextContent("Abandon this series?");
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
+    expect(abandon).toHaveBeenCalledWith(SERIES);
+    const waiting = screen.getByTestId(gameBannerTestid.abandon);
+    expect(waiting).toBeDisabled();
+    expect(waiting).toHaveAttribute("aria-busy", "true");
+    expect(waiting).toHaveTextContent("Abandoning…");
+    finish();
+    await waitFor(() => {
+      expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+    });
+  });
+
+  it("R5381000 when it could not be given up the banner stays, with Rejoin, and says the game is still on", async () => {
+    const abandon = vi.fn(() => Promise.reject(new Error("The server did not end the match in time.")));
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
+    const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
+    expect(failed).toHaveAttribute("role", "alert");
+    expect(failed).toHaveTextContent("It could not be abandoned, and it is still on.");
+    expect(screen.getByTestId(gameBannerTestid.rejoin)).toHaveAttribute("href", "/match/m-1");
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toBeEnabled();
   });
 });
 

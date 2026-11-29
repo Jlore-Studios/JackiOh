@@ -2924,8 +2924,8 @@ meditative-006: # Me no Likey
     cast: Me no likey. You keep it.
   zh:
     name: 偶不稀饭
-    base: 将你的一个单位交给你的对手。如果这样做，获得等同于其法力值消耗的法力值。
-    radiant: 将你的一个单位交给你的对手。如果这样做，获得等同于其法力值消耗{multiple}倍的法力值。
+    base: "可交易\n将你的一个单位交给你的对手。如果这样做，获得等同于其法力值消耗+{bonus}的法力值。"
+    radiant: "可交易\n将你的一个单位交给你的对手。如果这样做，获得等同于其法力值消耗{multiple}倍的法力值。"
 meditative-007: # Introspection
   flavour: Sit with your thoughts until they start hitting back.
   voice:
@@ -3226,7 +3226,7 @@ meditative-037: # CN in a Bottle
     cast: Shake the bottle. See what comes out.
   zh:
     name: 瓶中中国
-    base: 抽到时施放：将一张随机光辉牌置入你的手牌。其法力值消耗增加({surcharge})点，但不超过(4)。
+    base: 抽到时施放：将一张随机光辉牌置入你的手牌。其法力值消耗增加({surcharge})点。
     radiant: 抽到时施放：将一张随机光辉牌置入你的手牌。其法力值消耗为({setCost})。
 meditative-038: # H1B Printer
   flavour: Out of paper, never out of applicants.
@@ -3369,7 +3369,7 @@ meditative-047: # 饕餮
     death: Still hungry. Always hungry.
   zh:
     name: 饕餮
-    base: 激活：将一个随机敌方单位融合进本牌，然后冻结本牌。使用后，你的下个回合无法使用。
+    base: 激活：将一个随机敌方单位融合进本牌，然后冻结本牌，并在你的下个回合开始时再次冻结本牌。使用后，你的下个回合无法使用。
     radiant: 激活：将一个随机敌方单位融合进本牌。
 meditative-048: # Tranquility
   flavour: Breathe in. The storm waits its turn.
@@ -3435,8 +3435,8 @@ meditative-051: # Devin Bot
     death: Rebooting. Somewhere else.
   zh:
     name: 德文机器人
-    base: 战吼：将你的场填满随机的1/1单位。
-    radiant: 战吼：将你的场填满随机的光辉1/1单位。
+    base: 战吼：将你的场填满随机的1/1单位。过载({mana})。
+    radiant: 战吼：将你的场填满随机的光辉1/1单位。过载({mana})。
 meditative-052: # Economic Anxiety
   flavour: The market demands sacrifice.
   voice:
@@ -4082,7 +4082,7 @@ meditativeplus-001: # Bob's Plan
   zh:
     name: 鲍勃的计划
     base: 将一张随机胜利条件牌置入你的手牌，并附上它的计划：登顶附上大本营；奥特兰疆域附上星际航图；无尽之海一瞥附上无限储备；美学化游戏则发现一张水疗日、车库大甩卖或练腿日。
-    radiant: 将一张随机光辉胜利条件牌置入你的手牌，并附上它的光辉计划：登顶附上光辉大本营；奥特兰疆域附上光辉星际航图；无尽之海一瞥附上光辉无限储备；美学化游戏则发现一张光辉水疗日、车库大甩卖或练腿日。
+    radiant: 将一张随机光辉胜利条件牌置入你的手牌，并附上它的光辉计划：登顶附上光辉大本营；奥特兰疆域附上光辉星际航图；无尽之海一瞥附上光辉无限储备；美学化游戏则发现一张光辉水疗日、光辉车库大甩卖或光辉练腿日。
 meditativeplus-001-1: # Base Camp
   flavour: Warm tents, thin air, and two coins for the vending machine at the top.
   voice:
@@ -5547,7 +5547,7 @@ stinkyscape-110: # iKwzki
     death: Solo queue again...
   zh:
     name: iKwzki
-    base: 战吼：与一个永久物结为双人组，并使其在下个回合变为光辉。
+    base: 战吼：与一个你控制的永久物结为双人组，并使其在下个回合变为光辉。
     radiant: 战吼：与你的所有永久物结为小队，并使它们在下个回合变为光辉。
 stinkyscape-111: # Shockwave447
   flavour: He explains it once, very fast, with diagrams.
@@ -5795,8 +5795,8 @@ stinkyscape-135-1: # Sack
     death: Free at last!
   zh:
     name: 麻袋
-    base: "无法守备\n当这张牌离开场上时，召唤装在其中的单位。"
-    radiant: "无法守备，易碎1\n当这张牌离开场上时，召唤装在其中的单位。"
+    base: "无法守备\n亡语：召唤装在其中的单位。"
+    radiant: "无法守备，易碎1\n亡语：召唤装在其中的单位。"
     previews:
       the Unit stuffed into it: 装在其中的单位
 stinkyscape-136: # Magic Module
@@ -6811,8 +6811,8 @@ traininggrounds-039: # Call to Chaos (Training-Grounds Edition)
     cast: Class is chaos! Roll the dice!
   zh:
     name: 混沌召唤（训练场版）
-    base: 一个随机效果：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得5点法力值并抽2张牌；召唤4个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤2个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭、践踏和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机混沌召唤置入你的手牌；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得5点法力值并抽2张牌；召唤4个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤2个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭、践踏和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机混沌召唤置入你的手牌；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤2个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭、践踏和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机混沌召唤置入你的手牌；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤2个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭、践踏和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机混沌召唤置入你的手牌；施放一张随机混沌召唤。
 traininggrounds-039-1: # Training-Grounds Golem
   flavour: Built to be hit in training. Nobody told it to stop hitting back.
   voice:
@@ -6821,8 +6821,8 @@ traininggrounds-039-1: # Training-Grounds Golem
     death: Training over.
   zh:
     name: 训练场魔像
-    base: 突袭，嘲讽，穿透，圣盾，护甲10
-    radiant: 突袭，嘲讽，穿透，圣盾，护甲20
+    base: 突袭，嘲讽，穿透，圣盾，护甲8
+    radiant: 突袭，嘲讽，穿透，圣盾，护甲16
 traininggrounds-040: # Goetzmann Game Design
   flavour: Every card you have ever played started here, on a napkin.
   voice:
@@ -7078,7 +7078,7 @@ stinkyscapeplus-006: # Wines McCheese
   zh:
     name: 威恩斯·麦奇士
     base: 回合开始时：随机将一张上等发酵葡萄、臭奶酪或幸运币置入你的手牌。
-    radiant: 回合开始时：随机将一张光辉上等发酵葡萄、臭奶酪或幸运币置入你的手牌。
+    radiant: 回合开始时：随机将一张光辉上等发酵葡萄、光辉臭奶酪或光辉幸运币置入你的手牌。
 stinkyscapeplus-006-1: # Fine Fermented Grape
   flavour: Aged in a barrel nobody labelled. It tastes like regret, but expensive regret.
   voice:
@@ -7123,8 +7123,8 @@ stinkyscapeplus-009: # Drone Assembler v4
     death: Rolling back to version three.
   zh:
     name: 无人机组装器v4
-    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
-    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
+    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。\n激活：指定一个敌人，召唤一个无人截击机攻击它。"
+    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。"
 stinkyscapeplus-010: # Drone Assembler v5
   flavour: By version five the drones had a union, a mascot and a retirement plan.
   voice:
@@ -7611,8 +7611,8 @@ stinkyscapeplus-061-1: # Shawarma Law
     cast: Shawarma for everyone!
   zh:
     name: 沙瓦玛法则
-    base: "回合结束时：每个单位都吃一份美味的沙瓦玛，并产生以下效果之一。\n吃第一份沙瓦玛：获得+{health}点生命值。\n吃第二份沙瓦玛：获得无法攻击。\n吃第三份沙瓦玛：获得无法守备和易碎{brittle2}。\n每个单位最多吃三份沙瓦玛。"
-    radiant: "回合结束时：每个单位都吃一份美味的沙瓦玛，并产生以下效果之一。\n吃第一份沙瓦玛：获得+{health}点生命值。\n吃第二份沙瓦玛：获得无法攻击。\n吃第三份沙瓦玛：获得无法守备和易碎{brittle2}。\n每个单位最多吃三份沙瓦玛。\n友方单位自觉克制，吃一份沙瓦玛就停下。"
+    base: "易碎4\n回合结束时：每个单位都吃一份美味的沙瓦玛，并产生以下效果之一。\n吃第一份沙瓦玛：获得+{health}点生命值。\n吃第二份沙瓦玛：获得无法攻击。\n吃第三份沙瓦玛：获得无法守备和易碎{brittle2}。\n每个单位最多吃三份沙瓦玛。"
+    radiant: "易碎4\n回合结束时：每个单位都吃一份美味的沙瓦玛，并产生以下效果之一。\n吃第一份沙瓦玛：获得+{health}点生命值。\n吃第二份沙瓦玛：获得无法攻击。\n吃第三份沙瓦玛：获得无法守备和易碎{brittle2}。\n每个单位最多吃三份沙瓦玛。\n友方单位自觉克制，吃一份沙瓦玛就停下。\n激活：献祭这张牌。"
 stinkyscapeplus-062: # Overdrive Projector
   flavour: A lamp that makes everything under it hurry up and regret it.
   voice:
@@ -8191,8 +8191,8 @@ stinkyscapeplus-121: # Toxopid
     death: Even giants fall.
   zh:
     name: 巨毒蛛
-    base: "不可变，陨坑，突袭\n结余减费。\n战吼：在场上随机的区域中召唤{legs}个巨毒蛛腿，并消灭那里的单位。\n场上有巨毒蛛腿时不可摧毁。\n回合结束时：使所有敌人获得毒素{toxic}。"
-    radiant: "不可变，陨坑，突袭\n结余减费。\n战吼：在你对手场上随机的区域中召唤{legs}个光辉巨毒蛛腿，并消灭那里的单位。\n场上有巨毒蛛腿时不可摧毁。\n回合结束时：使所有敌人获得毒素{toxic}。"
+    base: "不可变，陨坑，突袭\n结余减费。\n战吼：在场上任意一方随机的区域中召唤{legs}个巨毒蛛腿，并消灭那里的单位。腿会避开休眠的牌。\n场上有巨毒蛛腿时不可摧毁。\n回合结束时：使所有敌人获得毒素{toxic}。"
+    radiant: "不可变，陨坑，突袭\n结余减费。\n战吼：在你对手场上随机的区域中召唤{legs}个光辉巨毒蛛腿，并消灭那里的单位。腿会避开休眠的牌。\n场上有巨毒蛛腿时不可摧毁。\n回合结束时：使所有敌人获得毒素{toxic}。"
 stinkyscapeplus-121-1: # Toxopid Leg
   flavour: Strictly a leg. Unreasonably proud of it.
   voice:
@@ -8303,7 +8303,7 @@ stinkyscapeplus-132: # Great Paperclip Theory II
     cast: Paperclips, but make it fancy!
   zh:
     name: 伟大回形针理论II
-    base: "抉择：α或β。\n将一张匕首/耀斑置入你的手牌。你第一次打出每张自动机-α/β法力值消耗的牌时，将下一个法力值消耗的自动机-α/β置入你的手牌。"
+    base: "随机：α或β。\n将一张匕首/耀斑置入你的手牌。你第一次打出每张自动机-α/β法力值消耗的牌时，将下一个法力值消耗的自动机-α/β置入你的手牌。"
     radiant: "抉择：α或β。\n将一张光辉匕首/耀斑置入你的手牌。你第一次打出每张自动机-α/β法力值消耗的牌时，将下一个法力值消耗的光辉自动机-α/β置入你的手牌。"
 stinkyscapeplus-133: # Great Paperclip Theory III
   flavour: The final lecture. Bring coffee and a very sturdy hard hat.
@@ -8312,7 +8312,7 @@ stinkyscapeplus-133: # Great Paperclip Theory III
   zh:
     name: 伟大回形针理论III
     base: 将一张匕耀置入你的手牌。你第一次打出每张自动机-ζ法力值消耗的牌时，将下一个法力值消耗的自动机-ζ置入你的手牌。
-    radiant: 将光辉匕首和光辉耀斑各一张置入你的手牌。你第一次打出每张光辉自动机-ζ法力值消耗的牌时，将下一个法力值消耗的光辉自动机-ζ置入你的手牌。
+    radiant: 将一张光辉匕耀置入你的手牌。你第一次打出每张光辉自动机-ζ法力值消耗的牌时，将下一个法力值消耗的光辉自动机-ζ置入你的手牌。
 stinkyscapeplus-133-1: # Daglare
   flavour: A dagger with wings and zero patience for foot traffic.
   voice:
@@ -9487,7 +9487,7 @@ felinorsvshumans-057-3: # Felinor Companion
   zh:
     name: 猫族伙伴
     base: 随机召唤一个宽猫族、窄猫族或方猫族。
-    radiant: 随机召唤一个光辉宽猫族、窄猫族或方猫族。
+    radiant: 随机召唤一个光辉宽猫族、光辉窄猫族或光辉方猫族。
 felinorsvshumans-057-4: # Wide Felinor
   flavour: It loafed in one spot for so long that the spot became load-bearing.
   voice:
