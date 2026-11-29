@@ -23200,15 +23200,8 @@
       "taken_asks": []
     },
     "5437": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46267314914",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-11-29T13:35:03Z",
-        "until": "2026-11-29T14:05:03Z"
-      },
       "difficulty_by": {
         "at": "2026-11-29T13:34:52Z",
         "difficulty": "medium",
@@ -23227,10 +23220,9 @@
         "reason": "planned on sonnet",
         "trail": "wh\u2026\n- Bash: {\"command\": \"cat apps/web/src/patches/loaders.ts | head -40; git log --oneline -8 -- e2e/support/component.tsx apps/web/src/test/setup.ts\", \"description\": \"Read loaders.ts and log of the two files\"}\n- Bash: {\"command\": \"cat pnpm-workspace.yaml 2>/dev/null | head -20; ls node_modules 2>&1 | head -5; ls apps/web/node_modules 2>&1 | head -3; cat e2e/pnpm-workspace.yaml | head\", \"description\": \"Check worksp\u2026\n- Bash: {\"command\": \"grep -n \\\"variant-ladders\\\\|installCosmeticOffers\\\\|COSMETIC_OFFERS\\\" e2e/cypress/component/variant-ladders.cy.tsx | head; grep -rln \\\"loadSceneData\\\\|installCosmeticOffers\\\\|loadCardTab\u2026\n- Bash: {\"command\": \"sed -n 30,62p e2e/cypress/component/variant-ladders.cy.tsx; echo ----; sed -n 480,492p e2e/cypress/component/audio-recipes.cy.tsx; sed -n 585,592p e2e/cypress/component/audio-recipes.cy.\u2026\n- Bash: {\"command\": \"grep -rn \\\"support/component\\\\|component.tsx\\\" --include=*.md --include=*.ts --include=*.tsx --include=*.yml --include=*.json --include=*.sh . 2>/dev/null | grep -v node_modules | grep -\u2026\n- Bash: {\"command\": \"sed -n 455,500p apps/web/src/cards/art/scene.test.ts; grep -rn \\\"e2e/support\\\\|e2e/cypress\\\" apps/web/src --include=*.ts --include=*.tsx -l | head\", \"description\": \"Read the scene test t\u2026\n- Bash: {\"command\": \"grep -rn \\\"test/setup\\\\|setup\\\\.ts\\\" apps/web/src apps/web/*.ts apps/web/*.json vitest.workspace* vitest.config* package.json scripts crates/tools/tests 2>/dev/null | grep -v \\\"^apps/web\u2026\n- Bash: {\"command\": \"grep -rn \\\"import.meta.glob\\\\|node:\\\" apps/web/src/audio/sfx.ts apps/web/src/cards/art/sceneData.ts apps/web/src/wire/generated/cosmeticOffers.ts 2>/dev/null | head; head -12 apps/web/sr\u2026\n- Bash: {\"command\": \"find apps/web -name first-load.test.ts -not -path \\\"*/node_modules/*\\\"; sed -n 585,615p apps/web/src/net/ci-scope.test.ts\", \"description\": \"Locate first-load test; read ci-scope referenc\u2026\n- Bash: {\"command\": \"grep -n \\\"sceneData\\\\|sfx\\\\.ts\\\\|cosmeticOffers\\\\|\\\\.test\\\\.\\\\|test/\\\\|STATIC\\\\|readdir\\\\|walk\\\\|exempt\\\\|allow\\\" apps/web/src/net/first-load.test.ts | head -60\", \"description\": \"Inspect\u2026\n- Bash: {\"command\": \"grep -n \\\"apps/web\\\\|e2e\\\" scripts/ci-scope.sh | head -40\", \"description\": \"Check ci-scope handling of web and e2e paths\"}\n- Bash: {\"command\": \"sed -n 95,125p apps/web/src/net/first-load.test.ts; sed -n 160,215p apps/web/src/net/first-load.test.ts; sed -n 296,362p apps/web/src/net/first-load.test.ts\", \"description\": \"Read first-\u2026\n- Bash: {\"command\": \"ls -la crates/cards/chinese*.json; wc -c apps/web/src/wire/generated/cosmeticOffers.ts apps/web/src/audio/sfx.ts; grep -n \\\"loadCardTables\\\\|cardTablesReady\\\" -r apps/web/src --include=*\u2026\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/test/helpers.test.ts; sed -n 20,40p e2e/README.md; grep -n \\\"component\\\" e2e/README.md | head -30\", \"description\": \"helpers.test.ts duplicates check; e2e README\u2026\n- Bash: {\"command\": \"grep -n \\\"src/test\\\\|e2e\\\\|support\\\\|no-restricted-imports\\\\|await\\\" eslint.config.js | head -40; cat apps/web/vitest.config.ts | head -60\", \"description\": \"Check eslint config for test \u2026\n- Bash: {\"command\": \"sed -n 320,372p apps/web/src/cards/versions.ts; sed -n 255,280p apps/web/src/cards/art/scene.ts\", \"description\": \"Read offers and scene install functions\"}\n- Bash: {\"command\": \"cd e2e/cypress/component && grep -ln \\\"zh-CN\\\\|zh_CN\\\\|Locale\\\\|setLocale\\\\|chinese\\\" *.tsx | head; echo ---sfx; grep -ln \\\"sfxNow\\\\|loadSfx\\\\|sfxLoader\\\\|audio/engine\\\\|audio/index\\\\|pl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5437 && grep -n \\\"zh-CN\\\\|zh_CN\\\\|Locale\\\\|setLocale\\\\|chinese\\\" e2e/cypress/component/meditative-faces.cy.tsx e2e/cypress/component/set-watermarks.c\u2026\n- Bash: {\"command\": \"grep -rn \\\"CHINESE\\\\b\\\\|CARD_TABLES\\\\|cardTablesReady\\\\|chineseEntry\\\\|chineseOf\\\" apps/web/src/cards/*.ts apps/web/src/cards/*.tsx apps/web/src/wasm/*.ts 2>/dev/null | grep -v \\\"\\\\.test\u2026\n- Bash: {\"command\": \"sed -n 28,70p e2e/cypress/component/meditative-faces.cy.tsx; git log --oneline -3 -- e2e/cypress/component/meditative-faces.cy.tsx\", \"description\": \"Read how meditative-faces builds Chin\u2026\n- Bash: {\"command\": \"grep -rln \\\"chinese.ts\\\\\\\"\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\" | head -20; grep -n \\\"chinese\\\" apps/web/src/wasm/index.ts | head\", \"description\": \"Find\u2026\n- Bash: {\"command\": \"grep -n \\\"setup.ts\\\\|support/component\\\\|lazy\\\" apps/web/README.md e2e/README.md docs/architecture.md 2>/dev/null | head -20\", \"description\": \"Find README mentions of the setup and suppo\u2026\n- Bash: {\"command\": \"sed -n 25,45p .github/workflows/super.yml; grep -rn \\\"patches check\\\\|pending\\\" docs/issues-and-patches.md | head -10; ls patches 2>/dev/null | head -3; ls crates/cards | head -20\", \"des\u2026\n- Bash: {\"command\": \"grep -n \\\"Patch:\\\\|test-only\\\\|tests only\\\\|no fragment\\\\|infrastructure\\\" docs/issues-and-patches.md | head -20; sed -n 620,635p apps/web/README.md; sed -n 1494,1520p apps/web/README.md\u2026\n- Bash: {\"command\": \"sed -n 195,204p scripts/ci-scope.sh; grep -n \\\"sources name\\\\|names every\\\\|readFileSync\\\\|readdirSync\\\\|REPO_PATH\\\\|PATH_RE\\\\|pathsNamed\\\" apps/web/src/net/ci-scope.test.ts | head -30\",\u2026\n- Bash: {\"command\": \"sed -n 794,800p apps/web/src/net/ci-scope.test.ts; sed -n 838,925p apps/web/src/net/ci-scope.test.ts\", \"description\": \"Read the ci-scope source-path scan\"}\n- Bash: {\"command\": \"cat tsconfig.base.json | head -40; sed -n 40,80p eslint.config.js\", \"description\": \"Check TS target/module supports top-level await; eslint rules scope\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5437/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"medium\\\", \\\"why\\\": \\\"test-support only (apps/web/src/test, e2e support, one spec, one tes\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"test-support only (apps/web/src/test, the component support, one spec, one unit test): none of the five hard lines (engine, AI, cross-crate design, migration, 40+ files) holds\"} --> ## Goal `apps/web/src/test/setup.ts` and `e2e/support/component.tsx` insta\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-11-29T13:24:39Z",
       "owner_why": "it plans it",
@@ -23243,9 +23235,9 @@
       "provider": "claude-7",
       "queued_at": "2026-11-29T13:20:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46267314914",
+      "run_id": "pending:8e4c665d-1795959348",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-29T13:24:39Z",
+      "started_at": "2026-11-29T13:36:31Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23304,9 +23296,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T13:25:32Z",
+    "at": "2026-11-29T13:36:31Z",
     "url": "",
-    "what": "plan #5438 on claude-8"
+    "what": "build #5437 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-29T13:17:41Z",
