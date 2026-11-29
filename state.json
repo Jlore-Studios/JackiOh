@@ -45881,7 +45881,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5431": {
+        "at": "2026-11-29T11:54:41Z",
+        "why": "Confirmed bug on a shipped card: `c180_rollback_point.rs:65` summons each copy with `\"radiant\": radiant`, so a Radiant Plagiarized: Rollback Point brings back Radiant copies with doubled stats, while its text, its own header (line 18), R4594005 and the card's row in `docs/radiant-audit.md` all say each is a fresh copy on its printed face with only Rush added; its source IA #224 had the same bug, f"
+      }
+    },
     "auto_approved": [
       "2026-11-28T12:48:41Z",
       "2026-11-28T14:20:51Z",
