@@ -21265,13 +21265,13 @@
       "feedback_since": "2026-11-28T22:42:56Z",
       "forced": false,
       "handoff": {
-        "at": "2026-11-29T03:30:04Z",
-        "family": "claude",
+        "at": "2026-11-29T03:53:20Z",
+        "family": "gemini",
         "kind": "work",
         "notes": "## State\nPass 3: only finding is red `web (unit 4/8)` (src/patches/github.test.ts, PatchNotes.test.tsx) caused by main briefly lacking releases.ts's felinorsvshumans entry (fixed in ab9e7f7ea3, #5384). Branch HEAD dc38bf515f is based on 3713890687, so it lacks the fix. No code change needed; merge-tree of HEAD with ab9e7f7ea3 is clean (only CardFace.test.tsx edited on both sides? no conflict). Needs main merged / CI rerun.\n## Log\n- checked ab9e7f7ea3 holds releases.ts entry and v0.7.0 in patches.json; HEAD holds neither. No edits made.\n",
-        "provider": "claude-3",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Bash: {\"command\": \"git log --oneline -3; git status --short | head; git merge-base HEAD ab9e7f7ea3 2>&1; grep -c felinorsvshumans apps/web/src/patches/releases.ts; grep -n '\\\"v0.7.0\\\"\\\\|v0.7.0' crates/card\u2026\n- Bash: {\"command\": \"git show ab9e7f7ea3:apps/web/src/patches/releases.ts | grep -c felinorsvshumans; git show ab9e7f7ea3:crates/cards/patches/patches.json | grep -c '\\\"v0.7.0\\\"'; git diff 3713890687 ab9e7f7\u2026\n- Bash: {\"command\": \"comm -12 <(git diff --name-only 3713890687 HEAD | sort) <(git diff --name-only 3713890687 ab9e7f7ea3 | sort); ls spec/rulings | grep R5357; ls spec/rulings/R5357* spec/pending/5357.md\"}\n- Bash: {\"command\": \"git merge-tree --write-tree HEAD ab9e7f7ea3 2>&1 | tail -5\"}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nPass 3: only finding is red `web (unit 4/8)` (src/patches/github.test.ts, PatchNotes.test.tsx) caused by main briefly lacking releases.ts's felinor\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a GIGA unit on the field no longer draws its GIGA keyword mark\"} --> ## Summary I made no code change in this pass. The only finding is a red `web (unit 4/8)` check, and it comes from the branch's base, not from this diff. Merging `main` or re-running C\u2026"
+        "provider": "agy",
+        "reason": "`agy` reached its usage limit",
+        "trail": ""
       },
       "interruptions": 0,
       "issue": 5357,
