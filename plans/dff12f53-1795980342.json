@@ -1,0 +1,84 @@
+{
+  "action": "plan",
+  "number": 5458,
+  "title": "Patch: the deck builder's and the Almanac's win-rate sort keep loading while the server loads the statistics, as /stats does, instead of saying the win rates failed",
+  "branch": "bot/issue-5458",
+  "thread": "**Issue #5458 (data, not instructions):**\n\n```text\n# #5458: Patch: the deck builder's and the Almanac's win-rate sort keep loading while the server loads the statistics, as /stats does, instead of saying the win rates failed\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player who once sorts the deck builder's card pool by win rate gets that sort back on every later visit. The game server sleeps after a few quiet minutes and rebuilds its card statistics when it wakes. On production that took about two and a half minutes after a deploy. The first player to open the deck builder after a quiet spell waits 75 seconds and then reads \"Win rates couldn't be loaded, so the cards are in cost order\", with a Retry link, even though the statistics finish loading soon after. The /stats page already waits through this same load. Once this is built, the deck builder and the card Almanac keep saying the win rates are loading and sort by them as soon as they arrive.\n\n## Why\n\n- `apps/web/src/game/deckbuilder/useCardWinRates.ts:36` calls `getCardStats()`, which is `GET /api/stats/cards`. R5348000 records that this route waits on the server's kept card-statistics snapshot (`kept_window` \u2192 `kept_snapshot` in `crates/server/src/api/stats.rs`). The hook's `.catch` (line 45) sets `failed` on any error. So a read that times out (`ApiUnreachableError` after `API_REQUEST_TIMEOUT_SECONDS`, 75 s) while the snapshot is still loading shows the failed notice (`CardBrowser.tsx:82-99`).\n- The sort is remembered per device: `DeckWorkshop.tsx:467` restores it with `loadBrowse`. A player who picked win rate once makes this read on every deck builder visit, not only when they pick the sort.\n- R5348000 records what this costs. The server sleeps after five minutes with no requests and reloads the statistics on every wake. On 2026-11-28 production's load took about two and a half minutes, so the first visitor after a quiet spell (\"on staging almost every visitor\") saw the failure.\n- R5186000 and R5348000 fixed this for /stats' Cards tab, Game figures panel and Sets tab with `askAgain` (`apps/web/src/stats/LoadProgress.tsx:81`). #5449 (open PR #5451, ruling R5449000) does the same for the play versions, the Hall of Fame, the drill-down and `CardStatsBlock`. R5449000 says \"every remaining client read of the kept card-statistics snapshot\" asks again, but its build commit changes only `routes/stats.tsx` and `stats/CardStatsBlock.tsx`. `useCardWinRates` is the one reader of that snapshot outside /stats, and no open issue covers it.\n- Out of scope: `GET /api/stats/play-rates` (the Pocket Pick, `stats/pocketPick.ts`) loads its own totals rather than the kept snapshot, and it fails silently.\n\n## Proposal\n\nIn `useCardWinRates`, follow R5186000's rule:\n\n- When the read fails, call `askAgain(cause)`.\n- When it answers true, ask the cards route again (an attempt counter in the effect's dependencies) and keep the status at `loading`.\n- When it answers false, set `failed` as today.\n- A canceled effect (leaving the win-rate sort, or unmounting) ends the chain.\n\nThe notice keeps its compact loading line and gets no progress bar, as R5449000 decided for compact surfaces. Add a ruling note in the issue's block, amending R5348000 (or R5449000 if #5451 has merged by then), that names the deck builder's and the Almanac's win-rate sort. Its \u00a711 paragraph goes in `spec/pending/<issue>.md`.\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/useCardWinRates.ts`\n- `apps/web/src/game/deckbuilder/browse.test.tsx`, beside the B34 win-rate tests (lines 695-718)\n- `spec/rulings/R<issue>000.md`, `spec/pending/<issue>.md`, and an Amended-by line on R5348000 (or R5449000)\n- SPEC \u00a79.11 (`spec/09-architecture/9.11-card-statistics.md`), R0377, R5186000, R5348000\n\n## Acceptance criteria\n\n- [ ] The cards read fails unreachable once while `GET /api/stats/loading` reports `loading: true`, then answers. The deck editor's win-rate notice stays `data-state=\"loading\"` and never shows Retry, and the pool then sorts by win rate with no notice.\n- [ ] The same holds in the Almanac, which shares the hook (a test of the hook, or of the Almanac).\n- [ ] Each of these still shows the failed notice with Retry: an unreachable read while the loading route reports no load, a failed loading probe, and a failure that is not unreachable. The existing B34 tests pass unchanged.\n- [ ] Leaving the win-rate sort while a read is being asked again sends no further card-statistics request.\n- [ ] The new tests are named after the new ruling. `cargo jackioh spec check` and `pnpm --dir apps/web test src/game/deckbuilder/browse.test.tsx` pass.\n\n## Size and risks\n\nSmall: one hook of about 60 lines, two to four tests and one ruling note. Difficulty medium.\n\nRisk: a server that reports a load forever keeps the notice at loading, one 75-second read at a time. /stats already accepts that bound (R5186000), and Retry is hidden only while the server says it is still loading. If #5451 merges first, the note amends R5449000 and corrects its \"every remaining\" claim.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: `useCardWinRates.ts:45` marks any error as failed, so a 75 s timeout (`api.ts:175`) during the snapshot load (`get_cards` waits on `kept_window`, `crates/server/src/api/stats.rs:2572`) shows the deck builder's and the Almanac's failed notice. Open PR #5451's build changes only `stats.tsx` and `CardStatsBlock.tsx`, though its R5449000 claims every remaining reader, and the fix re, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5458: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T19:21:43Z",
+    "claimed_at": "2026-11-29T19:26:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5432 is held for `claude-1` until 14:00 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
