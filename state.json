@@ -22864,6 +22864,13 @@
     "5426": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T11:20:13Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "No engine, AI, migration or cross-crate design: one JSON dictionary, one web test, one test guard list and one doc row, about 4 files, with no change under crates/."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
