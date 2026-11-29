@@ -19097,16 +19097,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/shared/src/face/fused.rs"
+          ],
+          "from": "b877952e74d613f2361124fd30bdbac228cfe702",
+          "main": "36a7341600453143e30b83d45c58306acce3629a"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "46302687256",
+            "run": "46311697526",
             "tier": "strong"
           }
         ],
-        "sha": "b877952e74d613f2361124fd30bdbac228cfe702",
+        "sha": "2982829f90d9db646ca06e74fc1af37a85af25cf",
         "tiers": {
           "claude": "strong"
         }
