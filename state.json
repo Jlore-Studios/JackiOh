@@ -23977,15 +23977,8 @@
       "taken_asks": []
     },
     "5460": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46301982514",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-11-29T19:54:08Z",
-        "until": "2026-11-29T20:24:08Z"
-      },
       "difficulty_by": {
         "at": "2026-11-29T19:53:58Z",
         "difficulty": "hard",
@@ -24004,10 +23997,9 @@
         "reason": "planned on opus",
         "trail": "1 --stat | head -30\", \"description\": \"Read R5436000 note and its commit stat\"}\n- Bash: {\"command\": \"git show f748b703a1 -- spec/pending/5436.md spec/09-architecture/9.9-practice-ai.md crates/ai/README.md | head -60\", \"description\": \"Show prior pending and doc edits\"}\n- Bash: {\"command\": \"git show f748b703a1 -- spec/pending/5436.md | tail -3 | cut -c1-1500; grep -n \\\"R2566000\\\" crates/ai/README.md spec/09-architecture/9.9-practice-ai.md | cut -c1-300\", \"description\": \"Sho\u2026\n- Bash: {\"command\": \"sed -n 218,232p crates/ai/README.md; grep -o \\\"so it never takes their share of the budget (\\\\[\\\\[R2566000\\\\]\\\\])[^.]*\\\\.\\\" spec/09-architecture/9.9-practice-ai.md; grep -c \\\"so it never\u2026\n- Bash: {\"command\": \"sed -n 1160,1172p crates/ai/src/config.rs; grep -rn \\\"PROBE_NODES\\\" crates/ai/tests crates/tools/tests crates/ai/src/config.rs | grep -v \\\"^crates/ai/src/config.rs:.*pub const\\\" | head -\u2026\n- Bash: {\"command\": \"grep -rln \\\"death_prices\\\\|decision_prices\\\" crates/ai/tests crates/ai/src | head -20; grep -rn \\\"stats.nodes, [0-9]\\\\|\\\\.nodes, [0-9]\\\\|used(), [0-9]\\\" crates/ai/tests | head -20\", \"des\u2026\n- Bash: {\"command\": \"grep -n \\\"golden\\\" crates/tools/README.md | head -10; grep -rln \\\"golden\\\" crates/ai/tests/ai | head\", \"description\": \"Check golden replay tests\"}\n- Bash: {\"command\": \"sed -n 1,25p crates/ai/tests/ai/support.rs; grep -n \\\"pub use\\\" crates/ai/src/lib.rs | head -30\", \"description\": \"Check AI crate exports\"}\n- Bash: {\"command\": \"grep -n \\\"PROBE_NODES\\\\|crates/ai/src/config.rs\\\\|ai/README\\\" crates/tools/tests/acceptance.rs | head -20\", \"description\": \"Check acceptance scans for AI constants\"}\n- Bash: {\"command\": \"grep -n \\\"Adding a ruling\\\" -A30 spec/README.md | cut -c1-600 | head -45\", \"description\": \"Read spec README Adding a ruling\"}\n- Bash: {\"command\": \"ls spec/rulings/ | grep -E \\\"^R(0078|0185|0186|923000|923001|923003|1852000|1878003|2424000|2566000|5247000|5261002|5239009|5436000|2380000|4024000|2687000)\\\\.md$\\\"; grep -m1 \\\"^title:\\\"\u2026\n- Bash: {\"command\": \"ls spec/rulings/ | grep \\\"^R5460\\\" ; grep -rn \\\"R5460\\\" crates spec --include=*.rs --include=*.md | head -3; grep -n \\\"fn is_starship_piece\\\" -A15 crates/engine/src/subsystems/*.rs crate\u2026\n- Bash: {\"command\": \"grep -n \\\" Play {\\\" -A30 crates/engine/src/wire/actions.rs 2>/dev/null | head -45 || grep -rn \\\"Play {\\\" crates/engine/src/wire/*.rs | head\", \"description\": \"Read ActionBody::Play fields\u2026\n- Bash: {\"command\": \"sed -n 216,260p crates/engine/src/wire/actions.rs\", \"description\": \"Read remaining Play fields\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn events_surcharge\\\\|pub(crate) fn events_surcharge\\\" -A12 crates/ai/src/simulate.rs; grep -n \\\"fn event_surcharge_nodes\\\" -A10 crates/ai/src/simulate.rs | head -14\", \"des\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/ai/src/shadow_ban.rs | cut -c1-400; grep -n \\\"SHADOW_WATCH\\\" crates/ai/src/*.rs | head\", \"description\": \"Read shadow ban semantics\"}\n- Bash: {\"command\": \"grep -n '\\\"mana\\\"' crates/engine/src/testkit/scenario.rs | head -5; grep -n 'fn apply_side\\\\|\\\"mana\\\" =>' -A6 crates/engine/src/testkit/scenario.rs | head -20\", \"description\": \"Check sce\u2026\n- Bash: {\"command\": \"grep -n \\\"mana\\\" crates/engine/src/testkit/scenario.rs | sed -n 1,30p | cut -c1-200\", \"description\": \"Find scenario mana handling\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5460/.bot-plan.md\", \"content\": \"# Draft plan #5460 (opus planner, run 2)\\n\\n## Findings (verified in code at 3891de1165)\\n- death_prices: evaluate.rs:\u2026\n- Bash: {\"command\": \"grep -n \\\"fn readable_by\\\\|use.*readable_by\\\" crates/ai/src/*.rs | head; grep -n \\\"fn in_own_main\\\" -A6 crates/ai/src/evaluate.rs | head -8\", \"description\": \"Locate readable_by and in_ow\u2026\n- Bash: {\"command\": \"sed -n '/\\\\[workspace.lints/,/^\\\\[[a-z]/p' Cargo.toml | head -40; cat crates/ai/clippy.toml | head -30\", \"description\": \"Read workspace lints and AI clippy config\"}\n- Bash: {\"command\": \"grep -rn \\\"sim_errors\\\\|sim_panics\\\" crates/ai/tests/ai/*.rs | grep \\\"assert\\\" | head -10; grep -n \\\"fn note_sim_error\\\" -B3 -A10 crates/ai/src/simulate.rs | head -20\", \"description\": \"C\u2026\n- Bash: {\"command\": \"sed -n 120,150p crates/ai/tests/ai/endings.rs; sed -n 240,260p crates/ai/tests/ai/endings.rs\", \"description\": \"Read endings tests asserting sim errors\"}\n- Bash: {\"command\": \"grep -rn \\\"sim_errors\\\" crates/ai/src/*.rs | grep -v \\\"^\\\\s*//\\\" | head -12; grep -n \\\"pub fn surcharge_nodes\\\\|pub(crate) fn surcharge_nodes\\\" -A3 crates/ai/src/simulate.rs\", \"descripti\u2026\n- Bash: {\"command\": \"grep -n \\\"unspent_mana:\\\\|hand_per_cost:\\\\| hand_card:\\\\|legendary\\\\|hand_spell\\\" crates/ai/src/config.rs | head -12\", \"description\": \"Check unspent mana and hand weights\"}\n- Bash: {\"command\": \"grep -n \\\"pub const AI_HAND_PER_COST\\\" -B3 crates/ai/src/config.rs; grep -n \\\"fn hand_card_value\\\" -A40 crates/ai/src/evaluate.rs | head -60\", \"description\": \"Read hand card value comput\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn create_node_counter\\\" -A6 crates/ai/src/simulate.rs; grep -n \\\"pub struct Decision\\\\b\\\\|pub struct Decision {\\\" -A8 crates/ai/src/types.rs\", \"description\": \"Check create\u2026\n- Bash: {\"command\": \"grep -o \\\".\\\\{700\\\\}so it never takes their share of the budget (\\\\[\\\\[R2566000\\\\]\\\\]).\\\\{300\\\\}\\\" spec/09-architecture/9.9-practice-ai.md\", \"description\": \"Read spec context around R256\u2026\n- Bash: {\"command\": \"grep -n \\\"death_prices\\\\|decision_prices\\\" crates/ai/tests/ai/triggers.rs crates/ai/tests/ai/activate.rs crates/ai/tests/ai/infinite_mana.rs crates/ai/tests/ai/wide_lethal.rs | head\", \"d\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## Status\\nAll verification done; final plan written as the run's final message (same content as below sections).\\nKey code: piece_grant_prices + play_prob\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule line 2 (the AI): it changes the evaluation's root probes in crates/ai/src/evaluate.rs, which every AI decision runs.\"} --> ## Goal At a decision's root, the AI also finds which of its own cards a Spell in its hand would turn into Starship Pieces, and pr\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-11-29T19:26:42Z",
       "owner_why": "it plans it",
@@ -24020,9 +24012,9 @@
       "provider": "claude-6",
       "queued_at": "2026-11-29T19:22:55Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46301982514",
+      "run_id": "pending:cf2f69ef-1795982077",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-29T19:37:54Z",
+      "started_at": "2026-11-29T19:55:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24047,9 +24039,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T19:46:53Z",
+    "at": "2026-11-29T19:55:00Z",
     "url": "",
-    "what": "plan #5461 on claude-4"
+    "what": "build #5460 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T19:44:16Z",
