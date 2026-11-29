@@ -1,8 +1,9 @@
 //! ME-RANDOMTARGETS (Meditative #86 Mayor Medinamogger): while a Mayor acts on the field,
 //! both players' declared targets, `target` prompts and attack targets are drawn at random from
 //! the legal ones (R1200; MD-E9). The Radiant face's Lucky 1 rolls its controller's draws again
-//! and keeps the better (R1201; MD-E10). Luck 0 draws exactly once, so a game with no Lucky
-//! Mayor in it replays byte for byte (D14).
+//! and keeps the better (R1201; MD-E10). A Nerf's Unlucky counts against it, and a net below 0
+//! rolls them again keeping the worse (R5414000). Luck 0 draws exactly once, so a game with no
+//! Lucky or Unlucky Mayor in it replays byte for byte (D14).
 
 use crate::combat::AttackTarget;
 use crate::damage::DamageTarget;
@@ -45,20 +46,21 @@ pub fn targets_random(state: &GameState) -> bool {
     })
 }
 
-/// R1201: the Lucky of `chooser`'s acting Mayors, summed — the extra rolls their controller's
-/// random targets take. The opponent's rolls take none.
+/// R1201, R5414000: the net luck of `chooser`'s acting Mayors, each one's Lucky less its Unlucky
+/// (`unit_view`'s keywords), summed — the extra rolls their controller's random targets take, below
+/// 0 when Unlucky outweighs, which `Rng::lucky` rolls worst-of (R5236020). The opponent's rolls take
+/// none.
 pub fn mayor_luck(state: &GameState, chooser: PlayerId) -> i32 {
     crate::zones::active_units_of(state, chooser)
         .into_iter()
         .filter(|card| crate::scripts::flags_of(state, card).random_targets == Some(true))
-        .filter_map(|card| {
-            crate::tuning::numbered_sum(
-                &crate::layers::unit_view(state, card).keywords,
-                KeywordKind::Lucky,
-            )
+        .map(|card| {
+            let keywords = crate::layers::unit_view(state, card).keywords;
+            let lucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Lucky).unwrap_or(0);
+            let unlucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Unlucky).unwrap_or(0);
+            lucky - unlucky
         })
         .sum::<i32>()
-        .max(0)
 }
 
 /// How many of these picks are on the aim's preferred side (R656's aim: an enemy for harm, a
@@ -75,7 +77,8 @@ fn aimed_count(state: &GameState, chooser: PlayerId, aim: TargetAim, picks: &[Se
 
 /// R1200, R1201: draw a declaration's picks at random — `random_picks`' uniform set — rolling
 /// again for the chooser's Lucky and keeping the later roll only when it has strictly more picks
-/// on the aim's side. Luck 0 rolls once.
+/// on the aim's side. Luck 0 rolls once. Below 0 (R5414000) it keeps the roll with no more picks
+/// there.
 pub fn draw_picks(
     state: &GameState,
     rng: &mut Rng,
@@ -125,6 +128,7 @@ fn attack_score(
 /// R1200, R1201: draw an attack's target from the legal ones (`attack_targets`, §4.2 steps
 /// 2 and 3). An empty list draws nothing (R129: a fizzle takes no randomness). The chooser's
 /// Lucky rolls again, ranking by stats alone: surviving the strike back first, then destroying.
+/// Below 0 (R5414000) it keeps the roll ranked no higher.
 pub fn draw_attack_target(
     state: &GameState,
     rng: &mut Rng,

@@ -22,8 +22,10 @@
 //! `chance` (30%) and the radiant `lucky(1, …)` — two rolls at its declared chance (30%; 40% until
 //! issue #4292), keeping a success, which is §6.1's Lucky X read on a yes/no roll. The X is the
 //! face's printed Lucky as it always was (0, or 1 on the Radiant face; a
-//! Nerf or a Buff never reaches it, D14) plus any Lucky given (`given_lucky_on`, R1438), so a base
-//! face given Lucky 1 rolls twice at 0.3, and a Radiant face given Lucky 1 three times at 0.3. No
+//! Buff never reaches it, D14) plus any Lucky given (`given_lucky_on`, R1438), less the card's Unlucky
+//! as a Nerf leaves it plus any given (R5236021, R5414000), so a base face given Lucky 1 rolls twice at
+//! 0.3, a Radiant face given Lucky 1 three times at 0.3, and a base face a Nerf gave Unlucky 1 twice at
+//! 0.3, keeping a miss. No
 //! effect verb gates on a probability, so the hook does the roll and returns either
 //! the effect or nothing; see the report for the `chanceOf` verb this wants. With an empty hand the
 //! effect has nothing to do, so it rolls nothing (R129, R60). A hand that is all Radiant is rolled
@@ -42,7 +44,9 @@
 //! printed, not declared; `script_v0_4_4b` keeps that (R767000).
 //!
 //! The snapshot has no shipped history, so it copies neither `script_v0_4_4b` nor the printed odds it
-//! read (R2195003): its one script reads the declared `chance`.
+//! read (R2195003): its script reads the declared `chance`, and `script_kept_5414` keeps the roll from
+//! before issue #5414, which read no Unlucky (R767000). The Unlucky is a rule of its own (R5414000), not
+//! a Core patch it follows.
 
 use jackioh_engine::prelude::*;
 
@@ -73,9 +77,20 @@ fn any_to_make_radiant(ctx: &EffectContext<'_>) -> bool {
 /// §6.1: the Lucky the Radiant face prints, fixed (D14: tuning never reached this roll).
 const RADIANT_LUCKY: i32 = 1;
 
-/// §6.1, R1438: the Lucky the Dream rolls with: the face's printed number plus any Lucky given.
-fn lucky(ctx: &EffectContext<'_>, printed: i32) -> i32 {
-    printed + ctx.live_self().map_or(0, given_lucky_on)
+/// R5236021, R5414000: the card's Unlucky as tuning leaves it (a Nerf's) plus any given, read as
+/// `lucky_on` reads it.
+fn card_unlucky(state: &GameState, card: &CardInstance) -> i32 {
+    numbered_sum(&card_keywords(state, card), KeywordKind::Unlucky).unwrap_or(0)
+}
+
+/// §6.1, R1438: the Lucky the Dream rolls with: the face's printed number plus any Lucky given, less the
+/// card's Unlucky when `unlucky` is on (R5414000; off in the script kept from before it).
+fn lucky(ctx: &EffectContext<'_>, printed: i32, unlucky: bool) -> i32 {
+    let Some(me) = ctx.live_self() else {
+        return printed;
+    };
+    let less = if unlucky { card_unlucky(ctx.state, me) } else { 0 };
+    printed + given_lucky_on(me) - less
 }
 
 /// §5.1 and R68: at the end of the turn it was played on, the spell goes from the graveyard back to
@@ -100,15 +115,16 @@ fn end_of_turn() -> Hook {
     })
 }
 
-pub fn script() -> CardScripts {
+/// Both faces, the card's Unlucky subtracted when `unlucky` is on (R5414000).
+fn dream(unlucky: bool) -> CardScripts {
     let base = Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             if !any_to_make_radiant(ctx) {
                 return vec![];
             }
             // R987: the controller's Luck rolls extra times beside the card's own Lucky (R1438; with
             // neither, `lucky(0)` draws once, as before).
-            let lucky = lucky(ctx, 0) + luck_of(&*ctx.state, ctx.controller);
+            let lucky = lucky(ctx, 0, unlucky) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
             if hit { make_one_radiant() } else { vec![] }
@@ -120,12 +136,12 @@ pub fn script() -> CardScripts {
     let radiant = Script {
         // Lucky 1: roll twice and keep the success (§6.1), each roll at its declared chance (30%; 40%
         // until issue #4292).
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             if !any_to_make_radiant(ctx) {
                 return vec![];
             }
             // R987: the controller's Luck rolls extra times beside the card's own Lucky (R1438).
-            let lucky = lucky(ctx, RADIANT_LUCKY) + luck_of(&*ctx.state, ctx.controller);
+            let lucky = lucky(ctx, RADIANT_LUCKY, unlucky) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
             if hit { make_one_radiant() } else { vec![] }
@@ -135,6 +151,15 @@ pub fn script() -> CardScripts {
     };
 
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    dream(true)
+}
+
+/// R767000: until issue #5414 the roll read no Unlucky; `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_kept_5414() -> CardScripts {
+    dream(false)
 }
 
 
@@ -505,6 +530,83 @@ mod tests {
                 }
             }
             assert!(alike > 0);
+        }
+
+        /// R5414000: the Dream's next two rolls at its declared `chance`, read off the match rng before
+        /// the play, as nothing draws before its Cry.
+        fn two_rolls(s: &Scenario) -> (bool, bool) {
+            let chance = param_value(s.state(), Some(s.card(DREAM)), "chance", ParamValueOptions::default());
+            let odds = f64::from(chance) / f64::from(super::super::PERCENT);
+            let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+            let first = rng.chance(odds);
+            (first, rng.chance(odds))
+        }
+
+        /// The Radiant cards left in the hand.
+        fn radiants_in_hand(s: &Scenario) -> usize {
+            s.hand(P1).iter().filter(|card| card.radiant).count()
+        }
+
+        /// R5414000: a Nerf's Unlucky 1 on the base face rolls twice at its chance and keeps a miss
+        /// (R5236020): a card turns Radiant only when both rolls hit, and some seed's first roll hits
+        /// where its second misses.
+        #[test]
+        fn r5414000_unlucky_1_on_the_base_face_rolls_twice_and_both_must_hit() {
+            crate::register_all();
+            let mut kept_miss = 0;
+            for n in 1..=40 {
+                let seed = format!("dream-unlucky-{n}");
+                let mut s = dream_in(&seed, false, &OTHERS);
+                crate::nerf_unlucky(&mut s, DREAM, 1);
+                let (first, second) = two_rolls(&s);
+                s.play(DREAM, json!({}));
+                assert_eq!(radiants_in_hand(&s), usize::from(first && second), "{seed}");
+                kept_miss += i32::from(first && !second);
+            }
+            assert!(kept_miss > 0, "no seed whose first roll hit and second missed");
+        }
+
+        /// R5414000: the Radiant face's Lucky 1 and a Nerf's Unlucky 1 net 0, so it rolls once: the same
+        /// card count and draws as a plain base face, and at some seed fewer than the plain Radiant face.
+        #[test]
+        fn r5414000_a_radiant_dream_with_unlucky_1_rolls_once() {
+            crate::register_all();
+            let cast = |seed: &str, radiant: bool, unlucky: bool| -> (usize, u32) {
+                let mut s = dream_in(seed, radiant, &OTHERS);
+                if unlucky {
+                    crate::nerf_unlucky(&mut s, DREAM, 1);
+                }
+                let before = s.state().rng_cursor;
+                s.play(DREAM, json!({}));
+                (radiants_in_hand(&s), s.state().rng_cursor - before)
+            };
+            let mut differs = 0;
+            for n in 1..=40 {
+                let seed = format!("dream-unlucky-{n}");
+                let nerfed = cast(&seed, true, true);
+                assert_eq!(nerfed, cast(&seed, false, false), "{seed}");
+                differs += i32::from(nerfed.0 != cast(&seed, true, false).0);
+            }
+            assert!(differs > 0, "Unlucky 1 never took the Radiant face's second roll away");
+        }
+
+        /// R5414000, R767000: the script kept from before issue #5414 reads no Unlucky, so the Nerfed base
+        /// face rolls once: its first roll decides, and some seed's first roll hits where its second misses.
+        #[test]
+        fn r5414000_r767000_the_kept_script_reads_no_unlucky() {
+            crate::under_kept(DREAM, super::super::script_kept_5414(), || {
+                let mut first_alone = 0;
+                for n in 1..=40 {
+                    let seed = format!("dream-unlucky-{n}");
+                    let mut s = dream_in(&seed, false, &OTHERS);
+                    crate::nerf_unlucky(&mut s, DREAM, 1);
+                    let (first, second) = two_rolls(&s);
+                    s.play(DREAM, json!({}));
+                    assert_eq!(radiants_in_hand(&s), usize::from(first), "{seed}");
+                    first_alone += i32::from(first && !second);
+                }
+                assert!(first_alone > 0, "no seed whose first roll hit and second missed");
+            });
         }
 
         #[test]

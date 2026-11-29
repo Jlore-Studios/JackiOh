@@ -728,6 +728,15 @@ pub(crate) fn give_lucky(s: &mut jackioh_engine::testkit::Scenario, card: &str, 
         .push(jackioh_engine::Keyword::Lucky { n });
 }
 
+/// R5236021, R5414000: the Unlucky a Nerf's X row leaves on `card`: `n` tuning steps of its Unlucky, as
+/// `effects::tune` writes them.
+#[cfg(test)]
+pub(crate) fn nerf_unlucky(s: &mut jackioh_engine::testkit::Scenario, card: &str, n: i32) {
+    let key = jackioh_engine::KeywordKind::Unlucky.as_str();
+    let tuning = jackioh_engine::tuning::tuning_of(s.card_mut(card));
+    tuning.x = Some(jackioh_engine::tuning::add_step(tuning.x.as_ref(), key, n));
+}
+
 /// R386: whether `direction` can step declared number `key`.
 #[cfg(test)]
 fn can_tune_number(

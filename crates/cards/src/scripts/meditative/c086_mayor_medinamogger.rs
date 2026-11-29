@@ -4,7 +4,8 @@
 //! Radiant: "Lucky 1\nAura: All targets are chosen at random."
 //! Engine: Hearthstone's Mayor Noggenfogger for both players, while a Mayor acts on the field:
 //! `random_targets` (ME-RANDOMTARGETS, R1200). The Radiant face's Lucky 1 rolls its controller's
-//! random targets again (R1201). Keywords and the aura are catalog data; there is nothing to run.
+//! random targets again (R1201). A Nerf's Unlucky counts against it, and a net below 0 rolls them again
+//! keeping the worse (R5414000). Keywords and the aura are catalog data; there is nothing to run.
 
 use jackioh_engine::prelude::*;
 
@@ -132,6 +133,45 @@ mod tests {
                 assert_eq!(s.view(P1).random_targets, None);
                 assert_eq!(s.plays_of(BURN).len(), 3, "burn at either hero and the grunt — the Mayor is gone");
             }
+        }
+
+        /// R5414000: an acting Mayor's luck is its Lucky less the Unlucky a Nerf gave it, with no floor at 0,
+        /// and the opponent's rolls take none of it (R1201).
+        #[test]
+        fn r5414000_a_nerfed_mayor_nets_its_lucky_less_its_unlucky() {
+            for (radiant, net) in [(false, -1), (true, 0)] {
+                let mut s = scenario(json!({
+                    "p1": { "hand": [FILLER], "field": [{ "def": MAYOR, "radiant": radiant }] },
+                    "p2": { "hand": [FILLER] },
+                }));
+                let luck = |s: &Scenario, player: PlayerId| jackioh_engine::random_targets::mayor_luck(s.state(), player);
+                assert_eq!(luck(&s, P1), i32::from(radiant), "radiant {radiant}");
+                crate::nerf_unlucky(&mut s, MAYOR, 1);
+                let keywords = s.stats(MAYOR).keywords;
+                assert!(keywords.contains(&Keyword::Unlucky { n: 1 }), "radiant {radiant}: {keywords:?}");
+                assert_eq!(luck(&s, P1), net, "radiant {radiant}");
+                assert_eq!(luck(&s, P2), 0, "radiant {radiant}: the opponent's rolls take none");
+            }
+        }
+
+        /// R5414000: a base Mayor a Nerf gave Unlucky 1 draws its controller's declared target again, so
+        /// the Burn takes more draws than under a plain one.
+        #[test]
+        fn r5414000_a_nerfed_base_mayor_draws_its_controllers_targets_again() {
+            let draws = |unlucky: bool| -> u32 {
+                let mut s = scenario(json!({
+                    "seed": "mayor-burn",
+                    "p1": { "hand": [BURN, FILLER], "field": [MAYOR] },
+                    "p2": { "hand": [FILLER], "field": [GRUNT] },
+                }));
+                if unlucky {
+                    crate::nerf_unlucky(&mut s, MAYOR, 1);
+                }
+                let before = s.state().rng_cursor;
+                s.play(BURN, json!({}));
+                s.state().rng_cursor - before
+            };
+            assert!(draws(true) > draws(false));
         }
 
         mod radiant {
