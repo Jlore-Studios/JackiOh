@@ -19340,9 +19340,7 @@
     },
     "5432": {
       "action": "build",
-      "asks": [
-        "c:7259893499"
-      ],
+      "asks": [],
       "difficulty_by": {
         "at": "2026-11-29T19:10:17Z",
         "difficulty": "hard",
@@ -19365,9 +19363,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-11-29T18:15:18Z",
-      "owner_why": "handed off from `claude-3`: its owner `claude-3` cannot take it now",
+      "owner": "claude-8",
+      "owner_since": "2026-11-29T21:32:21Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` 5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-11-30T01:00:00Z; it can start again only in 2h 27m, more than the 120 minutes an item waits for its owner",
       "paused": {
         "at": "2026-11-29T21:28:44Z",
         "interrupt": "usage",
@@ -19379,11 +19377,11 @@
       "planned_by_id": "claude-1",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-11-29T17:42:14Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "46304471815",
+      "run_id": "pending:7e18a9e3-1795987918",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -19402,10 +19400,12 @@
         "provider": "claude-1",
         "run": "46304471815"
       },
-      "started_at": "2026-11-29T20:05:01Z",
+      "started_at": "2026-11-29T21:32:21Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7259893499"
+      ],
       "verdict_rounds": 0,
       "waiting_comment": 7260918708
     },
@@ -20446,9 +20446,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T21:31:46Z",
+    "at": "2026-11-29T21:32:21Z",
     "url": "",
-    "what": "review #5467 on claude-6"
+    "what": "build #5432 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-29T21:15:38Z",
