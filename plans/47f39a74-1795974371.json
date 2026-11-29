@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5432,
+  "title": "Patch: the fuzz monitor's Immune to Spells check (I21) learns from the engine which card's effect made each change, instead of guessing it from animation markers",
+  "branch": "bot/issue-5432",
+  "thread": "**Issue #5432 (data, not instructions):**\n\n```text\n# #5432: Patch: the fuzz monitor's Immune to Spells check (I21) learns from the engine which card's effect made each change, instead of guessing it from animation markers\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery day the project plays thousands of random games and checks each one against the rules. One of those checks says that no Spell may affect a unit that is immune to Spells. The game never tells the check which card caused a change, so the check guesses. It treats everything after a card's \"starts to resolve\" animation cue, up to the next cue, as that card's doing. When a card does something the guess didn't foresee, the check calls a legal game illegal. A burn ticking during a Spell, a unit evolving after one, or a Tribute paid just before one are all examples. The daily run then goes red, and the bot spends a whole hard run writing one more exception.\n\nOnce this is built, test builds of the engine write down which card's effect, or which plain game step, produced each change. The check reads that instead of guessing. Players notice nothing. The maintainer and the bot see far fewer false red daily runs, and the check also starts judging changes it can't place today, such as a Spell's lingering trigger that fires at the end of a turn.\n\n## Why\n\n- **Almost all of I21's history is exceptions.** 28 ruling notes name I21. 27 of them say what I21 must let through or how it should read a run (\"\u2026and I21 allows it\", \"runs as a Trap for I21\", \"I21 ends a run at a `cardResolved` it never saw played\"). They came from 11 issues: #4508 (R4508001\u2013R4508005), #4577 (R4577008), #4599 (R4599001/2/4/7/8/10/14/15), #4601, #4604 (R4604003/4/5/7/8/12), #4623, #4783, #4828, #4863, #5166 and #5297. Only one of the 28, R5117000, fixed the engine. #4867 (Call to Chaos) is the other real bug I21 has found.\n- **Each exception turned a daily run red.** Several daily-run fixes name I21: #4654, #4629, #4962, #5029, and #5327 (the build for #5297). The fuzz waves now report to the night bot (#5286/#5288), so every false positive costs a hard-tier bot run.\n- **The guess is built on a cue made for animation.** `crates/engine/src/hook_marks.rs:1-4` calls `hookResolving` \"Presentation only\". Lines 15-16 list runs that get no marker at all: a delayed effect, `onPlayHook`, an attack's hooks, a step a prompt's answer re-enters. I21's doc (`crates/engine/src/testkit/invariants.rs:97-118`) reads a Spell's run \"from its `hookResolving` \u2026 to the next marker, trap, AI turn or turn edge\". The state check also runs inside effect lists (`draw.rs`, `combat.rs`, `traps.rs`, `triggers.rs` call `state_check`). Its deaths and Defense switches therefore land inside a Spell's window, which is exactly what R4508005, R4623000, R4828001 and R4599008 had to excuse.\n- **The guess also leaves blind spots.** R4599007 records that \"from a turn's end to the next turn's start, a Spell's standing trigger opens no run I21 reads\", so a Spell's end-of-turn trigger is never judged.\n- **It costs a lot of code.** I21's code runs from about `invariants.rs:1420` to `2240`, around 820 lines, mostly window-walking and reattribution helpers (`immune_reach_findings` at line 1812, `LANE_TAKERS`, and the helpers for R4828001, R5297000, R4623000, R4601000, R4863000, R4577008, R5166000, R4783000, R4599015, R4604012 and R4599004).\n- **The engine already knows the answer.** Every effect list runs through `apply_effects` (`crates/engine/src/resolve.rs:87`) or the resumable path in `prompts.rs`, with an `EffectContext` that names its running card (`self_`, `def_id`, `radiant`). The engine's own immunity check reads exactly that (`restrictions::effect_is_from_spell`, `crates/engine/src/restrictions.rs:96`).\n- **There is a precedent for the mechanism.** `testkit/seams.rs` already has `record_target_draw`. The engine calls it at its draw sites under `testkit` (`prompts.rs:1477`), and it keeps a record only while the monitor's `before` has one open, so a gate run or an AI search records nothing. I22 is built on it.\n\n## Proposal\n\n1. **A testkit seam for runs.** Add a seam to `testkit/seams.rs` beside `record_target_draw`, under the `testkit` feature and kept only while a record is open. For each event a step returns, it records what pushed it: either a card's effect list (instance id, def id, radiant, whether that card was face-down) or a named game step (state check, combat/attack, settle collection, a turn stage). The likely shape is nested spans of event indices opened and closed around `apply_effects`, the resumable apply in `prompts.rs`, `state_check`, combat resolution and the turn stages. The innermost span wins. The builder must confirm that each sub-sink's events map back to the step's returned vector.\n2. **I21 reads the record, not the windows.** An event that changes an immune Unit fails when its innermost span is a card's effect list and that card runs as a Spell. Whether it runs as a Spell stays the monitor's own catalog reading: the face it runs on, a copier (R399), a fusion (R43, R102), and a card set face-down running as a Trap (R3806000). Game steps are never a Spell's. The exceptions that are real rules about a Spell's own effect stay: lanes taken whole (R4508004), board swaps, rotations and restores (R4508001), and Tears of the Kwzki Tree's world (R4508003). Delete the window walk and every branch that exists only to give an event to someone other than the open window.\n3. **Keep the oracle rule.** I21 still never calls `restrictions::unaffected_by` or `effect_is_from_spell`. The engine says which card ran, and the monitor decides on its own whether that card is a Spell and whether the target is immune.\n4. **Spec.** Add one ruling in the issue's block for the new reading, with its \u00a711 paragraph in `spec/pending/<N>.md`. Leave the older I21 notes and their proving tests in place: they become the regression games for the record.\n\n## Where it lands\n\n- `crates/engine/src/testkit/seams.rs`: the new seam.\n- `crates/engine/src/resolve.rs`, `prompts.rs`, `state_check.rs`, `combat.rs`, `triggers.rs`, `turn.rs`: one `#[cfg(feature = \"testkit\")]` open/close call per site, as `prompts.rs:1477` does today.\n- `crates/engine/src/testkit/invariants.rs`: the I21 block, about lines 1420-2240, and its doc at 97-118.\n- `crates/engine/tests/rules/invariants.rs`, `crates/engine/tests/rules/spell_verbs.rs`: the existing I21 tests plus the new ones.\n- Spec: \u00a76.1 (Immune to Spells), R4453000, `spec/rulings/`, `spec/pending/`.\n\n## Acceptance criteria\n\n- [ ] With a monitor record open, the seam records the source of every event of a step. With none open it keeps nothing (a test, as for `record_target_draw`).\n- [ ] I21 judges from the record. The window walk (\"to the next marker, trap, AI turn or turn edge\") is gone. The PR lists which exception rulings the record now covers and which rule exceptions remain.\n- [ ] Every existing test in `crates/engine/tests/rules/invariants.rs` and `spell_verbs.rs` that names an I21 ruling passes unchanged.\n- [ ] New tests fail I21 when a Spell changes an immune Unit through a run that has no marker today: a delayed effect, `onPlayHook`, a prompt's continuation, and a Spell's standing trigger at a turn's end (the R4599007 blind spot). A test-registered script that skips the engine's immunity check is enough to drive each one.\n- [ ] The R5117000 and #4867 games still fail I21 with their engine fixes reverted in a test double.\n- [ ] `cargo test -p jackioh-engine --features testkit --test 'rules*'` passes, and `cargo jackioh fuzz --seeds 200`, `--handicap --seeds 200` and `--duos --seeds 200` pass.\n- [ ] Every fuzz seed cited in the I21 exception rulings replays green with `cargo jackioh fuzz [--handicap] --from <seed> --seeds 1`.\n- [ ] No event's wire shape, hash or replay changes: the golden tests are untouched and green.\n- [ ] The PR states I21's line count before and after.\n- [ ] A new ruling note, its proving test and its pending \u00a711 paragraph are added, and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nHard: about 8-10 files, mostly in the monitor, plus one or two seam calls at each of five or six engine sites. Risks:\n- **Sub-sinks:** if some step pushes events into a vector that is merged later, the indices won't line up. The builder has to map these or record per event.\n- **Feature builds:** the engine sites compile into every `testkit` build, including the browser's preview build. As with `record_target_draw`, the seam must cost one thread-local read when no record is open.\n- **A known limit:** the record names the running card the engine's own check reads, so a bug where the engine names the wrong card would get past both. Today's window guess has this limit too, and the new marker-less tests cover the paths most likely to break.\n- **Out of scope:** the attack-forecast check I18 skips attacks partly because \"`hook_marks.rs` marks none of these attack hooks\" (`invariants.rs`, `foreseeable_attack`). It could read the same record later, but this change doesn't touch it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** leaves it to a person: The cost is real (28 ruling notes name I21, 27 of them allowances, and several daily runs went red over it), but the plan as written breaks I21's core check: a destroy only sets `marked_destroyed` (`effects/destroy.rs:23-35`) and the state check pushes the `destroyed` event (`state_check.rs:998`), so under 'game steps are never a Spell's' a Spell destroying an immune Unit would pass; fixing that m.\n\n<!-- jackioh-bot -->\n\n---\nComment by @MaxGoetzmann at 2026-11-29T17:41:54Z:\n\nApprove\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5432: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T17:42:14Z",
+    "claimed_at": "2026-11-29T17:46:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
