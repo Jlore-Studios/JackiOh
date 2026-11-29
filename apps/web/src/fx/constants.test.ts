@@ -75,6 +75,8 @@ const S2 = {
   FX_ADAPT_RECOVER_WINDOWS: 3,
   // R3674000: a slow moment's run.
   FX_ADAPT_MOMENT_WINDOW: 8,
+  // R5390000: the gap between a quiet board's steady-state sampling windows.
+  FX_STEADY_INTERVAL_MS: 3000,
   FX_DEFAULT_SEED: 0x5eed,
   FX_MEMORY_LIMIT: 64,
   // R502's cast on draw, #21 Hinder's crack and #27 Blood Ridden's drain; R437's brand; R436's Call to Chaos.
@@ -533,6 +535,14 @@ describe("S2 the effects constants", () => {
     // Its test is the phone budget, slower than the slowest refresh the window takes for a display's, so a 30 Hz display's
     // healthy frames never shed by it.
     expect(constants.FX_PHONE_FRAME_BUDGET_MS).toBeGreaterThan(constants.FX_ADAPT_DISPLAY_MAX_MS * constants.FX_ADAPT_SLOW_FACTOR);
+  });
+
+  it("R5390000 a steady window starts after the one before it has ended, even at the slowest display a window takes for refresh", () => {
+    expect(constants.FX_STEADY_INTERVAL_MS).toBe(3000);
+    // A window is FX_ADAPT_WINDOW frames and the wake frame: the interval outlasts it at FX_ADAPT_DISPLAY_MAX_MS a frame,
+    // so a timer never fires into a window still running, and stays far enough apart that a board is sampled at a low duty cycle.
+    expect(constants.FX_STEADY_INTERVAL_MS).toBeGreaterThan((constants.FX_ADAPT_WINDOW + 1) * constants.FX_ADAPT_DISPLAY_MAX_MS);
+    expect(constants.FX_STEADY_INTERVAL_MS).toBeLessThanOrEqual(10_000);
   });
 
   it("R2803000 the audit's floors and phone budget hold the finished work", () => {
