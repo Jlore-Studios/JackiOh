@@ -22867,7 +22867,9 @@
     },
     "5432": {
       "action": "plan",
-      "asks": [],
+      "asks": [
+        "c:7259893499"
+      ],
       "build_next": {
         "from_run": "46298404546",
         "model": "opus",
@@ -22914,9 +22916,7 @@
       "started_at": "2026-11-29T19:00:25Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7259893499"
-      ],
+      "taken_asks": [],
       "waiting_comment": 7260918708
     },
     "5433": {
