@@ -22234,13 +22234,8 @@
     "what": "plan #5390 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-11-29T05:03:39Z",
-    "notes": [
-      "#5390 needs a plan",
-      "started plan #5390 on claude-3 (run 46227611561)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
-    ],
+    "at": "2026-11-29T05:12:57Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -22945,7 +22940,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T05:03:39Z",
+  "loop_tick": "2026-11-29T05:12:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
