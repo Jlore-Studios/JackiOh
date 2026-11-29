@@ -22382,10 +22382,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-11-29T16:05:05Z",
+        "at": "2026-11-29T21:17:47Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "9d79950cd199e4be91813f3bd01c81e14c18a7cc"
+        "sha": "b877952e74d613f2361124fd30bdbac228cfe702"
       },
       "died": 0,
       "difficulty": "hard",
@@ -22397,6 +22397,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "claude-8",
       "merge_owner_gave_up": {
         "at": "2026-11-29T16:28:52Z",
         "provider": "claude-8",
