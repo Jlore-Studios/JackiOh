@@ -43163,41 +43163,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {
-          "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-7",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-10T00:15:53Z",
-        "every": 5,
-        "findings": 0,
-        "head": "ab3de5db3fe835168cd198f30c055adecaf355ef",
-        "issue": 3502,
-        "merged_at": "2026-11-10T00:05:13Z",
-        "n": 175,
-        "pr": 3523,
-        "queued_at": "2026-11-10T00:05:13Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42725672064",
-        "sha": "1ccfe15d24dcf108041c75323e8c6e089d4302bc",
-        "started_at": "2026-11-10T00:06:01Z",
-        "status": "done",
-        "title": "Patch: a dungeon run's time counts only while it is played, so a run picked up the next day is not timed by the calendar",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
         "approver": {},
         "builder": {},
         "difficulty": "hard",
@@ -46687,7 +46652,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-11-29T18:22:32Z",
         "every": 5,
+        "findings": 0,
         "head": "a6047703e4c7b0f68ca4a07cc9d2952a45ce2e1b",
         "issue": 5440,
         "merged_at": "2026-11-29T18:11:22Z",
@@ -46700,12 +46667,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:c7dd09cc-1795976057",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46294110189",
         "sha": "1efa9d387ee4c9a81970dda98f15e295944e9771",
         "started_at": "2026-11-29T18:14:39Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 675
