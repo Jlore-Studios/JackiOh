@@ -20646,7 +20646,7 @@
       "action": "revise",
       "asks": [],
       "ci_early": false,
-      "ci_fixes": 0,
+      "ci_fixes": 1,
       "ci_on_head": true,
       "ci_reruns": {
         "fe48a31a7bddfdc4eb72f1d36e8704d224567948": 1
@@ -20688,7 +20688,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2026-11-29T00:29:20Z",
+      "queued_at": "2026-11-29T02:26:54Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "46212756231",
@@ -20711,7 +20711,7 @@
         "provider": "claude-7",
         "run": "46212756231"
       },
-      "source": "",
+      "source": "ci",
       "started_at": "2026-11-29T01:46:56Z",
       "stop_requested": false,
       "taken_asks": [],
