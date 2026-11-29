@@ -23929,15 +23929,8 @@
       "taken_asks": []
     },
     "5458": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46300884184",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-11-29T19:34:52Z",
-        "until": "2026-11-29T20:04:52Z"
-      },
       "difficulty_by": {
         "at": "2026-11-29T19:34:43Z",
         "difficulty": "medium",
@@ -23956,10 +23949,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5458/apps/web/src/game/deckbuilder/useCardWinRates.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5458/apps/web/src/stats/LoadProgress.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458; ls spec/rulings | grep -E \\\"R5(18|34|44)\\\" ; ls spec/pending | tail -5; ls spec/rulings | grep R545; ls spec/rulings | grep R5458\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458; cat spec/rulings/R5348000.md; echo ------; cat spec/rulings/R5186000.md; echo -----; grep -rn \\\"amended_by\\\\|Amended\\\" spec/rulings/R5186000.md\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458; grep -n \\\"askAgain\\\" -r apps/web/src | head -20; sed -n 670,730p apps/web/src/game/deckbuilder/browse.test.tsx; sed -n 1,80p apps/web/src/game/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458; sed -n 625,670p apps/web/src/game/deckbuilder/browse.test.tsx; sed -n 730,790p apps/web/src/game/deckbuilder/browse.test.tsx; sed -n 900,940p a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458; sed -n 2135,2185p apps/web/src/net/api.ts; sed -n 40,110p apps/web/src/stats/GamesPanel.test.tsx; grep -n \\\"getCardStats\\\" apps/web/src/net/api\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458; grep -n \\\"no-restricted-imports\\\\|zones\\\\|boundaries\\\" eslint.config.js | head; grep -rn \\\"from \\\\\\\"../../stats\\\" apps/web/src/game | head -3; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458; grep -o \\\".\\\\{300\\\\}R5348000.\\\\{300\\\\}\\\" spec/09-architecture/9.11-card-statistics.md | head -3; grep -n \\\"R377\\\\b\\\" spec/09-architecture/9.11-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458; grep -rln \\\"Win rates couldn't\\\\|win-rate sort\\\\|win rate sort\\\" spec --include=*.md | head; grep -n \\\"R5348000\\\" spec/INDEX.md | cut -c1-120; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458; echo \\\"Plan #5458: see final message. Findings: spec/pending absent; R5449000 not on main; existing browse.test stubStats leaves /api/stats/loa\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One web hook, its tests, and a ruling note with its spec edits. No engine, AI, cross-crate, migration or large-diff line of the rule holds.\"} --> ## Goal `useCardWinRates` stops calling a timed-out win-rate read \"failed\" while the server is still loading t\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-11-29T19:26:05Z",
       "owner_why": "it plans it",
@@ -23972,9 +23964,9 @@
       "provider": "claude-6",
       "queued_at": "2026-11-29T19:21:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46300884184",
+      "run_id": "pending:1d5e9f9a-1795981012",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-29T19:26:05Z",
+      "started_at": "2026-11-29T19:37:18Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24026,9 +24018,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T19:36:36Z",
+    "at": "2026-11-29T19:37:18Z",
     "url": "",
-    "what": "build #5457 on gpt"
+    "what": "build #5458 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T19:20:00Z",
