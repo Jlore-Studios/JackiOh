@@ -45290,7 +45290,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5417": {
+        "at": "2026-11-29T08:13:24Z",
+        "why": "Confirmed on main: the series view names the game from the pick's commit (`crates/shared/src/series.rs:1066`), but the flags are set only after `app.matches.start` finishes (`crates/server/src/api/series.rs:212-240`), which takes the win-rate snapshot itself (`win_rates: None` at :225, `actor/registry.rs:226-229`), and the socket refuses any profile whose flag doesn't name the match (`actor/ws_ser"
+      }
+    },
     "auto_approved": [
       "2026-11-28T12:48:41Z",
       "2026-11-28T14:20:51Z",
