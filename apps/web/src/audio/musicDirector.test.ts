@@ -94,6 +94,7 @@ function rig(options: { settings?: Partial<AudioSettings>; rotation?: number; mu
       stopIntro: () => {
         r.stops += 1;
       },
+      stopSting: () => undefined,
       preloadIntros: (ids) => r.introPreloads.push([...ids]),
     },
     settings: () => r.settings,
