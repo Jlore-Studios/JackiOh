@@ -119,6 +119,15 @@ export const RELEASES: readonly Release[] = [
       "Low graphics, in Settings under Visuals, turns off the particles, board shake, moving card art and big moments for a slow device, and cards still move.",
     ],
   },
+  {
+    id: "felinorsvshumans",
+    name: "Felinors vs Humans",
+    summary:
+      "The Felinors vs Humans set, 197 cards and 35 tokens, shipped in v0.7.0, Felinors against Humans with 82 Plagiarized reprints of Infinite Assault cards among them, three new keywords, Durability, Fragile and Unlucky, and three new tags: Plagiarized, Roblox-Tool and Golem. Eleven earlier cards were patched with it.",
+    technical: [
+      "Every Plagiarized reprint is drawn as a photocopy of its Infinite Assault original, and every Legendary and Mythic of the set opens its play with a few bars of its own.",
+    ],
+  },
 ];
 
 export function playerTitle(patch: Patch): string {
