@@ -52,10 +52,10 @@ use jackioh_engine::{
     is_starship_piece, is_temporary_card, is_tradable, left_field_after, legal_actions, lost_refreshes_left,
     modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
     pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
-    queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of, stats_with_buffs,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of,
+    start_slumber_on_field, stats_with_buffs, stolen_mana_crystals_of, subsystems, sync_fused_scripts,
+    takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap,
+    unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -1003,7 +1003,8 @@ fn fragile_points(keywords: &[Keyword], health: i32) -> i32 {
 /// #1143: what the face an own hand card will enter with is worth over its printed base face
 /// (`face_worth`): the running face (§5.2) with the buffs and tuning it carries onto the field (§10.4
 /// layers 1 and 4, `stats_with_buffs`) and its own keywords, granted ones included (`card_keywords`).
-/// 0 unless both its faces are Units (B2.7: a face may print its own type).
+/// 0 unless both its faces are Units (B2.7: a face may print its own type). R5224003: at the share of it
+/// the card keeps once it lands (`landing_share`), since a face that enters Dormant waits with it.
 fn face_uplift(state: &GameState, card: &CardInstance, def: &CardDef, w: &EvalWeights) -> f64 {
     let unit = |radiant| card_type_of_face(state, &card.def_id, radiant) == CardType::Unit;
     if !unit(false) || !unit(true) {
@@ -1018,7 +1019,19 @@ fn face_uplift(state: &GameState, card: &CardInstance, def: &CardDef, w: &EvalWe
         &base.keywords,
         w,
     );
-    entering - printed
+    (entering - printed) * landing_share(state, card, w)
+}
+
+/// R5224003: the share of its awake worth a hand card keeps once it lands: R2380000's `slumber_share` of
+/// the countdown it would enter Dormant with (`start_slumber_on_field` on a copy, its declared `dormant`
+/// read, R386), or all of it when it would not enter Dormant.
+fn landing_share(state: &GameState, card: &CardInstance, w: &EvalWeights) -> f64 {
+    let mut landed = card.clone();
+    start_slumber_on_field(state, &mut landed, true);
+    landed
+        .slumber
+        .as_ref()
+        .map_or(1.0, |slumber| slumber_share(slumber, w))
 }
 
 /// An own hand card, a Temporary one (R637) at `temporary_discount` off, a Radiant one with
@@ -1482,6 +1495,15 @@ fn dormant_worth(
     units + buried as f64 * w.dormant_card
 }
 
+/// R2380000: the share of its awake worth a Dormant card keeps: `slumber_turn_share` for each turn left on
+/// its countdown, or `slumber_waiting_share` when it has none and waits for an effect.
+fn slumber_share(slumber: &Slumber, w: &EvalWeights) -> f64 {
+    match slumber.turns {
+        Some(turns) => w.slumber_turn_share.powi(turns.max(0)),
+        None => w.slumber_waiting_share,
+    }
+}
+
 /// R2380000: what a Dormant card on the field (§6.1, R1839000) is worth: the `unit_worth` of the same
 /// card awake, `slumber_turn_share` for each turn left on its countdown, or `slumber_waiting_share`
 /// when it has none and waits for an effect (no call at a zero share). R3064000: plus `awaken` of what
@@ -1494,10 +1516,7 @@ fn slumber_worth(
     w: &EvalWeights,
     prices: &Prices,
 ) -> f64 {
-    let share = match slumber.turns {
-        Some(turns) => w.slumber_turn_share.powi(turns.max(0)),
-        None => w.slumber_waiting_share,
-    };
+    let share = slumber_share(slumber, w);
     if share == 0.0 {
         return 0.0;
     }

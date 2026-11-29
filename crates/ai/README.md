@@ -129,7 +129,8 @@ on a copy whose countdowns come due at the seat's next turn start, and the score
 `AI_REPLY.countdown_share` per turn the farthest still waits past its owner's next turn start (#1995);
 with none waiting, nothing changes. A Dormant card (R1839000) acts in no line and threatens no face until
 it wakes, but the evaluation counts it as the unit it wakes as, `slumber_turn_share` of it per turn left
-on its countdown, or `slumber_waiting_share` with none (R2380000). A Unit standing in the backrow
+on its countdown, or `slumber_waiting_share` with none (R2380000), and a hand card's face uplift (#1143)
+counts at the share of the countdown it would enter with (`landing_share`, R5224003). A Unit standing in the backrow
 (R1081000) counts once, as the Unit it is, never again as a backrow card (`standing_unit_priced_once`,
 R2490000; off in `GREEDY_EVAL`). A Unit in The Gauntlet's lanes threatens no face while The Gauntlet
 acts, since it may attack no hero: `face_threat` asks `attack_restriction`, as the lethal solver does
