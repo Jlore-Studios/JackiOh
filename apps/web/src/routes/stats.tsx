@@ -1053,8 +1053,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (!controller.signal.aborted) setVersionsData(res);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setVersionsError(true);
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setVersionsAttempt((n) => n + 1);
+          else setVersionsError(true);
+        });
       });
     return () => controller.abort();
   }, [wantVersions, mode, versionsAttempt]);
@@ -1069,8 +1075,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (!controller.signal.aborted) setMajor({ key, data: res, error: false });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setMajor({ key, data: null, error: true });
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setVersionsAttempt((n) => n + 1);
+          else setMajor({ key, data: null, error: true });
+        });
       });
     return () => controller.abort();
   }, [majorRunning, mode, versionsAttempt]);
@@ -1086,8 +1098,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (!controller.signal.aborted) setHall({ key, data: res, error: false });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setHall({ key, data: null, error: true });
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setHallAttempt((n) => n + 1);
+          else setHall({ key, data: null, error: true });
+        });
       });
     return () => controller.abort();
   }, [wantHall, mode, hallAttempt]);
@@ -1117,10 +1135,18 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         setDrillDownData(data);
         setDrillDownLoading(false);
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
-        setDrillDownError(true);
-        setDrillDownLoading(false);
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) {
+            setDrillDownAttempt((n) => n + 1);
+            return;
+          }
+          setDrillDownError(true);
+          setDrillDownLoading(false);
+        });
       });
 
     return () => controller.abort();
@@ -2478,7 +2504,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   </button>
                 </div>
               ) : hallData === null || versionsData === null || cardStatsLoading ? (
-                <Skeleton variant="table" label={t("Loading card statistics…")} />
+                <>
+                  <StatsLoadProgress />
+                  <Skeleton variant="table" label={t("Loading card statistics…")} />
+                </>
               ) : hallEmpty ? (
                 <EmptyState text={t("No cards match the selected filters.")} />
               ) : (
@@ -2507,7 +2536,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 </button>
               </div>
             ) : experimentalData === null || cardStatsLoading ? (
-              <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
+              <>
+                <StatsLoadProgress />
+                <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
+              </>
             ) : (experimentalView === "versions" ? versionsShown : running).length === 0 ? (
               <EmptyState text={t("No cards match the selected filters.")} />
             ) : experimentalView === "versions" ? (
@@ -2584,7 +2616,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               {versionsData === null && !versionsError ? (
                 <Skeleton variant="rows" label={t("Loading this card's details…")} />
               ) : (
-                <p className="stats-empty-sub">{t("Details unavailable.")}</p>
+                <div className="stats-error">
+                  <p>{t("Details unavailable.")}</p>
+                  <button type="button" className="stats-retry-btn" onClick={() => setVersionsAttempt((n) => n + 1)}>
+                    {t("Retry")}
+                  </button>
+                </div>
               )}
             </div>
           </Dialog>
