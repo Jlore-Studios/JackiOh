@@ -65,6 +65,9 @@ mod tests {
     const UNIT: &str = "stand-in (1) 4/4 R12/12";
     const TRAP: &str = "stand-in (1) Trap";
     const SPELL: &str = "stand-in (0) Spell";
+    /// FvH #129 Plagiarized: Overflow Error, a Trap that answers an opponent's third card in a turn with a
+    /// random discard (R5382016).
+    const OVERFLOW_ERROR: &str = "felinorsvshumans-129";
 
     /// p1 holds GIGA-ify (radiant or not) with the named other cards, mana to cast it.
     fn holding(radiant: bool, seed: &str, others: Value) -> Scenario {
@@ -129,6 +132,28 @@ mod tests {
             assert!(offered.contains(&unit), "the Unit is offered");
             assert!(offered.contains(&trap), "the Trap is offered");
             assert!(!offered.contains(&spell), "the Spell is never offered");
+        }
+
+        /// R5382016: Felinors vs Humans #129 Plagiarized: Overflow Error answers GIGA-ify, p1's third card
+        /// of the turn, and discards the only card left in the hand, the pick: the Cry gives it nothing,
+        /// so no graveyard card holds a keyword (R78).
+        #[test]
+        fn r5382016_a_pick_the_answering_trap_discarded_takes_no_grant() {
+            let hand = json!([{ "def": ID }, UNIT, SPELL, SPELL]);
+            let mut s = weapon_board(
+                "s23-overflow",
+                json!({ "hand": hand, "mana": 10 }),
+                json!({ "backrow": [OVERFLOW_ERROR] }),
+            );
+            s.play(SPELL, json!({}));
+            s.play(SPELL, json!({}));
+            let unit = held_id(&s, UNIT);
+            play_with(&mut s, vec![unit.clone()]);
+            assert!(s.state().pending.is_none());
+            s.expect_in_zone(OVERFLOW_ERROR, "graveyard");
+            s.expect_in_zone(unit.as_str(), "graveyard");
+            assert!(keyword_kinds(&s, &unit).is_empty(), "{:?}", keyword_kinds(&s, &unit));
+            s.expect_in_zone(ID, "graveyard");
         }
 
         #[test]
