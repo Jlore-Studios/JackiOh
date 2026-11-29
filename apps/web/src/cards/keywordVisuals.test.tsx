@@ -341,9 +341,10 @@ describe("R438 a unit with each keyword renders its treatment", () => {
     expect(background).not.toContain("#");
 
     const tokens = rulesFor(".cf").find((rule) => rule.decls.has("--kw-taunt-ring"))?.decls;
-    for (const name of ["--kw-taunt-steel-lit", "--kw-taunt-steel-mid", "--kw-taunt-steel-dark", "--kw-taunt-steel-shade", "--kw-taunt-ink"]) {
+    for (const name of ["--kw-taunt-steel-lit", "--kw-taunt-steel-mid", "--kw-taunt-steel-dark", "--kw-taunt-steel-shade", "--kw-taunt-ink", "--kw-taunt-outline"]) {
       expect(tokens?.has(name), name).toBe(true);
     }
+    expect(box?.get("filter")).toBe("drop-shadow(0 0 var(--kw-taunt-outline) var(--kw-taunt-ink))");
     expect(tokens?.get("--kw-taunt-ring")).toMatch(/^polygon\(evenodd, 50% 0, 97% 9%, 95% 56%, 50% 100%, 5% 56%, 3% 9%/);
 
     const moving = css.rules.filter((rule) => rule.selectors.some((sel) => sel.includes("kw-taunt") || sel.includes('data-keyword-fx="Taunt"')));
