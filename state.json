@@ -20838,11 +20838,13 @@
     "what": "suggestions (ai) on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-29T23:35:33Z",
+    "at": "2026-11-29T23:42:44Z",
     "notes": [
-      "started suggest on claude-8 (run 46324247052)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "started suggest on claude-4 (run 46324875352)",
+      "started suggest on claude-6 (run 46324926717)",
+      "started suggest on claude-4 (run 46324972430)",
+      "started suggest on claude-6 (run 46325026539)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21548,7 +21550,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T23:35:33Z",
+  "loop_tick": "2026-11-29T23:42:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
