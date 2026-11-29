@@ -23016,12 +23016,13 @@
     "what": "review #5405 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-11-29T10:05:49Z",
+    "at": "2026-11-29T10:15:02Z",
     "notes": [
-      "delivered build #5390 on claude-7 (run 46236398225): built",
-      "started review #5424 on claude-7 (run 46250803650)",
+      "delivered review #5422 on claude-8 (run 46248523209): approved",
+      "delivered review #5405 on claude-3 (run 46226175334): interrupted",
+      "started review #5405 on claude-3 (run 46251628391)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23727,7 +23728,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T10:05:49Z",
+  "loop_tick": "2026-11-29T10:15:02Z",
   "machine_disk": {
     "issue": null,
     "reading": {
