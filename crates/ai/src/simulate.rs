@@ -699,6 +699,16 @@ pub fn own_prompt_score(
     counter: &dyn NodeCounter,
     prices: &Prices,
 ) -> Option<f64> {
+    own_prompt_answered(state, seat, counter, prices).map(|(_, score)| score)
+}
+
+/// `own_prompt_score` with the state its answers reach, which R5224002's discount reads (search.rs).
+pub fn own_prompt_answered(
+    state: &GameState,
+    seat: PlayerId,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Option<(GameState, f64)> {
     let holder = |state: &GameState| match (&state.result, &state.pending) {
         (None, Some(pending)) => Some(pending.player_id),
         _ => None,
@@ -706,7 +716,7 @@ pub fn own_prompt_score(
     if holder(state) != Some(seat) {
         return None;
     }
-    let run = catch_unwind(AssertUnwindSafe(|| -> Option<f64> {
+    let run = catch_unwind(AssertUnwindSafe(|| -> Option<(GameState, f64)> {
         let mut current = state.clone();
         let mut answered: usize = 0;
         let mut worked: usize = 0;
@@ -726,13 +736,8 @@ pub fn own_prompt_score(
                 best_auto_answer(&current, answerer, AnswersTried::Drawn, counter, "ahead", prices)?.ok()?;
             answered += 1;
         }
-        Some(evaluate_priced(
-            &current,
-            seat,
-            NextSwing::Enemy,
-            &AI_EVAL,
-            prices,
-        ))
+        let score = evaluate_priced(&current, seat, NextSwing::Enemy, &AI_EVAL, prices);
+        Some((current, score))
     }));
     run.unwrap_or_else(|payload| {
         note_sim_panic(counter, payload.as_ref());

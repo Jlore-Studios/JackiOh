@@ -178,7 +178,8 @@ pub struct AiSearch {
     pub discount_lines: i32,
     /// R4595002: the cards whose discount `discount_lines` keeps searching: Infinite Assault #72 Overclock
     /// to Infinity, the one the sweep found the beam cutting. A shipped card is not listed, so shipped
-    /// decks search as before (#4595's fork screen).
+    /// decks search as before (#4595's fork screen), but for R5224002's FvH #34 Half-True Craft a Card,
+    /// whose fused card reaches the hand at (0): its sweep of record found the beam cutting it too.
     pub discount_def_ids: &'static [&'static str],
     /// R4595003: a simulated step pays one more node for every this many events it emitted past
     /// `free_events`, so a step that runs a long chain (a summon loop to the engine's cap) costs the
@@ -297,7 +298,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     hand_grants_signed: true,
     position_switches: 2,
     discount_lines: 1,
-    discount_def_ids: &["infiniteassault-072"],
+    discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
     events_per_node: 100,
     free_events: 1_000,
     max_auto_answers: 8,
