@@ -46873,12 +46873,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5458": {
-        "at": "2026-11-29T19:21:34Z",
-        "why": "Confirmed on main: `useCardWinRates.ts:45` marks any error as failed, so a 75 s timeout (`api.ts:175`) during the snapshot load (`get_cards` waits on `kept_window`, `crates/server/src/api/stats.rs:2572`) shows the deck builder's and the Almanac's failed notice. Open PR #5451's build changes only `stats.tsx` and `CardStatsBlock.tsx`, though its R5449000 claims every remaining reader, and the fix re"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-28T20:52:37Z",
       "2026-11-28T20:53:17Z",
@@ -46897,7 +46892,8 @@
       "2026-11-29T17:21:23Z",
       "2026-11-29T18:23:12Z",
       "2026-11-29T18:24:48Z",
-      "2026-11-29T19:20:58Z"
+      "2026-11-29T19:20:58Z",
+      "2026-11-29T19:21:36Z"
     ],
     "decided": [
       {
