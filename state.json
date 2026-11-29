@@ -20732,9 +20732,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-11-29T06:21:18Z",
-      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
+      "owner": "claude-4",
+      "owner_since": "2026-11-29T19:46:16Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-11-28T23:37:39Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
@@ -21359,11 +21359,11 @@
         "sha": "edf38c4d4d92322001b1f8e5763e2dff78979606"
       },
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-11-29T19:45:15Z",
       "round_tier": "strong",
-      "run_id": "46283528308",
+      "run_id": "pending:9774f8c1-1795981550",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -21384,7 +21384,7 @@
         "run": "46283528308"
       },
       "source": "conflict",
-      "started_at": "2026-11-29T16:21:08Z",
+      "started_at": "2026-11-29T19:46:16Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -24023,9 +24023,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T19:45:36Z",
+    "at": "2026-11-29T19:46:16Z",
     "url": "",
-    "what": "revise #5422 on claude-8"
+    "what": "revise #5394 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-29T19:33:10Z",
