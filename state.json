@@ -22092,6 +22092,8 @@
       }
     },
     "5405": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-29T01:14:03Z",
@@ -22105,8 +22107,11 @@
         "trail": "h classify --base origin/main --parent-bin /tmp/fz/jackioh-base --c\u2026\n- Bash: {\"command\": \"echo \\\"- second detached worktree /tmp/cls-head at snapshot for classify (REMOVE before stopping).\\\" >> .bot-notes.md; timeout 590 sh -c 'until grep -q \\\"^exit\\\" /tmp/classify.log; do sl\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit\\\" /tmp/classify.log; do sleep 10; done'; tail -25 /tmp/classify.log | cut -c1-500; grep -E 'test result|FAILED|== ' /tmp/run-tests.log\", \"descrip\u2026\n- Bash: {\"command\": \"head -20 /tmp/classify.log | cut -c1-300; git worktree remove --force /tmp/cls-head && git worktree remove --force /tmp/cls-base; git worktree list; rm -rf /tmp/cls-target; echo \\\"- $(da\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"== end\\\" /tmp/run-tests.log; do sleep 10; done'; cat /tmp/run-tests.log | grep -v '^test .* ok$' | tail -15\", \"description\": \"Wait for engine and cards\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"== end\\\" /tmp/run-tests.log; do sleep 10; done'; sed -n '/== cards/,$p' /tmp/run-tests.log | tail -8\", \"description\": \"Wait for cards tests\", \"timeout\"\u2026\n- Bash: {\"command\": \"cat > /tmp/run-tests2.sh <<'EOF'\\n#!/bin/sh\\ncd /home/runner/work/_temp/work/item-5344\\necho \\\"== ai\\\"; cargo test -p jackioh-ai --features jackioh-engine/testkit,jackioh-engine/ts --tes\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('# Plan (opus, strong)')\\nnew='''## State\\n\\nBuild pass 1 (opus), resumed 2026-11-29 01:18 UTC af\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"== ai probe\\\" /tmp/run-tests2.log; do sleep 10; done'; cat /tmp/run-tests2.log\", \"description\": \"Wait for full AI suite\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"== clippy\\\" /tmp/run-tests2.log; do sleep 10; done'; sed -n '/== ai probe/,$p' /tmp/run-tests2.log; cat /tmp/fz/status 2>/dev/null\", \"description\": \"Wa\u2026\n- tool error: Exit code 1 == ai probe test ai::signature_gaps::r5344001_with_no_giga_card_in_hand_the_two_placements_stay_lane_variants ... ok test ai::signature_gaps::r5344001_with_a_giga_card_in_hand_two_placeme\u2026\n- Bash: {\"command\": \"grep -n 'TEST_BUDGET' -A8 crates/ai/tests/ai/support.rs | head -12; grep -n 'lethal_nodes\\\\|find_lethal(' crates/ai/src/decide.rs | head -10\", \"description\": \"Read TEST_BUDGET and decide\u2026\n- Bash: {\"command\": \"sed -n 600,720p crates/ai/src/decide.rs\", \"description\": \"Read decide's search flow after lethal\"}\n- Bash: {\"command\": \"date -u +%H:%M; sed -n '/== clippy/,$p' /tmp/run-tests2.log | head; python3 - <<'EOF'\\np='crates/ai/tests/ai/pinned.rs'\\ns=open(p).read()\\nold=''' let d = decide_at(cursor).expect(\\\"a de\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"== end\\\" /tmp/run-tests2.log; do sleep 10; done'; sed -n '/== clippy/,$p' /tmp/run-tests2.log | head -30\", \"description\": \"Wait for clippy result\", \"ti\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --features jackioh-engine/pool-probe --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0 --test ai -\u2026\n- Bash: {\"command\": \"grep -n 'pub struct SearchStats' -A40 crates/ai/src/types.rs | grep 'pub ' | head -20\", \"description\": \"List SearchStats fields\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/pinned.rs'\\ns=open(p).read()\\na=s.index(' eprintln!(\\\"DBG cursor')\\nb=s.index('\\\\n', s.index('for c in 0..8'))+1\\ns=s[:a]+s[b:]\\nold=''' // The w\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --features jackioh-engine/pool-probe --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0 --test ai -\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -5; echo \\\"fmt exit $?\\\"; cargo clippy -p jackioh-ai -p jackioh-tools --all-targets -- -D warnings 2>&1 | grep -E '^(warning|error)|-->' | head; echo clippy\u2026\n- Bash: {\"command\": \"grep -E 'seeds [0-9]+\\\\.\\\\.[0-9]+:|M4 fuzz gate:' /tmp/fz/fuzz-9801.log | tail -2; tail -1 /tmp/fz/fuzz-14701.log | cut -c1-80; date -u +%H:%M\", \"description\": \"Shard 3 summary and shard\u2026\n- Bash: {\"command\": \"git diff origin/main --stat | tail -40; git diff origin/main | grep -n '^+.*\\\\(DBG\\\\|TMP\\\\|tmp_measure\\\\|eprintln\\\\)' | head\", \"description\": \"Review full diff vs main for leftovers\"}\n- Bash: {\"command\": \"/tmp/fz/jackioh spec check 2>&1 | tail -3; /tmp/fz/jackioh catalog check 2>&1 | tail -2; /tmp/fz/jackioh patches check 2>&1 | tail -2\", \"description\": \"Run spec, catalog and patches chec\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- DONE + verified: A1-A6 (probe and non-probe), A7 (non-probe; probe run pending in /tmp/run-tests2.log),\\\",\\\"- DONE\u2026\n- Bash: {\"command\": \"(time cargo test -p jackioh-ai --features jackioh-engine/testkit,jackioh-engine/ts --test ai_slow --no-fail-fast -- --ignored) > /tmp/ai-slow.log 2>&1; echo exit $? >> /tmp/ai-slow.log\",\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit\\\" /tmp/ai-slow.log; do sleep 15; done'; grep -E 'FAILED|test result|panicked' /tmp/ai-slow.log | head; tail -1 /tmp/fz/fuzz-14701.log | cut -c1-6\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit\\\" /tmp/ai-slow.log; do sleep 15; done'; grep -E 'FAILED|test result|panicked|has been running' /tmp/ai-slow.log | head\", \"description\": \"Keep wai\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit\\\" /tmp/ai-slow.log; do sleep 15; done'; grep -E 'FAILED|test result|panicked|^exit' /tmp/ai-slow.log | head\", \"description\": \"Wait more for ai_sl\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) whole ai_slow daily suite (--ignored): 15 passed, 0 failed (1305 s).\\\" >> .bot-notes.md; tail -1 /tmp/fz/fuzz-14701.log | cut -c1-60; cat /tmp/fz/status\", \"des\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"plain 14701\\\" /tmp/fz/status; do sleep 20; done'; tail -1 /tmp/fz/fuzz-14701.log | cut -c1-60\", \"description\": \"Wait for shard 4 plain\", \"timeout\": 600\u2026\n- tool error: Exit code 137"
       },
       "issue": 5344,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T04:45:15Z",
         "from_run": "46210208173",
         "gates": [
           {
@@ -22198,7 +22203,11 @@
         "source": "build",
         "until": "2026-11-29T05:13:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-11-29T04:43:56Z",
+      "run_id": "pending:07728f33-1795927477",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22217,6 +22226,9 @@
         "provider": "claude-3",
         "run": "46210208173"
       },
+      "started_at": "2026-11-29T04:45:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22230,9 +22242,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T04:33:25Z",
+    "at": "2026-11-29T04:45:15Z",
     "url": "",
-    "what": "revise #5393 on claude-4"
+    "what": "review #5405 on claude-3"
   },
   "last_sweep": {
     "at": "2026-11-29T04:29:00Z",
