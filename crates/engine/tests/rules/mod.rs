@@ -205,6 +205,7 @@ pub mod layered_summons;
 pub mod layers;
 pub mod lethal;
 pub mod library_copies;
+pub mod locked_entries;
 pub mod loop_cap;
 pub mod mana;
 pub mod mana_before_play;

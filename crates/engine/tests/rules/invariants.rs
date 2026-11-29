@@ -194,6 +194,7 @@ fn i11_unit_tokens_in_graveyard_exile_or_held_are_flagged_and_a_spell_token_in_g
         to: P1,
         card: token,
         exile_on_release: None,
+        at_death: None,
     }]);
     let found = invariant("I11", create_invariant_monitor(&held).after(&[], &held));
     assert_eq!(found.len(), 1, "{found:?}");
@@ -2000,6 +2001,7 @@ fn r4221002_i18_an_attack_whose_combatant_has_a_card_beneath_or_held_is_not_judg
         to: P2,
         card,
         exile_on_release: None,
+        at_death: None,
     }]);
     assert_eq!(
         judged_drift(&state, &attacker, &defender),

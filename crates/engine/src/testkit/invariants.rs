@@ -1269,8 +1269,8 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 ///   (R3539002, R3554002, R3567000), and again once a card whose marker came after it resolves
 ///   (`cardResolved`, R4604013: a Spell its Cry played);
 /// - a `controlChanged` or a `bounced` after a board `swapped` or a `rotated`, in the same window: the
-///   board move carries the card whole (R4454000; the bounce is R73's and R14's at a Locked, reserved or
-///   void zone, R3554002);
+///   board move carries the card whole (R4454000; the bounce is R73's and R14's at a reserved or void
+///   zone, R88, R3554002);
 /// - a board restore's (`rolledBack`), in the same window: every card on a side it restores goes back as
 ///   the snapshot holds it, or to its hand with a `bounced`, a `controlChanged` for one that enters the
 ///   side and a `radiantSet` for Bogos Binted's Radiant face (R4454002);

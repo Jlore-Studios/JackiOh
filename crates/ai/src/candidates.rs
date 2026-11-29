@@ -9,18 +9,19 @@ use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::{
     ActionBody, ActionType, AttackTarget, CardInstance, CostOptions, FengShuiOutcome, GameState, KeywordKind,
-    PlayerId, Position, Row, Selection, SetAs, UnitView, ZoneChoice, ZoneSlot, acting_with_flag,
+    PlayerId, Position, Row, Selection, SetAs, TurnLog, UnitView, ZoneChoice, ZoneSlot, acting_with_flag,
     active_units_of, adjacent, attack_mod_for, attack_restriction, beneath_at, canonical, card_at,
     carried_at, cleave_struck, converts_to, damage_pool_of, effective_cost, effective_life, find_def,
     find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked, lane_multiplier_for,
-    legal_actions, midlane_lanes_of, occupant_at, pierces, position_after_switch, riders_of, row_size,
-    slot_of, strike_back_multiplier_for, subsystems, unit_damage_cap, unit_view,
+    legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource, pierces,
+    position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for, subsystems,
+    unit_damage_cap, unit_view,
 };
 use serde_json::Value;
 
 use crate::config::{
-    AI_EVAL, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_SAME_CARD_PLAYS_PER_TURN,
-    AI_SEARCH,
+    AI_EVAL, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN,
+    AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH,
 };
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
@@ -918,8 +919,9 @@ fn cap_tribute_sets(state: &GameState, seat: PlayerId, actions: Vec<ActionBody>)
 }
 
 /// The candidates' membership, before their order is fixed: legal_actions minus AI_SKIPPED_ACTIONS
-/// (R84), `mulligan` and the last-resort plays held back (`hold_last_resorts`, R4783040), with `play` zone
-/// variants collapsed (`collapse_zones`, R2203001).
+/// (R84), `mulligan` and the last-resort plays held back (`hold_last_resorts`, R4783040), the owed sales
+/// alone while there are any (`sell_owed_first`, R5347012), with `play` zone variants collapsed
+/// (`collapse_zones`, R2203001).
 /// `candidate_actions` orders it; a caller that only asks membership is spared the ordering's reads.
 pub fn candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
     candidate_pool(state, seat, legal_actions(state, seat))
@@ -937,12 +939,14 @@ pub fn root_candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> 
 }
 
 /// A play of a card the seat has played `AI_SAME_CARD_PLAYS_PER_TURN` times this turn already
-/// (`turnLog.playedIds`, rebuilt at each start of turn).
-fn played_out(played: &[String], action: &ActionBody) -> bool {
+/// (`turnLog.playedIds`, rebuilt at each start of turn), and R5224001: any play once the seat has played
+/// `AI_PLAYS_PER_TURN` cards this turn (`turnLog.cardsPlayed`).
+fn played_out(log: &TurnLog, action: &ActionBody) -> bool {
     let ActionBody::Play { instance_id, .. } = action else {
         return false;
     };
-    played.iter().filter(|id| *id == instance_id).count() >= AI_SAME_CARD_PLAYS_PER_TURN
+    usize::try_from(log.cards_played).is_ok_and(|played| played >= AI_PLAYS_PER_TURN)
+        || log.played_ids.iter().filter(|id| *id == instance_id).count() >= AI_SAME_CARD_PLAYS_PER_TURN
 }
 
 /// `candidate_pool` with `collapse_zones` keeping at most `zone_cap` lanes of a play (`None`: all).
@@ -953,17 +957,45 @@ fn pool(
     zone_cap: Option<usize>,
 ) -> Vec<ActionBody> {
     let skipped = subsystems::AI_SKIPPED_ACTIONS;
-    let played = &state.players[seat].turn_log.played_ids;
+    let log = &state.players[seat].turn_log;
     let legal: Vec<ActionBody> = legal
         .into_iter()
         .filter(|action| {
             let kind = action.action_type();
-            !skipped.contains(&kind) && kind != ActionType::Mulligan && !played_out(played, action)
+            !skipped.contains(&kind) && kind != ActionType::Mulligan && !played_out(log, action)
         })
         .collect();
-    let legal = hold_last_resorts(state, seat, legal);
+    let legal = sell_owed_first(state, seat, hold_last_resorts(state, seat, legal));
     let capped = cap_tribute_sets(state, seat, legal);
     collapse_zones(state, seat, &capped, zone_cap)
+}
+
+/// R5347012: whether `action` plays a card of `seat`'s hand that the AI sells as soon as it can: a Created
+/// card (R943, made by an effect during the game, never one dealt in a deck) that pays Credits as a
+/// Resource does when it is played (`pays_credits_like_a_resource`, S #89 Spice, R4410000), the Spices S
+/// #173 Abandoned Spice Tower's Death adds among them.
+fn owed_sale(state: &GameState, seat: PlayerId, action: &ActionBody) -> bool {
+    let ActionBody::Play { instance_id, .. } = action else {
+        return false;
+    };
+    state.players[seat].hand.iter().any(|card| {
+        card.id == *instance_id && card.created == Some(true) && pays_credits_like_a_resource(card)
+    })
+}
+
+/// R5347012 (issue #5347: "AI always sells all the spice from abandoned spice tower"): while `legal` sells
+/// a card the AI owes a sale (`owed_sale`), those plays are the only candidates, so the seat sells every
+/// one it can pay for, one after another, before it does anything else; with none, `legal` stays. It reads
+/// the seat's own hand, whose Created marks are public wherever the card may be read (R943), so every
+/// world a determinization samples keeps the same plays (R185).
+fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
+    if !legal.iter().any(|action| owed_sale(state, seat, action)) {
+        return legal;
+    }
+    legal
+        .into_iter()
+        .filter(|action| owed_sale(state, seat, action))
+        .collect()
 }
 
 /// R4783040: the card `action` plays, when it plays one the AI keeps for a last resort (`AI_LAST_RESORT`),

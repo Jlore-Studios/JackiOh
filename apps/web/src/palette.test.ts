@@ -85,7 +85,7 @@ const UNMIGRATED: Record<string, number> = {
   "auth/consent.css": 3,
   "auth/tavern.css": 10,
   "cards/art/art.css": 7,
-  "cards/cards.css": 186,
+  "cards/cards.css": 183,
   "cards/cardstate.css": 15,
   "cards/cosmetics.css": 254,
   "cards/glitch.css": 11,

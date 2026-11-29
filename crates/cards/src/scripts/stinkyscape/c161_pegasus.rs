@@ -1,6 +1,7 @@
 //! S #161 Faction: Pegasus (SPEC §8.10 row S 161; §2.4, §5.2, §6.3): (2) Spell, Faction, Rare.
 //!   Base:    "Add A Very Dandy Lad, Tmack Trav, Gokugains and Arctic Citadel to your hand."
-//!   Radiant: "Add a Radiant A Very Dandy Lad, Tmack Trav, Gokugains and Arctic Citadel to your hand."
+//!   Radiant: "Add a Radiant A Very Dandy Lad, a Radiant Tmack Trav, a Radiant Gokugains and a Radiant Arctic
+//!            Citadel to your hand." (R5355001: Radiant before each, #5355)
 //!
 //! Engine: one `add_to_hand` per card named, S #113 A Very Dandy Lad, S #94 Tmack Trav, S #123 Gokugains, S
 //! #114 Arctic Citadel, in the order printed (S #10 Otherworldly Endurance's pattern), each a new card on its

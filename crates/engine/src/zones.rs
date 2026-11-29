@@ -448,7 +448,9 @@ pub(crate) fn is_unit_face(state: &GameState, instance: &CardInstance) -> bool {
     face.type_.unwrap_or(def.type_) == CardType::Unit
 }
 
-/// A zone a play, or a summon with no named zone, may take: empty, unlocked and unreserved (§3.2).
+/// A zone a play may take, and the one a summon with no named zone looks for first: empty, unlocked
+/// and unreserved (§3.2). A Lock refuses only plays: `takes_move` is what anything else may enter (R688,
+/// R5380000).
 pub fn is_open(state: &GameState, slot: impl Into<ZoneSlot>) -> bool {
     let slot = slot.into();
     // R3554000: no play enters the hole.

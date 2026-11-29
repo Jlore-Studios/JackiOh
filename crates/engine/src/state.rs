@@ -2527,6 +2527,12 @@ pub struct HeldCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub exile_on_release: Option<bool>,
+    /// R5347000: a card only its holder's Death brings back (`effects::hold::summon_held_beneath`, S #135.1
+    /// Sack's "Death: Summon the Unit stuffed into this"): a holder gone any other way leaves it exiled.
+    /// Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub at_death: Option<bool>,
 }
 
 /// B5 E4: a card as a play record names it — the definition and the face it was played with.

@@ -6,7 +6,8 @@
 //! Engine: S #137 Starfleet Commander's Cry as a Spell, its resolution hanging off `cry` (Core #5
 //! Stockpile's shape): with a Dormant Starship (`building_a_ship`, R1852005), `awaken` it, which
 //! launches it for nothing, spending no launch price (R1839002, R1852003, R1852006); then a Discover
-//! (§6.3) of three of the four War Doctrines, S #137.1 to S #137.4 (R1857002), the War Doctrine pool
+//! (§6.3) of all four War Doctrines since issue #5382 (R5382011; three of them through v0.7.0,
+//! `script_before_5382`), S #137.1 to S #137.4 (R1857002), the War Doctrine pool
 //! (`query::war_doctrines`, R3869001, which named them by id through v0.6.2b), and a
 //! `cast_new` of the pick, free and counted as played (R70), Radiant on the Radiant face. The Doctrine
 //! resolves before the Starship's fused When launched answers the launch (R113, R1859006). With no
@@ -25,7 +26,8 @@ use crate::war_doctrine::{PICKED, Read, cast_the_pick, doctrine_text, launch_the
 
 pub const ID: &str = "stinkyscape-176";
 
-fn preemptive_strike(radiant: bool, read: Read) -> Script {
+/// One face: `read` when it reads its Starship (R5106000), `every` whether its Discover offers all four (R5382011).
+fn preemptive_strike(radiant: bool, read: Read, every: bool) -> Script {
     let doctrine = doctrine_text(radiant);
     Script {
         // R4189000: in hand the card glows while its controller has a Dormant Starship, the same
@@ -37,7 +39,7 @@ fn preemptive_strike(radiant: bool, read: Read) -> Script {
         cry: Some(hook(move |ctx| {
             let name = &def_of(Some(&*ctx.state), ID).name;
             let prompt = format!("{name}: Discover {doctrine} to cast");
-            launch_then_discover(ctx, prompt, read)
+            launch_then_discover(ctx, prompt, read, every)
         })),
         resume: IndexMap::from([(PICKED, cast_the_pick(radiant))]),
         ..Script::default()
@@ -46,8 +48,17 @@ fn preemptive_strike(radiant: bool, read: Read) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: preemptive_strike(false, Read::Once),
-        radiant: preemptive_strike(true, Read::Once),
+        base: preemptive_strike(false, Read::Once, true),
+        radiant: preemptive_strike(true, Read::Once, true),
+    }
+}
+
+/// R767000: what it ran through v0.7.0, its Discover offering three War Doctrines (issue #5382, R5382011).
+/// `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: preemptive_strike(false, Read::Once, false),
+        radiant: preemptive_strike(true, Read::Once, false),
     }
 }
 
@@ -55,8 +66,8 @@ pub fn script() -> CardScripts {
 /// list was built, so a fused Cry that asked during the launch lost the Discover (R5106000).
 pub fn script_before_launch_read_once() -> CardScripts {
     CardScripts {
-        base: preemptive_strike(false, Read::EachBuild),
-        radiant: preemptive_strike(true, Read::EachBuild),
+        base: preemptive_strike(false, Read::EachBuild, false),
+        radiant: preemptive_strike(true, Read::EachBuild, false),
     }
 }
 
@@ -138,19 +149,28 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1859006_with_a_dormant_starship_it_launches_it_then_discovers_three_war_doctrines() {
+        fn r1859006_r5382011_with_a_dormant_starship_it_launches_it_then_discovers_all_four_war_doctrines() {
             let (s, ship) = cast("s176-launch", false);
             assert!(is_launched_starship(s.card(ship.as_str())));
             assert!(!building_a_ship(s.state(), P1));
             let prompt = &s.state().pending.as_ref().expect("the Discover").prompt;
             assert!(prompt.starts_with("Preemptive Strike:"), "{prompt}");
-            let options = s.prompt_modes();
-            assert_eq!(options.len(), DISCOVER_OPTIONS as usize, "{options:?}");
-            assert!(options.iter().all(|option| WAR_DOCTRINES.contains(&option.as_str())));
-            let mut distinct = options.clone();
-            distinct.sort();
-            distinct.dedup();
-            assert_eq!(distinct.len(), options.len());
+            let mut options = s.prompt_modes();
+            options.sort();
+            let mut every: Vec<String> = WAR_DOCTRINES.iter().map(|id| id.to_string()).collect();
+            every.sort();
+            assert_eq!(options, every, "all four, each once");
+        }
+
+        /// R767000, R5382011: the script kept for v0.7.0 and before offered three of the four.
+        #[test]
+        fn r767000_r5382011_the_kept_script_discovers_three() {
+            crate::under_kept(ID, super::super::script_before_5382(), || {
+                let (s, _ship) = cast("s176-kept-three", false);
+                let options = s.prompt_modes();
+                assert_eq!(options.len(), DISCOVER_OPTIONS as usize, "{options:?}");
+                assert!(options.iter().all(|option| WAR_DOCTRINES.contains(&option.as_str())));
+            });
         }
 
         #[test]
