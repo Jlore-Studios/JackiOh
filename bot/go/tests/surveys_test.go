@@ -59,7 +59,8 @@ func TestSurveys_ASurveyRunsOnASpareSubscriptionWithRoom(t *testing.T) {
 	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", nil) == nil, "no survey")
 }
 
-// A strong seat's spare lane takes the survey before a medium one's, whatever the pool's order.
+// A strong seat's spare lane takes the survey, whatever the pool's order, and a medium one's never
+// does (#5337): a survey runs on Opus, as its judge does. Forced, a medium seat may.
 func TestSurveys_AStrongSeatsSpareLaneGoesFirst(t *testing.T) {
 	ctx := spareNight(20, 6, "gpt")
 	state := ctx.Store.Load()
@@ -68,7 +69,9 @@ func TestSurveys_AStrongSeatsSpareLaneGoesFirst(t *testing.T) {
 	spare := []plan.SpareLanes{{Provider: pool.Get("gpt"), Lanes: 1},
 		{Provider: pool.Get("claude-2"), Lanes: 1, Hard: true}}
 	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare).ID, "claude-2")
-	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare[:1]).ID, "gpt")
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare[:1]) == nil, "a medium seat surveys")
+	assertIn(t, "its survey seat is not strong", plan.SurveyExcess(ctx, state, pool.Get("gpt")))
+	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare[:1]).ID, "gpt")
 }
 
 // idleNow is a tick having seen the lanes spare just now (`suggestions.idle_minutes` is 0).

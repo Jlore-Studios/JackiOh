@@ -145,11 +145,18 @@ pub enum HostCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// A failed create clears the claim.
+    /// The claimed create ended: the claim is given back.
     Release {
         book: RematchBook,
         match_id: String,
         generation: u32,
+    },
+    /// R5296000: the claimed create made the game `id`, with both seats in it.
+    Made {
+        book: RematchBook,
+        match_id: String,
+        generation: u32,
+        id: String,
     },
     /// Sweeps the entries older than the window with no live host.
     Sweep {
@@ -341,6 +348,15 @@ pub fn apply(call: HostCall) -> HostAnswer {
             generation,
         } => {
             book.release(&match_id, generation);
+            HostAnswer::Book { book }
+        }
+        HostCall::Made {
+            mut book,
+            match_id,
+            generation,
+            id,
+        } => {
+            book.made(&match_id, generation, &id);
             HostAnswer::Book { book }
         }
         HostCall::Sweep { mut book, now, live } => {

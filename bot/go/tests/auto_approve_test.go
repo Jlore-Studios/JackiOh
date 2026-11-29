@@ -434,7 +434,7 @@ func TestAutoApprove_ALaterSurveyJudgesASuggestionOpenedWithoutAVerdict(t *testi
 	labels := h.gh.LabelNames(70)
 	assertIn(t, config.LabelBuild, labels)
 	assertNotIn(t, config.LabelSuggestion, labels)
-	assertEqual(t, len(plan.Unjudged(h.ctx)), 0)
+	assertEqual(t, len(plan.Unjudged(h.ctx, nil)), 0)
 }
 
 func TestAutoApprove_AfterThreeTriesTheJudgeLeavesItToAPerson(t *testing.T) {
@@ -450,7 +450,7 @@ func TestAutoApprove_AfterThreeTriesTheJudgeLeavesItToAPerson(t *testing.T) {
 	assertIn(t, "**Judge:** could not answer after 3 tries, so this suggestion waits for a person's vote",
 		commentsOn(h, 71))
 	assertIn(t, config.LabelSuggestion, h.gh.LabelNames(71))
-	for _, left := range plan.Unjudged(h.ctx) {
+	for _, left := range plan.Unjudged(h.ctx, nil) {
 		assertTrue(t, left.Int("number") != 71, "#71 is left to a person, not judged again")
 	}
 	assertTrue(t, !h.ctx.Store.Load().Obj("suggest").Obj("judge_tries").Has("71"), "its tries are forgotten")
@@ -466,11 +466,52 @@ func TestAutoApprove_UnjudgedSkipsTheJudgedAndTheHeld(t *testing.T) {
 	h.ctx.GH.CreateComment(81, "**Judge:** leaves it to a person.\n\n"+plan.JudgeMarker)
 	h.gh.AddComment(82, "Let me think about this one.")
 	h.gh.Threads.Item(83).Set("reactions", pyjson.New("+1", 0, "-1", 1))
-	left := plan.Unjudged(h.ctx)
+	left := plan.Unjudged(h.ctx, nil)
 	numbers := []int{}
 	for _, l := range left {
 		numbers = append(numbers, l.Int("number"))
 	}
 	assertEqual(t, numbers, []int{84, 85, 86}) // oldest first, at most RejudgeMax
 	assertEqual(t, left[0].Str("body"), "## Why\nIt fixes a thing.")
+}
+
+// Two surveys running at once both judged #5243 and both posted their word (2026-11-28, 14:20:48 and
+// 14:21:18). A survey's record now claims its leftovers, so another survey planned while it runs
+// leaves them alone.
+func TestAutoApprove_TwoSurveysNeverJudgeTheSameLeftover(t *testing.T) {
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll})
+	unjudged(h, 73, "Patch: an idea another survey is judging")
+	unjudged(h, 74, "Patch: an idea no survey has taken")
+	h.ctx.Store.Update(func(s *pyjson.Object) any {
+		running := pyjson.Obj(pyjson.Obj(s.SetDefault("suggest", pyjson.New())).SetDefault("running", pyjson.New()))
+		running.Set("9", pyjson.New("provider", "claude-9", "run_id", "1", "count", 1, "rejudge", []any{73}))
+		return nil
+	}, "state")
+	claimed := plan.RejudgeClaimed(plan.Surveys(h.ctx.Store.Load()))
+	assertEqual(t, claimed, map[int]bool{73: true})
+	left := plan.Unjudged(h.ctx, claimed)
+	assertEqual(t, len(left), 1)
+	assertEqual(t, left[0].Int("number"), 74)
+}
+
+// The backstop: a leftover another run judged while this one's judge was answering keeps that one
+// word.
+func TestAutoApprove_AVerdictPostedMeanwhileIsNotPostedTwice(t *testing.T) {
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll})
+	unjudged(h, 75, "Patch: an idea judged twice at once")
+	testsupport.IdleFor(h.ctx)
+	meanwhile := func(request *runner.RunRequest) *runner.RunResult {
+		// Another run's delivery lands while this judge answers.
+		h.ctx.GH.CreateComment(75, "**Judge:** leaves it to a person: another run's word.\n\n"+plan.JudgeMarker)
+		return runner.NewRunResult(true, `<!-- judgements: [{"n": 1, "verdict": "approve", "why": "Confirmed."}] -->`)
+	}
+	items := pyjson.Dumps(pyjson.New("title", "Patch: a new idea", "body", "## Why\nx", "class", "ai"))
+	r := runner.NewFakeRunner(map[string][]runner.Handler{
+		"suggest": {workReviewer("<!-- suggestions: [" + items + "] -->")},
+		"judge":   {meanwhile, workReviewer(`<!-- judgements: [{"n": 1, "verdict": "person", "why": "No."}] -->`)}})
+	h.night(r)
+	assertIn(t, "75", fmt.Sprint(r.Calls[0].Prompt)) // this run judged it too
+	assertEqual(t, strings.Count(commentsOn(h, 75), plan.JudgeMarker), 1)
+	assertIn(t, "another run's word", commentsOn(h, 75))
+	assertIn(t, config.LabelSuggestion, h.gh.LabelNames(75)) // and it stays the person's to decide
 }

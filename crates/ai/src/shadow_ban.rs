@@ -41,6 +41,8 @@
 // Sweep of record: 2026-11-13 (UTC), `cargo jackioh sweep`, pass 1 over 166 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 70 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // Report of record: training/history/sweep-2026-11-13-2.md
 // Sweep of record: 2026-11-13 (UTC), `cargo jackioh sweep`, pass 1 over 4 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 4 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-11-29.md
+// Sweep of record: 2026-11-29 (UTC), `cargo jackioh sweep`, pass 1 over 197 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 93 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // END `cargo jackioh sweep --write`
 
 /// R186: defId → why the AI never deals it to itself. Each reason starts "<SweepFlag>: <tier>: ".
@@ -55,7 +57,28 @@
 /// 9: #732's `timeout` bans as R1390's gate lifted; 10–12: wall-clock bookkeeping, each table held to
 /// the seeded fixtures, R265, R677, B34; then #1186, #1675's R977000 and R1675000, and #1889) are in
 /// the reports under training/history/ and in git log.
-pub const SHADOW_BAN: &[(&str, &str)] = &[];
+pub const SHADOW_BAN: &[(&str, &str)] = &[
+    (
+        "felinorsvshumans-034",
+        "neverPlayed: hard: affordable in hand on 20 turns and playable on 20 over 24 pass-2 games, never played; hard (Radiant): affordable in hand on 19 turns and playable on 19 over 24 pass-2 games, never played",
+    ),
+    (
+        "felinorsvshumans-062",
+        "neverPlayed: hard: affordable in hand on 33 turns and playable on 19 over 24 pass-2 games, never played",
+    ),
+    (
+        "felinorsvshumans-144",
+        "timeout: hard (Radiant): 0 decision(s) re-timed over 2500 ms, 1 game(s) past 600 actions",
+    ),
+    (
+        "felinorsvshumans-163",
+        "error: hard: 4 engine or search error(s) over 32 games",
+    ),
+    (
+        "felinorsvshumans-172",
+        "neverPlayed: hard: affordable in hand on 24 turns and playable on 16 over 24 pass-2 games, never played",
+    ),
+];
 
 /// `Object.keys(SHADOW_BAN)`, sorted. `SHADOW_BAN` is kept sorted by id, so its ids in order are it.
 pub const SHADOW_BAN_IDS: &[&str] = &{
@@ -393,6 +416,362 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "core-099",
         "at risk: easy: pass 1 affordable on 16 turns over 8 games, played 1 time(s), mean evaluate change -2.7; hard: pass 1 affordable on 7 turns over 8 games, played 1 time(s), mean evaluate change -2.2",
+    ),
+    (
+        "felinorsvshumans-002",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 9.3; easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 17.3; hard: pass 2 affordable on 18 turns and playable on 16 over 24 games, played 1 time(s), mean evaluate change 6.3; hard (Radiant): pass 1 affordable on 8 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 35.1",
+    ),
+    (
+        "felinorsvshumans-003",
+        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, never played; pass 2 affordable on 39 turns and playable on 39 over 24 games, played 1 time(s), mean evaluate change -1.7; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -2.4; pass 2 affordable on 24 turns and playable on 24 over 24 games, played 1 time(s), mean evaluate change -2.4",
+    ),
+    (
+        "felinorsvshumans-004",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 16.1",
+    ),
+    (
+        "felinorsvshumans-006",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 4 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-008",
+        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change -3.8",
+    ),
+    (
+        "felinorsvshumans-009",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.3; hard (Radiant): pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 0.2",
+    ),
+    (
+        "felinorsvshumans-016",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-019",
+        "at risk: hard: pass 1 affordable on 18 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change 1.0; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.0",
+    ),
+    (
+        "felinorsvshumans-020",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.0",
+    ),
+    (
+        "felinorsvshumans-024",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-025",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-027",
+        "at risk: hard: pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 0.9",
+    ),
+    (
+        "felinorsvshumans-030",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 40.4",
+    ),
+    (
+        "felinorsvshumans-032",
+        "at risk: easy: pass 1 affordable on 14 turns and playable on 14 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-036",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-038",
+        "at risk: easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -2.3; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -2.3",
+    ),
+    (
+        "felinorsvshumans-039",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 27.8",
+    ),
+    (
+        "felinorsvshumans-051",
+        "at risk: easy (Radiant): pass 1 affordable on 22 turns and playable on 22 over 8 games, played 1 time(s), mean evaluate change 8.7",
+    ),
+    (
+        "felinorsvshumans-052",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 7.8; hard (Radiant): pass 1 affordable on 12 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 11.1",
+    ),
+    (
+        "felinorsvshumans-057",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 3.3",
+    ),
+    (
+        "felinorsvshumans-059",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 4 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-060",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 8.9",
+    ),
+    (
+        "felinorsvshumans-061",
+        "at risk: hard: pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 2.6",
+    ),
+    (
+        "felinorsvshumans-063",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 40.1",
+    ),
+    (
+        "felinorsvshumans-064",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 7.5",
+    ),
+    (
+        "felinorsvshumans-065",
+        "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 9.0",
+    ),
+    (
+        "felinorsvshumans-071",
+        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 4.5; hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, never played; pass 2 affordable on 36 turns and playable on 32 over 24 games, played 1 time(s), mean evaluate change 9.5",
+    ),
+    (
+        "felinorsvshumans-073",
+        "at risk: easy: pass 1 affordable on 10 turns and playable on 7 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-075",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 10.9",
+    ),
+    (
+        "felinorsvshumans-076",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 14.9",
+    ),
+    (
+        "felinorsvshumans-077",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 20.8",
+    ),
+    (
+        "felinorsvshumans-079",
+        "at risk: easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 9.3; hard: pass 1 affordable on 18 turns and playable on 15 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-083",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 3.4",
+    ),
+    (
+        "felinorsvshumans-087",
+        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change -5.0; hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 affordable on 35 turns and playable on 35 over 24 games, played 1 time(s), mean evaluate change 2.3; hard (Radiant): pass 1 affordable on 20 turns and playable on 20 over 8 games, played 1 time(s), mean evaluate change -2.4",
+    ),
+    (
+        "felinorsvshumans-090",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; hard (Radiant): pass 1 affordable on 8 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 30.8",
+    ),
+    (
+        "felinorsvshumans-092",
+        "at risk: hard: pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 2.5",
+    ),
+    (
+        "felinorsvshumans-093",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 44.0",
+    ),
+    (
+        "felinorsvshumans-094",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 8.2; hard (Radiant): pass 1 affordable on 9 turns and playable on 5 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-098",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 3 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-099",
+        "at risk: easy: pass 1 affordable on 11 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 2.4; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-100",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 26.7; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change -2.2; pass 2 affordable on 18 turns and playable on 18 over 24 games, played 5 time(s), mean evaluate change -24.6; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 3 time(s), mean evaluate change -42.3",
+    ),
+    (
+        "felinorsvshumans-102",
+        "at risk: hard: pass 1 affordable on 13 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 6.1",
+    ),
+    (
+        "felinorsvshumans-104",
+        "at risk: hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 16.6; hard (Radiant): pass 1 affordable on 24 turns and playable on 24 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-107",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change -4.6",
+    ),
+    (
+        "felinorsvshumans-114",
+        "at risk: easy: pass 1 affordable on 21 turns and playable on 21 over 8 games, never played; easy (Radiant): pass 1 affordable on 17 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change -1.3; hard (Radiant): pass 1 affordable on 18 turns and playable on 18 over 8 games, never played; pass 2 affordable on 38 turns and playable on 38 over 24 games, played 1 time(s), mean evaluate change -1.8",
+    ),
+    (
+        "felinorsvshumans-115",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.5",
+    ),
+    (
+        "felinorsvshumans-121",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.7",
+    ),
+    (
+        "felinorsvshumans-122",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -1.3",
+    ),
+    (
+        "felinorsvshumans-123",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 12.0; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 8.4",
+    ),
+    (
+        "felinorsvshumans-124",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.0",
+    ),
+    (
+        "felinorsvshumans-128",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 0.7",
+    ),
+    (
+        "felinorsvshumans-129",
+        "at risk: hard (Radiant): pass 1 affordable on 25 turns and playable on 24 over 8 games, played 1 time(s), mean evaluate change 0.5",
+    ),
+    (
+        "felinorsvshumans-131",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -1.3",
+    ),
+    (
+        "felinorsvshumans-133",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 0.5",
+    ),
+    (
+        "felinorsvshumans-136",
+        "at risk: easy: pass 2 affordable on 23 turns and playable on 22 over 24 games, played 9 time(s), mean evaluate change 0.6, lost the game on 1 play(s); hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.0",
+    ),
+    (
+        "felinorsvshumans-137",
+        "at risk: easy: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 1.5; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.5",
+    ),
+    (
+        "felinorsvshumans-138",
+        "at risk: easy: pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 1.5; easy (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.0; hard: pass 1 affordable on 19 turns and playable on 18 over 8 games, played 1 time(s), mean evaluate change 1.5",
+    ),
+    (
+        "felinorsvshumans-139",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 9 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-140",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 10.0",
+    ),
+    (
+        "felinorsvshumans-142",
+        "at risk: easy (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 0.5; hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 0.5",
+    ),
+    (
+        "felinorsvshumans-145",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 4.8; hard (Radiant): pass 1 affordable on 9 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 6.0",
+    ),
+    (
+        "felinorsvshumans-147",
+        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 13.8",
+    ),
+    (
+        "felinorsvshumans-148",
+        "at risk: easy: pass 1 affordable on 19 turns and playable on 19 over 8 games, played 1 time(s), mean evaluate change 1.5; hard: pass 2 affordable on 28 turns and playable on 25 over 24 games, played 1 time(s), mean evaluate change 1.5; hard (Radiant): pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 1.0",
+    ),
+    (
+        "felinorsvshumans-150",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -1.6",
+    ),
+    (
+        "felinorsvshumans-152",
+        "at risk: easy: pass 1 affordable on 8 turns and playable on 7 over 8 games, never played; easy (Radiant): pass 1 affordable on 10 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 9.2; hard: pass 1 affordable on 11 turns and playable on 8 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-154",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -0.1",
+    ),
+    (
+        "felinorsvshumans-157",
+        "at risk: easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -0.6",
+    ),
+    (
+        "felinorsvshumans-159",
+        "at risk: hard: pass 1 affordable on 18 turns and playable on 18 over 8 games, played 1 time(s), mean evaluate change 1.5; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.0",
+    ),
+    (
+        "felinorsvshumans-162",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 9.2",
+    ),
+    (
+        "felinorsvshumans-164",
+        "at risk: hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 1.5; hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change -0.1",
+    ),
+    (
+        "felinorsvshumans-165",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.6; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 2.7",
+    ),
+    (
+        "felinorsvshumans-166",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 affordable on 7 turns and playable on 6 over 24 games, played 1 time(s), mean evaluate change 5.8",
+    ),
+    (
+        "felinorsvshumans-167",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 9.8; hard: pass 1 affordable on 8 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 9.5; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 45.6",
+    ),
+    (
+        "felinorsvshumans-169",
+        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 7.8; hard: pass 1 affordable on 17 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change 27.6; pass 2 affordable on 42 turns and playable on 42 over 24 games, played 1 time(s), mean evaluate change 193.4",
+    ),
+    (
+        "felinorsvshumans-170",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 3 over 8 games, never played; hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 12.2",
+    ),
+    (
+        "felinorsvshumans-173",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 affordable on 57 turns and playable on 57 over 24 games, played 1 time(s), mean evaluate change -17.4; hard (Radiant): pass 1 affordable on 14 turns and playable on 14 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-174",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 12.2",
+    ),
+    (
+        "felinorsvshumans-178",
+        "at risk: hard: pass 1 affordable on 14 turns and playable on 14 over 8 games, never played; hard (Radiant): pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 7.1",
+    ),
+    (
+        "felinorsvshumans-179",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 12.6; hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-180",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 52.6; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 20.9",
+    ),
+    (
+        "felinorsvshumans-183",
+        "at risk: easy: pass 1 affordable on 10 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.0; hard: pass 1 affordable on 8 turns and playable on 7 over 8 games, never played; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 8.5",
+    ),
+    (
+        "felinorsvshumans-186",
+        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 2.5; hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-187",
+        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 22.7; hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -2.2; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 affordable on 18 turns and playable on 18 over 24 games, played 1 time(s), mean evaluate change 17.3",
+    ),
+    (
+        "felinorsvshumans-188",
+        "at risk: easy: pass 1 affordable on 18 turns and playable on 18 over 8 games, never played; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-189",
+        "at risk: easy (Radiant): pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 10.5; hard: pass 1 affordable on 10 turns and playable on 9 over 8 games, never played; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 14.5",
+    ),
+    (
+        "felinorsvshumans-190",
+        "at risk: easy: pass 1 affordable on 16 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 5.2; pass 2 affordable on 15 turns and playable on 12 over 24 games, played 1 time(s), mean evaluate change 30.5; hard: pass 1 affordable on 13 turns and playable on 10 over 8 games, never played; pass 2 affordable on 52 turns and playable on 37 over 24 games, played 1 time(s), mean evaluate change 4.0",
+    ),
+    (
+        "felinorsvshumans-193",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 33.8",
+    ),
+    (
+        "felinorsvshumans-194",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 13.2",
+    ),
+    (
+        "felinorsvshumans-197",
+        "at risk: easy (Radiant): pass 1 affordable on 10 turns and playable on 7 over 8 games, never played; pass 2 affordable on 19 turns and playable on 16 over 24 games, played 1 time(s), mean evaluate change -2.7; hard: pass 1 affordable on 15 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 2.2; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played",
     ),
     (
         "meditative-011",

@@ -26,7 +26,7 @@
 # "not loading" alone the end: deploy-staging run 46133467395's first attempt got the Worker's 500 from a
 # server still starting, so nothing had asked for the statistics, and the probe's `{"loading": false}`
 # from the fresh server sent the second attempt into its first load. The wait ends on a load that
-# finished (`expected_ms`, R5186000); while a server has none under way and none finished, it asks for
+# finished (`expectedMs`, R5186000); while a server has none under way and none finished, it asks for
 # the statistics, letting go after KICK_SECONDS, so a load starts.
 #
 # GitHub runs a composite step's `shell: bash` with `-e`, so each command whose failure the script reads
@@ -121,10 +121,10 @@ runs:
             [ "$waited" -lt "$LOAD_WAIT_SECONDS" ] || break
             : > "$body"
             code=$(curl -sS -m "$timeout" -o "$body" -w '%{http_code}' "${access[@]}" "$SITE$LOADING_PATH" 2> /dev/null) || true
-            # `done` is a load that finished since the server started (its `expected_ms`); `idle` is none
+            # `done` is a load that finished since the server started (its `expectedMs`); `idle` is none
             # under way and none finished, as on a server that has just started.
             loading=$(jq -r 'if type != "object" or (has("loading") | not) then "unsaid"
-              elif .loading then "true" elif .expected_ms != null then "done" else "idle" end' "$body" 2> /dev/null) || loading=unsaid
+              elif .loading then "true" elif .expectedMs != null then "done" else "idle" end' "$body" 2> /dev/null) || loading=unsaid
             if [ "$code" = 200 ] && [ "$loading" = done ]; then
               break
             elif [ "$code" = 200 ] && [ "$loading" = idle ]; then

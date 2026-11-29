@@ -2,14 +2,15 @@
 //! (4) Spell, Mindustrial, Paperclip, Mythic, a card of the Stinkyscape+ set.
 //!   Base:    "Add a Daglare to your hand. The first time you play each Automa-ζ cost card, add the
 //!            subsequent cost Automa-ζ to your hand."
-//!   Radiant: "Add a Radiant Dagger and Flare to your hand. The first time you play each Radiant Automa-ζ
-//!            cost card, add the subsequent cost Radiant Automa-ζ to your hand."
+//!   Radiant: "Add a Radiant Daglare to your hand. The first time you play each Radiant Automa-ζ cost card,
+//!            add the subsequent cost Radiant Automa-ζ to your hand." (the designer's "a Radiant Dagger and
+//!            Flare" until #5355 named the card, R5355001)
 //!
 //! Engine: adds the first Automa-ζ card, Daglare (S+ #133.1, the fusion of Dagger and Flare), and sets one
 //! `watch_first_plays` on its caster over the rungs (0) to (3): Daglare, Macizon, Fortnith and Sceptumbra
 //! (S+ #133.1 to #133.5, one for each cost (0) to (4); R3565002). The first time they play each of them, the
-//! next one up is added to their hand (R1863000). The Radiant face's "Radiant Dagger and Flare" is the
-//! Radiant fusion of the two, a Radiant Daglare (R3565002), and every rung it adds is Radiant. The watch's
+//! next one up is added to their hand (R1863000). The Radiant face adds a Radiant Daglare, the Radiant
+//! fusion of the two (R3565002), and every rung it adds is Radiant. The watch's
 //! badge is the face's text (R169). The "Radiant … cost card" does not narrow which plays count (R3565002,
 //! rejecting a watch only a Radiant play answers: R275).
 

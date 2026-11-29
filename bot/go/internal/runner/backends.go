@@ -68,6 +68,9 @@ func (x *ClaudeCli) Argv(request *RunRequest, systemFile string) []string {
 		"--append-system-prompt-file", systemFile,
 		"--strict-mcp-config",
 	}
+	if tools := ToolNames(request.AllowedTools); len(tools) > 0 {
+		argv = append(argv, "--tools", strings.Join(tools, ","))
+	}
 	if len(request.DisallowedTools) > 0 {
 		argv = append(argv, "--disallowed-tools", strings.Join(request.DisallowedTools, ","))
 	}
@@ -76,6 +79,28 @@ func (x *ClaudeCli) Argv(request *RunRequest, systemFile string) []string {
 		argv = append(argv, "--resume", request.Resume)
 	}
 	return argv
+}
+
+// ToolNames is the built-in tools a call's session holds (`--tools`, #5337): the tools its role
+// may use (`AllowedTools`), by name, a rule such as `Bash(cargo:*)` as its tool, each once.
+// `--allowed-tools` only approves a tool; without `--tools` the session holds every built-in, and
+// each one's definition rides in every turn's prompt: Workflow, ScheduleWakeup, the Cron, Monitor
+// and Task tools, SendMessage, WebFetch, WebSearch, the Skill tool and its list, none of which a
+// role may use. Measured on Claude Code 2.1.332 with the bot's tool lists, a reader's first request
+// (a planner's, a reviewer's, a survey's) fell from 20,800 tokens to 12,700, a builder's from
+// 21,400 to 16,300, on every turn of a run. A name the CLI does not have (`TodoWrite`, `MultiEdit`
+// on a newer CLI) it drops; the newer to-do tools (`TaskCreate` …) stay out, since the notes file
+// (`work.NotesFile`) is the run's list and they would add 2,400 tokens a turn. An empty list
+// passes no `--tools`, which would leave the session no tool at all.
+func ToolNames(allowed []string) []string {
+	var names []string
+	for _, rule := range allowed {
+		name, _, _ := strings.Cut(rule, "(")
+		if name = strings.TrimSpace(name); name != "" && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 // Run is ClaudeCli.run.

@@ -27,7 +27,14 @@ interface WorkerConfig {
   workers_dev: boolean;
   preview_urls: boolean;
   assets: { directory: string; binding: string; run_worker_first: string[] };
-  containers: { name: string; class_name: string; image: string; image_build_context: string; max_instances: number }[];
+  containers: {
+    name: string;
+    class_name: string;
+    image: string;
+    image_build_context: string;
+    instance_type: string;
+    max_instances: number;
+  }[];
   durable_objects: { bindings: { name: string; class_name: string }[] };
   migrations: { tag: string; new_sqlite_classes: string[] }[];
   triggers: { crons: string[] };
@@ -68,6 +75,12 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin })
     expect(worker.migrations).toEqual([{ tag: "v1", new_sqlite_classes: ["Server"] }]);
     // CLAUDE.md rule 13: the daily wake-up stays; #3727 adds the daily games' hourly sweep.
     expect(worker.triggers.crons).toEqual(["23 14 * * *", DAILY_SWEEP_CRON]);
+  });
+
+  it("runs the server on standard-1 (1/2 vCPU, 4 GiB), which holds the card statistics' load", () => {
+    // 2026-11-28: on `basic` (1/4 vCPU, 1 GiB) both sites' servers went silent from the load's start and were
+    // killed (exit 137), so /stats never loaded (deploy-staging runs 46141283000 and 46160308439).
+    expect(worker.containers[0]?.instance_type).toBe("standard-1");
   });
 
   it("holds the server's settings that are not secrets, its own origin among them, and no secret", () => {

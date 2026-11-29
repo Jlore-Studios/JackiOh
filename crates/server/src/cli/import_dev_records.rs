@@ -19,7 +19,15 @@
 //! R1976000: the same checks, then the file's records are folded into the totals and no row of
 //! `game_records` is written for them. The one row kept is the file's SHA-256 in `game_record_batches`,
 //! so the same file imported twice is folded once. A record whose id `game_records` holds, or a repeat
-//! of an id the file named before, is left out. The learn lane's import and the gather workflow use it.
+//! of an id the file named before, is left out. The gather workflow uses it.
+//!
+//! ```text
+//! jackioh-server stats-import --totals-only --batch-name <name> <records.jsonl>
+//! ```
+//!
+//! R5335000: the batch is the SHA-256 of `name` instead of the file's, so a name is folded once whatever
+//! its file holds: `gather-production.yml` files each gather run into production as one file named for
+//! the run, and a run whose files changed after it was filed (a part run again) folds nothing twice.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -35,10 +43,14 @@ use crate::cli::{connect_one, database_url};
 use crate::config::STATS_FOLD_BATCH_RECORDS;
 use crate::db::store::Db;
 
-const USAGE: &str = "Usage: jackioh-server stats-import [--totals-only] <records.jsonl>";
+const USAGE: &str =
+    "Usage: jackioh-server stats-import [--totals-only [--batch-name <name>]] <records.jsonl>";
 
 /// R1976000: the flag that files a run's records as totals only.
 const TOTALS_ONLY_FLAG: &str = "--totals-only";
+
+/// R5335000: the flag that names a totals-only file's batch.
+const BATCH_NAME_FLAG: &str = "--batch-name";
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -129,6 +141,54 @@ pub fn batch_of(contents: &str) -> String {
     crate::api::crypto::hex(&Sha256::digest(contents.as_bytes()))
 }
 
+/// R5335000: the batch `--batch-name` names, the SHA-256 of the name, so `game_record_batches` holds it
+/// as it holds a file's. No file of records is a bare name, so it is never a file's batch.
+pub fn batch_named(name: &str) -> String {
+    batch_of(name)
+}
+
+/// What `stats-import` was asked: the file, whether as totals only, and the batch's name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportArgs {
+    pub path: String,
+    pub totals_only: bool,
+    pub batch_name: Option<String>,
+}
+
+/// R5335000: `stats-import`'s arguments. `--batch-name` takes the next argument, and only with
+/// `--totals-only`: a file imported a record at a time claims no batch.
+pub fn parse_import_args(args: &[String]) -> anyhow::Result<ImportArgs> {
+    let mut totals_only = false;
+    let mut batch_name = None;
+    let mut path = None;
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        if arg == TOTALS_ONLY_FLAG {
+            totals_only = true;
+        } else if arg == BATCH_NAME_FLAG {
+            match args.next() {
+                Some(name) if !name.is_empty() && !name.starts_with("--") => batch_name = Some(name.clone()),
+                _ => bail!(USAGE),
+            }
+        } else if arg.starts_with("--") || path.is_some() {
+            bail!(USAGE);
+        } else {
+            path = Some(arg.clone());
+        }
+    }
+    let Some(path) = path else {
+        bail!(USAGE);
+    };
+    if batch_name.is_some() && !totals_only {
+        bail!("{BATCH_NAME_FLAG} names a totals-only file's batch, so it needs {TOTALS_ONLY_FLAG}. {USAGE}");
+    }
+    Ok(ImportArgs {
+        path,
+        totals_only,
+        batch_name,
+    })
+}
+
 pub async fn import_dev_records(db: &Db, contents: &str) -> anyhow::Result<ImportOutcome> {
     let records = dev_records(contents)?;
 
@@ -150,8 +210,16 @@ pub async fn import_dev_records(db: &Db, contents: &str) -> anyhow::Result<Impor
 }
 
 pub async fn import_dev_records_totals_only(db: &Db, contents: &str) -> anyhow::Result<TotalsOutcome> {
+    import_dev_records_totals_as(db, contents, batch_of(contents)).await
+}
+
+/// R5335000: [`import_dev_records_totals_only`] claiming `batch` rather than the file's own.
+pub async fn import_dev_records_totals_as(
+    db: &Db,
+    contents: &str,
+    batch: String,
+) -> anyhow::Result<TotalsOutcome> {
     let records = dev_records(contents)?;
-    let batch = batch_of(contents);
     let mut tx = db.begin(None).await?;
     let done = tx.game_record_batch_fold(&batch, &records).await?;
     tx.commit().await?;
@@ -174,14 +242,11 @@ pub async fn import_dev_records_totals_only(db: &Db, contents: &str) -> anyhow::
 }
 
 pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
-    let totals_only = args.iter().any(|arg| arg == TOTALS_ONLY_FLAG);
-    let mut paths = args.into_iter().filter(|arg| arg != TOTALS_ONLY_FLAG);
-    let (Some(path), None) = (paths.next(), paths.next()) else {
-        bail!(USAGE);
-    };
-    if path.starts_with("--") {
-        bail!(USAGE);
-    }
+    let ImportArgs {
+        path,
+        totals_only,
+        batch_name,
+    } = parse_import_args(&args)?;
     let connection_string = database_url()?;
 
     let env: IndexMap<String, String> = std::env::vars().collect();
@@ -192,7 +257,10 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
         .map_err(|error| anyhow!("{}: {error}", Path::new(&file).display()))?;
     let db = connect_one(&connection_string).await?;
     if totals_only {
-        let outcome = import_dev_records_totals_only(&db, &contents).await;
+        let batch = batch_name
+            .as_deref()
+            .map_or_else(|| batch_of(&contents), batch_named);
+        let outcome = import_dev_records_totals_as(&db, &contents, batch).await;
         db.close().await;
         let outcome = outcome?;
         if outcome.again {

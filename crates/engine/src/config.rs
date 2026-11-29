@@ -446,8 +446,9 @@ pub struct Handicap {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_copies: Option<i32>,
     /// R2922000: the Armor this seat's hero starts the game with, on the hero as any Armor it gains
-    /// (§4.4 step 2, R124). Absent or 0 means none, so every other game hashes as before the field
-    /// existed. Only a dungeon run's fight sets it (R2922001).
+    /// (§4.4 step 2, R124), so each hit it takes something off wears 1 off it (R5183000). Absent or 0
+    /// means none, so every other game hashes as before the field existed. A dungeon run's fight sets
+    /// it for its human (R2922001) and the Infinite Assault's Hardened Shell for its enemy (§16.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_armor: Option<i32>,
@@ -2368,6 +2369,12 @@ pub const PATCH_MIN_CARDS: usize = 50;
 /// card's stats window must log before its figures are live-only. Fewer, and the card shows its
 /// previous window; the previous window short too, and AI development games pad the current one.
 pub const PUBLIC_STATS_MIN_LIVE_GAMES: i64 = 1000;
+
+/// R5387000: the co-played cards a card's totals keep (`CardTotal::keep_co`), those with the most games,
+/// so the totals grow with the cards and not with their pairs. Above the drill-down's list
+/// (`CARD_STATS_CO_PLAYED_TOP` in the server's config, held to it there), so the cards it shows are
+/// those a card met most.
+pub const CO_PLAYED_KEPT: usize = 64;
 
 // ---------------------------------------------------------------------------------------------
 // Whole-game figures (#1994, R1994000; SPEC §9.11)

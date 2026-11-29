@@ -998,6 +998,8 @@ pub(crate) fn lineup<'a>(
 /// reserved and the game starts as a room's does (unranked, R604), the catalog, every player's
 /// games and the ledger checked again. A refusal takes the Start back off. A 2v2's starts the Duos
 /// match its seed's coin lines up (R3731001), which takes an end-to-end server's `seed` (R143).
+/// R5296000: everything after the Start's write runs on its own task (`begin_game`), which outlives the
+/// request.
 pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -1036,7 +1038,30 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         &[],
     )
     .await?;
-    let host_id = profile.id.clone();
+    // R5296000: from the Start's write on, the game's start runs on its own task, so a request cut off
+    // midway still ends with the lobby holding its game or back to not started.
+    let (match_id, series_id) = crate::app::spawn_start(
+        app,
+        begin_game(Arc::clone(app), lobby, starting, seated, seed, profile.id.clone()),
+    )
+    .await
+    .map_err(|error| ApiError::internal(format!("the lobby's start stopped: {error}")))??;
+    Ok(ok(json!({ "matchId": match_id, "seriesId": series_id })))
+}
+
+/// R3730002: the game a lobby's Start begins, from its `starting` write on: the seats reserved and the game
+/// started, the Start taken back off on a refusal, and the game's ids recorded on the lobby. R5296000: it
+/// runs on its own task (`app::spawn_start`), so a Start whose request is cut off still ends with the lobby
+/// holding its game or back to not started.
+async fn begin_game(
+    app: Arc<App>,
+    lobby: Lobby,
+    starting: Lobby,
+    seated: Vec<(String, LobbyPick)>,
+    seed: Option<String>,
+    host_id: String,
+) -> Result<(Option<String>, Option<String>), ApiError> {
+    let app = &app;
     let others_word = if two_v_two(&lobby) {
         "A player is playing another game right now."
     } else {
@@ -1142,5 +1167,5 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         matchId = ?match_id,
         seriesId = ?series_id,
     );
-    Ok(ok(json!({ "matchId": match_id, "seriesId": series_id })))
+    Ok((match_id, series_id))
 }
