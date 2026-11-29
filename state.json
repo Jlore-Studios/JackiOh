@@ -22242,6 +22242,13 @@
     "5413": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T08:25:10Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 2: it changes the AI's evaluation (`crates/ai/src/evaluate.rs`, `config.rs`), which decides what the search plays."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
