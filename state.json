@@ -48813,7 +48813,8 @@
     ],
     "runs": [
       "2026-11-29T20:52:51Z,46307440454,claude-6,sonnet+opus,review,5463,medium,approved,,12.8,12,4032,239658,0.4139,34,35,,,1,,none,,1",
-      "2026-11-29T21:12:06Z,46302749021,claude-4,opus,revise,5394,hard,approved,,41.8,32,6441,999144,1.9124,21,36,,,1,claude-6,fresh,other,2"
+      "2026-11-29T21:12:06Z,46302749021,claude-4,opus,revise,5394,hard,approved,,41.8,32,6441,999144,1.9124,21,36,,,1,claude-6,fresh,other,2",
+      "2026-11-29T21:14:19Z,46302687256,claude-8,opus,revise,5422,hard,approved,,39.2,76,21516,4160782,4.5448,46,52,,,0.4,claude-8,resumed,,2"
     ]
   },
   "version": 1
