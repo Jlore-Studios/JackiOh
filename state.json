@@ -23709,12 +23709,8 @@
     "what": "spot-check #5433 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-29T16:02:06Z",
-    "notes": [
-      "delivered review #5433 on claude-6 (run 46281076054): reviewed",
-      "delivered review #5444 on claude-6 (run 46279962584): approved",
-      "delivered revise #5422 on claude-8 (run 46261739137): approved"
-    ],
+    "at": "2026-11-29T16:11:54Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -24419,7 +24415,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T16:02:06Z",
+  "loop_tick": "2026-11-29T16:11:54Z",
   "machine_disk": {
     "issue": null,
     "reading": {
