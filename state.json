@@ -20339,13 +20339,14 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-11-29T21:29:33Z",
-      "run_id": "46312647490",
+      "run_id": "pending:44520190-1795989836",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check": true,
       "spot_check_n": 680,
-      "started_at": "2026-11-29T21:31:46Z",
+      "started_at": "2026-11-29T22:04:18Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -20592,9 +20593,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T22:03:40Z",
+    "at": "2026-11-29T22:04:18Z",
     "url": "",
-    "what": "review #5469 on claude-4"
+    "what": "spot-check #5467 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-29T21:55:31Z",
@@ -43595,7 +43596,15 @@
         "n": 680,
         "pr": 5467,
         "queued_at": "2026-11-29T22:03:50Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:44520190-1795989836",
         "sha": "879f7d07983f1efe275790d7f2a56ddeed403867",
+        "started_at": "2026-11-29T22:04:18Z",
         "status": "queued",
         "title": "Patch: the AI counts the Starship Pieces Kethspiracy makes in the turn it plans, so it casts Kethspiracy",
         "tries": 0
