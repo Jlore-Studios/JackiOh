@@ -23896,6 +23896,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5458": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47702,6 +47705,13 @@
         "at": "2026-11-29T19:21:00Z",
         "number": 5457,
         "title": "Patch: the e2e specs take the engine's generated action, selection and prompt types instead of a hand-kept copy",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T19:21:40Z",
+        "number": 5458,
+        "title": "Patch: the deck builder's and the Almanac's win-rate sort keep loading while the server loads the statistics, as /stats does, instead of saying the win rates failed",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
