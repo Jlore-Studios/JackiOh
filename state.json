@@ -43185,41 +43185,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-09T15:52:16Z",
-        "every": 5,
-        "findings": 0,
-        "head": "cd7e1424e7697d0135ab86212b0f4cc4dc5b5302",
-        "issue": 3478,
-        "merged_at": "2026-11-09T15:29:29Z",
-        "n": 170,
-        "pr": 3489,
-        "queued_at": "2026-11-09T15:29:29Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42647147320",
-        "sha": "3f8896c61dfa5f03681695ac31204429cafd7c85",
-        "started_at": "2026-11-09T15:41:06Z",
-        "status": "done",
-        "title": "Patch: hovering your hand no longer redraws the whole board, and each card's face is built once per change instead of on every redraw",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "sonnet",
           "provider": "claude-7",
@@ -46708,7 +46673,9 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2026-11-29T16:03:19Z",
         "every": 5,
+        "findings": 0,
         "head": "c2f4fafa5c6677bad861cf4411517ea67fc8ce10",
         "issue": 5413,
         "merged_at": "2026-11-29T15:46:16Z",
@@ -46721,12 +46688,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:bb847167-1795967670",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46281076054",
         "sha": "6343bdedf7f94891bd540aa9d4fe14f7b1f2d9a6",
         "started_at": "2026-11-29T15:55:06Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the AI counts the infinite mana a Dormant Impact Reactor gives once it wakes, so it plays the card",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 670
