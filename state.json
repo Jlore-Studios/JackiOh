@@ -20697,9 +20697,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T22:57:04Z",
+    "at": "2026-11-29T23:06:56Z",
     "url": "",
-    "what": "plan #5472 on claude-3"
+    "what": "suggestions (ai) on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-29T22:59:15Z",
@@ -45421,13 +45421,23 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-11-29T22:59:50Z",
-    "last_area": "rules",
-    "last_run": "2026-11-29T22:49:36Z",
+    "idle_since": "2026-11-29T23:06:56Z",
+    "last_area": "ai",
+    "last_run": "2026-11-29T23:06:56Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 1,
+        "last_run": "2026-11-29T23:06:56Z",
+        "provider": "claude-8",
+        "rejudge": [],
+        "run_id": "pending:ed036f7d-1795993590",
+        "taken_asks": []
+      }
+    },
     "taken_asks": []
   },
   "usage": null,
