@@ -982,8 +982,26 @@ fn r2922001_every_placeholder_curse_and_combat_artifact_has_a_fight_effect_its_t
     assert!(json("temp-picky").get("fightEffect").is_none());
     assert_eq!(
         json("temp-thick-skin")["fightEffect"],
-        serde_json::json!({"type": "ownArmor", "n": 1})
+        serde_json::json!({"type": "ownArmor", "n": 3})
     );
+}
+
+#[test]
+fn r5243000_the_two_armor_artifacts_state_3_and_6_armor_for_each_level() {
+    // R5243000: Thick Skin gives 3 Armor a level and the Crown 6, sized for Armor that wears
+    // (R5183000), and each text states its amount.
+    let content = content();
+    let passive = |id: &str| content.passives.iter().find(|p| p.id == id).unwrap();
+    let thick_skin = passive("temp-thick-skin");
+    let crown = passive("temp-crown");
+    assert_eq!(thick_skin.fight_effect, Some(RunFightEffect::OwnArmor { n: 3 }));
+    assert_eq!(crown.fight_effect, Some(RunFightEffect::OwnArmor { n: 6 }));
+    assert!(
+        thick_skin.text.contains("3 Armor for each level"),
+        "{}",
+        thick_skin.text
+    );
+    assert!(crown.text.contains("6 Armor for each level"), "{}", crown.text);
 }
 
 #[test]

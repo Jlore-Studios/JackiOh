@@ -37,6 +37,7 @@ pub mod evolve;
 pub mod exile;
 pub mod feng_shui;
 pub mod float_discount;
+pub mod fragile;
 pub mod freeze;
 pub mod gauntlet;
 pub mod giga_hand;

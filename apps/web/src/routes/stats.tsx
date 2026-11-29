@@ -1025,9 +1025,15 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           })
           .catch(() => undefined);
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
-        setSetsError(true);
+        // R5348000: as the Cards tab's read (R5186000), one that found no answer in time while the server still
+        // loads the statistics asks again rather than saying they didn't load.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setSetsAttempt((n) => n + 1);
+          else setSetsError(true);
+        });
       });
     return () => controller.abort();
   }, [tab, patch, mode, face, setsAttempt, collecting]);

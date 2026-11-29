@@ -357,7 +357,9 @@ waiting for a person, and keeps the rest for one:
    ones it left unanswered (`work.JudgeAttempts`, 2), and leaves a step that says which failure it
    was. One still unanswered opens with no `**Judge:**` line, and the next survey, usually on
    another subscription, judges it again before its own work (`plan.Unjudged`, the plan's
-   `rejudge`: at most `plan.RejudgeMax`, 3, oldest first; never one a person commented on or 👎'd).
+   `rejudge`: at most `plan.RejudgeMax`, 3, oldest first; never one a person commented on or 👎'd,
+   nor one another running survey has claimed: its record keeps the numbers it took until its
+   delivery, `plan.RejudgeClaimed`, and delivery posts nothing on one another run judged meanwhile).
    Delivery puts the verdict on the issue as a comment carrying `<!-- jackioh-judge -->`, and one
    it would approve is queued as any other (#5104). After `plan.RejudgeTries` (3) surveys that could
    not answer it, a comment leaves it to a person (`suggest.judge_tries`).

@@ -2356,6 +2356,8 @@ fn redact_event(
             if !hidden(&instance) {
                 return event.clone();
             }
+            // R5355000: a burned card's face is the card's, so it goes with the identity.
+            shown.remove("radiant");
             hide(&mut shown, &["instanceId", "defId"]);
             rebuild(shown)
         }

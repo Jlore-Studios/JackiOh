@@ -948,16 +948,20 @@ const RUN_START_HERO_HEALTH_MAX: i32 = RUN_TIERS[RUN_TIERS.len() - 1]
     .hero_health
     .expect("the final boss's row sets its health");
 
-/// The largest amount a placeholder Combat artifact's fight effect carries per level
-/// (`RunFightEffect`'s `n`, R2922001: `Temp Crown`'s Armor, `Temp Final Relic`'s opening cards).
-const RUN_START_EFFECT_AMOUNT: i32 = 2;
+/// The largest Armor a placeholder Combat artifact gives per level (`RunFightEffect::OwnArmor`'s `n`,
+/// R2922001: `Temp Crown`'s, 6 since R5243000).
+const RUN_START_ARMOR_AMOUNT: i32 = 6;
+
+/// The largest number of opening cards a placeholder Combat artifact gives per level
+/// (`RunFightEffect`'s `n`, R2922001: `Temp Final Relic`'s).
+const RUN_START_OPENING_AMOUNT: i32 = 2;
 
 /// The most Armor a run-start hero begins with (R2922000): one Combat artifact at its top level
 /// (`RUN_ARTIFACT_LEVEL_MAX`) gives its effect once per level (R2922001).
-const RUN_START_ARMOR_MAX: i32 = RUN_START_EFFECT_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
+const RUN_START_ARMOR_MAX: i32 = RUN_START_ARMOR_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
 
 /// The most opening cards a run-start seat draws beyond the usual (R182, R2922001), reached as Armor is.
-const RUN_START_OPENING_MAX: i32 = RUN_START_EFFECT_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
+const RUN_START_OPENING_MAX: i32 = RUN_START_OPENING_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
 
 /// The most crystals a run-start seat gains, added to its bonus and its cap together (R181). A
 /// strawman: the placeholder content's one mana curse gives the enemy one (R2922001), so three leaves

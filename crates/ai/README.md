@@ -65,7 +65,8 @@ the same rng. The caller reads `options.rng.cursor()` back afterwards.
 The AI never concedes and never offers a draw, and it declines every draw offer at once (R188). It
 answers its mulligan as soon as the mulligans open (R265, R266): `mulligan_keep_curved` sends back
 every card costing more than `mulligan_keep_bound`, `AI_MULLIGAN.keep_max_cost` plus the seat's mana
-bonus within its mana cap (R2977000), nothing dearer (R4110000), and keeps the cheap ones to
+bonus within its mana cap (R2977000; the engine's `mana_cap_of`, so a cap raised for the rest of the game
+counts, R5223000), nothing dearer (R4110000), and keeps the cheap ones to
 `AI_MULLIGAN_CURVE` (#993): at most two one-drops, and only the cheapest card when none is an early
 play, counted in the seat's crystals (its mana bonus and, going second, The Coin), ranked by
 `hand_card_value` under `AI_EVAL`, ties in hand order (R4110000). A card's cost there is its
@@ -148,7 +149,12 @@ Rush alone; `face_threat`'s end-of-turn read, `can_swing` and `unit_worth` are u
 hit from a source that exiles what it damages (M #72 The Banisher) reads as a Poisonous one in `blow`,
 `kills_and_survives`, the Taunt walk and its Cleave splash, `breaks_alone` and `falls_to_first_strike`
 (`exiles_what_it_damages`), and `trade_value` prices what it exiles at its whole `unit_worth`, with no Death
-and no Reborn body (`exile_on_damage_read`, R4065001, #4065; off in `GREEDY_EVAL`). A unit that can only
+and no Reborn body (`exile_on_damage_read`, R4065001, #4065; off in `GREEDY_EVAL`). A Fragile unit falls to
+any hit that deals it 1 or more, as to a Poisonous one (R5236010): in `blow` (so `fight`, `kills_and_survives`
+and the walk's Cleave splash), on a Taunt the walk hits and in `breaks_alone`, and on an attacker a First Strike
+Taunt or a strike back damages (`falls_to_first_strike`, `strike_back_spares`); a Divine Shield, an Armor or a
+pool that takes the hit whole, and Indestructible, hold it, as in the engine (no flag: the keyword is newer
+than every flag's yardstick, so `GREEDY_EVAL`'s walk reads it too). A unit that can only
 attack the Unit directly across from it (S+ #37 Scorch) threatens no face either, and an attacker that Ignores Taunt
 (S+ #121 Toxopid) is bound by no Taunt, Defense Position's included: `face_threat` asks
 `attack_restriction` of the first, as of a Unit in The Gauntlet's lanes, and `damage_past_taunts_with`
@@ -327,7 +333,8 @@ Feng Shui judges whose element generates another hand card's is a bridge (`Auspi
 the rewarded plays and before the other plain ones (R4783041).
 A Tradable card in the seat's own hand whose own cost is above the crystals its next refresh brings (this
 turn's `mana.max`, one more while its crystal count under the cap, `mana.max` less `perm_mod` and the crystals
-stolen past the cap, is under `MAX_MANA` (R4812000), moved by the rider; never the handicap) is dead
+stolen past the cap, is under `MAX_MANA` (R4812000) raised by the seat's `mana_cap_bonus` (R5223000), moved by
+the rider; never the handicap) is dead
 (`dead_in_hand`): `material` holds it at `AI_EVAL.dead_tradable_discount` off its hand price, and its Trade
 is tried before the plays, so a line can play what it draws (R4154400). S #89 Spice in the seat's own
 hand is priced as any (1) card, and the Credits it pays as it is played or discarded count at
