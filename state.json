@@ -23745,6 +23745,13 @@
     "5453": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T18:41:59Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Rule 1: it edits the engine's resolution loop in crates/engine/src (combat.rs, replacements.rs, state_check.rs), though every new call is testkit-gated; torn cases go hard."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
