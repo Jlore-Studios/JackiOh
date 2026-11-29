@@ -46527,7 +46527,9 @@
       "2026-11-29T04:02:21Z,claude-3,stream,call,46222721624,71,2026-11-29T06:10:00Z,,,allowed,,,",
       "2026-11-29T04:02:36Z,claude-3,stream,call,46222721624,72,2026-11-29T06:10:00Z,,,allowed,,,"
     ],
-    "runs": []
+    "runs": [
+      "2026-11-29T04:02:42Z,46222721624,claude-3,opus+sonnet,review,5388,medium,reviewed,,0.6,18,4176,440367,0.2949,71,72,,,14.9,agy,none,,1"
+    ]
   },
   "version": 1
 }
