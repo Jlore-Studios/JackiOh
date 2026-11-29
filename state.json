@@ -21521,7 +21521,8 @@
       "started_at": "2026-11-29T03:10:19Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 7250234268
     },
     "5393": {
       "action": "review",
