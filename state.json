@@ -47274,7 +47274,8 @@
       "2026-11-29T05:57:57Z,claude-1,refusal,call,46229826367,100,2026-11-29T09:10:00Z,,,rejected,100,,2026-11-29T09:10:00Z"
     ],
     "runs": [
-      "2026-11-29T05:47:09Z,46226306006,claude-6,opus,revise,5342,hard,built,,17.2,58,14707,2043314,1.2901,8,10,,,59.8,claude-8,fresh,other,1"
+      "2026-11-29T05:47:09Z,46226306006,claude-6,opus,revise,5342,hard,built,,17.2,58,14707,2043314,1.2901,8,10,,,59.8,claude-8,fresh,other,1",
+      "2026-11-29T05:57:57Z,46229826367,claude-1,sonnet+opus,review,5407,medium,interrupted,refusal,19.7,98,19566,3533217,1.8744,92,100,,,4.1,,fresh,,2"
     ]
   },
   "version": 1
