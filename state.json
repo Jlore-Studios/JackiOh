@@ -23628,7 +23628,16 @@
       "feedback_since": "2026-11-29T17:45:58Z",
       "issue": 5449,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "gpt",
+        "built_by": "gpt",
+        "rejections": [],
+        "reviews": [],
+        "sha": "2dc1afea1db960588d63ea5fad796291f1ee34cc",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
