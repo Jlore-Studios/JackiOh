@@ -53,21 +53,22 @@ use crate::scripts::core::{
 };
 use crate::scripts::infinite_assault::c224_rollback_point;
 use crate::scripts::meditative::{
-    c001_disruptive_disruptor, c005_death_by_1000_cuts, c007_introspection, c009_joint_filing,
-    c010_double_counting, c017_true_craft_a_card, c018_expedition12, c019_1_temporal_rift,
+    c001_disruptive_disruptor, c005_death_by_1000_cuts, c006_me_no_likey, c007_introspection,
+    c009_joint_filing, c010_double_counting, c017_true_craft_a_card, c018_expedition12, c019_1_temporal_rift,
     c019_expedition123, c021_api_key_fishing, c030_fickle_e_kitten, c032_spiritually_zhongguo,
     c033_first_day_of_xuexiao, c037_cn_in_a_bottle, c038_h1b_printer, c040_feng_shui, c044_cn_jade_well,
     c045_knowledge_breaker, c047_taotie, c048_tranquility, c049_1_yilegpt_unleashed, c049_3_ai_girlfriend,
-    c049_yilegpt_tamed, c050_cn_tech, c053_prestige, c054_money_machine, c056_house_party, c060_eschews,
-    c063_skull_of_jnari, c065_keymaster_keenus, c074_montana_giant, c078_occidentless_mandate, c080_aluneth,
-    c081_deadmans_hand, c083_medina_enforcer, c085_playtester, c087_tatches_the_totem, c090_spell_basket,
-    c093_1_growing_felinor_sr, c093_2_growing_felinor_sr_sr, c093_3_growing_felinor_super_senior,
-    c093_growing_felinor, c094_shrinking_felinor, c095_1_cn_golem, c095_call_to_chaos_meditative_edition,
-    c097_2_wishing_well, c097_8_prison, c099_paranoia, c102_catboy_maid_ssr,
+    c049_yilegpt_tamed, c050_cn_tech, c051_devin_bot, c053_prestige, c054_money_machine, c056_house_party,
+    c060_eschews, c063_skull_of_jnari, c065_keymaster_keenus, c074_montana_giant, c078_occidentless_mandate,
+    c080_aluneth, c081_deadmans_hand, c083_medina_enforcer, c085_playtester, c087_tatches_the_totem,
+    c090_spell_basket, c093_1_growing_felinor_sr, c093_2_growing_felinor_sr_sr,
+    c093_3_growing_felinor_super_senior, c093_growing_felinor, c094_shrinking_felinor, c095_1_cn_golem,
+    c095_call_to_chaos_meditative_edition, c097_2_wishing_well, c097_8_prison, c099_paranoia,
+    c102_catboy_maid_ssr,
 };
 use crate::scripts::meditative_plus::{
-    c001_bobs_plan, c002_na_tech, c003_wondrous_wand, c009_magic_amplifier, c012_living_armor_potion,
-    c019_grubby_gloves, c022_mountaintop_garden, c023_enormous_elderberry,
+    c001_5_star_chart, c001_bobs_plan, c002_na_tech, c003_wondrous_wand, c009_magic_amplifier,
+    c012_living_armor_potion, c019_grubby_gloves, c022_mountaintop_garden, c023_enormous_elderberry,
 };
 use crate::scripts::stinkyscape::{
     c004_olivian_expanse, c007_the_greatest_heist, c009_ticketed, c010_1_inner_fire, c010_2_divine_spirit,
@@ -78,13 +79,14 @@ use crate::scripts::stinkyscape::{
     c050_beam_v3, c051_repeater_v3, c052_cannon_v3, c053_flak_v3, c054_beam_v4, c055_repeater_v4,
     c056_cannon_v4, c057_flak_v4, c058_beam_v5, c059_repeater_v5, c060_cannon_v5, c061_flak_v5, c070_zzoth,
     c074_paragon_x, c080_galaxy, c083_halo, c086_prototype_x2, c087_siva_1, c094_tmack_trav,
-    c096_ocean_tsunami, c109_xxfreshjack, c111_shockwave447, c112_job_application, c115_scornboi,
-    c116_megabase, c119_unsecure_system, c129_jlockeeds_missile_pod, c134_felinor_containment_chamber,
-    c137_firststrike_capability, c140_rush_token_launcher, c143_book_launcher, c148_alteran_reach,
-    c149_wildar, c153_stimmycheck, c154_dice_of_doom, c158_stratos_swarm, c163_swear_loyalities,
-    c165_the_trade_union, c168_drone_hanger, c169_tiny_asteroid, c170_medium_asteroid, c171_large_asteroid,
-    c172_huge_asteroid, c173_abandoned_spice_tower, c176_preemptive_strike, t_drone_corvette,
-    t_drone_interceptor, t_narcor, t_red_narcor, t_reknite,
+    c096_ocean_tsunami, c109_xxfreshjack, c110_ikwzki, c111_shockwave447, c112_job_application,
+    c115_scornboi, c116_megabase, c119_unsecure_system, c129_jlockeeds_missile_pod,
+    c134_felinor_containment_chamber, c135_1_sack, c135_sacked, c137_firststrike_capability,
+    c140_rush_token_launcher, c143_book_launcher, c148_alteran_reach, c149_wildar, c153_stimmycheck,
+    c154_dice_of_doom, c158_stratos_swarm, c163_swear_loyalities, c165_the_trade_union, c168_drone_hanger,
+    c169_tiny_asteroid, c170_medium_asteroid, c171_large_asteroid, c172_huge_asteroid,
+    c173_abandoned_spice_tower, c176_preemptive_strike, t_drone_corvette, t_drone_interceptor, t_narcor,
+    t_red_narcor, t_reknite,
 };
 use crate::scripts::stinkyscape_plus::{
     c004_profe_yates, c007_churnwalker, c009_drone_assembler_v4, c010_drone_assembler_v5, c017_smoothie,
@@ -95,9 +97,9 @@ use crate::scripts::stinkyscape_plus::{
     c067_phase_wall, c076_ayys_lmao, c077_black_hole, c079_a_glimpse_into_the_endless_sea,
     c080_the_last_voyage, c082_endless_expedition, c090_meltdown, c093_recessive_replicators,
     c097_selective_enrollment, c101_a_wee_whelp, c102_cosmic_bard, c104_tireless_cultivation, c119_eclipse,
-    c120_crawler, c121_1_toxopid_leg, c121_toxopid, c131_tetrative_reconstructor, c145_fire_beam_v5,
-    c150_scorching_rounds, c151_volcanic_rounds, c155_the_far_vagabond, c158_quick_chaos, c159_raven,
-    c166_mindustrial_revolution,
+    c120_crawler, c121_1_toxopid_leg, c121_toxopid, c131_tetrative_reconstructor,
+    c132_great_paperclip_theory_ii, c145_fire_beam_v5, c150_scorching_rounds, c151_volcanic_rounds,
+    c155_the_far_vagabond, c158_quick_chaos, c159_raven, c166_mindustrial_revolution,
 };
 use crate::scripts::training_grounds::{
     c012_fortify, c015_in_a_hurry, c027_hopeful_jelly_bean, c031_level_up, c035_corpse_recycler,
@@ -132,7 +134,8 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// (R4424000), #4440 (R4440003: Profe Yates's exile; R4440050 to R4440055, and the Tributes of
 /// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
 /// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
-/// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005) and #5226 (R5226000).
+/// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000) and #5382 (R5382001 to
+/// R5382014).
 /// A card patch before them kept none, and a game it alters is refused by its final hash.
 /// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
 /// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
@@ -1637,6 +1640,267 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c079_twinspell::ID,
         "fragment:felinors-vs-humans-the-release-the-set-ships",
         twinspell_before_durability,
+    ),
+    // #5382 (R5382001 to R5382014): Humans vs Felinors Balance Patch I's script changes, kept until the
+    // fragment that ships them does (R4779000).
+    // Reignclipse's versions through v0.6.8 declared a `damage` number beside its `burns` (R4293000): the same
+    // script, kept apart so that each kept script covers only versions declaring its numbers.
+    (
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::ID,
+        "v0.6.8",
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c007_the_greatest_heist::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c007_the_greatest_heist::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c064_miner_v3::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c064_miner_v3::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c065_miner_v4::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c065_miner_v4::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c066_miner_v5::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c066_miner_v5::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c114_arctic_citadel::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c114_arctic_citadel::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c137_firststrike_capability::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c137_firststrike_capability::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c176_preemptive_strike::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c176_preemptive_strike::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c046_phase_fabric::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c046_phase_fabric::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c057_phase_weaver::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c057_phase_weaver::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c072_foreshadow::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c072_foreshadow::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c112_fortress::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c112_fortress::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c113_scepter::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c113_scepter::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c114_reign::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c114_reign::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c117_zenith::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c117_zenith::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c118_antumbra::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c118_antumbra::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c119_eclipse::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c119_eclipse::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c122_quad::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c122_quad::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c123_oct::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c123_oct::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c124_sei::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c124_sei::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c125_omura::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c125_omura::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c126_vela::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c126_vela::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c127_corvus::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c127_corvus::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c129_multiplicative_reconstructor::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c129_multiplicative_reconstructor::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c130_exponential_reconstructor::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c130_exponential_reconstructor::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c131_tetrative_reconstructor::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c131_tetrative_reconstructor::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c133_3_fortnith::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c133_3_fortnith::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c133_4_sceptumbra::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c133_4_sceptumbra::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c138_delta_definition::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c138_delta_definition::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c139_operation_omega::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c139_operation_omega::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c016_1_travertine_stack::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c016_1_travertine_stack::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c036_heartrock::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c036_heartrock::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c088_cattail::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c088_cattail::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c116_spark_plug::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c116_spark_plug::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c152_mana_leech::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c152_mana_leech::script_before_5382,
+    ),
+    // #5347 Stinkyscape+ Balance Changes IX (R4779000: keyed by its pending fragment): the scripts before it:
+    // iKwzki's Duo of either side's permanent (R5347001), the Sack's and Sacked's release however the Sack
+    // left (R1875005, R5347000), Drone Assembler v4's one Activate (R5347002), Shawarma Law's Radiant face
+    // with no Tribute (R5347003), Great Paperclip Theory II's chosen base path (R5347004), Me no Likey's cost
+    // alone (R5347005), CN in a Bottle's raise up to (4) (R5347006), Devin Bot's Cry with no Overload
+    // (R5347007), 饕餮's one Freeze (R5347008), Alteran Reach's and Star Chart's chart with Mana (R5347010)
+    // and the Training Grounds Call to Chaos's table before its cut (R5347013).
+    (
+        c110_ikwzki::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c110_ikwzki::script_kept_5347,
+    ),
+    (
+        c135_1_sack::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c135_1_sack::script_kept_5347,
+    ),
+    (
+        c135_sacked::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c135_sacked::script_kept_5347,
+    ),
+    (
+        c009_drone_assembler_v4::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c009_drone_assembler_v4::script_kept_5347,
+    ),
+    (
+        c061_1_shawarma_law::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c061_1_shawarma_law::script_kept_5347,
+    ),
+    (
+        c132_great_paperclip_theory_ii::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c132_great_paperclip_theory_ii::script_kept_5347,
+    ),
+    (
+        c006_me_no_likey::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c006_me_no_likey::script_kept_5347,
+    ),
+    (
+        c037_cn_in_a_bottle::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c037_cn_in_a_bottle::script_kept_5347,
+    ),
+    (
+        c051_devin_bot::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c051_devin_bot::script_kept_5347,
+    ),
+    (
+        c047_taotie::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c047_taotie::script_kept_5347,
+    ),
+    (
+        c148_alteran_reach::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c148_alteran_reach::script_kept_5347,
+    ),
+    (
+        c001_5_star_chart::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c001_5_star_chart::script_kept_5347,
+    ),
+    (
+        c039_call_to_chaos_training_grounds_edition::ID,
+        "fragment:stinkyscape-balance-changes-ix",
+        c039_call_to_chaos_training_grounds_edition::script_kept_5347,
     ),
 ];
 

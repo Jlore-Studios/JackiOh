@@ -1,26 +1,35 @@
-//! M #51 Devin Bot (SPEC §8.8 row 51, R1080): (2) Unit, Legendary, 1/1 → 2/2.
+//! M #51 Devin Bot (SPEC §8.8 row 51, R1080, R5347007): (2) Unit, Legendary, 1/1 → 2/2.
 //!
-//! Base:    "Cry: Fill your board with random 1/1 Units."
-//! Radiant: "Cry: Fill your board with random Radiant 1/1 Units."
+//! Base:    "Cry: Fill your board with random 1/1 Units. Overload ({mana})."
+//! Radiant: "Cry: Fill your board with random Radiant 1/1 Units. Overload ({mana})."
 //! Engine: `fill_board_random` (R1080): every empty unit zone (R1136000), left to right, gets its own
 //! pick from the match rng, repeats allowed, from the Units whose printed base face is 1/1, tokens
 //! included, never Devin Bot itself (R387). Summons fire no Cry (R1). It has no Reborn.
+//! R5347007: since issue #5347 both faces' Cry ends "Overload ({mana}).", the declared `mana` (1, read
+//! by the Cry alone), its controller's next refresh giving that much less (§6.3 Overload, `next_turn_mana`,
+//! as Core #2 Speciesist's, R4353021); it comes with every Cry that runs, however many zones it fills.
+//! Before it the Cry cost nothing, which `script_kept_5347` keeps for those replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-051";
 
-fn devin_bot(radiant: bool) -> Script {
+/// The face; `overloads`: whether the Cry also Overloads its controller (R5347007, since issue #5347).
+fn devin_bot(radiant: bool, overloads: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            vec![fill_board_random(json_as(json!({
+        cry: Some(hook(move |ctx| {
+            let mut effects = vec![fill_board_random(json_as(json!({
                 "query": {
                     "type": "Unit",
                     "stats": { "attack": 1, "health": 1 },
                     "withTokens": true,
                 },
                 "radiant": radiant,
-            })))]
+            })))];
+            if overloads {
+                effects.push(next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") }))));
+            }
+            effects
         })),
         ..Script::default()
     }
@@ -28,8 +37,16 @@ fn devin_bot(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: devin_bot(false),
-        radiant: devin_bot(true),
+        base: devin_bot(false, true),
+        radiant: devin_bot(true, true),
+    }
+}
+
+/// R767000: before issue #5347 the Cry Overloaded nothing; `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_kept_5347() -> CardScripts {
+    CardScripts {
+        base: devin_bot(false, false),
+        radiant: devin_bot(true, false),
     }
 }
 
@@ -87,6 +104,40 @@ mod tests {
 
     mod m51_devin_bot {
         use super::*;
+
+        /// R5347007: both faces' Cry Overloads its controller 1, its next refresh alone, whatever it
+        /// fills; the opponent loses nothing.
+        #[test]
+        fn r5347007_both_faces_cry_overloads_1_next_turn_and_the_turn_after_is_whole() {
+            for radiant in [false, true] {
+                let mut s = played("devin-overload", radiant);
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, -1, "radiant {radiant}");
+                assert_eq!(s.state().players.p2.mana.next_turn_mod, 0, "radiant {radiant}");
+                crate::next_turn_of(&mut s, P1);
+                let side = &s.state().players.p1;
+                assert_eq!(side.mana.current, side.mana.max - 1, "radiant {radiant}");
+                crate::next_turn_of(&mut s, P1);
+                let side = &s.state().players.p1;
+                assert_eq!(side.mana.current, side.mana.max, "radiant {radiant}");
+            }
+        }
+
+        /// R5347007: the Overload is the Cry's, so a full board that it fills nothing on still costs it.
+        #[test]
+        fn r5347007_the_cry_overloads_with_no_zone_to_fill() {
+            let mut s = board("devin-full", json!(["core-008", "core-008", "core-008", "core-008"]));
+            s.play(BOT, json!({}));
+            assert_eq!(summoned(&s).len(), 4, "only the Vanillas beside it");
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -1);
+        }
+
+        #[test]
+        fn r767000_the_kept_script_overloads_nothing() {
+            crate::under_kept(BOT, super::super::script_kept_5347(), || {
+                let s = played("devin-overload", false);
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
+            });
+        }
 
         mod base {
             use super::*;

@@ -5992,7 +5992,7 @@ mod game_records {
             .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
     }
 
-    /// R5364000 (migration 0103): a kept answer reads back as written, under its catalog version alone; a second
+    /// R5364000 (migration 0104): a kept answer reads back as written, under its catalog version alone; a second
     /// write over its key replaces it; the clear drops every one. Every call that folds a record into the totals
     /// moves their generation by one, and one that folds none leaves it.
     async fn r5364000_stored_answers_round_trip_and_every_fold_moves_the_generation(harness: &StoreHarness) {

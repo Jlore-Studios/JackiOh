@@ -91,7 +91,11 @@ mod tests {
         s
     }
 
+    /// Answers an open prompt with its first Mode; since issue #5382 a played Heist asks nothing (R5382012).
     fn answer_first(s: &mut Scenario) {
+        if s.state().pending.is_none() {
+            return;
+        }
         let modes = s.prompt_modes();
         assert_eq!(s.state().pending.as_ref().map(|p| p.options.len()), Some(modes.len()), "every option is a Mode");
         let first = modes[0].clone();
@@ -251,16 +255,11 @@ mod tests {
         let mut s = heists(true, "tylannt-radiant");
         let hand = s.state().players.p1.hand.len();
         s.play(ID, json!({ "zone": 1 }));
-        // The summon names the Heist, so its Cry runs first (R411): its Discover is asked, with the
-        // summoned Heist in the next backrow zone and the completion waiting behind it.
-        let pending = s.state().pending.clone().expect("the summoned Heist's Discover");
-        assert_eq!(pending.player_id, P1);
-        assert_eq!(pending.prompt, "Discover an Acclaimed Unit or a Jelly Bean");
-        assert!(s.state().players.p1.backrow[1].as_ref().is_some_and(|card| card.def_id == HEIST));
-        assert_eq!(stage_of(&s, P1, 1), Some(1), "the Heist that stood there");
-        answer_first(&mut s);
+        // The summon names the Heist, so its Cry runs first (R411): since issue #5382 it asks nothing and adds a
+        // random Acclaimed Unit and a random Jelly Bean (R5382012), then the completion runs.
         assert!(s.state().pending.is_none());
-        assert_eq!(s.state().players.p1.hand.len(), hand);
+        assert!(s.state().players.p1.backrow[1].as_ref().is_some_and(|card| card.def_id == HEIST));
+        assert_eq!(s.state().players.p1.hand.len(), hand - 1 + 2);
         assert_eq!(stage_of(&s, P1, 1), Some(2), "the Heist that stood there");
         assert_eq!(stage_of(&s, P1, 2), Some(2), "the Heist it summoned");
         assert_eq!(stage_of(&s, P2, 1), Some(1));

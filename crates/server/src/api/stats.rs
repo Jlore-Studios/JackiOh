@@ -58,7 +58,7 @@
 //! them is asked for.
 //!
 //! R5364000 (amends R3067000, R5174000): each load of the snapshot reads the totals' generation first and, at its
-//! end, keeps the public answers it built in the database (`answers_of`, migration 0103's `stats_answers`): the
+//! end, keeps the public answers it built in the database (`answers_of`, migration 0104's `stats_answers`): the
 //! Cards tab's and the game figures' at `?mode=all`, built by `cards_body` and `games_body`, and, when it folds
 //! the older play versions in, the Versions tab's two tables; the play rates' load keeps theirs. A read of one by
 //! anyone but a dev account, while the server holds none of its figures (`holds_figures`), answers the row kept

@@ -186,10 +186,10 @@ pub struct FakeTables {
     // R1976000 (`public.game_record_batches`, migration 0060): each file folded as totals only, by the
     // SHA-256 of its contents, with how many of its records it folded.
     pub game_record_batches: IndexMap<String, usize>,
-    // R5364000 (`public.stats_totals_generation`, migration 0103): the totals' generation, bumped by one by each
+    // R5364000 (`public.stats_totals_generation`, migration 0104): the totals' generation, bumped by one by each
     // call that folds a record into `stats_totals`.
     pub stats_totals_generation: i64,
-    // R5364000 (`public.stats_answers`, migration 0103): the card statistics' kept answers, by key.
+    // R5364000 (`public.stats_answers`, migration 0104): the card statistics' kept answers, by key.
     pub stats_answers: IndexMap<String, StatsAnswerRow>,
     pub seasons: Vec<Season>,
     pub season_ranks: Vec<SeasonRank>,
@@ -2798,7 +2798,7 @@ pub fn stats_decklists(f: &mut FakeTx<'_>, patch: &str) -> Result<Vec<ListTotal>
     Ok(f.tables().stats_totals.decklists(patch))
 }
 
-// The card statistics' kept answers (R5364000; migration 0103)
+// The card statistics' kept answers (R5364000; migration 0104)
 
 /// R5364000: the store's [`crate::db::store::Tx::stats_totals_generation`].
 pub fn stats_totals_generation(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {

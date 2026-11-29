@@ -1065,7 +1065,7 @@ pub struct BatchFolded {
     pub left_out: usize,
 }
 
-/// R5364000 (migration 0103's `public.stats_answers`): one public answer of the card statistics as kept: the
+/// R5364000 (migration 0104's `public.stats_answers`): one public answer of the card statistics as kept: the
 /// route and query it answers (`key`), the totals' generation read before the load that built it, the catalog
 /// version and build of the server that built it, when (epoch ms), and the bytes the route sends.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -2685,7 +2685,7 @@ impl Tx<'_> {
         dispatch!(self, stats_decklists(patch))
     }
 
-    // statsAnswers (R5364000, migration 0103)
+    // statsAnswers (R5364000, migration 0104)
 
     /// R5364000: the totals' generation, which every fold into them bumps by one in its own transaction; 0
     /// before the first.

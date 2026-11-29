@@ -142,9 +142,9 @@ mod build_ai_deck_b22 {
     #[test]
     fn r380_b22_the_decks_reach_every_set_core_classic_classic_plus_meditative_meditative_plus_stinkyscape_training_grounds_and_stinkyscape_plus_alike()
      {
-        // The AI's soft gate is empty (#1885, and again since #3574), so every set that ships is dealt:
-        // Meditative+ too, as #1186's sweep banned none of it (#1187), Training Grounds (#2204) and
-        // Stinkyscape+ (R3574000).
+        // The AI's soft gate is empty (#1885, again since #3574 and since #5223), so every set that ships
+        // is dealt: Meditative+ too, as #1186's sweep banned none of it (#1187), Training Grounds (#2204),
+        // Stinkyscape+ (R3574000) and Felinors vs Humans (R5223002).
         let dealt: IndexSet<String> = decks(30, &options(json!({})), "sets")
             .iter()
             .flatten()
@@ -158,6 +158,7 @@ mod build_ai_deck_b22 {
                 "Classic",
                 "Classic+",
                 "Core",
+                "Felinors vs Humans",
                 "Meditative",
                 "Meditative+",
                 "Stinkyscape",
@@ -1252,8 +1253,9 @@ mod r1390_the_ai_decks_soft_gate {
 
     /// A gate the tests of the gate's mechanics deal under: Meditative, which the AI's decks were
     /// dealt under from #551 until #732 lifted it, Stinkyscape+, which `AI_DECK_GATED_SETS` held from
-    /// its release (#3573) until fullsend 2 (#3574), and Felinors vs Humans, which it holds from its
-    /// release (#5222, R5222000), so a lean on the first lands on the newest set that is in none.
+    /// its release (#3573) until fullsend 2 (#3574), and Felinors vs Humans, which it held from its
+    /// release (#5222, R5222000) until wave 2 (#5223, R5223002), so a lean on the first lands on the
+    /// newest set that is in none.
     const GATE: &[SetName] = &[
         SetName::Meditative,
         SetName::StinkyscapePlus,
@@ -1492,7 +1494,7 @@ mod r1390_the_ai_decks_soft_gate {
         register_cards();
         // Issue #732 measured the AI on the Meditative set and took it off the list (R1390): the AI's
         // own decks are dealt from it. Fullsend 2 (#3574, R3574000) lifted the Stinkyscape+ set's gate,
-        // and the list holds the Felinors vs Humans set alone since its release (#5222, R5222000).
+        // and wave 2 (#5223, R5223002) the Felinors vs Humans set's, which it held from its release.
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::Meditative));
         assert_eq!(
             ungated_lean(Some(SetName::Meditative), AI_DECK_GATED_SETS),
@@ -1593,52 +1595,42 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// R5222000: wave 1's release ships the Felinors vs Humans set gated (#5222), as the Stinkyscape+
-    /// set's release did (#3573): `AI_DECK_GATED_SETS` holds it alone, so the AI's own decks are dealt
-    /// none of it at any tier and a lean on it leans on Stinkyscape+, the newest set the gate leaves,
-    /// while a player's random deck from the same stream holds its cards, until wave 2's sweep (#5223)
-    /// measures the AI on it and lifts the gate.
+    /// R5223002: wave 2's sweep of record measured the AI on the Felinors vs Humans set (#5223), which
+    /// wave 1's release had shipped gated (#5222, R5222000), so the gate holds none of it: the AI's own
+    /// decks are dealt from it at every tier, every card the shadow ban leaves it, and a lean on it leans
+    /// on it.
     #[test]
-    fn r5222000_r1390_the_gate_holds_felinors_vs_humans_alone_until_wave_2() {
+    fn r5223002_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_felinors_vs_humans_cards() {
         register_cards();
         assert!(SHIPPED_SETS.contains(&SetName::FelinorsVsHumans));
-        assert_eq!(AI_DECK_GATED_SETS, &[SetName::FelinorsVsHumans]);
+        assert!(AI_DECK_GATED_SETS.is_empty());
         assert_eq!(
             ungated_lean(Some(SetName::FelinorsVsHumans), AI_DECK_GATED_SETS),
-            Some(SetName::StinkyscapePlus)
+            Some(SetName::FelinorsVsHumans)
         );
-        let mut player_dealt = 0;
+        let mut dealt = 0;
         for (tier, size, base) in ai_rules() {
             for n in 1..=GATE_SEEDS {
-                let seed = format!("r5222000:{tier}:{n}");
+                let seed = format!("r5223002:{tier}:{n}");
                 let deck = build_ai_deck(&mut create_rng(&seed, 0), size, &options(base.clone()));
                 assert_eq!(deck.len(), size as usize, "{seed}");
-                assert_eq!(of_set(&deck, SetName::FelinorsVsHumans), 0, "{seed}: {deck:?}");
-                let mut player = base.clone();
-                player["gatedSets"] = json!([]);
-                player["banned"] = json!([]);
-                let dealt = build_ai_deck(&mut create_rng(&seed, 0), size, &options(player));
-                player_dealt += of_set(&dealt, SetName::FelinorsVsHumans);
+                assert!(
+                    deck.iter().all(|id| !SHADOW_BAN_IDS.contains(&id.as_str())),
+                    "{seed}: a shadow-banned card dealt: {deck:?}"
+                );
+                dealt += of_set(&deck, SetName::FelinorsVsHumans);
             }
         }
-        assert!(
-            player_dealt > 0,
-            "no player's random deck held a Felinors vs Humans card"
-        );
+        assert!(dealt > 0, "no AI deck held a Felinors vs Humans card");
         for n in 1..=GATE_SEEDS {
-            let seed = format!("r5222000:lean:{n}");
+            let seed = format!("r5223002:lean:{n}");
             let leaning = build_ai_deck(
                 &mut create_rng(&seed, 0),
                 DECK_SIZE,
                 &options(json!({ "leanSet": "Felinors vs Humans" })),
             );
-            assert_eq!(
-                of_set(&leaning, SetName::FelinorsVsHumans),
-                0,
-                "{seed}: {leaning:?}"
-            );
             assert!(
-                of_set(&leaning, SetName::StinkyscapePlus) >= lean_floor(DECK_SIZE),
+                of_set(&leaning, SetName::FelinorsVsHumans) >= lean_floor(DECK_SIZE),
                 "{seed}: {leaning:?}"
             );
         }

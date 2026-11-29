@@ -49,6 +49,9 @@ pub mod query;
 /// R5106000: the War Doctrine text S #137 Starfleet Commander and S #176 Preemptive Strike share.
 pub(crate) mod war_doctrine;
 
+/// R5382004: the Automa Units' Tribute, Burns and Overload Cry since issue #5382.
+pub(crate) mod automa;
+
 /// Classic+ #42 KY's Test's problem bank (R420).
 pub mod ky_test_bank;
 
@@ -324,6 +327,20 @@ pub(crate) fn under_kept<T>(id: &str, scripts: CardScripts, run: impl FnOnce() -
             CATALOG.clone(),
             IndexMap::from([(id.to_string(), scripts)]),
         )));
+    jackioh_engine::with_shipped(Some(shipped), run)
+}
+
+/// R767000: `under_kept` for several cards at once, each with the scripts kept for it.
+#[cfg(test)]
+pub(crate) fn under_kept_all<T>(kept: Vec<(&str, CardScripts)>, run: impl FnOnce() -> T) -> T {
+    register_all();
+    let scripts: IndexMap<String, CardScripts> = kept
+        .into_iter()
+        .map(|(id, scripts)| (id.to_string(), scripts))
+        .collect();
+    let shipped: &'static jackioh_engine::ShippedCatalog = Box::leak(Box::new(
+        jackioh_engine::ShippedCatalog::new("kept", CATALOG.clone(), scripts),
+    ));
     jackioh_engine::with_shipped(Some(shipped), run)
 }
 

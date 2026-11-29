@@ -13,6 +13,8 @@
 //! **Can’t Defend**
 //!
 //! Its keywords are catalog data (Flying, Ranged, Rush, Can't Defend); the Radiant face adds Reborn.
+//! Since issue #5382 (R5382004) it prints Rush, Flying and Ranged and, on the Radiant face, Pierce in Reborn's
+//! place: no Can't Defend, card data (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -83,11 +85,8 @@ mod tests {
     }
 
     #[test]
-    fn cant_defend() {
-        for radiant in [false, true] {
-            let mut s = on_field(radiant, json!([WALL]));
-            s.expect_refused(|s| s.switch_position(ID));
-        }
+    fn r5382004_it_may_defend_since_issue_5382() {
+        crate::automa::checks::r5382004_it_may_defend(ID);
     }
 
     #[test]
@@ -118,15 +117,15 @@ mod tests {
     mod radiant {
         use super::*;
 
+        /// Issue #5382 took the Radiant face's Reborn for Pierce: it dies for good too.
         #[test]
-        fn reborn_returns_at_1_health_without_reborn() {
+        fn r5382004_dies_for_good_and_pierces() {
             let mut s = on_field(true, json!(["stand-in (0) 9/9 Ranged"]));
+            assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Pierce));
             s.end_turn();
             let killer = s.unit_at(P2, 1).id;
             s.attack(killer.as_str(), ID);
-            assert_eq!(s.unit_at(P1, 1).def_id, ID);
-            assert_eq!(s.stats(ID).health, 1);
-            assert!(!has_keyword(&s.stats(ID).keywords, KeywordKind::Reborn));
+            s.expect_in_zone(ID, "graveyard");
         }
     }
 }

@@ -289,9 +289,10 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
             .expect("the real catalog is read");
         let (file, tags) = admitted_tags();
         assert_eq!(
-            file, "0102_felinors_vs_humans_tags.sql",
-            "0102 re-adds the check with #5235's three Felinors vs Humans tags (R5235002), after 0099's nine \
-             Infinite Assault tags (R4577001) and 0088's nine Stinkyscape+ tags (R3535002)"
+            file, "0103_losecon_tag.sql",
+            "0103 re-adds the check with #5382's Losecon (R5382000), after 0102's three Felinors vs Humans \
+             tags (R5235002), 0099's nine Infinite Assault tags (R4577001) and 0088's nine Stinkyscape+ tags \
+             (R3535002)"
         );
         let mut carried: Vec<String> = entries
             .iter()
@@ -355,7 +356,7 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
     async fn r1411_the_tag_check_admits_exactly_the_engine_s_tags_so_every_set_the_catalog_holds_seeds_the_day_it_ships()
      {
         let (file, tags) = admitted_tags();
-        assert_eq!(file, "0102_felinors_vs_humans_tags.sql");
+        assert_eq!(file, "0103_losecon_tag.sql");
         for tag in [
             "Wincon",
             "Potion",
@@ -393,6 +394,7 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
             "Plagiarized",
             "Roblox-Tool",
             "Golem",
+            "Losecon",
         ] {
             assert!(tags.iter().any(|admitted| admitted == tag), "{tag}: {tags:?}");
         }
@@ -458,7 +460,7 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
     #[tokio::test]
     async fn r3535002_the_latest_check_admits_the_stinkyscape_plus_tags() {
         let (file, tags) = admitted_tags();
-        assert_eq!(file, "0102_felinors_vs_humans_tags.sql");
+        assert_eq!(file, "0103_losecon_tag.sql");
         for tag in [
             "Mindustrial",
             "Mineral",
@@ -483,7 +485,7 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
     #[tokio::test]
     async fn r4577001_the_latest_check_admits_the_infinite_assault_tags() {
         let (file, tags) = admitted_tags();
-        assert_eq!(file, "0102_felinors_vs_humans_tags.sql");
+        assert_eq!(file, "0103_losecon_tag.sql");
         for tag in [
             "Hallucination",
             "Overclock",
@@ -503,13 +505,13 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
         }
     }
 
-    /// R5235002: the latest check, 0102's, admits the Felinors vs Humans set's three new tags, right
-    /// after Commander and before Token as the engine's `Tag` union orders them, so `seed-catalog`
-    /// writes the set's cards since its release ships it (R5222000) (CLAUDE.md rule 3).
+    /// R5235002: the latest check, 0103's since 0102's, admits the Felinors vs Humans set's three new
+    /// tags, right after Commander and before Token as the engine's `Tag` union orders them, so
+    /// `seed-catalog` writes the set's cards since its release ships it (R5222000) (CLAUDE.md rule 3).
     #[tokio::test]
     async fn r5235002_the_latest_check_admits_the_felinors_vs_humans_tags() {
         let (file, tags) = admitted_tags();
-        assert_eq!(file, "0102_felinors_vs_humans_tags.sql");
+        assert_eq!(file, "0103_losecon_tag.sql");
         let commander = tags
             .iter()
             .position(|admitted| admitted == "Commander")
@@ -528,6 +530,21 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
             assert_eq!(tag.as_str(), name);
             assert!(tags.iter().any(|admitted| admitted == name), "{name}: {tags:?}");
         }
+    }
+
+    /// R5382000: the latest check, 0103's, admits Losecon right after Golem and before Token as the
+    /// engine's `Tag` union orders it, so `seed-catalog` writes Last Word, Alnilam and The Last Meow
+    /// once they carry it (CLAUDE.md rule 3).
+    #[tokio::test]
+    async fn r5382000_the_latest_check_admits_losecon_after_golem() {
+        let (file, tags) = admitted_tags();
+        assert_eq!(file, "0103_losecon_tag.sql");
+        let golem = tags
+            .iter()
+            .position(|admitted| admitted == "Golem")
+            .expect("the check admits Golem");
+        assert_eq!(tags[golem + 1..], ["Losecon", "Token"], "{tags:?}");
+        assert_eq!(Tag::Losecon.as_str(), "Losecon");
     }
 }
 
@@ -796,14 +813,15 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // R1857000: the four tags 0065 admits, the Stinkyscape set's alone: #27 to #36 (Drone
         // Core), #50 to #61 and #140 to #143 (Weapon), #137.1 to #137.4 (War Doctrine) and #91 and
         // #92 (Swarm).
-        // The Stinkyscape+ set adds nine Weapons and fifteen Swarm cards, and no Drone Core or War Doctrine;
+        // The Stinkyscape+ set adds nine Weapons and sixteen Swarm cards (fifteen until issue #5347 retagged
+        // its #142.2 Swarm Golem from Mindustrial), and no Drone Core or War Doctrine;
         // its patch to shipped cards (S01, #3551) makes Classic+ #49 Jay Fungus a Swarm card too. The
         // Felinors vs Humans set adds one Swarm card, #111.
         for (tag, other, count, stinky_plus, fvh) in [
             ("Drone Core", 0, 10, 0, 0),
             ("Weapon", 0, 16, 9, 0),
             ("War Doctrine", 0, 4, 0, 0),
-            ("Swarm", 1, 2, 15, 1),
+            ("Swarm", 1, 2, 16, 1),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
@@ -833,7 +851,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // R3535002: the nine family tags 0088 admits, the Stinkyscape+ set's (counts from `catalog check`,
         // SPEC §8.12), and Paperclip on Stinkyscape #44 too, Great Paperclip Theory I since S01 (#3551).
         for (tag, stinky, count) in [
-            ("Mindustrial", 0, 78),
+            ("Mindustrial", 0, 77),
             ("Mineral", 0, 7),
             ("Automa-α", 0, 5),
             ("Automa-β", 0, 5),
@@ -850,17 +868,35 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
                 "{tag}"
             );
         }
-        // R5235002: the three tags 0102 admits, the Felinors vs Humans set's alone (counts from `catalog
-        // check`, SPEC §8.14): its 82 Plagiarized reprints, #19 and #20 (Roblox-Tool) and #100.1 and #100.2
-        // (Golem).
-        for (tag, count) in [("Plagiarized", 82), ("Roblox-Tool", 2), ("Golem", 2)] {
+        // R5235002: two of the three tags 0102 admits, the Felinors vs Humans set's alone (counts from
+        // `catalog check`, SPEC §8.14): its 82 Plagiarized reprints and #19 and #20 (Roblox-Tool).
+        for (tag, count) in [("Plagiarized", 82), ("Roblox-Tool", 2)] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(tagged(tag), felinors_vs_humans(count), "{tag}");
         }
-        // The shared tags the Felinors vs Humans set adds to: Human 47, Felinor 21, KY 6, Book 7, CN 1,
+        // R5382000: Golem, the set's #100.1 and #100.2 and since issue #5382 the earlier sets' seven Golem
+        // tokens (Core #95.1, Classic+ #73.1, M #95.1, S #150.1, TG #39.1, S+ #142.1 and #142.2), and
+        // Losecon, 0103's, on S #4.4 Last Word, S+ T-alnilam Alnilam and FvH #82 The Last Meow.
+        assert_eq!(rows_tagged("Golem"), tagged("Golem"), "Golem");
+        assert_eq!(
+            tagged("Golem"),
+            2 + meditative(1)
+                + stinkyscape(1)
+                + training_grounds(1)
+                + stinkyscape_plus(2)
+                + felinors_vs_humans(2),
+            "Golem"
+        );
+        assert_eq!(rows_tagged("Losecon"), tagged("Losecon"), "Losecon");
+        assert_eq!(
+            tagged("Losecon"),
+            stinkyscape(1) + stinkyscape_plus(1) + felinors_vs_humans(1),
+            "Losecon"
+        );
+        // The shared tags the Felinors vs Humans set adds to: Human 48, Felinor 21, KY 6, Book 7, CN 1,
         // Fruit 1, Call to Chaos 1, Quickdraw 1 and Jlockeed 2.
         for (tag, theirs) in [
-            ("Human", 47),
+            ("Human", 48),
             ("Felinor", 21),
             ("KY", 6),
             ("Book", 7),

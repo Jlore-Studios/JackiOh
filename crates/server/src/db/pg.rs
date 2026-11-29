@@ -5461,7 +5461,7 @@ pub async fn stats_decklists(t: &mut PgTx<'_>, patch: &str) -> Result<Vec<ListTo
     rows.iter().map(list_total_of).collect()
 }
 
-// The card statistics' kept answers (R5364000): migration 0103's two tables. No `app.*` function: each read
+// The card statistics' kept answers (R5364000): migration 0104's two tables. No `app.*` function: each read
 // and write is a single statement.
 
 /// R5364000: the totals' generation, 0 when the row is missing.
