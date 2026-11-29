@@ -2035,7 +2035,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         jackioh_cards::register_all();
         let cards = non_token_cards(SetName::FelinorsVsHumans);
         assert_eq!(cards, 197, "the set's numbered cards (R5235000)");
-        let ceiling = shadow_ban_ceiling(SetName::FelinorsVsHumans, cards).expect("Felinors vs Humans takes bans");
+        let ceiling =
+            shadow_ban_ceiling(SetName::FelinorsVsHumans, cards).expect("Felinors vs Humans takes bans");
         assert_eq!(ceiling, 39, "a fifth of its {cards} cards (R3114001)");
         let banned = banned_in(SetName::FelinorsVsHumans);
         assert!(

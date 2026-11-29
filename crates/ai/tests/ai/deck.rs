@@ -1635,7 +1635,6 @@ mod r1390_the_ai_decks_soft_gate {
             );
         }
     }
-    }
 }
 
 // R750000: a ladder bot's deal leans on the cards that win; R3049002: the table it is handed
