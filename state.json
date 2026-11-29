@@ -45185,7 +45185,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5413": {
+        "at": "2026-11-29T08:00:50Z",
+        "why": "Confirmed: nothing in crates/ai reads `infinite_mana`, the flag Impact Reactor sets (c056_impact_reactor.rs:52), so `material` (evaluate.rs:1690) counts it as an ordinary 3-cost backrow card and its Overload against it, and `has_wake_trigger` (evaluate.rs:552) finds no trigger to price; the 2026-11-29 sweep rows (lines 845-846: Hard played it 2 times on 234 playable turns) and its SHADOW_WATCH ent"
+      }
+    },
     "auto_approved": [
       "2026-11-28T00:33:19Z",
       "2026-11-28T00:33:19Z",
