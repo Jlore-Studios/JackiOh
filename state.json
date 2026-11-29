@@ -21489,14 +21489,6 @@
         "reason": "`claude-1` stops mid-call: 5-hour usage is 100%, at or over its 100% cap; it resets at 2026-11-29T04:00:00Z",
         "trail": "cd /home/runner/work/_temp/work/item-5391/apps/web/src; cat > perf/layerBudgets.ts <<'EOF'\\n// How many CSS animations one looping effect may run, however many pieces it draws (#5391, R5\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/e2e/cypress/component; sed -n 1,70p keyword-visuals.cy.tsx; grep -n \\\"shots\\\" keyword-visuals.cy.tsx | head; sed -n 1,30p set-watermarks.cy.tsx;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/e2e/cypress/component; grep -n \\\"cy.mount\\\\|SHOTS\\\\|beforeEach\\\\|__resetSettings\\\\|screenshot\\\" keyword-visuals.cy.tsx | head -30; sed -n 70,130\u2026\n- tool error: Exit code 2 8:import { writeSettings, __resetSettingsForTests } from \"../../../apps/web/src/settings/index.ts\"; 11:const SHOTS = [\"1\", \"true\"].includes(String(Cypress.expose(\"shots\") ?? \"\")); 121: be\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; grep -rn \\\"PortraitArt\\\\|CardMarks\\\" e2e/cypress/component/*.tsx | head -5; ls apps/web/src/cards/index.ts; grep -n \\\"CardMarks\\\" apps/web/src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/apps/web/src; sed -n 1,30p emotes/PortraitArt.test.tsx; sed -n 60,150p emotes/PortraitArt.test.tsx; grep -n \\\"mote\\\" cards/CardMarks.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/apps/web/src; sed -n 36,60p emotes/PortraitArt.test.tsx; sed -n 370,400p cards/CardMarks.test.tsx; sed -n 1,30p cards/CardMarks.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/apps/web/src; sed -n 30,50p cards/CardMarks.test.tsx; sed -n 205,216p cards/CardMarks.test.tsx; grep -n \\\"^import.*CardMarks\\\\|render(\\\" cards/C\u2026\n- said: Apply test edits.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read()\\n assert old in s, (path, old[:50])\\n open(path,'w').write(s.rep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/apps/web/src; sed -n 590,600p cards/KeywordFx.tsx; grep -n \\\"export function KeywordFx\\\" -B3 -A12 cards/KeywordFx.tsx; grep -n \\\"export function\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/apps/web/src; grep -n \\\"KeywordFxPlan\\\\b\\\" cards/keywordVisuals.ts | head -3; grep -n \\\"KeywordFx\\\\b\\\" cards/index.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/apps/web/src; cat > perf/layerBudgets.test.tsx <<'EOF'\\n// R5391000 (issue #5391): a looping effect costs a small fixed number of animations, ho\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; cat spec/rulings/R5128000.md | head -30; cat spec/pending/$(ls spec/pending | head -1) | head -5; ls spec/rulings | grep -c .; ls spec/rulings \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; ls spec/rulings | grep -E \\\"^R0?437|R0?438|R3607000|R1332\\\"; sed -n 1,10p spec/rulings/R1332.md | cut -c1-200; grep -n \\\"R5391\\\\|\\\\[\\\\[R\\\" spec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; python3 - <<'EOF'\\np='spec/rulings/R1332.md'\\ns=open(p).read()\\nold=\\\"The motes' places, sizes and phases are seeded from the portrait's id, so\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; cat > e2e/cypress/component/layer-budgets.cy.tsx <<'EOF'\\n// R5391000 (issue #5391): a looping effect costs a small fixed number of animations.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; grep -n \\\"src/perf\\\" apps/web/README.md | cut -c1-600\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; sed -n 605,625p apps/web/README.md | cut -c1-400\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; python3 - <<'EOF'\\np='apps/web/README.md'\\ns=open(p).read()\\nold=\\\"(`pnpm --dir e2e probe:frames`).\\\\n\\\"\\nassert old in s\\ns=s.replace(old,old+\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5391/*/tasks/by1g2vk0k.output | tail -40; ps aux | grep -c \\\"[v]itest\\\\|[c]argo\\\\|[w]asm\\\"\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-5391/*/tasks/by1g2vk0k.output tail -40 ps aux grep -c \"[v]itest\\|[c]argo\\|[w]asm\". To wait for a\u2026\n- said: Meanwhile, I'll run typecheck in the background (the test is building WASM first, likely the slow part), and update the notes file.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; ps aux | grep -E \\\"[c]argo|[r]ustc|[v]itest\\\" | awk '{print $11,$12,$13}' | head -5; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=\u2026\n- Bash: {\"command\": \"until grep -qE \\\"Test Files|ELIFECYCLE|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5391/*/tasks/by1g2vk0k.output; do sleep 5; done; tail -60 /tmp/claude-1001/-home-runner-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; (pnpm --dir apps/web typecheck 2>&1 | tail -15) ; pnpm exec eslint apps/web/src/perf apps/web/src/emotes apps/web/src/cards apps/web/src/test/a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -15\", \"timeout\": 600000, \"run_in_background\": true}\n- said: Fix the regex lint by using string handling.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391/apps/web/src; python3 - <<'EOF'\\np='test/animationCount.ts'\\ns=open(p).read()\\ns=s.replace('const IMPORTANT = /\\\\\\\\s*!important\\\\\\\\s*$/;\\\\n','co\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; ls e2e/node_modules 2>/dev/null | head -2; timeout 300 pnpm --dir e2e typecheck:component 2>&1 | tail -15\", \"timeout\": 320000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5391; git status --short; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-5391/*/tasks/bump3wnqe.output\"}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5391/*/tasks/bump3wnqe.output ] && ! pgrep -f \\\"jackioh-tools|cargo run\\\" >/dev/null; do sleep 5; done; cat /tmp/claude-1001\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 4am (UTC)"
       },
-      "hold": {
-        "ends": "2026-11-29T05:44:47Z",
-        "lifted": "2026-11-29T04:06:10Z",
-        "owner": "claude-1",
-        "since": "2026-11-29T03:44:47Z",
-        "until": "2026-11-29T04:00:00Z",
-        "why": "5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -21519,7 +21511,7 @@
       "queued_at": "2026-11-29T00:23:55Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "medium",
-      "run_id": "46219135732",
+      "run_id": "pending:4040318b-1795925423",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -21538,7 +21530,7 @@
         "provider": "claude-1",
         "run": "46219135732"
       },
-      "started_at": "2026-11-29T03:10:19Z",
+      "started_at": "2026-11-29T04:11:02Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -22067,9 +22059,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T04:10:08Z",
+    "at": "2026-11-29T04:11:02Z",
     "url": "",
-    "what": "plan #5399 on claude-1"
+    "what": "build #5391 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-29T03:53:10Z",
