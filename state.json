@@ -22304,25 +22304,24 @@
         "reason": "planned on sonnet",
         "trail": " card tests\"}\n- Bash: {\"command\": \"sed -n 715,745p crates/cards/src/lib.rs; sed -n 30,150p crates/engine/tests/rules/fvh_keywords.rs\", \"description\": \"Read give_lucky helper and the fvh_keywords fixtures\"}\n- Bash: {\"command\": \"sed -n 790,900p crates/engine/tests/rules/fvh_keywords.rs\", \"description\": \"Read the r5236021 Nerf test\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn card_keywords\\\" -A40 crates/engine/src/layers.rs | head -80; grep -n \\\"pub fn numbered_sum\\\" -B3 -A25 crates/engine/src/tuning.rs\", \"description\": \"Read card_keywords an\u2026\n- Bash: {\"command\": \"grep -rn \\\"lucky_on\\\" crates/cards/src crates/engine/src/lib.rs crates/engine/src/prelude.rs 2>/dev/null | head -20\", \"description\": \"Find lucky_on callers in cards and prelude\"}\n- Bash: {\"command\": \"grep -n \\\"KEPT_SCRIPTS\\\\|script_kept\\\\|under_kept\\\" crates/tools/tests/acceptance.rs | head -20; grep -n \\\"pub(crate) fn under_kept\\\" -B6 -A30 crates/cards/src/lib.rs | head -70; grep -n\u2026\n- Bash: {\"command\": \"grep -n \\\"script_kept_5226\\\" -B8 -A40 crates/cards/src/scripts/classic/c037_last_hurrah.rs | head -150\", \"description\": \"See how Last Hurrah keeps its 5226 script\"}\n- Bash: {\"command\": \"grep -n \\\"r1201\\\\|fn \\\\|^mod \\\\|^use \\\\|^const \\\" crates/engine/tests/rules/mb22.rs | head -80\", \"description\": \"List mb22 tests and helpers\"}\n- Bash: {\"command\": \"sed -n 395,462p crates/engine/tests/rules/mb22.rs; sed -n 1,12p crates/engine/tests/rules/mb22.rs; grep -n \\\"mayor\\\\|Mayor\\\\|MAYOR\\\" crates/engine/tests/rules/fixtures/mb22.rs | head -30\u2026\n- Bash: {\"command\": \"sed -n 85,112p crates/engine/tests/rules/fixtures/mb22.rs; grep -n \\\"pub fn put\\\" -B3 -A40 crates/engine/tests/rules/fixtures/harness.rs | head -80; grep -n \\\"fn playing\\\" -A25 crates/en\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn live_mut\\\\|pub fn live\\\\b\\\\|pub fn find_instance_mut\\\\|pub fn find_instance\\\\b\\\" -r crates/engine/src crates/engine/tests/rules/fixtures | head; grep -rn \\\"granted_keywo\u2026\n- Bash: {\"command\": \"grep -l \\\"traininggrounds-049\\\" crates/cards/patches/deltas/* 2>/dev/null | head -3; grep -rn \\\"SHIPPED_SETS\\\" crates/cards/src/*.rs crates/engine/src/*.rs | head -5; grep -n \\\"trainingg\u2026\n- Bash: {\"command\": \"cd crates/cards/patches; python3 -I - <<'EOF'\\nimport json\\nd=json.load(open('patches.json'))\\nitems = d if isinstance(d,list) else d.get('patches', d)\\ndef show(e):\\n print({k:(v if k!=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5414 && grep -n \\\"fn slug\\\" -B3 -A25 crates/tools/src/patches.rs | head -60; grep -n \\\"SLUG\\\" crates/tools/src/*.rs | head -5\", \"description\": \"Read \u2026\n- Bash: {\"command\": \"sed -n 1515,1560p crates/tools/src/patches.rs\", \"description\": \"Read slug builder\"}\n- Bash: {\"command\": \"grep -n \\\"Immutable\\\\|mayor\\\\|Mayor\\\" spec/06-keywords.md 2>/dev/null | head -5; ls spec | head -40; grep -rn \\\"Unlucky\\\" spec/*.md | cut -c1-160 | head -20\", \"description\": \"Find spec s\u2026\n- Bash: {\"command\": \"grep -rln \\\"R5236020\\\" spec --include=*.md | grep -v \\\"history\\\\|INDEX\\\\|CARDS\\\" | head; grep -rn \\\"R5236020\\\" spec/06-keywords* spec/08-catalog* spec/10-engine-guide* 2>/dev/null | cut \u2026\n- Bash: {\"command\": \"sed -n 20,24p spec/06-keywords/6.1-unit-keywords.md | cut -c1-1500; sed -n 4p spec/10-engine-guide/10.7-randomness-pools-scorers.md | cut -c1-1200; grep -n \\\"Lucky\\\\b\\\" spec/06-keywords/\u2026\n- Bash: {\"command\": \"grep -n \\\"Soul Shot\\\" spec/08-catalog/*.md | cut -c1-120; grep -n \\\"| 23 | Reoccurring Dream\\\" spec/08-catalog/*.md | cut -c1-100; grep -n \\\"Legacy: Reoccurring Dream\\\" spec/08-catalog/*\u2026\n- Bash: {\"command\": \"grep -rn \\\"mayor_luck\\\" crates apps --include=*.rs --include=*.ts --include=*.md | cut -c1-180; grep -n \\\"KeywordKind::Unlucky\\\" crates/engine/src/layers.rs | head -5; grep -n \\\"pub fn u\u2026\n- Bash: {\"command\": \"cat crates/engine/clippy.toml | head -30; grep -n \\\"R5236\\\\|Unlucky\\\" crates/engine/tests/rules/mb22.rs | head -3; grep -n \\\"pub fn add_step\\\\|pub fn tuning_of\\\" -r crates/engine/src cra\u2026\n- Bash: {\"command\": \"sed -n 268,310p crates/engine/src/effects/plague.rs; sed -n 1335,1375p crates/engine/src/prompts.rs\", \"description\": \"Read the other two mayor_luck callers\"}\n- Bash: {\"command\": \"grep -n \\\"fn answer_at_random\\\" -A45 crates/engine/src/prompts.rs | grep -n \\\"luck\\\" \", \"description\": \"Check answer_at_random's use of luck\"}\n- Bash: {\"command\": \"grep -n \\\"random_targets\\\" crates/engine/src/lib.rs; sed -n 225,260p crates/engine/tests/rules/fixtures/harness.rs; grep -n \\\"^mod \\\\|^pub mod \\\" crates/engine/tests/rules/main.rs 2>/dev\u2026\n- Bash: {\"command\": \"grep -n \\\"Unlucky\\\" crates/engine/src/tuning.rs | head -20; sed -n 225,245p crates/engine/src/tuning.rs\", \"description\": \"Check how tuning x maps to Unlucky\"}\n- Bash: {\"command\": \"grep -rhn \\\"^cards:\\\" spec/rulings | grep -E \\\"Core #23|TG #49|Training Grounds #49|C\\\\+ #25\\\" | head -5; grep -rhn \\\"^cards:\\\" spec/rulings | grep -E \\\"Core #[0-9]\\\" | head -2; grep -rh\u2026\n- Bash: {\"command\": \"git rev-parse --verify origin/main 2>&1 | head -2; git branch -a | head -5; cat crates/cards/patches/aliases.json | head -5; grep -n \\\"difficulty\\\\|decision\\\" docs/issues-and-patches.md \u2026\n- Bash: {\"command\": \"grep -n \\\"ForEachCardCards\\\\|ForEachCardEach\\\" crates/engine/src/effects/each.rs | head -4; grep -rn \\\"Arc::new(move |ctx\\\" crates/cards/src/scripts | head -3\", \"description\": \"Check clo\u2026\n- Bash: {\"command\": \"sed -n 44,75p crates/engine/src/tuning.rs; grep -n \\\"pub use tuning\\\\|tuning::\\\\*\\\\|unlucky_of\\\" crates/engine/src/lib.rs crates/engine/src/prelude.rs 2>/dev/null | head\", \"description\":\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5414/.bot-plan.md\", \"content\": \"# Draft plan for #5414 (planner notes; the final message is the plan)\\n\\nRating: hard (engine rule: crates/engine/src/\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: `random_targets::mayor_luck` is an engine rule (`crates/engine/src/random_targets.rs`), and the change adds a ruling and kept scripts across the engine, cards and spec.\"} --> ## Goal Soul Shot (C+ #25), Reoccurring Dream (Core #23), Legacy: Reoccurri\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-11-29T08:04:23Z",
-      "owner_why": "it plans it",
+      "owner": "claude-3",
+      "owner_since": "2026-11-29T08:28:33Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-11-29T08:24:35Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-11-29T08:01:48Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46240868445",
+      "run_id": "pending:062674f0-1795940884",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-29T08:04:23Z",
+      "started_at": "2026-11-29T08:28:33Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22439,9 +22438,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T08:27:49Z",
+    "at": "2026-11-29T08:28:33Z",
     "url": "",
-    "what": "plan #5413 on claude-4"
+    "what": "plan #5414 on claude-3"
   },
   "last_sweep": {
     "at": "2026-11-29T08:11:47Z",
