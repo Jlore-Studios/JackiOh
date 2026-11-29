@@ -147,7 +147,8 @@ builds reads its own game's hold without the state (R2201001).
   `mark_library`, the `Evolved` event and the per-player `evolutions` count.
 - `afflictions.rs` is Burn and Toxic (§6.3, R3540000–R3540005); the verbs are `effects/burn_toxic.rs`.
 - `giga.rs` is GIGA (§3, §6.1, R3546000–R3546004): the four-zone geometry (`spanned_slots`,
-  `covering`, `fits`, `first_anchor`, `entry_anchor`) and the both-lanes reads (`lanes_of`,
+  `covering`, `fits`, `first_anchor`, `entry_anchor`), where a card a Fuse kept on the field anchors as
+  the fusion makes it GIGA (`grown_anchor`, R5359000), and the both-lanes reads (`lanes_of`,
   `occupant_at`, `adjacent_slots`, `lanes_meet`).
 - `woozy.rs` is Woozy X (§6.1, R3548000–R3548001): the counter (`stamp_for`, `add_on_play`,
   `decay_at_turn_start`), the chance (`blur_chance`) and the owner's-view-only blur (`blur_for`,

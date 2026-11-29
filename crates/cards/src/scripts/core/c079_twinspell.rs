@@ -235,6 +235,41 @@ mod tests {
             assert_eq!(s.state().counters.destroyed, 0);
         }
 
+        /// R5359002, R5236006: a fusion sums its ingredients' Durability into the one counter, so a base
+        /// Twinspell with a second base Twinspell fused into it has Durability 2: its first use leaves it on
+        /// the field, and the use that spends the last of it sends it to the graveyard.
+        #[test]
+        fn r5359002_two_fused_base_twinspells_stay_for_a_second_use() {
+            let mut s = with_coin(false);
+            let twin = s.card(TWINSPELL).clone();
+            s.play(TWINSPELL, json!({}));
+            let kept = s.card(&twin).clone();
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = Rng::new(&s.state().seed.clone(), s.state().rng_cursor);
+            let state = s.state_mut();
+            let phantom = new_instance(state, TWINSPELL, P1, Zone::Gone { player: P1 });
+            let fused = jackioh_engine::subsystems::fuse::fuse(
+                &mut EngineSink::new(state, &mut events, &mut rng),
+                jackioh_engine::subsystems::fuse::FuseArgs {
+                    ingredients: vec![kept.clone(), phantom],
+                    target: Some(kept),
+                    ..Default::default()
+                },
+            );
+            assert!(fused.is_some(), "the fusion is made");
+            assert_eq!(durability_left(s.state(), s.card(&twin)), Some(2));
+
+            // The fusion carries both texts' Activates, so the action names one (R102, R384).
+            s.activate(&twin, json!({ "ability": "echo" }));
+            s.expect_in_zone(&twin, "field");
+            assert_eq!(durability_left(s.state(), s.card(&twin)), Some(1));
+
+            s.end_turn();
+            s.end_turn();
+            s.activate(&twin, json!({ "ability": "echo" }));
+            s.expect_in_zone(&twin, "graveyard");
+        }
+
         #[test]
         fn r3044000_indestructible_does_not_keep_it_on_the_field() {
             let mut s = with_coin(false);

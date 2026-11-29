@@ -1,11 +1,15 @@
 //! GIGA (issue #3546, R3546000–R3546004): a permanent two lanes wide in both rows, in both
 //! lanes for every rule that reads a lane, and the mark that makes a card GIGA from the hand or on
-//! embiggen. Proved on the fixtures of `fixtures/giga.rs`, with no card yet.
+//! embiggen. R5359000, R5359001: a Fuse that keeps a field card and leaves it with GIGA grows it,
+//! bouncing what it covers. Proved on the fixtures of `fixtures/giga.rs`, with no card yet.
 
+use jackioh_engine::config::HAND_CAP;
 use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::effects::transform::vanilla;
 use jackioh_engine::effects::{SwapArgs, grant_keyword, grant_keyword_cards, steal, summon, swap};
+use jackioh_engine::giga::{is_giga, lanes_of};
 use jackioh_engine::state_check::state_check;
+use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::subsystems::rotation::rotate_rings;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -870,5 +874,293 @@ mod r391_r3546000_tribute_a_giga {
                 .all(|(_, _, tributes)| *tributes != vec![reborn.clone()]),
             "a Reborn GIGA's zones stay reserved, so tributing it frees none"
         );
+    }
+}
+
+/// R5359000, R5359001: fuse `ingredient` into the field card `kept` by a Fuse that keeps it (#85's shape):
+/// the kept card and the events.
+fn fuse_into_kept(state: &mut GameState, ingredient: &str, kept: &str) -> (CardInstance, Vec<GameEvent>) {
+    let ingredient = live(state, ingredient);
+    let kept = live(state, kept);
+    let (result, events) = run(state, |sink| {
+        fuse(
+            sink,
+            FuseArgs {
+                ingredients: vec![ingredient],
+                target: Some(kept),
+                ..FuseArgs::default()
+            },
+        )
+    });
+    (result.expect("the fusion is made"), events)
+}
+
+/// Whether `events` hold a `bounced` of `id`.
+fn bounced(events: &[GameEvent], id: &str) -> bool {
+    events
+        .iter()
+        .any(|event| matches!(event, GameEvent::Bounced { instance_id, .. } if instance_id == id))
+}
+
+mod r5359000_a_fusion_grows_giga {
+    use super::*;
+
+    #[test]
+    fn r5359000_a_kept_unit_fused_with_giga_fills_four_zones_in_both_its_lanes() {
+        let mut s = board(
+            "r5359000-grows",
+            json!({ "hand": [GIGA_UNIT], "field": [{ "def": PLAIN, "lane": 2, "damage": 1 }] }),
+            json!({}),
+        );
+        let kept = s.unit(P1, 2).expect("no plain in lane 2").id.clone();
+        let giga = s.card(GIGA_UNIT).id.clone();
+        assert!(!is_giga(&live(s.state(), &kept)), "PREMISE: one zone wide");
+        let (result, _) = fuse_into_kept(s.state_mut(), &giga, &kept);
+        assert_eq!(result.id, kept, "the kept card is the result");
+        let state = s.state();
+        let grown = live(state, &kept);
+        assert!(is_giga(&grown), "the fusion makes it GIGA");
+        assert_eq!(grown.giga, Some(true));
+        assert_eq!(lanes_of(&grown), vec![2, 3], "in both its lanes");
+        assert_eq!(where_is(state, &grown), "p1 units 2", "anchored where it stood");
+        assert_eq!(grown.damage, 1, "R77: it keeps its damage");
+        for (row, lane) in [
+            (Row::Units, 2),
+            (Row::Units, 3),
+            (Row::Backrow, 2),
+            (Row::Backrow, 3),
+        ] {
+            assert!(!is_empty(state, slot(P1, row, lane)), "{row} {lane} is filled");
+        }
+        assert!(is_empty(state, slot(P1, Row::Units, 4)), "and no more");
+    }
+
+    #[test]
+    fn r5359000_a_kept_card_in_its_rows_last_lane_anchors_one_lane_left() {
+        let mut s = board(
+            "r5359000-last-lane",
+            json!({
+                "hand": [GIGA_UNIT],
+                "field": [{ "def": PLAIN, "lane": 5, "damage": 2 }, field_unit(PLAIN, 4)],
+            }),
+            json!({}),
+        );
+        let kept = s.unit(P1, 5).expect("no plain in lane 5").id.clone();
+        let beside = s.unit(P1, 4).expect("no plain in lane 4").id.clone();
+        let giga = s.card(GIGA_UNIT).id.clone();
+        let (_, events) = fuse_into_kept(s.state_mut(), &giga, &kept);
+        let state = s.state();
+        let grown = live(state, &kept);
+        assert!(is_giga(&grown));
+        assert_eq!(where_is(state, &grown), "p1 units 4", "anchored one lane left");
+        assert_eq!(lanes_of(&grown), vec![4, 5], "still in its own lane");
+        assert_eq!(grown.damage, 2, "a move within the field keeps its damage");
+        assert_eq!(
+            live(state, &beside).zone,
+            Zone::Hand { player: P1 },
+            "the card in lane 4 is bounced to its hand"
+        );
+        assert!(bounced(&events, &beside));
+        assert!(!bounced(&events, &kept), "the kept card itself is never bounced");
+    }
+
+    #[test]
+    fn r3546002_r5359000_fusing_giga_into_a_hand_card_still_enters_the_field_giga() {
+        let mut s = board(
+            "r5359000-hand",
+            json!({ "mana": 4, "hand": [PLAIN, GIGA_UNIT] }),
+            json!({}),
+        );
+        let id = s.card(PLAIN).id.clone();
+        let into = live(s.state(), &id);
+        let giga = s.card(GIGA_UNIT).clone();
+        let (result, _) = run(s.state_mut(), |sink| {
+            fuse(
+                sink,
+                FuseArgs {
+                    ingredients: vec![giga],
+                    into: Some(into),
+                    ..FuseArgs::default()
+                },
+            )
+        });
+        assert!(result.is_some(), "the fusion is made");
+        let held = live(s.state(), &id);
+        assert_eq!(held.zone, Zone::Hand { player: P1 }, "it stays in the hand");
+        assert_eq!(held.giga, None, "no size in a hand");
+        assert_eq!(unit_lanes(&s, &id), vec![1, 2, 3, 4], "it plays GIGA-sized");
+        s.play(id.as_str(), json!({ "zone": 1 }));
+        let landed = live(s.state(), &id);
+        assert_eq!(landed.giga, Some(true), "R3546002: it enters the field GIGA");
+        assert_eq!(lanes_of(&landed), vec![1, 2]);
+    }
+
+    #[test]
+    fn r5359000_a_field_grant_changes_no_size_until_the_cards_next_fusion() {
+        let mut s = board(
+            "r5359000-grant",
+            json!({ "hand": [PLAIN], "field": [field_unit(PLAIN, 1)] }),
+            json!({}),
+        );
+        let kept = s.unit(P1, 1).expect("no plain in lane 1").id.clone();
+        let other = s
+            .hand(P1)
+            .into_iter()
+            .find(|card| card.def_id == PLAIN)
+            .expect("no plain in hand")
+            .id;
+        run_effect(
+            s.state_mut(),
+            grant_keyword(json_as(
+                json!({ "target": { "of": "instance", "instanceId": kept }, "keyword": { "kind": "GIGA" } }),
+            )),
+            P1,
+        );
+        assert_eq!(live(s.state(), &kept).giga, None, "a field grant changes no size");
+        fuse_into_kept(s.state_mut(), &other, &kept);
+        let grown = live(s.state(), &kept);
+        assert!(
+            grown.granted_keywords.contains(&Keyword::Giga),
+            "R77: the kept card keeps its grant"
+        );
+        assert_eq!(lanes_of(&grown), vec![1, 2], "and its next fusion grows it");
+    }
+}
+
+mod r5359001_what_it_covers_is_bounced {
+    use super::*;
+
+    #[test]
+    fn r5359001_a_unit_and_a_face_down_trap_it_covers_go_to_hand_with_no_death() {
+        let mut s = board(
+            "r5359001-bounce",
+            json!({
+                "hand": [GIGA_UNIT],
+                "field": [field_unit(PLAIN, 2), field_unit(DEATH_WARDEN, 3), backrow_card(PLAIN_TRAP, 2)],
+            }),
+            json!({}),
+        );
+        let kept = s.unit(P1, 2).expect("no plain in lane 2").id.clone();
+        let warden = s.unit(P1, 3).expect("no warden in lane 3").id.clone();
+        let trap = s.backrow(P1, 2).expect("no trap in backrow 2");
+        assert_ne!(trap.face_up, Some(true), "PREMISE: the trap is face-down");
+        let trap = trap.id;
+        let giga = s.card(GIGA_UNIT).id.clone();
+        let destroyed = s.state().counters.destroyed;
+        let health = s.state().players[P2].hero.health;
+        let (_, events) = fuse_into_kept(s.state_mut(), &giga, &kept);
+        let state = s.state();
+        assert_eq!(live(state, &warden).zone, Zone::Hand { player: P1 });
+        assert_eq!(live(state, &trap).zone, Zone::Hand { player: P1 });
+        assert!(bounced(&events, &warden) && bounced(&events, &trap));
+        let fused_at = events
+            .iter()
+            .position(|event| matches!(event, GameEvent::Fused { .. }))
+            .expect("a fused event");
+        let first_bounce = events
+            .iter()
+            .position(|event| matches!(event, GameEvent::Bounced { .. }))
+            .expect("a bounced event");
+        assert!(fused_at < first_bounce, "the fusion lands, then the bounces");
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, GameEvent::Destroyed { .. })),
+            "a Bounce, no Death: Indestructible holds nothing"
+        );
+        assert_eq!(state.counters.destroyed, destroyed, "nothing counts as destroyed");
+        assert_eq!(state.players[P2].hero.health, health, "no Death trigger ran");
+        let seen = serde_json::to_string(&view_for(state, P2)).expect("the view serializes");
+        assert!(
+            !seen.contains(PLAIN_TRAP),
+            "the face-down Trap returns hidden from the opponent"
+        );
+        assert!(
+            serde_json::to_string(&view_for(state, P1))
+                .expect("the view serializes")
+                .contains(PLAIN_TRAP),
+            "PREMISE: its controller reads it in hand"
+        );
+    }
+
+    #[test]
+    fn r5359001_a_token_it_covers_is_gone() {
+        let mut s = board(
+            "r5359001-token",
+            json!({ "hand": [GIGA_UNIT], "field": [field_unit(PLAIN, 2), field_unit(UNIT_TOKEN, 3)] }),
+            json!({}),
+        );
+        let kept = s.unit(P1, 2).expect("no plain in lane 2").id.clone();
+        let token = s.unit(P1, 3).expect("no token in lane 3").id.clone();
+        let giga = s.card(GIGA_UNIT).id.clone();
+        let (_, events) = fuse_into_kept(s.state_mut(), &giga, &kept);
+        assert!(bounced(&events, &token), "the token is bounced");
+        let state = s.state();
+        assert!(
+            find_instance(state, &token).is_none_or(|card| card.zone.z() == ZoneName::Gone),
+            "R11: and ceases to exist, in no hand"
+        );
+        assert!(
+            state.players[P1].hand.iter().all(|card| card.id != token),
+            "it never reaches the hand"
+        );
+    }
+
+    #[test]
+    fn r5359001_a_bounced_card_a_full_hand_burns() {
+        let full: Vec<&str> = vec![PLAIN; HAND_CAP as usize];
+        let mut s = board(
+            "r5359001-burn",
+            json!({ "hand": full, "field": [field_unit(PLAIN, 2), field_unit(PLAIN, 3)] }),
+            json!({ "hand": [GIGA_UNIT] }),
+        );
+        let kept = s.unit(P1, 2).expect("no plain in lane 2").id.clone();
+        let covered = s.unit(P1, 3).expect("no plain in lane 3").id.clone();
+        let giga = s.card(GIGA_UNIT).id.clone();
+        assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "PREMISE: a full hand");
+        let (_, events) = fuse_into_kept(s.state_mut(), &giga, &kept);
+        assert_eq!(
+            live(s.state(), &covered).zone,
+            Zone::Graveyard { player: P1 },
+            "the full hand burns it"
+        );
+        assert!(
+            events.iter().any(
+                |event| matches!(event, GameEvent::Burned { instance_id, .. } if *instance_id == covered)
+            )
+        );
+        assert!(is_giga(&live(s.state(), &kept)), "the growth stands");
+    }
+
+    #[test]
+    fn r5359001_a_giga_it_overlaps_is_bounced_whole() {
+        let mut s = board(
+            "r5359001-overlap",
+            json!({
+                "hand": [GIGA_UNIT],
+                "field": [field_unit(PLAIN, 5), { "def": GIGA_FIELD, "lane": 3, "row": "backrow", "faceUp": true }],
+            }),
+            json!({}),
+        );
+        let kept = s.unit(P1, 5).expect("no plain in lane 5").id.clone();
+        let field = s.backrow(P1, 3).expect("no GIGA in backrow 3").id.clone();
+        assert!(
+            is_giga(&live(s.state(), &field)),
+            "PREMISE: the Field Spell covers lanes 3 and 4"
+        );
+        let giga = s.card(GIGA_UNIT).id.clone();
+        fuse_into_kept(s.state_mut(), &giga, &kept);
+        let state = s.state();
+        let gone = live(state, &field);
+        assert_eq!(gone.zone, Zone::Hand { player: P1 }, "bounced whole");
+        assert_eq!(gone.giga, None, "R78's reset ends its size");
+        assert!(is_empty(state, slot(P1, Row::Units, 3)), "its other lane is free");
+        assert!(
+            is_empty(state, slot(P1, Row::Backrow, 3)),
+            "its other lane is free"
+        );
+        let grown = live(state, &kept);
+        assert_eq!(where_is(state, &grown), "p1 units 4");
+        assert_eq!(lanes_of(&grown), vec![4, 5]);
     }
 }

@@ -162,6 +162,7 @@ pub mod flashback;
 pub mod flexible_evasive_frenzy;
 pub mod freeze;
 pub mod fuse;
+pub mod fuse_numbers;
 pub mod fuse_random;
 pub mod fuse_registry;
 pub mod fuse_variants;

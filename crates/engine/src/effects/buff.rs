@@ -183,7 +183,7 @@ pub(crate) fn grant_onto(unit: &mut CardInstance, keyword: &Keyword) {
         unit.reborn_spent = None;
     }
 
-    // R5236020: Unlucky sums across its grants as Lucky does.
+    // R5236020: Unlucky sums across its grants as Lucky does; R5359004: so does Durability.
     let stacks = crate::tuning::sums_across_sources(keyword.kind());
     let already = unit.granted_keywords.iter().any(|k| k.kind() == keyword.kind());
     if stacks || !already {
@@ -191,8 +191,8 @@ pub(crate) fn grant_onto(unit: &mut CardInstance, keyword: &Keyword) {
     }
 }
 
-/// Add a keyword to `grantedKeywords` (§10.4): a set, except that Armor and Lucky sum across sources
-/// (§6.1); a spent Divine Shield or used Reborn comes back. The grant lands on the live card and `unit`
+/// Add a keyword to `grantedKeywords` (§10.4): a set, except that Armor, Lucky, Unlucky and Durability sum
+/// across sources (§6.1, R5236020, R5359004); a spent Divine Shield or used Reborn comes back. The grant lands on the live card and `unit`
 /// is brought up to date from it (a card in no pile: the copy). R2280001: an Animated granted to a
 /// backrow card with stats that first gives it both owes it its animation at the next state check.
 /// R5113000: another card's grant passes an Immutable card by.

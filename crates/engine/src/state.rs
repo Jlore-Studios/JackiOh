@@ -564,7 +564,8 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub enters_evolved: Option<bool>,
-    /// R3546000: fills four zones; stamped as it enters the field, fixed there, taken off by R78's reset.
+    /// R3546000: fills four zones; stamped as it enters the field, or as a Fuse that keeps it makes it GIGA
+    /// (R5359000); fixed there otherwise; taken off by R78's reset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub giga: Option<bool>,

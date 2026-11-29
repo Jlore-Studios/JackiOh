@@ -36,11 +36,12 @@ pub const LAYERED_NUMBERED_KEYWORDS: &[KeywordKind] = &[
 ];
 
 /// R5236020, R5236021: the kinds whose entries sum across their sources rather than count once (§6.1,
-/// §10.4): Armor and Lucky, and Unlucky, which a Lucky offsets.
+/// §10.4): Armor and Lucky, Unlucky, which a Lucky offsets, and Durability (R5359004), a granted one adding
+/// to the X the card has. A fusion sums each into one entry too (R5359002).
 pub fn sums_across_sources(kind: KeywordKind) -> bool {
     matches!(
         kind,
-        KeywordKind::Armor | KeywordKind::Lucky | KeywordKind::Unlucky
+        KeywordKind::Armor | KeywordKind::Lucky | KeywordKind::Unlucky | KeywordKind::Durability
     )
 }
 

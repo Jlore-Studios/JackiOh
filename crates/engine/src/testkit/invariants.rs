@@ -85,9 +85,9 @@
 //!      and one whose record changed with no event. Lawful: a hull's `fused` then `starshipFused`
 //!      (R1852000, R3539004), an exile in a `BOARD_SWEEPS` card's run (R3539002, R3554002, R3567000), a
 //!      `controlChanged` or `bounced` after a board `swapped` or a `rotated` (R4454000), a board
-//!      restore's after its `rolledBack` (R4454002), and a `radiantSet` under Tears of the Kwzki Tree's
-//!      world (R4454001). A card Dormant mid-step is judged from the next; I14's branches and each Duos
-//!      duel run it.
+//!      restore's after its `rolledBack` (R4454002), a `bounced` after a `fused` that makes its kept card
+//!      GIGA (R5359001), and a `radiantSet` under Tears of the Kwzki Tree's world (R4454001). A card
+//!      Dormant mid-step is judged from the next; I14's branches and each Duos duel run it.
 //!   I20 stored damage is what its events say (§4.4, §10.3, R78; #4478): each field card's `damage` is 0 on
 //!      arrival (`summoned`, `cardPlayed`), plus each `damage` on it, less each `healed`, as I9 holds a hero's
 //!      health; re-anchored by the lawful silent writers (`transformed`, `numberChanged` "health", a
@@ -101,7 +101,8 @@
 //!      turn edge, a play nested in it being its own until its `cardResolved`, and a card set face-down
 //!      running as a Trap (M #99's row, R3806000). Lawful: anything inside an attack (R4508002), a
 //!      `controlChanged` or `bounced` after a board `swapped`, a `rotated` or a `rolledBack` and a
-//!      restore's `radiantSet` (R4508001), an exile in a `LANE_TAKERS` card's run (R4508004) or by the
+//!      restore's `radiantSet` (R4508001), a `bounced` after a `fused` that makes its kept card GIGA
+//!      (R5359001), an exile in a `LANE_TAKERS` card's run (R4508004) or by the
 //!      Black Hole's pull at a turn's end (R4577008), a `radiantSet` under Tears of the Kwzki Tree's world
 //!      (R4508003), the state check's switch out of a barred Defense and a Burn or Toxic tick (R4508005),
 //!      and the state check's evolution of a Unit whose "Evolves when" holds after the step (R4623000),
@@ -1075,11 +1076,44 @@ struct SlumberMark {
 
 /// I19: a board move the step is inside, from its event to the next `hookResolving`, trap or turn edge:
 /// a board swap or a rotation (`Swapped` of the board, `Rotated`; R73, R14), or a board restore
-/// (`RolledBack`: C+ #35 Rollback, S+ #84 Bogos Binted; R419, R3550007).
+/// (`RolledBack`: C+ #35 Rollback, S+ #84 Bogos Binted; R419, R3550007), or a Fuse's GIGA growth
+/// (`grows_giga`, R5359001).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BoardMove {
     Carry,
     Restore,
+    /// A Fuse's GIGA growth, which bounces what the kept card now covers (R5359001).
+    Grow,
+}
+
+/// I19, I21 (R5359000, R5359001): whether `event` is a `fused` that leaves its kept card GIGA, so the
+/// `bounced` after it are the growth's: its definition prints GIGA on either face, or the card is GIGA
+/// as the step ends.
+fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
+    let GameEvent::Fused {
+        result_instance_id,
+        def_id,
+        ..
+    } = event
+    else {
+        return false;
+    };
+    let prints = crate::catalog::find_def(Some(after), def_id).is_some_and(|def| {
+        [&def.base, &def.radiant]
+            .into_iter()
+            .any(|face| has_keyword(&face.keywords, KeywordKind::Giga))
+    });
+    prints || find_instance(after, result_instance_id).is_some_and(crate::giga::is_giga)
+}
+
+/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past the `bounced` of a GIGA growth it
+/// makes, where a hull's `starshipFused` follows.
+fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Option<&'e GameEvent> {
+    let grows = events.get(at).is_some_and(|event| grows_giga(after, event));
+    events
+        .iter()
+        .skip(at + 1)
+        .find(|event| !(grows && matches!(event, GameEvent::Bounced { .. })))
 }
 
 /// I19: the Dormant field cards a step begins with, by instance id, and the run an answer step
@@ -1240,6 +1274,9 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// - a board restore's (`rolledBack`), in the same window: every card on a side it restores goes back as
 ///   the snapshot holds it, or to its hand with a `bounced`, a `controlChanged` for one that enters the
 ///   side and a `radiantSet` for Bogos Binted's Radiant face (R4454002);
+/// - a `bounced` after a `fused` that makes its kept card GIGA (`grows_giga`), in the same window: the
+///   growth bounces what the card now covers (R5359001), and a hull's `starshipFused` follows the
+///   bounces;
 /// - a `radiantSet` while Tears of the Kwzki Tree's world holds every card Radiant (`radiantWorld`,
 ///   R3569000, R4454001), which is no record change either.
 ///
@@ -1272,6 +1309,10 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
     // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
     let radiant_world = after.radiant_world == Some(true);
     for (at, event) in events.iter().enumerate() {
+        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, as a board move does.
+        if grows_giga(after, event) {
+            moving = Some(BoardMove::Grow);
+        }
         match event {
             GameEvent::HookResolving {
                 source_id, def_id, ..
@@ -1348,10 +1389,10 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
                 continue;
             }
             match event {
-                // R1852000, R3539004: a piece fusing into its hull.
+                // R1852000, R3539004: a piece fusing into its hull (R5359001: past a growth's bounces).
                 GameEvent::Fused { .. }
                     if matches!(
-                        events.get(at + 1),
+                        after_fused(events, at, after),
                         Some(GameEvent::StarshipFused { instance_id, .. }) if instance_id == id
                     ) =>
                 {
@@ -1361,7 +1402,8 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
                 GameEvent::Exiled { .. } if sweeping => {
                     released.insert(id);
                 }
-                // R4454000, R4454002: a board move carries it whole, or bounces it on the way.
+                // R4454000, R4454002: a board move carries it whole, or bounces it on the way; R5359001: a
+                // growing GIGA bounces it.
                 GameEvent::ControlChanged { .. } if moving.is_some() => {
                     carried.insert(id);
                 }
@@ -1572,6 +1614,8 @@ enum ImmuneWindow {
     Replace,
     /// An attack the Spell forced or declared for its controller (`AttackDeclared`).
     Combat,
+    /// A Fuse's GIGA growth, which bounces what the kept card now covers (`grows_giga`, R5359001).
+    Grow,
 }
 
 /// I21: the card running as the walk reads it: its definition, whether its run is a Spell's, whether
@@ -1769,6 +1813,8 @@ fn pulled_into_the_hole(
 ///   §6.1's immunity is no restriction on attacks, and the attacking Unit is what reaches its target;
 /// - a `controlChanged` or a `bounced` after a board `swapped`, a `rotated` or a `rolledBack`, and a
 ///   board restore's `radiantSet` (R4508001; R4454000, R4454002): the board move carries it whole;
+/// - a `bounced` after a `fused` that makes its kept card GIGA (`grows_giga`, R5359001): the growth
+///   bounces what the card now covers, the board's rule as a lane taker's is;
 /// - an `exiled` in a `LANE_TAKERS` card's run (R4508004): the lane goes with all it holds; and one of
 ///   a Unit the Black Hole's pull swallows at a turn's end (R4577008, `pulled_into_the_hole`), a stage of
 ///   the turn's end with no marker of its own, which follows whatever Spell's trigger ran last (R4440050);
@@ -1870,6 +1916,10 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
     let mut stage = step.start_of;
     let mut allure_off: IndexSet<&str> = IndexSet::new();
     for (at, event) in events.iter().enumerate() {
+        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, the board's rule.
+        if grows_giga(after, event) {
+            run.window = Some(ImmuneWindow::Grow);
+        }
         match event {
             GameEvent::HookResolving {
                 source_id,
@@ -2070,7 +2120,8 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
                     value: 0,
                     ..
                 } if turn_end => true,
-                // R4508001: a board move carries it whole, or bounces it on the way.
+                // R4508001: a board move carries it whole, or bounces it on the way; R5359001: a growing
+                // GIGA bounces it.
                 GameEvent::ControlChanged { .. } | GameEvent::Bounced { .. } => run.window.is_some(),
                 // R4508001: Bogos Binted's Radiant face rebuilds its side Radiant (R4454002); R4508003:
                 // Tears of the Kwzki Tree's world.

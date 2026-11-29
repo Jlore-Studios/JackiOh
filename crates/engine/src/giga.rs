@@ -1,6 +1,8 @@
 //! GIGA permanents (SPEC §3, §6.1; issue #3546, R3546000–R3546004): a permanent two lanes
 //! wide in both rows. It stands in its anchor (lane L of its row) and covers the other row's lane L
 //! and both rows' lane L+1, four zones nothing else enters. Lane rules read it in both its lanes.
+//! R5359000: a Fuse that keeps a card on the field and leaves it with GIGA makes it GIGA where it
+//! stands (`grown_anchor`), its own lane or the one to its left.
 //!
 //! The geometry here never calls `zones::is_empty`: `zones` reads `covering` from its own
 //! occupancy, so this module stays on `card_at` and the caller's `room` predicate.
@@ -107,6 +109,31 @@ pub fn occupant_at(state: &GameState, slot: ZoneSlot) -> Option<&CardInstance> {
 /// R3546000: whether every zone a GIGA anchored at `anchor` would fill passes `room`.
 pub fn fits(anchor: ZoneSlot, room: impl Fn(ZoneSlot) -> bool) -> bool {
     spanned_slots(anchor).is_some_and(|span| span.into_iter().all(room))
+}
+
+/// R5359000: where a card a Fuse kept on the field anchors as the fusion makes it GIGA, in its own row:
+/// its lane when the four zones from there are on the board and none is void (R3554002), the hole's
+/// (R3554000) or held (R64, B3.1 rule 6), else the lane to its left on the same terms (its row's last
+/// lane always takes that one). `None` when neither fits, or when the card tops no zone, a Unit a carrier
+/// holds (R446) or a card beneath a pile (§3.2, R13); it keeps its one zone then.
+pub fn grown_anchor(state: &GameState, card: &CardInstance) -> Option<ZoneSlot> {
+    let own = slot_of(state, card)?;
+    if card_at(state, own).is_none_or(|top| top.id != card.id) {
+        return None;
+    }
+    let room = |slot: ZoneSlot| {
+        !crate::geometry::is_void(state, slot)
+            && !crate::geometry::in_hole(state, slot)
+            && !crate::zones::is_reserved(state, slot)
+    };
+    [own.lane, own.lane - 1]
+        .into_iter()
+        .map(|lane| ZoneSlot {
+            player: own.player,
+            row: own.row,
+            lane,
+        })
+        .find(|anchor| fits(*anchor, room))
 }
 
 /// R3546000: the leftmost lane of `row` a GIGA fits in under `room`, if any.
