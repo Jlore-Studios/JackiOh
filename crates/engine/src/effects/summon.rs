@@ -61,7 +61,8 @@ pub struct SummonPlacement {
     /// Who controls the summoned card; its owner too when the card is created here (R12).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or Locked (R47).
+    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or reserved, and
+    /// enters it Locked or not (R47, R688).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
     /// §3.2: a Stack card may enter an occupied unit zone and becomes the top of the pile.
@@ -138,7 +139,8 @@ pub struct SummonArgs {
     /// Who controls the summoned card; its owner too when the card is created here (R12).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or Locked (R47).
+    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or reserved, and
+    /// enters it Locked or not (R47, R688).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
     /// §3.2: a Stack card may enter an occupied unit zone and becomes the top of the pile.
@@ -775,8 +777,9 @@ fn give_set_keywords(ctx: &mut EffectContext<'_>, card: &CardInstance, keywords:
 }
 
 /// §6.3 Summon: put a card on the field from anywhere else, with no Cry. With no lane named it takes
-/// the leftmost empty, unlocked, unreserved zone of its row (R64) and fails silently when the row
-/// has none; a named lane fails the same way when it is occupied or Locked (R47).
+/// the leftmost empty, unlocked, unreserved zone of its row (R64), else the leftmost empty Locked one
+/// (R688), and fails silently when the row has neither; a named lane fails the same way when it is
+/// occupied or reserved, and enters it Locked or not (R47).
 pub fn summon(args: SummonArgs) -> Effect {
     Effect::new("summon", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -989,7 +992,7 @@ pub fn clone_of(
 }
 
 /// §6.3 Summon plus §10.7's copy semantics: "summon a copy of this unit" (#12), "summon a Vanilla copy"
-/// (#61), placed per R64 by `summon`'s path: it fizzles on a full, occupied or Locked zone and fires no
+/// (#61), placed per R64 by `summon`'s path: it fizzles on a full, occupied or reserved zone and fires no
 /// Cry (§6.2, R1), which is why #12 does not fill the board for 2 mana.
 pub fn summon_copy(args: SummonCopyArgs) -> Effect {
     Effect::new("summonCopy", move |ctx| {
@@ -1598,7 +1601,8 @@ pub struct SummonRandomFromHandArgs {
 }
 
 /// R1083 (M #63): summon one random Unit card from your hand, summoning sick, where `summon` places it
-/// (R64, R2248000). The pick is drawn only when a zone is open and a Unit is in hand (R129), the opponent
+/// (R64, R688, R2248000). The pick is drawn only when a zone may take it, an empty Locked one included
+/// (R5380002), and a Unit is in hand (R129), the opponent
 /// sees nothing until it lands (R177), and on the Radiant face the Unit is made Radiant once there.
 pub fn summon_random_from_hand(args: SummonRandomFromHandArgs) -> Effect {
     Effect::new("summonRandomFromHand", move |ctx| {
@@ -1611,13 +1615,14 @@ pub fn summon_random_from_hand(args: SummonRandomFromHandArgs) -> Effect {
             .filter(|card| !crate::state::barred_from_play(ctx.state, player, card))
             .cloned()
             .collect();
-        // R129: no open zone draws nothing — not even the pick; R2248000: with a Flying Unit in hand an
-        // open backrow zone is one, since that Unit may land there.
+        // R129: no zone to enter draws nothing — not even the pick; R5380002: an empty Locked unit zone
+        // is one, as `summon` enters it (R688); R2248000: with a Flying Unit in hand a backrow zone is
+        // one, since that Unit may land there.
         let a_flier_lands = || {
             first_entry_zone(ctx.state, player, Row::Backrow).is_some()
                 && units.iter().any(|card| summon_flies(ctx.state, card))
         };
-        if open_zones(ctx.state, player, Row::Units).is_empty() && !a_flier_lands() {
+        if first_entry_zone(ctx.state, player, Row::Units).is_none() && !a_flier_lands() {
             return;
         }
         let Some(picked) = ctx.sink.rng.pick(&units).cloned() else {
