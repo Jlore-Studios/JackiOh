@@ -19040,10 +19040,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-11-29T21:17:47Z",
+        "at": "2026-11-29T22:42:20Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "b877952e74d613f2361124fd30bdbac228cfe702"
+        "carried_from": "b877952e74d613f2361124fd30bdbac228cfe702",
+        "resolved_by": "`claude` (strong)",
+        "sha": "2982829f90d9db646ca06e74fc1af37a85af25cf"
       },
       "died": 0,
       "difficulty": "hard",
