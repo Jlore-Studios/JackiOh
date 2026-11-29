@@ -20598,14 +20598,9 @@
     "what": "spot-check #5467 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-11-29T22:00:48Z",
+    "at": "2026-11-29T22:10:35Z",
     "notes": [
-      "delivered review #5468 on claude-7 (run 46313478807): approved",
-      "delivered build #5461 on claude-4 (run 46306011929): built",
-      "started review #5469 on claude-4 (run 46315609381)",
-      "started review #5467 on claude-7 (run 46315669604)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered review #5467 on claude-7 (run 46315669604): reviewed"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21311,7 +21306,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T22:00:48Z",
+  "loop_tick": "2026-11-29T22:10:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
