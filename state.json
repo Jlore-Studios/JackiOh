@@ -20456,6 +20456,8 @@
       }
     },
     "5469": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-29T20:21:01Z",
@@ -20469,8 +20471,11 @@
         "trail": "dir loc\u2026\n- Bash: {\"command\": \"tail -c 400 /tmp/ship-cards-before.log\", \"description\": \"Check promotion cards build progress\"}\n- Bash: {\"command\": \"timeout 580 bash -c 'until grep -q \\\"cards exit\\\" /tmp/ship-cards-before.log; do sleep 15; done'; tail -c 300 /tmp/ship-cards-before.log\", \"description\": \"Wait for the promotion cards te\u2026\n- Bash: {\"command\": \"grep -n \\\"panicked\\\\|pending, it covers\\\" /tmp/ship-cards-before.log | head\", \"description\": \"Show the cards failure message\"}\n- said: Reproduced on the promotion: `r5414000_\u2026` panics at `history.rs:3579` with \"classicplus-025: pending, it covers the newest\" (12 passed, 1 failed). The server run is next.\n- Bash: {\"command\": \"echo \\\"- Build run 1: promotion cards filter r5414000: 12 passed, 1 failed, panicked at history.rs:3579 'classicplus-025: pending, it covers the newest' (as planned). Server filter runni\u2026\n- Bash: {\"command\": \"grep -n -A3 \\\"panicked\\\" /tmp/ship-server-before.log | head -8\", \"description\": \"Show the server failure message\"}\n- Bash: {\"command\": \"echo \\\"- Build run 1: promotion server filter api::catalog:: 24 passed, 1 failed at catalog.rs:565 'v0.7.0l: expected 200' left 429. Now: acceptance kept_rows here on unfixed history.rs.\u2026\n- said: The scan flags `crates/cards/src/history.rs:3580` (the original mistake) and its own planted-text test passes. Now the `history.rs` fix (step 3).\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5461/crates/cards/src/history.rs\", \"old_string\": \" /// R5414000, R767000: a game recorded on v0.7.0, the first version with Unlu\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5461/crates/cards/src/history.rs\", \"old_string\": \" crate::scripts::training_grounds::c049_reoccurring_dream::script_kept_5414,\\n\u2026\n- Bash: {\"command\": \"cargo fmt && git status --short && cargo fmt --check && echo fmt-ok\", \"description\": \"Format and list changed files\"}\n- Bash: {\"command\": \"git diff --stat; echo \\\"- Build run 1: step 3 history.rs applied; cargo fmt clean, only the 4 files changed. Running kept_rows + cards r5414000 here.\\\" >> .bot-notes.md; cargo test -p ja\u2026\n- said: Both scan tests pass now. Next I'll apply the patch to the promotion worktree and prove the fix there (step 7), since its cards and server builds are already warm.\n- Bash: {\"command\": \"git diff > /tmp/fix-5461.patch && git -C ../jackioh-wt/ship-5450 apply /tmp/fix-5461.patch && git -C ../jackioh-wt/ship-5450 status --short\", \"description\": \"Apply the fix onto the promo\u2026\n- Bash: {\"command\": \"cd ../jackioh-wt/ship-5450 && export CARGO_TARGET_DIR=/home/runner/work/_temp/work/item-5461/target && (cargo test -p jackioh-cards --lib --config profile.test.package.jackioh-engine.opt\u2026\n- Bash: {\"command\": \"git diff crates/server crates/cards\", \"description\": \"Review the cards and server diff\"}\n- Bash: {\"command\": \"ls spec/rulings/R0109.md spec/rulings/R4779000.md spec/rulings/R5414000.md spec/rulings/R0767000.md spec/rulings/R767000.md 2>&1 | head\", \"description\": \"Confirm the cited rulings exist\"}\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"acc exit\\\" /tmp/ship-acc-after.log 2>/dev/null; do sleep 15; done'; for f in cards server acc; do grep -h \\\"test result\\\\|exit\\\\|panicked\\\" /tmp/ship\u2026\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/ship-5450 && git worktree prune && git worktree list | grep -c ship-5450; ls ../jackioh-wt 2>/dev/null; echo \\\"- Build run 1: on promotion with \u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-cards --lib --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0 r5414000 2>&1 | grep -E \\\"test result|\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-cards --lib --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0 > /tmp/here-cards-lib.log 2>&1; echo \\\"\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --lib --test server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=1 -- api:: --skip api::pra\u2026\n- Bash: {\"command\": \"echo \\\"- Build run 1: here: both CI filters green (13, 25); cards lib 12264 passed; server lib 28 + api:: 1455 passed. Running clippy.\\\" >> .bot-notes.md; cargo clippy -p jackioh-cards -\u2026\n- Bash: {\"command\": \"grep -n \\\"classify\\\" crates/tools/README.md | head -12\", \"description\": \"Read how classify works from the tools README\"}\n- said: Clippy on all three crates is clean. Last, the release-built `cargo jackioh` checks: `classify --claims`, which CI runs as `rust (classify)`, plus `spec check`, since I cited rulings in comments.\n- Bash: {\"command\": \"echo \\\"- Build run 1: clippy -p cards/server/tools clean. Running classify --claims and spec check (release build).\\\" >> .bot-notes.md; cargo jackioh classify --base origin/main --claims\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | grep -v \\\"Compiling\\\\|Finished\\\\|Running\\\" | tail -5; echo \\\"spec exit ${PIPESTATUS[0]}\\\"; cargo jackioh patches check 2>&1 | grep -v \\\"Compiling\\\\|Finish\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance > /tmp/acc-full.log 2>&1; echo \\\"exit $?\\\"; grep -E \\\"test result|FAILED|panicked\\\" /tmp/acc-full.log | head\", \"description\": \"Run the whole\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; git status --short; git worktree list | grep -c jackioh-wt\", \"description\": \"Final fmt check and status\"}\n- said: Now I'll update the notes' State section.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold=\\\"- Build run 1 (opus): starting. Plan above is followed step by step. Nothing built yet.\\\"\\nnew=\\\"\\\"\\\"- Build run 1 (opus)\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> Closes #5461. Two tests broke the `patches ship` promotion #5450 (v0.7.0k and v0.7.0l). Both held on `main`, where the fragments are still pending, but failed on the history the promotion ships. This PR fixes both \u2026"
       },
       "issue": 5461,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T22:03:40Z",
         "from_run": "46306011929",
         "gates": [
           {
@@ -20562,7 +20567,11 @@
         "source": "build",
         "until": "2026-11-29T22:32:39Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-11-29T22:02:39Z",
+      "run_id": "pending:777e487a-1795989794",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -20581,6 +20590,9 @@
         "provider": "claude-4",
         "run": "46306011929"
       },
+      "started_at": "2026-11-29T22:03:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -20594,9 +20606,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T21:40:38Z",
+    "at": "2026-11-29T22:03:40Z",
     "url": "",
-    "what": "review #5468 on claude-7"
+    "what": "review #5469 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-29T21:55:31Z",
