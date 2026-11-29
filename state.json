@@ -20328,15 +20328,15 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
-      "ci_early": true,
+      "ci_early": false,
       "ci_fixed_head": "e62e51c2aaec7a3fcf24ffb833ffd118ebfc48d4",
-      "ci_fixes": 1,
+      "ci_fixes": 2,
       "ci_on_head": false,
       "ci_reruns": {
         "7feb478aa75c232d6879aa9bc3806699a84934a3": 1
       },
-      "ci_run_id": 46201629432,
-      "ci_sha": "7feb478aa75c232d6879aa9bc3806699a84934a3",
+      "ci_run_id": 46220804175,
+      "ci_sha": "e62e51c2aaec7a3fcf24ffb833ffd118ebfc48d4",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -20356,14 +20356,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5309,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-11-29T02:56:26Z",
+      "queued_at": "2026-11-29T03:47:20Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "e62e51c2aaec7a3fcf24ffb833ffd118ebfc48d4": "f0c3e35c967ca6263d3b456e209f3b446a6870d7"
@@ -20389,7 +20389,7 @@
         "provider": "claude-8",
         "run": "46213519169"
       },
-      "source": "",
+      "source": "ci",
       "started_at": "2026-11-29T02:57:44Z",
       "stop_requested": false,
       "taken_asks": [],
