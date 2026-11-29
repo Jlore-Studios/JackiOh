@@ -23919,6 +23919,13 @@
     "5461": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46302802660",
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-11-29T20:20:00Z",
+        "until": "2026-11-29T20:50:00Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
