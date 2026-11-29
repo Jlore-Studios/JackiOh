@@ -9,7 +9,7 @@ use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::{
     ActionBody, ActionType, AttackTarget, CardInstance, CostOptions, FengShuiOutcome, GameState, KeywordKind,
-    PlayerId, Position, Row, Selection, SetAs, UnitView, ZoneChoice, ZoneSlot, acting_with_flag,
+    PlayerId, Position, Row, Selection, SetAs, TurnLog, UnitView, ZoneChoice, ZoneSlot, acting_with_flag,
     active_units_of, adjacent, attack_mod_for, attack_restriction, beneath_at, canonical, card_at,
     carried_at, cleave_struck, converts_to, damage_pool_of, effective_cost, effective_life, find_def,
     find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked, lane_multiplier_for,
@@ -20,8 +20,8 @@ use jackioh_engine::{
 use serde_json::Value;
 
 use crate::config::{
-    AI_EVAL, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_SAME_CARD_PLAYS_PER_TURN,
-    AI_SEARCH,
+    AI_EVAL, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN,
+    AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH,
 };
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
@@ -939,12 +939,14 @@ pub fn root_candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> 
 }
 
 /// A play of a card the seat has played `AI_SAME_CARD_PLAYS_PER_TURN` times this turn already
-/// (`turnLog.playedIds`, rebuilt at each start of turn).
-fn played_out(played: &[String], action: &ActionBody) -> bool {
+/// (`turnLog.playedIds`, rebuilt at each start of turn), and R5224001: any play once the seat has played
+/// `AI_PLAYS_PER_TURN` cards this turn (`turnLog.cardsPlayed`).
+fn played_out(log: &TurnLog, action: &ActionBody) -> bool {
     let ActionBody::Play { instance_id, .. } = action else {
         return false;
     };
-    played.iter().filter(|id| *id == instance_id).count() >= AI_SAME_CARD_PLAYS_PER_TURN
+    usize::try_from(log.cards_played).is_ok_and(|played| played >= AI_PLAYS_PER_TURN)
+        || log.played_ids.iter().filter(|id| *id == instance_id).count() >= AI_SAME_CARD_PLAYS_PER_TURN
 }
 
 /// `candidate_pool` with `collapse_zones` keeping at most `zone_cap` lanes of a play (`None`: all).
@@ -955,12 +957,12 @@ fn pool(
     zone_cap: Option<usize>,
 ) -> Vec<ActionBody> {
     let skipped = subsystems::AI_SKIPPED_ACTIONS;
-    let played = &state.players[seat].turn_log.played_ids;
+    let log = &state.players[seat].turn_log;
     let legal: Vec<ActionBody> = legal
         .into_iter()
         .filter(|action| {
             let kind = action.action_type();
-            !skipped.contains(&kind) && kind != ActionType::Mulligan && !played_out(played, action)
+            !skipped.contains(&kind) && kind != ActionType::Mulligan && !played_out(log, action)
         })
         .collect();
     let legal = sell_owed_first(state, seat, hold_last_resorts(state, seat, legal));
