@@ -48246,6 +48246,9 @@
       "2026-11-29T16:07:01Z,claude-3,stream,call,46280125425,39,2026-11-29T16:10:00Z,,,allowed,,,",
       "2026-11-29T16:10:13Z,claude-3,stream,call,46280125425,0,2026-11-29T21:10:00Z,,,allowed,,,",
       "2026-11-29T16:50:16Z,claude-3,stream,call,46280125425,3,2026-11-29T21:10:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-11-29T16:52:53Z,46280125425,claude-3,sonnet+opus,revise,5439,medium,approved,,22.6,50,10712,1137861,0.8574,38,3,,,3.5,claude-3,fresh,,2"
     ]
   },
   "version": 1
