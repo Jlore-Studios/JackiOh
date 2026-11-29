@@ -49,8 +49,8 @@ use jackioh_engine::{
     first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
     heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, in_hole, is_asleep, is_dormant_starship,
     is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit,
-    is_starship_piece, is_temporary_card, is_tradable, left_field_after, legal_actions, lost_refreshes_left,
-    modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
+    is_starship_piece, is_temporary_card, is_tradable, lasting_text_dormant, left_field_after, legal_actions,
+    lost_refreshes_left, modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
     pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
     queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of, stats_with_buffs,
     stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
@@ -63,8 +63,8 @@ use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
-    AI_HAND_ACTIVATION_PROBE_NODES, AI_LOCKED_PLAYS, AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES,
-    AI_TAXED_PLAYS, AI_TURN_HOOK_PROBE_NODES, EvalWeights,
+    AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PLAGUE_BOMBS,
+    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS, AI_TURN_HOOK_PROBE_NODES, EvalWeights,
 };
 use crate::reply::{Known, hidden_card_ids, visible_activation};
 use crate::simulate::{create_sub_counter, note_sim_panic, simulate};
@@ -382,8 +382,8 @@ impl TurnHookPrice {
 }
 
 /// R2424000, R2477000, R2564000, R2688000, R3064000, R4648000: the prices a decision's root probed, passed
-/// by reference from `decide` through the search to every scorer that reads them, and in a Duos duel the
-/// pool's coming loss (R4188000).
+/// by reference from `decide` through the search to every scorer that reads them, in a Duos duel the
+/// pool's coming loss (R4188000), and each side's crystals an infinite-mana card frees it (R5413000).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Prices {
     pub deaths: Vec<DeathPrice>,
@@ -396,6 +396,10 @@ pub struct Prices {
     /// R4188000: in a Duos duel, the deciding seat and what the enemy board of its teammate's duel is
     /// about to take off the team's shared pool next round (`duos_pool_loss`). None in every 1v1 decision.
     pub pool_loss: Option<(PlayerId, i32)>,
+    /// R5413000: each side's crystals an infinite-mana card frees it (`infinite_mana_freed`), read once on the
+    /// decision's probe world, so no line's own plays move them. Empty outside a decision, where
+    /// `infinite_mana_worth` reads them off the state it scores.
+    pub infinite_freed: Vec<(PlayerId, f64)>,
 }
 
 impl Prices {
@@ -408,6 +412,7 @@ impl Prices {
         awakenings: Vec::new(),
         evolutions: Vec::new(),
         pool_loss: None,
+        infinite_freed: Vec::new(),
     };
 
     /// R4188000: the pool's coming loss when `seat` is the seat it was read for, else 0. The evaluation
@@ -417,6 +422,15 @@ impl Prices {
             Some((owner, loss)) if owner == seat => loss,
             _ => 0,
         }
+    }
+
+    /// R5413000: the crystals an infinite-mana card frees `player` as the decision's root read them, None
+    /// outside a decision.
+    pub fn infinite_freed_of(&self, player: PlayerId) -> Option<f64> {
+        self.infinite_freed
+            .iter()
+            .find(|(of, _)| *of == player)
+            .map(|(_, freed)| *freed)
     }
 }
 
@@ -1663,8 +1677,9 @@ fn hero_side(state: &GameState, player: PlayerId, ticks: i32, w: &EvalWeights) -
 /// Everything on one side but the hero: the board and the cards dormant under its piles, what it has
 /// banked, what its coming refreshes will or will not give, the misfires waiting on its next Spells
 /// (R5246000), the backrow (an enemy face-down card by the cost it shows, never a Unit standing there,
-/// R2490000), the hand (an enemy's by its size, less the Nerfs written on it, R5246000), the cards in its
-/// graveyard it may still play from there (#2928), the library and the fatigue draws it has taken.
+/// R2490000), the infinite mana a card on its field will give it (R5413000), the hand (an enemy's by its
+/// size, less the Nerfs written on it, R5246000), the cards in its graveyard it may still play from there
+/// (#2928), the library and the fatigue draws it has taken.
 fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
     let side = &state.players[player];
     let mut value = 0.0;
@@ -1758,6 +1773,11 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
             _ => value += w.enemy_face_down,
         }
     }
+    // R5413000: the infinite mana a card on the side's field will give it. No reading at a zero share (the
+    // frozen baseline's).
+    if w.infinite_mana != 0.0 {
+        value += w.infinite_mana * infinite_mana_worth(state, player, seat, w, prices);
+    }
 
     let doomed = discards_hand(state, player);
     if player == seat {
@@ -1796,6 +1816,62 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     }
 
     value + w.library_card * (side.library.len() as f64).min(w.library_comfort)
+}
+
+/// R5413000: the crystals an infinite-mana card frees `player`: its hand's cost above its maximum mana, at
+/// least `AI_INFINITE_MANA_MIN_FREED` (an empty hand still draws). The seat's own hand is read card by card
+/// (`own_cost`; an X-cost card counts 0, an infinite-mana card none, since it is what frees them), an enemy's
+/// by its size at `opponent_hand_cost`, never its hidden cards (R185).
+pub fn infinite_mana_freed(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights) -> f64 {
+    let side = &state.players[player];
+    let cost = if player == seat {
+        side.hand
+            .iter()
+            .filter(|card| flags_of(state, card).infinite_mana != Some(true))
+            .map(|card| f64::from(own_cost(state, card).unwrap_or(0).max(0)))
+            .sum::<f64>()
+    } else {
+        side.hand.len() as f64 * w.opponent_hand_cost
+    };
+    (cost - f64::from(side.mana.max)).max(AI_INFINITE_MANA_MIN_FREED)
+}
+
+/// R5413000: what the infinite mana the cards on `player`'s field will give it is worth, before its weight:
+/// the crystals it frees (the decision's root reading in `prices`, else `infinite_mana_freed` of `state`) at
+/// `next_turn_mana` each, times the nearness of each card whose flags hold `infinite_mana` (`flags_of`, so a
+/// fused card's count) among the side's units and the backrow cards the seat can read: 1 awake,
+/// `slumber_turn_share` to the power of the Dormant turns it has left, `slumber_waiting_share` with no
+/// countdown (R2380000's shares). A face-down card's text sleeps (R1487000).
+fn infinite_mana_worth(
+    state: &GameState,
+    player: PlayerId,
+    seat: PlayerId,
+    w: &EvalWeights,
+    prices: &Prices,
+) -> f64 {
+    let backrow = state.players[player]
+        .backrow
+        .iter()
+        .flatten()
+        .filter(|card| !is_standing_unit(state, card) && readable_by(state, card, seat));
+    let mut nearness = 0.0;
+    for card in units_on_field_of(state, player).into_iter().chain(backrow) {
+        if flags_of(state, card).infinite_mana != Some(true) || lasting_text_dormant(state, card) {
+            continue;
+        }
+        nearness += match card.slumber {
+            None => 1.0,
+            Some(Slumber { turns: Some(turns) }) => w.slumber_turn_share.powi(turns.max(0)),
+            Some(Slumber { turns: None }) => w.slumber_waiting_share,
+        };
+    }
+    if nearness == 0.0 {
+        return 0.0;
+    }
+    let freed = prices
+        .infinite_freed_of(player)
+        .unwrap_or_else(|| infinite_mana_freed(state, player, seat, w));
+    w.next_turn_mana * freed * nearness
 }
 
 /// The face damage `attacker`'s board could deal the other hero next turn, as AI_EVAL reads it
