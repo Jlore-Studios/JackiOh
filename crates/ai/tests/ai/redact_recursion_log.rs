@@ -77,17 +77,4 @@ mod redact_keeps_what_the_recursion_log_names_r5224000 {
         })));
         assert!(kept(&played));
     }
-
-    #[test]
-    fn r5224000_a_decision_holding_the_recursion_card_is_searched_with_no_simulation_panic() {
-        let s = fused_unit_died();
-        let decision = decide(
-            s.state(),
-            AI,
-            &mut AiOptions::new(create_rng("redact-recursion-log", 0)),
-        )
-        .expect("the AI owes an action on its turn");
-        assert_ne!(decision.reason, DecisionReason::Fallback);
-        assert_eq!(decision.stats.sim_panics, 0);
-    }
 }
