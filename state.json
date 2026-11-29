@@ -23042,15 +23042,8 @@
     "what": "review #5408 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-11-29T10:24:35Z",
-    "notes": [
-      "#5422: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
-      "delivered review #5424 on claude-7 (run 46250803650): approved",
-      "delivered revise #5408 on claude-1 (run 46246318978): built",
-      "started review #5408 on claude-1 (run 46252416910)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
-    ],
+    "at": "2026-11-29T10:34:07Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -23755,7 +23748,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T10:24:35Z",
+  "loop_tick": "2026-11-29T10:34:07Z",
   "machine_disk": {
     "issue": null,
     "reading": {
