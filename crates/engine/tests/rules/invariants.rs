@@ -1853,9 +1853,9 @@ fn r4111000_i18_an_attack_the_forecast_cannot_see_from_the_board_is_not_judged()
     );
 }
 
-/// R4221000 (fuzz seed 9561): a "would die" replacement acting for either side answers the death check
-/// after the combat (§4.5 step 1) with no `trapFired` or `hookResolving`, and the forecast projects none:
-/// here the attacker, foretold to fall, flickers home instead.
+/// R4221000 (fuzz seed 9561), R5453000: a "would die" replacement that answers the death check after the
+/// combat (§4.5 step 1) does so with no `trapFired` or `hookResolving`, and the forecast projects none, so
+/// the engine reports it ran: here the attacker, foretold to fall, flickers home instead.
 #[test]
 fn r4221000_i18_an_attack_a_would_die_replacement_can_answer_is_not_judged() {
     let (state, attacker, defender) = i18_board("r4221000-i18-would-die");
@@ -1891,10 +1891,11 @@ fn r4221000_i18_an_attack_a_would_die_replacement_can_answer_is_not_judged() {
     assert_eq!(monitor.forecast_judged(), 0);
 }
 
-/// R4984000 (the fused pair stinkyscapeplus-160+classic-088): a permanent with a "When …, Tribute this"
-/// (Classic #88 Siphon Squad's "When your opponent has no Units", R403) on either side may be sacrificed
-/// at the state check after the combat, which the forecast does not model (R4379000), so I18 does not
-/// judge the attack; with no such text, the same attack is judged.
+/// R4984000 (the fused pair stinkyscapeplus-160+classic-088), R5453000: a permanent with a "When …, Tribute
+/// this" (Classic #88 Siphon Squad's "When your opponent has no Units", R403) whose condition the combat's
+/// deaths make hold is sacrificed at the state check after the combat, which the forecast does not model
+/// (R4379000), and the engine reports the Tribute, so I18 does not judge the attack; with no such text, the
+/// same attack is judged.
 #[test]
 fn r4984000_i18_an_attack_beside_a_tribute_condition_is_not_judged() {
     let (state, attacker, defender) = i18_board("r4984000-i18-tribute-when");
@@ -1922,12 +1923,12 @@ fn r4984000_i18_an_attack_beside_a_tribute_condition_is_not_judged() {
     );
 }
 
-/// R4604010 (fuzz seed 13680): a "lethal hit" replacement acting for either side (Classic #52 Final Gambit
-/// fused onto a Unit, which stays on the field) cancels a blow, then heals and draws, with no `trapFired`
-/// or `hookResolving`, which the forecast does not project, so I18 does not judge the attack; with no such
-/// replacement, the same attack is judged.
+/// R4604010 (fuzz seed 13680), R5453000: a "lethal hit" replacement (Classic #52 Final Gambit fused onto a
+/// Unit, which stays on the field) that cancels the blow bringing its hero to 0, then heals and draws, does
+/// so with no `trapFired` or `hookResolving`, which the forecast does not project, and the engine reports
+/// it answered, so I18 does not judge the attack; with no such replacement, the same attack is judged.
 #[test]
-fn r4604010_i18_an_attack_beside_a_lethal_hit_replacement_is_not_judged() {
+fn r4604010_i18_an_attack_a_lethal_hit_replacement_answers_is_not_judged() {
     let (state, attacker, defender) = i18_board("r4604010-i18-lethal-hit");
     let (judged, found) = judged_drift(&state, &attacker, &defender);
     assert_eq!(judged, 1, "the plain attack is judged");
@@ -1936,26 +1937,16 @@ fn r4604010_i18_an_attack_beside_a_lethal_hit_replacement_is_not_judged() {
         "{found:?}"
     );
 
-    let (state, attacker, defender) = i18_board("r4604010-i18-lethal-hit");
-    register_i18_script(
-        &big_body.id,
-        Script {
-            replacements: vec![ReplacementDef {
-                id: "gambit".into(),
-                on: ReplacementMoment::LethalHit,
-                where_: None,
-                when: None,
-                instead: json_as(json!({ "cancel": true })),
-                then: None,
-                by: None,
-            }],
-            ..Script::default()
-        },
+    let (state, attacker, target, _) = i18_aimed(
+        "r4604010-i18-lethal-hit",
+        Aim::LethalHero,
+        Holder::Defender,
+        gambit_script(),
     );
     assert_eq!(
-        judged_drift(&state, &attacker, &defender),
+        judged_drift(&state, &attacker, &target),
         (0, Vec::new()),
-        "a lethal-hit replacement on the defending side"
+        "a lethal-hit replacement on the defending side cancels the blow"
     );
 }
 
@@ -1966,6 +1957,329 @@ fn judged_drift(state: &GameState, attacker: &str, defender: &str) -> (usize, Ve
     let events = drifted(&result.events, defender);
     let found = i18(&mut monitor, &events, &result.state);
     (monitor.forecast_judged(), found)
+}
+
+// R5453000: I18 skips an attack because the engine reports an attack hook, a "would die" or "lethal hit"
+// replacement or a Tribute ran in it, not because one is on the field.
+
+/// What p1's 3/3 aims at on `i18_aimed`'s board.
+#[derive(Clone, Copy)]
+enum Aim {
+    /// p2's 5/10, which strikes back and kills it.
+    Unit,
+    /// p2's hero, at full health.
+    Hero,
+    /// p2's hero at 3 health, so the 3/3's blow is lethal (§4.4 step 4a).
+    LethalHero,
+}
+
+/// Which side's Unit `i18_aimed` gives the script.
+#[derive(Clone, Copy)]
+enum Holder {
+    /// p1's 3/3 (`plain`).
+    Attacker,
+    /// p2's 5/10 (`big_body`).
+    Defender,
+}
+
+/// `i18_board` with `script` on `holder`'s Unit, registered after `new_game` has reset the registry: the
+/// state, the attacker, the target `aim` names and the holder.
+fn i18_aimed(seed: &str, aim: Aim, holder: Holder, script: Script) -> (GameState, String, String, String) {
+    let (mut state, attacker, defender) = i18_board(seed);
+    let (def_id, holder_id) = match holder {
+        Holder::Attacker => (&plain.id, attacker.clone()),
+        Holder::Defender => (&big_body.id, defender.clone()),
+    };
+    register_i18_script(def_id, script);
+    let target = match aim {
+        Aim::Unit => defender,
+        Aim::Hero => "hero-p2".to_string(),
+        Aim::LethalHero => {
+            state.players[P2].hero.health = 3;
+            "hero-p2".to_string()
+        }
+    };
+    (state, attacker, target, holder_id)
+}
+
+/// R5453000: p1's attack on `i18_aimed`'s board reports exactly `ran` (the holder's run, or none), and I18
+/// skips the attack where it ran; where it did not, I18 judges it and finds its planted drift.
+fn assert_i18_by_run(seed: &str, holder: Holder, script: Script, aim: Aim, ran: Option<HookRunKind>) {
+    let (state, attacker, target, holder_id) = i18_aimed(seed, aim, holder, script);
+    start_hook_runs();
+    act_ok(
+        &state,
+        json!({ "type": "attack", "playerId": "p1", "attackerId": attacker, "targetId": target }),
+    );
+    let expected: Vec<HookRun> = ran
+        .into_iter()
+        .map(|kind| HookRun {
+            card_id: holder_id.clone(),
+            kind,
+        })
+        .collect();
+    assert_eq!(take_hook_runs(), expected, "{seed}: the runs the engine reports");
+    let (judged, found) = judged_drift(&state, &attacker, &target);
+    if ran.is_some() {
+        assert_eq!((judged, found), (0, Vec::new()), "{seed}: a reaction ran");
+    } else {
+        assert_eq!((judged, found.len()), (1, 1), "{seed}: {found:?}");
+        assert!(found[0].contains("I18 forecast drift"), "{seed}: {}", found[0]);
+    }
+}
+
+/// R4221000's "would die" replacement: its holder flickers home instead of dying.
+fn flicker_script() -> Script {
+    Script {
+        replacements: vec![ReplacementDef {
+            id: "step".into(),
+            on: ReplacementMoment::WouldDie,
+            where_: None,
+            when: None,
+            instead: json_as(json!({ "flicker": "yours" })),
+            then: None,
+            by: None,
+        }],
+        ..Script::default()
+    }
+}
+
+/// R4604010's "lethal hit" replacement: it cancels a blow that would bring its hero to 0 (R1704001).
+fn gambit_script() -> Script {
+    Script {
+        replacements: vec![ReplacementDef {
+            id: "gambit".into(),
+            on: ReplacementMoment::LethalHit,
+            where_: None,
+            when: None,
+            instead: json_as(json!({ "cancel": true })),
+            then: None,
+            by: None,
+        }],
+        ..Script::default()
+    }
+}
+
+/// The attacker's flicker stays idle on an attack on the hero, which it survives; on the 5/10 it falls,
+/// and the flicker answers.
+#[test]
+fn r5453000_i18_would_die_replacement_is_skipped_only_where_it_answers() {
+    assert_i18_by_run(
+        "r5453000-would-die-idle",
+        Holder::Attacker,
+        flicker_script(),
+        Aim::Hero,
+        None,
+    );
+    assert_i18_by_run(
+        "r5453000-would-die-runs",
+        Holder::Attacker,
+        flicker_script(),
+        Aim::Unit,
+        Some(HookRunKind::WouldDie),
+    );
+}
+
+/// The 5/10's cancel answers only a blow lethal to its own hero: an attack on the 5/10 never asks it.
+#[test]
+fn r5453000_i18_lethal_hit_replacement_is_skipped_only_where_it_answers() {
+    assert_i18_by_run(
+        "r5453000-lethal-hit-idle",
+        Holder::Defender,
+        gambit_script(),
+        Aim::Unit,
+        None,
+    );
+    assert_i18_by_run(
+        "r5453000-lethal-hit-runs",
+        Holder::Defender,
+        gambit_script(),
+        Aim::LethalHero,
+        Some(HookRunKind::LethalHit),
+    );
+}
+
+/// The 5/10's "When your opponent has no Units, Tribute this" (R403) holds only once the 3/3 has fallen.
+#[test]
+fn r5453000_i18_tribute_condition_is_skipped_only_where_it_holds() {
+    let tribute = || Script {
+        tribute_when: Some(read_hook(|args| {
+            active_units_of(args.state, opponent_of(args.self_.controller)).is_empty()
+        })),
+        ..Script::default()
+    };
+    assert_i18_by_run(
+        "r5453000-tribute-idle",
+        Holder::Defender,
+        tribute(),
+        Aim::Hero,
+        None,
+    );
+    assert_i18_by_run(
+        "r5453000-tribute-runs",
+        Holder::Defender,
+        tribute(),
+        Aim::Unit,
+        Some(HookRunKind::TributeWhen),
+    );
+}
+
+/// "When this attacks" (R2285000) runs for the attacker alone.
+#[test]
+fn r5453000_i18_when_attacks_is_skipped_only_where_it_runs() {
+    let when_attacks = || Script {
+        when_attacks: Some(hook(|_ctx| vec![])),
+        ..Script::default()
+    };
+    assert_i18_by_run(
+        "r5453000-when-attacks-idle",
+        Holder::Defender,
+        when_attacks(),
+        Aim::Unit,
+        None,
+    );
+    assert_i18_by_run(
+        "r5453000-when-attacks-runs",
+        Holder::Attacker,
+        when_attacks(),
+        Aim::Unit,
+        Some(HookRunKind::AttackHook(WHEN_ATTACKS_WORK)),
+    );
+}
+
+/// "After this attacks" (R2285001) does nothing for an attacker the strike back killed.
+#[test]
+fn r5453000_i18_after_attack_is_skipped_only_where_it_runs() {
+    let after_attack = || Script {
+        after_attack: Some(hook(|_ctx| vec![])),
+        ..Script::default()
+    };
+    assert_i18_by_run(
+        "r5453000-after-attack-idle",
+        Holder::Attacker,
+        after_attack(),
+        Aim::Unit,
+        None,
+    );
+    assert_i18_by_run(
+        "r5453000-after-attack-runs",
+        Holder::Attacker,
+        after_attack(),
+        Aim::Hero,
+        Some(HookRunKind::AttackHook(AFTER_ATTACK_WORK)),
+    );
+}
+
+/// "After this is attacked" (MD-C26) runs for the Unit target alone.
+#[test]
+fn r5453000_i18_after_attacked_is_skipped_only_where_it_runs() {
+    let after_attacked = || Script {
+        after_attacked: Some(hook(|_ctx| vec![])),
+        ..Script::default()
+    };
+    assert_i18_by_run(
+        "r5453000-after-attacked-idle",
+        Holder::Defender,
+        after_attacked(),
+        Aim::Hero,
+        None,
+    );
+    assert_i18_by_run(
+        "r5453000-after-attacked-runs",
+        Holder::Defender,
+        after_attacked(),
+        Aim::Unit,
+        Some(HookRunKind::AttackHook(AFTER_ATTACKED_WORK)),
+    );
+}
+
+/// "After one of your Units attacks" (R2199000) is read from the cards acting as the combat's check
+/// closes, so an attacker that holds it and fell answers nothing.
+#[test]
+fn r5453000_i18_ally_attack_is_skipped_only_where_it_runs() {
+    let ally_attack = || Script {
+        ally_attack: Some(hook(|_ctx| vec![])),
+        ..Script::default()
+    };
+    assert_i18_by_run(
+        "r5453000-ally-attack-idle",
+        Holder::Attacker,
+        ally_attack(),
+        Aim::Unit,
+        None,
+    );
+    assert_i18_by_run(
+        "r5453000-ally-attack-runs",
+        Holder::Attacker,
+        ally_attack(),
+        Aim::Hero,
+        Some(HookRunKind::AttackHook(ALLY_ATTACK_WORK)),
+    );
+}
+
+/// R3543003: a Frenzy kill's "this may attack again" is the engine's own step, run through the "After this
+/// attacks" runner with no text of the card's, so it reports no run and I18 judges the attack.
+#[test]
+fn r5453000_i18_a_frenzy_kill_reports_no_run_and_is_judged() {
+    use super::fixtures::flexible_evasive_frenzy::{FRAIL, FRENZIED, GRUNT, register_fef_fixtures};
+    register_fef_fixtures();
+    let mut s = scenario(json!({
+        "seed": "r5453000-frenzy",
+        "active": "p1",
+        "p1": { "field": [{ "def": FRENZIED, "lane": 1 }], "library": [GRUNT, GRUNT, GRUNT] },
+        "p2": {
+            "field": [{ "def": FRAIL, "lane": 1 }, { "def": FRAIL, "lane": 2 }],
+            "library": [GRUNT, GRUNT, GRUNT],
+        },
+    }));
+    s.state_mut().players[P1].auto_end_turn = Some(false);
+    let state = s.state().clone();
+    let attacker = s.unit(P1, 1).expect("the frenzied Unit").id;
+    let target = s.unit(P2, 1).expect("the first frail").id;
+
+    start_hook_runs();
+    let result = act_ok(
+        &state,
+        json!({ "type": "attack", "playerId": "p1", "attackerId": attacker, "targetId": target }),
+    );
+    assert_eq!(take_hook_runs(), Vec::new(), "Frenzy runs no text of the card's");
+    assert!(
+        !find_instance(&result.state, &attacker)
+            .expect("the frenzied Unit survives")
+            .exertion
+            .attacked,
+        "the kill freed a second attack (R3543003)"
+    );
+
+    let (mut monitor, result) = i18_attack(&state, &attacker, &target);
+    assert_eq!(
+        i18(&mut monitor, &result.events, &result.state),
+        Vec::<String>::new()
+    );
+    assert_eq!(monitor.forecast_judged(), 1, "the Frenzy kill is judged");
+}
+
+/// "When one of your Units is attacked" (R1849008) has no holder for an attack on a hero.
+#[test]
+fn r5453000_i18_ally_attacked_is_skipped_only_where_it_runs() {
+    let ally_attacked = || Script {
+        ally_attacked: Some(hook(|_ctx| vec![])),
+        ..Script::default()
+    };
+    assert_i18_by_run(
+        "r5453000-ally-attacked-idle",
+        Holder::Defender,
+        ally_attacked(),
+        Aim::Hero,
+        None,
+    );
+    assert_i18_by_run(
+        "r5453000-ally-attacked-runs",
+        Holder::Defender,
+        ally_attacked(),
+        Aim::Unit,
+        Some(HookRunKind::AttackHook(ALLY_ATTACKED_WORK)),
+    );
 }
 
 /// R4221002 (fuzz seeds 4897 and 6161): a combatant whose leaving brings a card in at the state check

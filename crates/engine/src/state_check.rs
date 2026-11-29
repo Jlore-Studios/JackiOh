@@ -1229,6 +1229,15 @@ pub fn state_check(sink: &mut EngineSink<'_>) {
                 .collect()
         };
         if !tributes.is_empty() {
+            // R5453000: I18 learns each Tribute that held (testkit::seams).
+            #[cfg(feature = "testkit")]
+            for card in &tributes {
+                crate::testkit::seams::record_hook_run(
+                    sink,
+                    &card.id,
+                    crate::testkit::seams::HookRunKind::TributeWhen,
+                );
+            }
             sacrifice_together(sink, &tributes);
             if sink.state.result.is_some() || sink.state.pending.is_some() {
                 return;
