@@ -23945,6 +23945,10 @@
         {
           "at": "2026-11-28T22:23:07Z",
           "minutes": 6.2
+        },
+        {
+          "at": "2026-11-29T03:05:54Z",
+          "minutes": 9.1
         }
       ],
       "tokens_spent": [
@@ -25228,17 +25232,24 @@
           "cost": 0.0,
           "input": 145526,
           "output": 42163
+        },
+        {
+          "at": "2026-11-29T03:05:54Z",
+          "cache": 0,
+          "cost": 0.0,
+          "input": 210101,
+          "output": 64752
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-11-28T22:49:31Z",
-          "utilization": 0.1
+          "resets_at": "2026-11-29T07:49:14Z",
+          "utilization": 0.06
         },
-        "observed_at": "2026-11-28T22:23:07Z",
+        "observed_at": "2026-11-29T03:05:54Z",
         "seven_day": {
           "resets_at": "2026-12-03T08:58:46Z",
-          "utilization": 0.98
+          "utilization": 0.99
         },
         "status": "allowed"
       }
@@ -46371,6 +46382,12 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-11-29T02:49:07Z,agy,usage-command,before,46217406202,0,2026-11-29T07:49:07Z,97,2026-12-03T08:58:46Z,allowed,100,100,",
+      "2026-11-29T02:58:19Z,agy,usage-command,after,46217406202,6,2026-11-29T07:49:14Z,99,2026-12-03T08:58:46Z,allowed,100,100,"
+    ]
   },
   "version": 1
 }
