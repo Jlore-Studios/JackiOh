@@ -2078,6 +2078,37 @@ fn r4555001_i18_an_attack_on_a_unit_by_a_reflector_is_not_judged() {
     );
 }
 
+/// R5344005 (fuzz seed 15235 of the handicapped wave): an attacker whose attack summons joiners from its
+/// side's hand and deck (a Prime's `attack_joiners`, R1203) may leave one on the field that cannot attack,
+/// whose aura changes the combat (Stinkyscape+ #123 Oct's damage pool), and the forecast reads no hand or
+/// deck, so I18 does not judge its attack; the same attack with no joiners is judged.
+#[test]
+fn r5344005_i18_an_attack_that_summons_joiners_is_not_judged() {
+    let (state, attacker, defender) = i18_board("r5344005-i18-joiners");
+    let (judged, found) = judged_drift(&state, &attacker, &defender);
+    assert_eq!(judged, 1, "the plain attack is judged");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("I18 forecast drift"), "{}", found[0]);
+
+    // With no hand and no deck the Prime draws no joiner, so its combat is the plain one the forecast
+    // foretold, and only its flag keeps I18 from judging it.
+    let (mut state, _, defender) = i18_board("r5344005-i18-joiners");
+    crate::rules::fixtures::mb22::register();
+    state.players[P1].hand.clear();
+    state.players[P1].library.clear();
+    let prime = put(
+        &mut state,
+        &crate::rules::fixtures::mb22::prime.id,
+        slot(P1, Row::Units, 2),
+        json!({}),
+    );
+    assert_eq!(
+        judged_drift(&state, &prime.id, &defender),
+        (0, Vec::new()),
+        "an attack that draws joiners from the hand and deck"
+    );
+}
+
 /// R4318000, R4379000: a Unit the state check after the combat takes off with a card dormant beneath it
 /// (R1829000) brings that card in, which may act on a combatant by its aura, and the forecast is not
 /// shown it (R13), so I18 does not judge the attack; a sweep's other hit here, since a Cleave

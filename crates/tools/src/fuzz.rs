@@ -2452,20 +2452,25 @@ impl Heaviest {
 /// The largest absolute number a card instance carries: its damage, buffs, cost changes, X, exertion
 /// count, overridden stats, counters, Brittle count, play count, tuned numbers and every number in its
 /// memory. Turn stamps (`summoned_turn`, `frozen`, Brittle's `since`) are left out: they count turns,
-/// which the game's own cap bounds. So is a cost override that keeps a cost one of the card's own
-/// definitions prints (`keeps_a_printed_cost`, R5344002), a price and not a growth; `state` (the one
-/// the card is in) resolves a fused card's definitions.
+/// which the game's own cap bounds. A cost change and a cost override are read as a price (R5344002):
+/// by how far the cost each gives lies from the nearer of zero and a cost the card's own definitions
+/// print (`from_a_price`), so a card printed at (9999) and lowered to (3) carries no growth; `state` (the
+/// one the card is in) resolves a fused card's definitions.
 pub(crate) fn largest_number(state: Option<&GameState>, card: &CardInstance) -> i64 {
-    let mut most = 0_i64;
+    let printed = printed_costs(state, card);
+    let change = i64::from(card.cost_mod);
+    let changed = printed
+        .iter()
+        .map(|cost| from_a_price(&printed, cost + change))
+        .fold(change.abs(), i64::min);
+    let overridden = card
+        .cost_override
+        .map_or(0, |cost| from_a_price(&printed, i64::from(cost)));
+    let mut most = changed.max(overridden);
     let mut see = |n: i32| most = most.max(i64::from(n).abs());
     see(card.damage);
     see(card.buffs.attack);
     see(card.buffs.health);
-    see(card.cost_mod);
-    card.cost_override
-        .filter(|cost| !keeps_a_printed_cost(state, card, *cost))
-        .into_iter()
-        .for_each(&mut see);
     card.x.into_iter().for_each(&mut see);
     card.exertion.attacks.into_iter().for_each(&mut see);
     if let Some(stats) = &card.stats_override {
@@ -2484,20 +2489,33 @@ pub(crate) fn largest_number(state: Option<&GameState>, card: &CardInstance) -> 
             numbers.values().for_each(|n| see(*n));
         }
     }
-    card.memory.values().map(largest_in_json).fold(most, i64::max)
+    card.memory
+        .iter()
+        .filter(|(key, _)| !NOTED_COST_KEYS.contains(&key.as_str()))
+        .map(|(_, value)| largest_in_json(value))
+        .fold(most, i64::max)
 }
 
-/// R5344002 (issue #5344, fuzz seed 4168): whether `cost`, a card's cost override, is the printed cost
-/// of one of its own definitions (`self_def_ids`: itself, or a fused card's every ingredient). C+ #31
-/// Fusion Lab fuses a random card into a hand card whose "cost doesn't change", so a fused FvH #16.1
-/// Travertine Stack keeps its printed (9999) as an override, which no action grew.
-fn keeps_a_printed_cost(state: Option<&GameState>, card: &CardInstance, cost: i32) -> bool {
-    jackioh_engine::catalog::self_def_ids(state, &card.def_id)
+/// R5344002 (issue #5344): the costs `card`'s own definitions print (`query_cost`): its own, and a fused
+/// card's every ingredient's (`self_def_ids`).
+fn printed_costs(state: Option<&GameState>, card: &CardInstance) -> Vec<i64> {
+    std::iter::once(card.def_id.clone())
+        .chain(jackioh_engine::catalog::self_def_ids(state, &card.def_id))
+        .filter_map(|id| jackioh_engine::catalog::find_def(state, &id))
+        .map(|def| i64::from(jackioh_engine::catalog::query_cost(def)))
+        .collect()
+}
+
+/// R5344002 (issue #5344, fuzz seeds 4168, 17681 and 18240): how far `cost`, a cost a card's cost change
+/// or override gives it, lies from the nearer of zero and one of `printed`. FvH #16.1 Travertine Stack
+/// prints (9999), the price of a card played only at a lowered price: C+ #31 Fusion Lab keeps it at
+/// (9999) by an override as it fuses a card in, and C+ #41 KY's Constant lowers it to (3) by a change of
+/// -9996, prices and not growths. On a card printed at (10) or less this is the number less at most 10.
+fn from_a_price(printed: &[i64], cost: i64) -> i64 {
+    printed
         .iter()
-        .any(|id| {
-            jackioh_engine::catalog::find_def(state, id)
-                .is_some_and(|def| def.cost == jackioh_engine::CardCost::Fixed(cost))
-        })
+        .map(|price| (cost - price).abs())
+        .fold(cost.abs(), i64::min)
 }
 
 /// The turn stamps `largest_number` leaves out, by their JSON names, left out of a card record a
@@ -2506,6 +2524,11 @@ fn keeps_a_printed_cost(state: Option<&GameState>, card: &CardInstance, cost: i3
 /// So is a launched Starship's `launched`, its launch order (`GameState.next_seq` as it launched,
 /// R1852005), which `largest_number` never reads on the live card (issue #4816).
 const TURN_STAMP_KEYS: [&str; 4] = ["summonedTurn", "frozen", "since", "launched"];
+
+/// R5344002 (issue #5344, fuzz seed 17681): the costs a memory notes, a card's cost as it stood, left out
+/// as well: S #112 Job Application notes its resume's cost now (R1854002), (9997) for a Travertine Stack
+/// lowered by 2, a price the measure reads on the card itself (`from_a_price`).
+const NOTED_COST_KEYS: [&str; 1] = ["resumeCost"];
 
 pub(crate) fn largest_in_json(value: &Value) -> i64 {
     match value {
@@ -2517,7 +2540,9 @@ pub(crate) fn largest_in_json(value: &Value) -> i64 {
         Value::Array(items) => items.iter().map(largest_in_json).max().unwrap_or(0),
         Value::Object(fields) => fields
             .iter()
-            .filter(|(key, _)| !TURN_STAMP_KEYS.contains(&key.as_str()))
+            .filter(|(key, _)| {
+                !TURN_STAMP_KEYS.contains(&key.as_str()) && !NOTED_COST_KEYS.contains(&key.as_str())
+            })
             .map(|(_, value)| largest_in_json(value))
             .max()
             .unwrap_or(0),
@@ -5266,11 +5291,13 @@ pub(crate) mod tests {
             assert_eq!(weigh(&[], &state)[1], 33_724);
         }
 
-        /// R5344002 (issue #5344, fuzz seed 4168): C+ #31 Fusion Lab keeps a fused FvH #16.1 Travertine
-        /// Stack at its printed (9999) by a cost override, which is no growth; an override no definition
-        /// of the card prints still is.
+        /// R5344002 (issue #5344, fuzz seeds 4168, 17681 and 18240): a cost number is read by how far the
+        /// cost it gives lies from the nearer of zero and a cost the card's own definitions print. C+ #31
+        /// Fusion Lab keeps a fused FvH #16.1 Travertine Stack at its printed (9999) by an override, C+
+        /// #41 KY's Constant lowers one to (3) by a change of -9996, and S #112 Job Application notes a
+        /// resume's cost: none is a growth. The same numbers on a card that prints no such cost still are.
         #[test]
-        fn r5344002_a_cost_override_that_keeps_a_printed_cost_is_no_growth() {
+        fn r5344002_a_cost_number_is_read_as_a_price_from_the_card_s_printed_costs() {
             register_all();
             let _preview = preview_every_set();
             let begun = begin_game(&create_game(&CreateGameOptions {
@@ -5280,17 +5307,30 @@ pub(crate) mod tests {
             }));
             let mut state = begun.state.clone();
             let card = &mut state.players[PlayerId::P1].library[0];
+            let turtinator = i64::from(jackioh_engine::catalog::query_cost(
+                jackioh_engine::catalog::find_def(None, "classic-021").expect("C #21"),
+            ));
             *card = CardInstance {
                 def_id: "t-4:classic-021+felinorsvshumans-016-1".to_string(),
                 cost_override: Some(9999),
                 ..card.clone()
             };
             assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
-            card.cost_override = Some(9998);
-            assert_eq!(largest_number(None, card), 9998);
+            card.cost_override = Some(9996);
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
             card.def_id = "classic-021".to_string();
             card.cost_override = Some(9999);
-            assert_eq!(largest_number(None, card), 9999);
+            assert_eq!(largest_number(None, card), 9999 - turtinator);
+            card.cost_override = None;
+            card.cost_mod = -9996;
+            assert_eq!(largest_number(None, card), 9996 - turtinator);
+            card.def_id = "felinorsvshumans-016-1".to_string();
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.cost_mod = 0;
+            card.memory.insert("resumeCost".to_string(), json!(9997));
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.memory.insert("times".to_string(), json!(9997));
+            assert_eq!(largest_number(None, card), 9997);
         }
 
         #[test]
