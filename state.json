@@ -46121,12 +46121,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5436": {
-        "at": "2026-11-29T13:19:37Z",
-        "why": "Confirmed on main: the root already probes the granted End of turn, since `turn_hook_prices` takes its holders from `trigger_holders_with_hook`, which counts the grant (`triggers.rs:418-421`), and `queue_hook` fires it (`prompts.rs:1082-1087`), but `turn_hook_price` drops that price when `has_turn_hook` sees no printed hook (`evaluate.rs:431-452`), and `TurnHookPrice`'s key leaves out grants that "
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-28T14:20:51Z",
       "2026-11-28T16:10:51Z",
@@ -46140,7 +46135,8 @@
       "2026-11-29T08:13:29Z",
       "2026-11-29T10:59:37Z",
       "2026-11-29T11:54:43Z",
-      "2026-11-29T13:09:01Z"
+      "2026-11-29T13:09:01Z",
+      "2026-11-29T13:19:40Z"
     ],
     "decided": [
       {
