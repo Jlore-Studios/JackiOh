@@ -20459,7 +20459,7 @@
       "started_at": "2026-11-29T01:14:03Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "waiting_comment": 7247573253
     },
     "5351": {
