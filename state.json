@@ -23827,12 +23827,8 @@
     "what": "revise #5397 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-29T17:28:52Z",
-    "notes": [
-      "delivered revise #5394 on claude-6 (run 46283528308): approved",
-      "started revise #5397 on claude-8 (run 46290035378)",
-      "nothing more to start: nothing is queued"
-    ],
+    "at": "2026-11-29T17:37:23Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -24537,7 +24533,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T17:28:52Z",
+  "loop_tick": "2026-11-29T17:37:23Z",
   "machine_disk": {
     "issue": null,
     "reading": {
