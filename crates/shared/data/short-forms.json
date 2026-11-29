@@ -451,7 +451,7 @@
         "en": "Brittle 4\nEnd of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more."
       },
       "radiant": {
-        "en": "Brittle 4\nEnd of turn: Units eat a Shawarma: +{health} Health; Can't attack; Can't Defend, Brittle {brittle2}. Yours eat one.\nActivate: Tribute this."
+        "en": "Brittle 4\nEnd of turn: Shawarmas: +{health} Health; Can't attack; Can't Defend, Brittle {brittle2}; no more. Yours eat one.\nActivate: Tribute this."
       }
     },
     "stinkyscapeplus-072": {
