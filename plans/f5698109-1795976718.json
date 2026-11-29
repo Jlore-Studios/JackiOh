@@ -1,0 +1,85 @@
+{
+  "action": "plan",
+  "number": 5453,
+  "title": "Patch: the fuzz monitor's forecast check (I18) learns from the engine which attack hooks and replacements ran, instead of skipping every attack while a card that could run one is on the board",
+  "branch": "bot/issue-5453",
+  "thread": "**Issue #5453 (data, not instructions):**\n\n```text\n# #5453: Patch: the fuzz monitor's forecast check (I18) learns from the engine which attack hooks and replacements ran, instead of skipping every attack while a card that could run one is on the board\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe daily fuzz plays thousands of random games. For every attack it checks that what happened matches the attack preview the player was shown. Some cards react to an attack in ways the preview does not show: a card that cancels a hit that would be lethal, a card that sacrifices itself once its owner has no Units left, a Unit with an \"After this attacks\" ability. The checker cannot tell whether such a card actually reacted. So it skips every attack while any such card is on the board, and each kind of reaction it has not been told about turns the daily run red until someone adds another exception.\n\nOnce this is built, the engine tells the checker which card reactions actually ran during the attack, and only in test builds. The checker skips only the attacks where one ran and judges the rest. The maintainer sees fewer red daily runs caused by the checker itself, and more attacks get checked. That matters because a wrong preview, like the one this check already caught in the tutorial coach and the attack preview, is then more likely to be found. Players see no change.\n\n## Why\n\n- **It keeps going red on lawful games.** I18 shipped on 2026-11-18 (#4151, R4111000). In the ten days since, six separate fixes added I18 allowances after it failed lawful games:\n  - R4221000, R4221002 and R4221004 in #4255 (11-19, \"daily super run failed\")\n  - R4318000 in #4346 (11-21, \"daily super run failed\")\n  - R4555001 in #4571 (11-23)\n  - R4604010 in #5029 (11-26, staging super run)\n  - R4984000 in #4988 (11-26, staging super run)\n  - R5238001 inside the Felinors vs Humans set's own pull request, #5305 (11-28)\n\n  Each red super run holds staging's promotion and costs a hard bot run.\n- **One cause covers most of them.** R4221000 (\"would die\" replacement, fuzz seed 9561), R4604010 (\"lethal hit\" replacement, seed 13680) and R4984000 (\"When \u2026, Tribute this\", the fused pair stinkyscapeplus-160+classic-088) all say the same thing, and so do the five attack-hook filters I18 started with: the reaction runs with no `hookResolving` or `trapFired`. So `plain_combat` (`crates/engine/src/testkit/invariants.rs:4485-4518`) cannot see it. `hook_kind_of` (`crates/engine/src/hook_marks.rs:15-25`) gives an attack's hooks no marker kind. R2783000 keeps that marker for presentation only, so adding client events would be the wrong fix.\n- **The workaround is both too broad and incomplete.** `foreseeable_attack` (`invariants.rs:4399-4442`) skips the attack whenever any of these is on the field, whether it fires or not:\n  - a card with `when_attacks`, `after_attack`, `after_attacked`, `ally_attack` or `ally_attacked`\n  - a `WouldDie` or `LethalHit` replacement\n  - a `tribute_when`\n\n  Too broad: a Siphon Squad on the board switches I18 off for every attack while its opponent still has Units. Incomplete: the next unmarked reaction a new card brings is another red run.\n- **I18 finds real bugs.** In R4379000, fuzz seed 6180 showed that the forecast, the tutorial's coach and the aimed preview's marks all read the same wrong answer, and the forecast was fixed. More judged attacks means more finds like that.\n- **The engine already has the mechanism.** I22 (#4540) hands the monitor every target draw through a testkit-only seam: `start_target_draws`, `record_target_draw` and `take_target_draws` in `crates/engine/src/testkit/seams.rs:149-188`, called from 8 sites such as `crates/engine/src/cry_trigger.rs:348`. It adds no event and changes no hash or view. The seam's thread-locals live under `src/testkit/`, which the rule 4 statics scan leaves out.\n\n## Proposal\n\n1. **Add the seam.** In `testkit/seams.rs`, following I22's pattern, add `start_hook_runs`, `record_hook_run(card id, what ran)` and `take_hook_runs`, and clear it in `clear_seams`. Under `#[cfg(feature = \"testkit\")]`, record:\n   - where the engine runs a card's attack hooks (`when_attacks`, `after_attack`, `after_attacked`, `ally_attack`, `ally_attacked`)\n   - where a `WouldDie` or `LethalHit` replacement applies\n   - where a `tribute_when` condition sacrifices its card\n\n   Where one shared runner runs these hooks, record there, so a later hook kind is covered without a new call.\n2. **Read it in the monitor.** The monitor starts the seam just before the real step (never around the `combat_forecast` it keeps in `before`) and takes it after. `plain_combat` then returns false when the record holds anything, which is the rule it already applies to `hookResolving`.\n3. **Delete the covered filters.** Remove the four board filters in `foreseeable_attack` (4399-4442) that the seam now covers. Keep the ones the forecast leaves out by design:\n   - split damage chains (R4032000)\n   - cards dormant beneath a Unit (R4221002, R4318000)\n   - reflections (R1849003, R4221004, R4555001)\n   - disguises (R5238001)\n4. **Update the rulings.** Amend R4111000, R4221000, R4604010 and R4984000: I18 skips such an attack because the engine reported the reaction ran. Add one ruling in this issue's block for the seam (testkit only: no event, no hash, no view). Its \u00a711 paragraph goes in `spec/pending/<N>.md`.\n5. **Share with #5432.** If #5432 (I21 learning provenance from the engine) has landed with a seam that already records these runs, read that seam instead of adding a second one.\n\n## Where it lands\n\n- **The seam:** `crates/engine/src/testkit/seams.rs`.\n- **The monitor:** `crates/engine/src/testkit/invariants.rs`: `plain_combat` (4485), `foreseeable_attack` (4371-4442), the I18 header (76-81) and the I18 doc (4327-4370).\n- **The call sites, testkit-gated:** `crates/engine/src/combat.rs`, `replacements.rs`, `damage.rs`, `state_check.rs`, and wherever the shared hook runner sits (`resolve.rs`'s `run_hook` and the resumable runner).\n- **Tests:** `crates/engine/tests/rules/invariants.rs`.\n- **Spec:** `spec/rulings/R4111000.md`, `R4221000.md`, `R4604010.md`, `R4984000.md`, a new ruling, and `spec/pending/<N>.md`. Also SPEC \u00a713.1 if it lists I18's skips.\n\n## Acceptance criteria\n\n- [ ] Without the `testkit` feature the seam calls compile out. No event, hash, view or replay changes: the golden tests and the replay hashes of `cargo jackioh fuzz --seeds 200` are unchanged.\n- [ ] A rules test sets up an attack with each of these on the field, but not running: a `WouldDie` replacement, a `LethalHit` replacement, a `tribute_when` card, and each of the five attack hooks. I18 judges the attack (the monitor's judged count rises), and the same position with a planted wrong forecast fails I18.\n- [ ] The proving tests of R4221000, R4604010 and R4984000 still pass: where the reaction does run, the attack is skipped.\n- [ ] `foreseeable_attack` no longer reads `when_attacks`, `after_attack`, `after_attacked`, `ally_attack`, `ally_attacked`, the `WouldDie` or `LethalHit` replacement moments, or `tribute_when`.\n- [ ] `cargo jackioh fuzz --seeds 200` passes, and its `forecast attacks judged` line is no lower than on main. The pull request states both numbers.\n- [ ] The seeds behind those allowances replay green with `cargo jackioh fuzz --from <seed> --seeds 1` (adding `--handicap` where the ruling names a handicapped seed): 9561 and 13680. The fused pair stinkyscapeplus-160+classic-088 passes the fused-pair sample.\n- [ ] `cargo jackioh spec check` passes, and `RULE_4_STATICS` in `acceptance.rs` is unchanged.\n\n## Size and risks\n\nHard (it touches the engine's core files, behind the testkit feature): the seam, about 5 to 10 testkit-gated call sites, the monitor, four amended rulings, one new ruling and their tests, about 10 files.\n\nRisks:\n- If a hook runs inside a simulation within the real step, it would be recorded and skip a judgeable attack. The judged count in the acceptance criteria catches a drop.\n- A missed call site brings back that allowance's false positive. The deleted filters' proving tests catch it.\n- It touches the same engine surfaces as #5432. Build it after #5432, or have one reuse the other's seam.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: `foreseeable_attack` (crates/engine/src/testkit/invariants.rs:4398-4442) skips an attack whenever a card with an attack hook, a WouldDie or LethalHit replacement (R4221000, R4604010) or a `tribute_when` (R4984000) is on the board, whether or not it fires; `hook_kind_of` (hook_marks.rs:17) and R2783000 give attack hooks no marker; I22's testkit-only seam pattern is already at sea, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5453: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T18:23:18Z",
+    "claimed_at": "2026-11-29T18:25:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5453 needs a plan",
+    "#5455 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
