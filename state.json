@@ -22570,11 +22570,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-8",
       "merge_owner_gave_up": {
-        "at": "2026-11-29T10:25:14Z",
+        "at": "2026-11-29T16:28:52Z",
         "provider": "claude-8",
-        "sha": "7ccd7f4a9b371c32e99c740812b231e865a579d3"
+        "sha": "9d79950cd199e4be91813f3bd01c81e14c18a7cc"
       },
       "pending_request": false,
       "provider": "claude-8",
