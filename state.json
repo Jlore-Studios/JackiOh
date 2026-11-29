@@ -21143,10 +21143,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-11-29T00:55:31Z",
+        "at": "2026-11-29T01:55:58Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "78e5623a779db400ef93433fa86dd1df455b98ac"
+        "carried_from": "78e5623a779db400ef93433fa86dd1df455b98ac",
+        "resolved_by": "`claude` (strong)",
+        "sha": "792ef6eea27a1df78116b23e5c8e3ab5becccb8d"
       },
       "died": 0,
       "difficulty": "medium",
