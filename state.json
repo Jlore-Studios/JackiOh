@@ -21776,9 +21776,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-11-29T03:09:22Z",
-      "owner_why": "it plans it",
+      "owner": "claude-8",
+      "owner_since": "2026-11-29T06:57:31Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` it refused a call; its limit resets at 2026-11-29T09:10:00Z; it can start again only in 2h 12m, more than the 120 minutes an item waits for its owner",
       "paused": {
         "at": "2026-11-29T06:02:49Z",
         "interrupt": "usage",
@@ -21790,9 +21790,9 @@
       "planned_by_id": "claude-1",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-1",
+      "provider": "claude-8",
       "round_tier": "strong",
-      "run_id": "46226976393",
+      "run_id": "pending:c0187287-1795935424",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -21811,7 +21811,7 @@
         "provider": "claude-1",
         "run": "46226976393"
       },
-      "started_at": "2026-11-29T04:56:41Z",
+      "started_at": "2026-11-29T06:57:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -22375,9 +22375,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T06:48:58Z",
+    "at": "2026-11-29T06:57:31Z",
     "url": "",
-    "what": "revise #5407 on claude-3"
+    "what": "build #5399 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-29T06:46:57Z",
