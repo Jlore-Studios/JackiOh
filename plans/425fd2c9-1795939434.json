@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5414,
+  "title": "Patch: Soul Shot, both Reoccurring Dreams and Mayor Medinamogger roll worse with Unlucky, as every other luck roll does",
+  "branch": "bot/issue-5414",
+  "thread": "**Issue #5414 (data, not instructions):**\n\n```text\n# #5414: Patch: Soul Shot, both Reoccurring Dreams and Mayor Medinamogger roll worse with Unlucky, as every other luck roll does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSince the Felinors vs Humans set, an opponent's Nerf can make a card **Unlucky**: its random rolls are taken twice and the worse result kept. Four older cards can be given Unlucky that way, and then show \"Unlucky 1\", but they still roll as if nothing happened: Soul Shot, Reoccurring Dream, Legacy: Reoccurring Dream and Mayor Medinamogger.\n\nFor example, the opponent's Chaos Machine Nerfs the Soul Shot in your hand and it now reads \"Unlucky 1\". When you cast it, it should pick two random enemy Units and destroy the weaker one. Today it still destroys one at random, as if the Nerf had missed. That Nerf was wasted for the opponent, and the card shows a keyword that does nothing. Once this is built, these four cards roll worse with Unlucky, as every other luck roll in the game already does.\n\n## Why\n\nR5236020 (issue #5236, shipped in v0.7.0 on 2026-11-28) says a card's luck is its Lucky minus its Unlucky (`query::lucky_on`, `crates/engine/src/query.rs:511`). It also says every roll that used to read Lucky alone, including \"the cards' own\", now reads that difference. R5236021 lets a Nerf add Unlucky 1 to any card with a luck roll, meaning any card that prints Lucky on either face (`numbers.rs:254`, `catalog::is_luck_based` at `catalog.rs:822`). `r5236021_a_nerf_adds_unlucky_1_to_a_card_with_a_luck_roll` (`crates/engine/tests/rules/fvh_keywords.rs:816`) proves the Nerf adds it.\n\nAll four cards print Lucky 1 on their Radiant face (`crates/cards/catalog.json`: `classicplus-025`, `core-023`, `traininggrounds-049`, `meditative-086`). So a Nerf may give either face of each one Unlucky 1, but none of their rolls subtracts it:\n\n- **Soul Shot** (C+ #25) sums only Lucky: `numbered_sum(&card_keywords(..), KeywordKind::Lucky)` at `crates/cards/src/scripts/classic_plus/c025_soul_shot.rs:40`. Its comment two lines below already expects a net below 0 to roll worst-of, but its own Unlucky never makes the net negative.\n- **Reoccurring Dream** (Core #23) and **Legacy: Reoccurring Dream** (TG #49) roll with their printed Lucky plus *given* Lucky (`given_lucky_on`, at `core/c023_reoccurring_dream.rs:52` and `training_grounds/c049_reoccurring_dream.rs:78`). TG #49's header still says \"a Nerf or a Buff never reaches it\" (line 25), which stopped being true when R5236021 put Unlucky on a Nerf's list for it.\n- **Mayor Medinamogger** (M #86): `random_targets::mayor_luck` (`crates/engine/src/random_targets.rs:50-61`) sums each acting Mayor's Lucky, ignores its Unlucky and floors the total at 0.\n\nEvery other luck roll goes through `lucky_on`: the Flaks, Scatter, Mid Loser, Twin Tyrant, the Grapes and the engine's rolls. Nerfs that reach these cards turn up in ordinary play: Chaos Machine (C+ #70) Nerfs a random card of the opponent's hand or field at each start and end of turn, Radiant Withering Storm (C+ #8) Nerfs every card of the opponent's deck, and Book of Nerf (C+ #72) and others Nerf a chosen card. I found this by reading the code. No test run shows it yet; the acceptance tests below would.\n\n## Proposal\n\n1. **Soul Shot**: read the card's luck with `lucky_on(state, me)` plus its controller's Luck, as the Flaks do. The existing `lucky != 0` branch already rolls worst-of.\n2. **Both Reoccurring Dreams**: subtract the card's Unlucky, as tuning leaves it plus any given (read as `lucky_on` reads it), from the roll's luck. The fixed printed Lucky and `given_lucky_on` stay as they are, and so does the D14 note that tuning never moves the Dream's Lucky. Fix TG #49's header.\n3. **Mayor Medinamogger**: `mayor_luck` sums each acting Mayor's Lucky minus its Unlucky, read from its `unit_view` keywords as today, and drops the floor at 0. A net below 0 then draws its controller's random targets worst-of, keeping the draw with fewer picks on the aim's side, as R5236020 reads every roll.\n4. **A new ruling** in the issue's block names the four rolls, with its \u00a711 paragraph in `spec/pending/<N>.md` and proving tests named after it.\n5. **Old games still replay** (R767000): keep the current Soul Shot and Dream scripts for the versions since v0.7.0 (`KEPT_SCRIPTS`, `crates/cards/src/history.rs:144`, as #5226 kept Last Hurrah's), and add a pending fragment (`cargo jackioh patches ... --plays classicplus-025,core-023,traininggrounds-049,meditative-086 --rule`, with a player note written by hand per `docs/ADDING_CARDS.md`).\n\nDecisions for the builder to record:\n- Rejected: stopping the Nerf from offering Unlucky on these four instead. That leaves the cards' rolls the only ones in the game that ignore Unlucky, and it moves R5236021's table, not just four reads.\n- Rejected: making the Dreams' fixed Lucky follow a Buff too. That is an older, separate quirk (a Buff can raise a Radiant Dream's Lucky without effect), and it would change replays from before v0.7.0.\n- Rejected: an acceptance scan for direct Lucky reads. The proving tests are the check rule 15 asks for, and a scan would need exemptions for kept scripts.\n\n## Where it lands\n\n- `crates/cards/src/scripts/classic_plus/c025_soul_shot.rs`, `crates/cards/src/scripts/core/c023_reoccurring_dream.rs`, `crates/cards/src/scripts/training_grounds/c049_reoccurring_dream.rs` (scripts, headers and tests)\n- `crates/engine/src/random_targets.rs` (`mayor_luck`), with a rules test beside `crates/engine/tests/rules/fvh_keywords.rs`, or in `crates/cards/src/scripts/meditative/c086_mayor_medinamogger.rs`\n- `crates/cards/src/history.rs` (kept scripts), `crates/cards/patches/pending/` (fragment)\n- `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`; SPEC \u00a76.1 (Lucky, Unlucky), \u00a710.7, R5236020, R5236021, R1201, R1438, R767000\n\n## Acceptance criteria\n\n- [ ] Soul Shot with Unlucky 1 (from a Nerf), facing two enemy Units of different worth, destroys the one R414's comparator ranks lower on a seed where one plain pick would take the other. A Radiant Soul Shot with Unlucky 1 takes one plain pick, the same draw and rng cursor as a base face with neither.\n- [ ] Each Reoccurring Dream with Unlucky 1, on a seed where its first roll hits and its second misses, makes no card Radiant. A Radiant Dream with Unlucky 1 rolls once. Tests cover both cards.\n- [ ] A base Mayor with Unlucky 1 draws its controller's random targets twice and keeps the draw with fewer picks on the aim's side. A Radiant Mayor with Unlucky 1 draws once. The opponent's Mayors still add nothing to the chooser's rolls (R1201).\n- [ ] With no Unlucky on them, all four cards play exactly as before (existing tests unchanged and green).\n- [ ] The new ruling note lists its proving tests in `proven_in`, its paragraph is in `spec/pending/<N>.md`, and `cargo jackioh spec check` passes.\n- [ ] `cargo jackioh patches check` passes, and a game recorded on v0.7.0 with a Nerfed Soul Shot or Dream still folds to its hash under the kept script.\n- [ ] `cargo test -p jackioh-cards` for the four cards, `cargo test -p jackioh-engine --features testkit --test 'rules*' r<N>`, `cargo fmt --check` and `cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings` are green.\n\n## Size and risks\n\nSmall: three card scripts, one engine function, one ruling, kept scripts and a fragment, about 10 files. The Mayor change is an engine rule, so it rates `difficulty:hard` under rule 11. Risk: the engine can't keep an old copy of `mayor_luck`, so a game recorded since v0.7.0 in which a Nerfed Mayor carrying Unlucky drew random targets will be refused as `rules_changed` (R767000). The set shipped on 2026-11-28, so that is a handful of games at most. The card changes are kept per version and change no recorded game.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: \u00a76.1 and R5236020 say every luck-based roll, the cards' own included, subtracts Unlucky, and R5236021's X row (numbers.rs:238-260, is_luck_based) lets a Nerf put Unlucky 1 on all four cards, since each prints Lucky 1 on its Radiant face; yet Soul Shot sums only Lucky (c025_soul_shot.rs:40), both Dreams add only granted Lucky (given_lucky_on, c023_reoccurring_dream.rs:52, c049_re, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5414: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T08:01:48Z",
+    "claimed_at": "2026-11-29T08:04:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
