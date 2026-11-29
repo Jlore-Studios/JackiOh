@@ -20667,6 +20667,7 @@
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 665,
       "started_at": "2026-11-29T09:58:58Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -45885,9 +45886,33 @@
         "title": "Patch: the AI counts the Locks on the opponent's empty unit zones as plays their next turn loses, so it casts Showdown",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "bea06e2b065edd213f84f4579c5c7ea0ce48ce32",
+        "issue": 5247,
+        "merged_at": "2026-11-29T11:37:53Z",
+        "n": 665,
+        "pr": 5354,
+        "queued_at": "2026-11-29T11:37:53Z",
+        "sha": "c891f7119a062d29fd464e1691c71f527f2328e3",
+        "status": "queued",
+        "title": "Patch: the AI prices a unit's Whenever, After and When triggers, as it already prices its turn, attack, Activate, Death and Evolve text",
+        "tries": 0
       }
     ],
-    "count": 664
+    "count": 665
   },
   "statistics": {
     "at": "2026-11-29T11:26:31Z"
