@@ -22653,7 +22653,11 @@
       "issue": 5399,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-8",
+      "merge_owner_gave_up": {
+        "at": "2026-11-29T10:25:14Z",
+        "provider": "claude-8",
+        "sha": "7ccd7f4a9b371c32e99c740812b231e865a579d3"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-11-29T09:38:49Z",
