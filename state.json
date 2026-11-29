@@ -46080,7 +46080,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5435": {
+        "at": "2026-11-29T13:08:59Z",
+        "why": "Confirmed: `cards_tags_check` is a hand-kept copy of the engine's closed `Tag` enum (`crates/engine/src/wire/mod.rs:66`, `catalog_types.rs:1395`) that has been re-added in 15 migrations, eight since 2026-10-25 and 0102/0103 a day apart, with #5395's Losecon tag alone costing about 165 lines over 7 server files plus a checksum-pin fix-up commit; `seed-catalog`, the table's only writer (`seed_catalo"
+      }
+    },
     "auto_approved": [
       "2026-11-28T12:48:41Z",
       "2026-11-28T14:20:51Z",
