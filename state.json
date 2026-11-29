@@ -22937,6 +22937,8 @@
       }
     },
     "5424": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-29T07:05:28Z",
@@ -22950,8 +22952,11 @@
         "trail": "n 'far auras' spec --include=*.md -l | gr\u2026\n- Bash: {\"command\": \"grep -n 'far auras\\\\|shed' spec/rulings/R3744000.md | cut -c1-400; grep -rn 'R3351000\\\\|shed' apps/web/README.md | head -5 | cut -c1-200\", \"description\": \"Check R3744000 mention\"}\n- Bash: {\"command\": \"grep -n 'director\\\\|FxLayer\\\\|shed' apps/web/README.md | head -10 | cut -c1-240; timeout 200 sh -c 'until grep -q \\\"^done\\\" /tmp/web-all.log; do sleep 5; done' ; tail -n 12 /tmp/web-all.\u2026\n- Bash: {\"command\": \"ls apps/web/src/fx/*.md 2>/dev/null; grep -rln 'R3351000\\\\|R3606000' --include=*.md . 2>/dev/null | grep -v 'node_modules\\\\|spec/\\\\|target' | head\", \"description\": \"Look for fx README do\u2026\n- Bash: {\"command\": \"grep -n 'R3351000\\\\|R3606000' apps/web/src/cards/art/ART.md | cut -c1-300; timeout 250 sh -c 'until grep -q \\\"^done\\\" /tmp/web-all.log; do sleep 5; done' ; tail -n 12 /tmp/web-all.log | \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.index('## State')\\nj=s.index('## Log')\\nnew_state=\\\"\\\"\\\"## State (run 2, sonnet, build)\\nPlan followed with these departures: (1) h\u2026\n- Bash: {\"command\": \"timeout 290 sh -c 'until grep -q \\\"^done\\\" /tmp/web-all.log; do sleep 5; done' ; grep -E 'Test Files|Tests |^ FAIL' /tmp/web-all.log | head -20 | cut -c1-220; tail -n 3 /tmp/web-all.log \u2026\n- Bash: {\"command\": \"timeout 290 sh -c 'until grep -q \\\"^done\\\" /tmp/web-all.log; do sleep 5; done' ; grep -E 'Test Files|Tests |^ FAIL' /tmp/web-all.log | head -20 | cut -c1-220; ps aux | grep -c '[v]itest'\u2026\n- Bash: {\"command\": \"timeout 295 sh -c 'until grep -q \\\"^done\\\" /tmp/web-all.log; do sleep 5; done' ; grep -E 'Test Files|Tests |^ FAIL' /tmp/web-all.log | head -20 | cut -c1-220; ps aux | grep -c '[v]itest'\u2026\n- Bash: {\"command\": \"timeout 295 sh -c 'until grep -q \\\"^done\\\" /tmp/web-all.log; do sleep 5; done' ; grep -E 'Test Files|Tests |^ FAIL' /tmp/web-all.log | head -20 | cut -c1-220; ps aux | grep '[v]itest' | \u2026\n- Bash: {\"command\": \"date; nproc; uptime; ps aux --sort=-%cpu | head -5 | cut -c1-140\", \"description\": \"Check time and CPU load\"}\n- Bash: {\"command\": \"timeout 295 sh -c 'until grep -q \\\"^done\\\" /tmp/web-all.log; do sleep 5; done' ; grep -E 'Test Files|Tests |^ FAIL' /tmp/web-all.log | head -20 | cut -c1-220; date\", \"description\": \"Keep\u2026\n- Bash: {\"command\": \"grep -n 'FAIL' -A16 /tmp/web-all.log | grep -v '^--$' | cut -c1-220 | head -90\", \"description\": \"Read the three failures\"}\n- Bash: {\"command\": \"sed -n 700,745p apps/web/src/test/ux/drag-layer.test.tsx; grep -n 'getTimerCount' apps/web/src/test/ux/drag-layer.test.tsx\", \"description\": \"Read drag-layer failing test\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/test/ux/drag-layer.test.tsx'\\ns=open(p).read()\\nold=\\\"\\\"\\\" cleanup();\\n renderGame();\\n lift(el(\\\"hand-card-h1\\\"));\\n clock += 10;\\n move(START.x + 40,\u2026\n- Bash: {\"command\": \"timeout 280 pnpm exec vitest run --project web apps/web/src/test/ux/drag-layer.test.tsx apps/web/src/routes/almanac.test.tsx apps/web/src/cards/art/coreScenes.test.ts 2>&1 | grep -v 'PLU\u2026\n- tool error: Exit code 143 Terminated timeout 280 pnpm exec vitest run --project web apps/web/src/test/ux/drag-layer.test.tsx apps/web/src/routes/almanac.test.tsx apps/web/src/cards/art/coreScenes.test.ts 2>&1 | \u2026\n- Bash: {\"command\": \"ps aux | grep '[v]itest\\\\|[n]ode' | wc -l; uptime; (nohup sh -c 'for f in test/ux/drag-layer.test.tsx routes/almanac.test.tsx cards/art/coreScenes.test.ts; do echo \\\"== $f\\\"; timeout 250\u2026\n- Bash: {\"command\": \"timeout 290 sh -c 'until grep -q \\\"^done\\\" /tmp/three.log; do sleep 5; done'; cat /tmp/three.log\", \"description\": \"Read three-file rerun results\", \"timeout\": 300000}\n- Bash: {\"command\": \"(nohup sh -c 'cd /home/runner/work/_temp/work/item-5390; start=$(date +%s); timeout 580 pnpm exec vitest run --project web apps/web/src/routes/almanac.test.tsx > /tmp/almanac.log 2>&1; e\u2026\n- Bash: {\"command\": \"timeout 295 sh -c 'until grep -q \\\"^done\\\" /tmp/almanac.log 2>/dev/null; do sleep 5; done'; grep -E 'Test Files|Tests |\\u00d7|FAIL|exit' /tmp/almanac.log | head; cat /tmp/almanac.log | t\u2026\n- Bash: {\"command\": \"sh scripts/worktree.sh base5390 d290cf836e 2>&1 | tail -n 3; ls ../jackioh-wt/ 2>/dev/null; ls ../jackioh-wt/base5390 | head -3\", \"description\": \"Create baseline worktree for timing comp\u2026\n- Bash: {\"command\": \"W=/home/runner/work/_temp/work/jackioh-wt/base5390; cp -r apps/web/src/wasm/pkg $W/apps/web/src/wasm/pkg; (nohup sh -c \\\"cd $W; start=\\\\$(date +%s); timeout 590 pnpm exec vitest run --pr\u2026\n- Bash: {\"command\": \"timeout 295 sh -c 'until grep -q \\\"^done\\\" /tmp/almanac-base.log 2>/dev/null; do sleep 5; done'; grep -E 'Test Files|Tests |\\u00d7|FAIL|exit|Duration|Error' /tmp/almanac-base.log | head\"\u2026\n- Bash: {\"command\": \"timeout 295 sh -c 'until grep -q \\\"^done\\\" /tmp/almanac-base.log 2>/dev/null; do sleep 5; done'; grep -E 'Test Files|Tests |\\u00d7|FAIL|exit|Duration|Error' /tmp/almanac-base.log | head\"\u2026\n- Bash: {\"command\": \"git worktree remove --force /home/runner/work/_temp/work/jackioh-wt/base5390; git branch -D wt/base5390 2>&1 | tail -n 1; git worktree list; pnpm exec eslint apps/web/src/test/ux/drag-la\u2026\n- Bash: {\"command\": \"grep -n 'apps/web\\\\|setTimeout\\\\|fn .*scan\\\\|e2e' crates/tools/tests/acceptance.rs | head -40 | cut -c1-200; ls crates/tools/tests | head -20\", \"description\": \"Check acceptance tests tha\u2026\n- Bash: {\"command\": \"sed -n 1,60p scripts/ci-scope.sh | cut -c1-220; grep -n 'apps/web/src/perf\\\\|e2e)' scripts/ci-scope.sh | head\", \"description\": \"Check ci-scope mapping for e2e imports\"}\n- Bash: {\"command\": \"git status --short; git diff --stat | tail -n 1; cat >> .bot-notes.md <<'EOF'\\n- run 2: full web suite run: 3 failures under load; drag-layer was real (steady timer counted by vi.getTime\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the effects director watches a quiet board too, and sheds the looping card decorations when its frames run slow\"} --> ## What changed The effects director now samples frame times on a quiet board as well. It has a new first stage that stills the looping\u2026"
       },
       "issue": 5390,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T10:08:08Z",
         "from_run": "46236398225",
         "gates": [
           {
@@ -23043,7 +23048,11 @@
         "source": "build",
         "until": "2026-11-29T10:37:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-11-29T10:07:00Z",
+      "run_id": "pending:78aa4e08-1795946857",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -23062,6 +23071,9 @@
         "provider": "claude-7",
         "run": "46236398225"
       },
+      "started_at": "2026-11-29T10:08:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -23075,9 +23087,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T09:58:58Z",
+    "at": "2026-11-29T10:08:08Z",
     "url": "",
-    "what": "revise #5354 on claude-4"
+    "what": "review #5424 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-29T09:55:05Z",
