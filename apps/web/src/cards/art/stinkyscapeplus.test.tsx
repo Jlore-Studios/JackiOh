@@ -15,7 +15,7 @@ import { CardArt } from "./CardArt.tsx";
 import { proceduralCardArtUri } from "../../patches/cardArt.ts";
 import { artPlaneUri } from "./planes.ts";
 import { ART_DETAIL_MAX_BYTES, artElements } from "./richness.ts";
-import { stinkyscapeSvg } from "./stinkyscape.ts";
+import { stinkyscapeSvg, stinkySubject } from "./stinkyscape.ts";
 import {
   AUTOMA_ZETA,
   isStinkyscapePlusArt,
@@ -25,6 +25,7 @@ import {
   STINKYSCAPE_PLUS_PREFIX,
   stinkyscapePlusColors,
   stinkyscapePlusSvg,
+  subjectName,
   TERMINUS_SHIPS,
 } from "./stinkyscapeplus.ts";
 import { artMotionFor } from "./motion.ts";
@@ -76,6 +77,19 @@ const SHIPS = SET.filter((card) => card.tags.includes("Starship"));
 const ZETAS = SET.filter((card) => card.tags.includes("Automa-ζ"));
 
 describe("R3572001: the Stinkyscape+ set draws its own art", () => {
+  it("R5382015 Swarmer draws Tsunami's subject, a crew under the overlay, and no insect swarm", () => {
+    const swarmer = CATALOG["stinkyscapeplus-108"] as CardDef;
+    const tsunami = CATALOG["stinkyscapeplus-091"] as CardDef;
+    expect(subjectName(swarmer.id, swarmer.name)).toBe(tsunami.name);
+    const drawn = stinkySubject(swarmer.id, subjectName(swarmer.id, swarmer.name), swarmer.tags, swarmer.type);
+    expect(drawn.family).toBe(stinkySubject(tsunami.id, tsunami.name, tsunami.tags, tsunami.type).family);
+    expect(drawn.family).not.toBe("swarm");
+    expect(stinkySubject(swarmer.id, swarmer.name, swarmer.tags, swarmer.type).family).toBe("swarm");
+    // Its picture is the painter's under Tsunami's name, which its own name's swarm does not draw.
+    const painted = stinkyscapeSvg(swarmer.id, tsunami.name, swarmer.tags, swarmer.type, false);
+    expect(stinkyscapeSvg(swarmer.id, swarmer.name, swarmer.tags, swarmer.type, false)).not.toBe(painted);
+  });
+
   it("R3572001 every entry of the set is routed to its art, and no other set's card is", () => {
     // 204 until #4440 added S+ #4.1 Profe Yates Prime.
     expect(SET).toHaveLength(205);
@@ -206,13 +220,15 @@ describe("R3572001: the Mindustrial overlay", () => {
     for (const card of PLAIN) {
       for (const radiant of [false, true]) {
         const whole = stinkyscapePlusSvg(card.id, card.name, card.tags, card.type, radiant);
-        const painter = stinkyscapeSvg(card.id, card.name, card.tags, card.type, radiant);
+        // R5382015: the painter draws the subject its name is read off (Swarmer's is Tsunami's).
+        const painted = subjectName(card.id, card.name);
+        const painter = stinkyscapeSvg(card.id, painted, card.tags, card.type, radiant);
         const overlay = mindustrialOverlay(card.id, radiant);
         expect(whole, card.id).toContain(overlay);
         expect(artElements(whole) - artElements(painter), card.id).toBe(artElements(overlay));
         // The subject alone is the painter's, with no overlay.
         const subject = stinkyscapePlusSvg(card.id, card.name, card.tags, card.type, radiant, null, card.id, "subject");
-        expect(subject, card.id).toBe(stinkyscapeSvg(card.id, card.name, card.tags, card.type, radiant, null, card.id, "subject"));
+        expect(subject, card.id).toBe(stinkyscapeSvg(card.id, painted, card.tags, card.type, radiant, null, card.id, "subject"));
         expect(subject, card.id).not.toContain(overlay);
         // The backdrop keeps it.
         expect(stinkyscapePlusSvg(card.id, card.name, card.tags, card.type, radiant, null, card.id, "backdrop"), card.id).toContain(overlay);
