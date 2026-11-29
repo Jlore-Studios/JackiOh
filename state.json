@@ -23202,6 +23202,13 @@
     "5437": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T13:34:52Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "test-support only (apps/web/src/test, the component support, one spec, one unit test): none of the five hard lines (engine, AI, cross-crate design, migration, 40+ files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
