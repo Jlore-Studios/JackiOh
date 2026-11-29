@@ -22104,13 +22104,24 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "46255165777",
+            "tier": "medium"
+          }
+        ],
         "sha": "5a48731db9064fa60fa272d509f3852f8edd1785",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "5408": {
