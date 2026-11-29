@@ -20449,6 +20449,8 @@
       }
     },
     "5468": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-29T19:13:36Z",
@@ -20462,8 +20464,11 @@
         "trail": "43003\\\\|fn \\\\|frenzy\\\" crates/engine/tests/rules/flexible_evasive_frenzy.rs | head -40; grep -n \\\"plain\\\\b\\\\|big_body\\\\b\\\" crates/engine/tests/rules/mod.rs | head -5\", \"desc\u2026\n- Bash: {\"command\": \"sed -n '576,606p' crates/engine/tests/rules/flexible_evasive_frenzy.rs; grep -n \\\"frenz\\\\|Frenzy\\\" crates/engine/tests/rules/fixtures/flexible_evasive_frenzy.rs | head -10\", \"description\u2026\n- Bash: {\"command\": \"sed -n '1,35p' crates/engine/tests/rules/flexible_evasive_frenzy.rs; sed -n '20,60p' crates/engine/tests/rules/fixtures/flexible_evasive_frenzy.rs\", \"description\": \"Read Frenzy board bui\u2026\n- Bash: {\"command\": \"grep -n \\\"flexible_evasive_frenzy\\\\|pub mod fixtures\\\\|mod invariants\\\" crates/engine/tests/rules/mod*.rs crates/engine/tests/rules/fixtures/mod.rs 2>/dev/null; grep -n \\\"FRAIL\\\\b\\\" crat\u2026\n- said: I'll add one Frenzy test, using the existing Frenzy fixtures that are in the same test binary.\n- Bash: {\"command\": \"sed -n '15,22p;60,100p' crates/engine/tests/rules/fixtures/flexible_evasive_frenzy.rs; grep -n \\\"pub fn unit\\\\b\\\\|pub fn unit(\\\" crates/engine/src/testkit/scenario.rs\", \"description\": \"R\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\nanchor=\\\"\\\"\\\"/// \\\"When one of your Units is attacked\\\" (R1849008) has no holder for an attack on a hero\u2026\n- said: While those compile, a doc-only fix: `run_engine_hook_unreported`'s comment should say that `run_engine_hook` uses it too.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/combat.rs'\\ns=open(p).read()\\nold=\\\"/// `run_engine_hook` with no report: Frenzy's own step (R3543003).\\\\n\\\"\\nnew=\\\"/// `run_engine_hook`'s run wi\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-5453/649931b0-94e1-4c5e-8f82-f81d75421b17/tasks/baqs5c6p7.output; timeout 590 bash -c \\\"until grep -q 'test result\\\\|error' $f; do sl\u2026\n- said: The targeted run hit its 10-minute background limit while competing with the workspace build. Checking the workspace run's progress before restarting it.\n- Bash: {\"command\": \"tail -c 1500 /tmp/wstest.log; echo; grep -c \\\"test result\\\" /tmp/wstest.log; ps aux | grep -E \\\"[c]argo|[r]ustc\\\" | awk '{print $11, $12, $13, $14}' | head -8\", \"description\": \"Check wor\u2026\n- said: The workspace build is still compiling. I'll let it finish rather than compete with it for CPU.\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until grep -q 'WIRE-STATUS-DONE' /tmp/wstest.log; do sleep 10; done\\\"; grep -c \\\"test result\\\" /tmp/wstest.log; tail -3 /tmp/wstest.log\", \"description\": \"Wait for w\u2026\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until grep -q 'WIRE-STATUS-DONE' /tmp/wstest.log; do sleep 10; done\\\"; grep -c \\\"test result\\\" /tmp/wstest.log; grep -E \\\"FAILED|failed;|panicked\\\" /tmp/wstest.log \u2026\n- Bash: {\"command\": \"timeout 590 bash -c \\\"until grep -q 'WIRE-STATUS-DONE' /tmp/wstest.log; do sleep 10; done\\\"; grep -c \\\"test result\\\" /tmp/wstest.log; grep -E \\\"FAILED|panicked at\\\" /tmp/wstest.log | hea\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State'); end=s.index('## Log')\\nnew='''## State\\n\\nBuild pass 1 (opus, 2026-11-29). Base fc45bb5360 differs from\u2026\n- said: The workspace tests pass (exit 0, no diff in `apps/web/src/wire`). Checking whether that run already included the Frenzy test.\n- Bash: {\"command\": \"grep -E \\\"r5453000|statics\\\" /tmp/wstest.log | head -20; grep -E \\\"^test result\\\" /tmp/wstest.log | awk '{s+=$4; f+=$6} END {print \\\"passed\\\", s, \\\"failed\\\", f}'\", \"description\": \"Confir\u2026\n- said: All 26051 tests pass, the Frenzy test included, and the `statics` scan is green. Re-running fmt and clippy, since the Frenzy test and a doc edit came after the last clippy run.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E \\\"^(warning|error)\\\" -A8 | head -30; echo \\\"clippy exit: ${PIPESTATUS[0]}\\\"\", \"desc\u2026\n- Bash: {\"command\": \"cargo check -p jackioh-engine --lib 2>&1 | tail -1; cargo jackioh catalog check 2>&1 | tail -2; cargo jackioh patches check 2>&1 | tail -2; cargo jackioh spec check 2>&1 | tail -1\", \"des\u2026\n- said: All harness checks pass locally. Running the optional `fuzz --from 201 --seeds 800` to look for any newly judged attack that fails I18.\n- Bash: {\"command\": \"echo \\\"- pass 1: workspace tests 26051 passed 0 failed, wire clean; fmt/clippy/catalog/patches/spec all ok after Frenzy test. Running optional fuzz --from 201 --seeds 800 (/tmp/fuzz800.l\u2026\n- said: Meanwhile, a final read of the full test diff and the seam module.\n- Bash: {\"command\": \"git diff crates/engine/src/testkit/invariants.rs | head -150\", \"description\": \"Review the monitor diff\"}\n- said: I'm checking whether any README or doc outside the spec still lists the removed board skips.\n- Grep: {\"pattern\": \"I18.*(attack hook|would die|lethal hit|Tribute|tribute_when|foreseeable)|foreseeable_attack\", \"path\": \"/home/runner/work/_temp/work/item-5453\", \"glob\": \"!{spec/history/**,spec/INDEX.md,t\u2026\n- Bash: {\"command\": \"sed -n '15p' crates/tools/README.md | grep -oE \\\".{0,300}I18.{0,500}\\\" | head -3\", \"description\": \"Read the tools README fuzz line about I18\"}\n- said: The tools README's \"no hook\" summary is still accurate, so it stays as it is. Waiting on the 800-seed fuzz.\n- Bash: {\"command\": \"git status --short; timeout 590 bash -c \\\"until grep -q '^exit' /tmp/fuzz800.log; do sleep 10; done\\\"; grep -nE \\\"forecast attacks judged|passed, .* failed|replay mismatch|^exit|failed$\\\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State'); end=s.index('## Log')\\nnew='''## State\\n\\nBuild pass 1 (opus, 2026-11-29): DONE, report written. Base f\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz monitor's forecast check (I18) learns from the engine which attack hooks and replacements ran, instead of skipping every attack while a card that could run one is on the board\"} --> ## What changed I18, the fuzz check that compares each attack \u2026"
       },
       "issue": 5453,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T21:40:38Z",
         "from_run": "46299698477",
         "gates": [
           {
@@ -20555,7 +20560,11 @@
         "source": "build",
         "until": "2026-11-29T22:09:44Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-11-29T21:39:44Z",
+      "run_id": "pending:c8173003-1795988416",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -20574,6 +20583,9 @@
         "provider": "claude-7",
         "run": "46299698477"
       },
+      "started_at": "2026-11-29T21:40:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -20587,9 +20599,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T21:32:21Z",
+    "at": "2026-11-29T21:40:38Z",
     "url": "",
-    "what": "build #5432 on claude-8"
+    "what": "review #5468 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-29T21:27:41Z",
