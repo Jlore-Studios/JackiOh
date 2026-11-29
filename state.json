@@ -48400,15 +48400,6 @@
         "rejudge": [],
         "run_id": "46292874548",
         "taken_asks": []
-      },
-      "2": {
-        "area": "ai",
-        "count": 2,
-        "last_run": "2026-11-29T18:02:22Z",
-        "provider": "claude-4",
-        "rejudge": [],
-        "run_id": "46292935127",
-        "taken_asks": []
       }
     },
     "taken_asks": []
