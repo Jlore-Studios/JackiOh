@@ -21,11 +21,12 @@ import {
   FX_PHONE_STAGE_LAYERS,
   FX_SHAKE_MAX_DEG,
   FX_SHAKE_MAX_PX,
+  FX_STEADY_INTERVAL_MS,
 } from "./constants.ts";
 import { capacityFor, createFxDirector, type FxDirector, type FxDirectorOptions } from "./director.ts";
 import { cueScreens, layerBudgetScreens, takeoverForm, TAKEOVER_ARTLESS, TAKEOVER_BARE, TAKEOVER_DARK, type FxDevice } from "./layers.ts";
 import { PARTICLE_PRESETS } from "./presets.ts";
-import { resetShedForTests } from "./shed.ts";
+import { resetShedForTests, SHED_AURAS, SHED_FACES, SHED_FULL, SHED_LOOPS, SHED_MAX, SHED_MOTES, SHED_STILL } from "./shed.ts";
 import type { FxSurface } from "./surface.ts";
 import type {
   FxAnchor,
@@ -37,6 +38,7 @@ import type {
   FxShakeSink,
   FxTakeoverCue,
   FxTakeoverStage,
+  FxTimers,
   FxVisibility,
 } from "./types.ts";
 
@@ -60,11 +62,13 @@ function fakeClock(start = T0) {
 
 function fakeFrames() {
   let nextHandle = 1;
+  let requests = 0;
   const pending = new Map<number, (timestampMs: number) => void>();
   const source: FxFrameSource = {
     request(callback) {
       const handle = nextHandle;
       nextHandle += 1;
+      requests += 1;
       pending.set(handle, callback);
       return handle;
     },
@@ -75,10 +79,42 @@ function fakeFrames() {
   return {
     source,
     pending: (): number => pending.size,
+    /** Every frame ever requested, run or not. */
+    requests: (): number => requests,
     run(timestampMs: number): void {
       const due = [...pending.values()];
       pending.clear();
       for (const callback of due) callback(timestampMs);
+    },
+  };
+}
+
+/** R5390000: the steady windows' timer: handles from 0 (a truthiness test would miss the first), each delay kept, `fire` by hand. */
+function fakeTimers(options: { clears?: boolean } = {}) {
+  let nextHandle = 0;
+  const pending = new Map<number, () => void>();
+  const delays: number[] = [];
+  const source: FxTimers = {
+    set(callback, ms) {
+      const handle = nextHandle;
+      nextHandle += 1;
+      pending.set(handle, callback);
+      delays.push(ms);
+      return handle;
+    },
+    clear(handle) {
+      if (options.clears !== false) pending.delete(handle);
+    },
+  };
+  return {
+    source,
+    pending: (): number => pending.size,
+    delays: (): readonly number[] => delays,
+    /** Runs every armed timer, as the clock reaching them would. */
+    fire(): void {
+      const due = [...pending.values()];
+      pending.clear();
+      for (const callback of due) callback();
     },
   };
 }
@@ -793,57 +829,66 @@ describe("R3351000 the living game's shared shed order", () => {
   function settled(h: ReturnType<typeof harness>): void {
     keepBusy(h.director);
     h.frameEvery(16, FX_ADAPT_WINDOW + 1);
-    expect(h.director.shedLevel()).toBe(0);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
+  }
+
+  /** One slow window per stage, until the director stands at `stage` (R5390000's order). */
+  function shedTo(h: ReturnType<typeof harness>, stage: number): void {
+    while (h.director.shedLevel() < stage) h.frameEvery(40, trip);
+    expect(h.director.shedLevel()).toBe(stage);
+  }
+
+  /** Healthy frames, one stage's recovery: FX_ADAPT_RECOVER_WINDOWS windows. */
+  function recoverOne(h: ReturnType<typeof harness>): void {
+    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
   }
 
   const TINT = { rim: "#ffffff", core: "#000000", glow: "#ff0000" };
 
-  it("R3351000 a forced slow frame sheds motes first while the beats still play", () => {
+  it("R3351000 R5390000 a forced slow frame sheds the looping decorations first, then motes, while the beats still play", () => {
     const h = harness();
     settled(h);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(1);
-    // Mote emission halves, but every burst still throws at least one mote.
-    h.director.play([
+    const bursts: FxCue[] = [
       { kind: "burst", preset: "spark", at: at("card-a"), delayMs: 0, count: 24, spread: "point", power: 1 },
       { kind: "burst", preset: "dust", at: at("card-a"), delayMs: 0, count: 1, spread: "point", power: 1 },
-    ]);
+    ];
+    // The decoration stages leave every mote whole.
+    for (const stage of [SHED_LOOPS, SHED_STILL]) {
+      shedTo(h, stage);
+      h.director.play(bursts);
+      h.frame(h.clock.now() + STEP);
+      expect(h.director.particles()).toBe(24 + 1);
+      h.director.clear();
+    }
+    shedTo(h, SHED_MOTES);
+    // Mote emission halves, but every burst still throws at least one mote.
+    h.director.play(bursts);
     h.frame(h.clock.now() + STEP);
     expect(h.director.particles()).toBe(12 + 1);
   });
 
-  it("R3351000 further slow windows shed far auras, then faces, and healthy windows recover one stage at a time", () => {
+  it("R3351000 R5390000 further slow windows shed the stills, motes, far auras, then faces, and healthy windows recover one stage at a time", () => {
     const h = harness();
     settled(h);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(1);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(2);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(3);
+    for (const stage of [SHED_LOOPS, SHED_STILL, SHED_MOTES, SHED_AURAS, SHED_FACES]) shedTo(h, stage);
     // Past the last stage nothing more sheds.
     h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(3);
+    expect(h.director.shedLevel()).toBe(SHED_FACES);
 
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(2);
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(1);
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(0);
+    for (const stage of [SHED_AURAS, SHED_MOTES, SHED_STILL, SHED_LOOPS, SHED_FULL]) {
+      recoverOne(h);
+      expect(h.director.shedLevel()).toBe(stage);
+    }
     // Full again, healthy frames change nothing.
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(0);
+    recoverOne(h);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
     expect(h.director.capacity()).toBe(FX_PARTICLE_CAP);
   });
 
   it("R3351000 a set piece's main beats never shed, at any stage", () => {
     const h = harness();
     settled(h);
-    h.frameEvery(40, trip);
-    h.frameEvery(40, trip);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(3);
+    shedTo(h, SHED_MAX);
     // Every set piece's beats: a takeover, a fold, a launch, a rift and a title card. They are DOM
     // cues with no particle counts, so emission scaling cannot touch them.
     h.director.play([
@@ -862,55 +907,40 @@ describe("R3351000 the living game's shared shed order", () => {
   it("R3351000 disposing a director resets the shared shed level to full", () => {
     const h = harness();
     settled(h);
-    h.frameEvery(40, trip);
-    h.frameEvery(40, trip);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(3);
+    shedTo(h, SHED_MAX);
     h.director.dispose();
-    expect(h.director.shedLevel()).toBe(0);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
     // A director mounted after it starts full too: no cross-route leak.
-    expect(harness().director.shedLevel()).toBe(0);
+    expect(harness().director.shedLevel()).toBe(SHED_FULL);
   });
 
   it("R3351000 an idle shed board recovers to full on healthy frames with no effect work", () => {
     const h = harness();
     settled(h);
-    h.frameEvery(40, trip);
-    h.frameEvery(40, trip);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(3);
+    shedTo(h, SHED_MAX);
     h.director.clear();
     expect(h.director.active()).toBe(0);
-    // No effect work left, yet the stranded level keeps the loop alive and drains one stage per
-    // healthy run, then the loop sleeps again.
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(2);
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(1);
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(0);
+    // No effect work left, yet the stranded level keeps the loop alive (a director with no steady
+    // timers, R5390000) and drains one stage per healthy run, then the loop sleeps again.
+    for (const stage of [SHED_AURAS, SHED_MOTES, SHED_STILL, SHED_LOOPS, SHED_FULL]) {
+      recoverOne(h);
+      expect(h.director.shedLevel()).toBe(stage);
+    }
     expect(h.frames.pending()).toBe(0);
   });
 
-  it("R3606000 a desktop director sheds motes, then far auras, then faces, and recovers one stage per healthy run", () => {
+  it("R3606000 R5390000 a desktop director sheds loops, stills, motes, far auras, then faces, and recovers one stage per healthy run", () => {
     const h = harness();
     settled(h);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(1);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(2);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(3);
+    for (const stage of [SHED_LOOPS, SHED_STILL, SHED_MOTES, SHED_AURAS, SHED_FACES]) shedTo(h, stage);
     // Past the last stage nothing more sheds.
     h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(3);
+    expect(h.director.shedLevel()).toBe(SHED_FACES);
 
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(2);
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(1);
-    h.frameEvery(16, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
-    expect(h.director.shedLevel()).toBe(0);
+    for (const stage of [SHED_AURAS, SHED_MOTES, SHED_STILL, SHED_LOOPS, SHED_FULL]) {
+      recoverOne(h);
+      expect(h.director.shedLevel()).toBe(stage);
+    }
     expect(h.director.capacity()).toBe(FX_PARTICLE_CAP);
   });
 
@@ -918,17 +948,14 @@ describe("R3351000 the living game's shared shed order", () => {
     const h = harness();
     settled(h);
     h.frameEvery(16, FX_ADAPT_WINDOW * 5);
-    expect(h.director.shedLevel()).toBe(0);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
     expect(h.director.capacity()).toBe(FX_PARTICLE_CAP);
   });
 
   it("R3606000 a desktop shed still plays a set piece's main beats", () => {
     const h = harness();
     settled(h);
-    h.frameEvery(40, trip);
-    h.frameEvery(40, trip);
-    h.frameEvery(40, trip);
-    expect(h.director.shedLevel()).toBe(3);
+    shedTo(h, SHED_MAX);
     // Every set piece's beats: a takeover, a fold, a launch, a rift and a title card. They are DOM
     // cues with no particle counts, so emission scaling cannot touch them.
     h.director.play([
@@ -995,6 +1022,214 @@ describe("R3674000 a slow moment sheds within it", () => {
     // Healthy windows still recover one stage at a time.
     h.frameEvery(FX_ADAPT_DISPLAY_MAX_MS, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
     expect(h.director.shedLevel()).toBe(1);
+  });
+});
+
+describe("R5390000 a quiet board is sampled too", () => {
+  /** Slow 40 ms frames that trip one window of a learned 16 ms display (R3351000's shape). */
+  const trip = Math.floor((FX_ADAPT_WINDOW * FX_ADAPT_SLOW_MS) / 40) + 1;
+  type Rig = ReturnType<typeof harness>;
+
+  /** One steady window of `ms` frames: the timer fires, then the wake frame and the window's FX_ADAPT_WINDOW frames, or `frames` of them. */
+  function window(h: Rig, timers: ReturnType<typeof fakeTimers>, ms: number, frames = FX_ADAPT_WINDOW + 1): void {
+    timers.fire();
+    h.frameEvery(ms, frames);
+  }
+
+  /** A first healthy window learns the display's 16 ms and leaves the board at full. */
+  function learned(): { h: Rig; timers: ReturnType<typeof fakeTimers> } {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    window(h, timers, 16);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
+    return { h, timers };
+  }
+
+  it("R5390000 one timer is armed at FX_STEADY_INTERVAL_MS and no frame is requested while the board is quiet", () => {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    expect(timers.pending()).toBe(1);
+    expect(timers.delays()).toEqual([FX_STEADY_INTERVAL_MS]);
+    expect(h.frames.requests()).toBe(0);
+    h.clock.advance(60_000);
+    expect(h.frames.requests()).toBe(0);
+  });
+
+  it("R5390000 a steady window ends with its FX_ADAPT_WINDOW frames: nothing is requested between windows, and the timer stays armed", () => {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    timers.fire();
+    // The timer wakes the one frame loop, and re-arms itself at once.
+    expect(h.frames.pending()).toBe(1);
+    expect(timers.pending()).toBe(1);
+    h.frameEvery(16, FX_ADAPT_WINDOW);
+    expect(h.frames.pending(), "the window's last frame is still to come").toBe(1);
+    h.frameEvery(16, 1);
+    expect(h.frames.pending()).toBe(0);
+    expect(timers.pending()).toBe(1);
+    const requested = h.frames.requests();
+    h.clock.advance(FX_STEADY_INTERVAL_MS * 4);
+    expect(h.frames.pending()).toBe(0);
+    expect(h.frames.requests()).toBe(requested);
+    expect(h.root.childElementCount).toBe(0);
+    expect(h.surface.clears()).toBe(0);
+  });
+
+  it("R5390000 a slow steady window sheds one stage deeper on its 20th frame, further slow windows walk the ladder and healthy windows recover it", () => {
+    const { h, timers } = learned();
+    // 19 frames of 40 ms: the wake frame (judged by nothing) and 18 that sum to the slow threshold, not past it.
+    timers.fire();
+    h.frameEvery(40, trip);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
+    h.frameEvery(40, 1);
+    expect(h.director.shedLevel()).toBe(SHED_LOOPS);
+    expect(h.frames.pending(), "a tripped window ends").toBe(0);
+    expect(h.director.capacity()).toBe(halved(FX_PARTICLE_CAP));
+
+    for (const stage of [SHED_STILL, SHED_MOTES, SHED_AURAS, SHED_FACES]) {
+      window(h, timers, 40, trip + 1);
+      expect(h.director.shedLevel()).toBe(stage);
+      expect(h.frames.pending()).toBe(0);
+    }
+    // Past the last stage nothing more sheds.
+    window(h, timers, 40, trip + 1);
+    expect(h.director.shedLevel()).toBe(SHED_FACES);
+
+    for (const stage of [SHED_AURAS, SHED_MOTES, SHED_STILL, SHED_LOOPS, SHED_FULL]) {
+      for (let healthy = 1; healthy <= FX_ADAPT_RECOVER_WINDOWS; healthy += 1) {
+        expect(h.director.shedLevel(), `window ${healthy} of the recovery to ${stage}`).toBe(stage + 1);
+        window(h, timers, 16);
+        expect(h.frames.pending(), "nothing is requested between windows").toBe(0);
+      }
+      expect(h.director.shedLevel()).toBe(stage);
+    }
+    expect(h.director.capacity()).toBe(FX_PARTICLE_CAP);
+    // Full again, healthy windows change nothing.
+    window(h, timers, 16);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
+  });
+
+  it("R5390000 two frames a blocked page apart shed the first stage on a director that has learned no display yet", () => {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    timers.fire();
+    h.frameEvery(16, 1);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
+    h.frameEvery(Math.floor(FX_ADAPT_WINDOW * FX_ADAPT_DISPLAY_MAX_MS * FX_ADAPT_SLOW_FACTOR) + 1, 1);
+    expect(h.director.shedLevel()).toBe(SHED_LOOPS);
+    expect(h.frames.pending()).toBe(0);
+  });
+
+  it("R5390000 a steady window adds no second frame request while the effects loop is running", () => {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    keepBusy(h.director);
+    expect(h.frames.pending()).toBe(1);
+    const requested = h.frames.requests();
+    timers.fire();
+    expect(h.frames.requests()).toBe(requested);
+    expect(h.frames.pending()).toBe(1);
+    expect(timers.pending()).toBe(1);
+    // The loop samples on its own: a slow busy window sheds as it did before.
+    h.frameEvery(16, FX_ADAPT_WINDOW + 1);
+    h.frameEvery(40, trip);
+    expect(h.director.shedLevel()).toBe(SHED_LOOPS);
+  });
+
+  it("R5390000 a shed stage no longer keeps a director's loop alive: its steady windows drain it", () => {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    keepBusy(h.director);
+    h.frameEvery(16, FX_ADAPT_WINDOW + 1);
+    h.frameEvery(40, trip);
+    expect(h.director.shedLevel()).toBe(SHED_LOOPS);
+    h.director.clear();
+    h.frameEvery(16, 1);
+    expect(h.frames.pending()).toBe(0);
+  });
+
+  it("R5390000 a timer that fires on a hidden page opens no window and arms nothing; turning visible arms it again", () => {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    h.visibility.set(true);
+    timers.fire();
+    expect(h.frames.requests()).toBe(0);
+    expect(timers.pending()).toBe(0);
+    h.visibility.set(false);
+    expect(timers.pending()).toBe(1);
+    expect(timers.delays()).toEqual([FX_STEADY_INTERVAL_MS, FX_STEADY_INTERVAL_MS]);
+    // Back before the armed timer fired: the one timer stays, never a second.
+    h.visibility.set(true);
+    h.visibility.set(false);
+    expect(timers.pending()).toBe(1);
+    expect(timers.delays()).toHaveLength(2);
+  });
+
+  it("R5390000 a director created on a hidden page arms its timer when the page shows", () => {
+    const timers = fakeTimers();
+    const hidden = fakeVisibility();
+    hidden.set(true);
+    const h = harness({ timers: timers.source, visibility: hidden.source });
+    expect(timers.pending()).toBe(0);
+    hidden.set(false);
+    expect(timers.pending()).toBe(1);
+    timers.fire();
+    expect(h.frames.pending()).toBe(1);
+  });
+
+  it("R5390000 a hidden page ends a window in flight, and the next window starts clean and runs whole", () => {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    timers.fire();
+    h.frameEvery(16, 3);
+    h.visibility.set(true);
+    h.visibility.set(false);
+    expect(h.frames.pending(), "turning visible requests nothing").toBe(0);
+    window(h, timers, 16);
+    expect(h.frames.pending()).toBe(0);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
+    // The 3 frames the hidden page cut off count for nothing: a slow window still sheds on its own 20th frame.
+    window(h, timers, 40, trip);
+    expect(h.director.shedLevel()).toBe(SHED_FULL);
+    h.frameEvery(40, 1);
+    expect(h.director.shedLevel()).toBe(SHED_LOOPS);
+  });
+
+  it("R5390000 a paused director opens no window, and a window open at the pause does not strand the next", () => {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    h.director.pause();
+    timers.fire();
+    expect(h.frames.requests()).toBe(0);
+    expect(timers.pending()).toBe(1);
+    h.director.resume();
+    timers.fire();
+    h.frameEvery(16, 2);
+    h.director.pause();
+    h.frameEvery(16, 1);
+    expect(h.frames.pending(), "a paused frame judges nothing and ends the window").toBe(0);
+    h.director.resume();
+    timers.fire();
+    expect(h.frames.pending()).toBe(1);
+  });
+
+  it("R5390000 disposing a director clears its timer and requests nothing", () => {
+    const timers = fakeTimers();
+    const h = harness({ timers: timers.source });
+    timers.fire();
+    h.director.dispose();
+    expect(timers.pending()).toBe(0);
+    expect(h.frames.pending()).toBe(0);
+    h.visibility.set(true);
+    h.visibility.set(false);
+    expect(timers.pending(), "a disposed director's visibility listener is gone").toBe(0);
+  });
+
+  it("R5390000 a director with no timers samples no quiet board and requests nothing at creation", () => {
+    const h = harness();
+    expect(h.frames.requests()).toBe(0);
+    h.clock.advance(60_000);
+    expect(h.frames.requests()).toBe(0);
   });
 });
 

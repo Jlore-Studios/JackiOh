@@ -129,7 +129,8 @@ on a copy whose countdowns come due at the seat's next turn start, and the score
 `AI_REPLY.countdown_share` per turn the farthest still waits past its owner's next turn start (#1995);
 with none waiting, nothing changes. A Dormant card (R1839000) acts in no line and threatens no face until
 it wakes, but the evaluation counts it as the unit it wakes as, `slumber_turn_share` of it per turn left
-on its countdown, or `slumber_waiting_share` with none (R2380000). A Unit standing in the backrow
+on its countdown, or `slumber_waiting_share` with none (R2380000), and a hand card's face uplift (#1143)
+counts at the share of the countdown it would enter with (`landing_share`, R5224003). A Unit standing in the backrow
 (R1081000) counts once, as the Unit it is, never again as a backrow card (`standing_unit_priced_once`,
 R2490000; off in `GREEDY_EVAL`). A Unit in The Gauntlet's lanes threatens no face while The Gauntlet
 acts, since it may attack no hero: `face_threat` asks `attack_restriction`, as the lethal solver does
@@ -297,6 +298,7 @@ A passed line's Float counts toward the seat's own "Float reduces cost" cards (R
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its
 `mana.max`, never the handicap's), in `passed_score` and `replied_score` alike; `GREEDY_EVAL` keeps 0.
 An unconditional price hike on the coming turn (IA #123 Cost Injection, IA #144 Total Compromise, IA #225 Root Kit, C+ T-AI-7 Alignment Tax) counts in `coming_refreshes` as harm against that player's next-turn crystals (`coming_cost_hike`, R5122000): each crystal of the hike is priced at `next_turn_mana` times `AI_TAXED_PLAYS` (1), weighted by `cost_hike` in `AI_EVAL` (1.0), and preserved across reply scoring in `replied_score`; `GREEDY_EVAL` keeps 0.
+A Lock on the opponent's empty unit zones (Meditative #98 Showdown, IA #125 Zone Lock, S #3 Meteor) counts in `coming_refreshes` for the seat's opponent only, before its turn starts (`locked_unit_plays`, R5353000): of the `min(hand, AI_LOCKED_PLAYS)` (2) plays its coming turn is expected to make, those beyond its open unit zones are lost, each priced at `next_turn_mana` times `enemy_zone_lock` in `AI_EVAL` (2.0), and preserved across reply scoring in `replied_score`; the seat's own Locks are never read, and `GREEDY_EVAL` keeps 0.
 A Nerf on a card in the enemy's hand counts against that player in `material` at `enemy_hand_nerf` (0.5) a step
 (`hand_nerfs`, R5246000): a crystal its `costMod` made it dearer, a `TUNE_STAT_TOTAL` of stats below its face, a
 keyword lost or a harmful one gained, a step a number moved the worse way, never a secret Nerf (R1845000) nor what

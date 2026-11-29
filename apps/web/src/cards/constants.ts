@@ -87,6 +87,12 @@ export const COSMETIC_FOIL_ANIMATED_MAX = 6;
 export const MOTION_LOOP_MAX = 16;
 
 /**
+ * R5390000: the most looping decorations that run at once at the director's loops stage (SHED_LOOPS), half of
+ * `MOTION_LOOP_MAX`; the stage after it (SHED_STILL) runs none. Held claims keep their rank and move again on recovery.
+ */
+export const MOTION_LOOP_SHED_MAX = 8;
+
+/**
  * R5389000: what each looping decoration costs of `MOTION_LOOP_MAX`: the `infinite` animation rules it runs at once.
  * `aura` is a mark's vignette and crackling edge; its `MARK_MOTE_PHASES` mote groups (R5391000) and one badge glyph per
  * mark come on top (game/cardLoops.ts). `faceDown` is the breath and its light, `countered` and `dormant` their two

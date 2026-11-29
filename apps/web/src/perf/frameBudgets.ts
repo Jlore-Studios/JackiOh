@@ -73,3 +73,10 @@ export const FRAME_LONG_TASK_BUDGET_IDLE = 5;
 
 /** Issue #3605: long tasks the combat phase may hold. Same recipe. */
 export const FRAME_LONG_TASK_BUDGET_COMBAT = 200;
+
+/**
+ * R5390000: how long the busy-board probe's loop phase waits, in seconds, for the effects director to reach its loops
+ * stage (SHED_LOOPS) under the injected load. A blocked page trips a steady window on its second frame, about 4 s in
+ * (FX_STEADY_INTERVAL_MS is 3 s), so 20 s leaves several windows of slack on a slow runner.
+ */
+export const FRAME_PROBE_SHED_WAIT_SECONDS = 20;
