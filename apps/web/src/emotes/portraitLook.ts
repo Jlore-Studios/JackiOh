@@ -1,5 +1,6 @@
 // The six portraits' colors and the places of their drifting motes (R1332). A portrait draws the
-// same wherever it is, so the motes are a pure function of its id: no clock, no random.
+// same wherever it is, so the motes are a pure function of its id: no clock, no random. The motes drift
+// in `PORTRAIT_MOTE_PHASES` groups, one animation each (R5391000).
 
 import type { PortraitId } from "@jackioh/shared";
 import { PORTRAIT_IDS } from "@jackioh/shared";
@@ -11,6 +12,7 @@ import {
   PORTRAIT_MOTE_EDGE_PCT,
   PORTRAIT_MOTE_MAX_PCT,
   PORTRAIT_MOTE_MIN_PCT,
+  PORTRAIT_MOTE_PHASES,
 } from "./config.ts";
 
 export type PortraitLook = {
@@ -33,8 +35,13 @@ export const PORTRAIT_LOOKS: Readonly<Record<PortraitId, PortraitLook>> = {
   shredder: { ground: ["#ff4d4d", "#1f0a0a"], light: "#ffb08a", rim: "#ff7a59", mote: "#ffd0bd" },
 };
 
-/** One mote: where it starts and how big, in percent of the oval, and how far into its drift. */
-export type PortraitMote = { x: number; y: number; size: number; delayMs: number };
+/** One mote: where it starts and how big, in percent of the oval, its drift group and how far into its drift. */
+export type PortraitMote = { x: number; y: number; size: number; phase: number; delayMs: number };
+
+/** How far into its drift a group of motes is: each group a share of the drift behind the last (R5391000). */
+export function portraitPhaseDelayMs(phase: number): number {
+  return Math.round((phase * PORTRAIT_MOTE_DRIFT_MS) / PORTRAIT_MOTE_PHASES);
+}
 
 /** The oval's width and height are each this many percent of themselves. */
 const OVAL_PCT = 100;
@@ -42,12 +49,16 @@ const OVAL_PCT = 100;
 export function portraitMotes(portrait: PortraitId): readonly PortraitMote[] {
   const next = seededRandom(hashId(`portrait-motes:${portrait}`));
   const span = OVAL_PCT - PORTRAIT_MOTE_EDGE_PCT - PORTRAIT_MOTE_EDGE_PCT;
-  return Array.from({ length: PORTRAIT_MOTE_COUNT }, () => ({
-    x: round2(PORTRAIT_MOTE_EDGE_PCT + next() * span),
-    y: round2(PORTRAIT_MOTE_EDGE_PCT + next() * span),
-    size: round2(PORTRAIT_MOTE_MIN_PCT + next() * (PORTRAIT_MOTE_MAX_PCT - PORTRAIT_MOTE_MIN_PCT)),
-    delayMs: Math.round(next() * PORTRAIT_MOTE_DRIFT_MS),
-  }));
+  return Array.from({ length: PORTRAIT_MOTE_COUNT }, (_unused, index) => {
+    const phase = index % PORTRAIT_MOTE_PHASES;
+    return {
+      x: round2(PORTRAIT_MOTE_EDGE_PCT + next() * span),
+      y: round2(PORTRAIT_MOTE_EDGE_PCT + next() * span),
+      size: round2(PORTRAIT_MOTE_MIN_PCT + next() * (PORTRAIT_MOTE_MAX_PCT - PORTRAIT_MOTE_MIN_PCT)),
+      phase,
+      delayMs: portraitPhaseDelayMs(phase),
+    };
+  });
 }
 
 /** Every portrait's motes, built once. */

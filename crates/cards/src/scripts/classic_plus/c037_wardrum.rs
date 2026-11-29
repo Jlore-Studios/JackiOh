@@ -6,7 +6,8 @@
 //!   Radiant: "… End of turn: Cast a copy of each non-Unit you played this turn."
 //! A hand and deck trigger (B5 E26) on the resolution of the play that is the threshold-th non-Unit play
 //! of the turn (casts count, R70, but a cast on draw is no play, R2179002) summons it into the leftmost open
-//! unit zone with no Cry, or leaves it where it is. The end of turn casts fresh copies by definition and face
+//! unit zone, else the leftmost empty Locked one (R688), with no Cry, or leaves it where it is; it glows
+//! in hand when that play would (R195, R5380002). The end of turn casts fresh copies by definition and face
 //! (E12, R87), skipping played cards that no longer exist (R86).
 
 use jackioh_engine::effects::{
@@ -86,14 +87,15 @@ fn summon_at_threshold() -> TriggerDef {
     })
 }
 
-/// R195: in hand, on your turn, your next Spell, Field Spell or Trap would summon it into an open zone.
+/// R195: in hand, on your turn, your next Spell, Field Spell or Trap would summon it into an empty zone,
+/// a Locked one included, as `summon_this` enters it (R688, R5380002).
 fn next_play_summons(c: ConditionContext<'_>) -> bool {
     if c.zone != ConditionZone::Hand || !c.your_turn {
         return false;
     }
     let threshold = param(&c, "threshold");
     played_this_turn_of_type(c.state, c.controller, NON_UNIT) == threshold - 1
-        && first_free_zone(c.state, c.controller, Row::Units).is_some()
+        && first_entry_zone(c.state, c.controller, Row::Units).is_some()
 }
 
 /// R2476000: in hand, the non-Units its controller has played this turn, after "non-Units in a turn"
@@ -544,6 +546,22 @@ mod tests {
             assert!(glows(&s));
             play_from_hand(&mut s, REPLENISH, json!({}));
             assert_eq!(wardrum_in(&s), ZoneName::Field);
+        }
+
+        #[test]
+        fn r5380002_with_only_a_locked_zone_empty_it_glows_and_the_play_summons_it_there() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [WARDRUM, REPLENISH, REPLENISH, REPLENISH], "field": [MENACE, MENACE, MENACE, MENACE], "library": LIBRARY },
+                "p2": { "hand": [FILLER] },
+            }));
+            let locked = ZoneSlot { player: P1, row: Row::Units, lane: 5 };
+            lock_zone(s.state_mut(), locked);
+            play_from_hand(&mut s, REPLENISH, json!({}));
+            play_from_hand(&mut s, REPLENISH, json!({}));
+            assert!(glows(&s));
+            play_from_hand(&mut s, REPLENISH, json!({}));
+            assert_eq!(s.unit(P1, 5).map(|card| card.def_id), Some(WARDRUM.to_string()));
+            assert!(is_locked(s.state(), locked), "the Lock outlasts the summon");
         }
 
         #[test]

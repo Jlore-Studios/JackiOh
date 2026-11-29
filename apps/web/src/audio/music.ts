@@ -62,6 +62,8 @@ export type MusicPlayer = {
    * a second one cuts the first. Ignored muted, with the effects at zero, or while the context is not running.
    */
   playSting(id: string): void;
+  /** R3332002: fades a sting sounding out with MUSIC_INTRO_CUT_FADE_S and calls off one still loading; the board leaving asks for it. */
+  stopSting(): void;
   preloadIntros(ids: readonly string[]): void;
   intro(): string | null;
   /** Forgets where each station track left off (a new match). */
@@ -809,6 +811,15 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
             startSting(id, buffer);
           });
         });
+      });
+    },
+    stopSting() {
+      pendingTableSting = null;
+      pendingSting = null;
+      if (disposed || sting === null || graph === null) return;
+      quietly(() => {
+        if (graph === null || sting === null) return;
+        cutSting(sting, graph.ctx.currentTime);
       });
     },
     preloadIntros(ids) {

@@ -2,7 +2,9 @@
 // Shield, face-down breath and veil, countered bubbles, Dormant seal and Mythic hand shimmer, the board heroes'
 // portrait idle and the hindered crystals share motionSlots.ts's second limit, MOTION_LOOP_MAX looping animations: one
 // claim per host, ranked hovered, then glowing, then the rest, newest first, held still past the limit and under Low
-// graphics, reduced motion and a hidden tab. The running animations in a real browser are loop-budget.cy.tsx's.
+// graphics, reduced motion and a hidden tab. R5390000: the director's first two shed stages lower the budget, to
+// MOTION_LOOP_SHED_MAX and then to none, and nothing loops from the still stage on. The running animations in a real
+// browser are loop-budget.cy.tsx's.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,9 +16,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { CardView } from "@jackioh/shared";
 
-import { resetShedForTests, setShedLevel, SHED_FACES } from "../fx/shed.ts";
+import { resetShedForTests, setShedLevel, SHED_FACES, SHED_FULL, SHED_LOOPS, SHED_MAX, SHED_STILL } from "../fx/shed.ts";
 import { hinderedCrystals } from "../fx/manaMarks.ts";
-import { PORTRAIT_MOTE_COUNT } from "../emotes/config.ts";
+import { PORTRAIT_MOTE_COUNT, PORTRAIT_MOTE_PHASES } from "../emotes/config.ts";
 import { PORTRAIT_LOOPS, PortraitArt } from "../emotes/PortraitArt.tsx";
 import Card from "../game/Card.tsx";
 import { cardLoops, type CardLoopsInput } from "../game/cardLoops.ts";
@@ -24,8 +26,8 @@ import { testid } from "../game/contract.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { card } from "../test/fixtures.ts";
 import { resetVisibility, setReducedMotion, setVisibility } from "../test/setup.ts";
-import { MOTION_LOOP_COSTS, MOTION_LOOP_MAX } from "./constants.ts";
-import { MARK_MOTES } from "./marks.ts";
+import { MOTION_LOOP_COSTS, MOTION_LOOP_MAX, MOTION_LOOP_SHED_MAX } from "./constants.ts";
+import { MARK_MOTE_PHASES } from "./marks.ts";
 import {
   MOTION_LOOP_KEYFRAMES,
   REST_LOOP_RANK,
@@ -207,7 +209,7 @@ describe("R5389000 cards claim the budget and hold still past it", () => {
     expect(held(system.container)).toHaveLength(3);
   });
 
-  it("R5389000 at the shed's faces stage only the hovered claim moves", () => {
+  it("R5389000 R5390000 at the shed's faces stage no loop moves, the hovered card's included", () => {
     const { container } = render(glowingHand(IDS.slice(0, 3)));
     expect(moving(container)).toHaveLength(3);
     act(() => {
@@ -219,7 +221,83 @@ describe("R5389000 cards claim the budget and hold still past it", () => {
     act(() => {
       fireEvent.pointerEnter(first);
     });
-    expect(moving(container)).toEqual([first]);
+    expect(moving(container)).toHaveLength(0);
+    expect(held(container)).toHaveLength(3);
+  });
+});
+
+describe("R5390000 the shed stages lower the loop budget", () => {
+  const HOSTS = Array.from({ length: MOTION_LOOP_MAX }, (_unused, index) => `l${String(index)}`);
+  const state = (container: HTMLElement, id: string): string | null => container.querySelector(`[data-id="${id}"]`)?.getAttribute("data-moving") ?? null;
+  const movingIds = (container: HTMLElement): string[] =>
+    [...container.querySelectorAll<HTMLElement>("[data-id]")].filter((host) => host.getAttribute("data-moving") === "on").map((host) => host.getAttribute("data-id") ?? "");
+  /** MOTION_LOOP_MAX one-cost hosts, `l0` the oldest, which the pointer is on. */
+  const board = (): ReactElement => (
+    <div>
+      {HOSTS.map((id, index) => (
+        <Loop key={id} id={id} cost={1} look="glow" rank={index === 0 ? HOVERED : REST_LOOP_RANK} />
+      ))}
+    </div>
+  );
+
+  it("R5390000 the loops stage keeps MOTION_LOOP_SHED_MAX moving, the hovered host first, the still stage none, and full brings every one back", () => {
+    const { container } = render(board());
+    expect(movingIds(container)).toEqual(HOSTS);
+    act(() => {
+      setShedLevel(SHED_LOOPS);
+    });
+    // The hovered host, then the newest of the rest: the seven newest.
+    expect(movingIds(container)).toEqual(["l0", ...HOSTS.slice(HOSTS.length - (MOTION_LOOP_SHED_MAX - 1))]);
+    expect(movingIds(container)).toHaveLength(MOTION_LOOP_SHED_MAX);
+    act(() => {
+      setShedLevel(SHED_STILL);
+    });
+    expect(movingIds(container)).toEqual([]);
+    expect(state(container, "l0"), "the hovered host's loops hold too").toBe("held");
+    act(() => {
+      setShedLevel(SHED_FULL);
+    });
+    expect(movingIds(container)).toEqual(HOSTS);
+  });
+
+  it("R5390000 every stage past the still stage holds every loop, and recovery restores the stages in order", () => {
+    const { container } = render(board());
+    for (let stage = SHED_STILL; stage <= SHED_MAX; stage += 1) {
+      act(() => {
+        setShedLevel(stage);
+      });
+      expect(movingIds(container), `stage ${stage}`).toEqual([]);
+    }
+    act(() => {
+      setShedLevel(SHED_LOOPS);
+    });
+    expect(movingIds(container)).toHaveLength(MOTION_LOOP_SHED_MAX);
+  });
+
+  it("R5390000 a host that mounts at a shed stage joins its budget", () => {
+    act(() => {
+      setShedLevel(SHED_STILL);
+    });
+    const { container } = render(board());
+    expect(movingIds(container)).toEqual([]);
+    act(() => {
+      setShedLevel(SHED_FULL);
+    });
+    expect(movingIds(container)).toHaveLength(MOTION_LOOP_MAX);
+  });
+
+  it("R5390000 at SHED_MAX the glowing hand has no moving card, and at SHED_FULL its newest MOTION_LOOP_MAX do", () => {
+    const { container } = render(glowingHand(IDS));
+    expect(moving(container)).toHaveLength(MOTION_LOOP_MAX);
+    act(() => {
+      setShedLevel(SHED_MAX);
+    });
+    expect(moving(container)).toHaveLength(0);
+    expect(held(container)).toHaveLength(IDS.length);
+    act(() => {
+      setShedLevel(SHED_FULL);
+    });
+    expect(moving(container)).toHaveLength(MOTION_LOOP_MAX);
   });
 });
 
@@ -240,9 +318,9 @@ describe("R5389000 each host claims what it runs", () => {
   it("R5389000 cardLoops costs what each decoration runs", () => {
     expect(cardLoops(NONE)).toEqual({ cost: 0, look: "" });
     expect(cardLoops({ ...NONE, glow: true })).toEqual({ cost: 1, look: "glow" });
-    expect(cardLoops({ ...NONE, aura: true, marks: 1 })).toEqual({ cost: 2 + MARK_MOTES + 1, look: "marks:1" });
+    expect(cardLoops({ ...NONE, aura: true, marks: 1 })).toEqual({ cost: 2 + MARK_MOTE_PHASES + 1, look: "marks:1" });
     // Brittle's last count draws the aura with no badge.
-    expect(cardLoops({ ...NONE, aura: true }).cost).toBe(MOTION_LOOP_COSTS.aura + MARK_MOTES);
+    expect(cardLoops({ ...NONE, aura: true }).cost).toBe(MOTION_LOOP_COSTS.aura + MARK_MOTE_PHASES);
     expect(cardLoops({ ...NONE, faceDown: "back" }).cost).toBe(2);
     expect(cardLoops({ ...NONE, faceDown: "back", glow: true })).toEqual({ cost: 1, look: "glow" });
     expect(cardLoops({ ...NONE, faceDown: "unrevealed" })).toEqual({ cost: 3, look: "breath,veil" });
@@ -253,7 +331,8 @@ describe("R5389000 each host claims what it runs", () => {
   });
 
   it("R5389000 a board hero portrait claims its breath and motes; other portraits claim none", () => {
-    expect(PORTRAIT_LOOPS).toBe(MOTION_LOOP_COSTS.portraitBreath + PORTRAIT_MOTE_COUNT);
+    // R5391000: the motes drift in PORTRAIT_MOTE_PHASES groups, so that is what the idle runs (not one a mote).
+    expect(PORTRAIT_LOOPS).toBe(MOTION_LOOP_COSTS.portraitBreath + PORTRAIT_MOTE_PHASES);
     const { container } = render(
       <div>
         <PortraitArt portrait="timmy" budgeted />
