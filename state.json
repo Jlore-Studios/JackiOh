@@ -23637,15 +23637,8 @@
       "taken_asks": []
     },
     "5449": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46289337587",
-        "model": "gpt-5.6-sol",
-        "provider": "gpt",
-        "since": "2026-11-29T17:45:03Z",
-        "until": "2026-11-29T18:15:03Z"
-      },
       "difficulty_by": {
         "at": "2026-11-29T17:44:53Z",
         "difficulty": "medium",
@@ -23664,10 +23657,9 @@
         "reason": "planned on gpt-5.6-sol",
         "trail": "tract change. I\u2019m now mapping each attempt counter to its effect dependencies and each rendering branch so the plan can tell the builder exactly where loading, progress, and retry \u2026\n- ran `/bin/bash -lc \"rg -n \\\"askAgain|versionsAttempt|hallAttempt|drillDownAttempt|running|major|StatsLoadProgress|Details unavailable|Retry|experimental|versionOpen\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '720,1145p' apps/web/src/routes/stats.tsx && sed -n '1800,1860p' apps/web/src/routes/stats.tsx && sed -n '2400,2610p' apps/web/src/routes\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n \\\"R5186000|R5348000|ApiUnreachableError|stats/loading|ask again|Major patch|Hall of fame|Versions|drill-down|Details unavailable|Retry|ver\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '280,360p' apps/web/src/stats/CardStatsBlock.test.tsx && sed -n '1660,1885p' apps/web/src/routes/stats.test.tsx && sed -n '3750,3875p' ap\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n '\"'^describe'\"\\\\(|it\\\\(\\\"R4681001|Hall of Fame|hall of fame|play version.*Retry|version.*Details unavailable|\\\\?card=.*version' apps/web/s\u2026` (exit 0)\n- ran `/bin/bash -lc 'wc -l apps/web/src/routes/stats.test.tsx && rg -n \"hallData|HALL|hall-of-fame|experimental=hall|experimentalHall\" apps/web/src/routes/stats.test\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n \\\"class ApiUnreachableError|new ApiUnreachableError|getStatsLoading|getStatsVersions|getHallOfFame|getCardDrillDown\\\" apps/web/src/net/api\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '70,110p' apps/web/src/net/api.ts && sed -n '1930,2075p' apps/web/src/net/api.ts && sed -n '2140,2175p' apps/web/src/net/api.ts && rg -n \u2026` (exit 0)\n- ran `/bin/bash -lc \"find spec/rulings -maxdepth 1 -type f -name 'R5449*.md' -print | sort && test -e spec/pending/5449.md; echo pending:\"'$? && git status --short &\u2026` (exit 0)\n- ran `/bin/bash -lc 'git show --format=fuller --find-renames 3713890687 -- apps/web/src/routes/stats.tsx apps/web/src/routes/stats.test.tsx apps/web/src/stats/GamesP\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n 'STATS_LOADING_AFTER_MS|StatsLoadProgress|Loading card statistics|progressbar' apps/web/src/**/*.test.tsx apps/web/src/stats/config.ts | h\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1320,1435p' apps/web/src/routes/stats.tsx && sed -n '4350,4405p' apps/web/src/routes/stats.test.tsx && rg -n \\\"VersionDrillDown|openVers\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1260,1335p' apps/web/src/routes/stats.tsx && sed -n '120,280p' apps/web/src/stats/VersionDrillDown.tsx && rg -n 'const VERSION_HISTORY|V\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n \\\"hall\\\" apps/web/src/stats/testids.ts apps/web/src/stats/HallOfFame.tsx apps/web/src/stats/hallOfFame.test.tsx | head -n 200 && sed -n '1\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1260,1395p' apps/web/src/routes/stats.test.tsx && sed -n '180,280p' apps/web/src/stats/hallOfFame.test.tsx && rg -n \\\"function json|cons\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '240,330p' apps/web/src/routes/stats.test.tsx && sed -n '320,430p' apps/web/src/routes/stats.test.tsx && sed -n '100,150p' apps/web/src/s\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n '\"'^## Ruling|''^### Ruling|Ruling numbers|ruling number|pending/'\"' docs/issues-and-patches.md CONTRIBUTING.md && sed -n '1,100p' CONTRIB\u2026` (exit 0)\n- said: I\u2019ve confirmed the lowest free ruling is `R5449000`. The implementation footprint is eight files: two client sources, two focused test files, \u00a79.11, the new ruling and pending paragraph, plus the amendment link in R5348000; no API, server, translation, styling, or test-id changes are needed.\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5449/.bot-plan.md\n- said: The draft is now complete. I\u2019m doing a final feasibility pass against the existing test harness\u2014especially the shared fetch cache, delayed progress timer, keyed Major/Hall state, and version deep-link fixture\u2014then I\u2019ll tighten any test instructions that could otherwise be ambiguous for the builder.\n- ran `/bin/bash -lc 'pnpm --dir apps/web test src/routes/stats.test.tsx src/stats/CardStatsBlock.test.tsx'` (exit 1)\n- ran `/bin/bash -lc \"sed -n '1,180p' package.json && sed -n '1,150p' apps/web/package.json && ls -ld node_modules apps/web/node_modules 2>/dev/null || true && git st\u2026` (exit 0)\n- ran `/bin/bash -lc \"git rev-parse HEAD && git status --porcelain=v1 --untracked-files=all && git diff --stat && sed -n '1,280p' .bot-plan.md\"` (exit 0)\n- ran `/bin/bash -lc \"rg -n \\\"clearReadCache\\\\(\\\\)\\\" apps/web/src/routes/stats.test.tsx | head -n 60 && rg -n \\\"rememberRead|readCache\\\" apps/web/src/test/stubServer.\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '100,135p' apps/web/src/test/setup.ts && sed -n '3728,3760p' apps/web/src/routes/stats.test.tsx && sed -n '3988,4020p' apps/web/src/route\u2026` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5449/.bot-plan.md\n- ran `/bin/bash -lc 'wc -w -c .bot-plan.md && rg -n \"R5449000\" .bot-plan.md && git status --porcelain=v1 --untracked-files=all'` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5449/.bot-plan.md\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5449/.bot-plan.md\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5449/.bot-plan.md\n- said: The final pass found one important test-harness detail: once the Experimental progress component is mounted it also polls `/api/stats/loading`, so those tests must require \u201cat least one\u201d probe rather than exactly one. I\u2019ve corrected that and made every new test name, state transition, and fallback \u2026\n- ran `/bin/bash -lc \"sed -n '1,260p' .bot-plan.md && wc -w .bot-plan.md && git status --porcelain=v1 --untracked-files=all\"` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5449/.bot-plan.md\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard-item rule applies: this is a focused web-client retry/UI change plus tests and one ruling, with no engine, AI, cross-crate design, migration, or large file count.\"} --> **Goal.** Make every remaining client read of the kept card-statistics snapshot\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "gpt",
       "owner_since": "2026-11-29T17:23:29Z",
       "owner_why": "it plans it",
@@ -23680,9 +23672,9 @@
       "provider": "gpt",
       "queued_at": "2026-11-29T17:21:31Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46289337587",
+      "run_id": "pending:38f1c745-1795974337",
       "runs_on": "night-vm-gpt",
-      "started_at": "2026-11-29T17:23:29Z",
+      "started_at": "2026-11-29T17:45:58Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23690,9 +23682,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T17:31:03Z",
+    "at": "2026-11-29T17:45:58Z",
     "url": "",
-    "what": "revise #5397 on claude-8"
+    "what": "build #5449 on gpt"
   },
   "last_sweep": {
     "at": "2026-11-29T17:37:23Z",
