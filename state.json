@@ -19762,9 +19762,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "agy",
-      "owner_since": "2026-11-29T03:06:16Z",
-      "owner_why": "its final audit of `4e922e7b48ae` asked for changes, and the auditor fixes its own findings",
+      "owner": "claude-8",
+      "owner_since": "2026-11-29T03:08:27Z",
+      "owner_why": "handed off from `agy`: `agy` 7-day usage is 99%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-03T08:58:46Z",
       "pending_request": false,
       "planned_at": "2026-11-28T17:08:31Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
@@ -20094,7 +20094,7 @@
       "stop_requested": false
     },
     "5336": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "ci_early": true,
@@ -20132,18 +20132,18 @@
           "where": "crates/tools/comment-density.json:5"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "claude-6",
       "pending_request": false,
-      "provider": "agy",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-11-29T03:06:13Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "46217406202",
-      "runs_on": "night-vm-agy",
+      "run_id": "pending:3006f1f9-1795921664",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "review",
@@ -20163,7 +20163,7 @@
         "run": "46201887778"
       },
       "source": "cross-review",
-      "started_at": "2026-11-29T02:47:18Z",
+      "started_at": "2026-11-29T03:08:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -21796,9 +21796,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T02:57:44Z",
+    "at": "2026-11-29T03:08:27Z",
     "url": "",
-    "what": "review #5342 on claude-8"
+    "what": "revise #5336 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-29T02:55:07Z",
