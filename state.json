@@ -21525,11 +21525,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-6",
       "merge_owner_gave_up": {
-        "at": "2026-11-29T03:40:33Z",
-        "provider": "claude-7",
-        "sha": "8593c8ab72bb3fd3da29ca3a53ade5f8df14f66c"
+        "at": "2026-11-29T07:52:23Z",
+        "provider": "claude-6",
+        "sha": "298f980e8c89700aab00df6c8f4b6b345cbbb908"
       },
       "pending_request": false,
       "provider": "claude-6",
