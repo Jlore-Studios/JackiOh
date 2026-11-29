@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #105 Maddended Felinor ((3) Unit, Felinor, Epic, 12/12 → 24/24), a card of the held Felinors
+//! SPEC §8.14 FvH #105 Maddened Felinor ((3) Unit, Felinor, Epic, 12/12 → 24/24), a card of the held Felinors
 //! vs Humans set (R5235000). The name keeps the designer's spelling.
 //!   Base:    "Cry: This attacks each other Unit, one at a time in a random order."
 //!   Radiant: "Cry: This attacks each enemy Unit, one at a time in a random order."
@@ -64,7 +64,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #105 Maddended Felinor — SPEC §8.14 row 105.
+// FvH #105 Maddened Felinor — SPEC §8.14 row 105.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -85,7 +85,7 @@ mod tests {
         }))
     }
 
-    /// The one Maddended Felinor, wherever it is now (the field, or the graveyard once it died).
+    /// The one Maddened Felinor, wherever it is now (the field, or the graveyard once it died).
     fn felinor(s: &Scenario) -> CardInstance {
         s.card(ID).clone()
     }

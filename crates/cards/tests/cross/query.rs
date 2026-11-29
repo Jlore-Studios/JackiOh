@@ -1097,10 +1097,10 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
         pool.extend(landed(&[
             "stinkyscape-053",
             "stinkyscape-057",
+            "stinkyscape-061",
             "stinkyscape-064",
             "stinkyscape-065",
             "stinkyscape-066",
-            "stinkyscape-061",
             "stinkyscape-077",
             "stinkyscape-112",
             "stinkyscape-145",

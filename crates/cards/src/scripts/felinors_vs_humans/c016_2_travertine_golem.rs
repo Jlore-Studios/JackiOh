@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #16.2 Travertine Golem ((3) Unit, Token, printed Legendary; 0/5 → 0/5), a token of the
+//! SPEC §8.14 FvH #16.2 Living Travertine ((3) Unit, Token, printed Legendary; 0/5 → 0/5), a token of the
 //! Felinors vs Humans set (R5235000) that FvH #16.1 Travertine Stack summons.
 //!   Base:    "Has Attack and Armor equal to your Float last turn, at most {cap}." (15)
 //!   Radiant: "Has Attack and Armor equal to three times your Float last turn, at most {cap}."
@@ -49,7 +49,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #16.2 Travertine Golem — SPEC §8.14 row 16.2 (R5237002, R1563000, R386).
+// FvH #16.2 Living Travertine — SPEC §8.14 row 16.2 (R5237002, R1563000, R386).
 #[cfg(test)]
 mod tests {
     use super::ID;

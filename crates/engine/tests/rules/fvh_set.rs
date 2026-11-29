@@ -400,3 +400,17 @@ mod r5235002_the_new_tags {
         }
     }
 }
+
+mod r5382000_losecon {
+    use super::*;
+
+    /// R5382000: Losecon is a tag, written as named, after Golem and before Token, which stays last.
+    #[test]
+    fn r5382000_losecon_is_a_tag_after_golem_and_before_token() {
+        assert_eq!(tag_named("Losecon"), Some(Tag::Losecon));
+        assert_eq!(json_of(Tag::Losecon), json!("Losecon"));
+        let at = |tag: Tag| Tag::ALL.iter().position(|each| *each == tag);
+        assert_eq!(at(Tag::Losecon), at(Tag::Golem).map(|golem| golem + 1));
+        assert_eq!(at(Tag::Token), Some(Tag::ALL.len() - 1));
+    }
+}

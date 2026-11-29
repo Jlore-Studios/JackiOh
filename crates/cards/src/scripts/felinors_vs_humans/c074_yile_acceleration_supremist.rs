@@ -1,9 +1,9 @@
-//! FvH #74 Yile, Acceleration Supremist (SPEC §8.14 row 74): (2) Unit, Human, Catalyst, Acclaimed, Mythic,
+//! FvH #74 Yile, Acceleration Supremacist (SPEC §8.14 row 74): (2) Unit, Human, Catalyst, Acclaimed, Mythic,
 //! 2/6 → 2/6 (the designer's data, FV2). Built by S08 (#5258).
 //!   Base:    "Cry: Add a Post Human Aesthetist to your hand.\nDeath: Shuffle a Yile, Acceleration
 //!            Supremist Prime into your deck."
 //!   Radiant: "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile,
-//!            Acceleration Supremist Prime into your deck."
+//!            Acceleration Supremacist Prime into your deck."
 //!
 //! M #49 YileGPT's Catalyst shape. The Cry is an `add_to_hand` of FvH #79, Radiant on the Radiant face; a
 //! full hand burns it (R4). The Death is a `shuffle_into` of one FvH #74.1 at a uniformly random place in
@@ -16,7 +16,7 @@ pub const ID: &str = "felinorsvshumans-074";
 
 /// FvH #79 Post Human Aesthetist, the Cry's card.
 const AESTHETIST: &str = "felinorsvshumans-079";
-/// FvH #74.1 Yile, Acceleration Supremist Prime, the Death's card.
+/// FvH #74.1 Yile, Acceleration Supremacist Prime, the Death's card.
 const PRIME: &str = "felinorsvshumans-074-1";
 
 fn yile(radiant: bool) -> Script {
@@ -45,7 +45,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #74 Yile, Acceleration Supremist — SPEC §8.14 row 74.
+// FvH #74 Yile, Acceleration Supremacist — SPEC §8.14 row 74.
 #[cfg(test)]
 mod tests {
     use super::*;

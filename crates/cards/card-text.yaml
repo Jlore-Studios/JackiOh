@@ -5091,8 +5091,8 @@ stinkyscape-064: # Miner v3
     death: Both drills down.
   zh:
     name: 采矿机v3
-    base: "星舰部件，幸运1\n激活：获得一个随机臭臭星景资源。"
-    radiant: "星舰部件，幸运1\n激活：获得一个随机光辉臭臭星景资源。"
+    base: "幸运1，星舰部件\n激活：获得一个随机臭臭星景资源。"
+    radiant: "幸运1，星舰部件\n激活：获得一个随机光辉臭臭星景资源。"
 stinkyscape-065: # Miner v4
   flavour: Mines faster than the market can lower the price.
   voice:
@@ -5101,8 +5101,8 @@ stinkyscape-065: # Miner v4
     death: Claim abandoned.
   zh:
     name: 采矿机v4
-    base: "星舰部件，幸运1\n激活2：获得一个随机臭臭星景资源。"
-    radiant: "星舰部件，幸运1\n激活2：获得一个随机光辉臭臭星景资源。"
+    base: "幸运1，星舰部件\n激活2：获得一个随机臭臭星景资源。"
+    radiant: "幸运1，星舰部件\n激活2：获得一个随机光辉臭臭星景资源。"
 stinkyscape-066: # Miner v5
   flavour: An asteroid goes in one end and a fortune comes out the other.
   voice:
@@ -5111,8 +5111,8 @@ stinkyscape-066: # Miner v5
     death: The rig is scrap.
   zh:
     name: 采矿机v5
-    base: "星舰部件，幸运2\n激活3：获得一个随机臭臭星景资源。"
-    radiant: "星舰部件，幸运2\n激活3：获得一个随机光辉臭臭星景资源。"
+    base: "幸运2，星舰部件\n激活3：获得一个随机臭臭星景资源。"
+    radiant: "幸运2，星舰部件\n激活3：获得一个随机光辉臭臭星景资源。"
 stinkyscape-067: # Tractor Beam
   flavour: Anything that floats past is salvage, legally speaking.
   voice:
@@ -8041,8 +8041,8 @@ stinkyscapeplus-106: # Spectre
     death: Spectre, offline.
   zh:
     name: 幽灵
-    base: 巨型，灵活，不可摧毁，风怒，远程，穿透
-    radiant: 巨型，灵活，不可摧毁，风怒，远程，穿透
+    base: 灵活，巨型，不可摧毁，风怒，远程，穿透
+    radiant: 灵活，巨型，不可摧毁，风怒，远程，穿透
 stinkyscapeplus-107: # Fuse
   flavour: Short fuse, long reach, no apologies.
   voice:
@@ -8716,8 +8716,8 @@ stinkyscapeplus-t-alnilam: # Alnilam
     death: Lights out. For everyone.
   zh:
     name: 参宿二
-    base: "不可摧毁，法术免疫，不可献祭，风怒，易碎3\n亡语：输掉本局对战。"
-    radiant: "不可摧毁，法术免疫，不可献祭，风怒，易碎5\n亡语：输掉本局对战。"
+    base: "不可摧毁，法术免疫，不可献祭，易碎3，风怒\n亡语：输掉本局对战。"
+    radiant: "不可摧毁，法术免疫，不可献祭，易碎5，风怒\n亡语：输掉本局对战。"
 stinkyscapeplus-t-the-enigmata: # The Enigmata
   flavour: Everyone takes a turn, and no one is told the rules.
   voice:

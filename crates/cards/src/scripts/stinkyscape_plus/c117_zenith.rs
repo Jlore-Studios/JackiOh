@@ -104,7 +104,7 @@ mod tests {
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
             let hit = ATTACK[usize::from(radiant)];
-            let dealt = if radiant { hit } else { (hit - 5).max(0) };
+            let dealt = if radiant { hit } else { hit - 2 };
             assert_eq!(s.stats(wall.as_str()).health, 60 - dealt, "radiant {radiant}");
             assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
         }

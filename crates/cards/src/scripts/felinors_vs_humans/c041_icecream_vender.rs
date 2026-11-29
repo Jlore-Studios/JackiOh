@@ -1,4 +1,4 @@
-//! FvH #41 Icecream Vender (SPEC §8.14 row 41): (2) Unit, Human, Rare, 2/8 → 4/16.
+//! FvH #41 Icecream Vendor (SPEC §8.14 row 41): (2) Unit, Human, Rare, 2/8 → 4/16.
 //!   Base:    "Durability 2\nActivate: Choose one: Vanilla a Unit, or Freeze a Unit."
 //!   Radiant: "Durability 4\nActivate 2: Choose one: Vanilla a Unit, or Freeze a Unit."
 //!
@@ -58,7 +58,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #41 Icecream Vender — SPEC §8.14 row 41 (R384, R81, R1174000, R5236000, R5236001, R5236003).
+// FvH #41 Icecream Vendor — SPEC §8.14 row 41 (R384, R81, R1174000, R5236000, R5236001, R5236003).
 #[cfg(test)]
 mod tests {
     use super::*;

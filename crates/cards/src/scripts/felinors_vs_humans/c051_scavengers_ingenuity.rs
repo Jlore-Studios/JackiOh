@@ -1,4 +1,4 @@
-//! FvH #51 Scavengers Ingenuity (SPEC §8.14 row 51): (1) Spell, Common, of the Felinors vs Humans set.
+//! FvH #51 Scavenger's Ingenuity (SPEC §8.14 row 51): (1) Spell, Common, of the Felinors vs Humans set.
 //!   Base:    "Draw a Felinor from your deck. Give it +{buff}/+{buff}." (buff 3)
 //!   Radiant: the same, buff 9.
 //!
@@ -79,7 +79,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #51 Scavengers Ingenuity — SPEC §8.14 row 51 (R60, R129).
+// FvH #51 Scavenger's Ingenuity — SPEC §8.14 row 51 (R60, R129).
 #[cfg(test)]
 mod tests {
     use super::ID;

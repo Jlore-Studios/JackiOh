@@ -56,7 +56,7 @@ mod tests {
     use crate::{next_turn_of, weapon_board};
 
     const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
-    /// FvH #16.2 Travertine Golem, what a Stack summons as it pays out.
+    /// FvH #16.2 Living Travertine, what a Stack summons as it pays out.
     const GOLEM: &str = "felinorsvshumans-016-2";
 
     /// p1 holds Travertine (`radiant` its face) and a FILLER.
