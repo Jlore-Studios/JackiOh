@@ -21983,13 +21983,24 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "dcdef81a75821e5dea4a6ff5080194b9998ade71",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "46229761905",
+            "tier": "strong"
+          }
+        ],
+        "sha": "95900a08c2c09a5af678a0213e7cd094e752a99e",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "5402": {
