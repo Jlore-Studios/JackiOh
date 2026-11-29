@@ -20075,7 +20075,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixed_head": "7df11fabfe7ff55553927cb49c54c76bd762671b",
+      "ci_fixed_head": "4e922e7b48ae32f56d35542f486a08826e659989",
       "ci_fixes": 3,
       "ci_on_head": false,
       "ci_run_id": 46213537624,
@@ -20096,7 +20096,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-11-28T22:33:39Z",
+      "feedback_since": "2026-11-29T02:34:49Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5312,
@@ -20111,7 +20111,7 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "46216465004",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -20132,11 +20132,11 @@
         "provider": "claude-6",
         "run": "46201887778"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-11-29T02:34:49Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
