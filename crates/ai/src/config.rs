@@ -298,6 +298,9 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     hand_grants_signed: true,
     position_switches: 2,
     discount_lines: 1,
+    // R5224002: FvH #34 is listed unscreened (training/improve.md, A screen), though it is a shipped
+    // card: a line the listing keeps is played on and scored like any other, so only a game that deals
+    // #34 can change, and discount_lines.rs's r5224002_ test settles it.
     discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
     events_per_node: 100,
     free_events: 1_000,
@@ -1486,7 +1489,8 @@ pub const AI_SAME_CARD_PLAYS_PER_TURN: usize = 3;
 /// sweep's action cap (FvH #144 Plagiarized: Doomsday Clock's `timeout` ban, game
 /// `sweep:hard:felinorsvshumans-144:radiant:6`). A backstop sized as every card the largest hand holds
 /// (`HAND_CAP_MAX`) played the most times one card may be: a turn that plays its hand, refills it and
-/// plays it again comes nowhere near it, and only a loop reaches it.
+/// plays it again comes nowhere near it, and only a loop reaches it. Unscreened (training/improve.md, A
+/// screen): it changes only a turn that has played 42 cards, so plays_per_turn.rs's tests settle it.
 pub const AI_PLAYS_PER_TURN: usize = HAND_CAP_MAX as usize * AI_SAME_CARD_PLAYS_PER_TURN;
 
 /// `AI_WIN_RATE`'s shape: how a deal's `strength` leans the draw on the win-rate table it is handed

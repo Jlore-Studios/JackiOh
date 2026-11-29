@@ -844,9 +844,10 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         {
             referenced.insert(record.def_id.clone());
         }
-        // R5224000: the recursion log is public history too (R4589000: no view redacts it), and its
-        // Recursion cards summon and copy by the ids it keeps, a fused Unit's that died among them, so
-        // a definition it names stays though no card shows it.
+        // R5224000: the recursion log (R4589000) is public history too: no view carries it, but it holds
+        // only face-up plays and Unit deaths, which both seats are shown as they happen. Its Recursion
+        // cards summon and copy by the ids it keeps, a fused Unit's that died among them, so a
+        // definition it names stays though no card shows it.
         if let Some(log) = &next.players[player].recursion {
             referenced.extend(log.played.iter().map(|play| play.def_id.clone()));
             referenced.extend(log.deaths.iter().map(|death| death.def_id.clone()));

@@ -1,6 +1,7 @@
 //! `redact` and the recursion log (R185, R4589000, R5224000). Each player's recursion log, every
-//! face-up play this game and every Unit that died under them, is public history (no view redacts it),
-//! and the Recursion cards summon and copy by the ids it keeps. A fused Unit (R77, R179) that died is
+//! face-up play this game and every Unit that died under them, is public history: no view carries it,
+//! but both seats are shown each play and death as it happens. The Recursion cards summon and copy by
+//! the ids it keeps. A fused Unit (R77, R179) that died is
 //! named by nothing else once it is gone, so step 6 dropped its definition and a Recursion card's copy
 //! of it panicked in the AI's search with `unknown defId`: FvH #163 Plagiarized: Scrape the Graveyard's
 //! `error` ban, four panics in one game of the set's sweep of record (`sweep2:hard:felinorsvshumans-163:5`).
