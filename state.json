@@ -22954,13 +22954,14 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-11-29T12:28:38Z",
-      "run_id": "46262586781",
+      "run_id": "pending:bb847167-1795967670",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check": true,
       "spot_check_n": 670,
-      "started_at": "2026-11-29T12:29:59Z",
+      "started_at": "2026-11-29T15:55:06Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -23785,9 +23786,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T15:54:17Z",
+    "at": "2026-11-29T15:55:06Z",
     "url": "",
-    "what": "review #5405 on claude-3"
+    "what": "spot-check #5433 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T15:37:49Z",
@@ -46735,7 +46736,15 @@
         "n": 670,
         "pr": 5433,
         "queued_at": "2026-11-29T15:46:16Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:bb847167-1795967670",
         "sha": "6343bdedf7f94891bd540aa9d4fe14f7b1f2d9a6",
+        "started_at": "2026-11-29T15:55:06Z",
         "status": "queued",
         "title": "Patch: the AI counts the infinite mana a Dormant Impact Reactor gives once it wakes, so it plays the card",
         "tries": 0
