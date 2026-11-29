@@ -78,7 +78,7 @@
   "stinkyscapeplus-054": { cast: { motif: "conjure" }, trigger: { motif: "send", palette: "Hustle/ore" }, aura: { look: "timber", palette: "Hustle/ore", scope: "zone" } }, // Pneumatic Drill
   "stinkyscapeplus-055": { cast: { motif: "conjure" }, trigger: { motif: "mana" }, aura: { look: "toxic", palette: "Toxic", scope: "zone" } }, // Thorium Reactor
   "stinkyscapeplus-056": { cast: { motif: "seal" }, aura: { look: "ember", palette: "Tech/rocket", scope: "zone" } }, // Impact Reactor
-  "stinkyscapeplus-057": { cast: { motif: "conjure" }, trigger: { motif: "send", palette: "Tech/hologram" }, aura: { look: "arcane", palette: "Tech/hologram", scope: "zone" } }, // Phase Weaver
+  "stinkyscapeplus-057": { cast: { motif: "conjure" }, trigger: { motif: "send", palette: "Tech/hologram" }, activate: { motif: "send", palette: "Tech/hologram" }, aura: { look: "arcane", palette: "Tech/hologram", scope: "zone" } }, // Phase Weaver
   "stinkyscapeplus-058": { trigger: { motif: "send", palette: "Hustle/ore" } }, // Phase Conveyer
   "stinkyscapeplus-059": { cast: { motif: "conjure" }, activate: { motif: "seal" }, aura: { look: "drift", palette: "Hustle/ore", scope: "zone" } }, // Mass Driver
   "stinkyscapeplus-060": { cry: { motif: "transmute", palette: "Tech/laser" } }, // Radi
@@ -137,12 +137,12 @@
   "stinkyscapeplus-109": { activate: { motif: "lance", palette: "Tech/laser" } }, // Lancer
   "stinkyscapeplus-110": "none: vanilla", // Dagger
   "stinkyscapeplus-111": "none: its Burn rides each hit, which the damage rows draw", // Mace
-  "stinkyscapeplus-112": "none: vanilla", // Fortress
-  "stinkyscapeplus-113": "none: vanilla", // Scepter
+  "stinkyscapeplus-112": "none: its Burn rides each hit, which the damage rows draw, and its Cry's Overload is the next refresh's badge", // Fortress
+  "stinkyscapeplus-113": "none: its Burn rides each hit, which the damage rows draw", // Scepter
   "stinkyscapeplus-114": "none: its Burn rides each hit, which the damage rows draw", // Reign
   "stinkyscapeplus-115": "none: vanilla", // Flare
   "stinkyscapeplus-116": "none: vanilla", // Horizon
-  "stinkyscapeplus-117": "none: its Burn rides each hit, which the damage rows draw", // Zenith
+  "stinkyscapeplus-117": "none: its Burn rides each hit, which the damage rows draw, and its Cry's Overload is the next refresh's badge", // Zenith
   "stinkyscapeplus-118": "none: its Burn rides each hit, which the damage rows draw", // Antumbra
   "stinkyscapeplus-119": "none: its Burn rides each hit, which the damage rows draw", // Eclipse
   "stinkyscapeplus-120": { death: { motif: "send", palette: "Toxic" } }, // Crawler
@@ -162,7 +162,7 @@
   "stinkyscapeplus-133": { cast: { motif: "send", palette: "Physical/steel" } }, // Great Paperclip Theory III
   "stinkyscapeplus-133-1": "none: vanilla", // Daglare
   "stinkyscapeplus-133-2": "none: its Burn rides each hit, which the damage rows draw", // Macizon
-  "stinkyscapeplus-133-3": "none: its Burn rides each hit, which the damage rows draw", // Fortnith
+  "stinkyscapeplus-133-3": "none: its Burn rides each hit, which the damage rows draw, and its Cry's Overload is the next refresh's badge", // Fortnith
   "stinkyscapeplus-133-4": "none: its Burn rides each hit, which the damage rows draw", // Sceptumbra
   "stinkyscapeplus-133-5": "none: its Burn rides each hit, which the damage rows draw", // Reignclipse
   "stinkyscapeplus-134": { cast: { motif: "send" } }, // Basket of Crawlers

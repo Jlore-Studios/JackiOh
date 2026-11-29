@@ -1641,6 +1641,13 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
     // #5382 (R5382001 to R5382014): Humans vs Felinors Balance Patch I's script changes, kept until the
     // fragment that ships them does (R4779000).
+    // Reignclipse's versions through v0.6.8 declared a `damage` number beside its `burns` (R4293000): the same
+    // script, kept apart so that each kept script covers only versions declaring its numbers.
+    (
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::ID,
+        "v0.6.8",
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::script_before_5382,
+    ),
     (
         crate::scripts::stinkyscape::c007_the_greatest_heist::ID,
         "fragment:humans-vs-felinors-balance-patch-i",

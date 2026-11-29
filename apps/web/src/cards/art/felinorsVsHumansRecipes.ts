@@ -61,7 +61,7 @@ export const FELINORS_VS_HUMANS_SCENE_CARDS: readonly (readonly [string, FvhTemp
   ["felinorsvshumans-015", "human", "plain", { prop: "flask", paint: "ember-500" }], // Unstable Magma-Cell
   ["felinorsvshumans-016", "spell", "legendary", { prop: "column", paint: "stone-500" }], // Travertine
   ["felinorsvshumans-016-1", "spell", "legendary", { prop: "column", paint: "stone-500", count: 2 }], // Travertine Stack
-  ["felinorsvshumans-016-2", "construct", "legendary", { prop: "rock-giant", paint: "stone-500" }], // Travertine Golem
+  ["felinorsvshumans-016-2", "construct", "legendary", { prop: "rock-giant", paint: "stone-500" }], // Living Travertine
   ["felinorsvshumans-017", "construct", "plain", { prop: "mech", paint: "slate-700" }], // Jlockeed Shredder-14
   ["felinorsvshumans-018", "human", "plain", { prop: "coin-stack", look: { outfit: "outfit-suit" } }], // Villa-D Moneybags
   ["felinorsvshumans-019", "field", "plain", { prop: "battlement", paint: "red-600" }], // Trowel
@@ -88,9 +88,9 @@ export const FELINORS_VS_HUMANS_SCENE_CARDS: readonly (readonly [string, FvhTemp
   ["felinorsvshumans-038", "spell", "plain", { prop: "coin-stack", size: 1.2 }], // Short Term Loan
   ["felinorsvshumans-039", "ky", "legendary", { look: { hair: "hat-pointed", outfit: "outfit-coat", item: "item-staff", cloth: "blue-800" } }], // Whisperer of KY
   ["felinorsvshumans-040", "human", "legendary", { prop: "crate", look: { hair: "hood", outfit: "outfit-travel-cloak", item: "item-staff" } }], // Travel Master Drungar
-  ["felinorsvshumans-041", "human", "plain", { prop: "market-stall" }], // Icecream Vender
+  ["felinorsvshumans-041", "human", "plain", { prop: "market-stall" }], // Icecream Vendor
   ["felinorsvshumans-042", "human", "plain", { pose: "pose-flex", size: 1.15 }], // Big Billy
-  ["felinorsvshumans-043", "beast", "plain", { prop: "dragon" }], // Dragons Bain
+  ["felinorsvshumans-043", "beast", "plain", { prop: "dragon" }], // Dragon's Bane
   ["felinorsvshumans-044", "felinor", "plain"], // Felinor Converter
   ["felinorsvshumans-045", "construct", "plain", { prop: "robot", paint: "lime-400" }], // Subject 9
   ["felinorsvshumans-046", "human", "legendary", { prop: "orb", paint: "violet-500", pose: "pose-cast", look: { item: "item-wand" } }], // Manifestor
@@ -99,10 +99,10 @@ export const FELINORS_VS_HUMANS_SCENE_CARDS: readonly (readonly [string, FvhTemp
   ["felinorsvshumans-049", "human", "plain", { prop: "candle" }], // Candle Master
   ["felinorsvshumans-049-1", "field", "plain", { prop: "candle", size: 1.6 }], // Candle Shot
   ["felinorsvshumans-050", "field", "legendary", { prop: "crate", size: 1.4 }], // Field Kit
-  ["felinorsvshumans-051", "spell", "plain", { prop: "crate" }], // Scavengers Ingenuity
+  ["felinorsvshumans-051", "spell", "plain", { prop: "crate" }], // Scavenger's Ingenuity
   ["felinorsvshumans-052", "human", "plain", { look: { item: "item-spear" } }], // Ace Hunter Jay
-  ["felinorsvshumans-053", "human", "plain", { look: { item: "item-blaster" } }], // Jay Sharp Shooter
-  ["felinorsvshumans-054", "human", "plain"], // Intrepid initiate
+  ["felinorsvshumans-053", "human", "plain", { look: { item: "item-blaster" } }], // Jay Sharpshooter
+  ["felinorsvshumans-054", "human", "plain"], // Intrepid Initiate
   ["felinorsvshumans-055", "spell", "plain", { prop: "house-cat", count: 3 }], // Adorable Infestation
   ["felinorsvshumans-056", "trap", "plain", { paint: "red-400" }], // Pressure Plate
   ["felinorsvshumans-057", "spell", "plain", { prop: "beast", paint: "violet-500" }], // Otherworldly Hunting
@@ -133,8 +133,8 @@ export const FELINORS_VS_HUMANS_SCENE_CARDS: readonly (readonly [string, FvhTemp
   ["felinorsvshumans-072-2", "spell", "plain", { prop: "bear" }], // Swipe
   ["felinorsvshumans-072-3", "spell", "plain", { prop: "beast", paint: "wood-600" }], // Savage Roar
   ["felinorsvshumans-073", "human", "mythic", { look: { outfit: "outfit-plate", item: "item-sword", cloth: "red-900" } }], // Bloodforged Crusader
-  ["felinorsvshumans-074", "human", "mythic", { pose: "pose-stride" }], // Yile, Acceleration Supremist
-  ["felinorsvshumans-074-1", "human", "mythic", { pose: "pose-raise", size: 1.15 }], // Yile, Acceleration Supremist Prime
+  ["felinorsvshumans-074", "human", "mythic", { pose: "pose-stride" }], // Yile, Acceleration Supremacist
+  ["felinorsvshumans-074-1", "human", "mythic", { pose: "pose-raise", size: 1.15 }], // Yile, Acceleration Supremacist Prime
   ["felinorsvshumans-075", "human", "legendary", { look: { hair: "fedora", outfit: "outfit-vest" } }], // Illinois Jones
   ["felinorsvshumans-076", "human", "plain", { prop: "candle" }], // Desecrator
   ["felinorsvshumans-077", "spell", "plain", { prop: "flask", paint: "red-500" }], // Anaphylaxis
@@ -170,7 +170,7 @@ export const FELINORS_VS_HUMANS_SCENE_CARDS: readonly (readonly [string, FvhTemp
   ["felinorsvshumans-102", "beast", "plain", { prop: "bird", paint: "brass-600" }], // Diving Gryphon
   ["felinorsvshumans-103", "human", "plain", { pose: "pose-stride" }], // Frantic Forager
   ["felinorsvshumans-104", "spell", "plain", { prop: "crow", count: 3 }], // Dark Skies
-  ["felinorsvshumans-105", "felinor", "plain", { pose: "pose-lunge" }], // Maddended Felinor
+  ["felinorsvshumans-105", "felinor", "plain", { pose: "pose-lunge" }], // Maddened Felinor
   ["felinorsvshumans-106", "human", "plain", { prop: "shards", paint: "stone-500" }], // Rock Addict
   ["felinorsvshumans-107", "ky", "mythic", { pose: "pose-point", size: 1.1 }], // KY, Himself
   ["felinorsvshumans-108", "human", "plain"], // Rush Token Boss

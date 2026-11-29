@@ -135,7 +135,7 @@ mod tests {
     }
 
     #[test]
-    fn tribute_3_is_paid() {
+    fn r5382005_tribute_2_is_paid() {
         for radiant in [false, true] {
             let mut s = in_hand(radiant);
             assert_eq!(
@@ -143,7 +143,7 @@ mod tests {
                 TRIBUTE,
                 "radiant {radiant}"
             );
-            let fodder: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
+            let fodder: Vec<String> = (1..=TRIBUTE).map(|lane| s.unit_at(P1, lane).id).collect();
             s.play(ID, json!({ "zone": 1, "tributes": fodder }));
             assert_eq!(s.unit_at(P1, 1).def_id, ID, "radiant {radiant}");
         }

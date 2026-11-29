@@ -11,6 +11,8 @@
 //! **Ranged**
 //!
 //! Its keywords, Immutable, Immune to Spells and Ranged, are catalog data; the Radiant face adds Rush.
+//! Since issue #5382 (R5382004) it prints Ranged and, on the Radiant face, Rush: no Immutable or Immune to Spells,
+//! card data (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +20,8 @@ pub const ID: &str = "stinkyscapeplus-110";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Keywords are catalog data; the Radiant face only adds Rush / Reborn.
+    // Keywords are catalog data (Ranged; the Radiant face adds Rush), since issue #5382 no Immutable or Immune to
+    // Spells (R5382004).
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -68,18 +71,8 @@ mod tests {
     }
 
     #[test]
-    fn immune_to_spells_no_spell_reaches_it() {
-        for radiant in [false, true] {
-            let s = crate::weapon_board(
-                "s110",
-                json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": ["stand-in (0) Spell"] }),
-                json!({}),
-            );
-            let card = s.unit_at(P1, 1);
-            let spell = s.card("stand-in (0) Spell").clone();
-            assert!(immune_to_spells(s.state(), &card), "radiant {radiant}");
-            assert!(spell_cannot_reach(s.state(), Some(&spell), &card), "radiant {radiant}");
-        }
+    fn r5382004_a_spell_reaches_it_since_issue_5382() {
+        crate::automa::checks::r5382004_a_spell_reaches_it(ID);
     }
 
     mod base {

@@ -43,7 +43,7 @@ mod tests {
     use crate::automa::checks;
 
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
-    const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
+    const ARMORED: &str = "stand-in (0) 40/60 Armor 2";
     const ATTACK: [i32; 2] = [5, 10];
     const HEALTH: [i32; 2] = [3, 6];
 

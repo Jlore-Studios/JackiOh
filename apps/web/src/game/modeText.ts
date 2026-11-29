@@ -244,7 +244,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     friendly: { label: "Chain friendly Units", detail: "When one takes damage, it is split between all allies, rounded down." },
   },
   // S+ #132 Great Paperclip Theory II.
-  // FvH #41 Icecream Vender's Activate.
+  // FvH #41 Icecream Vendor's Activate.
   "felinorsvshumans-041": {
     "Vanilla a Unit": { label: "Vanilla", detail: "Vanilla a Unit: it loses its text." },
     "Freeze a Unit": { label: "Freeze", detail: "Freeze a Unit." },

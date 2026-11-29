@@ -24,6 +24,8 @@
 //! keywords are catalog data; "Damage also Burns N" is the rider (R3540002), N declared as `burns` per face
 //! (R386), as Mace's is. Issue #4292 took the Radiant face's Reborn, catalog data (R767000): it was
 //! Horizon's, which keeps it, so this face is the two cards' union less Reborn (R4292000).
+//! Since issue #5382 (R5382004) it prints Rush, Flying and Ranged and, on the Radiant face, Pierce, the two cards'
+//! union again (R4292000's cut gone): no Immutable, Immune to Spells or Can't Defend, card data (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -107,14 +109,19 @@ mod tests {
         }
     }
 
+    /// Issue #5382 left Pierce on the Radiant face alone: the base face's hit meets the Armor; both burn.
     #[test]
-    fn r3565003_pierces_armor_and_burns_1_per_hit() {
+    fn r3565003_r5382004_only_the_radiant_face_pierces_and_both_burn_1_per_hit() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
-            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
+            let hit = ATTACK[usize::from(radiant)];
+            let dealt = if radiant { hit } else { (hit - 5).max(0) };
+            assert_eq!(s.stats(wall.as_str()).health, 60 - dealt, "radiant {radiant}");
+            if dealt > 0 {
+                assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
+            }
         }
     }
 
@@ -165,35 +172,20 @@ mod tests {
         }
     }
 
+    /// R4292000 took Horizon's Reborn off this Radiant face; since issue #5382 (R5382004) Horizon prints none
+    /// either, and both Radiant faces print Pierce: the face is the two cards' union again.
     #[test]
-    fn r4292000_radiant_drops_horizon_s_reborn() {
+    fn r4292000_r5382004_the_radiant_face_is_the_union_again() {
         crate::register_all();
-        let horizon = INGREDIENTS[1];
         let reborn = |id: &str| crate::card_def(id).radiant.keywords.contains(&Keyword::Reborn);
-        assert!(reborn(horizon), "{horizon} keeps Reborn");
-        assert!(!reborn(ID), "{ID} prints no Reborn");
-        // What Reborn gave is gone too: a Radiant Macizon that dies stays gone (a token, it leaves play),
-        // where Reborn would bring it back to its lane at 1 health.
-        let mut s = on_field(true, json!(["stand-in (0) 9/9 Ranged"]));
-        s.end_turn();
-        let killer = s.unit_at(P2, 1).id;
-        s.attack(killer.as_str(), ID);
-        assert!(s.unit(P1, 1).is_none(), "no Reborn brings it back");
+        assert!(!reborn(INGREDIENTS[1]) && !reborn(ID));
+        let pierce = |id: &str| crate::card_def(id).radiant.keywords.contains(&Keyword::Pierce);
+        assert!(pierce(INGREDIENTS[1]) && pierce(ID));
     }
 
     #[test]
-    fn immune_to_spells_no_spell_reaches_it() {
-        for radiant in [false, true] {
-            let s = crate::weapon_board(
-                "s133-2",
-                json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": ["stand-in (0) Spell"] }),
-                json!({}),
-            );
-            let card = s.unit_at(P1, 1);
-            let spell = s.card("stand-in (0) Spell").clone();
-            assert!(immune_to_spells(s.state(), &card), "radiant {radiant}");
-            assert!(spell_cannot_reach(s.state(), Some(&spell), &card), "radiant {radiant}");
-        }
+    fn r5382004_a_spell_reaches_it_since_issue_5382() {
+        crate::automa::checks::r5382004_a_spell_reaches_it(ID);
     }
 
     #[test]
@@ -210,11 +202,8 @@ mod tests {
     }
 
     #[test]
-    fn cant_defend() {
-        for radiant in [false, true] {
-            let mut s = on_field(radiant, json!([WALL]));
-            s.expect_refused(|s| s.switch_position(ID));
-        }
+    fn r5382004_it_may_defend_since_issue_5382() {
+        crate::automa::checks::r5382004_it_may_defend(ID);
     }
 
     #[test]
