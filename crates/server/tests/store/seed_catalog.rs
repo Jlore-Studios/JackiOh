@@ -1,147 +1,24 @@
 //! `cli/seed_catalog.rs` (`seed-catalog`), in two halves.
 //!
-//! The first (every `cargo test`): `read_catalog` against the file it actually has to read. The catalog
-//! (`crates/cards/catalog.json`) is a record keyed by card id, the `CardDefs` shape the API parses.
+//! The first (every `cargo test`): `read_catalog` against the file it actually has to read, and the real
+//! catalog's tags held to the engine's `Tag::ALL` through `check_tags`. The catalog
+//! (`crates/cards/catalog.json`) is a record keyed by card id, the `CardDefs` shape the API parses. The
+//! second (`test:db` only: it runs when `DATABASE_URL` is set): `seed_catalog` writes the real catalog
+//! into `public.cards`, where every migration's constraints apply. Both count the catalog of the sets
+//! that ship (`SHIPPED_SETS`), so they hold before and after the patches that ship each set (R1420).
 //!
-//! The second (`test:db` only: it runs when `DATABASE_URL` is set): `seed_catalog` writes the real catalog
-//! into `public.cards`, where every migration's constraints apply. `cards_tags_check` (0002) admits each
-//! later tag from the migration that adds it, 'Jlockeed' (R278, #13 and #14) from 0010, Book, Pancake
-//! and AI (B2.4) from 0015, #3038's Starship (R3038000) from 0083, #3535's nine Stinkyscape+ tags
-//! (R3535002) from 0088, #4577's nine Infinite Assault tags (R4577001) from 0099 and #5235's three Felinors
-//! vs Humans tags (R5235002) from 0102 among them. The seed
-//! runs in one
-//! transaction, so one such row fails the whole catalog. The first half compares the tags with the
-//! migrations' text; the second checks that the database accepts them. Both count the catalog of the
-//! sets that ship (`SHIPPED_SETS`), so they hold before and after the patches that ship the Meditative,
-//! Meditative+ and Stinkyscape sets (R1420).
+//! Since R5435000 (migration 0104) the table keeps no tag list: the seed checks each tag against the
+//! engine before it connects, so nothing here reads the migrations.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
 
 use jackioh_engine::{SHIPPED_SETS, SetName, Tag, set_ships};
-use jackioh_server::cli::seed_catalog::read_catalog;
+use jackioh_server::cli::seed_catalog::{CatalogEntry, check_tags, read_catalog};
 
 const REAL_CATALOG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/catalog.json");
-
-/// R1178000, R1857000: a tag only a held set's cards carry (Meditative+'s Potion, #1187's 0043; the
-/// Stinkyscape set's four, #1884's 0065) waits for that set's release migration: until the set ships the
-/// latest check need not admit it and only that set's entries may carry it; once it ships the check must.
-const AWAITING_RELEASE: &[(Tag, SetName)] = &[
-    (Tag::Potion, SetName::MeditativePlus),
-    (Tag::DroneCore, SetName::Stinkyscape),
-    (Tag::Weapon, SetName::Stinkyscape),
-    (Tag::WarDoctrine, SetName::Stinkyscape),
-    (Tag::Swarm, SetName::Stinkyscape),
-];
-
-/// R1178000: the held set `tag` waits for (`AWAITING_RELEASE`), while that set has not shipped.
-fn awaits_release(tag: &str) -> Option<SetName> {
-    AWAITING_RELEASE
-        .iter()
-        .find(|(waiting, set)| waiting.as_str() == tag && !set_ships(*set))
-        .map(|(_, set)| *set)
-}
-const MIGRATIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/migrations");
-
-/// The ASCII whitespace JS's `\s` matches in the migrations' text, skipped from `at`; how many.
-fn skip_space(bytes: &[u8], at: &mut usize) -> usize {
-    let start = *at;
-    while *at < bytes.len() && bytes[*at].is_ascii_whitespace() {
-        *at += 1;
-    }
-    *at - start
-}
-
-/// One match of `/constraint\s+cards_tags_check\s+check\s*\(([\s\S]*?)\]::text\[\]/i` starting
-/// at `start` in the lower-cased text: the captured body's range and the match's end.
-fn tag_check_at(lower: &str, start: usize) -> Option<(usize, usize, usize)> {
-    let bytes = lower.as_bytes();
-    let mut at = start + "constraint".len();
-    if skip_space(bytes, &mut at) == 0 || !lower[at..].starts_with("cards_tags_check") {
-        return None;
-    }
-    at += "cards_tags_check".len();
-    if skip_space(bytes, &mut at) == 0 || !lower[at..].starts_with("check") {
-        return None;
-    }
-    at += "check".len();
-    skip_space(bytes, &mut at);
-    if !lower[at..].starts_with('(') {
-        return None;
-    }
-    at += 1;
-    let close = lower[at..].find("]::text[]")?;
-    Some((at, at + close, at + close + "]::text[]".len()))
-}
-
-/// Every `cards_tags_check` body one migration holds, in order.
-fn tag_check_bodies(sql: &str) -> Vec<String> {
-    // ASCII lower-casing keeps every byte offset, so a range found in `lower` cuts `sql` too.
-    let lower = sql.to_ascii_lowercase();
-    let mut bodies = Vec::new();
-    let mut from = 0;
-    while let Some(offset) = lower[from..].find("constraint") {
-        let start = from + offset;
-        match tag_check_at(&lower, start) {
-            Some((body_start, body_end, end)) => {
-                bodies.push(sql[body_start..body_end].to_owned());
-                from = end;
-            }
-            None => from = start + 1,
-        }
-    }
-    bodies
-}
-
-/// `body` with every SQL line comment dropped.
-fn without_line_comments(body: &str) -> String {
-    let mut out = String::new();
-    let mut rest = body;
-    while let Some(at) = rest.find("--") {
-        out.push_str(&rest[..at]);
-        let comment = &rest[at..];
-        rest = match comment.find('\n') {
-            Some(newline) => &comment[newline..],
-            None => "",
-        };
-    }
-    out.push_str(rest);
-    out
-}
-
-/// Every single-quoted string in `body`.
-fn quoted_strings(body: &str) -> Vec<String> {
-    let mut strings = Vec::new();
-    let mut rest = body;
-    while let Some(open) = rest.find('\'') {
-        let after = &rest[open + 1..];
-        let Some(close) = after.find('\'') else { break };
-        strings.push(after[..close].to_owned());
-        rest = &after[close + 1..];
-    }
-    strings
-}
-
-/// The tags `public.cards.cards_tags_check` admits once every migration has run: the array in the
-/// last migration, in apply order, that adds the check.
-fn admitted_tags() -> (String, Vec<String>) {
-    let mut files: Vec<String> = std::fs::read_dir(MIGRATIONS)
-        .expect("the migrations directory")
-        .filter_map(|entry| entry.ok().and_then(|entry| entry.file_name().into_string().ok()))
-        .filter(|name| name.ends_with(".sql"))
-        .collect();
-    files.sort();
-    let mut found: Option<(String, Vec<String>)> = None;
-    for file in files {
-        let sql = std::fs::read_to_string(Path::new(MIGRATIONS).join(&file)).expect("a migration reads");
-        for body in tag_check_bodies(&sql) {
-            found = Some((file.clone(), quoted_strings(&without_line_comments(&body))));
-        }
-    }
-    found.unwrap_or_else(|| panic!("no migration in {MIGRATIONS} adds cards_tags_check"))
-}
 
 /// A card that satisfies the M4-T1 subset `is_entry` checks.
 fn card(id: &str) -> Value {
@@ -164,6 +41,13 @@ fn card(id: &str) -> Value {
         "token": false,
         "cost": 2
     })
+}
+
+/// An entry of the M4-T1 shape carrying `tags`, for `check_tags`.
+fn entry_tagged(tags: &[&str]) -> CatalogEntry {
+    let mut entry = card("core-001");
+    entry["tags"] = json!(tags);
+    serde_json::from_value(entry).expect("an entry")
 }
 
 /// A fresh `catalog.json` in its own temporary directory, holding `contents`.
@@ -275,25 +159,19 @@ mod read_catalog_ {
     }
 }
 
-/// The seed writes the whole catalog in one transaction, so one tag the schema refuses fails every row.
-/// This reads the migrations, not a database, so `cargo test` catches a tag that reaches the catalog
-/// before the schema; `test:sql` CHECK 18 and `test:db` (this file's second half) prove it on Postgres.
-mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
+/// The seed checks each tag against the engine's `Tag::ALL` before it writes (R5435000), so a tag that
+/// reaches the catalog before the engine names it fails `cargo test`, not a deploy. These read the
+/// catalog and the engine, never the migrations; `test:sql` CHECK 18 and `test:db` (this file's second
+/// half) prove on Postgres that the table takes what the seed writes.
+mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
     use super::*;
 
     #[tokio::test]
-    async fn r278_every_tag_the_real_catalog_carries_jlockeed_book_pancake_ai_plague_catalyst_prime_and_acclaimed_included_is_one_the_latest_cards_tags_check_admits()
+    async fn r278_every_tag_the_real_catalog_carries_jlockeed_book_pancake_ai_plague_catalyst_prime_and_acclaimed_included_is_one_the_seed_admits()
      {
         let entries = read_catalog(REAL_CATALOG)
             .await
             .expect("the real catalog is read");
-        let (file, tags) = admitted_tags();
-        assert_eq!(
-            file, "0103_losecon_tag.sql",
-            "0103 re-adds the check with #5382's Losecon (R5382000), after 0102's three Felinors vs Humans \
-             tags (R5235002), 0099's nine Infinite Assault tags (R4577001) and 0088's nine Stinkyscape+ tags \
-             (R3535002)"
-        );
         let mut carried: Vec<String> = entries
             .iter()
             .flat_map(|entry| entry.tags.iter().cloned())
@@ -338,130 +216,42 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
                 "the catalog carries {tag}"
             );
         }
-        let refused: Vec<&String> = carried.iter().filter(|tag| !tags.contains(tag)).collect();
-        assert!(refused.is_empty(), "tags the schema would refuse: {refused:?}");
-        // No stale name either: every tag the check admits is one the engine's `Tag` union names
-        // (the r1411 test below holds the two lists equal, but for a tag awaiting its release).
-        assert!(
-            tags.iter()
-                .all(|tag| Tag::ALL.iter().any(|each| each.as_str() == tag)),
-            "{tags:?}"
-        );
+        check_tags(&entries).expect("every tag the shipped catalog carries is one the engine names");
     }
 
-    /// R1411: the check admits exactly the tags the engine names, in its order, so every entry of
-    /// every set the catalog holds seeds the day its set ships, the Meditative, Meditative+ and
-    /// Stinkyscape sets' included.
-    #[tokio::test]
-    async fn r1411_the_tag_check_admits_exactly_the_engine_s_tags_so_every_set_the_catalog_holds_seeds_the_day_it_ships()
-     {
-        let (file, tags) = admitted_tags();
-        assert_eq!(file, "0103_losecon_tag.sql");
-        for tag in [
-            "Wincon",
-            "Potion",
-            "Terminus",
-            "Quest",
-            "Otherworldly",
-            "Other-Origins",
-            "Jelly Bean",
-            "Drone Core",
-            "Weapon",
-            "War Doctrine",
-            "Swarm",
-            "Legacy",
-            "Resource",
-            "Faction",
-            "Starship",
-            "Mindustrial",
-            "Mineral",
-            "Automa-α",
-            "Automa-β",
-            "Automa-γ",
-            "Automa-δ",
-            "Automa-Ω",
-            "Automa-ζ",
-            "Paperclip",
-            "Hallucination",
-            "Overclock",
-            "Batch",
-            "Recursion",
-            "Jailbreak",
-            "Firewall",
-            "Scraper",
-            "Singularity",
-            "Commander",
-            "Plagiarized",
-            "Roblox-Tool",
-            "Golem",
-            "Losecon",
-        ] {
-            assert!(tags.iter().any(|admitted| admitted == tag), "{tag}: {tags:?}");
-        }
-        // R1178000: but for a tag that waits for its held set's release: Potion for 0043, which lands with
-        // the gate that ships Meditative+, and the Stinkyscape set's four for 0065 (R1857000).
-        assert_eq!(
-            tags,
-            Tag::ALL
-                .iter()
-                .map(|tag| tag.as_str().to_owned())
-                .filter(|tag| awaits_release(tag).is_none())
-                .collect::<Vec<_>>(),
-            "the check lists the engine's `Tag` union, in its order"
-        );
-        // Every set's entries, shipped or not (R1420): the catalog file read whole, unfiltered.
+    /// R1411: a tag that reaches the catalog before the server can take it fails `cargo test`, not a
+    /// deploy. Every entry of every set the catalog holds, shipped or not (R1420), carries only tags the
+    /// engine names, so the seed admits it the day its set ships; and its type and rarity are ones
+    /// 0002's checks admit (no check names a set).
+    #[test]
+    fn r1411_every_entry_of_every_set_the_catalog_holds_seeds_the_day_it_ships() {
         let raw: IndexMap<String, Value> =
             serde_json::from_str(&std::fs::read_to_string(REAL_CATALOG).expect("the real catalog reads"))
                 .expect("the real catalog is a record");
-        // R1178000: a tag awaiting its release may be carried by its held set's entries alone.
-        let refused: Vec<String> = raw
+        let every: Vec<CatalogEntry> = raw
             .values()
-            .flat_map(|entry| {
-                let set = serde_json::from_value::<SetName>(entry["set"].clone()).ok();
-                entry["tags"]
-                    .as_array()
-                    .cloned()
-                    .unwrap_or_default()
-                    .into_iter()
-                    .filter_map(move |tag| {
-                        let tag = tag.as_str()?.to_owned();
-                        let waits = awaits_release(&tag).is_some_and(|held| Some(held) == set);
-                        (!waits).then_some(tag)
-                    })
-            })
-            .filter(|tag| !tags.contains(tag))
-            .collect::<IndexSet<_>>()
-            .into_iter()
+            .map(|entry| serde_json::from_value(entry.clone()).expect("an entry of the M4-T1 shape"))
             .collect();
-        assert!(refused.is_empty(), "tags the schema would refuse: {refused:?}");
-        // The sets' other columns: their types and rarities are ones 0002's checks admit, and no
-        // check names a set.
-        for entry in raw.values().filter(|entry| {
-            ["Meditative", "Meditative+", "Stinkyscape"]
-                .iter()
-                .any(|set| entry["set"] == json!(set))
-        }) {
+        assert_eq!(every.len(), raw.len());
+        check_tags(&every).expect("every tag of every set's entries is one the engine names");
+        for entry in &every {
             assert!(
-                ["Unit", "Spell", "Field Spell", "Trap", "Field Trap"]
-                    .contains(&entry["type"].as_str().unwrap_or_default()),
+                ["Unit", "Spell", "Field Spell", "Trap", "Field Trap"].contains(&entry.type_.as_str()),
                 "{}",
-                entry["id"]
+                entry.id
             );
             assert!(
-                ["Common", "Rare", "Epic", "Legendary", "Mythic", "Token"]
-                    .contains(&entry["rarity"].as_str().unwrap_or_default()),
+                ["Common", "Rare", "Epic", "Legendary", "Mythic", "Token"].contains(&entry.rarity.as_str()),
                 "{}",
-                entry["id"]
+                entry.id
             );
         }
     }
 
-    /// R3535002: the latest check admits the Stinkyscape+ tags (CLAUDE.md rule 3).
-    #[tokio::test]
-    async fn r3535002_the_latest_check_admits_the_stinkyscape_plus_tags() {
-        let (file, tags) = admitted_tags();
-        assert_eq!(file, "0103_losecon_tag.sql");
-        for tag in [
+    /// R3535002: the engine names the Stinkyscape+ tags and the seed admits them (CLAUDE.md rule 3).
+    #[test]
+    fn r3535002_the_engine_names_the_stinkyscape_plus_tags_and_the_seed_admits_them() {
+        let tags = [
             "Mindustrial",
             "Mineral",
             "Automa-α",
@@ -471,22 +261,22 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
             "Automa-Ω",
             "Automa-ζ",
             "Paperclip",
-        ] {
-            assert!(tags.iter().any(|admitted| admitted == tag), "{tag}: {tags:?}");
+        ];
+        for tag in tags {
             assert!(
                 Tag::ALL.iter().any(|each| each.as_str() == tag),
                 "{tag} is one of the engine's tags"
             );
         }
+        check_tags(&[entry_tagged(&tags)]).expect("the seed admits the Stinkyscape+ tags");
     }
 
-    /// R4577001: the latest check admits the Infinite Assault set's eight doctrine tags and Commander,
-    /// though `seed-catalog` writes none of the held set's cards yet (R4577000) (CLAUDE.md rule 3).
-    #[tokio::test]
-    async fn r4577001_the_latest_check_admits_the_infinite_assault_tags() {
-        let (file, tags) = admitted_tags();
-        assert_eq!(file, "0103_losecon_tag.sql");
-        for tag in [
+    /// R4577001: the engine names the Infinite Assault set's eight doctrine tags and Commander, and the
+    /// seed admits them, though `seed-catalog` writes none of the held set's cards yet (R4577000)
+    /// (CLAUDE.md rule 3).
+    #[test]
+    fn r4577001_the_engine_names_the_infinite_assault_tags_and_the_seed_admits_them() {
+        let tags = [
             "Hallucination",
             "Overclock",
             "Batch",
@@ -496,62 +286,63 @@ mod r278_the_catalog_s_tags_and_the_cards_table_s_tag_check {
             "Scraper",
             "Singularity",
             "Commander",
-        ] {
-            assert!(tags.iter().any(|admitted| admitted == tag), "{tag}: {tags:?}");
+        ];
+        for tag in tags {
             assert!(
                 Tag::ALL.iter().any(|each| each.as_str() == tag),
                 "{tag} is one of the engine's tags"
             );
         }
+        check_tags(&[entry_tagged(&tags)]).expect("the seed admits the Infinite Assault tags");
     }
 
-    /// R5235002: the latest check, 0103's since 0102's, admits the Felinors vs Humans set's three new
-    /// tags, right after Commander and before Token as the engine's `Tag` union orders them, so
-    /// `seed-catalog` writes the set's cards since its release ships it (R5222000) (CLAUDE.md rule 3).
-    #[tokio::test]
-    async fn r5235002_the_latest_check_admits_the_felinors_vs_humans_tags() {
-        let (file, tags) = admitted_tags();
-        assert_eq!(file, "0103_losecon_tag.sql");
-        let commander = tags
+    /// R5235002: the engine names the Felinors vs Humans set's three new tags right after Commander,
+    /// with Token still last, and the seed admits them, so `seed-catalog` writes the set's cards since
+    /// its release ships it (R5222000) (CLAUDE.md rule 3).
+    #[test]
+    fn r5235002_the_engine_names_the_felinors_vs_humans_tags_after_commander_and_the_seed_admits_them() {
+        let commander = Tag::ALL
             .iter()
-            .position(|admitted| admitted == "Commander")
-            .expect("the check admits Commander");
+            .position(|tag| *tag == Tag::Commander)
+            .expect("the engine names Commander");
         assert_eq!(
-            tags[commander + 1..commander + 4],
-            ["Plagiarized", "Roblox-Tool", "Golem"],
-            "{tags:?}"
+            Tag::ALL[commander + 1..commander + 4],
+            [Tag::Plagiarized, Tag::RobloxTool, Tag::Golem]
         );
-        assert_eq!(tags.last().map(String::as_str), Some("Token"));
+        assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
         for (tag, name) in [
             (Tag::Plagiarized, "Plagiarized"),
             (Tag::RobloxTool, "Roblox-Tool"),
             (Tag::Golem, "Golem"),
         ] {
             assert_eq!(tag.as_str(), name);
-            assert!(tags.iter().any(|admitted| admitted == name), "{name}: {tags:?}");
         }
+        check_tags(&[entry_tagged(&["Plagiarized", "Roblox-Tool", "Golem"])])
+            .expect("the seed admits the Felinors vs Humans tags");
     }
 
-    /// R5382000: the latest check, 0103's, admits Losecon right after Golem and before Token as the
-    /// engine's `Tag` union orders it, so `seed-catalog` writes Last Word, Alnilam and The Last Meow
-    /// once they carry it (CLAUDE.md rule 3).
-    #[tokio::test]
-    async fn r5382000_the_latest_check_admits_losecon_after_golem() {
-        let (file, tags) = admitted_tags();
-        assert_eq!(file, "0103_losecon_tag.sql");
-        let golem = tags
-            .iter()
-            .position(|admitted| admitted == "Golem")
-            .expect("the check admits Golem");
-        assert_eq!(tags[golem + 1..], ["Losecon", "Token"], "{tags:?}");
+    /// R5382000: the engine names Losecon right after Golem, with Token still last, and the seed admits
+    /// it, so `seed-catalog` writes Last Word, Alnilam and The Last Meow, which carry it (CLAUDE.md
+    /// rule 3).
+    #[test]
+    fn r5382000_the_engine_names_losecon_after_golem_and_the_seed_admits_it() {
+        let at = |wanted: Tag| {
+            Tag::ALL
+                .iter()
+                .position(|tag| *tag == wanted)
+                .unwrap_or_else(|| panic!("the engine names {wanted}"))
+        };
+        assert_eq!(at(Tag::Losecon), at(Tag::Golem) + 1);
+        assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
         assert_eq!(Tag::Losecon.as_str(), "Losecon");
+        check_tags(&[entry_tagged(&["Losecon"])]).expect("the seed admits Losecon");
     }
 }
 
 /// `test:db` only: the real catalog into a real Postgres.
 mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague_catalyst_prime_and_acclaimed_tags_included {
     use super::*;
-    use jackioh_server::cli::seed_catalog::{CatalogEntry, seed_catalog};
+    use jackioh_server::cli::seed_catalog::seed_catalog;
     use sqlx::PgPool;
 
     /// The store contract's fixture catalog version.
@@ -952,8 +743,11 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         let refused = seed_catalog(url, CATALOG_VERSION, &[misspelt])
             .await
             .expect_err("the unknown tag is refused");
-        assert!(format!("{refused:#}").contains("cards_tags_check"), "{refused:#}");
-        // One transaction: the refused seed left the row as the real catalog wrote it.
+        let refused = format!("{refused:#}");
+        assert!(refused.contains(&format!("card \"{}\"", first.id)), "{refused}");
+        assert!(refused.contains("\"Jlocked\""), "{refused}");
+        assert!(!refused.contains("cards_tags_check"), "{refused}");
+        // R5435000: the seed refused before it connected, so the row is as the real catalog wrote it.
         let (tags,): (Vec<String>,) = sqlx::query_as("select tags from public.cards where id = $1")
             .bind(&first.id)
             .fetch_one(admin)
@@ -1160,79 +954,122 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
     }
 }
 
-/// R1178000: the release migration's wait. A tag only a held set carries (Meditative+'s Potion) is
-/// in the engine's union before any migration admits it; it waits for the release that ships its set,
-/// whose migration (0043, #1187) admits it.
-mod r1178000_a_tag_only_a_held_set_carries_waits_for_its_release_migration {
+/// R1178000: a tag only a held set carries (Meditative+'s Potion) is in the engine's union before its
+/// set ships. Until R5435000 it waited for the release that ships its set, whose migration (0043,
+/// #1187) admitted it; now the seed checks it against the engine, so it waits for nothing.
+mod r1178000_potion_is_the_engine_s_tag_and_the_seed_admits_it {
     use super::*;
 
-    #[tokio::test]
-    async fn r1178000_potion_is_the_engine_s_and_waits_for_the_meditative_plus_release_to_be_admitted() {
-        let (_, tags) = admitted_tags();
+    #[test]
+    fn r1178000_potion_is_the_engine_s_tag_and_the_seed_admits_it() {
         assert!(Tag::ALL.contains(&Tag::Potion));
-        if set_ships(SetName::MeditativePlus) {
-            assert!(tags.iter().any(|tag| tag == "Potion"), "{tags:?}");
-        } else {
-            assert_eq!(awaits_release("Potion"), Some(SetName::MeditativePlus));
-        }
-        assert_eq!(
-            awaits_release("Wincon"),
-            None,
-            "a shipped set's tag waits for nothing"
-        );
-        // No entry of a set that ships carries a tag that waits: the seed would fail on it.
-        let entries = read_catalog(REAL_CATALOG)
-            .await
-            .expect("the real catalog is read");
-        let waiting: Vec<&str> = entries
-            .iter()
-            .flat_map(|entry| entry.tags.iter())
-            .filter(|tag| awaits_release(tag).is_some())
-            .map(String::as_str)
-            .collect();
-        assert_eq!(waiting, Vec::<&str>::new());
+        assert_eq!(Tag::Potion.as_str(), "Potion");
+        check_tags(&[entry_tagged(&["Potion"])]).expect("the seed admits Potion");
     }
 }
 
 /// R1857000: the held Stinkyscape set's four tags, Drone Core, Weapon, War Doctrine and Swarm, are the
-/// engine's from #1857 and wait for the release that ships the set (#1884), whose migration admits
-/// them, as Potion waited for Meditative+'s (R1178000).
-mod r1857000_the_four_stinkyscape_tags_wait_for_its_release_migration {
+/// engine's from #1857. Until R5435000 they waited for the release that ships the set (#1884), whose
+/// migration admitted them, as Potion waited for Meditative+'s (R1178000); now the seed admits them.
+mod r1857000_the_four_stinkyscape_tags_are_the_engine_s_and_the_seed_admits_them {
     use super::*;
 
     const FOUR: [Tag; 4] = [Tag::DroneCore, Tag::Weapon, Tag::WarDoctrine, Tag::Swarm];
 
-    #[tokio::test]
-    async fn r1857000_the_four_tags_wait_for_the_stinkyscape_release() {
-        let (_, tags) = admitted_tags();
+    #[test]
+    fn r1857000_the_four_tags_are_the_engine_s_and_the_seed_admits_them() {
         for tag in FOUR {
             assert!(Tag::ALL.contains(&tag), "{tag}");
-            if set_ships(SetName::Stinkyscape) {
-                assert!(
-                    tags.iter().any(|admitted| admitted == tag.as_str()),
-                    "{tag}: {tags:?}"
-                );
-            } else {
-                assert_eq!(awaits_release(tag.as_str()), Some(SetName::Stinkyscape), "{tag}");
-                assert!(
-                    !tags.iter().any(|admitted| admitted == tag.as_str()),
-                    "{tag}: {tags:?}"
-                );
-            }
         }
-        // No shipped entry carries one, so the seed of the sets that ship never meets it.
-        let entries = read_catalog(REAL_CATALOG)
+        let names: Vec<&str> = FOUR.iter().map(|tag| tag.as_str()).collect();
+        check_tags(&[entry_tagged(&names)]).expect("the seed admits the four Stinkyscape tags");
+    }
+}
+
+/// R5435000: the cards table keeps no tag list. `seed-catalog` checks every entry's tags against the
+/// engine's `Tag::ALL` before it connects and refuses an unknown one naming the card and the tag
+/// (R278's promise), and the table takes a tag no migration names, so the next tag the engine adds
+/// seeds with no migration.
+mod r5435000_the_cards_table_keeps_no_tag_list {
+    use super::*;
+    use jackioh_server::cli::seed_catalog::seed_catalog;
+
+    #[test]
+    fn r5435000_check_tags_refuses_a_tag_the_engine_does_not_name_naming_the_card_and_the_tag() {
+        let mut second = card("core-002");
+        second["tags"] = json!(["Human", "Jlocked"]);
+        let second: CatalogEntry = serde_json::from_value(second).expect("an entry");
+        let refused = check_tags(&[entry_tagged(&["Human"]), second])
+            .expect_err("the unknown tag is refused")
+            .to_string();
+        assert!(refused.contains("card \"core-002\""), "{refused}");
+        assert!(refused.contains("\"Jlocked\""), "{refused}");
+    }
+
+    #[test]
+    fn r5435000_check_tags_admits_every_tag_the_engine_names() {
+        let every: Vec<&str> = Tag::ALL.iter().map(|tag| tag.as_str()).collect();
+        check_tags(&[entry_tagged(&every)]).expect("every tag the engine names is admitted");
+    }
+
+    /// Nothing listens at the address, so a refusal that came after the connection would be a
+    /// connection error, not the tag's.
+    #[tokio::test]
+    async fn r5435000_seed_catalog_refuses_an_unknown_tag_before_it_connects() {
+        let refused = seed_catalog(
+            "postgres://nobody@127.0.0.1:1/none",
+            "core-1",
+            &[entry_tagged(&["Jlocked"])],
+        )
+        .await
+        .expect_err("the unknown tag is refused");
+        let refused = format!("{refused:#}");
+        assert!(refused.contains("\"Jlocked\""), "{refused}");
+        assert!(refused.contains("nothing was written"), "{refused}");
+    }
+
+    /// `test:db` only: the table takes a tag no migration names, as it takes one the engine adds next.
+    #[tokio::test]
+    async fn r5435000_db_the_cards_table_takes_a_tag_no_migration_names() {
+        let Ok(url) = std::env::var("DATABASE_URL") else {
+            return;
+        };
+        if url.is_empty() {
+            return;
+        }
+        let _one_at_a_time = crate::store::contract::PG_SERIAL.lock().await;
+        let admin = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .connect(&url)
             .await
-            .expect("the real catalog is read");
-        let carried: Vec<&str> = entries
-            .iter()
-            .flat_map(|entry| entry.tags.iter())
-            .map(String::as_str)
-            .filter(|tag| FOUR.iter().any(|four| four.as_str() == *tag))
-            .collect();
-        if !set_ships(SetName::Stinkyscape) {
-            assert_eq!(carried, Vec::<&str>::new());
-        }
+            .expect("the admin connection opens");
+        let checks: i64 = sqlx::query_scalar(
+            "select count(*) from pg_constraint
+              where conrelid = 'public.cards'::regclass and conname = 'cards_tags_check'",
+        )
+        .fetch_one(&admin)
+        .await
+        .expect("the constraints read back");
+        assert_eq!(checks, 0i64, "0104 drops cards_tags_check");
+        let inserted = sqlx::query(
+            "insert into public.cards (id, card_index, name, set_id, type, tags, rarity, token, cost, catalog_version)
+             values ('r5435000-probe', '1', 'R5435000 probe', 'Core', 'Unit', array['Tag-No-Migration-Names'],
+                     'Common', false, '1'::jsonb, 'core-1')",
+        )
+        .execute(&admin)
+        .await;
+        let tags: Option<Vec<String>> =
+            sqlx::query_scalar("select tags from public.cards where id = 'r5435000-probe'")
+                .fetch_optional(&admin)
+                .await
+                .expect("the probe reads back");
+        sqlx::query("delete from public.cards where id = 'r5435000-probe'")
+            .execute(&admin)
+            .await
+            .expect("the probe is removed");
+        admin.close().await;
+        inserted.expect("the table takes a tag no migration names");
+        assert_eq!(tags, Some(vec!["Tag-No-Migration-Names".to_owned()]));
     }
 }
 
@@ -1241,7 +1078,7 @@ mod r1857000_the_four_stinkyscape_tags_wait_for_its_release_migration {
 /// fixture catalog the rest of the suite runs against stays as it is.
 mod db_seed_catalog_writes_the_cosmetics_registry {
     use super::*;
-    use jackioh_server::cli::seed_catalog::{CatalogEntry, seed_catalog};
+    use jackioh_server::cli::seed_catalog::seed_catalog;
     use jackioh_server::cosmetics::shipped;
     use sqlx::PgPool;
 
@@ -1305,7 +1142,7 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
             .expect("the registry is seeded");
         assert_eq!(registry_rows(&admin, &ids).await, expected);
 
-        // One transaction: a catalog the tag check refuses writes no cosmetic either.
+        // One transaction: a catalog the rarity check refuses writes no cosmetic either.
         let first = &registry[0].id;
         sqlx::query("update public.cosmetics set name = 'Stale', rarity = 'Mythic' where id = $1")
             .bind(first)
@@ -1313,12 +1150,15 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
             .await
             .expect("a row is edited by hand");
         let mut misspelt = card("core-001");
-        misspelt["tags"] = json!(["Jlocked"]);
+        misspelt["rarity"] = json!("Mythik");
         let misspelt: CatalogEntry = serde_json::from_value(misspelt).expect("an entry");
         let refused = seed_catalog(&url, CATALOG_VERSION, &[misspelt])
             .await
-            .expect_err("the unknown tag is refused");
-        assert!(format!("{refused:#}").contains("cards_tags_check"), "{refused:#}");
+            .expect_err("the unknown rarity is refused");
+        assert!(
+            format!("{refused:#}").contains("cards_rarity_check"),
+            "{refused:#}"
+        );
         let (name,): (String,) = sqlx::query_as("select name from public.cosmetics where id = $1")
             .bind(first)
             .fetch_one(&admin)
@@ -1341,7 +1181,7 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
 /// it, and a person activated after the stamp is granted it, so the card was one a grant could give.
 mod r1310001_r1300001_db_a_new_version_grants_nobody {
     use super::*;
-    use jackioh_server::cli::seed_catalog::{CatalogEntry, seed_catalog};
+    use jackioh_server::cli::seed_catalog::seed_catalog;
     use jackioh_server::config::STARTER_CARDS;
     use sqlx::PgPool;
 
