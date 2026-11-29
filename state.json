@@ -22496,12 +22496,9 @@
     "what": "revise #5408 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-11-29T09:01:46Z",
+    "at": "2026-11-29T09:11:44Z",
     "notes": [
-      "delivered review #5393 on claude-7 (run 46244860024): reviewed",
-      "delivered plan #5413 on claude-4 (run 46242724250): planned",
-      "started build #5413 on claude-4 (run 46245581549)",
-      "started build #5414 on claude-7 (run 46245638716)",
+      "started revise #5408 on claude-1 (run 46246318978)",
       "nothing more to start: nothing is queued",
       "pruned 1 plan file(s) older than 7 days"
     ],
@@ -23209,7 +23206,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T09:01:46Z",
+  "loop_tick": "2026-11-29T09:11:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
