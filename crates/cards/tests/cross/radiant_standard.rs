@@ -410,3 +410,95 @@ mod r276_every_card_has_a_radiant_face_spec_5_2 {
         assert_eq!(blank, Vec::<String>::new());
     }
 }
+
+mod r5355001_a_radiant_face_names_every_card_of_a_list_radiant {
+    use super::*;
+
+    /// What may stand between two names of a list a face prints.
+    const LIST_SEPARATORS: &[&str] = &[", and ", ", or ", ", ", " and ", " or "];
+    /// An article a name of the list may take after its separator.
+    const ARTICLES: &[&str] = &["a ", "an ", "the "];
+    const RADIANT: &str = "Radiant ";
+
+    /// The names of the cards `card` names (`refs`), longest first, so no name reads as the start of a longer one.
+    fn named(card: &CardDef) -> Vec<&'static str> {
+        let mut names: Vec<&'static str> = card
+            .refs
+            .iter()
+            .flatten()
+            .filter_map(|id| CATALOG.get(id.as_str()))
+            .map(|entry| entry.name.as_str())
+            .collect();
+        names.sort_by(|a, b| b.len().cmp(&a.len()).then(a.cmp(b)));
+        names.dedup();
+        names
+    }
+
+    /// Each "Radiant <name>" of `text` that a list goes on from to another of `names` with no "Radiant".
+    fn bare_lists(text: &str, names: &[&str]) -> Vec<String> {
+        let name_at = |rest: &str| names.iter().copied().find(|name| rest.starts_with(name));
+        let mut found = Vec::new();
+        for (start, _) in text.match_indices(RADIANT) {
+            let rest = &text[start + RADIANT.len()..];
+            let Some(first) = name_at(rest) else { continue };
+            let after = &rest[first.len()..];
+            let Some(separator) = LIST_SEPARATORS.iter().copied().find(|sep| after.starts_with(sep)) else {
+                continue;
+            };
+            let after = &after[separator.len()..];
+            let after = ARTICLES
+                .iter()
+                .find_map(|article| after.strip_prefix(article))
+                .unwrap_or(after);
+            if let Some(second) = name_at(after) {
+                found.push(format!("{RADIANT}{first}{separator}{second}"));
+            }
+        }
+        found
+    }
+
+    /// R5355001: "a Radiant X, Y and Z" read as only X Radiant, so a Radiant face that makes a list of named cards
+    /// Radiant writes "Radiant" before each, as C+ #32 and S #10 to #12 always did.
+    #[test]
+    fn r5355001_a_radiant_face_writes_radiant_before_every_named_card_of_a_list() {
+        let bare: Vec<String> = entries()
+            .into_iter()
+            .flat_map(|card| {
+                bare_lists(&card.radiant.text, &named(card))
+                    .into_iter()
+                    .map(move |list| format!("{} {}: \"{list}\"", card.id, card.name))
+            })
+            .collect();
+        assert_eq!(bare, Vec::<String>::new());
+    }
+
+    #[test]
+    fn r5355001_the_scan_finds_a_list_that_drops_radiant_and_passes_one_that_repeats_it() {
+        let names = ["Tnack Trav", "Shockwave447", "iKwzki"];
+        assert_eq!(
+            bare_lists(
+                "Add a Radiant iKwzki, Shockwave447 and Tnack Trav to your hand.",
+                &names
+            ),
+            vec!["Radiant iKwzki, Shockwave447".to_string()]
+        );
+        assert_eq!(
+            bare_lists("Add a Radiant iKwzki and a Tnack Trav to your hand.", &names),
+            vec!["Radiant iKwzki and Tnack Trav".to_string()]
+        );
+        assert_eq!(
+            bare_lists("Summon a random Radiant Shockwave447 or iKwzki.", &names),
+            vec!["Radiant Shockwave447 or iKwzki".to_string()]
+        );
+        assert!(
+            bare_lists(
+                "Add a Radiant iKwzki, a Radiant Shockwave447 and a Radiant Tnack Trav to your hand.",
+                &names
+            )
+            .is_empty()
+        );
+        // A name the card does not name, and a list of what is not a card's name, are not its lists.
+        assert!(bare_lists("Add a Radiant iKwzki and a Coin to your hand.", &names).is_empty());
+        assert!(bare_lists("Add a random Radiant Book, KY card and Legendary.", &names).is_empty());
+    }
+}

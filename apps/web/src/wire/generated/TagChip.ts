@@ -7,4 +7,12 @@ export type TagChip = {
 /**
  * The tag, or "All Tribes" for a card with every tribal tag (R1382).
  */
-tag: string, text: string, };
+tag: string, 
+/**
+ * What the chip prints: `full`, or its short form on a row of `TAG_SHORT_FROM_CHIPS` chips or more (R5375000).
+ */
+text: string, 
+/**
+ * The tag's whole word in the face's words, the chip's tooltip and what plain text prints.
+ */
+full: string, };
