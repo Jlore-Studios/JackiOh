@@ -1,0 +1,21 @@
+{
+  "title": "A Unit put into a Locked zone stands there and never dies or is lost for the Lock",
+  "sources": "Issue #5380",
+  "notes": "A Lock refuses plays only (R5380000): Core #87 Pocket Chaos's board swap, and any whole-board move, puts a card into its Locked mirror zone, its damage and buffs kept, where it bounced it home and a unit token ceased to exist (R88's Locked clause superseded); a reserved or void destination still bounces it. A made Starship (S+ #80, S+ #155, FvH #24) enters an empty Locked zone once no open one is left, and S+ #157 Phantom Shipyard's launch lands in its own Locked zone, where the shipyard and its pieces were lost (R5380001). Core #60 Bear Honeypot, S #25 KY's Tricknology, C+ #7 The House, M #63 Skull of J'Nari and C+ #37 Wardrum's glow count an empty Locked unit zone as room (R5380002); the scripts of the first three are kept for replays. classify's forced games reach no Locked zone, so the fragment claims no plays and no rule: its kept scripts are its claim (R4844000).",
+  "player": {
+    "title": "A Lock only stops plays",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A Lock only stops cards being played into its zone: a Unit that reaches a Locked zone any other way stands there.",
+      "Bear Honeypot, KY's Tricknology, The House, Wardrum and Skull of J'Nari count an empty Locked unit zone as room.",
+      "A Starship a card makes lands in an empty Locked zone when no unlocked zone is free."
+    ],
+    "text": [],
+    "fixes": [
+      "Pocket Chaos's board swap puts a Unit into a Locked zone instead of sending it back to the hand, where a token vanished.",
+      "Phantom Shipyard's launch lands in its own Locked zone when every other zone is taken, instead of losing the shipyard."
+    ]
+  },
+  "cards": []
+}
