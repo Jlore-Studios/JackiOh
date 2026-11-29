@@ -21656,7 +21656,9 @@
     "5399": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
+      "forced": false,
       "handoff": {
         "at": "2026-11-29T06:01:10Z",
         "family": "claude",
