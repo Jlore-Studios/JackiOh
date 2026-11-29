@@ -104,7 +104,9 @@ function earning(over: Partial<PracticeStartConfig> = {}): PracticeStartConfig {
 // ---------------------------------------------------------------------------------------------
 
 describe("R1303002 the claim the server folds", () => {
-  it("R1303002 the worker plays the claim fixture move for move", { timeout: 60_000 }, () => {
+  // The fixture's game since issue #5347's cards deal it is 110 requests, about two minutes on CI's runners where
+  // the 75 before it took half a minute: the budget is three minutes.
+  it("R1303002 the worker plays the claim fixture move for move", { timeout: 180_000 }, () => {
     const config = earning({ seed: "practice-claim-fixture" });
     const d = driver();
     const last = playOut(d, config.seed, snapshotOf(d.send({ type: "start", config })));
