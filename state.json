@@ -46705,12 +46705,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5455": {
-        "at": "2026-11-29T18:24:46Z",
-        "why": "Confirmed: the evaluation prices the AI's deck by its size alone (`evaluate.rs:1975`) but prices a Radiant mark or a discount on a hand card (`evaluate.rs:1197-1242`), and the 2026-11-29 sweep shows Hard casting Selective Breeding 11 times in 442 playable turns at \u22121.9 a play; no hidden information leaks, because `redact` resets the AI's own deck to its records before every decision (`observe.rs:7"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-28T20:52:37Z",
       "2026-11-28T20:53:17Z",
@@ -46727,7 +46722,8 @@
       "2026-11-29T13:21:23Z",
       "2026-11-29T14:56:33Z",
       "2026-11-29T17:21:23Z",
-      "2026-11-29T18:23:12Z"
+      "2026-11-29T18:23:12Z",
+      "2026-11-29T18:24:48Z"
     ],
     "decided": [
       {
