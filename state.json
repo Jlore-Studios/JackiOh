@@ -22373,12 +22373,8 @@
     "what": "build #5390 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-11-29T07:04:05Z",
-    "notes": [
-      "started build #5390 on claude-7 (run 46236398225)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
-    ],
+    "at": "2026-11-29T07:12:06Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -23083,7 +23079,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T07:04:05Z",
+  "loop_tick": "2026-11-29T07:12:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
