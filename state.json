@@ -23516,6 +23516,7 @@
       "run_id": "46288315892",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check_n": 675,
       "started_at": "2026-11-29T17:12:32Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -46539,9 +46540,33 @@
         "title": "Patch: the AI counts the infinite mana a Dormant Impact Reactor gives once it wakes, so it plays the card",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a6047703e4c7b0f68ca4a07cc9d2952a45ce2e1b",
+        "issue": 5440,
+        "merged_at": "2026-11-29T18:11:22Z",
+        "n": 675,
+        "pr": 5446,
+        "queued_at": "2026-11-29T18:11:22Z",
+        "sha": "1efa9d387ee4c9a81970dda98f15e295944e9771",
+        "status": "queued",
+        "title": "Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it",
+        "tries": 0
       }
     ],
-    "count": 674
+    "count": 675
   },
   "statistics": {
     "at": "2026-11-29T18:05:51Z"
