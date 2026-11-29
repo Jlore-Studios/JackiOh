@@ -20673,22 +20673,25 @@
     },
     "5472": {
       "action": "plan",
+      "archived": {
+        "at": "2026-11-29T23:21:32Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "close issue #5472 by hand, with a comment pointing to #5469 (or run Actions \u2192 **patches ship** \u2192 Run workflow on `main`). The fix is already on `main`. #5469 (`044f45275f`, merged 22:26 UTC) fixed both red tests for issue #5461. #5464's CI had already run on an older merge ref before that, so it never picked up the fix. Nothing in the repository needs to change, and the bot can't close an issue or start a workflow."
+      },
       "asks": [],
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-11-29T22:57:04Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-11-29T23:21:23Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_tier": "strong",
       "provider": "claude-3",
+      "question": "close issue #5472 by hand, with a comment pointing to #5469 (or run Actions \u2192 **patches ship** \u2192 Run workflow on `main`). The fix is already on `main`. #5469 (`044f45275f`, merged 22:26 UTC) fixed both red tests for issue #5461. #5464's CI had already run on an older merge ref before that, so it never picked up the fix. Nothing in the repository needs to change, and the bot can't close an issue or start a workflow.",
       "run_id": "46320593004",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-11-29T22:57:04Z",
-      "stop_requested": false,
       "taken_asks": []
     }
   },
