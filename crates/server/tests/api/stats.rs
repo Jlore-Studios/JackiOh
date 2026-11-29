@@ -5911,6 +5911,143 @@ mod r5186000_load_progress {
             "the next read loaded every patch's card totals again"
         );
     }
+
+    /// Holds the fake store's first call of each of `methods` until the test lets it go on, sending the
+    /// method's name as it is held; counts every patch's card totals' loads.
+    async fn hold_once(app: &App, methods: &'static [&'static str]) -> Held {
+        let (entered_tx, entered) = mpsc::channel::<String>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = Mutex::new(release_rx);
+        let seen = Mutex::new(Vec::<String>::new());
+        let whole_loads = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&whole_loads);
+        match &app.db {
+            Db::Fake(data) => {
+                data.lock().await.on_call = Some(Arc::new(move |method: &str| -> Result<(), StoreError> {
+                    if method == "statsTotals.loadAllPatches" {
+                        counted.fetch_add(1, Ordering::SeqCst);
+                    }
+                    if methods.contains(&method) {
+                        let first = {
+                            let mut seen = seen.lock().unwrap();
+                            let first = !seen.iter().any(|held| held == method);
+                            seen.push(method.to_string());
+                            first
+                        };
+                        if first {
+                            entered_tx.send(method.to_string()).ok();
+                            release_rx.lock().unwrap().recv_timeout(STUCK).ok();
+                        }
+                    }
+                    Ok(())
+                }));
+            }
+            Db::Pg(_) => panic!("the API tests run on the fake store"),
+        }
+        Held {
+            entered,
+            release,
+            whole_loads,
+        }
+    }
+
+    /// What `hold_once` hands the test: the held calls' names as they are held, the key that lets each go on, and
+    /// how many times every patch's card totals were loaded.
+    struct Held {
+        entered: mpsc::Receiver<String>,
+        release: mpsc::Sender<()>,
+        whole_loads: Arc<AtomicUsize>,
+    }
+
+    /// R3067000: reads that miss the snapshot together join one load of it, whatever each cuts from it: the
+    /// cards, a pilot's cards, the game figures and a card's details all wait on the load held at its first
+    /// step, and once it goes on every one answers and every patch's card totals were read once.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r3067000_reads_that_miss_together_join_one_load() {
+        const PATHS: [&str; 4] = [
+            "/api/stats/cards?mode=all",
+            "/api/stats/cards?pilot=human",
+            "/api/stats/games?mode=bo1",
+            "/api/stats/cards/core-001",
+        ];
+        let app = test_app().await;
+        let held = hold_once(&app, &["statsTotals.loadRecords"]).await;
+        let reads: Vec<_> = PATHS
+            .iter()
+            .map(|path| {
+                let reader = Arc::clone(&app);
+                tokio::spawn(async move { get_public(&reader, path).await })
+            })
+            .collect();
+        assert_eq!(
+            held.entered
+                .recv_timeout(STUCK)
+                .expect("the load reached the store"),
+            "statsTotals.loadRecords"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(
+            reads.iter().all(|read| !read.is_finished()),
+            "a read answered before the load it missed"
+        );
+
+        held.release.send(()).expect("the load waits on the test");
+        for (path, read) in PATHS.iter().zip(reads) {
+            let (status, _, body) = read.await.expect("the read ran");
+            assert_eq!(status, 200, "{path}: {body}");
+        }
+        assert_eq!(
+            held.whole_loads.load(Ordering::SeqCst),
+            1,
+            "the reads that missed together loaded every patch's card totals more than once"
+        );
+    }
+
+    /// R5186000: while the snapshot loads, `GET /api/stats/loading` names the step it is on, the records first and
+    /// the card totals next, with no time to expect before a load has finished; once it has, no load and the time
+    /// that one took.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5186000_the_loading_route_follows_the_loads_steps() {
+        let app = test_app().await;
+        let held = hold_once(&app, &["statsTotals.loadRecords", "statsTotals.loadAllPatches"]).await;
+        let reader = Arc::clone(&app);
+        let read = tokio::spawn(async move { get_public(&reader, "/api/stats/cards?mode=all").await });
+
+        for (step, method) in [(1, "statsTotals.loadRecords"), (2, "statsTotals.loadAllPatches")] {
+            assert_eq!(
+                held.entered
+                    .recv_timeout(STUCK)
+                    .expect("the load reached the store"),
+                method
+            );
+            let (status, headers, body) = tokio::time::timeout(STUCK, get_public(&app, "/api/stats/loading"))
+                .await
+                .expect("the loading route waited on the load");
+            assert_eq!(status, 200, "{body}");
+            assert_eq!(cache_control(&headers), Some("no-store"));
+            assert_eq!(
+                (
+                    &body["loading"],
+                    &body["step"],
+                    &body["steps"],
+                    &body["expectedMs"]
+                ),
+                (&json!(true), &json!(step), &json!(3), &Value::Null),
+                "{body}"
+            );
+            held.release.send(()).expect("the load waits on the test");
+        }
+
+        let (status, _, _) = read.await.expect("the read ran");
+        assert_eq!(status, 200);
+        let (_, _, body) = get_public(&app, "/api/stats/loading").await;
+        assert_eq!(
+            (&body["loading"], &body["step"]),
+            (&json!(false), &json!(0)),
+            "{body}"
+        );
+        assert!(body["expectedMs"].as_i64().is_some_and(|ms| ms >= 0), "{body}");
+    }
 }
 
 // R5245000: once figures are held, no read waits on their next. A read past the TTL answers what is held at
@@ -5918,8 +6055,9 @@ mod r5186000_load_progress {
 // figures cut from the new snapshot follow on the next reads.
 mod r5245000_kept_while_they_refresh {
     use super::*;
+    use jackioh_server::config::CARD_STATS_KEPT_IDLE_SECONDS;
     use jackioh_server::db::store::{Db, StoreError};
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::time::Duration;
 
     const PATH: &str = "/api/stats/cards?mode=all";
@@ -5996,5 +6134,79 @@ mod r5245000_kept_while_they_refresh {
             .expect("core-001's row");
         assert_eq!(row.games, 2);
         assert_eq!(loads.load(Ordering::SeqCst), 1);
+    }
+
+    /// A refresh that fails leaves the held figures in place: the read that started it and the next both answer
+    /// them, the next starting another refresh, and once one lands the figures follow.
+    #[tokio::test(start_paused = true)]
+    async fn r5245000_a_failed_refresh_keeps_the_held_figures_and_the_next_read_loads_again() {
+        let app = test_app().await;
+        insert_records(&app, vec![live_game("failed-1")]).await;
+        let (status, _, first) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        assert_eq!(first["totalGames"], json!(1));
+
+        let loads = Arc::new(AtomicUsize::new(0));
+        let failing = Arc::new(AtomicBool::new(true));
+        let (counter, fails) = (Arc::clone(&loads), Arc::clone(&failing));
+        match &app.db {
+            Db::Fake(data) => {
+                data.lock().await.on_call = Some(Arc::new(move |method: &str| -> Result<(), StoreError> {
+                    if method == "statsTotals.loadAllPatches" {
+                        counter.fetch_add(1, Ordering::SeqCst);
+                        if fails.load(Ordering::SeqCst) {
+                            return Err(StoreError::Other("the store is down".to_string()));
+                        }
+                    }
+                    Ok(())
+                }));
+            }
+            Db::Pg(_) => panic!("the API tests run on the fake store"),
+        }
+
+        insert_records(&app, vec![live_game("failed-2")]).await;
+        tokio::time::advance(Duration::from_secs(
+            u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"),
+        ))
+        .await;
+        for loaded in 1..=2 {
+            let (status, _, held) = get_public(&app, PATH).await;
+            assert_eq!(status, 200);
+            assert_eq!(held, first, "a failed refresh lost the figures held");
+            settle().await;
+            assert_eq!(
+                loads.load(Ordering::SeqCst),
+                loaded,
+                "the read after a failed refresh did not load again"
+            );
+        }
+
+        failing.store(false, Ordering::SeqCst);
+        let fresh = refreshed(&app, PATH).await;
+        assert_eq!(fresh["totalGames"], json!(2));
+    }
+
+    /// A figure no read renewed for `CARD_STATS_KEPT_IDLE_SECONDS` past its time is let go: the next read
+    /// waits for its next figures, as the first read after a boot does, and answers no figure that old.
+    #[tokio::test(start_paused = true)]
+    async fn r5245000_a_figure_no_read_renewed_for_an_idle_hour_past_its_time_waits_for_the_next() {
+        let app = test_app().await;
+        insert_records(&app, vec![live_game("idle-1")]).await;
+        let (status, _, first) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        assert_eq!(first["totalGames"], json!(1));
+
+        insert_records(&app, vec![live_game("idle-2")]).await;
+        tokio::time::advance(Duration::from_secs(
+            u64::try_from(CARD_STATS_CACHE_TTL_SECONDS + CARD_STATS_KEPT_IDLE_SECONDS + 1).expect("a TTL"),
+        ))
+        .await;
+        let (status, _, after_idle) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        assert_eq!(
+            after_idle["totalGames"],
+            json!(2),
+            "a figure let go past its idle time was answered"
+        );
     }
 }

@@ -9055,8 +9055,9 @@ mod tests {
 //  * reserved match ids. In Postgres the id `tickets_claim_pair`, `tickets_claim_for_bot` or `rooms_claim`
 //    reserves is an `open` row, so `matches_discard_open` (R263) deletes a row: the claimed tickets'
 //    `match_id` goes back to null and a claimed room's code is free again. The fake keeps only the claim's
-//    time (`FakeTables.reserved`, R1450, R1454), which its `discard_open` drops; a matched ticket keeps the
-//    discarded id there. `matches_reap_open` (R1450) deletes the same in both stores.
+//    time (`FakeTables.reserved`, R1450, R1454), which its `discard_open` drops, letting go of every ticket's
+//    and profile's link to the id as the delete does here. `matches_reap_open` (R1450) deletes the same in
+//    both stores.
 //  * deleted accounts. Migrations 0012 and 0022 null a deleted profile's seat on its finished matches,
 //    results, series and `rated_games` sides (cascading its `season_ranks` away). A `String` cannot hold the
 //    null, so `matches_get`, `results_get_by_match`, `series_get` and `ranked_game` read such a seat, either

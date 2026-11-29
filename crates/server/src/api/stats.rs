@@ -1223,9 +1223,10 @@ async fn totals_in(
 async fn kept_snapshot<T>(
     app: &App,
     reach: Reach,
-    held: impl FnOnce() -> Option<T>,
+    held: impl FnOnce(i64) -> Option<T>,
 ) -> Result<CutFrom<T>, ApiError> {
-    let (keep, folds) = app.card_stats.totals_cell(now_ms(), reach);
+    let now = now_ms();
+    let (keep, folds) = app.card_stats.totals_cell(now, reach);
     if let Some(snapshot) = keep.cell.get() {
         return Ok(CutFrom::Snapshot(KeptTotals {
             made_at: snapshot.loaded_at,
@@ -1238,7 +1239,7 @@ async fn kept_snapshot<T>(
         load: Arc::clone(&app.card_stats.load),
         folds,
     };
-    if let Some(figure) = held() {
+    if let Some(figure) = held(now) {
         refresh(keep, async move { source.load().await });
         return Ok(CutFrom::Held(figure));
     }
@@ -1845,9 +1846,7 @@ type Kept<K, T> = Mutex<IndexMap<K, (i64, Keep<T>)>>;
 /// with no read to renew it is dropped, and the one kept longest ago to stay within `CARD_STATS_KEPT_REPORTS`.
 fn kept_cell<K: Hash + Eq, T: Clone>(entries: &Kept<K, T>, key: K, now: i64, ttl_seconds: i64) -> Keep<T> {
     let mut entries = lock(entries);
-    entries.retain(|_, (made_at, _)| {
-        now - *made_at < (ttl_seconds + CARD_STATS_KEPT_IDLE_SECONDS) * MS_PER_SECOND
-    });
+    entries.retain(|_, (made_at, _)| within_idle(*made_at, now, ttl_seconds));
     if let Some((made_at, keep)) = entries.get_mut(&key) {
         if keep.cell.get().is_none() {
             return keep.clone();
@@ -1868,32 +1867,45 @@ fn kept_cell<K: Hash + Eq, T: Clone>(entries: &Kept<K, T>, key: K, now: i64, ttl
     keep
 }
 
-/// R5245000: the value held for `key` in `entries`, whatever its time: its cell's, or the one that cell
-/// replaced while it fills.
-fn held<K: Hash + Eq, T: Clone>(entries: &Kept<K, T>, key: &K) -> Option<T> {
+/// R5245000: whether a value made at `made_at`, kept `ttl_seconds`, is still within its time at `now`, or past
+/// it by less than `CARD_STATS_KEPT_IDLE_SECONDS`.
+fn within_idle(made_at: i64, now: i64, ttl_seconds: i64) -> bool {
+    now - made_at < (ttl_seconds + CARD_STATS_KEPT_IDLE_SECONDS) * MS_PER_SECOND
+}
+
+/// R5245000: the value held for `key` in `entries` at `now`: its cell's, or the one that cell replaced while it
+/// fills; none once it is past its time by `CARD_STATS_KEPT_IDLE_SECONDS` with no read to renew it ("Such a
+/// key is let go"), so the read waits for its next figures, as the first read after a boot does.
+fn held<K: Hash + Eq, T: Clone>(entries: &Kept<K, T>, key: &K, now: i64) -> Option<T> {
     lock(entries)
         .get(key)
+        .filter(|(made_at, _)| within_idle(*made_at, now, CARD_STATS_CACHE_TTL_SECONDS))
         .and_then(|(_, keep)| keep.cell.get().cloned().or_else(|| keep.last.clone()))
 }
 
 impl KeptReports {
-    fn held_window(&self, key: &ReportKey) -> Option<Arc<KeptWindow>> {
-        held(&self.windows, key)
+    fn held_window(&self, key: &ReportKey, now: i64) -> Option<Arc<KeptWindow>> {
+        held(&self.windows, key, now)
     }
 
-    fn held_history(&self, key: &(PublicStatsPilot, PublicStatsMode, StatsFace)) -> Option<Arc<KeptHistory>> {
-        held(&self.histories, key)
+    fn held_history(
+        &self,
+        key: &(PublicStatsPilot, PublicStatsMode, StatsFace),
+        now: i64,
+    ) -> Option<Arc<KeptHistory>> {
+        held(&self.histories, key, now)
     }
 
     fn held_versions(
         &self,
         key: &(PublicStatsPilot, PublicStatsMode, PublicStatsScope),
+        now: i64,
     ) -> Option<Arc<PlayVersionTable>> {
-        held(&self.versions, key)
+        held(&self.versions, key, now)
     }
 
-    fn held_hall(&self, key: &PublicStatsMode) -> Option<Arc<HallOfFameBody>> {
-        held(&self.hall, key)
+    fn held_hall(&self, key: &PublicStatsMode, now: i64) -> Option<Arc<HallOfFameBody>> {
+        held(&self.hall, key, now)
     }
 
     fn cell(&self, key: ReportKey, now: i64) -> KeptCell {
@@ -1941,7 +1953,8 @@ impl KeptReports {
     /// (R5174000). A read that needs them takes a cell that does: the one there when it folds, or one made
     /// beside it, so everything cut from either is kept and dropped together. R5245000: the cells are made
     /// again once the held snapshot's load finished `CARD_STATS_CACHE_TTL_SECONDS` before `now`, never while
-    /// it loads; a folding load under way is joined.
+    /// it loads; a folding load under way is joined, and is the cell every read takes when the read that makes
+    /// them again folds.
     fn totals_cell(&self, now: i64, reach: Reach) -> (KeptTotalsCell, bool) {
         let mut kept = lock(&self.totals);
         let renew = kept.as_ref().is_none_or(|cells| {
@@ -1953,16 +1966,25 @@ impl KeptReports {
         });
         if renew {
             // R5245000: the snapshots past their time are let go here, so one is held at a time; a folding load
-            // still under way is kept, to be joined.
+            // still under way is kept, to be joined, not dropped: beside the new cell of a read of the kept
+            // versions, and as the cell every read takes when the read folds (R5174000: "its snapshot is the one
+            // every read takes"), so no second folding load starts beside it.
             let folds = reach == Reach::Folded;
-            let folded = kept
+            let folding = kept
                 .take()
                 .and_then(|cells| cells.folded)
-                .filter(|folded| !folds && folded.cell.get().is_none());
-            *kept = Some(TotalsCells {
-                kept: Keep::new(None),
-                kept_folds: folds,
-                folded,
+                .filter(|folded| folded.cell.get().is_none());
+            *kept = Some(match folding {
+                Some(folding) if folds => TotalsCells {
+                    kept: folding,
+                    kept_folds: true,
+                    folded: None,
+                },
+                folded => TotalsCells {
+                    kept: Keep::new(None),
+                    kept_folds: folds,
+                    folded,
+                },
             });
         }
         let cells = kept.as_mut().expect("the cells were just made");
@@ -1981,7 +2003,8 @@ impl KeptReports {
 
     /// R5274000: a dev account's Fetch live. Every figure kept is let go, and the snapshot with them, so the
     /// next read loads the totals again and waits for them, as the first read after a boot does. A load under
-    /// way is kept, to be joined, and so is a folding load (R5174000), so no second load starts beside one.
+    /// way is kept, to be joined, and so is a folding load (R5174000), so no second load starts beside one: the
+    /// folding load is then the cell every read takes, as when the play versions' table asks first.
     /// The play rates are kept: they refresh on their own (`PLAY_RATES_REFRESH_SECONDS`).
     pub fn let_go(&self) {
         lock(&self.entries).clear();
@@ -1998,10 +2021,10 @@ impl KeptReports {
                 .take()
                 .and_then(|cells| cells.folded)
                 .filter(|folded| folded.cell.get().is_none());
-            *totals = folding.map(|folded| TotalsCells {
-                kept: Keep::new(None),
-                kept_folds: false,
-                folded: Some(folded),
+            *totals = folding.map(|folding| TotalsCells {
+                kept: folding,
+                kept_folds: true,
+                folded: None,
             });
         }
     }
@@ -2093,7 +2116,7 @@ async fn shipped_window(
         pilot,
         mode,
     };
-    let snapshot = match kept_snapshot(app, Reach::Kept, || app.card_stats.held_window(&key)).await? {
+    let snapshot = match kept_snapshot(app, Reach::Kept, |now| app.card_stats.held_window(&key, now)).await? {
         CutFrom::Snapshot(snapshot) => snapshot,
         CutFrom::Held(window) => return Ok(window),
     };
@@ -2333,7 +2356,8 @@ async fn kept_history(
     face: StatsFace,
 ) -> Result<Arc<KeptHistory>, ApiError> {
     let key = (pilot, mode, face);
-    let snapshot = match kept_snapshot(app, Reach::Kept, || app.card_stats.held_history(&key)).await? {
+    let snapshot = match kept_snapshot(app, Reach::Kept, |now| app.card_stats.held_history(&key, now)).await?
+    {
         CutFrom::Snapshot(snapshot) => snapshot,
         CutFrom::Held(history) => return Ok(history),
     };
@@ -2372,10 +2396,11 @@ async fn kept_versions(
     scope: PublicStatsScope,
 ) -> Result<Arc<PlayVersionTable>, ApiError> {
     let key = (pilot, mode, scope);
-    let snapshot = match kept_snapshot(app, Reach::Folded, || app.card_stats.held_versions(&key)).await? {
-        CutFrom::Snapshot(snapshot) => snapshot,
-        CutFrom::Held(table) => return Ok(table),
-    };
+    let snapshot =
+        match kept_snapshot(app, Reach::Folded, |now| app.card_stats.held_versions(&key, now)).await? {
+            CutFrom::Snapshot(snapshot) => snapshot,
+            CutFrom::Held(table) => return Ok(table),
+        };
     let keep = app.card_stats.versions_cell(key, snapshot.made_at);
     kept_value(keep, async move {
         let every = deck_play_versions();
@@ -2516,7 +2541,8 @@ fn hall_body_of(table: &PlayVersionTable, mode: PublicStatsMode) -> HallOfFameBo
 /// table (`kept_versions`, over the snapshot that folds the older play versions in, R5174000), kept as
 /// long as that snapshot, once however many requests miss it together.
 async fn kept_hall(app: &App, mode: PublicStatsMode) -> Result<Arc<HallOfFameBody>, ApiError> {
-    let snapshot = match kept_snapshot(app, Reach::Folded, || app.card_stats.held_hall(&mode)).await? {
+    let snapshot = match kept_snapshot(app, Reach::Folded, |now| app.card_stats.held_hall(&mode, now)).await?
+    {
         CutFrom::Snapshot(snapshot) => snapshot,
         CutFrom::Held(body) => return Ok(body),
     };
@@ -3408,16 +3434,62 @@ mod tests {
             key.mode,
         );
         assert!(window.cell.set(Arc::new(cut)).is_ok());
-        assert!(reports.held_window(&key).is_some());
+        assert!(reports.held_window(&key, LOADED).is_some());
 
         reports.let_go();
         assert!(
-            reports.held_window(&key).is_none(),
+            reports.held_window(&key, LOADED).is_none(),
             "a figure cut from the snapshot is still held"
         );
         let (next, _) = reports.totals_cell(LOADED + 1, Reach::Kept);
         assert!(next.cell.get().is_none(), "the snapshot was still held");
         assert_eq!(Arc::strong_count(&held), 1, "the snapshot let go is still held");
+
+        // A folding load under way is kept too (R5174000), and every read joins it, so no second load starts
+        // beside it.
+        assert!(next.cell.set(snapshot_at(LOADED + 1)).is_ok());
+        let (folding, _) = reports.totals_cell(LOADED + 2, Reach::Folded);
+        assert!(folding.cell.get().is_none());
+        reports.let_go();
+        for reach in [Reach::Kept, Reach::Folded] {
+            let (joined, folds) = reports.totals_cell(LOADED + 3, reach);
+            assert!(folds, "{reach:?}");
+            assert!(
+                Arc::ptr_eq(&folding.cell, &joined.cell),
+                "{reach:?}: a second load began beside the folding one under way"
+            );
+        }
+    }
+
+    /// R5245000: a folding load under way when the snapshot is made again is joined, not dropped, whichever read
+    /// makes it again. A read of the kept versions makes its own cell beside it (R5174000's "beside"); a read that
+    /// folds takes it as the cell every read takes, so no second folding load starts beside it.
+    #[test]
+    fn r5245000_a_folding_load_under_way_is_kept_when_the_snapshot_is_made_again() {
+        for reach in [Reach::Kept, Reach::Folded] {
+            let reports = KeptReports::default();
+            let (first, _) = reports.totals_cell(0, Reach::Kept);
+            assert!(first.cell.set(snapshot_at(LOADED)).is_ok());
+            let (folding, folds) = reports.totals_cell(LOADED + 1, Reach::Folded);
+            assert!(folds && folding.cell.get().is_none());
+
+            let (next, _) = reports.totals_cell(LOADED + ttl_ms(), reach);
+            assert!(
+                next.cell.get().is_none(),
+                "{reach:?}: the snapshot past its time is still held"
+            );
+            let (joined, folds) = reports.totals_cell(LOADED + ttl_ms() + 1, Reach::Folded);
+            assert!(folds);
+            assert!(
+                Arc::ptr_eq(&folding.cell, &joined.cell),
+                "{reach:?}: the folding load under way was dropped"
+            );
+            assert_eq!(
+                Arc::ptr_eq(&next.cell, &joined.cell),
+                reach == Reach::Folded,
+                "{reach:?}: the read that made the snapshot again took the wrong cell"
+            );
+        }
     }
 
     /// R5245000: a kept figure still being cut is joined past its TTL; one cut and past it is replaced by a
@@ -3440,6 +3512,58 @@ mod tests {
         let idle = ttl_ms() + (CARD_STATS_CACHE_TTL_SECONDS + CARD_STATS_KEPT_IDLE_SECONDS) * MS_PER_SECOND;
         let gone = kept_cell(&entries, (), idle, CARD_STATS_CACHE_TTL_SECONDS);
         assert_eq!(gone.last, None);
+    }
+
+    /// R5245000: a figure held is found until it is past its time by `CARD_STATS_KEPT_IDLE_SECONDS` with no
+    /// read to renew it, and from then on is let go, so the read that finds none waits for its next figures.
+    #[test]
+    fn r5245000_a_held_figure_is_let_go_once_it_is_idle_past_its_time() {
+        let entries: Kept<(), u32> = Mutex::default();
+        let keep = kept_cell(&entries, (), LOADED, CARD_STATS_CACHE_TTL_SECONDS);
+        assert!(keep.cell.set(HELD).is_ok());
+        let idle = LOADED + (CARD_STATS_CACHE_TTL_SECONDS + CARD_STATS_KEPT_IDLE_SECONDS) * MS_PER_SECOND;
+        assert_eq!(held(&entries, &(), LOADED + ttl_ms()), Some(HELD));
+        assert_eq!(
+            held(&entries, &(), idle - 1),
+            Some(HELD),
+            "a figure inside its idle hour was let go"
+        );
+        assert_eq!(
+            held(&entries, &(), idle),
+            None,
+            "a figure idle past its time was still held"
+        );
+    }
+
+    /// R5245000: a figure never cut from the snapshot let go waits for the next one's load, as the first read after
+    /// a boot does, and joins the load a held figure's read started rather than starting another beside it.
+    #[tokio::test(flavor = "current_thread")]
+    async fn r5245000_a_figure_never_cut_joins_the_refresh_under_way() {
+        let keep: Keep<u32> = Keep::new(None);
+        let gate = Arc::new(tokio::sync::Notify::new());
+        let opened = Arc::clone(&gate);
+        refresh(keep.clone(), async move {
+            opened.notified().await;
+            Ok::<_, ApiError>(FRESH)
+        });
+        tokio::task::yield_now().await;
+
+        let second_ran = Arc::new(AtomicBool::new(false));
+        let ran = Arc::clone(&second_ran);
+        let read = tokio::spawn(kept_value(keep.clone(), async move {
+            ran.store(true, atomic::Ordering::SeqCst);
+            Ok::<_, ApiError>(HELD)
+        }));
+        tokio::task::yield_now().await;
+        assert!(!read.is_finished(), "a figure never cut answered before the load");
+
+        gate.notify_one();
+        assert_eq!(read.await.expect("the read ran").ok(), Some(FRESH));
+        assert!(
+            !second_ran.load(atomic::Ordering::SeqCst),
+            "a second load began beside the one under way"
+        );
+        settle(&keep).await;
     }
 
     /// R5245000: a held value answers at once while one refresh fills its cell beside it. A refresh that

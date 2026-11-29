@@ -4764,6 +4764,38 @@ mod tickets {
         assert!(ticket_a["matchId"].is_null());
     }
 
+    /// R890000: a pair's start undone discards the `open` row its claim reserved, and what pointed at it goes
+    /// with it, as Postgres's `on delete set null` (0004) lets go of it: both tickets stay matched with no
+    /// match, and both players' seats are free.
+    async fn r890000_discarding_a_claimed_pairs_open_row_unlinks_both_tickets(harness: &StoreHarness) {
+        let a = active_profile(harness, None).await;
+        let b = active_profile(harness, None).await;
+        let ta = ticket(harness, &a.id, json!({}));
+        let tb = ticket(harness, &b.id, json!({}));
+        q!(harness, t => t.tickets_insert(&ta));
+        q!(harness, t => t.tickets_insert(&tb));
+
+        let reserved = id();
+        assert!(q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &reserved, harness.now())));
+        q!(harness, t => t.profiles_set_in_match(&a.id, Some(&reserved)));
+        q!(harness, t => t.profiles_set_in_match(&b.id, Some(&reserved)));
+        q!(harness, t => t.matches_discard_open(&reserved));
+
+        for (ticket_id, profile_id, who) in [(&ta.id, &a.id, "a"), (&tb.id, &b.id, "b")] {
+            let row = j(&must(q!(harness, t => t.tickets_get(ticket_id)), who));
+            assert_eq!(row["status"], "matched", "{who}'s ticket");
+            assert!(
+                row["matchId"].is_null(),
+                "{who}'s ticket still names the discarded match: {row}"
+            );
+            let profile = j(&must(q!(harness, t => t.profiles_get_by_id(profile_id)), who));
+            assert!(
+                profile["inMatchId"].is_null(),
+                "{who} is still seated in the discarded match: {profile}"
+            );
+        }
+    }
+
     /// R640002: the waits the queue readout reads, enqueue to claim, of every ticket claimed at or
     /// after the cut, oldest claim first and a pair's two by id; an open or canceled ticket has none.
     async fn r640002_lists_the_waits_of_tickets_claimed_since_and_no_others(harness: &StoreHarness) {
@@ -4930,6 +4962,7 @@ mod tickets {
         refuses_to_pair_a_ticket_with_itself,
         becomes_a_live_match_once_the_pair_is_claimed_and_the_match_created,
         r1450_reaps_a_pair_s_reservation_claimed_before_the_cutoff_and_lets_both_players_go,
+        r890000_discarding_a_claimed_pairs_open_row_unlinks_both_tickets,
         r640002_lists_the_waits_of_tickets_claimed_since_and_no_others,
         r4446000_purges_only_the_cancelled_tickets_enqueued_before_the_cutoff,
     );

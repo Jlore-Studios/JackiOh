@@ -1,6 +1,6 @@
 // Tests for the Games panel of /stats (SPEC §9.11, R1994000).
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StatsLoading } from "../net/api.ts";
@@ -180,6 +180,35 @@ describe("R1994000 the Games panel", () => {
     expect(await screen.findByText("First player wins 51% of decided games (±5)", undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText("Game figures unavailable")).toBeNull();
     expect(calls).toEqual({ games: 2, loading: 1 });
+  });
+
+  it("R5348000 a panel that leaves while it asks again sets nothing and asks no more", async () => {
+    const calls = { games: 0, loading: 0 };
+    let answerLoading: (() => void) | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (url.includes("/api/stats/loading")) {
+          calls.loading += 1;
+          return new Promise<Response>((resolve) => {
+            answerLoading = () => resolve(answer(loadingAnswer(true)));
+          });
+        }
+        calls.games += 1;
+        return unanswered();
+      }),
+    );
+
+    const { unmount } = render(<GamesPanel patch="" mode="" />);
+    await vi.waitFor(() => expect(calls.loading).toBe(1), SLOW);
+    unmount();
+    // The server still reports a load, which would have the panel ask again had it stayed.
+    await act(async () => {
+      answerLoading?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(calls).toEqual({ games: 1, loading: 1 });
   });
 
   it("R2567000 the first player's share reads over the decided games, with no draw figure", async () => {

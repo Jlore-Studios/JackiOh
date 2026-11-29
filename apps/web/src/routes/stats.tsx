@@ -89,7 +89,7 @@ import { CREATED_SORT_COLUMNS, CreatedPanel, createdSortOf, type CreatedSort } f
 import { GamesPanel } from "../stats/GamesPanel.tsx";
 import { HallPanel } from "../stats/HallPanel.tsx";
 import { FetchLive } from "../stats/FetchLive.tsx";
-import { askAgain, StatsLoadProgress } from "../stats/LoadProgress.tsx";
+import { askAgain, type LoadCarry, StatsLoadProgress } from "../stats/LoadProgress.tsx";
 import { FindPatchIcon, PatchSearch, olderPatchesLine } from "../stats/PatchSearch.tsx";
 import {
   currentVersion,
@@ -785,6 +785,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [cardStatsData, setCardStatsData] = useState<PublicStatsCardsResponse | null>(cardStatsKept ?? null);
   // Bumped by Retry: the effect asks again, so its cleanup cancels a retry like any other request.
   const [cardStatsAttempt, setCardStatsAttempt] = useState(0);
+  // R5219000: the read's wait as the progress bar drew it, kept while the bar is mounted again (the Cards tab
+  // left and opened again) and cleared once the read stops waiting.
+  const cardLoadCarry = useRef<LoadCarry | null>(null);
   // R4677001: the patch search's dialog; R4677000: the address named a patch the server keeps for dev accounts.
   const [patchSearchOpen, setPatchSearchOpen] = useState(false);
   const [patchRefused, setPatchRefused] = useState(false);
@@ -895,6 +898,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       } else {
         setCardStatsData(kept);
         setCardStatsLoading(false);
+        cardLoadCarry.current = null;
       }
       setCardStatsError(false);
       const controller = new AbortController();
@@ -904,6 +908,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           if (controller.signal.aborted) return;
           setCardStatsData(res);
           setCardStatsLoading(false);
+          cardLoadCarry.current = null;
         })
         .catch((cause: unknown) => {
           if (controller.signal.aborted) return;
@@ -925,6 +930,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             }
             setCardStatsError(true);
             setCardStatsLoading(false);
+            cardLoadCarry.current = null;
           });
         });
 
@@ -1827,7 +1833,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             {/* Table or Grid */}
             {cardStatsLoading ? (
               <>
-                <StatsLoadProgress />
+                <StatsLoadProgress carryRef={cardLoadCarry} />
                 <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
               </>
             ) : cardStatsError ? (

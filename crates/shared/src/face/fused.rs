@@ -9,6 +9,7 @@
 
 use std::str::FromStr;
 
+use jackioh_engine::catalog::fused_head_len;
 use jackioh_engine::wire::{CardDef, KeywordKind, Tag};
 
 use crate::config::keyword_line_rank;
@@ -16,16 +17,6 @@ use crate::config::keyword_line_rank;
 /// The Dormant Starship's catalog id (Stinkyscape, R1852000); `tests/face.rs` holds both to the catalog's.
 pub const DORMANT_STARSHIP_ID: &str = "stinkyscape-t-dormant-starship";
 pub const DORMANT_STARSHIP_NAME: &str = "Dormant Starship";
-
-/// The head of a fused id, `t-<digits>:` (`catalog.rs` `fused_head_len`, R179).
-fn fused_head_len(id: &str) -> Option<usize> {
-    let rest = id.strip_prefix("t-")?;
-    let digits = rest.chars().take_while(char::is_ascii_digit).count();
-    if digits == 0 || rest.as_bytes().get(digits) != Some(&b':') {
-        return None;
-    }
-    Some("t-".len() + digits + ":".len())
-}
 
 /// R468: a fused id past the cap spells a digest of its ingredients after its head, not their ids.
 const DIGEST_MARK: char = '#';
