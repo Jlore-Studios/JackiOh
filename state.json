@@ -46132,12 +46132,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5437": {
-        "at": "2026-11-29T13:20:42Z",
-        "why": "Confirmed on main: apps/web/src/test/setup.ts:26-43 installs the Chinese card tables, the scene tables, the cosmetic offers and the sfx recipes before any test file loads, but e2e/support/component.tsx:25-27 loads only the engine and the scene data, inside a `before` that runs after each spec module has been evaluated; the cited fixes 978ccfceda (#4267) and e875739489 (#4800) are two red runs of t"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-28T14:20:51Z",
       "2026-11-28T16:10:51Z",
@@ -46152,7 +46147,8 @@
       "2026-11-29T10:59:37Z",
       "2026-11-29T11:54:43Z",
       "2026-11-29T13:09:01Z",
-      "2026-11-29T13:19:40Z"
+      "2026-11-29T13:19:40Z",
+      "2026-11-29T13:20:44Z"
     ],
     "decided": [
       {
