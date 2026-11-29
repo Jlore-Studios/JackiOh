@@ -15,7 +15,7 @@ caller passes in. The clock arrives only as a callback (`AiOptions::should_stop`
 `SweepOptions`'s `now`); a decision the sweep's clock found slow goes out the same way, to `SweepOptions`'s `retime`
 (R977000), which `cargo jackioh sweep` answers against the perf gate's yardstick. A node counter keeps its tallies in `Cell`, which the lint allows.
 The Death, the turn-hook, the activation, the attack-hook and the awakening prices of a decision (R2424000,
-R2477000, R2564000, R2688000, R3064000), and the evolution prices (R4648000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
+R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000) and the trigger prices (R5247000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
 through the search to the scorers that read them. `decide` takes them from `decision_prices` on its `probe_world`.
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing. The crate holds no thread-local.
@@ -293,6 +293,16 @@ the share of its side's zones filled, of the free cards it needs that the hand h
 lost, and `evolve_event_share` for an event, inside the Brittle share, for both sides' units. A card its
 own turn or attack text evolves (the Wasp, Space Invader, Lantern Distiller) counts through that text's
 price, the enemy's hand is never probed, and `GREEDY_EVAL` keeps 0.
+A unit's text that answers an event counts by one of each event the root can stage (R5247000):
+`trigger_prices` takes each unit on either field whose triggers name one, and each such Unit in the seat's
+own hand, placed first (R923001), and on a sandbox copy within `AI_TRIGGER_PROBE_NODES` stages each event its
+triggers name: a Mr. Vanilla summoned on either side, one destroyed on either side, a Mr. Vanilla and a
+Vanilla Rapid Replenish cast by the unit's opponent, and 1 damage dealt to the unit, each beside the same
+event with the unit as its hookless twin. It prices the controller's evaluation after the one less after
+the other, each crystal gained at `next_turn_mana`, summed over the events; `unit_worth` adds
+`AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. A trigger on any other event, a card
+that can still evolve (R4648000), a hit that would kill the unit and the enemy's hand are never probed, and
+`GREEDY_EVAL` keeps 0.
 A passed line's Float counts toward the seat's own "Float reduces cost" cards (R3695000): the engine's
 `float_cuts_in_hand` reads what the Float took off each of them, and `float_credit` pays
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its

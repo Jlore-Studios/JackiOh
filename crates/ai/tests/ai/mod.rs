@@ -116,6 +116,7 @@ pub mod surface;
 pub mod swing_turns;
 pub mod tradable;
 pub mod training_grounds;
+pub mod triggers;
 pub mod turn_hooks;
 pub mod tutorial_cards;
 pub mod tutorial_floor;

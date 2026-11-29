@@ -738,6 +738,11 @@ pub struct EvalWeights {
     /// R4648000: how close a card counts as standing to evolving when it waits on an event (its own
     /// trigger, a Stack, or a hand the seat cannot see: `evaluate::EvolveCondition::Event`).
     pub evolve_event_share: f64,
+    /// R5247000: the share of what the events a unit's text answers give its controller
+    /// (`evaluate::trigger_price`: one of each event the root stages that its triggers name, summed) that
+    /// `unit_worth` adds, inside the Brittle share, the seat's units and the enemy's alike. At 0 nothing
+    /// reads it and the root spends no probe node on it.
+    pub trigger: f64,
     /// R3822000: for each point of damage a unit's Burn and Toxic will deal it over `AI_AFFLICTION_TICKS`
     /// of its controller's turn starts (`evaluate::afflicted`), up to its health, the share of a `health`
     /// point taken off its worth; a Divine Shield a tick takes costs the same share of
@@ -1002,6 +1007,12 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // smoke gate read 20, 16 and 18 of 20.
     evolve: 0.5,
     evolve_event_share: 0.25,
+    // R5247000: an untuned start, as R2688000's is: half of what one of each event a unit's text answers
+    // gives. #5247 screened it at 0.5 (training/improve.md, A screen): 400 games on improve-dev, 203-197,
+    // edge +0.015 (-0.007 to +0.037), 5 decided (4-1), 23 diverged vs control 69aeca9e0b, every game
+    // clean: inconclusive (R4319000), so its scenes settle it, and those in `tests/ai/triggers.rs` hold
+    // 0.5. Another arm is a screen of its own.
+    trigger: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's own `brittle_discount`,
     // since both ends come at the same stage. At 0.5 the smoke gate read 20, 18 and 18 of 20; at 0, 19, 18
@@ -1102,6 +1113,8 @@ const _: () = assert!(AI_EVAL.dead_tradable_discount >= 0.0 && AI_EVAL.dead_trad
 const _: () = assert!(AI_EVAL.credits_card_discount >= 0.0 && AI_EVAL.credits_card_discount <= 1.0);
 // R4648000: a share, so a card waiting on an event never counts for more than its whole evolution.
 const _: () = assert!(AI_EVAL.evolve_event_share >= 0.0 && AI_EVAL.evolve_event_share <= 1.0);
+// R5247000: a share, so a unit's text never counts for more than what one of each staged event gives.
+const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
 
 /// R4154402: the cards whose turn hooks destroy every permanent with a Plague Counter that the player whose
 /// turn starts controls (Classic #62 Living Bomb, R400): its start-of-turn hook its controller's, its
@@ -1176,6 +1189,23 @@ pub const AI_AWAKEN_PROBE_NODES: usize = 16;
 /// for each unevolved Evolve card on either field, and a spawn (one node, two on a full unit row) and an
 /// evolve for each own hand Unit with an Evolve text.
 pub const AI_EVOLVE_PROBE_NODES: usize = 16;
+
+/// R5247000: the most nodes a decision's trigger probes (`evaluate::trigger_prices`) spend: two (the
+/// unit's and its hookless twin's) per staged summon, play or hit its text answers, three per staged death
+/// (the victim's spawn, then two destroys), and a spawn more per own hand Unit: about three engines, on
+/// either field or in the seat's hand.
+pub const AI_TRIGGER_PROBE_NODES: usize = 24;
+
+/// R5247000: the Unit the trigger probes summon, play and destroy, Core #8 Mr. Vanilla, a (1) 4/4 with no
+/// text, so nothing but the unit priced answers its arrival or its death.
+pub const AI_TRIGGER_PROBE_UNIT: &str = "core-008";
+
+/// R5247000: the Spell the trigger probes cast for the unit's opponent, Core #10 Rapid Replenish, cast
+/// Vanilla, so its own text runs nothing.
+pub const AI_TRIGGER_PROBE_SPELL: &str = "core-010";
+
+/// R5247000: the damage the trigger probes deal the unit itself, the least hit there is.
+pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen here, so tuning AI_EVAL changes the AI and never
@@ -1277,6 +1307,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     awaken: 0.0,
     evolve: 0.0,
     evolve_event_share: 0.0,
+    trigger: 0.0,
     unit_affliction: 0.0,
     unit_doomed: 0.0,
     hero_affliction: 0.0,
