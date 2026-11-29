@@ -46392,7 +46392,8 @@
     ],
     "runs": [
       "2026-11-29T02:39:13Z,46216465004,claude-6,sonnet+opus,revise,5336,medium,built,,0,0,0,0,,14,14,,,20.3,claude-6,none,,0",
-      "2026-11-29T02:37:07Z,46201940100,claude-8,opus,build,5359,hard,built,,150,0,0,0,,24,54,,,83.6,claude-8,fresh,,1"
+      "2026-11-29T02:37:07Z,46201940100,claude-8,opus,build,5359,hard,built,,150,0,0,0,,24,54,,,83.6,claude-8,fresh,,1",
+      "2026-11-29T02:50:34Z,46213519169,claude-8,opus,revise,5342,hard,built,,7.5,30,7080,1106025,2.1633,54,56,,,135.9,claude-8,resumed,,1"
     ]
   },
   "version": 1
