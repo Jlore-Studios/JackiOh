@@ -23911,6 +23911,13 @@
     "5458": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T19:34:43Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "One web hook, its tests, and a ruling note with its spec edits. No engine, AI, cross-crate, migration or large-diff line of the rule holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
