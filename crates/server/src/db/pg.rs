@@ -8306,6 +8306,25 @@ macro_rules! daily_invite_columns {
     };
 }
 
+/// R5440000: what makes an open seek pairable for `me`, on alias `i`, shared by the read that finds it
+/// and the claim that takes it: `$1` mode (text), `$2` per-move days (integer), `$3` me (uuid), `$4` now
+/// (bigint).
+macro_rules! seek_fits {
+    () => {
+        "i.kind = 'seek' and i.state = 'open' and i.mode = $1::text
+                 and i.per_move_days = $2::integer and i.from_profile <> $3::uuid
+                 and i.expires_at > $4::bigint
+                 and not exists (
+                   select 1 from public.blocks b
+                    where (b.blocker = i.from_profile and b.blocked = $3::uuid)
+                       or (b.blocker = $3::uuid and b.blocked = i.from_profile))
+                 -- R4019000: a banned account's open seeks pair with no one, until an unban.
+                 and exists (
+                   select 1 from public.profiles p
+                    where p.id = i.from_profile and p.status = 'active')"
+    };
+}
+
 /// `public.daily_notify`'s columns, in `daily_notify_of`'s order.
 macro_rules! daily_notify_columns {
     () => {
@@ -8743,47 +8762,65 @@ pub async fn daily_invites_close_between(
     daily_invites_of(&rows)
 }
 
-/// One statement: the oldest seek that fits, locked `skip locked` so a claim running beside this one
-/// takes the next instead of waiting on this one's, then moved to `paired`.
-pub async fn daily_seek_claim(
+/// R5440000: the oldest seek that fits, read and not locked, so a game is prepared against it
+/// before anything is claimed.
+pub async fn daily_seek_peek(
     t: &mut PgTx<'_>,
     mode: QueueMode,
     per_move_days: i32,
     me: &str,
-    match_id: &str,
     now: i64,
 ) -> Result<Option<DailyInviteRow>, StoreError> {
     if !is_uuid(me) {
         return Ok(None);
     }
     run_as(t, Some(me)).await?;
-    // R4019000: a banned account's open seeks pair with no one, until an unban.
     let row = sqlx::query(concat!(
-        "update public.daily_invites set state = 'paired', match_id = $4::uuid
-          where state = 'open'
-            and id = (
-              select i.id from public.daily_invites i
-               where i.kind = 'seek' and i.state = 'open' and i.mode = $1::text
-                 and i.per_move_days = $2::integer and i.from_profile <> $3::uuid
-                 and i.expires_at > $5::bigint
-                 and not exists (
-                   select 1 from public.blocks b
-                    where (b.blocker = i.from_profile and b.blocked = $3::uuid)
-                       or (b.blocker = $3::uuid and b.blocked = i.from_profile))
-                 and exists (
-                   select 1 from public.profiles p
-                    where p.id = i.from_profile and p.status = 'active')
-               order by i.created_at, i.id
-               limit 1
-               for update of i skip locked)
-          returning ",
+        "select ",
+        daily_invite_columns!(),
+        " from public.daily_invites i where ",
+        seek_fits!(),
+        " order by i.created_at, i.id limit 1"
+    ))
+    .bind(literal(&mode)?)
+    .bind(per_move_days)
+    .bind(me)
+    .bind(now)
+    .fetch_optional(&mut **t)
+    .await
+    .map_err(db_error)?;
+    row.as_ref().map(daily_invite_of).transpose()
+}
+
+/// R5440000: one statement, a compare-and-set: the seek `seek_id` moves to `paired` only while it
+/// still fits. A claim racing another on the same row waits for it, then (READ COMMITTED) finds the
+/// seek no longer open and takes nothing.
+pub async fn daily_seek_claim(
+    t: &mut PgTx<'_>,
+    seek_id: &str,
+    mode: QueueMode,
+    per_move_days: i32,
+    me: &str,
+    match_id: &str,
+    now: i64,
+) -> Result<Option<DailyInviteRow>, StoreError> {
+    if !is_uuid(me) || !is_uuid(seek_id) {
+        return Ok(None);
+    }
+    run_as(t, Some(me)).await?;
+    let row = sqlx::query(concat!(
+        "update public.daily_invites i set state = 'paired', match_id = $6::uuid
+          where i.id = $5::uuid and ",
+        seek_fits!(),
+        " returning ",
         daily_invite_columns!()
     ))
     .bind(literal(&mode)?)
     .bind(per_move_days)
     .bind(me)
-    .bind(match_id)
     .bind(now)
+    .bind(seek_id)
+    .bind(match_id)
     .fetch_optional(&mut **t)
     .await
     .map_err(db_error)?;

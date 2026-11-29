@@ -239,6 +239,8 @@ for each controller (R4024000); the first two count once for each
 time its controller's turn runs them (`multipliers::extra_runs`, Joint Filing's extra runs, R821), read on
 the state evaluated, and the third once; `material` adds `AI_EVAL.turn_hook` of it for a readable
 backrow card, and `unit_worth` for a unit, so an enemy engine is worth more to answer and an own one more to keep.
+A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
+engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's
 (R2603000): at the root `activation_prices` ends the seat's turn and then the enemy's, within
 `AI_ACTIVATION_PROBE_NODES`; at the start of each player's next turn it tries that player's units' uses,

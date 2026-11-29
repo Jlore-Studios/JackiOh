@@ -3477,19 +3477,37 @@ impl Tx<'_> {
         dispatch!(self, daily_invites_close_between(x, y, state))
     }
 
-    /// §9.13: `me` takes the oldest open seek of `mode` and `per_move_days`, not lapsed by `now`,
-    /// that another profile sent and that no block stands between (either way): it is moved to
-    /// `paired`, naming `match_id`, and answered as it now stands. `None` when there is none. Two
-    /// claims at once take two different seeks (Postgres: `for update skip locked`).
+    /// R5440000, §9.13: the oldest open seek of `mode` and `per_move_days`, not lapsed by `now`, that
+    /// another profile sent, that no block stands between (either way) and whose seeker is active;
+    /// `None` when there is none. Claims nothing and locks nothing.
+    pub async fn daily_seek_peek(
+        &mut self,
+        mode: QueueMode,
+        per_move_days: i32,
+        me: &str,
+        now: i64,
+    ) -> StoreResult<Option<DailyInviteRow>> {
+        dispatch!(self, daily_seek_peek(mode, per_move_days, me, now))
+    }
+
+    /// R5440000, §9.13: `me` takes the seek `seek_id`, moving it to `paired`, naming `match_id`, and
+    /// answers it as it now stands, only if it still fits what `daily_seek_peek` reads (open, not
+    /// lapsed by `now`, of `mode` and `per_move_days`, another profile's, no block either way, an
+    /// active seeker); `None` when it no longer does. Of two claims of one seek the second is refused
+    /// (Postgres: it waits on the first's row, then finds the seek no longer open).
     pub async fn daily_seek_claim(
         &mut self,
+        seek_id: &str,
         mode: QueueMode,
         per_move_days: i32,
         me: &str,
         match_id: &str,
         now: i64,
     ) -> StoreResult<Option<DailyInviteRow>> {
-        dispatch!(self, daily_seek_claim(mode, per_move_days, me, match_id, now))
+        dispatch!(
+            self,
+            daily_seek_claim(seek_id, mode, per_move_days, me, match_id, now)
+        )
     }
 
     /// §9.13, the sweep: every open invite lapsed by `now` (`expires_at <= now`) moved to `expired`;
