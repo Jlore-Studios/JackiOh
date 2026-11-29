@@ -67,9 +67,10 @@ use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
-    AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PLAGUE_BOMBS,
-    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
-    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, EvalWeights,
+    AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES,
+    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE,
+    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
+    EvalWeights,
 };
 use crate::reply::{Known, hidden_card_ids, visible_activation};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
@@ -3143,6 +3144,146 @@ fn spawned_death_probe(
     death_probe(&placed, seat, &spawned, counter)
 }
 
+/// R5460000: `before`, a sandbox (R923000), after `seat`'s `play` (`simulate`: one node and what the
+/// step costs past it, R4595003). `None` when the counter is spent; `Some(None)` when the play is
+/// refused or leaves a prompt open or the game over, which the probe neither answers nor prices.
+fn play_probe(
+    before: &GameState,
+    seat: PlayerId,
+    play: &ActionBody,
+    counter: &dyn NodeCounter,
+) -> Option<Option<GameState>> {
+    let Ok(next) = simulate(before, seat, play, counter, Prices::NONE)? else {
+        return Some(None);
+    };
+    Some((next.pending.is_none() && next.result.is_none()).then_some(next))
+}
+
+/// R5460000: `death_probe` for `card`, a Unit or a Field Spell in `seat`'s hand, spawned onto `world`
+/// first (`spawn_hand_card`) and `play` made after the spawn, since the spawn is a fresh card that holds
+/// no keyword. `Some(None)` when the spawn or the play fails or leaves the spawned card no piece.
+fn spawned_piece_probe(
+    world: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    play: &ActionBody,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let Some((placed, spawned)) = spawn_hand_card(world, seat, card, counter)? else {
+        return Some(None);
+    };
+    let Some(cast) = play_probe(&placed, seat, play, counter)? else {
+        return Some(None);
+    };
+    match find_instance(&cast, &spawned.id) {
+        Some(now) if is_starship_piece(&cast, now) => death_probe(&cast, seat, now, counter),
+        _ => Some(None),
+    }
+}
+
+/// R5460000, R2566000: the Starship Piece prices a castable Spell in `seat`'s hand would add, probed on
+/// `world`, its probe world (R185), after every price `death_prices` listed (`known`), on
+/// `AI_PIECE_GRANT_PROBE_NODES` of `counter`'s nodes. Each Spell, one per definition and face, is played
+/// once on a sandbox copy (R923000) by its first listed play (`legal_actions`), the step a searched line
+/// takes; a face-down set by Cloaked is no such play. An own card that was no piece and had no price, a
+/// unit, a backrow card the seat can read or a Unit or Field Spell in its hand, and that is a piece after
+/// the play is priced as `death_prices` prices a piece: in place (`death_probe`), or from the hand spawned
+/// first and the Spell played again (`spawned_piece_probe`). The key leaves granted keywords out
+/// (`DeathPrice::key`), so a line that grants the keyword reads the price, and `death_price` reads none
+/// before the grant (`leaves_behind`). A board with no Spell, no such card or no castable Spell spends no
+/// node.
+fn piece_grant_prices(
+    world: &GameState,
+    seat: PlayerId,
+    known: &[DeathPrice],
+    counter: &dyn NodeCounter,
+) -> Vec<DeathPrice> {
+    let own = &world.players[seat];
+    let spells: Vec<&CardInstance> = own
+        .hand
+        .iter()
+        .filter(|card| card_type_of_face(world, &card.def_id, card.radiant) == CardType::Spell)
+        .collect();
+    if spells.is_empty() {
+        return Vec::new();
+    }
+    let field = active_units_of(world, seat).into_iter().map(|unit| (unit, false));
+    let backrow = own
+        .backrow
+        .iter()
+        .flatten()
+        .filter(|card| readable_by(world, card, seat) && !is_standing_unit(world, card))
+        .map(|card| (card, false));
+    let hand = own
+        .hand
+        .iter()
+        .filter(|card| stays_once_played(world, card))
+        .map(|card| (card, true));
+    let mut prospects: Vec<(DeathPrice, &CardInstance, bool)> = Vec::new();
+    for (card, in_hand) in field.chain(backrow).chain(hand) {
+        let priced_already =
+            known.iter().any(|key| key.is_for(card)) || prospects.iter().any(|(key, _, _)| key.is_for(card));
+        if !is_starship_piece(world, card) && !priced_already {
+            prospects.push((DeathPrice::key(card), card, in_hand));
+        }
+    }
+    if prospects.is_empty() {
+        return Vec::new();
+    }
+    let legal = legal_actions(world, seat);
+    let mut castable: Vec<(&CardInstance, &ActionBody)> = Vec::new();
+    for spell in spells {
+        let copy = castable
+            .iter()
+            .any(|(kept, _)| kept.def_id == spell.def_id && kept.radiant == spell.radiant);
+        if copy {
+            continue;
+        }
+        let play = legal.iter().find(|action| {
+            matches!(
+                action,
+                ActionBody::Play { instance_id, face_down: None, .. } if *instance_id == spell.id
+            )
+        });
+        if let Some(play) = play {
+            castable.push((spell, play));
+        }
+    }
+    if castable.is_empty() {
+        return Vec::new();
+    }
+    let sandbox = sandbox_copy(world);
+    let probes = create_sub_counter(counter, AI_PIECE_GRANT_PROBE_NODES);
+    let mut priced: Vec<DeathPrice> = Vec::new();
+    for (_, play) in castable {
+        let Some(cast) = play_probe(&sandbox, seat, play, &probes) else {
+            return priced;
+        };
+        let Some(cast) = cast else {
+            continue;
+        };
+        for (key, card, in_hand) in &prospects {
+            if priced.iter().any(|entry| entry.is_for(card)) {
+                continue;
+            }
+            let Some(now) = find_instance(&cast, &card.id).filter(|now| is_starship_piece(&cast, now)) else {
+                continue;
+            };
+            let probed = if *in_hand {
+                spawned_piece_probe(&sandbox, seat, card, play, &probes)
+            } else {
+                death_probe(&cast, seat, now, &probes)
+            };
+            match probed {
+                None => return priced,
+                Some(None) => {}
+                Some(Some(price)) => priced.push(DeathPrice { price, ..key.clone() }),
+            }
+        }
+    }
+    priced
+}
+
 /// R2424000, R4024000: the Death prices a decision of `seat`'s passes (`Prices`), probed on `world`, its
 /// probe world (R185), each card once for each controller (`DeathPrice::is_for`), so each side's copy is
 /// priced on its own board: every unit on either field whose Death is live, the seat's first, then
@@ -3151,7 +3292,8 @@ fn spawned_death_probe(
 /// seat's and so shares the price of the seat's own copy on the board. R2566000: last,
 /// each Starship Piece with none, so pieces never take the nodes a Death drew. On a sandbox copy (R923000),
 /// automatic turn end off (R345, R82), no price passed (R923003), at most `AI_DEATH_PROBE_NODES` nodes
-/// from `counter`.
+/// from `counter`. R5460000: and after them all, on `AI_PIECE_GRANT_PROBE_NODES` nodes of its own, each
+/// own card a castable hand Spell would make a Starship Piece (`piece_grant_prices`).
 pub fn death_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<DeathPrice> {
     if AI_EVAL.death == 0.0 || world.pending.is_some() || world.result.is_some() {
         return Vec::new();
@@ -3186,24 +3328,26 @@ pub fn death_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter
             }
         }
     }
-    if candidates.is_empty() {
-        return Vec::new();
-    }
-    let sandbox = sandbox_copy(world);
-    let probes = create_sub_counter(counter, AI_DEATH_PROBE_NODES);
+    let known: Vec<DeathPrice> = candidates.iter().map(|(key, _, _)| key.clone()).collect();
     let mut priced = Vec::new();
-    for (key, card, in_hand) in candidates {
-        let probed = if in_hand {
-            spawned_death_probe(&sandbox, seat, card, &probes)
-        } else {
-            death_probe(&sandbox, seat, card, &probes)
-        };
-        match probed {
-            None => break,
-            Some(None) => {}
-            Some(Some(price)) => priced.push(DeathPrice { price, ..key }),
+    if !candidates.is_empty() {
+        let sandbox = sandbox_copy(world);
+        let probes = create_sub_counter(counter, AI_DEATH_PROBE_NODES);
+        for (key, card, in_hand) in candidates {
+            let probed = if in_hand {
+                spawned_death_probe(&sandbox, seat, card, &probes)
+            } else {
+                death_probe(&sandbox, seat, card, &probes)
+            };
+            match probed {
+                None => break,
+                Some(None) => {}
+                Some(Some(price)) => priced.push(DeathPrice { price, ..key }),
+            }
         }
     }
+    // R5460000: last, on nodes of their own, the pieces a castable hand Spell would make.
+    priced.extend(piece_grant_prices(world, seat, &known, counter));
     priced
 }
 

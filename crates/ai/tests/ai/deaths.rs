@@ -25,11 +25,17 @@
 //! R4024000: a Death price is kept per controller, so each side's copy is probed and read on its own
 //! board: a Floodgates beside the AI's units costs the AI, the enemy's alone on its board costs the enemy
 //! nothing.
+//!
+//! R5460000: a castable Spell in the AI's hand that would make its own cards Starship Pieces gets them
+//! priced at the root, as pieces, by playing it once on the sandbox, last, on a budget of its own, so a
+//! line that plays it counts what the pieces are worth. The cards: Kethspiracy, a (1) Spell, "Give every
+//! simple Human and Felinor card on your field, in your hand and in your deck Starship Piece" (Mr.
+//! Vanilla is a simple Human); and Stockpile, a (1) Spell that grants nothing.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, register_cards, unit};
+use super::support::{AI, HUMAN, register_cards, trace, unit};
 
 const TRIGOR: &str = "traininggrounds-025";
 const FLOODGATES: &str = "traininggrounds-030";
@@ -43,6 +49,8 @@ const JOB_APPLICATION: &str = "stinkyscape-112";
 const NARCOR_PROJECT: &str = "stinkyscape-039";
 const SHEEPISH: &str = "core-041";
 const MY_PAWN: &str = "core-096";
+const KETHSPIRACY: &str = "felinorsvshumans-114";
+const STOCKPILE: &str = "core-005";
 /// The Death Permanent Underclassman (meditative-058) grants: "Add a random Book to your hand".
 const BOOK_DEATH: &str = "meditative-058#bookDeath";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
@@ -808,5 +816,174 @@ fn r3038003_given_one_removal_every_determinization_scores_the_vanilla_kill_abov
                 "{at}, determinization {k}: the vanilla kill {vanilla_kill} against the piece kill {piece_kill}"
             );
         }
+    }
+}
+
+/// R5460000: Mr. Vanilla is a simple Human, a card Kethspiracy makes a Starship Piece (R5239009).
+fn vanilla_is_simple() {
+    register_cards();
+    assert!(
+        is_simple(VANILLA),
+        "Mr. Vanilla is simple, so Kethspiracy reaches it"
+    );
+}
+
+/// `state` with `player`'s field Mr. Vanilla granted Starship Piece, as Kethspiracy's cast leaves it.
+fn landed(state: &GameState, player: PlayerId) -> GameState {
+    let id = unit(state, player, VANILLA).id.clone();
+    let mut landed = state.clone();
+    find_instance_mut(&mut landed, &id)
+        .expect("the Vanilla")
+        .granted_keywords
+        .push(Keyword::StarshipPiece);
+    landed
+}
+
+#[test]
+fn r5460000_a_field_human_kethspiracy_would_make_a_piece_is_priced_as_one() {
+    vanilla_is_simple();
+    let state = sides(
+        "ai-piece-grant-field",
+        json!({ "hand": [KETHSPIRACY], "field": [VANILLA], "mana": 1 }),
+        json!({ "hand": [VANILLA] }),
+    );
+    let vanilla = unit(&state, AI, VANILLA);
+    assert!(!is_starship_piece(&state, vanilla), "no piece before the cast");
+    let (prices, used) = priced(&state);
+    let price = price_for(&prices, VANILLA, AI);
+    assert!(price > 0.0, "the copy its death would fuse: {price}");
+    assert!(
+        used <= AI_DEATH_PROBE_NODES + AI_PIECE_GRANT_PROBE_NODES,
+        "within the two budgets: {used}"
+    );
+
+    let landed = landed(&state, AI);
+    let piece = unit(&landed, AI, VANILLA);
+    assert!(is_starship_piece(&landed, piece), "a piece once the cast lands");
+    close(
+        unit_worth(&landed, piece, &AI_EVAL, &prices_of(prices.clone()))
+            - unit_worth(&landed, piece, &AI_EVAL, Prices::NONE),
+        AI_EVAL.death * price,
+    );
+    assert!(
+        eval_with(&landed, prices.clone()) > eval_with(&landed, vec![]),
+        "the landed board counts the piece's price"
+    );
+    close(eval_with(&state, prices), eval_with(&state, vec![]));
+}
+
+#[test]
+fn r5460000_a_hand_human_is_priced_by_the_piece_it_would_be_once_spawned() {
+    vanilla_is_simple();
+    let state = sides(
+        "ai-piece-grant-hand",
+        json!({ "hand": [KETHSPIRACY, VANILLA], "mana": 1 }),
+        json!({ "hand": [VANILLA] }),
+    );
+    let (prices, used) = priced(&state);
+    let price = price_for(&prices, VANILLA, AI);
+    assert!(price > 0.0, "the copy its death would fuse once played: {price}");
+    assert!(
+        (5..=AI_PIECE_GRANT_PROBE_NODES).contains(&used),
+        "a play, a spawn, the play again, a destroy and a remove at least: {used}"
+    );
+}
+
+#[test]
+fn r5460000_a_board_with_no_castable_spell_that_makes_a_piece_gets_no_probe() {
+    vanilla_is_simple();
+    for (at, ai) in [
+        (
+            "no mana for the Spell",
+            json!({ "hand": [KETHSPIRACY], "field": [VANILLA], "mana": 0 }),
+        ),
+        (
+            "no card it could make a piece",
+            json!({ "hand": [KETHSPIRACY], "mana": 1 }),
+        ),
+    ] {
+        let state = sides("ai-piece-grant-none", ai, json!({ "hand": [VANILLA] }));
+        let (prices, used) = priced(&state);
+        assert!(prices.is_empty(), "{at}: {prices:?}");
+        assert_eq!(used, 0, "{at}: no clone and no node");
+    }
+
+    let state = sides(
+        "ai-piece-grant-stockpile",
+        json!({ "hand": [STOCKPILE], "field": [VANILLA], "mana": 1 }),
+        json!({ "hand": [VANILLA] }),
+    );
+    let (prices, used) = priced(&state);
+    assert!(prices.is_empty(), "Stockpile makes no piece: {prices:?}");
+    let held = state.players[AI].hand[0].id.clone();
+    let play = legal_actions(&state, AI)
+        .into_iter()
+        .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == held))
+        .expect("Stockpile is castable");
+    let mut sandbox = state.clone();
+    sandbox.sandbox = Some(true);
+    for player in PLAYER_IDS {
+        sandbox.players[player].auto_end_turn = Some(false);
+    }
+    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    simulate(&sandbox, AI, &play, &counter, Prices::NONE)
+        .expect("a node")
+        .expect("Stockpile resolves");
+    assert!(counter.used() > 0);
+    assert_eq!(used, counter.used(), "Stockpile's one play and nothing more");
+}
+
+#[test]
+fn r5460000_the_piece_grant_probes_come_after_every_death_and_never_take_their_nodes() {
+    vanilla_is_simple();
+    let state = sides(
+        "ai-piece-grant-order",
+        json!({ "hand": [KETHSPIRACY], "field": [VANILLA], "mana": 1 }),
+        json!({ "field": [TRIGOR] }),
+    );
+    let (prices, _) = priced(&state);
+    assert_eq!(
+        priced_order(&prices),
+        [(TRIGOR, HUMAN), (VANILLA, AI)],
+        "the enemy's Trigor first, though the AI's Vanilla is listed ahead of it"
+    );
+
+    let (alone, nodes) = priced(&sides(
+        "ai-piece-grant-order",
+        json!({ "field": [VANILLA], "mana": 1 }),
+        json!({ "field": [TRIGOR] }),
+    ));
+    assert_eq!(priced_order(&alone), [(TRIGOR, HUMAN)]);
+    let short = death_prices(&state, AI, &create_node_counter(nodes, None));
+    assert_eq!(
+        priced_order(&short),
+        [(TRIGOR, HUMAN)],
+        "with only the Trigor's nodes, the Trigor is priced and the Vanilla is not"
+    );
+    let trigor = price_for(&prices, TRIGOR, HUMAN);
+    close(price_for(&alone, TRIGOR, HUMAN), trigor);
+    close(price_for(&short, TRIGOR, HUMAN), trigor);
+}
+
+#[test]
+fn r5460000_the_hard_ai_casts_kethspiracy_with_two_humans_and_nothing_else_to_do() {
+    vanilla_is_simple();
+    let seed = "ai-piece-grant-cast";
+    let state = sides(
+        seed,
+        json!({ "hand": [KETHSPIRACY], "field": [VANILLA, VANILLA], "mana": 1 }),
+        json!({ "hand": [VANILLA] }),
+    );
+    let held = state.players[AI].hand[0].id.clone();
+    for cursor in [0, 1] {
+        let turn = play_ai_turn(&state, AI, &mut AiOptions::new(create_rng(seed, cursor)));
+        assert!(
+            turn.decisions.iter().any(|decision| matches!(
+                &decision.action,
+                ActionBody::Play { instance_id, .. } if *instance_id == held
+            )),
+            "cursor {cursor}: the AI casts Kethspiracy: {}",
+            trace(&turn)
+        );
     }
 }
