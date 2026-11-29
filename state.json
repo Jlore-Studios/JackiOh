@@ -22964,11 +22964,15 @@
     "what": "plan #5426 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-29T10:49:11Z",
+    "at": "2026-11-29T10:58:01Z",
     "notes": [
-      "delivered review #5407 on claude-3 (run 46243541539): approved",
-      "started revise #5407 on claude-3 (run 46254359215)",
-      "nothing more to start: nothing is queued"
+      "delivered revise #5407 on claude-3 (run 46254359215): built",
+      "delivered suggest on claude-1 (run 46253648376): suggested",
+      "delivered revise #5354 on claude-4 (run 46250031930): approved",
+      "started review #5407 on claude-6 (run 46255165777)",
+      "started plan #5426 on claude-6 (run 46255224477)",
+      "nothing more to start: nothing is queued",
+      "#5426: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23674,7 +23678,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T10:49:11Z",
+  "loop_tick": "2026-11-29T10:58:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
