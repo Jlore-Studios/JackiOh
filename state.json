@@ -22089,10 +22089,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-3",
         "rejections": [],
         "reviews": [],
-        "sha": "a1494ed2b87f65f9f2acdfd22614d0e4914dd41b",
+        "sha": "187e58b55e15ad37e4ce5960c92557e718804329",
         "tiers": {}
       }
     },
