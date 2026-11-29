@@ -21944,13 +21944,13 @@
     "what": "revise #5354 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-29T03:17:29Z",
+    "at": "2026-11-29T03:28:52Z",
     "notes": [
-      "delivered revise #5394 on claude-7 (run 46215110544): approved",
-      "delivered build #5358 on claude-6 (run 46211262425): built",
-      "started review #5400 on claude-6 (run 46219983334)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` it refused a call; its limit resets at 2026-11-30T00:00:00Z; `agy` 7-day usage is 99%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-03T08:58:46Z; it takes reviews only; it can start a build or a plan again in 101h 36m; `gpt` it refused a call; its limit resets at 2026-11-29T16:16:12Z; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 2 plan file(s) older than 7 days"
+      "delivered plan #5399 on claude-1 (run 46219060614): interrupted",
+      "delivered review #5342 on claude-8 (run 46218169138): approved",
+      "started revise #5354 on claude-8 (run 46220851047)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-11-29T04:00:00Z; it can start a build or a plan again in 26m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` it refused a call; its limit resets at 2026-11-30T00:00:00Z; `agy` 7-day usage is 99%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-03T08:58:46Z; it takes reviews only; it can start a build or a plan again in 101h 25m; `gpt` it refused a call; its limit resets at 2026-11-29T16:16:12Z; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5399 held for `claude-1` until 22:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22656,7 +22656,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T03:17:29Z",
+  "loop_tick": "2026-11-29T03:28:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
