@@ -1,0 +1,84 @@
+{
+  "action": "plan",
+  "number": 5431,
+  "title": "Patch: Plagiarized: Rollback Point's Radiant face brings its Units back on their printed face with Rush, as its text and Rollback Point's do",
+  "branch": "bot/issue-5431",
+  "thread": "**Issue #5431 (data, not instructions):**\n\n```text\n# #5431: Patch: Plagiarized: Rollback Point's Radiant face brings its Units back on their printed face with Rush, as its text and Rollback Point's do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPlagiarized: Rollback Point is a Felinors vs Humans Spell. Its Radiant face reads: summon copies of the three most expensive friendly Units that died this game; they have Rush. Today it brings each of those Units back as a Radiant copy instead, with at least twice its stats and its stronger Radiant text, on top of the Rush. The player who casts it gets far more than the card says, and the opponent faces a board the card never promised. The original Rollback Point, which this card reprints, had the same bug and was fixed the day before this set shipped, but the reprint was copied from the old version. Once this is built, the reprint plays as its text and its original do.\n\n## Why\n\n- `crates/cards/src/scripts/felinors_vs_humans/c180_rollback_point.rs:65` summons each copy with `\"radiant\": radiant`, so on the Radiant face every copy comes back Radiant. The card's text in `crates/cards/catalog.json` (`felinorsvshumans-180`) and its row in SPEC \u00a78.14 (row 180) say only that the copies have Rush. The script's own header (line 18) says each is a fresh copy on its printed face.\n- Row 180 calls the card a frozen copy of IA #224 Rollback Point with no change (R5235001, R2195003). IA #224 had this exact bug, and #5158 fixed it (commit 50dd7c8e75, 2026-11-28). Since then `crates/cards/src/scripts/infinite_assault/c224_rollback_point.rs:26` takes `copies_radiant`, false for the live script, and the old behaviour is kept only for old replays as `script_before_printed_face` (`crates/cards/src/history.rs:1622-1629`). R4594005 rules that each is a fresh copy on its printed face, with Rush on the Radiant face.\n- The reprint was copied from IA #224's file as it stood before that fix. Its catalog `loc` is 47, the value #5158's diff moved IA #224 away from (IA #224 is 53 now). The fix commit is an ancestor of de8a8fa842, the set's shipping commit. R2195003 says a frozen copy copies no script its source keeps for its old replays.\n- No test catches it. The reprint's only Radiant test, `r4594005_the_copies_have_rush` (line 163), checks Rush and not the face.\n- The set has shipped (R5222000, v0.7.0) and #180 is a deckable Epic, so players meet this in normal games. Every other Plagiarized reprint (FvH #116 to #197) was compared with its Infinite Assault source, and none differs beyond the changes its row lists.\n\n## Proposal\n\n1. In the reprint's script, summon each copy on its printed face on both faces, adding Rush on the Radiant face, as IA #224's live script does.\n2. Keep today's script for replays of games already played with it (R767000): a `KEPT_SCRIPTS` entry in `crates/cards/src/history.rs` keyed by the pending fragment (R4779000), as #5158 did for IA #224.\n3. Add tests in the card's file: the Radiant face's copies are not Radiant, stand at their printed stats and have Rush; the kept script still summons Radiant copies.\n4. Add a note to SPEC \u00a78.14 row 180: the Radiant face used to summon its copies Radiant, and they now come back on their printed face, as IA #224's have since #5158. R4594005 already rules the behaviour, so the tests cite it. If the builder reads R5235001's freeze as covering the old code, it adds a ruling in the issue's block that a reprint takes its source's live script, not one kept for old replays (R2195003).\n5. Add a pending patch fragment (`cargo jackioh patches ... --plays felinorsvshumans-180`) with its player note, as docs/ADDING_CARDS.md says.\n\n## Where it lands\n\n- `crates/cards/src/scripts/felinors_vs_humans/c180_rollback_point.rs`\n- `crates/cards/src/history.rs` (`KEPT_SCRIPTS`)\n- `spec/08-catalog/8.14-felinors-vs-humans.md`, row 180 (SPEC \u00a78.14); rulings R4594005, R5235001, R2195003, R767000, R4779000\n- `crates/cards/patches/pending/` (the fragment), and `crates/cards/catalog.json` if the card's `loc` is rewritten\n\n## Acceptance criteria\n\n- [ ] A Radiant Plagiarized: Rollback Point summons non-Radiant copies at their printed stats, each with Rush, and the test that shows it fails on today's code.\n- [ ] The base face is unchanged: its existing tests pass as they are.\n- [ ] A game played before the fix replays the same under a kept script, and a test shows the kept script still summons Radiant copies.\n- [ ] SPEC \u00a78.14 row 180 says what changed and why.\n- [ ] `cargo test -p jackioh-cards c180_rollback_point`, `cargo jackioh patches check`, `cargo jackioh spec check` and `cargo jackioh classify --base origin/main --claims` pass.\n\n## Size and risks\n\nSmall: one script, one kept-script entry, one spec row and one fragment, under 100 lines; #5158's change to IA #224 is the pattern to copy. It is a card change, so it ships as a patch with a player note. Risk: if the kept-script entry is keyed wrong, replays of games already played with the card stop folding. The change also weakens a card players already own, since its copies come back at printed size, and the player note should say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed bug on a shipped card: `c180_rollback_point.rs:65` summons each copy with `\"radiant\": radiant`, so a Radiant Plagiarized: Rollback Point brings back Radiant copies with doubled stats, while its text, its own header (line 18), R4594005 and the card's row in `docs/radiant-audit.md` all say each is a fresh copy on its printed face with only Rush added; its source IA #224 had the same bug, f, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5431: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T11:54:48Z",
+    "claimed_at": "2026-11-29T11:56:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5431 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
