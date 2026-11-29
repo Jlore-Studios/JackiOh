@@ -23795,6 +23795,9 @@
         "sha": "a6047703e4c7b0f68ca4a07cc9d2952a45ce2e1b",
         "tiers": {}
       }
+    },
+    "5449": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47532,6 +47535,13 @@
         "at": "2026-11-29T14:56:37Z",
         "number": 5440,
         "title": "Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T17:21:28Z",
+        "number": 5449,
+        "title": "Patch: the Experimental tab, the card drill-down and a card's Statistics panel ask again while the server still loads the statistics, as the Cards tab does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
