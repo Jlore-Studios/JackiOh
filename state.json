@@ -23143,6 +23143,9 @@
           "claude": "strong"
         }
       }
+    },
+    "5435": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -46845,6 +46848,13 @@
         "at": "2026-11-29T11:54:46Z",
         "number": 5431,
         "title": "Patch: Plagiarized: Rollback Point's Radiant face brings its Units back on their printed face with Rush, as its text and Rollback Point's do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T13:09:04Z",
+        "number": 5435,
+        "title": "Patch: a new card tag needs no database migration, since the server's catalog seed checks tags against the engine's own list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
