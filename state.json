@@ -21616,7 +21616,7 @@
       "issue": 5359,
       "kind": "revise",
       "last_findings": [],
-      "live": "resolving",
+      "live": "fixing-ci",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
@@ -21624,7 +21624,7 @@
       "queued_at": "2026-11-29T17:27:46Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "46280045075",
+      "run_id": "pending:18d97c2b-1795973433",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -21645,7 +21645,7 @@
         "run": "46280045075"
       },
       "source": "ci",
-      "started_at": "2026-11-29T15:43:49Z",
+      "started_at": "2026-11-29T17:31:03Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -23834,9 +23834,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T17:23:29Z",
+    "at": "2026-11-29T17:31:03Z",
     "url": "",
-    "what": "plan #5449 on gpt"
+    "what": "revise #5397 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-29T17:19:40Z",
