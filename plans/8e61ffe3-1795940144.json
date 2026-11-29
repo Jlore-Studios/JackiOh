@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5418,
+  "title": "Patch: a queue join cut off midway still starts the games its pairing claimed, or undoes them at once",
+  "branch": "bot/issue-5418",
+  "thread": "**Issue #5418 (data, not instructions):**\n\n```text\n# #5418: Patch: a queue join cut off midway still starts the games its pairing claimed, or undoes them at once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a player joins the queue, the server pairs everyone who is waiting, inside that player's join request, and starts each game it pairs. If that request is cut off midway (the connection drops, the tab closes, the request times out), a game it had just paired can stop halfway. Both of that game's players are then marked as being in a game that never started. Their screens send them to a game that turns them away, and every other way into a game turns them away too, for about five minutes, until a cleanup job frees them. Those two players need not include the one whose request was cut off. Once this is built, the pairing that a join runs keeps going on its own after the request ends, so each game it pairs either starts for both players or is undone at once. The room join, the friend challenge, the rematch and the lobby start got this same fix this week. The queue's join is the one they left out.\n\n## Why\n\n- **The join request runs the sweep for everyone.** `enqueue_route` runs `try_pair(app)` inline, in the request's own future (`crates/server/src/api/queue.rs:1480`; the route is wired at `crates/server/src/app.rs:582`, and nothing spawns it). The sweep pairs every open ticket, not only the caller's.\n- **The start has several separate steps.** For each pair the sweep:\n  1. claims both tickets (`tickets_claim_pair`, queue.rs:884), which writes an `open` skeleton;\n  2. calls `start_paired_match` (922), which commits both in-match flags (656-676);\n  3. commits the seat lease (680);\n  4. only then writes the live row and starts the actor (`app.matches.start`, 682).\n- **A cut-off between those steps locks two players out for five minutes.** If the future is dropped after the claim, the tickets point at a skeleton with no live row. If it is dropped after the flags, both profiles are also flagged into that skeleton. `/api/auth/me` then names a game the socket refuses, and the client never retries a refused socket (`apps/web/src/game/net.ts:88`, `:959`). Every other door refuses both players (R1523000, R1065000). Nothing frees them before the reaper's `OPEN_MATCH_REAP_GRACE_SECONDS` (300, `crates/server/src/config.rs:838`) past the claim (R1450). The code says so itself at queue.rs:699: 'a failed start would lock both players out until the reaper's open-row sweep'. The cleanup that prevents this (`cleanup_pair_start`) runs only if the future survives.\n- **This class of bug was fixed three times in the last two days.** R5296000 fixed the rematch and the lobby Start, and R5352000 the room join and the challenge accept ('the plain join was left out'), each with `app::spawn_start` (`crates/server/src/app.rs:1607`). The background matchmaker (`run_matchmaker`, queue.rs:1441) runs the same sweep on a task that nothing cuts off. The enqueue's inline copy is the last request-bound 1v1 start besides the Conquest pick.\n- **The cut-off happens in practice.** The client's own timeout is 75 s (`API_REQUEST_TIMEOUT_SECONDS`). On a freshly woken server, R5351000 makes this same request wait for the statistics' first load (about a minute, past five minutes once, R5186000) before its claims. A load that ends near the timeout puts the claims right where the client cuts the request. A closed tab or a dropped connection does the same at any time.\n\n## Proposal\n\n`enqueue_route` awaits `try_pair` through `app::spawn_start`, with `try_pair` taking an owned `Arc<App>`. The request answers from the sweep's report exactly as now: its own ticket's failure as its error, otherwise its ticket's status, `matchId` and `seriesId`. A request that is cut off leaves the sweep running to its end, so each claimed pair is started or cleaned up as `start_paired_match` already does, and the shutdown drain waits for it (`all_started`). The matchmaker loop does not change. A new ruling in the issue's block, its \u00a711 paragraph in `spec/pending/<N>.md`, and the enqueue line of \u00a79.5 amended.\n\nRejected alternatives:\n- A drop guard. R5296000 rejected it, because it can neither finish nor undo the start's later steps.\n- Removing the inline sweep and leaving pairing to the loop. It would change what the first enqueue answer says for an immediate pair, and make a lone queuer wait up to a sweep interval longer.\n\n## Where it lands\n\n- `crates/server/src/api/queue.rs` (`enqueue_route`, and `try_pair`'s signature)\n- `crates/server/tests/api/queue.rs`: reuse the pattern of `crates/server/tests/api/challenges.rs`'s `dropped_accept` (the fake store's `on_call` hook, `request.abort()`, `all_started`)\n- `spec/09-architecture/9.5-matchmaking-lifecycle.md`, `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`\n\n## Acceptance criteria\n\n- [ ] A test cuts off an enqueue (`request.abort()`) while its sweep's start is held at the first store call after the flags commit. It lets the hold go, awaits `all_started`, and finds the game live, with both players' `/api/auth/me` naming it and their sockets admitted.\n- [ ] The same test with the store failing at that call finds both flags cleared and the `open` row gone at once, not after the reaper's grace. Both players can enqueue again straight away.\n- [ ] A cut-off enqueue whose sweep pairs two other players' tickets still starts their game.\n- [ ] The existing queue and bot tests (including R5351000's and R1450's) pass unchanged.\n- [ ] `cargo jackioh spec check` passes with the new ruling.\n\n## Size and risks\n\nSmall: one call site, its tests, one ruling and one line of \u00a79.5, about 4 or 5 files.\n\nRisks:\n- The shutdown drain now also waits for an enqueue's sweep, which can include the statistics' first load. The drain's existing timeout bounds that, as it does for the room join's start.\n- Concurrency does not change. The inline sweep and the loop's could already run at once, and the ticket claim is atomic.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: `enqueue_route` runs `try_pair` inside the request's own future (`crates/server/src/api/queue.rs:1480`), and that sweep claims tickets (:884), commits both flags (:656-676) and only then starts the match (:682), so a request cut off between those steps skips `cleanup_pair_start` and leaves two players flagged into a game with no live row until the 300 s reap grace. R5352000 (app, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5418: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T08:13:42Z",
+    "claimed_at": "2026-11-29T08:16:16Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
