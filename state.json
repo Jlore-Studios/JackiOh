@@ -21139,7 +21139,7 @@
       "started_at": "2026-11-29T02:07:24Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "waiting_comment": 7247574227
     },
     "5385": {
