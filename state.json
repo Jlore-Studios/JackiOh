@@ -22781,6 +22781,9 @@
       "taken_asks": [],
       "verdict_rounds": 1
     },
+    "5432": {
+      "suggestion": true
+    },
     "5433": {
       "action": "review",
       "asks": [],
@@ -47380,6 +47383,13 @@
         "title": "Patch: the Experimental tab, the card drill-down and a card's Statistics panel ask again while the server still loads the statistics, as the Cards tab does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T17:42:12Z",
+        "number": 5432,
+        "title": "Patch: the fuzz monitor's Immune to Spells check (I21) learns from the engine which card's effect made each change, instead of guessing it from animation markers",
+        "verdict": "approved",
+        "why": "approved by @MaxGoetzmann"
       }
     ],
     "declined": [
