@@ -1,15 +1,18 @@
-//! S #135.1 Sack (SPEC §7, §8.10 row 135.1; R1850003, R1875005): (1) Unit, Token (printed Common),
+//! S #135.1 Sack (SPEC §7, §8.10 row 135.1; R1850003, R5347000): (1) Unit, Token (printed Common),
 //! 0/4 → 0/8, of the Stinkyscape set.
-//!   Base:    "Can't Defend / When this leaves the field, summon the Unit stuffed into it."
-//!   Radiant: "Can't Defend, Brittle 1 / When this leaves the field, summon the Unit stuffed into it."
-//! Engine: a holder (R1850003): the Unit S #135 Sacked stuffs into it waits in `state.held`, and at the
-//! first state check after the Sack leaves the field, any way (it dies, is Bounced, exiled, transformed
-//! or held itself; R1875005), that Unit is summoned for the Sack's controller then, R64's zone, summoning
-//! sick, no Cry (R1), or exiled with no zone open. The release is the engine's, so the Sack has no text
-//! of its own to run. A Sack holding nothing summons nothing. Can't Defend (R2657000), catalog data on both
-//! faces since #3142: a Sack is never in Defense Position. Radiant: Brittle 1 (R638), catalog data:
-//! it crumbles at its controller's next start of turn, releasing its Unit. Declares no numbers.
+//!   Base:    "Can't Defend / Death: Summon the Unit stuffed into this."
+//!   Radiant: "Can't Defend, Brittle 1 / Death: Summon the Unit stuffed into this."
+//! Engine: a holder (R1850003): the Unit S #135 Sacked stuffs into it waits in `state.held`, held `at_death`
+//! since issue #5347 (R5347000). Its Death (`summon_held_beneath`) summons that Unit for the Sack's
+//! controller, R64's zone, summoning sick, no Cry (R1), or exiles it with no zone open; a Sack that leaves
+//! the field any other way (Bounced, exiled, transformed or held itself) or dies with its Death off leaves
+//! the Unit exiled at the next state check. A Sack holding nothing summons nothing. Can't Defend (R2657000),
+//! catalog data on both faces since #3142: a Sack is never in Defense Position. Radiant: Brittle 1 (R638),
+//! catalog data: it crumbles, a destroy, at its controller's next start of turn, and its Death releases its
+//! Unit. Declares no numbers. Before issue #5347 its Unit came back however it left the field (R1875005)
+//! and it had no text of its own to run, which `script_kept_5347` keeps for those replays (R767000).
 
+use jackioh_engine::effects::summon_held_beneath;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-135-1";
@@ -34,9 +37,22 @@ fn preview() -> PreviewHook {
 pub fn script() -> CardScripts {
     let base = Script {
         preview: Some(preview()),
+        // R5347000: "Death: Summon the Unit stuffed into this."
+        death: Some(hook(|_ctx| vec![summon_held_beneath()])),
         ..Script::default()
     };
-    // The Radiant face's 0/8 and Brittle 1 are catalog data, the release the engine's: the same script.
+    // The Radiant face's 0/8 and Brittle 1 are catalog data: the same script.
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+/// R767000, R1875005: before issue #5347 the engine released its Unit however it left the field, so the
+/// Sack ran no text of its own; `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_kept_5347() -> CardScripts {
+    let base = Script {
+        preview: Some(preview()),
+        ..Script::default()
+    };
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -141,16 +157,19 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1875005_destroyed_it_summons_the_unit_for_its_controller_sick_and_with_no_cry() {
+        fn r5347000_destroyed_its_death_summons_the_unit_for_its_controller_sick_and_with_no_cry() {
             let (mut s, sorcerer) = sacked(false, json!([]), json!([HIT_JOB, FILLER]));
             let sack = sack(&s);
             s.play(HIT_JOB, json!({ "targets": pick::id(&sack.id) }));
             assert!(back_for(&s, &sorcerer, P1));
             s.expect_health(P2, HERO_HEALTH - 4);
+            assert!(s.state().held.iter().flatten().next().is_none(), "nothing held any longer");
         }
 
+        /// R5347000: a Sack that leaves the field other than by dying lets its Unit go nowhere: the next
+        /// state check exiles it.
         #[test]
-        fn r1875005_bounced_or_exiled_it_releases_the_same() {
+        fn r5347000_bounced_or_exiled_it_leaves_the_unit_exiled() {
             for spell in [FLOOD, COLLATERAL] {
                 let (mut s, sorcerer) = sacked(false, json!([]), json!([spell, FILLER]));
                 let sack = sack(&s);
@@ -159,38 +178,51 @@ mod tests {
                 } else {
                     s.play(COLLATERAL, json!({ "targets": pick::id(&sack.id) }));
                 }
-                assert!(back_for(&s, &sorcerer, P1), "{spell}");
+                s.expect_in_zone(sorcerer.as_str(), "exile");
+                assert!(s.state().held.iter().flatten().next().is_none(), "{spell}: nothing held");
             }
         }
 
+        /// R5347000: a Sack whose text is off as it dies (a Vanilla one) runs no Death, so its Unit is
+        /// exiled with the rest.
         #[test]
-        fn r1850003_transformed_on_a_full_side_it_leaves_the_unit_no_zone_and_it_is_exiled() {
-            let mut s = crate::scenario(json!({
-                "seed": "sack-full",
-                "p1": {
-                    "hand": [SORCERER, VANILLA, FILLER],
-                    "field": ([1, 3, 4].map(|lane| json!({ "def": VANILLA, "lane": lane }))),
-                    "library": crate::filler(6),
-                    "mana": 10,
-                },
-                "p2": {
-                    "hand": [POLYMORPH, FILLER],
-                    "backrow": [{ "def": SACKED, "lane": 1 }],
-                    "library": crate::filler(6),
-                },
-            }));
-            for player in [P1, P2] {
-                s.state_mut().players[player].auto_end_turn = Some(false);
+        fn r5347000_a_sack_dying_with_its_death_off_leaves_the_unit_exiled() {
+            let (mut s, sorcerer) = sacked(false, json!([]), json!([HIT_JOB, FILLER]));
+            let sack = sack(&s);
+            s.card_mut(sack.id.as_str()).vanilla = true;
+            s.play(HIT_JOB, json!({ "targets": pick::id(&sack.id) }));
+            s.expect_in_zone(sorcerer.as_str(), "exile");
+        }
+
+        /// R767000, R1875005: the scripts kept for the replays before issue #5347 let the Unit go however
+        /// the Sack left the field: destroyed, Bounced or exiled, it comes back for the Sack's controller.
+        #[test]
+        fn r767000_r1875005_the_kept_scripts_release_the_unit_however_the_sack_leaves() {
+            for spell in [HIT_JOB, FLOOD, COLLATERAL] {
+                let kept = vec![
+                    (ID, super::super::script_kept_5347()),
+                    (SACKED, crate::scripts::stinkyscape::c135_sacked::script_kept_5347()),
+                ];
+                crate::under_kept_all(kept, || {
+                    let (mut s, sorcerer) = sacked(false, json!([]), json!([spell, FILLER]));
+                    let sack = sack(&s);
+                    if spell == FLOOD {
+                        s.play(FLOOD, json!({}));
+                    } else {
+                        s.play(spell, json!({ "targets": pick::id(&sack.id) }));
+                    }
+                    assert!(back_for(&s, &sorcerer, P1), "{spell}");
+                });
             }
-            let sorcerer = s.card(SORCERER).id.clone();
-            s.play(SORCERER, json!({ "zone": 2, "targets": [{ "pick": "hero", "player": "p2" }] }));
-            assert_eq!(s.unit_at(P1, 2).def_id, ID);
-            let refill = s.hand(P1).into_iter().find(|card| card.def_id == VANILLA).expect("a Vanilla").id;
-            s.play(refill.as_str(), json!({ "zone": 5 }));
-            s.end_turn();
-            s.state_mut().players[P2].mana.current = 10;
-            let sack = s.unit_at(P1, 2).id;
-            s.play(POLYMORPH, json!({ "targets": pick::id(&sack) }));
+        }
+
+        /// R5347000: a transformed Sack has left the field without dying, so its Unit is exiled, with a
+        /// zone open for it or not.
+        #[test]
+        fn r5347000_transformed_it_leaves_the_unit_exiled() {
+            let (mut s, sorcerer) = sacked(false, json!([]), json!([POLYMORPH, FILLER]));
+            let sack = sack(&s);
+            s.play(POLYMORPH, json!({ "targets": pick::id(&sack.id) }));
             s.expect_in_zone(sorcerer.as_str(), "exile");
         }
 

@@ -13,7 +13,9 @@
 //! the node's reward (R1847001). Issue #4154 took its cost from (0) to (1), a number, and gave the base
 //! face the free first travel each turn the Radiant face had, the Radiant face two
 //! (`starscape_abilities_free`, R4154203); through v0.6.6h the base face had none and the Radiant face
-//! one, which `script_v0_6_6h` keeps (R767000).
+//! one, which `script_v0_6_6h` keeps (R767000). R5347010: since issue #5347 a map its travel charts
+//! holds no Mana node ("Remove the gain back mana award"), each node a heal, a draw or damage
+//! (`STARSCAPE_CHART`); `script_kept_5347` charts as it did before, Mana among them, for those replays.
 
 use jackioh_engine::prelude::*;
 
@@ -44,6 +46,22 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: alteran_reach(subsystems::starscape_abilities_free(FREE_TRAVELS, EDGE_OF_THE_UNIVERSE)),
         radiant: alteran_reach(subsystems::starscape_abilities_free(RADIANT_FREE_TRAVELS, EDGE_OF_THE_UNIVERSE)),
+    }
+}
+
+/// R767000, R5347010: before issue #5347 a map its travel charted could hold Mana; `KEPT_SCRIPTS` folds
+/// those replays under it.
+pub fn script_kept_5347() -> CardScripts {
+    let charting = |free: i32| {
+        alteran_reach(subsystems::starscape_abilities_charting(
+            free,
+            EDGE_OF_THE_UNIVERSE,
+            jackioh_engine::config::STARSCAPE_CHART_BEFORE_5347,
+        ))
+    };
+    CardScripts {
+        base: charting(FREE_TRAVELS),
+        radiant: charting(RADIANT_FREE_TRAVELS),
     }
 }
 
@@ -215,6 +233,44 @@ mod tests {
             #[test]
             fn r46_a_destroy_leaves_it_on_the_field() {
                 a_destroy_leaves_it(false);
+            }
+
+            /// R5347010: since issue #5347 a charted map holds no Mana node: every node before the edge is
+            /// a heal, a draw or damage, and over the seeds each of the three comes.
+            #[test]
+            fn r5347010_a_charted_map_holds_no_mana() {
+                let mut seen: Vec<StarscapeReward> = Vec::new();
+                for n in 0..8 {
+                    let mut s = board(&format!("s148-no-mana-{n}"), false);
+                    travel(&mut s);
+                    let map = s.state().players.p1.starscape.clone().expect("charted");
+                    assert_eq!(map.nodes.last(), Some(&StarscapeReward::Edge));
+                    for node in &map.nodes[..map.nodes.len() - 1] {
+                        assert_ne!(*node, StarscapeReward::Mana, "seed {n}: {:?}", map.nodes);
+                        assert_ne!(*node, StarscapeReward::Edge, "seed {n}: the edge is last");
+                        if !seen.contains(node) {
+                            seen.push(*node);
+                        }
+                    }
+                }
+                for reward in [StarscapeReward::Heal, StarscapeReward::Draw, StarscapeReward::Damage] {
+                    assert!(seen.contains(&reward), "{reward:?} among {seen:?}");
+                }
+            }
+
+            /// R767000, R5347010: the script kept for the replays before issue #5347 charts Mana nodes too.
+            #[test]
+            fn r767000_the_kept_script_charts_mana_too() {
+                crate::under_kept(ID, super::super::super::script_kept_5347(), || {
+                    let mut mana_nodes = 0;
+                    for n in 0..8 {
+                        let mut s = board(&format!("s148-no-mana-{n}"), false);
+                        travel(&mut s);
+                        let map = s.state().players.p1.starscape.clone().expect("charted");
+                        mana_nodes += map.nodes.iter().filter(|node| **node == StarscapeReward::Mana).count();
+                    }
+                    assert!(mana_nodes > 0, "a Mana node on some seed");
+                });
             }
 
             #[test]

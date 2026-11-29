@@ -308,6 +308,26 @@ mod tests {
         }
     }
 
+    /// R3537001, issue #5347: the Activate summons the Drone Interceptor on both faces, never the Drone
+    /// Corvette S+ #10 summoned through v0.6.5b.
+    #[test]
+    fn r3537001_it_summons_an_interceptor_never_a_corvette() {
+        for radiant in [false, true] {
+            let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
+            let target = s.unit_at(P2, 1).id;
+            s.activate(ID, at(&target));
+            let made: Vec<String> = s
+                .events()
+                .iter()
+                .filter_map(|event| match event {
+                    GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(made, vec![INTERCEPTOR.0.to_string()], "radiant {radiant}");
+        }
+    }
+
     mod radiant {
         use super::*;
 

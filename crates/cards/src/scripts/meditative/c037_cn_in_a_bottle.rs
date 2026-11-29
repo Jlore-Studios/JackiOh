@@ -1,21 +1,22 @@
 //! M #37 CN in a Bottle (SPEC §8.8 row 37): (1) Spell, CN, Epic.
 //!
-//! Base:    "Cast on draw: Add a random Radiant card to your hand. It costs (2) more (up to (4))."
+//! Base:    "Cast on draw: Add a random Radiant card to your hand. It costs (2) more."
 //! Radiant: "Cast on draw: Add a random Radiant card to your hand. It costs (0)."
 //! Engine:
 //! - **Cast on draw** is the static flag §2.4's draw reads (R58): drawn, it casts itself at once and
 //!   the draw repeats, so its owner draws again. Setup never deals it (R635, R748).
 //! - **The card:** `add_random_from_catalog` of one non-token card of every open set but this one
 //!   (R380, R387), Radiant, `chinese` (ME-CN), on the base face `costMod` of the declared `surcharge`,
-//!   2 since issue #4783 (1 until then, a catalog number), up to (4) (R1704003), and on the Radiant
-//!   face `costOverride: 0`. R673's Glitch roll and its own arrival hooks (R151)
+//!   2 since issue #4783 (1 until then, a catalog number), with no cap since issue #5347 (R5347006; up
+//!   to (4) before it, R1704003, which `script_kept_5347` keeps for those replays, R767000), and on the
+//!   Radiant face `costOverride: 0`. R673's Glitch roll and its own arrival hooks (R151)
 //!   apply. Only the owner sees it (R97). A full hand burns it (§2.4, R4).
 //! - **The (1) and the play** are R1149001's: a bottle that reaches a hand any other way (an add, a
 //!   bounce, a steal, a draw past R58's chain cap) stays there as a (1) Spell, and played from it, it
 //!   does the same.
 //!
 //! Tunes: surcharge 2 ↓, on the base face only; setCost 0 ↓, on the Radiant face only (R1431, R824000,
-//! R1748003). The cap of (4) stays printed (R1704003).
+//! R1748003). The cap of (4) was printed until issue #5347 took it off (R1704003, R5347006).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -25,13 +26,18 @@ pub const ID: &str = "meditative-037";
 /// R1704003: "It costs (1) more (up to (4))", the printed raise `script_v0_4_4b` keeps (R1748003).
 const RAISE: i32 = 1;
 const RAISE_UP_TO: i32 = 4;
+/// R5347006: since issue #5347 the raise has no cap, so the rider's cap is past any price: it takes nothing
+/// back from a priced card, and still the whole raise from an X-cost card, whose X no number moves
+/// (R1704003).
+const NO_CAP: i32 = i32::MAX;
 
 /// The Radiant face's printed "It costs (0)", which `script_v0_4_4b` keeps.
 const FREE: i32 = 0;
 
-/// The bottle; `raised`, the base face's card costs more, up to (4); `declared`, its numbers are the
-/// declared `surcharge` and `setCost`, else the printed (1) and (0).
-fn bottle(radiant: bool, raised: bool, declared: bool) -> Script {
+/// The bottle; `raised`, the base face's card costs more, up to (4) when `capped` (before issue #5347,
+/// R5347006); `declared`, its numbers are the declared `surcharge` and `setCost`, else the printed (1)
+/// and (0).
+fn bottle(radiant: bool, raised: bool, declared: bool, capped: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             cast_on_draw: Some(true),
@@ -43,7 +49,7 @@ fn bottle(radiant: bool, raised: bool, declared: bool) -> Script {
                 args["costOverride"] = json!(if declared { param(&*ctx, "setCost") } else { FREE });
             } else if raised {
                 args["costMod"] = json!(if declared { param(&*ctx, "surcharge") } else { RAISE });
-                args["costModUpTo"] = json!(RAISE_UP_TO);
+                args["costModUpTo"] = json!(if capped { RAISE_UP_TO } else { NO_CAP });
             }
             vec![add_random_from_catalog(json_as(args))]
         })),
@@ -53,8 +59,17 @@ fn bottle(radiant: bool, raised: bool, declared: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: bottle(false, true, true),
-        radiant: bottle(true, true, true),
+        base: bottle(false, true, true, false),
+        radiant: bottle(true, true, true, false),
+    }
+}
+
+/// R767000, R1704003: before issue #5347 the raise stopped at (4); `KEPT_SCRIPTS` folds those replays
+/// under it.
+pub fn script_kept_5347() -> CardScripts {
+    CardScripts {
+        base: bottle(false, true, true, true),
+        radiant: bottle(true, true, true, true),
     }
 }
 
@@ -62,8 +77,8 @@ pub fn script() -> CardScripts {
 /// those replays, back to v0.4.0f's, under it.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
-        base: bottle(false, true, false),
-        radiant: bottle(true, true, false),
+        base: bottle(false, true, false, true),
+        radiant: bottle(true, true, false, true),
     }
 }
 
@@ -71,8 +86,8 @@ pub fn script_v0_4_4b() -> CardScripts {
 /// face's card at its own cost; `KEPT_SCRIPTS` folds those versions' replays under them.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
-        base: bottle(false, false, false),
-        radiant: bottle(true, false, false),
+        base: bottle(false, false, false, true),
+        radiant: bottle(true, false, false, true),
     }
 }
 
@@ -119,7 +134,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BOTTLE: &str = "meditative-037";
-    /// The base face's declared `surcharge`: "It costs (2) more (up to (4))" (1 until issue #4783).
+    /// The base face's declared `surcharge`: "It costs (2) more" (1 until issue #4783, up to (4) until
+    /// issue #5347).
     const SURCHARGE: i32 = 2;
     const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2
     const FILLER: &str = "core-005";
@@ -187,12 +203,16 @@ mod tests {
         (mine, theirs)
     }
 
-    /// R1704003: the `costMod` a raise of `by` leaves on a card the bottle added: what takes its price
-    /// up to (4) at most, and nothing on an X-cost card.
-    fn raise_on(card: &CardInstance, by: i32) -> i32 {
+    /// R1704003, R5347006: the `costMod` a raise of `by` leaves on a card the bottle added: all of it,
+    /// or with `capped` (before issue #5347) what takes its price up to (4) at most; nothing on an X-cost
+    /// card either way.
+    fn raise_on(card: &CardInstance, by: i32, capped: bool) -> i32 {
         let def = crate::card_def(&card.def_id);
         if def.cost == CardCost::X {
             return 0;
+        }
+        if !capped {
+            return by;
         }
         by.min((RAISE_UP_TO - query_cost(&def)).max(0))
     }
@@ -364,32 +384,32 @@ mod tests {
                     .collect()
             }
 
-            /// R1704003: a card at (2) or less costs (2) more, and one at (3) only (1) more, up to (4).
+            /// R5347006: every card with a price costs the surcharge, (2), more, a card at (4) or more
+            /// too, and an X-cost card takes no raise.
             #[test]
-            fn r1704003_at_3_or_less_costs_2_more_up_to_4() {
-                let seen: Vec<(Option<i32>, i32)> = raised("bottle-raise-low", 80)
-                    .into_iter()
-                    .filter(|(printed, _)| printed.is_some_and(|cost| cost <= 3))
-                    .collect();
-                assert!(seen.iter().any(|(printed, _)| *printed == Some(3)), "{seen:?}");
-                assert!(
-                    seen.iter().any(|(printed, _)| printed.is_some_and(|cost| cost <= 2)),
-                    "{seen:?}"
-                );
+            fn r5347006_every_priced_card_costs_2_more_with_no_cap() {
+                let seen = raised("bottle-raise-low", 80);
+                assert!(seen.iter().any(|(printed, _)| printed.is_some_and(|cost| cost <= 3)), "{seen:?}");
+                assert!(seen.iter().any(|(printed, _)| printed.is_some_and(|cost| cost >= 4)), "{seen:?}");
                 for (printed, cost_mod) in &seen {
-                    let printed = printed.expect("a printed cost");
-                    assert_eq!(*cost_mod, SURCHARGE.min(RAISE_UP_TO - printed), "{seen:?}");
+                    let want = if printed.is_some() { SURCHARGE } else { 0 };
+                    assert_eq!(*cost_mod, want, "{seen:?}");
                 }
             }
 
+            /// R1704003, R767000: the script kept for the replays before issue #5347 stops the raise at (4):
+            /// a card at (3) costs (1) more, and one at (4) or more what it did.
             #[test]
-            fn r1704003_at_4_or_more_unchanged() {
-                let seen: Vec<(Option<i32>, i32)> = raised("bottle-raise-high", 80)
-                    .into_iter()
-                    .filter(|(printed, _)| printed.is_none_or(|cost| cost >= 4))
-                    .collect();
-                assert!(seen.iter().any(|(printed, _)| *printed == Some(4)), "{seen:?}");
-                assert!(seen.iter().all(|(_, cost_mod)| *cost_mod == 0), "{seen:?}");
+            fn r1704003_r767000_the_kept_script_raises_up_to_4() {
+                crate::under_kept(BOTTLE, super::super::super::script_kept_5347(), || {
+                    let seen = raised("bottle-raise-low", 80);
+                    assert!(seen.iter().any(|(printed, _)| *printed == Some(3)), "{seen:?}");
+                    assert!(seen.iter().any(|(printed, _)| printed.is_some_and(|cost| cost >= 4)), "{seen:?}");
+                    for (printed, cost_mod) in &seen {
+                        let want = printed.map_or(0, |printed| SURCHARGE.min((RAISE_UP_TO - printed).max(0)));
+                        assert_eq!(*cost_mod, want, "{seen:?}");
+                    }
+                });
             }
 
             #[test]
@@ -506,7 +526,7 @@ mod tests {
                 assert_ne!(new_card.def_id, BOTTLE);
                 assert_eq!(
                     new_card.cost_mod,
-                    raise_on(&new_card, surcharge),
+                    raise_on(&new_card, surcharge, false),
                     "buffed {buffed}"
                 );
             }
@@ -535,7 +555,7 @@ mod tests {
                     if radiant {
                         assert_eq!(new_card.cost_override, Some(0), "the kept script prints (0)");
                     } else {
-                        assert_eq!(new_card.cost_mod, raise_on(&new_card, RAISE), "its printed (1)");
+                        assert_eq!(new_card.cost_mod, raise_on(&new_card, RAISE, true), "its printed (1)");
                     }
                 }
             });

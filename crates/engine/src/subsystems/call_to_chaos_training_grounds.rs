@@ -13,9 +13,10 @@ use serde_json::{Value, json};
 use crate::config::{
     CHAOS_TG_ALTERNATE_CAP, CHAOS_TG_ARMY_TOKENS, CHAOS_TG_ARMY_TOKENS_V0_6_6H, CHAOS_TG_CARD_COST,
     CHAOS_TG_CARDS, CHAOS_TG_CARDS_MANA, CHAOS_TG_CARDS_V0_6_6H, CHAOS_TG_DRAW, CHAOS_TG_EVERY,
-    CHAOS_TG_MANA, CHAOS_TG_MANA_V0_6_6H, CHAOS_TG_PERMANENTS, CHAOS_TG_PERMANENTS_V0_6_6H,
-    CHAOS_TG_RADIANT_CARDS, CHAOS_TG_RADIANT_MANA, CHAOS_TG_REFRESH, CHAOS_TG_REFRESH_V0_6_6H,
-    CHAOS_TG_RUSH_TOKENS, CHAOS_TG_RUSH_TOKENS_V0_6_6H,
+    CHAOS_TG_MANA, CHAOS_TG_MANA_BEFORE_5347, CHAOS_TG_MANA_V0_6_6H, CHAOS_TG_PERMANENTS,
+    CHAOS_TG_PERMANENTS_BEFORE_5347, CHAOS_TG_PERMANENTS_V0_6_6H, CHAOS_TG_RADIANT_CARDS,
+    CHAOS_TG_RADIANT_MANA, CHAOS_TG_REFRESH, CHAOS_TG_REFRESH_V0_6_6H, CHAOS_TG_RUSH_TOKENS,
+    CHAOS_TG_RUSH_TOKENS_V0_6_6H,
 };
 use crate::effects::add_to_hand::AddToHandArgs;
 use crate::effects::delay::ForRestOfGameArgs;
@@ -316,12 +317,20 @@ fn build_mana() -> Effect {
     mana_entry(CHAOS_TG_MANA)
 }
 
+fn build_mana_before_5347() -> Effect {
+    mana_entry(CHAOS_TG_MANA_BEFORE_5347)
+}
+
 fn build_mana_v0_6_6h() -> Effect {
     mana_entry(CHAOS_TG_MANA_V0_6_6H)
 }
 
 fn build_permanents() -> Effect {
     permanents(CHAOS_TG_PERMANENTS)
+}
+
+fn build_permanents_before_5347() -> Effect {
+    permanents(CHAOS_TG_PERMANENTS_BEFORE_5347)
 }
 
 fn build_permanents_v0_6_6h() -> Effect {
@@ -338,7 +347,7 @@ fn build_army_v0_6_6h() -> Effect {
 
 /// §8.11 row 39's ten entries, in the order the card prints them. Each `label` is the clause as the card
 /// prints it, which `chaosRolled` names to both players (R436). Issue #4154 cut entries 1 to 5 and 7 a step
-/// each (R4154304).
+/// each (R4154304), and issue #5347 entries 4 and 5 about a fifth (R5347013).
 pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fortify",
@@ -357,12 +366,12 @@ pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
     },
     ChaosEffectDef {
         name: "mana",
-        label: "Gain 5 mana and draw 2 cards",
+        label: "Gain 4 mana and draw 2 cards",
         build: build_mana,
     },
     ChaosEffectDef {
         name: "permanents",
-        label: "Summon 4 random Training Grounds permanents",
+        label: "Summon 3 random Training Grounds permanents",
         build: build_permanents,
     },
     ChaosEffectDef {
@@ -386,6 +395,62 @@ pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
         build: build_alternate,
     },
     // 10. Core's recursion, the chain counting casts of every edition (R28, R87).
+    ChaosEffectDef {
+        name: "recast",
+        label: "Cast a random Call to Chaos",
+        build: cast_random_call_to_chaos,
+    },
+];
+
+/// R5347013, R767000: §8.11 row 39's ten entries as they were before issue #5347 cut entries 4 and 5: the same
+/// names and builders over the `_BEFORE_5347` numbers, each `label` the clause the card printed then. The
+/// card's kept script (`script_kept_5347`) rolls it for those replays.
+pub const CHAOS_TG_EFFECTS_BEFORE_5347: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "fortify",
+        label: "Summon 2 Rush Tokens, then give your Units on the field, in your hand and in your deck Taunt and Divine Shield",
+        build: build_fortify,
+    },
+    ChaosEffectDef {
+        name: "designs",
+        label: "Fill your hand with Goetzmann Game Designs and replenish 2 mana",
+        build: build_designs,
+    },
+    ChaosEffectDef {
+        name: "cards",
+        label: "Add 3 random Training Grounds cards to your hand, which cost (1), and gain 2 mana",
+        build: build_cards,
+    },
+    ChaosEffectDef {
+        name: "mana",
+        label: "Gain 5 mana and draw 2 cards",
+        build: build_mana_before_5347,
+    },
+    ChaosEffectDef {
+        name: "permanents",
+        label: "Summon 4 random Training Grounds permanents",
+        build: build_permanents_before_5347,
+    },
+    ChaosEffectDef {
+        name: "radiant",
+        label: "Add 2 random Radiant Training Grounds cards to your hand, which cost (1), and gain 1 mana",
+        build: build_radiant,
+    },
+    ChaosEffectDef {
+        name: "army",
+        label: "Summon 2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce",
+        build: build_army,
+    },
+    ChaosEffectDef {
+        name: "golem",
+        label: "Summon a Training-Grounds Golem",
+        build: build_golem,
+    },
+    ChaosEffectDef {
+        name: "alternate",
+        label: CHAOS_TG_ALTERNATE_LABEL,
+        build: build_alternate,
+    },
     ChaosEffectDef {
         name: "recast",
         label: "Cast a random Call to Chaos",

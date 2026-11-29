@@ -327,6 +327,20 @@ pub(crate) fn under_kept<T>(id: &str, scripts: CardScripts, run: impl FnOnce() -
     jackioh_engine::with_shipped(Some(shipped), run)
 }
 
+/// R767000: `under_kept` for several cards at once, each with the scripts kept for it.
+#[cfg(test)]
+pub(crate) fn under_kept_all<T>(kept: Vec<(&str, CardScripts)>, run: impl FnOnce() -> T) -> T {
+    register_all();
+    let scripts: IndexMap<String, CardScripts> = kept
+        .into_iter()
+        .map(|(id, scripts)| (id.to_string(), scripts))
+        .collect();
+    let shipped: &'static jackioh_engine::ShippedCatalog = Box::leak(Box::new(
+        jackioh_engine::ShippedCatalog::new("kept", CATALOG.clone(), scripts),
+    ));
+    jackioh_engine::with_shipped(Some(shipped), run)
+}
+
 /// `under_kept` with rewritten definition `old`.
 #[cfg(test)]
 pub(crate) fn under_kept_as<T>(

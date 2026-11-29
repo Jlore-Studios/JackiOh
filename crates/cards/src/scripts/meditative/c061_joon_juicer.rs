@@ -1,6 +1,7 @@
-//! M #61 Joon Juicer (SPEC §8.8 row 61): (3) Unit, Human, Common, 7/5 → 14/10.
-//!   Both faces: "End of turn: Buff the Unit to the right of this {times|time|times}." — times 4
-//!   (Radiant 8; 5 and 10 through v0.5.2).
+//! M #61 Joon Juicer (SPEC §8.8 row 61): (3) Unit, Human, Common, 7/6 → 14/12 (7/5 → 14/10 before issue
+//! #5347).
+//!   Both faces: "End of turn: Buff the Unit to the right of this {times|time|times}." — times 2
+//!   (Radiant 4; 4 and 8 before issue #5347, 5 and 10 through v0.5.2), catalog data.
 //! Engine: at its controller's end of turn, separate Buffs (Upgrade, R386) on the acting Unit in the
 //!   next lane on its own side (MD-D16, R1060); none or Immutable neighbour: nothing (R129).
 
@@ -69,7 +70,7 @@ mod tests {
     }
 
     #[test]
-    fn r1060_at_your_end_of_turn_four_upgrades_on_the_unit_in_the_next_lane() {
+    fn r1060_at_your_end_of_turn_two_upgrades_on_the_unit_in_the_next_lane() {
         let mut s = scenario(json!({
             "p1": { "field": [{ "def": JOON, "lane": 2 }, { "def": VANILLA, "lane": 3 }, { "def": VANILLA, "lane": 1 }], "hand": [FILLER] },
             "p2": { "hand": [FILLER] },
@@ -80,7 +81,7 @@ mod tests {
         s.end_turn();
         assert!(s.state().rng_cursor > before, "each Buff draws its split");
         let lane3 = upgraded_for(s.events(), &right);
-        assert_eq!(lane3, 4);
+        assert_eq!(lane3, 2);
         assert_eq!(upgraded_for(s.events(), &left), 0);
     }
 
@@ -97,7 +98,7 @@ mod tests {
         let right = s.unit(PlayerId::P1, 4).expect("the unit past its last lane").id.clone();
         let left = s.unit(PlayerId::P1, 1).expect("the left unit").id.clone();
         s.end_turn();
-        assert_eq!(upgraded_for(s.events(), &right), 4);
+        assert_eq!(upgraded_for(s.events(), &right), 2);
         assert_eq!(upgraded_for(s.events(), &left), 0);
     }
 
@@ -179,18 +180,18 @@ mod tests {
         let right = s.unit(PlayerId::P1, 3).expect("the neighbour").id.clone();
         step_param(s.card_mut(JOON), "times", 1);
         s.end_turn();
-        assert_eq!(upgraded_for(s.events(), &right), 5);
+        assert_eq!(upgraded_for(s.events(), &right), 3);
     }
 
     #[test]
-    fn radiant_eight_upgrades() {
+    fn radiant_four_upgrades() {
         let mut s = scenario(json!({
             "p1": { "field": [{ "def": JOON, "lane": 2, "radiant": true }, { "def": VANILLA, "lane": 3 }], "hand": [FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         let right = s.unit(PlayerId::P1, 3).expect("the neighbour").id.clone();
         s.end_turn();
-        assert_eq!(upgraded_for(s.events(), &right), 8);
+        assert_eq!(upgraded_for(s.events(), &right), 4);
     }
 
     #[test]
@@ -207,7 +208,7 @@ mod tests {
         crate::stand_in_backrow(&mut s, &joon, 2);
         crate::stand_in_backrow(&mut s, &right, 3);
         s.end_turn();
-        assert_eq!(upgraded_for(s.events(), &right), 4);
+        assert_eq!(upgraded_for(s.events(), &right), 2);
 
         let mut beside_a_spell = scenario(json!({
             "p1": {

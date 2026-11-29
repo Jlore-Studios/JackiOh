@@ -2503,6 +2503,29 @@ mod rescored_own_prompts_1636 {
         .map(|replay| replay.score)
     }
 
+    /// `world` with the Scarab `play` made, its Discover open.
+    fn at_prompt_of(world: &GameState, play: &ActionBody) -> GameState {
+        let Some(Ok(at_prompt)) = simulate(
+            world,
+            AI,
+            play,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            Prices::NONE,
+        ) else {
+            panic!("the Scarab was refused");
+        };
+        at_prompt
+    }
+
+    /// #848: a second world searched for, not pinned: the first seed from `search-rescore-b` whose Discover
+    /// does not offer `answer`, so a card joining the pool moves the seed and breaks nothing.
+    fn world_without(play: &ActionBody, answer: &ActionBody) -> GameState {
+        let seed = seed_where("search-rescore-b", |seed| {
+            !answers(&at_prompt_of(&scarab_turn(seed, 1), play)).contains(answer)
+        });
+        scarab_turn(&seed, 1)
+    }
+
     /// #1636: the line [Scarab, its answer] found on one world, scored on a world whose offer lacks
     /// that answer, answers that world's own Discover, ends its turn and is scored after the
     /// opponent's reply, as a line that answers that world's offer is.
@@ -2516,16 +2539,8 @@ mod rescored_own_prompts_1636 {
             .unwrap_or_else(|| panic!("the Discover is not open"));
         let line = [play.clone(), answer.clone()];
 
-        let world = scarab_turn("search-rescore-b", 1);
-        let Some(Ok(at_prompt)) = simulate(
-            &world,
-            AI,
-            &play,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            Prices::NONE,
-        ) else {
-            panic!("the Scarab was refused");
-        };
+        let world = world_without(&play, &answer);
+        let at_prompt = at_prompt_of(&world, &play);
         assert_eq!(
             at_prompt.pending.as_ref().map(|pending| pending.player_id),
             Some(AI)
@@ -2567,8 +2582,8 @@ mod rescored_own_prompts_1636 {
             .into_iter()
             .next()
             .unwrap_or_else(|| panic!("the Discover is not open"));
+        let world = world_without(&play, &answer);
         let line = [play, answer];
-        let world = scarab_turn("search-rescore-b", 1);
         let replay = |fill: ReplayFill| {
             let counter = create_node_counter(AI_BUDGET.nodes, None);
             replay_line(&world, AI, &line, &counter, None, Prices::NONE, fill)
