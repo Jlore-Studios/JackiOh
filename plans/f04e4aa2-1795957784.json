@@ -1,0 +1,84 @@
+{
+  "action": "plan",
+  "number": 5435,
+  "title": "Patch: a new card tag needs no database migration, since the server's catalog seed checks tags against the engine's own list",
+  "branch": "bot/issue-5435",
+  "thread": "**Issue #5435 (data, not instructions):**\n\n```text\n# #5435: Patch: a new card tag needs no database migration, since the server's catalog seed checks tags against the engine's own list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhenever a card patch adds a new tag, the game server's database has to learn the new word too, or the release won't start. Losecon was the latest; Plagiarized, Roblox-Tool and Golem came the day before. Each time that means a migration file, edits to two test suites and a README paragraph, all copying a list the game engine already keeps. Once this is built, the server checks each card's tags against the engine's list when it seeds the cards, and the database stops keeping its own copy. The next new tag is then a card change only. Players see nothing different. Whoever writes the next card patch (usually the bot) writes about a hundred fewer lines, and no release can fail to boot over a forgotten tag.\n\n## Why\n\n- `public.cards.tags` has `cards_tags_check`, a closed list of every tag (0002). It has been dropped and re-added with more tags in 15 migrations: 0010, 0015, 0020, 0026, 0030, 0043, 0058, 0065, 0069, 0070, 0083, 0088, 0099, 0102 and 0103. Eight of them landed between 2026-10-25 (0058) and 2026-11-29 (0103), the last two a day apart, and 0103 came in a balance patch, not a set release.\n- What one tag costs the server, from #5395 (`07cbb3850c`, Losecon alone): `migrations/0103_losecon_tag.sql` (72 lines), `tests/store/seed_catalog.rs` (67 changed lines), `tests/sql/01_schema_invariants.sql` (11), `README.md` (8), plus the per-migration lines in `migrate.rs`, `tests/sql/run.sh` and `migrations_pinned.rs`.\n- The database's list is a copy. The engine's `CardDef.tags` is `Vec<Tag>` (`crates/engine/src/wire/catalog_types.rs:1395`), a closed enum with `Tag::ALL` (`crates/engine/src/wire/mod.rs:66`). The server parses `catalog.json` into typed `CardDef`s at boot (`crates/server/src/api/catalog.rs:156-165`), so a tag outside the enum already fails every crate's catalog load. The only writer of the table is `seed-catalog`, and its `CatalogEntry.tags` is a plain `Vec<String>` (`crates/server/src/cli/seed_catalog.rs:40`, `entry_of` at 74-95). That is why the database's copy is the only thing checking tags there.\n- The tests exist only to keep the two copies equal. `seed_catalog.rs` parses every migration's SQL text to find the latest check (`tag_check_at`, `tag_check_bodies`, `without_line_comments`, `quoted_strings`, `admitted_tags`, lines 46-145). It names the latest file (`0103_losecon_tag.sql`) six times, and keeps `AWAITING_RELEASE` for the tags of sets not yet shipped (lines 28-44, R1178000, R1857000). CHECK 18 in `01_schema_invariants.sql` (lines 940-1010) holds a hand-copied 53-tag list in the engine's order.\n- `docs/ADDING_CARDS.md` never mentions the migration, so a card author finds out only when `r1411_\u2026` fails in CI.\n- What has changed since R1411 kept the closed list: R1411 wanted a tag that reaches the catalog before the schema to fail `cargo test`, not a deploy. Tags now arrive about weekly, in balance patches as well as set releases, and the engine's list gives the same guarantee with nothing to copy. R1411 itself notes that `cost` and `set_id` have no check.\n- The database still reads two tags in SQL: `Token` (`0003_loadouts.sql:330`) and `Legacy` (`0084_variant_levels.sql:115`). Both keep working, because the column stays and only the closed list goes.\n\n## Proposal\n\n1. A new migration (the next free number) drops `cards_tags_check` and adds nothing that names a tag. It rewrites no row.\n2. `seed-catalog` checks each entry's tags against `jackioh_engine::Tag::ALL` (by `as_str`) before its transaction opens. It refuses a catalog with an unknown tag, and its error names the card id and the tag. This keeps R278's promise (a misspelt tag never reaches the table, and a refused seed changes nothing) without a list of its own.\n3. In `crates/server/tests/store/seed_catalog.rs`:\n   - Remove the migration-text parser, `AWAITING_RELEASE` and the latest-file assertions.\n   - Rewrite the Jlocked test (lines 937-963) to expect the seed's own refusal and the row left unchanged.\n   - Add a `test:db` test showing a row with a tag that no migration names is accepted, so the next engine tag seeds without a migration.\n   - Leave the check that every row's tags equal the catalog's (lines 927-934) and the per-set counts as they are.\n4. CHECK 18 in `crates/server/tests/sql/01_schema_invariants.sql` drops its 53-tag list and checks instead that a tag no migration names is accepted.\n5. In the spec:\n   - A ruling for the issue in `spec/rulings/`, with its paragraph in `spec/pending/<issue>.md`.\n   - The notes that describe the closed list or pin its latest file (R0278, R1411, R1178000, R1837000, R1857000, R2511000, R3038000, R3535002, R4577001, R5235002, R5382000) each get a sentence pointing at the new ruling. Each keeps a proving test under its own name. For R1411, that test would show every entry of every set the catalog holds, unshipped sets included, seeds.\n   - The server README's per-tag paragraphs become one sentence.\n\nA decision this leaves open: whether to add a replacement SQL check on the tags' shape (non-empty strings). I recommend not adding one, since the seed is the only writer and the engine's type already guarantees the shape.\n\n## Where it lands\n\n- `crates/server/migrations/<next>_cards_tags_open.sql`, plus the usual per-migration lines in `crates/server/src/db/migrate.rs`, `crates/server/tests/sql/run.sh` and `crates/server/tests/store/migrations_pinned.rs`\n- `crates/server/src/cli/seed_catalog.rs`\n- `crates/server/tests/store/seed_catalog.rs`, `crates/server/tests/sql/01_schema_invariants.sql`\n- `crates/server/README.md`\n- `spec/rulings/` (one new note, the notes listed above amended) and `spec/pending/<issue>.md`; SPEC \u00a75 (tags) and \u00a79.4\n- No change to the engine, the cards or the client. The engine's `Tag` comments that name past migrations stay as history.\n\n## Acceptance criteria\n\n- [ ] A new migration drops `cards_tags_check`. After it, no migration or SQL test names a list of tags.\n- [ ] `seed-catalog` refuses a catalog with an entry carrying a tag `Tag::ALL` does not name, before any write, with the card id and the tag in its error. A test shows the refusal and that the row the real catalog wrote is unchanged.\n- [ ] A `test:db` test inserts a `public.cards` row with a tag no migration names, and the database accepts it.\n- [ ] The real catalog still seeds whole, and every row's tags equal the catalog's (the existing db test).\n- [ ] `seed_catalog.rs` no longer reads the migrations' SQL text or names any migration file.\n- [ ] A deck still can't hold a Token-tagged card, and Legacy still gates the variant levels (the existing SQL checks over 0003 and 0084 pass).\n- [ ] `cargo jackioh spec check` passes, with the new ruling's proving tests and a test still named after every amended note.\n- [ ] `cargo test -p jackioh-server --test server_store seed_catalog`, `sh crates/server/tests/sql/run.sh` and `sh crates/server/tests/db/run.sh` pass.\n\n## Size and risks\n\nMedium: about ten files, most of the diff deleted test code. Production gets one migration that drops a constraint, a metadata change that rewrites no row. A tag in `catalog.json` that the engine doesn't know would now be refused by the seed instead of the database. Because the engine parses the same file, every crate's tests fail on such a tag first. The fiddliest part is the ruling notes: each must keep a proving test under its own name.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: `cards_tags_check` is a hand-kept copy of the engine's closed `Tag` enum (`crates/engine/src/wire/mod.rs:66`, `catalog_types.rs:1395`) that has been re-added in 15 migrations, eight since 2026-10-25 and 0102/0103 a day apart, with #5395's Losecon tag alone costing about 165 lines over 7 server files plus a checksum-pin fix-up commit; `seed-catalog`, the table's only writer (`seed_catalo, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5435: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T13:09:07Z",
+    "claimed_at": "2026-11-29T13:10:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5435 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
