@@ -67,7 +67,7 @@ describe("R5391000 a looping effect's animation budget, in a browser", () => {
   it("R5391000 a hero portrait runs at most PORTRAIT_ANIMATIONS_MAX animations", () => {
     cy.mount(
       <div data-effect="portrait" style={{ width: 88, height: 96, position: "relative" }}>
-        <PortraitArt portrait="vanilla" />
+        <PortraitArt portrait="vanilla" className="hero-portrait-art" />
       </div>,
     );
     cy.get('[data-effect="portrait"]').should(($el) => {
@@ -112,7 +112,7 @@ describe("R5391000 a looping effect's animation budget, in a browser", () => {
         cy.mount(
           <div style={{ display: "flex", gap: 16, padding: 16, background: "#1b1f2b" }}>
             <div style={{ width: 88, height: 96, position: "relative" }}>
-              <PortraitArt portrait="vanilla" />
+              <PortraitArt portrait="vanilla" className="hero-portrait-art" />
             </div>
             <Minion kind="Charge" />
             <div style={{ width: 120, height: 168, position: "relative" }}>
