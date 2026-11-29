@@ -20451,13 +20451,15 @@
     "what": "build #5432 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-29T21:15:38Z",
+    "at": "2026-11-29T21:27:41Z",
     "notes": [
-      "delivered revise #5394 on claude-4 (run 46302749021): approved",
-      "delivered revise #5422 on claude-8 (run 46302687256): approved",
-      "started revise #5422 on claude-8 (run 46311697526)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered build #5432 on claude-1 (run 46304471815): interrupted",
+      "delivered build #5460 on claude-6 (run 46303547318): built",
+      "delivered review #5405 on claude-3 (run 46281003721): interrupted",
+      "started review #5405 on claude-3 (run 46312592979)",
+      "started review #5467 on claude-6 (run 46312647490)",
+      "started build #5432 on claude-8 (run 46312704034)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21163,7 +21165,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T21:15:38Z",
+  "loop_tick": "2026-11-29T21:27:41Z",
   "machine_disk": {
     "issue": null,
     "reading": {
