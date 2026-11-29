@@ -21969,7 +21969,16 @@
       "feedback_since": "2026-11-29T02:35:42Z",
       "issue": 5389,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "bea3b7e6fe2da0a8c9acc0df0f5da732474afc6c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
