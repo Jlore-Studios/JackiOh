@@ -20071,7 +20071,7 @@
       "stop_requested": false
     },
     "5336": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -20100,20 +20100,20 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5312,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-6",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "agy",
       "question": "",
       "queued_at": "2026-11-29T02:44:13Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "46216465004",
-      "runs_on": "ubuntu-latest",
+      "run_id": "pending:a78e968e-1795920398",
+      "runs_on": "night-vm-agy",
       "self_check_findings": [],
       "session": {
         "action": "review",
@@ -20133,7 +20133,7 @@
         "run": "46201887778"
       },
       "source": "",
-      "started_at": "2026-11-29T02:34:49Z",
+      "started_at": "2026-11-29T02:47:18Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -21770,9 +21770,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T02:46:23Z",
+    "at": "2026-11-29T02:47:18Z",
     "url": "",
-    "what": "review #5397 on claude-8"
+    "what": "review #5336 on agy"
   },
   "last_sweep": {
     "at": "2026-11-29T02:32:56Z",
