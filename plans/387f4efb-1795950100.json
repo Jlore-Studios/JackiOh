@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5426,
+  "title": "Patch: every question a card asks its player reads in Chinese for a Chinese reader",
+  "branch": "bot/issue-5426",
+  "thread": "**Issue #5426 (data, not instructions):**\n\n```text\n# #5426: Patch: every question a card asks its player reads in Chinese for a Chinese reader\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a card asks its player to choose something, the box that opens has a title saying what the choice is for: \"Discover a Felinors vs Humans card\", \"Look at your opponent's hand\", \"Secretly choose the one that gains Fragile\". A player who has set the game to Chinese sees the cards on offer in Chinese, but about half of these titles still in English, so they have to guess what they are being asked. 13 of the English titles are in the Felinors vs Humans set that shipped this month. Once this is built, every one of these titles reads in Chinese, and a new card whose question has no Chinese fails its own pull request, as a card with no Chinese name or text already does.\n\n## Why\n\n- The client shows a pending choice's title through `t(pending.prompt)` (`apps/web/src/game/Prompt.tsx:505`, `:1192`, and the waiting line at `:2011`). With no exact `zh-CN.json` entry, `t()` gives back the English. A `{name}` key only stands in when it has two or more words of its own (`apps/web/src/i18n/i18n.ts:113`, `:136-138`).\n- No test looks at these sentences. `i18n.test.ts:296` scans only the client's own `t()` literals. `:309` walks the tables that feed `t()` (mode text, anomalies, cosmetics, the Assault's content) but not prompts. `:373` reads the engine's Rust source for Call to Chaos and modifier labels only. `docs/ADDING_CARDS.md` row 11 asks a card for its Chinese `name`, `base`, `radiant` and `previews`, not its prompt.\n- I measured it with a scan of the non-test code of `crates/cards/src/scripts/**` for `\"prompt\": \"\u2026\"` (both arms of an `if radiant`), `prompt: Some(\"\u2026\")` and `const \u2026PROMPT: &str`, checked under `t()`'s own exact-or-pattern rules. It found about 80 prompt literals, and 44 different sentences among them have no entry. Three more are built with `format!`. The engine adds one more: `crates/engine/src/effects/secret_pick.rs:37`. By set: Felinors vs Humans 13, Stinkyscape 7, Infinite Assault 7, Stinkyscape+ 6, Meditative+ 5, Classic 2, Meditative 2, Core 2, Classic+ 1. Packet Sniffer's prompt is counted in both sets that print it. Examples: `felinors_vs_humans/c048_toxic_timmy.rs:25-28`, `c130_packet_sniffer.rs:32`, `c046_manifestor.rs:103`, `c002_mother.rs:62`, `c081_old_timer_catboy.rs:155`.\n- This class of bug has been fixed twice already, each time for one source of words only: 77cb282e6d (Heroic Power's powers, Anomaly titles and other table-fed words, held by a test) and #5280 (four untranslated Commanders). Card prompts are the source that is still open, and the newest set made it bigger.\n\n## Proposal\n\n1. Add a Simplified Chinese entry to `apps/web/src/i18n/zh-CN.json` for each of the 45 literal prompts, using the card's Chinese name from `crates/cards/chinese.json` where the prompt names its card (\"M.O.T.H.E.R: choose a card in your hand\"). Give the formatted ones a `{name}` key where `t()`'s pattern rule lets one match. Leave the scripts' English alone: no card, replay or patch note changes.\n2. Add `it(\"R711000 every prompt a card script or the engine opens reads in Chinese\", \u2026)` to `i18n.test.ts`. Model it on `chaosLabels()`: it reads `crates/cards/src/scripts/**/*.rs` and `crates/engine/src/effects/*.rs` up to `#[cfg(test)]` and collects the four literal shapes above, leaving out any with a `{`. Then, under `zh-CN`, it fails with the file and the literal for every prompt whose `t()` comes out wholly or half English, reusing the `HAN`/`ENGLISH_RUN` check of the half-translation test at `:373`, after removing the Chinese card names first, because some keep their Latin letters (`chinese.json` keeps M.O.T.H.E.R as it is). A floor on the count (more than 70) keeps a broken scan from passing with nothing to check.\n3. In `docs/ADDING_CARDS.md`, row 11 names the new entry and its test.\n\n## Where it lands\n\n- `apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/i18n.test.ts`, and `apps/web/src/writing.test.ts` if a set name such as \"Felinors vs Humans\" or \"Infinite\" must join `PROPER_NAMES` for the R3230000 sentence-case guard, which reads every dictionary key of six words or fewer. Also `docs/ADDING_CARDS.md`.\n- SPEC: R711000 (the reader's language), whose existing tests this extends. No new ruling.\n- CI: a change under `crates/cards/src/` already turns `web` on (`scripts/ci-scope.sh:423`, the `*) on web` fallback), so the new scan needs no new scope line.\n\n## Acceptance criteria\n\n- [ ] Under `zh-CN`, `t(\"Discover a Felinors vs Humans card\")`, `t(\"Look at your opponent's hand\")` and `t(\"Look at your opponent's hand and choose a card secretly\")` contain Han characters and no run of English words.\n- [ ] The new test passes, and it fails naming `c130_packet_sniffer.rs` when that prompt's entry is deleted from `zh-CN.json`.\n- [ ] The scan collects more than 70 prompts, and both arms of Toxic Timmy's `if radiant` are among them.\n- [ ] No file under `crates/` changes.\n- [ ] `pnpm --dir apps/web test src/i18n/i18n.test.ts src/writing.test.ts` is green.\n\n## Size and risks\n\nMedium: about 50 dictionary lines, one test of about 40 lines and one doc line, with no Rust or catalog change. Risks: the scan only finds literals, so a prompt passed in through a helper's argument or built with `format!` is outside its reach. Its comment says so, as `chaosLabels()`'s does. The ongoing cost is one more dictionary line for a new card that writes its own prompt, next to the Chinese that card already has to write, and the test names the file that needs it. The translations are written by the bot, so a native reader may want to polish their wording later.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: `Prompt.tsx:505` and `:1192` show `t(pending.prompt)`, and a scan of the non-test code in the card scripts and engine effects finds 41 prompt literals that `t()` can't match exactly or by pattern (44 with the `if radiant` arms, such as `c048_toxic_timmy.rs:25-28`), so a Chinese reader sees these choice titles in English, while R711000 and R4676001 both say prompt titles are read through, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5426: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T10:59:43Z",
+    "claimed_at": "2026-11-29T11:02:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
