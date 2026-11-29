@@ -10,9 +10,11 @@
 //! travels left when it is reached do nothing (R2521008). The travels are free: none of Alteran
 //! Reach's (1) is paid and no Alteran Reach need be on the field; each is a travel, so it spends a
 //! Radiant Alteran Reach's free first travel of the turn as any travel does (R1847002). `nodes` is
-//! declared (R386) and read through `param`; both faces run this script.
+//! declared (R386) and read through `param`; both faces run this script. R5347010: since issue #5347 a map
+//! its travel charts holds no Mana node, as Alteran Reach's travel charts; `script_kept_5347` charts as
+//! before, Mana among them, for those replays (R767000).
 
-use jackioh_engine::effects::travel_starscape;
+use jackioh_engine::effects::{travel_starscape, travel_starscape_charting};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-001-5";
@@ -21,20 +23,38 @@ pub const ID: &str = "meditativeplus-001-5";
 /// gives it.
 const EDGE_OF_THE_UNIVERSE: &str = "stinkyscape-148-1";
 
-/// R2521008: `nodes` travels, one after another, each stopping at the edge.
-fn star_chart() -> Script {
+/// R2521008: `nodes` travels, one after another, each stopping at the edge; `before_5347`: a map they
+/// chart may hold Mana, as before issue #5347 (R5347010).
+fn star_chart(before_5347: bool) -> Script {
     Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             (0..param(&*ctx, "nodes").max(0))
-                .map(|_| travel_starscape(EDGE_OF_THE_UNIVERSE))
+                .map(|_| {
+                    if before_5347 {
+                        travel_starscape_charting(
+                            EDGE_OF_THE_UNIVERSE,
+                            jackioh_engine::config::STARSCAPE_CHART_BEFORE_5347,
+                        )
+                    } else {
+                        travel_starscape(EDGE_OF_THE_UNIVERSE)
+                    }
+                })
                 .collect()
         })),
         ..Script::default()
     }
 }
 
+/// R767000, R5347010: before issue #5347 a map its travel charted could hold Mana; `KEPT_SCRIPTS` folds
+/// those replays under it.
+pub fn script_kept_5347() -> CardScripts {
+    let base = star_chart(true);
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
 pub fn script() -> CardScripts {
-    let base = star_chart();
+    let base = star_chart(false);
     // The same script: the Radiant face's 4 is its declared `nodes`, which `param` reads off the face.
     let radiant = base.clone();
     CardScripts { base, radiant }

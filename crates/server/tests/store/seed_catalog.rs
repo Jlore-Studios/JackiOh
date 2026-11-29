@@ -813,14 +813,15 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // R1857000: the four tags 0065 admits, the Stinkyscape set's alone: #27 to #36 (Drone
         // Core), #50 to #61 and #140 to #143 (Weapon), #137.1 to #137.4 (War Doctrine) and #91 and
         // #92 (Swarm).
-        // The Stinkyscape+ set adds nine Weapons and fifteen Swarm cards, and no Drone Core or War Doctrine;
+        // The Stinkyscape+ set adds nine Weapons and sixteen Swarm cards (fifteen until issue #5347 retagged
+        // its #142.2 Swarm Golem from Mindustrial), and no Drone Core or War Doctrine;
         // its patch to shipped cards (S01, #3551) makes Classic+ #49 Jay Fungus a Swarm card too. The
         // Felinors vs Humans set adds one Swarm card, #111.
         for (tag, other, count, stinky_plus, fvh) in [
             ("Drone Core", 0, 10, 0, 0),
             ("Weapon", 0, 16, 9, 0),
             ("War Doctrine", 0, 4, 0, 0),
-            ("Swarm", 1, 2, 15, 1),
+            ("Swarm", 1, 2, 16, 1),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
@@ -850,7 +851,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // R3535002: the nine family tags 0088 admits, the Stinkyscape+ set's (counts from `catalog check`,
         // SPEC §8.12), and Paperclip on Stinkyscape #44 too, Great Paperclip Theory I since S01 (#3551).
         for (tag, stinky, count) in [
-            ("Mindustrial", 0, 78),
+            ("Mindustrial", 0, 77),
             ("Mineral", 0, 7),
             ("Automa-α", 0, 5),
             ("Automa-β", 0, 5),
