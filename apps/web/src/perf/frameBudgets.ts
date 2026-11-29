@@ -36,6 +36,16 @@ export const FRAME_PROBE_LOOP_SECONDS = 3;
  * Largest p95: idle 350.0 -> budget 1800; combat 566.7 -> budget 2900. Largest task
  * counts: idle 1 -> 5; combat 39 -> 200. Dropped share stays 100% (every frame over the
  * 25 ms threshold under software rendering), so only p95 and long tasks gate.
+ *
+ * Re-measured 2026-11-29 for issue #5391 (R5391000: a portrait's motes and a mark's motes
+ * drift in three animated groups, not one animation each), one run per tree on the bot's
+ * shared machine (headless Chrome for Testing 154, software rendering) via
+ * `pnpm --dir e2e probe:frames`: the same unchanged spec against the tree before the change
+ * (8cbc1bee95) and after it. Idle running animations: 62 before, 56 after (two heroes, three
+ * fewer each). The idle board had already grown past #3605's 54, so 56 is under no 54 but the
+ * like-for-like drop is 62 to 56. Idle p95 16.80 ms both, idle long tasks 1 both; combat p95
+ * 49.9 ms before and 50.0 ms after, long tasks 6 both. The budgets above are not re-derived:
+ * the change moves none of these numbers near them.
  */
 export const FRAME_P95_BUDGET_IDLE_MS = 1800;
 
