@@ -3,7 +3,7 @@
 //! object is a `const` of a struct named after it (SURFACE §4.2).
 
 use jackioh_engine::config::{
-    CN_TECH_MIN_GAMES, HERO_HEALTH, KY_COMPETITION_MAX, MARKETPLACE_CREDITS_PER_MANA,
+    CN_TECH_MIN_GAMES, HAND_CAP_MAX, HERO_HEALTH, KY_COMPETITION_MAX, MARKETPLACE_CREDITS_PER_MANA,
 };
 use jackioh_engine::{KeywordKind, SetName};
 use serde::{Deserialize, Serialize};
@@ -1459,6 +1459,18 @@ pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 /// again from the graveyard (Classic #90 In Too Deep's reward) scored a little better each cast than
 /// ending the turn, so the AI cast it until the match's action cap (#1885).
 pub const AI_SAME_CARD_PLAYS_PER_TURN: usize = 3;
+
+/// R5224001: the most cards the AI plays in one turn, whatever their instances (`turnLog.cardsPlayed`);
+/// past it no play is a candidate until the next turn, and the turn's attacks, abilities and End turn are
+/// left. `AI_SAME_CARD_PLAYS_PER_TURN` caps one instance, so a card that hands back a fresh copy of itself
+/// as it is played dodges it: S+ #83 Offworld Replicant, Stacked on its own lane while IA #72 Overclock to
+/// Infinity made every card cost (0), evolved and added a new Replicant to the hand each play, each play
+/// scoring a little better than ending the turn, and the Hard AI played 559 of them in one turn, to the
+/// sweep's action cap (FvH #144 Plagiarized: Doomsday Clock's `timeout` ban, game
+/// `sweep:hard:felinorsvshumans-144:radiant:6`). A backstop sized as every card the largest hand holds
+/// (`HAND_CAP_MAX`) played the most times one card may be: a turn that plays its hand, refills it and
+/// plays it again comes nowhere near it, and only a loop reaches it.
+pub const AI_PLAYS_PER_TURN: usize = HAND_CAP_MAX as usize * AI_SAME_CARD_PLAYS_PER_TURN;
 
 /// `AI_WIN_RATE`'s shape: how a deal's `strength` leans the draw on the win-rate table it is handed
 /// (`AiDeckOptions::win_rates`, R3049002).
