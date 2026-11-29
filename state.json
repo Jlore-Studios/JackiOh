@@ -21711,16 +21711,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/09-architecture/9.11-card-statistics.md"
+          ],
+          "from": "cfdfa61ec24fd729066a0234834ab5f5b9a1ef35",
+          "main": "002a9a4f682fa8722f7fca57468ee0dab72b40dc"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "46211200478",
+            "run": "46215110544",
             "tier": "strong"
           }
         ],
-        "sha": "cfdfa61ec24fd729066a0234834ab5f5b9a1ef35",
+        "sha": "8593c8ab72bb3fd3da29ca3a53ade5f8df14f66c",
         "tiers": {
           "claude": "strong"
         }
