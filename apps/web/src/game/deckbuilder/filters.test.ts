@@ -248,6 +248,7 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Paperclip",
       "Plagiarized",
       "Roblox-Tool",
+      "Losecon",
     ]);
     // Only the ten AI tokens carry "AI", the Prime tokens "Prime", Otherworldly Removal's three
     // tokens "Other-Origins" (R1837000) and the six Resource tokens "Resource" (#2521), and the pool

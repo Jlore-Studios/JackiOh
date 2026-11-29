@@ -36,7 +36,8 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// The AI's Reign, a 12/8 Windfury Pierce, against the enemy as given: the scenario and the Reign's id.
+/// The AI's Reign, a 12/8 Windfury (Ranged, Cleave and Armor 5 since issue #5382, which took its Pierce),
+/// against the enemy as given: the scenario and the Reign's id.
 fn reign_into(seed: &str, enemy: Value) -> (Scenario, String) {
     let s = board(seed, json!({ "field": [REIGN] }), enemy);
     let reign = s.unit(AI, 1).expect("the Reign stands in lane 1").id;
@@ -64,12 +65,14 @@ fn r5229000_reign_swinging_twice_at_a_hero_on_30_reads_32() {
     assert_eq!(result.winner, Winner::P1);
 }
 
-/// R5229000: the tick is unpierced, so a hero's Armor 3 takes 3 of the Burn 8 (29 read, the hero left on 1),
-/// and a hit that leaves the hero no life adds no Burn: on a hero at 12 the first swing is lethal alone,
-/// and the read is the 24 the swings deal.
+/// R5229000: the tick is unpierced, so a hero's Armor 3 takes 3 of the Burn 8 while the swings pierce it
+/// (29 read, the hero left on 1), and a hit that leaves the hero no life adds no Burn: on a hero at 12 the
+/// first swing is lethal alone, and the read is the 24 the swings deal. Issue #5382 took Reign's own
+/// Pierce, so the Reign here is granted it, keeping the tick the one hit the Armor meets.
 #[test]
 fn r5229000_the_tick_meets_armor_and_a_lethal_hit_leaves_no_burn() {
     let (mut s, reign) = reign_into("r5229000-armor", json!({ "health": 30, "armor": 3 }));
+    s.card_mut(reign.as_str()).granted_keywords.push(Keyword::Pierce);
     assert_eq!(face_threat(s.state(), AI), 29);
     assert_eq!(face_threat_with(s.state(), AI, &OFF), 24);
     s.attack(reign.as_str(), "hero");

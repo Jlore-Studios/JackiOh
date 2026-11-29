@@ -1,7 +1,7 @@
-//! SPEC §8.14 FvH #4 KY's Unification Mandate ((3) Spell, KY, Legendary), a card of the Felinors vs Humans
-//! set (R5235000).
+//! SPEC §8.14 FvH #4 KY's Unification Mandate ((4) Spell, KY, Legendary; (3) and 5/5 through v0.7.0, issue
+//! #5382, card data), a card of the Felinors vs Humans set (R5235000).
 //!   Base and Radiant: "Set the Attack and Health of your Units to {stats}/{stats}. For the rest of the
-//!   game, whenever you summon a Unit, set its Attack and Health to {stats}/{stats}." (5; Radiant 8)
+//!   game, whenever you summon a Unit, set its Attack and Health to {stats}/{stats}." (4; Radiant 8)
 //!
 //! `set_stats_all` over its controller's field Units, Hearthstone's set (R1185002): an overwrite of the
 //! stat line, damage healed, an Immutable Unit passed by (R23) and, the Spell's effect, one Immune to
@@ -127,20 +127,20 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r5237000_sets_your_units_to_5_5_now_and_every_unit_you_summon_later() {
-            expect_mandate("fvh004-base", false, 5);
+        fn r5237000_sets_your_units_to_4_4_now_and_every_unit_you_summon_later() {
+            expect_mandate("fvh004-base", false, 4);
         }
 
         #[test]
-        fn r1748000_a_buffed_mandate_sets_6_6_now_and_later() {
+        fn r1748000_a_buffed_mandate_sets_5_5_now_and_later() {
             let mut s = mandate_board("fvh004-buff", false);
-            assert_eq!(crate::upgrade_number(&mut s, ID, "stats"), 6);
+            assert_eq!(crate::upgrade_number(&mut s, ID, "stats"), 5);
             let first = at(&s, P1, 1);
             s.play(ID, json!({}));
-            expect_set(&mut s, &first, 6);
+            expect_set(&mut s, &first, 5);
             s.play(SMALL, json!({}));
             let later = at(&s, P1, 3);
-            expect_set(&mut s, &later, 6);
+            expect_set(&mut s, &later, 5);
         }
 
         #[test]
@@ -158,7 +158,7 @@ mod tests {
             s.play(&radiant, json!({}));
             s.play(SMALL, json!({}));
             let small = at(&s, P1, 1);
-            // 5/5, then 8/8: the last made sets last.
+            // 4/4, then 8/8: the last made sets last.
             expect_set(&mut s, &small, 8);
         }
     }

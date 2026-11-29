@@ -55,6 +55,8 @@ struct HandRiders {
     keywords: Option<Vec<Keyword>>,
     /// R3565000: the Tribute X the card has while it is in a hand or a deck (0: none).
     tribute: Option<i32>,
+    /// R5382004: the card has no Overload: its own "Overload (X)" pays nothing.
+    no_overload: Option<bool>,
     /// R3570001: the card is marked to enter the field evolved (R3536002), when its text prints an Evolve hook.
     enters_evolved: Option<bool>,
 }
@@ -139,6 +141,13 @@ fn apply_cost_riders(card: &mut CardInstance, riders: &HandRiders) {
         card.memory.insert(
             crate::play_choices::TRIBUTE_SET_KEY.to_string(),
             Value::from(tribute.max(0)),
+        );
+    }
+    // R5382004: "It has no Overload" is a price too, so it goes on as the Tribute does.
+    if riders.no_overload == Some(true) {
+        card.memory.insert(
+            crate::play_choices::NO_OVERLOAD_KEY.to_string(),
+            Value::Bool(true),
         );
     }
 }
@@ -322,6 +331,7 @@ impl AddToHandArgs {
             fixed_x: self.fixed_x,
             keywords: None,
             tribute: None,
+            no_overload: None,
             enters_evolved: None,
         }
     }
@@ -429,6 +439,10 @@ pub struct AddRandomFromCatalogArgs {
     /// Tribute X each card added has while in a hand or a deck, in place of its printed one (0: none).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute: Option<i32>,
+    /// R5382004 (Stinkyscape+ #129 Multiplicative Reconstructor's "It has no Overload", since issue
+    /// #5382): each card added pays nothing for its own "Overload (X)" (`play_choices::overload_waived_on`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_overload: Option<bool>,
     /// R3570001 (Stinkyscape+ #142's "random Evolved Swarm cards"): each card added is marked to enter the
     /// field evolved (R3536002), when its text prints an Evolve hook; a card with none is added plain.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -457,6 +471,7 @@ impl AddRandomFromCatalogArgs {
             fixed_x: None,
             keywords: self.keywords.clone(),
             tribute: self.tribute,
+            no_overload: self.no_overload,
             enters_evolved: self.enters_evolved,
         }
     }

@@ -1,19 +1,18 @@
 //! SPEC §8.12 S+ #125 Omura, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
 //! 7/17
-//! **Tribute 3**
+//! **Tribute 2**
 //! **Ranged**
-//! **Taunt**
 //! **Armor 8**
 //! **Activate 1:** Deal 12 **Pierce Trample** damage. Has a 3-turn cooldown.
 //! \~\~\~
 //! 14/34
-//! **Tribute 3**
+//! **Tribute 2**
 //! **Ranged**
-//! **Taunt**
 //! **Armor 16**
 //! **Activate 1:** Deal 24 **Pierce Trample** damage. Has a 3-turn cooldown.
 //!
-//! Tribute 3 is the script's `tribute` (R101). R3560008: the Activate aims at one declared enemy
+//! Tribute 2 (Tribute 3 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
+//! `tribute` (R101). R3560008: the Activate aims at one declared enemy
 //! Unit (R1862000); R703: it is not offered while there is none; Pierce is `ignoreArmor`, Trample's excess hits that Unit's controller's hero
 //! (R346). R3550003: a 3-turn cooldown sits out two turns after a use.
 
@@ -22,8 +21,10 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-125";
 
-/// "Tribute 3" (R101).
-const TRIBUTE: i32 = 3;
+/// "Tribute 2" (R101).
+const TRIBUTE: i32 = 2;
+/// "Tribute 3", through v0.7.0 (issue #5382).
+const TRIBUTE_BEFORE_5382: i32 = 3;
 
 /// "Activate 1": one use a turn (R384).
 const USES: i32 = 1;
@@ -31,10 +32,10 @@ const USES: i32 = 1;
 /// A 3-turn cooldown: the use sits out two turns (R3550003).
 const COOLDOWN_TURNS: i32 = 3;
 
-fn omura() -> Script {
+fn omura(tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         activations: vec![ActivationDecl {
@@ -71,8 +72,16 @@ fn omura() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: omura(),
-        radiant: omura(),
+        base: omura(TRIBUTE),
+        radiant: omura(TRIBUTE),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, Tribute 3 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: omura(TRIBUTE_BEFORE_5382),
+        radiant: omura(TRIBUTE_BEFORE_5382),
     }
 }
 
