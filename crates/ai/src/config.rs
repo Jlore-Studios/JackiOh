@@ -1030,7 +1030,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     random_targets: 1.0,
     // R5353000 (issue #5353): 2.0, about a two-crystal play, untuned. Each play the opponent's coming turn
     // loses to Locks on its empty unit zones (Meditative #98 Showdown, IA #125 Zone Lock, S #3 Meteor) counts
-    // against that player, at next-turn crystals' worth. SCREEN-PENDING. 0 turns it off (GREEDY_EVAL).
+    // against that player, at next-turn crystals' worth. Its fork screen on improve-dev against the control
+    // at 409e6785d7 read 200 trunk games, 7 forks, 2 live, edge +0.188 (-0.150 to +0.525); inconclusive
+    // (R4319000), so its scene tests (crates/ai/tests/ai/zone_lock.rs) settle it (training/improve.md, A
+    // screen). 0 turns it off (GREEDY_EVAL).
     enemy_zone_lock: 2.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
