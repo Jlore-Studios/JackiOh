@@ -47,6 +47,21 @@ export const FRAME_PROBE_LOOP_SECONDS = 3;
  *   run 3: idle 16.7/16.8, dropped 1.7%, tasks 1, idle running animations 36; combat 16.7/50.0, tasks 8
  * The busy board's idle running animations fall from 62 to 36 and its idle p95 is no worse. Every
  * phase ran far under the 2026-11-10 numbers on this machine, so the budgets above are kept.
+ *
+ * Re-measured 2026-11-29 for #5391 (R5391000: a portrait's motes and a mark's motes drift in three animated
+ * groups, not one animation each, and the loop budget charges the groups) on the bot's machine (headless Chrome
+ * for Testing 154) via `pnpm --dir e2e probe:frames` (after, run 1) and the same unchanged spec against a
+ * built, previewed tree for the rest: the branch merged with `main` (after) and `main` itself (before, d290cf836e),
+ * two runs each; median/p95 in ms:
+ *   before 1: idle 16.7/33.3, dropped 7.0%, tasks 1, idle running animations 36; combat 16.7/50.0, tasks 8
+ *   before 2: idle 16.7/33.4, dropped 13.2%, tasks 1, idle running animations 36; combat 16.7/66.6, tasks 10
+ *   after 1:  idle 16.7/33.4, dropped 11.9%, tasks 1, idle running animations 36; combat 16.7/66.6, tasks 8
+ *   after 2:  idle 16.7/33.4, dropped 12.4%, tasks 1, idle running animations 36; combat 16.7/50.1, tasks 9
+ * Idle running animations hold at 36, under #3605's 54, and the idle p95 is no worse. They do not fall from
+ * `main`'s 36 because the shared loop budget (R5389000, `MOTION_LOOP_MAX` = 16) already capped the board's
+ * decorations, and I take that cap to be full on this board (inferred, not counted): the groups make each
+ * portrait claim 4 of it, not 7, so more decorations run inside the same cap. The dropped share and the combat
+ * p95 vary as much between two runs of `main` (7.0% and 13.2%; 50.0 and 66.6) as between the trees.
  */
 export const FRAME_P95_BUDGET_IDLE_MS = 1800;
 

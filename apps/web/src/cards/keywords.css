@@ -1083,13 +1083,15 @@
   }
 }
 
+/* R5391000: the amplitude is a share of the wrapper's whole box now, the old 2% and -1.5% of an edge's
+   box (about 77% by 56% of the face). */
 @keyframes kw-edge-shift {
   0%,
   100% {
     transform: translate(0, 0);
   }
   50% {
-    transform: translate(2%, -1.5%);
+    transform: translate(1.55%, -0.86%);
   }
 }
 

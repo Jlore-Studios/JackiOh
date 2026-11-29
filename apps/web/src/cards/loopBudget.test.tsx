@@ -18,7 +18,7 @@ import type { CardView } from "@jackioh/shared";
 
 import { resetShedForTests, setShedLevel, SHED_FACES, SHED_FULL, SHED_LOOPS, SHED_MAX, SHED_STILL } from "../fx/shed.ts";
 import { hinderedCrystals } from "../fx/manaMarks.ts";
-import { PORTRAIT_MOTE_COUNT } from "../emotes/config.ts";
+import { PORTRAIT_MOTE_COUNT, PORTRAIT_MOTE_PHASES } from "../emotes/config.ts";
 import { PORTRAIT_LOOPS, PortraitArt } from "../emotes/PortraitArt.tsx";
 import Card from "../game/Card.tsx";
 import { cardLoops, type CardLoopsInput } from "../game/cardLoops.ts";
@@ -27,7 +27,7 @@ import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { card } from "../test/fixtures.ts";
 import { resetVisibility, setReducedMotion, setVisibility } from "../test/setup.ts";
 import { MOTION_LOOP_COSTS, MOTION_LOOP_MAX, MOTION_LOOP_SHED_MAX } from "./constants.ts";
-import { MARK_MOTES } from "./marks.ts";
+import { MARK_MOTE_PHASES } from "./marks.ts";
 import {
   MOTION_LOOP_KEYFRAMES,
   REST_LOOP_RANK,
@@ -318,9 +318,9 @@ describe("R5389000 each host claims what it runs", () => {
   it("R5389000 cardLoops costs what each decoration runs", () => {
     expect(cardLoops(NONE)).toEqual({ cost: 0, look: "" });
     expect(cardLoops({ ...NONE, glow: true })).toEqual({ cost: 1, look: "glow" });
-    expect(cardLoops({ ...NONE, aura: true, marks: 1 })).toEqual({ cost: 2 + MARK_MOTES + 1, look: "marks:1" });
+    expect(cardLoops({ ...NONE, aura: true, marks: 1 })).toEqual({ cost: 2 + MARK_MOTE_PHASES + 1, look: "marks:1" });
     // Brittle's last count draws the aura with no badge.
-    expect(cardLoops({ ...NONE, aura: true }).cost).toBe(MOTION_LOOP_COSTS.aura + MARK_MOTES);
+    expect(cardLoops({ ...NONE, aura: true }).cost).toBe(MOTION_LOOP_COSTS.aura + MARK_MOTE_PHASES);
     expect(cardLoops({ ...NONE, faceDown: "back" }).cost).toBe(2);
     expect(cardLoops({ ...NONE, faceDown: "back", glow: true })).toEqual({ cost: 1, look: "glow" });
     expect(cardLoops({ ...NONE, faceDown: "unrevealed" })).toEqual({ cost: 3, look: "breath,veil" });
@@ -331,7 +331,8 @@ describe("R5389000 each host claims what it runs", () => {
   });
 
   it("R5389000 a board hero portrait claims its breath and motes; other portraits claim none", () => {
-    expect(PORTRAIT_LOOPS).toBe(MOTION_LOOP_COSTS.portraitBreath + PORTRAIT_MOTE_COUNT);
+    // R5391000: the motes drift in PORTRAIT_MOTE_PHASES groups, so that is what the idle runs (not one a mote).
+    expect(PORTRAIT_LOOPS).toBe(MOTION_LOOP_COSTS.portraitBreath + PORTRAIT_MOTE_PHASES);
     const { container } = render(
       <div>
         <PortraitArt portrait="timmy" budgeted />
