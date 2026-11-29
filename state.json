@@ -23659,6 +23659,7 @@
       "planned_at": "2026-11-29T17:44:56Z",
       "planned_by": "`gpt` (codex, `gpt-5.6-sol`, medium)",
       "planned_by_id": "gpt",
+      "planned_model": "gpt-5.6-sol",
       "planned_tier": "medium",
       "provider": "gpt",
       "queued_at": "2026-11-29T17:21:31Z",
