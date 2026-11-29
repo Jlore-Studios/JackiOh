@@ -23839,17 +23839,11 @@
     "what": "revise #5397 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-29T17:19:40Z",
+    "at": "2026-11-29T17:28:52Z",
     "notes": [
-      "#5447 needs a plan",
-      "delivered suggest on claude-8 (run 46287263585): suggested",
-      "delivered suggest on claude-3 (run 46287178763): suggested",
-      "started plan #5447 on claude-4 (run 46289258597)",
-      "started plan #5449 on gpt (run 46289337587)",
-      "nothing more to start: nothing is queued",
-      "#5449: typed it Task",
-      "#5448: typed it Bug",
-      "#5447: typed it Bug"
+      "delivered revise #5394 on claude-6 (run 46283528308): approved",
+      "started revise #5397 on claude-8 (run 46290035378)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24555,7 +24549,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T17:19:40Z",
+  "loop_tick": "2026-11-29T17:28:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
