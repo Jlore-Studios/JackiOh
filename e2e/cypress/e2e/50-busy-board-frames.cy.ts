@@ -4,7 +4,9 @@
 // looping minions and two set traps a side, Mythic and Legendary animated faces (#3386), a full
 // hand of playable cards. Idle samples the untouched board with the pointer over a minion;
 // combat samples a scripted turn of two attacks and a spell through the effects layer (FxLayer).
-// The third `it` proves the gate bites: an injected busy loop must fail the p95 budget.
+// The third `it` proves the gate bites: an injected busy loop must fail the p95 budget. R5390000: and the effects
+// director must have shed to its first stage (the looping decorations' cap) under that load, as the page root's
+// `data-fx-shed` shows: a blocked page trips a steady-state window on its second frame.
 //
 // Headless approximations, not pointer-exact costs: Chromium has no pointer, so the idle hover is
 // dispatched mouse events (`hoverBoardMinion`), and `document.getAnimations()` counts compositor
@@ -12,11 +14,13 @@
 // long-task count, with 5× headroom for CI's shared runners; this spec stays out of the PR smoke
 // list (daily super run only).
 
+import { SHED_LOOPS } from "../../../apps/web/src/fx/shed.ts";
 import {
   FRAME_P95_BUDGET_IDLE_MS,
   FRAME_PROBE_COMBAT_SECONDS,
   FRAME_PROBE_IDLE_SECONDS,
   FRAME_PROBE_LOOP_SECONDS,
+  FRAME_PROBE_SHED_WAIT_SECONDS,
 } from "../../../apps/web/src/perf/frameBudgets.ts";
 import type { PhaseReport, ProbeReport } from "../../../apps/web/src/perf/frameStats.ts";
 import {
@@ -33,6 +37,7 @@ import {
   hoverBoardMinion,
   reportPhase,
   startProbe,
+  waitForShedStage,
   type FrameSample,
 } from "../../support/frameProbe.ts";
 import { PROMPT, cardId, ts } from "../../support/testids.ts";
@@ -158,16 +163,21 @@ describe("Spec 50 — busy-board frame probe (issue #3605)", () => {
             // Spin: the injected load is the busy-wait itself.
           }
         }, 120);
+        // R5390000: the load stays on after the window, until the director's steady-state windows have shed it a stage.
         return startProbe(win, FRAME_PROBE_LOOP_SECONDS)
           .done()
+          .then((sample) =>
+            waitForShedStage(win, SHED_LOOPS, FRAME_PROBE_SHED_WAIT_SECONDS).then((stage) => ({ sample, stage })),
+          )
           .finally(() => {
             win.clearInterval(interval);
           });
       })
-      .then((sample: FrameSample) => {
+      .then(({ sample, stage }: { sample: FrameSample; stage: number }) => {
         const report = reportPhase("idle+loop", sample, IDLE_BUDGET);
         expect(report.verdict.ok, "the injected loop trips the p95 budget").to.eq(false);
         expect(report.verdict.failedBy ?? "").to.contain("FRAME_P95_BUDGET_IDLE_MS");
+        expect(stage, "the director shed the looping decorations under the load (SHED_LOOPS or deeper)").to.be.at.least(SHED_LOOPS);
       });
   });
 });

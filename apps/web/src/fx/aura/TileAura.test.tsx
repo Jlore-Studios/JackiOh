@@ -18,7 +18,7 @@ import { setReducedMotion } from "../../test/setup.ts";
 import { CATALOG } from "../../wire/cards.ts";
 import { FX_PARTICLE_CAP_MOBILE } from "../constants.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../settings.ts";
-import { resetShedForTests, setShedLevel, setShedPointer } from "../shed.ts";
+import { resetShedForTests, setShedLevel, setShedPointer, SHED_AURAS, SHED_FACES, SHED_FULL, SHED_LOOPS, SHED_MOTES, SHED_STILL } from "../shed.ts";
 import { TILE_PARTICLE_SHARE, TILE_TOUCH_GAP_MS } from "./config.ts";
 import { TileAura } from "./TileAura.tsx";
 import { tileMoteBudget } from "./tile.ts";
@@ -213,7 +213,7 @@ describe("R3342000 TileAura component", () => {
 });
 
 describe("R3351000 the living game's shared shed order", () => {
-  it("R3351000 at shed stage 2 the tile halves its motes with the far auras", () => {
+  it("R3351000 at the far auras stage the tile halves its motes with the far auras", () => {
     const view = baseView({
       you: emptySide("p1", { units: [unit("p1", { defId: "core-100", instanceId: "u-shed-1" })] }),
     });
@@ -222,16 +222,16 @@ describe("R3351000 the living game's shared shed order", () => {
     // A Mythic alone: five motes at full intensity (TILE_MOTES_MYTHIC), two shed.
     expect(zone.querySelectorAll(".tile-aura-mote")).toHaveLength(5);
     act(() => {
-      setShedLevel(2);
+      setShedLevel(SHED_AURAS);
     });
     expect(zone.querySelectorAll(".tile-aura-mote")).toHaveLength(2);
     act(() => {
-      setShedLevel(0);
+      setShedLevel(SHED_FULL);
     });
     expect(zone.querySelectorAll(".tile-aura-mote")).toHaveLength(5);
   });
 
-  it("R3351000 a shed to motes re-renders no tile aura; far auras does", () => {
+  it("R3351000 R5390000 a shed to the loops, the still stage or the motes re-renders no tile aura; far auras does", () => {
     // #3674: a tile reads only the shed's aura scale, so the motes stage, the faces stage past it and the pointer cost no render.
     const view = baseView({
       you: emptySide("p1", { units: [unit("p1", { defId: "core-100", instanceId: "u-shed-2" })] }),
@@ -249,20 +249,22 @@ describe("R3351000 the living game's shared shed order", () => {
     );
     expect(container.querySelectorAll(".tile-aura-mote")).toHaveLength(5);
     const settled = renders;
-    act(() => {
-      setShedLevel(1);
-    });
+    for (const stage of [SHED_LOOPS, SHED_STILL, SHED_MOTES]) {
+      act(() => {
+        setShedLevel(stage);
+      });
+    }
     act(() => {
       setShedPointer({ x: 10, y: 10 });
     });
     expect(renders).toBe(settled);
     act(() => {
-      setShedLevel(2);
+      setShedLevel(SHED_AURAS);
     });
     expect(renders).toBe(settled + 1);
     expect(container.querySelectorAll(".tile-aura-mote")).toHaveLength(2);
     act(() => {
-      setShedLevel(3);
+      setShedLevel(SHED_FACES);
     });
     expect(renders).toBe(settled + 1);
   });

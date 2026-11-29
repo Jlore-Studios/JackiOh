@@ -81,14 +81,22 @@ export const COSMETIC_FOIL_ANIMATED_MAX = 6;
  * R5389000: the most looping decoration animations that run at once (motionSlots.ts's second limit): a card's glow, marks,
  * zzz, spent mark, Divine Shield, face-down breath and veil, countered bubbles, Dormant seal and Mythic hand shimmer, the
  * board heroes' portrait idle and the hindered crystals. A claim past it holds still. Both heroes' idle is
- * `2 × MOTION_LOOP_COSTS.portraitBreath + 2 × PORTRAIT_MOTE_COUNT` = 14, so an opening board moves as it did before.
+ * `2 × MOTION_LOOP_COSTS.portraitBreath + 2 × PORTRAIT_MOTE_PHASES` = 8 (R5391000: the motes drift in groups), so an
+ * opening board moves as it did before and has room for more.
  */
 export const MOTION_LOOP_MAX = 16;
 
 /**
+ * R5390000: the most looping decorations that run at once at the director's loops stage (SHED_LOOPS), half of
+ * `MOTION_LOOP_MAX`; the stage after it (SHED_STILL) runs none. Held claims keep their rank and move again on recovery.
+ */
+export const MOTION_LOOP_SHED_MAX = 8;
+
+/**
  * R5389000: what each looping decoration costs of `MOTION_LOOP_MAX`: the `infinite` animation rules it runs at once.
- * `aura` is a mark's vignette and crackling edge; its `MARK_MOTES` motes and one badge glyph per mark come on top
- * (game/cardLoops.ts). `faceDown` is the breath and its light, `countered` and `dormant` their two layers each.
+ * `aura` is a mark's vignette and crackling edge; its `MARK_MOTE_PHASES` mote groups (R5391000) and one badge glyph per
+ * mark come on top (game/cardLoops.ts). `faceDown` is the breath and its light, `countered` and `dormant` their two
+ * layers each.
  */
 export const MOTION_LOOP_COSTS = {
   glow: 1,

@@ -32,7 +32,7 @@ import { planAnomalyStill } from "./anomaly.ts";
 import { planStarshipStill } from "./starship.ts";
 import { planTerminusStill } from "./terminus/index.ts";
 import { planStage } from "./stage.ts";
-import { capacityFor, createFxDirector, type FxDirector } from "./director.ts";
+import { capacityFor, createFxDirector, defaultTimers, type FxDirector } from "./director.ts";
 import { isPhoneViewport, readDevice, type FxDevice } from "./layers.ts";
 import { createFxMemory } from "./memory.ts";
 import { useFxSettings } from "./settings.ts";
@@ -49,6 +49,7 @@ import type {
   FxMemory,
   FxPlanEnv,
   FxShakeSink,
+  FxTimers,
   FxVisibility,
 } from "./types.ts";
 import "./fx.css";
@@ -68,6 +69,8 @@ export type FxSeams = {
   element: (testid: string) => HTMLElement | null;
   /** R4493001: the device the director's layer budget reads (layers.ts); production reads the browser's (`readDevice`). */
   device: () => FxDevice;
+  /** R5390000: the timer that opens the director's steady-state windows on a quiet board; production passes the window's. */
+  timers: FxTimers;
 };
 
 export type FxLayerProps = {
@@ -225,6 +228,8 @@ export function FxLayer({ queue, view, latest, paused = false, seams }: FxLayerP
       capacity: capacityFor(s.viewportWidth?.() ?? window.innerWidth),
       element: s.element,
       device: s.device ?? readDevice,
+      // R5390000: a quiet board is sampled too; a still (reduced-motion) layer holds every loop already, so it samples none.
+      timers: enabled ? (s.timers ?? defaultTimers()) : undefined,
     });
     director.current = created;
     // React runs an effect's cleanup before its next setup, so the ref still holds this run's own.

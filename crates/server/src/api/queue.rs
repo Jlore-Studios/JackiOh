@@ -715,6 +715,7 @@ async fn start_paired_match(
 /// admits, not the closest in rating; ties break on ticket id. A pair's failed claim or start is
 /// logged (`queue.start_failed`) and the sweep moves on; only a failure of its opening reads is `Err`.
 /// R5159000: an open ticket stamped with another catalog version than the running one is canceled first.
+/// R5418000: an enqueue awaits it through `app::spawn_start`; the matchmaker loop calls it directly.
 pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     let now = now_ms();
     let mut tx = app.db.begin(None).await?;
@@ -1465,8 +1466,9 @@ pub async fn run_matchmaker(app: Arc<App>) {
 // Routes
 
 /// `POST /api/queue` (active, §9.4's gate: a pending account gets 403 before this runs): §9.5's
-/// enqueue, pairing inline so a player who pairs at once learns it from the response's status. Takes
-/// `&Arc<App>` where SURFACE §11.2 writes `&App`, as `Registry::start` does.
+/// enqueue, pairing in the request so a player who pairs at once learns it from the response's status;
+/// the sweep runs on a task of its own that the request awaits (R5418000). Takes `&Arc<App>` where
+/// SURFACE §11.2 writes `&App`, as `Registry::start` does.
 pub async fn enqueue(app: &Arc<App>, req: Req) -> ApiResult {
     enqueue_route(app, req).await
 }
@@ -1477,7 +1479,13 @@ async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
     let seed = seed_override_of(app, &req.body)?;
     let seat = seat_override_of(app, &req.body)?;
     let ticket = enqueue_ticket(app, &profile, &choice, seed, seat).await?;
-    let report = try_pair(app).await?;
+    // R5418000: the sweep pairs every open ticket, not only this caller's, and each claimed pair's
+    // start takes several commits. It runs on a task of its own (R5296000's), so a request cut off
+    // midway leaves each pair started or undone by `start_paired_match`'s cleanup.
+    let sweep_app = Arc::clone(app);
+    let report = crate::app::spawn_start(app, async move { try_pair(&sweep_app).await })
+        .await
+        .map_err(|error| ApiError::internal(format!("the sweep stopped: {error}")))??;
     // The sweep carries on past one pair's failed start, so only a caller whose own ticket is
     // among the failures answers with its error; anyone else reads their ticket's status below.
     if let Some(own) = report

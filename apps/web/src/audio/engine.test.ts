@@ -470,6 +470,16 @@ describe("B5 the acceptance gate", () => {
     expect(r.engine.log()).toHaveLength(1);
   });
 
+  it("R3332002 sfxOutput is null while the page is hidden and returns once it is visible", () => {
+    const r = rig();
+    unlocked(r);
+    expect(r.engine.sfxOutput()).not.toBeNull();
+    r.page.visibility = "hidden";
+    expect(r.engine.sfxOutput()).toBeNull();
+    r.page.visibility = "visible";
+    expect(r.engine.sfxOutput()).not.toBeNull();
+  });
+
   it("hidden: only the clock alarm's own beats (alarm flag) are accepted while hidden", () => {
     const r = rig();
     unlocked(r);

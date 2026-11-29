@@ -2084,6 +2084,159 @@ mod a_paired_match_whose_start_fails {
     }
 }
 
+// R5418000 — an enqueue's sweep outlives its request
+
+mod r5418000_an_enqueue_sweep_outlives_its_request {
+    use std::sync::atomic::{AtomicBool, AtomicUsize};
+    use std::sync::mpsc;
+
+    use jackioh_server::actor::ws_server::Socket;
+    use jackioh_server::app::all_started;
+    use jackioh_server::seats::Seat;
+
+    use super::*;
+
+    /// How long a test waits on a step that comes at once when the code is right.
+    const STUCK: Duration = Duration::from_secs(20);
+
+    /// An enqueue of `token` whose request is cut off while its sweep's first store call after both
+    /// in-match flags have committed is held, which fails when `fail` once the hold lets go. Answers once
+    /// the sweep has ended on its own.
+    async fn cut_off_enqueue(app: &Arc<App>, token: &str, body: Value, fail: bool) {
+        let (entered_tx, entered) = mpsc::channel::<()>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = StdMutex::new(release_rx);
+        let flags = AtomicUsize::new(0);
+        let held = AtomicBool::new(false);
+        fake_lock(app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
+            if called == "profiles.setInMatch" {
+                flags.fetch_add(1, Ordering::SeqCst);
+            } else if flags.load(Ordering::SeqCst) >= 2 && !held.swap(true, Ordering::SeqCst) {
+                entered_tx.send(()).ok();
+                release_rx
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .recv_timeout(STUCK)
+                    .ok();
+                if fail {
+                    return Err(StoreError::Other("the database hiccuped".to_string()));
+                }
+            }
+            Ok(())
+        }));
+
+        let (task_app, token) = (Arc::clone(app), token.to_string());
+        let request =
+            tokio::spawn(async move { request(&task_app, "POST", "/api/queue", &token, Some(body)).await });
+        entered.recv_timeout(STUCK).expect("the sweep reached its start");
+        // The request is cut off, as a client's timeout or a proxy closing the connection does.
+        request.abort();
+        assert!(request.await.is_err(), "the request was not cut off");
+        release.send(()).expect("the sweep waits on the test");
+        tokio::time::timeout(STUCK, all_started(app))
+            .await
+            .expect("the sweep ran to its end");
+        fake_lock(app).await.on_call = None;
+    }
+
+    /// Two active profiles with a saved deck each: `(tokens, deck ids)`.
+    async fn starters(app: &Arc<App>) -> ([String; 2], [String; 2]) {
+        let one = active_profile(app, "starter-a", 1000.0).await;
+        let two = active_profile(app, "starter-b", 1000.0).await;
+        let [first, second, _] = decks_from();
+        let deck_a = save_deck_for(app, "starter-a", &first, "starter-a's deck").await;
+        let deck_b = save_deck_for(app, "starter-b", &second, "starter-b's deck").await;
+        ([one, two], [deck_a, deck_b])
+    }
+
+    async fn current_match(app: &Arc<App>, token: &str) -> Value {
+        let (status, body) = request(app, "GET", "/api/auth/me", token, None).await;
+        assert_eq!(status, 200, "{body}");
+        body["currentMatchId"].clone()
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5418000_a_cut_off_enqueue_still_starts_the_game_its_sweep_paired() {
+        let app = test_app().await;
+        let ([one, two], [deck_a, deck_b]) = starters(&app).await;
+        enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck_a })).await;
+        cut_off_enqueue(&app, &two, json!({ "mode": "bo1", "deckId": deck_b }), false).await;
+
+        let Some(Seat::Match(id)) = app.seats.of("starter-a") else {
+            panic!("the first player holds no match seat");
+        };
+        assert_eq!(app.seats.of("starter-b"), Some(Seat::Match(id.clone())));
+        for (token, profile) in [(&one, "starter-a"), (&two, "starter-b")] {
+            assert_eq!(current_match(&app, token).await, json!(id));
+            assert_eq!(in_match_of(&app, profile).await, json!(id));
+            let (socket, _frames) = Socket::channel();
+            assert!(app.matches.attach(&app, &id, profile, socket).await.is_ok());
+        }
+        assert_eq!(matches_table(&app).await.len(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5418000_a_cut_off_enqueue_whose_start_fails_frees_both_players_at_once() {
+        let app = test_app().await;
+        let ([one, two], [deck_a, deck_b]) = starters(&app).await;
+        enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck_a })).await;
+        cut_off_enqueue(&app, &two, json!({ "mode": "bo1", "deckId": deck_b }), true).await;
+
+        // No reaper and no clock: the sweep's own cleanup put everything back.
+        for (token, profile) in [(&one, "starter-a"), (&two, "starter-b")] {
+            assert_eq!(in_match_of(&app, profile).await, Value::Null);
+            assert_eq!(app.seats.of(profile), None);
+            assert_eq!(current_match(&app, token).await, Value::Null);
+        }
+        assert!(matches_table(&app).await.is_empty(), "the open skeleton is gone");
+        for (token, deck) in [(&one, &deck_a), (&two, &deck_b)] {
+            let (status, again) = enqueue_with(&app, token, json!({ "mode": "bo1", "deckId": deck })).await;
+            assert_eq!(status, 200, "{again}");
+            assert_eq!(again["status"], "open");
+            // Their own tickets pair with each other, so cancel before the next enqueue pairs them.
+            let (status, _) = cancel(&app, token).await;
+            assert_eq!(status, 200);
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5418000_a_cut_off_enqueue_whose_sweep_pairs_two_other_players_still_starts_their_game() {
+        let app = test_app().await;
+        let caller = active_profile(&app, "caller", 3000.0).await;
+        let [deck, ..] = decks_from();
+        let deck_id = save_deck_for(&app, "caller", &deck, "caller's deck").await;
+        for (id, profile) in [("t-x", "other-x"), ("t-y", "other-y")] {
+            seed_ticket(
+                &app,
+                SeedTicket {
+                    id,
+                    profile_id: profile,
+                    rating: 1000,
+                    waited_ms: 5_000,
+                    mode: "bo1",
+                },
+            )
+            .await;
+        }
+        cut_off_enqueue(&app, &caller, json!({ "mode": "bo1", "deckId": deck_id }), false).await;
+
+        let Some(Seat::Match(id)) = app.seats.of("other-x") else {
+            panic!("the first stranger holds no match seat");
+        };
+        assert_eq!(app.seats.of("other-y"), Some(Seat::Match(id.clone())));
+        for profile in ["other-x", "other-y"] {
+            assert_eq!(in_match_of(&app, profile).await, json!(id));
+        }
+        assert_eq!(matches_table(&app).await.len(), 1);
+        let own = tickets_table(&app)
+            .await
+            .into_iter()
+            .find(|row| row["profileId"] == "caller")
+            .expect("the caller's ticket");
+        assert_eq!(own["status"], "open");
+    }
+}
+
 // One pair's failed start does not end the sweep or fail another player's enqueue
 
 mod a_failed_start_does_not_end_the_sweep {

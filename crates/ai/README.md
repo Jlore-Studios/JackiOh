@@ -15,7 +15,7 @@ caller passes in. The clock arrives only as a callback (`AiOptions::should_stop`
 `SweepOptions`'s `now`); a decision the sweep's clock found slow goes out the same way, to `SweepOptions`'s `retime`
 (R977000), which `cargo jackioh sweep` answers against the perf gate's yardstick. A node counter keeps its tallies in `Cell`, which the lint allows.
 The Death, the turn-hook, the activation, the attack-hook and the awakening prices of a decision (R2424000,
-R2477000, R2564000, R2688000, R3064000), and the evolution prices (R4648000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
+R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000) and the trigger prices (R5247000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
 through the search to the scorers that read them. `decide` takes them from `decision_prices` on its `probe_world`.
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing. The crate holds no thread-local.
@@ -129,7 +129,8 @@ on a copy whose countdowns come due at the seat's next turn start, and the score
 `AI_REPLY.countdown_share` per turn the farthest still waits past its owner's next turn start (#1995);
 with none waiting, nothing changes. A Dormant card (R1839000) acts in no line and threatens no face until
 it wakes, but the evaluation counts it as the unit it wakes as, `slumber_turn_share` of it per turn left
-on its countdown, or `slumber_waiting_share` with none (R2380000). A Unit standing in the backrow
+on its countdown, or `slumber_waiting_share` with none (R2380000), and a hand card's face uplift (#1143)
+counts at the share of the countdown it would enter with (`landing_share`, R5224003). A Unit standing in the backrow
 (R1081000) counts once, as the Unit it is, never again as a backrow card (`standing_unit_priced_once`,
 R2490000; off in `GREEDY_EVAL`). A Unit in The Gauntlet's lanes threatens no face while The Gauntlet
 acts, since it may attack no hero: `face_threat` asks `attack_restriction`, as the lethal solver does
@@ -292,11 +293,22 @@ the share of its side's zones filled, of the free cards it needs that the hand h
 lost, and `evolve_event_share` for an event, inside the Brittle share, for both sides' units. A card its
 own turn or attack text evolves (the Wasp, Space Invader, Lantern Distiller) counts through that text's
 price, the enemy's hand is never probed, and `GREEDY_EVAL` keeps 0.
+A unit's text that answers an event counts by one of each event the root can stage (R5247000):
+`trigger_prices` takes each unit on either field whose triggers name one, and each such Unit in the seat's
+own hand, placed first (R923001), and on a sandbox copy within `AI_TRIGGER_PROBE_NODES` stages each event its
+triggers name: a Mr. Vanilla summoned on either side, one destroyed on either side, a Mr. Vanilla and a
+Vanilla Rapid Replenish cast by the unit's opponent, and 1 damage dealt to the unit, each beside the same
+event with the unit as its hookless twin. It prices the controller's evaluation after the one less after
+the other, each crystal gained at `next_turn_mana`, summed over the events; `unit_worth` adds
+`AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. A trigger on any other event, a card
+that can still evolve (R4648000), a hit that would kill the unit and the enemy's hand are never probed, and
+`GREEDY_EVAL` keeps 0.
 A passed line's Float counts toward the seat's own "Float reduces cost" cards (R3695000): the engine's
 `float_cuts_in_hand` reads what the Float took off each of them, and `float_credit` pays
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its
 `mana.max`, never the handicap's), in `passed_score` and `replied_score` alike; `GREEDY_EVAL` keeps 0.
 An unconditional price hike on the coming turn (IA #123 Cost Injection, IA #144 Total Compromise, IA #225 Root Kit, C+ T-AI-7 Alignment Tax) counts in `coming_refreshes` as harm against that player's next-turn crystals (`coming_cost_hike`, R5122000): each crystal of the hike is priced at `next_turn_mana` times `AI_TAXED_PLAYS` (1), weighted by `cost_hike` in `AI_EVAL` (1.0), and preserved across reply scoring in `replied_score`; `GREEDY_EVAL` keeps 0.
+A Lock on the opponent's empty unit zones (Meditative #98 Showdown, IA #125 Zone Lock, S #3 Meteor) counts in `coming_refreshes` for the seat's opponent only, before its turn starts (`locked_unit_plays`, R5353000): of the `min(hand, AI_LOCKED_PLAYS)` (2) plays its coming turn is expected to make, those beyond its open unit zones are lost, each priced at `next_turn_mana` times `enemy_zone_lock` in `AI_EVAL` (2.0), and preserved across reply scoring in `replied_score`; the seat's own Locks are never read, and `GREEDY_EVAL` keeps 0.
 A Nerf on a card in the enemy's hand counts against that player in `material` at `enemy_hand_nerf` (0.5) a step
 (`hand_nerfs`, R5246000): a crystal its `costMod` made it dearer, a `TUNE_STAT_TOTAL` of stats below its face, a
 keyword lost or a harmful one gained, a step a number moved the worse way, never a secret Nerf (R1845000) nor what

@@ -87,8 +87,9 @@ pub struct LockArgs {
     pub zone: ZoneSpec,
 }
 
-/// §3.2 Lock: the zone accepts no summons until something unlocks it (B5 E20's `unlock`). The current
-/// occupant is unaffected and the lock persists after it leaves.
+/// §3.2 Lock: the zone accepts no plays until something unlocks it (B5 E20's `unlock`); a summon, a move
+/// or a return still enters it (R688, R5380000). The current occupant is unaffected and the lock
+/// persists after it leaves.
 pub fn lock(args: LockArgs) -> Effect {
     Effect::new("lock", move |ctx| {
         let Some(slot) = zone_for(ctx, &args.zone) else {
@@ -113,8 +114,7 @@ pub struct UnlockArgs {
     pub zone: ZoneSpec,
 }
 
-/// B5 E20: a Locked zone accepts summons again. Its occupant is unaffected, and a card whose return a
-/// Lock stopped (an animated card's home, B3.1 rule 6) goes back at its next chance.
+/// B5 E20: a Locked zone accepts plays again (R688). Its occupant is unaffected.
 pub fn unlock(args: UnlockArgs) -> Effect {
     Effect::new("unlock", move |ctx| {
         let Some(slot) = zone_for(ctx, &args.zone) else {

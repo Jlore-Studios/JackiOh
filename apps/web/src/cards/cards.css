@@ -1991,8 +1991,8 @@
    rail stay where the oval face puts them, over the art, so what the chip column and the counters clear is unchanged.
    The panel takes the full face's rim, so the rarity edge (or a worn border, cosmetics.css) shows round the art as it
    does on a full face; the art sits at z 0, under a finish's band (cosmetics.css, z 1). A scrim darkens the art's top
-   and foot behind the gems, and a Taunt's steel ring is drawn over the art's edge, since the shield it stands behind
-   is hidden by it (keywords.css). The selectors carry the layout and the art flag, so they outrank the oval face's rules
+   and foot behind the gems, and a Taunt's shield is drawn over the art as a steel ring in its own outline
+   (keywords.css, R5358000). The selectors carry the layout and the art flag, so they outrank the oval face's rules
    above and the full face's `data-full-art` rules whatever the source order. */
 .cf[data-layout="minion"][data-full-art="true"] .cf-scale {
   inset: 1.2% 1.7%;
@@ -2015,13 +2015,6 @@
   inset: 0;
   background: linear-gradient(180deg, color-mix(in srgb, var(--pal-black) 40%, transparent), transparent 22%, transparent 62%, color-mix(in srgb, var(--pal-black) 50%, transparent));
   pointer-events: none;
-}
-
-.cf[data-layout="minion"][data-full-art="true"][data-taunt="true"] .cf-portrait::after {
-  box-shadow:
-    inset 0 0 0 1cqmin var(--pal-slate-800),
-    inset 0 0 0 4.4cqmin #c3cad8,
-    inset 0 0 0 5.4cqmin var(--pal-slate-800);
 }
 
 .cf[data-layout="minion"][data-full-art="true"] .card-name {
@@ -2065,9 +2058,9 @@
    from the panel's top and sides down to half a gem above its foot (`--mf-art-foot`, MINION_ART_FOOT_SHARE; `.cf
    .cf-portrait`, above), so the attack and health gems straddle its lower edge and the name plate lies on it, the way
    a full-art unit's gems and band do. The panel's rounded corners clip the picture. Nothing is drawn over it but a
-   rarity ring at its rim, which keeps the rings of the oval it replaces (a Radiant's gold, a Mythic's foil, a Taunt's
-   steel: Hearthstone's shield-shaped border, now a ring since the picture covers the shield that stood behind it, the
-   keyword visuals' `[data-keyword-fx="Taunt"]`, R438, keywords.css), and a scrim at its foot behind the gems, so the
+   rarity ring at its rim, which keeps the rings of the oval it replaces (a Radiant's gold, a Mythic's foil; a Taunt's
+   steel is not a rectangle here, but a shield-shaped ring the keyword visuals draw over the art, keywords.css,
+   R5358000), and a scrim at its foot behind the gems, so the
    colours of the art itself are never washed by a tint. */
 .cf[data-layout="minion"]:not([data-full-art="true"]) .cf-portrait::after {
   content: "";
@@ -2088,27 +2081,13 @@
     inset 0 0 0 2.6cqmin #94d0ff;
 }
 
-.cf[data-layout="minion"][data-taunt="true"]:not([data-full-art="true"]) .cf-portrait::after {
-  box-shadow:
-    inset 0 0 0 1cqmin var(--pal-slate-800),
-    inset 0 0 0 4.4cqmin #c3cad8,
-    inset 0 0 0 5.4cqmin var(--pal-slate-800);
-}
-
 /* R3339000: an art-first face that is not full art has no rim to ring: the art runs edge to edge under the panel's own
    rarity edge, as a full-art unit's does, so it takes that unit's scrim (above) in place of the ring and scrim just
-   above, and only a Taunt's steel ring, drawn over the art since its shield is hidden, as a full-art unit's is. These come
+   above, and no Taunt ring, which keywords.css draws as a shield (R5358000). These come
    after the rules they override and carry the `:not` they carry, so they outrank them whatever the layout's ring. */
 .cf[data-layout="minion"][data-art-first="true"]:not([data-full-art="true"]) .cf-portrait::after {
   box-shadow: none;
   background: linear-gradient(180deg, color-mix(in srgb, var(--pal-black) 40%, transparent), transparent 22%, transparent 62%, color-mix(in srgb, var(--pal-black) 50%, transparent));
-}
-
-.cf[data-layout="minion"][data-art-first="true"][data-taunt="true"]:not([data-full-art="true"]) .cf-portrait::after {
-  box-shadow:
-    inset 0 0 0 1cqmin var(--pal-slate-800),
-    inset 0 0 0 4.4cqmin #c3cad8,
-    inset 0 0 0 5.4cqmin var(--pal-slate-800);
 }
 
 .cf[data-layout="minion"][data-art-first="true"] .stats {
