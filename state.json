@@ -46873,7 +46873,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5460": {
+        "at": "2026-11-29T19:22:48Z",
+        "why": "Confirmed: `death_prices` (crates/ai/src/evaluate.rs:3177-3187) prices only cards that are already Starship Pieces at the decision's root, and `death_price` (:343-355) gives 0 to a card with no price, so a line that casts Kethspiracy, whose script only grants the keyword (c114_kethspiracy.rs:53-58), counts the new pieces as worth nothing, though R2566000's own test shows a piece's price is positiv"
+      }
+    },
     "auto_approved": [
       "2026-11-28T20:52:37Z",
       "2026-11-28T20:53:17Z",
