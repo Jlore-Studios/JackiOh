@@ -76,7 +76,7 @@ use crate::triggers::{
 use crate::wire::{
     CardCost, CardType, CounterKind, FengShuiOutcome, GameEvent, ManaSpentFor, PLAYER_IDS, Phase,
     PlagueSpend, PlayedFrom, PlayerId, PromptKind, RevealAt, Row, Selection, TargetAim, TargetDecl, Zone,
-    ZoneName, opponent_of,
+    opponent_of,
 };
 use crate::work::{begin_work_cascade, drain_work, drop_work, paused, paused_of, push_work};
 use crate::zones::{
@@ -2145,50 +2145,6 @@ fn standing_targets(run: &PlayRun) -> Vec<Selection> {
         .collect()
 }
 
-/// R5344006: `standing_targets` less a pick off the field (a hand card, R81) that a graveyard or an exile
-/// pile took after the play went out (a trap answering it, §10.5 step 4): gone for the Cry, as one an
-/// earlier effect of the Cry's own run put there is (R3806001), its slot kept as `none` as a sacrificed
-/// Tribute's is. A pick that left the field is R174's, which `resolve_target` passes by. Read in this
-/// action's events from the play's `cardPlayed`: a Cry a prompt put off to a later action reads its own
-/// run's alone (R3806001).
-fn cry_targets(sink: &EngineSink<'_>, run: &PlayRun) -> Vec<Selection> {
-    let targets = standing_targets(run);
-    let Some(played_at) = sink.events.iter().rposition(
-        |event| matches!(event, GameEvent::CardPlayed { instance_id, .. } if *instance_id == run.instance_id),
-    ) else {
-        return targets;
-    };
-    let since_played = &sink.events[played_at..];
-    targets
-        .into_iter()
-        .map(|selection| match &selection {
-            Selection::Instance { instance_id }
-                if put_away_off_the_field(sink.state, run, since_played, instance_id) =>
-            {
-                Selection::None
-            }
-            _ => selection,
-        })
-        .collect()
-}
-
-/// R5344006: whether `instance_id` lies in a graveyard or an exile pile that `events` put it in, with no
-/// departure from the field since the play's choices were checked (`PlayRun.exitsFrom`, R174).
-fn put_away_off_the_field(state: &GameState, run: &PlayRun, events: &[GameEvent], instance_id: &str) -> bool {
-    find_instance(state, instance_id)
-        .is_some_and(|card| matches!(card.zone.z(), ZoneName::Graveyard | ZoneName::Exile))
-        && run
-            .exits_from
-            .is_none_or(|from| !left_field_after(state, from, instance_id))
-        && events.iter().any(|event| {
-            matches!(
-                event,
-                GameEvent::EnteredGraveyard { instance_id: id, .. } | GameEvent::Exiled { instance_id: id, .. }
-                    if id == instance_id
-            )
-        })
-}
-
 /// What the card's Cry is handed in its data: a fused card's declaration slices (R90, R102), and the
 /// player's mana as the play began (`EffectContext.mana_before_play`, Classic #22).
 fn cry_data(run: &PlayRun) -> IndexMap<String, Value> {
@@ -2281,6 +2237,47 @@ fn run_script_cry(sink: &mut EngineSink<'_>, run: &PlayRun, face: &CardInstance)
             exits_from: run.exits_from,
         },
     );
+}
+
+/// R5382016: the play's standing targets less every pick off the field that something put into a
+/// graveyard or an exile pile after the play was announced: a trap answering the play (§10.5 step 4),
+/// as Felinors vs Humans #129's discard took Stinkyscape+ #23 GIGA-ify's hand pick, leaves the Cry
+/// nothing to give it, as R3806001 has it for a pick the run's own earlier effect put away. A pick on
+/// the field that left it is R174's already, and one chosen where it lay is untouched; no cost of the
+/// play's own puts a pick away (a targeting discard keeps the picks, R450; a Tribute's slot is
+/// `standing_targets`'). A play resumed in a later action, whose announcement this action's events no
+/// longer hold, keeps its picks as before.
+fn cry_targets(sink: &EngineSink<'_>, run: &PlayRun) -> Vec<Selection> {
+    let mut targets = standing_targets(run);
+    let Some(announced) = sink.events.iter().position(|event| {
+        matches!(event, GameEvent::CardAnnounced { instance_id, .. } if *instance_id == run.instance_id)
+    }) else {
+        return targets;
+    };
+    let put_away: Vec<&str> = sink.events[announced..]
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::EnteredGraveyard { instance_id, .. } | GameEvent::Exiled { instance_id, .. } => {
+                Some(instance_id.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    for selection in &mut targets {
+        let Selection::Instance { instance_id } = selection else {
+            continue;
+        };
+        let gone = put_away.contains(&instance_id.as_str())
+            && find_instance(sink.state, instance_id)
+                .is_some_and(|card| matches!(card.zone, Zone::Graveyard { .. } | Zone::Exile { .. }))
+            && run
+                .exits_from
+                .is_none_or(|from| !left_field_after(sink.state, from, instance_id));
+        if gone {
+            *selection = Selection::None;
+        }
+    }
+    targets
 }
 
 /// R822, R823: a permanent's extra Cry runs on the play's choices (R174), each closed by the check

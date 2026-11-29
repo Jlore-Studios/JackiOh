@@ -4,14 +4,16 @@
 //!   Radiant: "Summon a Dormant Starship with {pieces|random Radiant Starship Piece|random Radiant Starship
 //!            Pieces} fused into it." — 2
 //!
+//! R5344000: the hull takes both pieces when the first is S #177 Cloaking Module, which makes it Immutable,
+//! since the summon made the hull.
+//!
 //! R5253000 (FV2 #24): one generic Dormant Starship hull (`DORMANT_STARSHIP_DEF_ID`), summoned the way S+
 //! #155 The Far Vagabond summons its Terminus Starship (`summon_starships`, R3539001), holding the declared
 //! `pieces` (R386) drawn from the Starship Piece pool (`query::starship_pieces()`, R1878000) as it
 //! resolves, each draw through the run's tally (R3563000). Nothing pauses this list, so the hook draws
 //! them. With no open zone nothing is summoned and nothing is drawn (R129). It launches by hand at its
 //! usual price (R1852003). The Radiant face's hull and pieces are Radiant (the hull's two faces are alike,
-//! R349). The hull takes both pieces when the first is S #177 Cloaking Module, which makes it Immutable
-//! (R5344000: the summon made the hull).
+//! R349).
 
 use jackioh_engine::prelude::*;
 

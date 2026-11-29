@@ -86,11 +86,11 @@ mod tests {
             s.expect_stats(unit.as_str(), json!({ "attack": 12, "maxHealth": 12 }));
         }
 
-        /// R5344006 (fuzz seed 9864 of the handicapped wave, issue #5344): p2's IA #14 Overflow Error
+        /// R5382016 (fuzz seed 9864 of the handicapped wave, issue #5344): p2's IA #14 Overflow Error
         /// answers Plesiosize, p1's third play, by discarding p1's last hand card, the Unit it chose. The
         /// Cry finds its pick in the graveyard and gives it nothing (R78), as R3806001's own run would.
         #[test]
-        fn r5344006_a_pick_a_trap_answering_the_play_discards_takes_nothing() {
+        fn a_pick_a_trap_answering_the_play_discards_takes_nothing() {
             const OVERFLOW_ERROR: &str = "infiniteassault-014";
             let mut s = crate::scenario(json!({
                 "p1": { "hand": [ID, UNIT, SPELL, SPELL], "mana": 10, "library": crate::filler(2) },

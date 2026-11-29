@@ -4881,6 +4881,50 @@ mod i21 {
         );
     }
 
+    /// R5344006 (fuzz seed 2782 of the handicapped wave, issue #5344): an answer step picks the target a
+    /// Cast on draw's Spell asked for, inside a Field Spell's start-of-turn hook; the cast's
+    /// `cardResolved` ends the run the prompt resumed, so the Field Spell's hits after it are no Spell's.
+    /// A Spell's own prompt that a nested play of another card interrupts still goes on as the Spell's.
+    #[test]
+    fn r5344006_a_play_its_own_prompt_announced_ends_the_run_once_it_resolves() {
+        let (state, id) = immune_board("r5344006");
+        let mut asked = state.clone();
+        open_prompt(&mut asked, "r5344006-asked");
+        let resume = &mut asked.pending.as_mut().expect("a prompt").resume;
+        resume.def_id = SPELL.to_string();
+        resume.instance_id = Some("i21-source".to_string());
+        let play = |instance_id: &str, def_id: &str| -> [GameEvent; 2] {
+            [
+                json_as(json!({
+                    "type": "cardPlayed",
+                    "player": "p1",
+                    "instanceId": instance_id,
+                    "defId": def_id,
+                    "costPaid": 0,
+                })),
+                json_as(json!({
+                    "type": "cardResolved",
+                    "player": "p1",
+                    "instanceId": instance_id,
+                    "defId": def_id,
+                    "permanent": false,
+                    "costPaid": 0,
+                })),
+            ]
+        };
+        let [played, resolved] = play("i21-source", SPELL);
+        let own = [played, marker(SPELL), resolved, damage_event(&id, 1)];
+        assert_eq!(i21(&asked, &own, &state), Vec::<String>::new());
+        // The Spell's own run is still judged inside its play.
+        let [played, resolved] = play("i21-source", SPELL);
+        let inside = [played, marker(SPELL), buffed(&id), resolved];
+        only(&i21(&asked, &inside, &state), &id, &["I21", "buffed", SPELL]);
+        // Another card's play nested in the resumed Spell's run: once it resolves, the Spell's run goes on.
+        let [played, resolved] = play("i21-other", PLAIN);
+        let nested = [played, resolved, buffed(&id)];
+        only(&i21(&asked, &nested, &state), &id, &["I21", "buffed", SPELL]);
+    }
+
     #[test]
     fn r4604004_a_burn_tick_on_a_divine_shield_and_an_exile_aura_arriving_by_a_transform_are_no_spell_s() {
         use crate::rules::fixtures::card_on_card::{register_card_on_card, tag_exiler};

@@ -106,7 +106,8 @@
 //!      (R4508003), the state check's switch out of a barred Defense and a Burn or Toxic tick (R4508005),
 //!      and the state check's evolution of a Unit whose "Evolves when" holds after the step (R4623000),
 //!      with what its unmarked Evolve text then does to it in the same run (R5297000);
-//!      a `cardResolved` whose play the step never saw ends its run (R4604003), a Burn tick a Divine
+//!      a `cardResolved` whose play the step never saw ends its run (R4604003), as does one of a play the
+//!      step's own prompt announced (R5344006), a Burn tick a Divine
 //!      Shield takes and an exile aura arriving by a `transformed` are the game's (R4604004), a hole
 //!      opened in the step pulls as one it began with (R4604007), and a Burn's removal in a turn's end is
 //!      its tick's (R4604008). A Unit is judged only while still on the field and immune after the step,
@@ -1802,7 +1803,8 @@ fn pulled_into_the_hole(
 /// A card announced face-down in the step runs as a Trap (R4599002); from a turn's end to the next turn's
 /// start a Spell's standing trigger opens no run (R4599007); once an event moves a Unit off the field,
 /// no later one naming its id is judged (R4599015); a `cardResolved` whose `cardPlayed` the step never saw
-/// ends the run (R4604003); and a `rolledBack` releases the Units of the sides it restores that are off
+/// ends the run (R4604003), as does one of a play announced from the prompt the step answers, whose run
+/// that step resumes (R5344006); and a `rolledBack` releases the Units of the sides it restores that are off
 /// the field as the step ends, whose own keywords as it began no longer judge them (R4604005, R4524001).
 ///
 /// A Unit is judged only when it is still on the field and still immune after the step (an aura that
@@ -1950,7 +1952,14 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
                 if former_id.as_deref().is_some_and(|former| fired.contains(former)) {
                     fired.insert(instance_id);
                 }
-                nested.push((instance_id, run));
+                // R5344006: a play the step's own prompt announces (the pick a Cast on draw asks for) runs
+                // in the run the step resumes, so it interrupts none: what follows its `cardResolved` is
+                // the run an earlier step's marker opened, which this step cannot read, judged as none.
+                let own_prompt = pending.is_some_and(|pending| {
+                    run.source == Some(pending)
+                        && (pending == instance_id.as_str() || former_id.as_deref() == Some(pending))
+                });
+                nested.push((instance_id, if own_prompt { ImmuneRun::NONE } else { run }));
                 run = ImmuneRun::NONE;
                 continue;
             }
