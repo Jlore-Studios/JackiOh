@@ -23302,6 +23302,14 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5439": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-11-29T12:11:20Z",
+      "issue": 5431,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
