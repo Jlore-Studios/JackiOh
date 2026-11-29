@@ -234,7 +234,7 @@ mod tests {
     /// snapshot of Core #26) join it; and for the Stinkyscape+ release (#3573): its Acclaimed Units #4
     /// Profe Yates, #5 Dingleberry Droat and #61 Jayaad and its Jelly Bean #69 Exotic Jellybean (not its
     /// token #69.1 Sweet Essence); and for the Felinors vs Humans release (#5222): its Acclaimed Units #74
-    /// Yile, Acceleration Supremist and #107 KY, Himself (not #74.1, a token).
+    /// Yile, Acceleration Supremacist and #107 KY, Himself (not #74.1, a token).
     const POOL: [&str; 24] = [
         "core-026",
         "core-027",

@@ -42,7 +42,12 @@ pub(crate) fn doctrine_text(radiant: bool) -> &'static str {
 /// The text, the Discover asking `prompt` and answering at `PICKED` (R1852006, R1859006); `every` offers
 /// all four War Doctrines (R5382011), else three. With no Dormant Starship, nothing: no launch and no
 /// Discover.
-pub(crate) fn launch_then_discover(ctx: &EffectContext<'_>, prompt: String, read: Read, every: bool) -> Vec<Effect> {
+pub(crate) fn launch_then_discover(
+    ctx: &EffectContext<'_>,
+    prompt: String,
+    read: Read,
+    every: bool,
+) -> Vec<Effect> {
     match read {
         Read::Once => vec![for_each_card(ForEachCardArgs {
             cards: Arc::new(|at: &mut EffectContext<'_>| -> Vec<String> {

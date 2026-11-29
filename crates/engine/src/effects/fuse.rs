@@ -139,7 +139,8 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
         if let Some(count) = args.ingredient_count {
             let keep = usize::try_from(count).unwrap_or(0);
             if ingredients.len() > keep {
-                let mut picked: Vec<usize> = ctx.sink.rng.shuffle(&(0..ingredients.len()).collect::<Vec<_>>());
+                let mut picked: Vec<usize> =
+                    ctx.sink.rng.shuffle(&(0..ingredients.len()).collect::<Vec<_>>());
                 picked.truncate(keep);
                 picked.sort_unstable();
                 ingredients = picked.into_iter().map(|at| ingredients[at].clone()).collect();

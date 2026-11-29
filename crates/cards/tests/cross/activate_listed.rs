@@ -2774,7 +2774,10 @@ mod stinkyscape {
                 })))
             };
             let base = weaver(false);
-            assert!(listed(&base, &base.card(PHASE_WEAVER).id).is_empty(), "the base face prints no Activate");
+            assert!(
+                listed(&base, &base.card(PHASE_WEAVER).id).is_empty(),
+                "the base face prints no Activate"
+            );
             let mut s = weaver(true);
             let id = s.card(PHASE_WEAVER).id.clone();
             activate_listed(&mut s, PHASE_WEAVER, any);

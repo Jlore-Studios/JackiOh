@@ -858,7 +858,11 @@ pub(crate) fn miner_lucky_keeps_the_rarer(id: &str, seed: &str, kept: fn() -> ja
     let common = |s: &Scenario| {
         miner_mined(s)
             .iter()
-            .filter(|card| card_def(&card.def_id).resource.is_some_and(|r| r.rarity == PrintedRarity::Common))
+            .filter(|card| {
+                card_def(&card.def_id)
+                    .resource
+                    .is_some_and(|r| r.rarity == PrintedRarity::Common)
+            })
             .count()
     };
     let dig = |at: &str| {

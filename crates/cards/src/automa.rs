@@ -13,7 +13,9 @@ fn overload_cry() -> Hook {
         if ctx.self_.as_ref().is_some_and(overload_waived_on) {
             return vec![];
         }
-        vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))]
+        vec![next_turn_mana(json_as(
+            json!({ "amount": -param(&*ctx, "mana") }),
+        ))]
     })
 }
 
@@ -65,8 +67,16 @@ pub(crate) mod checks {
             let mut s = in_hand(id, radiant);
             s.play(id, json!({ "zone": 1 }));
             assert_eq!(s.unit_at(P1, 1).def_id, id, "radiant {radiant}");
-            assert_eq!(s.state().players.p1.mana.next_turn_mod, -mana, "radiant {radiant}");
-            assert_eq!(s.state().players.p2.mana.next_turn_mod, 0, "radiant {radiant}: its own side");
+            assert_eq!(
+                s.state().players.p1.mana.next_turn_mod,
+                -mana,
+                "radiant {radiant}"
+            );
+            assert_eq!(
+                s.state().players.p2.mana.next_turn_mod,
+                0,
+                "radiant {radiant}: its own side"
+            );
         }
     }
 
@@ -74,7 +84,9 @@ pub(crate) mod checks {
     pub(crate) fn r5382004_added_with_no_overload_its_cry_pays_none(id: &str) {
         for radiant in [false, true] {
             let mut s = in_hand(id, radiant);
-            s.card_mut(id).memory.insert(NO_OVERLOAD_KEY.to_string(), json!(true));
+            s.card_mut(id)
+                .memory
+                .insert(NO_OVERLOAD_KEY.to_string(), json!(true));
             s.play(id, json!({ "zone": 1 }));
             assert_eq!(s.unit_at(P1, 1).def_id, id, "radiant {radiant}");
             assert_eq!(s.state().players.p1.mana.next_turn_mod, 0, "radiant {radiant}");
@@ -86,7 +98,11 @@ pub(crate) mod checks {
         for radiant in [false, true] {
             let mut s = in_hand(id, radiant);
             let card = s.card(id).clone();
-            assert_eq!(jackioh_engine::play_choices::tribute_cost_of(s.state(), &card), 0, "radiant {radiant}");
+            assert_eq!(
+                jackioh_engine::play_choices::tribute_cost_of(s.state(), &card),
+                0,
+                "radiant {radiant}"
+            );
             s.play(id, json!({ "zone": 1 }));
             assert_eq!(s.unit_at(P1, 1).def_id, id, "radiant {radiant}");
         }
@@ -96,7 +112,11 @@ pub(crate) mod checks {
     pub(crate) fn r5382004_only_the_radiant_face_attacks_the_turn_it_is_played(id: &str, base_rush: bool) {
         for radiant in [false, true] {
             let mut s = in_hand(id, radiant);
-            assert_eq!(tribute_of(&s, id), 0, "{id} asks a Tribute: this body plays it with no fodder");
+            assert_eq!(
+                tribute_of(&s, id),
+                0,
+                "{id} asks a Tribute: this body plays it with no fodder"
+            );
             s.play(id, json!({ "zone": 1 }));
             let wall = s.unit_at(P2, 1).id;
             if radiant || base_rush {
@@ -123,8 +143,14 @@ pub(crate) mod checks {
             let card = s.unit_at(P1, 1);
             let spell = s.card("stand-in (0) Spell").clone();
             assert!(!immune_to_spells(s.state(), &card), "radiant {radiant}");
-            assert!(!spell_cannot_reach(s.state(), Some(&spell), &card), "radiant {radiant}");
-            assert!(!keywords_of(s.state(), &card).contains(&Keyword::Immutable), "radiant {radiant}");
+            assert!(
+                !spell_cannot_reach(s.state(), Some(&spell), &card),
+                "radiant {radiant}"
+            );
+            assert!(
+                !keywords_of(s.state(), &card).contains(&Keyword::Immutable),
+                "radiant {radiant}"
+            );
         }
     }
 
@@ -137,7 +163,10 @@ pub(crate) mod checks {
                 json!({}),
             );
             s.switch_position(id);
-            assert!(!keywords_of(s.state(), s.card(id)).contains(&Keyword::CantDefend), "radiant {radiant}");
+            assert!(
+                !keywords_of(s.state(), s.card(id)).contains(&Keyword::CantDefend),
+                "radiant {radiant}"
+            );
         }
     }
 }

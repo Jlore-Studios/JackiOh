@@ -879,7 +879,11 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         assert_eq!(rows_tagged("Golem"), tagged("Golem"), "Golem");
         assert_eq!(
             tagged("Golem"),
-            2 + meditative(1) + stinkyscape(1) + training_grounds(1) + stinkyscape_plus(2) + felinors_vs_humans(2),
+            2 + meditative(1)
+                + stinkyscape(1)
+                + training_grounds(1)
+                + stinkyscape_plus(2)
+                + felinors_vs_humans(2),
             "Golem"
         );
         assert_eq!(rows_tagged("Losecon"), tagged("Losecon"), "Losecon");

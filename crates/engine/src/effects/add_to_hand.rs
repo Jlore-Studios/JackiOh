@@ -145,8 +145,10 @@ fn apply_cost_riders(card: &mut CardInstance, riders: &HandRiders) {
     }
     // R5382004: "It has no Overload" is a price too, so it goes on as the Tribute does.
     if riders.no_overload == Some(true) {
-        card.memory
-            .insert(crate::play_choices::NO_OVERLOAD_KEY.to_string(), Value::Bool(true));
+        card.memory.insert(
+            crate::play_choices::NO_OVERLOAD_KEY.to_string(),
+            Value::Bool(true),
+        );
     }
 }
 
