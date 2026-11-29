@@ -40067,34 +40067,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {},
-        "builder": {},
-        "difficulty": "hard",
-        "done_at": "2026-11-10T03:12:15Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 3613,
-        "head": "72da274dca621ddd52711b97f90801d6ef48d1e2",
-        "issue": 3352,
-        "merged_at": "2026-11-10T02:52:35Z",
-        "n": 180,
-        "pr": 3464,
-        "queued_at": "2026-11-10T02:52:35Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42746562979",
-        "sha": "efe8cdab2ebe80c92b15d04a80678eb5a60d6c53",
-        "started_at": "2026-11-10T03:00:31Z",
-        "status": "done",
-        "title": "Patch: every Classic card drawn as what it is: a scene of its own for each, richer the rarer",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
         "approver": {
           "family": "claude",
           "model": "sonnet",
@@ -43591,7 +43563,9 @@
           "provider": "claude-6"
         },
         "difficulty": "hard",
+        "done_at": "2026-11-29T22:11:23Z",
         "every": 5,
+        "findings": 0,
         "head": "2b896702491a5c4b641ebc64e272c89189737245",
         "issue": 5460,
         "merged_at": "2026-11-29T22:03:50Z",
@@ -43604,12 +43578,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:44520190-1795989836",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46315669604",
         "sha": "879f7d07983f1efe275790d7f2a56ddeed403867",
         "started_at": "2026-11-29T22:04:18Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the AI counts the Starship Pieces Kethspiracy makes in the turn it plans, so it casts Kethspiracy",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 680
