@@ -22392,6 +22392,7 @@
       "planned_at": "2026-11-29T08:36:07Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-8",
+      "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-8",
       "queued_at": "2026-11-29T08:13:34Z",
