@@ -38,7 +38,7 @@ use crate::config::{
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
     NextSwing, Prices, activation_prices, attack_hook_prices, awaken_prices, death_prices, evaluate_priced,
-    evolve_prices, prompt_activation_prices, trigger_prices, turn_hook_prices,
+    evolve_prices, infinite_mana_freed, prompt_activation_prices, trigger_prices, turn_hook_prices,
 };
 use crate::lethal::{find_lethal_reaching, trim_lethal};
 use crate::match_::replacements_for;
@@ -498,7 +498,8 @@ pub fn probe_world(public: &GameState, seat: PlayerId, ground: &DetGround) -> Ga
 /// priced once on the probe world (`probe_world` of `public`) for the whole decision from `counter`'s nodes;
 /// all are priced before any is passed, so no probe reads a price.
 /// R4197000: and, at the seat's own prompt whose card can take a power, what each answer's power gives
-/// (`prompt_activation_prices`).
+/// (`prompt_activation_prices`). R5413000: and each side's crystals an infinite-mana card frees it
+/// (`infinite_mana_freed`), read on the same probe world.
 pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Prices {
     let deaths = death_prices(probe, seat, counter);
     let turn_hooks = turn_hook_prices(probe, seat, counter);
@@ -519,6 +520,11 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
         evolutions,
         triggers,
         pool_loss: None,
+        // R5413000: each side's crystals an infinite-mana card frees it, read here once for the decision.
+        infinite_freed: PLAYER_IDS
+            .into_iter()
+            .map(|player| (player, infinite_mana_freed(probe, player, seat, &AI_EVAL)))
+            .collect(),
     }
 }
 
