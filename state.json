@@ -42377,41 +42377,6 @@
           "provider": "muse"
         },
         "difficulty": "medium",
-        "done_at": "2026-11-09T10:35:16Z",
-        "every": 5,
-        "findings": 0,
-        "head": "8fd67f5ebd9daaa3b0647690ac0de3f3d9fd3438",
-        "issue": 3471,
-        "merged_at": "2026-11-09T10:21:30Z",
-        "n": 165,
-        "pr": 3472,
-        "queued_at": "2026-11-09T10:21:30Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42600885336",
-        "sha": "f7ec3ec20192b97ac9b6b2c3d97119094881a3df",
-        "started_at": "2026-11-09T10:26:23Z",
-        "status": "done",
-        "title": "Patch: patches ship refused to promote the pending patches",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
         "done_at": "2026-11-09T15:52:16Z",
         "every": 5,
         "findings": 0,
@@ -45890,7 +45855,9 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2026-11-29T11:47:08Z",
         "every": 5,
+        "findings": 0,
         "head": "bea06e2b065edd213f84f4579c5c7ea0ce48ce32",
         "issue": 5247,
         "merged_at": "2026-11-29T11:37:53Z",
@@ -45903,12 +45870,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:19293685-1795952253",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46258217398",
         "sha": "c891f7119a062d29fd464e1691c71f527f2328e3",
         "started_at": "2026-11-29T11:38:05Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the AI prices a unit's Whenever, After and When triggers, as it already prices its turn, attack, Activate, Death and Evolve text",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 666
