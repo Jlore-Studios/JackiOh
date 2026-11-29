@@ -23936,6 +23936,18 @@
     "5462": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "gpt",
+          "model": "gpt-5.6-sol",
+          "provider": "gpt",
+          "tier": "medium"
+        },
+        "at": "2026-11-29T20:19:12Z",
+        "built_by": "gpt",
+        "by": "`gpt` (medium)",
+        "sha": "b3e06dedf3e4894abec9b58b814ca6af69cffde3"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-29T19:36:36Z",
@@ -23951,6 +23963,7 @@
       "issue": 5457,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "gpt",
       "pending_request": false,
       "provider": "gpt",
       "queued_at": "2026-11-29T20:02:34Z",
