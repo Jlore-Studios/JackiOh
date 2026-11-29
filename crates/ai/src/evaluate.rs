@@ -722,7 +722,7 @@ fn tick_damage(
 }
 
 /// R3822000: `value`, a unit's worth inside its Brittle share, less what its Burn and Toxic will deal it
-/// over the next `AI_AFFLICTION_TICKS` ticks, and the share the unit keeps: 1, or `1 − unit_doomed / n`
+/// over the next `AI_AFFLICTION_TICKS` ticks, up to the health that worth counts (`counted_health`), and the share the unit keeps: 1, or `1 − unit_doomed / n`
 /// when the nth tick kills it (`tick_destroys`: a Fragile unit's first tick that deals it anything, R5236010).
 /// Each tick is Burn's hit, the first tick alone, since a Burn hits once at the end of the turn and is gone
 /// (R4154000, `burning_at`), then Toxic's at its controller's turn start (R3540001); an unspent Divine Shield
@@ -763,16 +763,27 @@ fn afflicted(
             break;
         }
     }
-    let lost = spent + w.health * f64::from(taken.min(view.health.max(0)));
+    let lost = spent + w.health * f64::from(taken).min(counted_health(view, w));
     (value - w.unit_affliction * lost, share)
+}
+
+/// R5223001: the health `unit_worth` counts on `view`'s unit, at most what its ticks can take of it in `afflicted`:
+/// its health, less what `keyword.fragile` takes off a Fragile unit's points past its first (`fragile_points`),
+/// so the health a Fragile unit's worth already leaves out is not taken off again.
+fn counted_health(view: &UnitView, w: &EvalWeights) -> f64 {
+    let health = f64::from(view.health.max(0));
+    if !has_keyword(&view.keywords, KeywordKind::Fragile) {
+        return health;
+    }
+    health + w.keyword.fragile * f64::from(fragile_points(&view.keywords, view.health))
 }
 
 /// R5236010: whether ticks that have dealt `view`'s unit `taken` in all destroy it: `taken` reaches its health,
 /// or it is Fragile (through the layers) and `taken` is 1 or more, since any damage that lowers a Fragile Unit's
 /// Health destroys it, a Burn's or a Toxic's tick with no source too (§4.4 step 7). `taken` is what is left past
 /// the shield, the Armor, the cap and the pools (`tick_damage`), so a tick they take whole leaves it standing,
-/// as in the engine; an Indestructible unit's ticks are never read. What the ticks deal is still only `taken`
-/// (`afflicted`'s `lost`): the death is the doomed share's.
+/// as in the engine; an Indestructible unit's ticks are never read. The death is the doomed share's, and
+/// `afflicted`'s `lost` takes what the ticks deal only up to the health the worth counts (`counted_health`).
 fn tick_destroys(view: &UnitView, taken: i32) -> bool {
     taken >= view.health || (taken > 0 && has_keyword(&view.keywords, KeywordKind::Fragile))
 }

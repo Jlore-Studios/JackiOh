@@ -99,6 +99,51 @@ mod fragile {
         );
     }
 
+    /// R3822000: Burn 7 on the AI's Fragile `attack`/`health` Mr. Vanilla, its worth, and the same unit's with no
+    /// counter.
+    fn burning(attack: i32, health: i32) -> (Scenario, f64, f64) {
+        register_cards();
+        let body = json!({
+            "def": VANILLA,
+            "statsOverride": { "attack": attack, "health": health },
+            "counters": { "burn": 7 },
+        });
+        let mut s = scenario(json!({
+            "seed": "ai-keyword-costs-burn",
+            "p1": { "field": [body], "library": LIBRARY },
+            "p2": { "library": LIBRARY },
+        }));
+        let id = unit(s.state(), AI, VANILLA).id.clone();
+        s.card_mut(id.as_str()).granted_keywords.push(Keyword::Fragile);
+        let card = unit(s.state(), AI, VANILLA).clone();
+        let mut clean = card.clone();
+        clean.counters.burn = None;
+        let worth = unit_worth(s.state(), &card, &AI_EVAL, Prices::NONE);
+        let clean = unit_worth(s.state(), &clean, &AI_EVAL, Prices::NONE);
+        (s, worth, clean)
+    }
+
+    /// The Burn's tick destroys a Fragile unit whatever its health (R5236010), and the worth counts one point of
+    /// its health, so the tick takes that point and no more: the health `fragile` already took off is not taken
+    /// again. A Fragile 4/8 under Burn 7 is worth what a Fragile 4/1 is, never less, and a Fragile 0/8 stays above
+    /// 0. Taken whole, the 7 would leave the 4/8 below the 4/1 and the 0/8 below nothing. The engine destroys each
+    /// at the AI's turn end.
+    #[test]
+    fn r5223001_a_tick_takes_no_more_of_a_fragile_unit_than_the_health_its_worth_counts() {
+        let (a, d, hp) = (AI_EVAL.unit_affliction, AI_EVAL.unit_doomed, AI_EVAL.health);
+        let (_, small, _) = burning(4, 1);
+        for (attack, health) in [(4, 4), (4, 8), (0, 8)] {
+            let (mut s, worth, clean) = burning(attack, health);
+            close(worth, (clean - a * hp) * (1.0 - d));
+            if attack == 4 {
+                close(worth, small);
+            }
+            assert!(worth > 0.0, "{attack}/{health}: {worth}");
+            let id = unit(s.state(), AI, VANILLA).id.clone();
+            s.end_turn().expect_in_zone(id.as_str(), "graveyard");
+        }
+    }
+
     /// R69: a Fragile hit does not destroy an Indestructible unit, so on one Fragile costs nothing.
     #[test]
     fn r5223001_fragile_costs_an_indestructible_unit_nothing() {
