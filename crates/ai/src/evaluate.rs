@@ -36,7 +36,9 @@ use jackioh_engine::config::{
 use jackioh_engine::effects::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::evolution::{can_evolve, evolve_now};
 use jackioh_engine::float::float_cuts_in_hand;
+use jackioh_engine::grants::has_end_of_turn_grant;
 use jackioh_engine::multipliers::{Multiplied, extra_runs};
+use jackioh_engine::state::GrantOn;
 use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, CardDef, CardInstance, CardType, CastOptions,
     CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent, GameEventType, GameState,
@@ -353,14 +355,29 @@ fn death_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: 
     }
 }
 
-/// R2477000, R2565000, R2689000, R4024000: what one firing of a card's turn hooks gives its controller,
-/// as a decision's root priced it (`turn_hook_prices`), and the card it prices: its definition, its face
-/// and its controller, so the same card the search moves or sets later reads the same price. The
-/// controller is in the key since each copy's hooks fire on a different board, as `ActivationPrice`'s is.
+/// R5436000: the End of turn abilities `card` was granted (FvH #79 Post Human Aesthetist's, R5237006), in
+/// the order granted, by which a turn-hook price tells a granted copy from a bare one (`TurnHookPrice`). A
+/// granted Death changes no turn hook, so it is left out. An iterator, so `TurnHookPrice::is_for`, which
+/// every unit score runs, allocates nothing.
+fn end_of_turn_grants(card: &CardInstance) -> impl Iterator<Item = &Grant> {
+    card.grants
+        .iter()
+        .flatten()
+        .filter(|grant| grant.on == Some(GrantOn::EndOfTurn))
+}
+
+/// R2477000, R2565000, R2689000, R4024000, R5436000: what one firing of a card's turn hooks gives its
+/// controller, as a decision's root priced it (`turn_hook_prices`), and the card it prices: its definition,
+/// its face, its granted End of turn abilities (`end_of_turn_grants`) and its controller, so the same card
+/// the search moves or sets later reads the same price. The grants are in the key since a granted copy
+/// fires more than a bare copy of the same card, as `DeathPrice` keeps its grants; the controller since
+/// each copy's hooks fire on a different board, as `ActivationPrice`'s is.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TurnHookPrice {
     pub def_id: String,
     pub radiant: bool,
+    /// R5436000: the End of turn abilities the card held when it was priced (`end_of_turn_grants`).
+    pub grants: Vec<Grant>,
     pub controller: PlayerId,
     pub price: f64,
     /// R2689000: what one firing of its start-of-the-opponent's-turn hook gives its controller, which no
@@ -373,6 +390,7 @@ impl TurnHookPrice {
         Self {
             def_id: card.def_id.clone(),
             radiant: card.radiant,
+            grants: end_of_turn_grants(card).cloned().collect(),
             controller: card.controller,
             price: 0.0,
             opponent_turn: 0.0,
@@ -380,7 +398,10 @@ impl TurnHookPrice {
     }
 
     fn is_for(&self, card: &CardInstance) -> bool {
-        self.def_id == card.def_id && self.radiant == card.radiant && self.controller == card.controller
+        self.def_id == card.def_id
+            && self.radiant == card.radiant
+            && self.controller == card.controller
+            && self.grants.iter().eq(end_of_turn_grants(card))
     }
 }
 
@@ -441,19 +462,28 @@ impl Prices {
 }
 
 /// R2477000, R2689000: whether the face `card` runs has a start-of-turn, an end-of-turn or a
-/// start-of-the-opponent's-turn hook (`script_of`: a Vanilla card has none).
+/// start-of-the-opponent's-turn hook (`script_of`: a Vanilla card has none). The printed text alone: an
+/// End of turn another card granted it is `runs_turn_hook`'s (R5436000).
 fn has_turn_hook(state: &GameState, card: &CardInstance) -> bool {
     let script = script_of(state, card);
     script.start_of_turn.is_some() || script.end_of_turn.is_some() || script.start_of_opponent_turn.is_some()
 }
 
-/// R2477000, R2689000: what `card`'s turn hooks give its controller, by `prices`, while its face has
-/// one (`has_turn_hook`): its start-of-turn and end-of-turn firing once for each time its controller's
-/// turn runs those hooks, 1 + the turn-hook multiplier's extra runs for that controller on `state`
-/// (`extra_runs`, floored at 0 as `queue_hooks_in_trigger_order` floors it; Meditative #9 Joint
-/// Filing, R820, R821), so a line that removes the multiplier reads the lost firings, and its
-/// start-of-the-opponent's-turn firing once, which no multiplier repeats (R821). 0 where `prices` has
-/// no entry and at a zero `turn_hook` weight.
+/// R5436000: whether `card` runs a turn hook: one its face prints (`has_turn_hook`), or an End of turn
+/// another card granted it (`has_end_of_turn_grant`), which the engine runs as the holder's own
+/// (`end_of_turn_hook_of`, R5237006).
+fn runs_turn_hook(state: &GameState, card: &CardInstance) -> bool {
+    has_turn_hook(state, card) || has_end_of_turn_grant(card)
+}
+
+/// R2477000, R2689000, R5436000: what `card`'s turn hooks give its controller, by `prices`, while it runs
+/// one (`runs_turn_hook`: one its face prints, or an End of turn it was granted, R5237006): its
+/// start-of-turn and end-of-turn firing once for each time its controller's turn runs those hooks, 1 + the
+/// turn-hook multiplier's extra runs for that controller on `state` (`extra_runs`, floored at 0 as
+/// `queue_hooks_in_trigger_order` floors it; Meditative #9 Joint Filing, R820, R821), so a line that
+/// removes the multiplier reads the lost firings, and its start-of-the-opponent's-turn firing once, which
+/// no multiplier repeats (R821). A granted End of turn takes the multiplier as the holder's own hooks do,
+/// since the engine runs it as one of them. 0 where `prices` has no entry and at a zero `turn_hook` weight.
 fn turn_hook_price(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     if w.turn_hook == 0.0 {
         return 0.0;
@@ -461,7 +491,7 @@ fn turn_hook_price(state: &GameState, card: &CardInstance, w: &EvalWeights, pric
     let Some(entry) = prices.turn_hooks.iter().find(|entry| entry.is_for(card)) else {
         return 0.0;
     };
-    if !has_turn_hook(state, card) {
+    if !runs_turn_hook(state, card) {
         return 0.0;
     }
     let runs = 1 + extra_runs(state, card.controller, Multiplied::TurnHooks).max(0);
@@ -696,8 +726,8 @@ pub enum EvolveCondition {
 }
 
 /// R4648000: what one run of an unevolved card's Evolve text gives its controller, as a decision's root
-/// priced it (`evolve_prices`), and how the root read its road there, keyed as `TurnHookPrice` is, its
-/// controller included since each copy evolves onto a different board.
+/// priced it (`evolve_prices`), and how the root read its road there, keyed by its definition, its face and
+/// its controller, the controller since each copy evolves onto a different board.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EvolvePrice {
     pub def_id: String,
@@ -1660,7 +1690,8 @@ fn slumber_worth(
 
 /// R3575402: what one turn start's fuse gives a shipyard's controller (`yard_probe`), by `prices`, while
 /// it lies Dormant as a Starship (`yard_fires`). It is no hook of its text (`has_turn_hook`), so
-/// `turn_hook_price` never counts it, and it fuses while the card sleeps, so `slumber_worth` adds it
+/// `turn_hook_price` never counts it while the shipyard holds no granted End of turn, which none can be
+/// given (R5436000), and it fuses while the card sleeps, so `slumber_worth` adds it
 /// outside the slumber share: the probe's own evaluation already reads the hull at that share. 0 where
 /// `prices` has no entry and at a zero `turn_hook` weight.
 fn yard_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
@@ -3409,13 +3440,15 @@ fn turn_and_yard_probe(
     })
 }
 
-/// R2477000, R2565000, R2689000, R4024000: the turn-hook prices a decision of `seat`'s passes (`Prices`),
-/// probed on `world` (R185), each card once for each controller (`TurnHookPrice::is_for`), so each side's
-/// copy is priced on its own board, the seat's own copies first: its field and backrow cards with a turn
-/// hook (`TURN_HOOKS`, a start-of-the-opponent's-turn hook among them), then the enemy's units and the
-/// backrow cards the seat can read (`readable_by`), each priced as its controller's, then each Field Spell
-/// or Unit in the seat's hand with one (R923001), which shares the price of the seat's own copy on the
-/// board. Probed as `death_prices` is, at most `AI_TURN_HOOK_PROBE_NODES` nodes from `counter`.
+/// R2477000, R2565000, R2689000, R4024000, R5436000: the turn-hook prices a decision of `seat`'s passes
+/// (`Prices`), probed on `world` (R185), each card once for each controller and once for each set of End
+/// of turn abilities it was granted (`TurnHookPrice::is_for`), so each side's copy is priced on its own
+/// board and a granted copy apart from a bare one, the seat's own copies first: its field and backrow
+/// cards with a turn hook (`TURN_HOOKS`, a start-of-the-opponent's-turn hook among them, and a granted End
+/// of turn, R5237006), then the enemy's units and the backrow cards the seat can read (`readable_by`), each
+/// priced as its controller's, then each Field Spell or Unit in the seat's hand with one (R923001), which
+/// shares the price of the seat's own copy on the board that holds no granted End of turn (a hand card
+/// holds none, R78). Probed as `death_prices` is, at most `AI_TURN_HOOK_PROBE_NODES` nodes from `counter`.
 pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<TurnHookPrice> {
     if AI_EVAL.turn_hook == 0.0 || world.pending.is_some() || world.result.is_some() {
         return Vec::new();

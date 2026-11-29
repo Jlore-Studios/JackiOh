@@ -18,6 +18,9 @@
 //! R4024000: a turn-hook price is kept per controller, so each side's copy is probed on its own board:
 //! Jlockeed Shredder-10 (core-013), a (3) 4/6, "End of turn: deal 2 damage to each enemy unit and the
 //! enemy hero", is worth more facing more units.
+//! R5436000: an End of turn another card granted a unit (FvH #79 Post Human Aesthetist's Steal, R5237006)
+//! is priced as the holder's own turn hook, on either side, and a granted copy's price is kept apart from a
+//! bare copy's of the same card.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -198,6 +201,7 @@ fn r2477000_an_enemy_face_down_card_is_priced_as_before() {
             .map(|def_id| TurnHookPrice {
                 def_id: def_id.to_string(),
                 radiant: false,
+                grants: Vec::new(),
                 controller,
                 price: 10.0,
                 opponent_turn: 0.0,
@@ -474,6 +478,7 @@ fn r2565000_an_enemy_face_up_field_spell_is_priced_a_face_down_trap_is_not() {
     let trap = vec![TurnHookPrice {
         def_id: ACE_IN_THE_HOLE.to_string(),
         radiant: false,
+        grants: Vec::new(),
         controller: HUMAN,
         price: 10.0,
         opponent_turn: 0.0,
@@ -714,4 +719,210 @@ fn r2689000_a_radiant_living_bomb_in_hand_is_priced_by_setting_it_first() {
     let (prices, used) = priced(&state);
     assert_eq!(used, 2, "a spawn and a firing");
     assert!(opponent_turn_of(&prices, LIVING_BOMB, true) > 0.0, "{prices:?}");
+}
+
+/// R5436000: Post Human Aesthetist (FvH #79), whose Cry gives a Human of either side its End of turn.
+const AESTHETIST: &str = "felinorsvshumans-079";
+/// The End of turn ability FvH #79 grants, as a unit holds it (`Grant.grant`).
+const AESTHETIST_GRANT: &str = "felinorsvshumans-079#endOfTurn";
+/// The Death ability Meditative #58 Permanent Underclassman grants, as a unit holds it.
+const BOOK_DEATH: &str = "meditative-058#bookDeath";
+
+/// R5436000: FvH #79's Radiant grant, "End of turn: Steal a random enemy Unit" (R5237006).
+fn steal_grant() -> Grant {
+    Grant {
+        grant: AESTHETIST_GRANT.to_string(),
+        radiant: true,
+        params: Default::default(),
+        on: Some(GrantOn::EndOfTurn),
+    }
+}
+
+/// Gives `grant` to the unit in `player`'s `lane` (1-based), and returns its id.
+fn grant_to(state: &mut GameState, player: PlayerId, lane: usize, grant: Grant) -> String {
+    let id = active_units_of(state, player)[lane - 1].id.clone();
+    find_instance_mut(state, &id)
+        .expect("the unit is on the field")
+        .grants
+        .get_or_insert_with(Vec::new)
+        .push(grant);
+    id
+}
+
+/// What `prices` add to `card`'s worth, over its worth with no price.
+fn price_lift(state: &GameState, card: &CardInstance, prices: &Prices) -> f64 {
+    unit_worth(state, card, &AI_EVAL, prices) - unit_worth(state, card, &AI_EVAL, Prices::NONE)
+}
+
+/// A Mr. Vanilla on each side, and the same board with `holder`'s holding the Radiant Steal grant: the
+/// granted board first.
+fn granted_board(seed: &str, holder: PlayerId) -> (GameState, GameState) {
+    let bare = sides(seed, json!({ "field": [VANILLA] }), json!({ "field": [VANILLA] }));
+    let mut granted = bare.clone();
+    grant_to(&mut granted, holder, 1, steal_grant());
+    (granted, bare)
+}
+
+/// Two plagued Fed Faucis (each "Start of turn: +1 mana per Plague Counter") on the AI's field, and a
+/// Mr. Vanilla on the human's.
+fn two_faucis(seed: &str) -> GameState {
+    let fauci = json!({ "def": FED_FAUCI, "counters": { "plague": 1 } });
+    sides(
+        seed,
+        json!({ "field": [fauci, fauci] }),
+        json!({ "field": [VANILLA] }),
+    )
+}
+
+#[test]
+fn r5436000_an_enemy_human_holding_a_granted_steal_scores_below_the_same_board_without_it() {
+    let (granted, bare) = granted_board("ai-hook-grant-enemy", HUMAN);
+    let (prices, used) = priced(&granted);
+    assert_eq!(used, 1, "the granted End of turn's one firing: {prices:?}");
+    let price = price_for(&prices, VANILLA, HUMAN);
+    assert!(price > 0.0, "a Steal pays its holder's controller: {price}");
+    close(
+        evaluate(&granted, AI, NextSwing::Enemy, &AI_EVAL),
+        evaluate(&bare, AI, NextSwing::Enemy, &AI_EVAL),
+    );
+    let stealer = unit(&granted, HUMAN, VANILLA);
+    close(
+        price_lift(&granted, stealer, &prices_of(prices.clone())),
+        AI_EVAL.turn_hook * price,
+    );
+    let (held, without) = (
+        eval_with(&granted, prices),
+        evaluate(&bare, AI, NextSwing::Enemy, &AI_EVAL),
+    );
+    assert!(
+        held < without,
+        "an enemy stealing Human counts for its owner: {held} against {without}"
+    );
+}
+
+#[test]
+fn r5436000_an_own_human_holding_a_granted_steal_scores_above_the_same_board_without_it() {
+    let (granted, bare) = granted_board("ai-hook-grant-own", AI);
+    let (prices, _) = priced(&granted);
+    let price = price_for(&prices, VANILLA, AI);
+    assert!(price > 0.0, "a Steal pays its holder's controller: {price}");
+    let (held, without) = (
+        eval_with(&granted, prices),
+        evaluate(&bare, AI, NextSwing::Enemy, &AI_EVAL),
+    );
+    assert!(
+        held > without,
+        "an own stealing Human counts for the seat: {held} against {without}"
+    );
+}
+
+#[test]
+fn r5436000_a_granted_copy_and_a_bare_copy_of_one_human_each_read_their_own_price() {
+    let fauci = json!({ "def": FED_FAUCI, "counters": { "plague": 1 } });
+    let alone = sides(
+        "ai-hook-pair",
+        json!({ "field": [fauci] }),
+        json!({ "field": [VANILLA] }),
+    );
+    let bare_price = price_of(&priced(&alone).0, FED_FAUCI, false);
+    close(bare_price, AI_EVAL.next_turn_mana);
+    for granted_lane in [1usize, 2] {
+        let mut state = two_faucis("ai-hook-pair");
+        grant_to(&mut state, AI, granted_lane, steal_grant());
+        let (prices, used) = priced(&state);
+        assert_eq!(
+            used, 3,
+            "lane {granted_lane}: a bare copy's one firing and the granted copy's two: {prices:?}"
+        );
+        let mut own: Vec<f64> = prices
+            .iter()
+            .filter(|entry| entry.def_id == FED_FAUCI && entry.controller == AI)
+            .map(|entry| entry.price)
+            .collect();
+        own.sort_by(f64::total_cmp);
+        assert_eq!(
+            own.len(),
+            2,
+            "lane {granted_lane}: one price per copy: {prices:?}"
+        );
+        close(own[0], bare_price);
+        assert!(
+            own[1] > own[0],
+            "lane {granted_lane}: the granted copy also steals: {own:?}"
+        );
+        let held = prices_of(prices);
+        let units = active_units_of(&state, AI);
+        let (bare, granted) = (units[2 - granted_lane], units[granted_lane - 1]);
+        close(price_lift(&state, bare, &held), AI_EVAL.turn_hook * bare_price);
+        let (granted_lift, bare_lift) = (
+            price_lift(&state, granted, &held),
+            price_lift(&state, bare, &held),
+        );
+        assert!(
+            granted_lift > bare_lift,
+            "lane {granted_lane}: {granted_lift} against {bare_lift}"
+        );
+    }
+}
+
+#[test]
+fn r5436000_a_granted_death_does_not_split_a_copy_s_turn_hook_price() {
+    let mut state = two_faucis("ai-hook-pair");
+    grant_to(
+        &mut state,
+        AI,
+        1,
+        Grant {
+            grant: BOOK_DEATH.to_string(),
+            radiant: false,
+            params: Default::default(),
+            on: None,
+        },
+    );
+    let (prices, used) = priced(&state);
+    let own = prices
+        .iter()
+        .filter(|entry| entry.def_id == FED_FAUCI && entry.controller == AI)
+        .count();
+    assert_eq!(own, 1, "a granted Death changes no turn hook: {prices:?}");
+    assert_eq!(used, 1, "{prices:?}");
+}
+
+#[test]
+fn r5436000_decide_removes_a_human_holding_a_granted_steal_before_a_human_of_far_better_stats() {
+    // The AI's look at the enemy's turn already sees one Steal, so without the price the AI aims at the
+    // other Human once it is 14/14 or more; with it, only from 20/20. 16/16 sits between the two.
+    let weak = json!({ "def": VANILLA, "statsOverride": { "attack": 2, "health": 2 } });
+    let strong = json!({ "def": VANILLA, "statsOverride": { "attack": 16, "health": 16 } });
+    for granted_lane in [1usize, 2] {
+        let field = if granted_lane == 1 {
+            json!([weak, strong])
+        } else {
+            json!([strong, weak])
+        };
+        let mut state = sides(
+            "ai-hook-grant-removal",
+            json!({
+                "hand": [HIT_JOB],
+                "mana": 3,
+                "field": [{ "def": AESTHETIST, "radiant": true, "position": "DEF" }],
+            }),
+            json!({ "field": field }),
+        );
+        let stealer = grant_to(&mut state, HUMAN, granted_lane, steal_grant());
+        for cursor in 0..2 {
+            let decision = decide(
+                &state,
+                AI,
+                &mut AiOptions::new(create_rng("ai-hook-grant-removal", cursor)),
+            )
+            .expect("the AI acts");
+            assert_eq!(
+                played_target(&decision.action),
+                Some(stealer.as_str()),
+                "lane {granted_lane}, cursor {cursor}: {:?}",
+                decision.action
+            );
+        }
+    }
 }
