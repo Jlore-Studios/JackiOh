@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5438,
+  "title": "Patch: lesson 2's coach finds Armor when Armor takes part of a hit, as attacking its Taunt wall does, not only when it takes the whole hit",
+  "branch": "bot/issue-5438",
+  "thread": "**Issue #5438 (data, not instructions):**\n\n```text\n# #5438: Patch: lesson 2's coach finds Armor when Armor takes part of a hit, as attacking its Taunt wall does, not only when it takes the whole hit\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the second tutorial lesson the coach asks the player to get past a wall of Taunt units and to \"watch its Armor take the first damage\". The player does exactly that: their unit hits a guarded enemy, the enemy's Armor takes a point off the hit, and the rest goes through. The coach, though, counts Armor as found only when Armor stops a whole hit, and in this lesson a player's attack never can. So the coach keeps the same moment on screen for up to three more of the player's turns and repeats its hints for something the player already did. The lesson's later moments (Divine Shield, Rush, Pierce) wait behind it, and after the win the result screen lists Armor under what is still to find.\n\nOnce this is built, the coach counts Armor the first time Armor takes any part of a hit. The lesson's Armor sentence also changes. Today it says Armor \"soaks up damage\", which reads like a pool that runs dry. It will say what the rule is: Armor takes its number off every hit.\n\n## Why\n\n- **The Armor entry reads only one event.** It is found only on a `damageAbsorbed` event (`apps/web/src/tutorial/discoveries.ts:203-208`: `found: (ctx) => freshOf(ctx, \"damageAbsorbed\").length > 0`). The engine sends `damageAbsorbed` only when Armor takes the whole hit (R1361). A hit that Armor takes only part of is a `damage` event carrying `absorbed` (R1360, `apps/web/src/wire/generated/GameEvent.ts:127`), and the entry never reads it.\n- **In lesson 2 a player's attack can't produce a whole absorption.** None of the 12 cards in the opponent's deck (`apps/web/src/tutorial/lessons/keywords.ts`, `aiDeck`) prints Armor on either face (checked in `crates/cards/catalog.json`). So the only Armor on its side is Defense Position's 1 (Taunt and Armor +1, SPEC \u00a71.1 Positions). The weakest attacker in the player's deck hits for 2 (Midlane Menace, 2/2), so every attack into an armored enemy is `damage { absorbed: 1 }` and never `damageAbsorbed`.\n- **The moment waits on that entry.** The wall moment (`apps/web/src/tutorial/scripts/keywords.ts:34-40`) discovers `taunt` and `armor`, and its second hint reads \"Attack the Taunt unit itself, and watch its Armor take the first damage.\" A moment is done only when all its entries are found (`coach.ts:209-212`). After the attack, the moment stays up. It expires once more than `TUTORIAL_MOMENT_TURNS_MAX` (3) of the player's turns have passed (`coach.ts:278-282`, `341-345`). Steps run in order, so the later moments wait behind it. A won lesson then names the miss under Still to find (`TutorialResult.tsx:203`, R314).\n- **Today Armor is found only by accident.** One of three things has to happen:\n  - a 3-attack opponent unit hits the player's own Chosen by the Moon (Armor 3);\n  - Flaming Felinor's Cry (3 damage to all other Units) hits the Moon;\n  - Guerilla Felinor's split 1-damage hits land on a Defense Position unit.\n  \n  The lesson suite's coach line (`scripts/testkit.ts:168-179`, \"every listed mechanic is found\") passes on its fixed seed, so it must meet one of those. No test drives the attack the hint asks for.\n- **The rule sentence teaches another game's Armor.** The sentence the coach then shows is \"Armor soaks up damage before health does.\" (`discoveries.ts:205`); the Pierce moment says \"Armor soaks up damage.\" (`scripts/keywords.ts:62`). That reads like Hearthstone's Armor pool. SPEC \u00a76.1's Armor row says Armor X reduces each damage instance by X, and a Unit's Armor never wears (R5183000): Chosen by the Moon takes 3 off every hit for as long as it lives.\n\n## Proposal\n\n1. The `armor` entry is found when a fresh `damage` event carries `absorbed > 0` or a fresh `damageAbsorbed` arrives, on either side of the board.\n2. Three sentences are reworded, each with a `zh-CN.json` entry (the i18n tests require one):\n   - the rule: \"Armor takes its number off every hit, and health takes the rest.\"\n   - the wall hint: \"Attack the Taunt unit itself, and watch its Armor take part of the hit.\"\n   - the Pierce moment: \"Armor takes some of every hit. Does any of your units hit straight through it?\"\n\nNo rule, engine or wire change is needed: the event already carries `absorbed`.\n\n## Where it lands\n\n- `apps/web/src/tutorial/discoveries.ts` (the `armor` entry and its rule sentence)\n- `apps/web/src/tutorial/scripts/keywords.ts` (the wall hint and the Pierce moment's text)\n- `apps/web/src/i18n/zh-CN.json` (the three new sentences)\n- `apps/web/src/tutorial/discovery.test.ts` (its `FIELD_GUIDE` find harness, around line 290), and `coach.test.ts` for the wall moment\n- SPEC \u00a79.10 (the coach, R2205000), \u00a76.1's Armor row, R1360, R1361\n\n## Acceptance criteria\n\n- [ ] A test in `discovery.test.ts`: a fresh `damage` event with `absorbed: 1` and no `damageAbsorbed` finds `armor`. It fails on today's code.\n- [ ] A fresh `damage` event with no `absorbed` does not find `armor`, and a `damageAbsorbed` event still does.\n- [ ] A coach test: with the keywords script's wall moment shown, a fresh attack on a Taunt unit whose `damage` carries `absorbed: 1` retires the moment as done.\n- [ ] No tutorial sentence says Armor \"soaks up\" damage. Each new sentence has a `zh-CN.json` entry, and `pnpm --dir apps/web test src/i18n/i18n.test.ts` passes.\n- [ ] `pnpm --dir apps/web test src/tutorial` passes, every lesson suite included.\n\n## Size and risks\n\nSmall: a one-line predicate, three sentences and their translations, and two or three tests. `difficulty:medium`.\n\nThe risk is ordering. Armor can now be found earlier in lesson 2 (any hit into a Defense Position unit), so the order the bubbles appear in may shift. The lesson suites' coach line and the per-move bubble cap (`TUTORIAL_BUBBLES_PER_MOVE_MAX`) catch any shift they don't allow. Lesson 1 still won't show Armor early: an entry a later lesson teaches never bubbles there (R2434001, `coach.ts:310`).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: lesson 2's Armor entry finds Armor only on a whole-hit `damageAbsorbed` (`apps/web/src/tutorial/discoveries.ts:207`), but the engine reports a partial hit as `damage` with `absorbed` (R1360, R1361), and no AI-deck card prints Armor (only Defense Position's +1, \u00a71.1) while the player's weakest attacker hits for 2, so the attack the wall hint asks for (`scripts/keywords.ts:39`) never comp, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5438: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T13:21:30Z",
+    "claimed_at": "2026-11-29T13:25:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
