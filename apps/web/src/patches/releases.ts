@@ -123,11 +123,9 @@ export const RELEASES: readonly Release[] = [
     id: "felinorsvshumans",
     name: "Felinors vs Humans",
     summary:
-      "The Felinors vs Humans set, 197 cards and 35 tokens, Felinors against Humans, shipped in v0.7.0, with three new keywords, Durability, Fragile and Unlucky, and three new tags: Plagiarized, Roblox-Tool and Golem. 82 of its cards are Plagiarized reprints of Infinite Assault cards.",
+      "The Felinors vs Humans set, 197 cards and 35 tokens, shipped in v0.7.0, Felinors against Humans with 82 Plagiarized reprints of Infinite Assault cards among them, three new keywords, Durability, Fragile and Unlucky, and three new tags: Plagiarized, Roblox-Tool and Golem. Eleven earlier cards were patched with it.",
     technical: [
-      "Every Legendary and Mythic of the set opens its play with a few bars of its own, its Legendaries and Mythics move, and each Mythic has a diorama.",
-      "The set's Plagiarized reprints wear their Infinite Assault originals' art, photocopied.",
-      "The practice AI does not deal itself Felinors vs Humans cards yet.",
+      "Every Plagiarized reprint is drawn as a photocopy of its Infinite Assault original, and every Legendary and Mythic of the set opens its play with a few bars of its own.",
     ],
   },
 ];
