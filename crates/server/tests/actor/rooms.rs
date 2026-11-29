@@ -20,7 +20,9 @@ use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 
 use crate::support::deps::{TestAppOptions, add_user, call, record_logs, test_app, test_app_with};
 use crate::support::engine::playable;
-use crate::support::store::{fake, from, store, table, to_json, uuid};
+use crate::support::store::{
+    LoadSample, fake, from, sample_at_first_load, stop_sampling, store, table, to_json, uuid,
+};
 
 const HOST: &str = "host";
 const GUEST: &str = "guest";
@@ -1315,6 +1317,35 @@ mod r890000_a_match_seat_is_claimed_atomically {
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
         assert_eq!(h.join(&code, json!({})).await.0, 200);
+    }
+
+    #[tokio::test]
+    async fn r5351000_a_room_join_holds_nothing_while_the_statistics_load() {
+        let _turn = ROOMS.lock().await;
+        let h = harness(false).await;
+        let (status, created) = h.create(json!({})).await;
+        assert_eq!(status, 200, "{created}");
+        let code = created["code"].as_str().expect("a code").to_string();
+        let sample = sample_at_first_load(&h.app, &[HOST, GUEST]).await;
+
+        let (status, joined) = h.join(&code, json!({})).await;
+        stop_sampling(&h.app).await;
+
+        assert_eq!(status, 200, "{joined}");
+        assert_eq!(
+            sample.lock().expect("the sample").clone(),
+            Some(LoadSample {
+                open_tickets: 0,
+                flagged: 0,
+                seated: 0,
+                claimed_rooms: 0,
+            }),
+            "at the load's first read the room is open, nobody is flagged or seated",
+        );
+        let match_id = joined["matchId"].as_str().expect("a match id").to_string();
+        assert_eq!(in_match_of(&h.app, HOST).await, json!(match_id));
+        assert_eq!(in_match_of(&h.app, GUEST).await, json!(match_id));
+        assert!(h.app.matches.has(&match_id), "the match is running");
     }
 
     #[tokio::test]

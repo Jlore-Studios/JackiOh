@@ -9,6 +9,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getGameStats, type PublicStatsGamesResponse } from "../net/api.ts";
 import { readSession } from "../net/session.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
+import { askAgain } from "./LoadProgress.tsx";
 import { statsTestid } from "./testids.ts";
 
 /** Unit conversion, not configuration: a share of 0..1 as a percentage. */
@@ -37,10 +38,19 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
         setData(res);
         setLoading(false);
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (canceled) return;
-        setError(true);
-        setLoading(false);
+        // R5348000: a read that found no answer in time while the server still loads the statistics asks again,
+        // as the Cards tab's does (R5186000), rather than saying the figures are unavailable.
+        void askAgain(cause).then((again) => {
+          if (canceled) return;
+          if (again) {
+            setAttempt((before) => before + 1);
+            return;
+          }
+          setError(true);
+          setLoading(false);
+        });
       });
 
     return () => {
