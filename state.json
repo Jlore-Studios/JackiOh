@@ -48260,7 +48260,8 @@
     ],
     "runs": [
       "2026-11-29T15:10:12Z,46275787415,claude-8,sonnet+opus,review,5441,medium,approved,,7.7,12,3492,243208,0.3753,21,22,,,1.4,,none,,1",
-      "2026-11-29T15:24:23Z,46277112879,claude-7,sonnet+opus,review,5442,medium,approved,,7.2,26,7152,720566,0.7163,29,31,,,2.3,,none,,1"
+      "2026-11-29T15:24:23Z,46277112879,claude-7,sonnet+opus,review,5442,medium,approved,,7.2,26,7152,720566,0.7163,29,31,,,2.3,,none,,1",
+      "2026-11-29T15:31:37Z,46272603731,claude-7,opus,build,5436,hard,built,,25.1,108,30166,4366754,2.3094,25,29,,,64,claude-7,fresh,,1"
     ]
   },
   "version": 1
