@@ -1547,16 +1547,6 @@ sums (R1483000), read one day of the account's `game` rows, not its whole histor
 `tests/sql/01_schema_invariants.sql` CHECK 26 and CHECK 27 plan them with sequential scans off, and fail
 when the list sorts or a ledger filters the day.
 
-Migration 0099 widens the `cards` tag check once more, as 0088 did, with #4577's nine Infinite Assault tags
-(R4577001) — the eight doctrine tags Hallucination, Overclock, Batch, Recursion, Jailbreak, Firewall, Scraper
-and Singularity, and Commander — so the check names the engine's whole `Tag` union again. The set is a
-single-player set (R4577000; held while it was built, open since its release, #4597), which never ships, so
-`seed-catalog` writes none of its cards; the day it does, nothing fails. It rewrites no row. `tests/sql/01_schema_invariants.sql` CHECK 18 probes every tag.
-
-Migration 0103 widens it once more with #5382's Losecon (R5382000), the tag of the cards that lose their
-controller the game, so the check names the whole `Tag` union again; #5382's Golem tags on the earlier sets'
-Golem tokens need no change. It rewrites no row.
-
 Migration 0100 gives a daily seat 0012's rule for a 1v1 seat (R4621000), as 0051 gave a co-op seat.
 `daily_games.p1_profile_id` and `p2_profile_id` become nullable and `on delete set null`, replacing 0089's
 cascade, so a deleted account's seat on a finished daily game empties while the game stays on the other
@@ -1585,14 +1575,12 @@ to 2 ms, the sample from 4 ms to under 0.1 ms and the reaper's pass over 400 liv
 `tests/sql/01_schema_invariants.sql` CHECK 29 holds each index to its shape and plans each read with sequential
 scans off.
 
-Migration 0102 widens the `cards` tag check once more, as 0099 did, with #5235's three Felinors vs Humans tags
-(R5235002), Plagiarized, Roblox-Tool and Golem, so the check names the engine's whole `Tag` union again. The set
-was held while it was built (R5235000), so `seed-catalog` wrote none of its cards until wave 1's release shipped it
-(#5222, R5222000); since then it writes them all, and nothing fails. It rewrites no row. `tests/sql/01_schema_invariants.sql` CHECK 18 probes every tag.
-
-Migration 0103 widens it once more with #5382's Losecon (R5382000), the tag of the cards that lose their
-controller the game, so the check names the whole `Tag` union again; #5382's Golem tags on the earlier sets'
-Golem tokens need no change. It rewrites no row.
+Migration 0104 drops `cards_tags_check` (R5435000), the closed tag list 0002 added and 0010, 0015, 0020, 0026,
+0030, 0043, 0058, 0065, 0069, 0070, 0083, 0088, 0099, 0102 and 0103 each put back with their patch's tags.
+`seed-catalog` checks each entry's tags against the engine's `Tag::ALL` before it connects, so a new tag needs no
+migration. It rewrites no row; 0003's Token rule and 0084's Legacy rule still read the column.
+`tests/sql/01_schema_invariants.sql` CHECK 18 checks the constraint is gone and that a tag no migration names is
+accepted.
 
 ## Tests
 
