@@ -564,7 +564,7 @@ mod r264_rooms_carry_a_mode {
 
     /// Saves three decks and a trio for a profile, returning the trio's id. The three decks share no
     /// card (R253), as the real validator holds a trio to.
-    async fn save_trio(app: &Arc<App>, profile_id: &str, base: u32) -> String {
+    pub(super) async fn save_trio(app: &Arc<App>, profile_id: &str, base: u32) -> String {
         let ids = [uuid(base), uuid(base + 1), uuid(base + 2)];
         for (index, id) in ids.iter().enumerate() {
             save_deck(
@@ -595,7 +595,7 @@ mod r264_rooms_carry_a_mode {
         trio_id
     }
 
-    async fn create_in(h: &Harness, body: Value) -> String {
+    pub(super) async fn create_in(h: &Harness, body: Value) -> String {
         let (status, answer) = create(&h.app, &h.host, body).await;
         assert_eq!(status, 200, "{answer}");
         answer["code"].as_str().expect("a code").to_string()
@@ -1707,5 +1707,132 @@ mod r1989000_the_seed_coin_seats_the_room {
         );
         assert!(started(&h.app).await.is_empty());
         assert_eq!(e2e_room_seed_count() as i64, 0);
+    }
+}
+
+mod r5352000_a_join_outlives_its_request {
+    //! R5352000 — a room's join runs on a task of its own from its claim on, so a request cut off
+    //! midway still ends with the game started or the join undone (R890000, R5296000).
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Mutex, mpsc};
+
+    use jackioh_server::actor::ws_server::Socket;
+    use jackioh_server::app::all_started;
+    use jackioh_server::db::store::StoreError;
+    use jackioh_server::seats::Seat;
+
+    use super::r264_rooms_carry_a_mode::{create_in, save_trio};
+    use super::*;
+    use crate::support::store::fake_lock;
+
+    /// How long a test waits on a step that comes at once when the code is right.
+    const STUCK: Duration = Duration::from_secs(20);
+
+    /// A room made with `body`, joined with `join_body` by a request that is cut off while the join's
+    /// first store call after its claim is held (the flags' transaction for a match, the series' for a
+    /// Conquest room), which fails when `fail` once the hold lets go. Answers the room's code, once the
+    /// join has ended on its own.
+    async fn dropped_join(h: &Harness, body: Value, join_body: Value, fail: bool) -> String {
+        let code = create_in(h, body).await;
+        let (entered_tx, entered) = mpsc::channel::<()>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = Mutex::new(release_rx);
+        let fences = AtomicUsize::new(0);
+        fake_lock(&h.app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
+            // The claim's own transaction fences first; the next fence is the one after the claim.
+            if called == "seats.fence" && fences.fetch_add(1, Ordering::SeqCst) == 1 {
+                entered_tx.send(()).ok();
+                release_rx
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .recv_timeout(STUCK)
+                    .ok();
+                if fail {
+                    return Err(StoreError::Other("the database hiccuped".to_string()));
+                }
+            }
+            Ok(())
+        }));
+
+        let (app, token, joined) = (Arc::clone(&h.app), h.guest.clone(), code.clone());
+        let request = tokio::spawn(async move { join(&app, &token, &joined, join_body).await });
+        entered.recv_timeout(STUCK).expect("the join reached the store");
+        // The request is cut off, as a client's timeout or a proxy closing the connection does.
+        request.abort();
+        assert!(request.await.is_err(), "the request was not cut off");
+        release.send(()).expect("the join waits on the test");
+        tokio::time::timeout(STUCK, all_started(&h.app))
+            .await
+            .expect("the join ran to its end");
+        fake_lock(&h.app).await.on_call = None;
+        code
+    }
+
+    fn random() -> Value {
+        json!({ "mode": "random" })
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5352000_a_room_join_whose_request_is_dropped_still_starts_its_game() {
+        let _turn = ROOMS.lock().await;
+        let h = harness(false).await;
+        fake(&h.app).lock().await.tables.decks.clear();
+        dropped_join(&h, random(), random(), false).await;
+
+        let rows = started(&h.app).await;
+        assert_eq!(rows.len(), 1, "{rows:?}");
+        let id = rows[0]["id"].as_str().expect("a match id").to_string();
+        for who in [HOST, GUEST] {
+            assert_eq!(in_match_of(&h.app, who).await, json!(id));
+            assert_eq!(h.app.seats.of(who), Some(Seat::Match(id.clone())));
+        }
+        let (socket, _frames) = Socket::channel();
+        assert!(h.app.matches.attach(&h.app, &id, HOST, socket).await.is_ok());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5352000_a_room_join_whose_request_is_dropped_and_whose_game_fails_is_put_back() {
+        let _turn = ROOMS.lock().await;
+        let h = harness(false).await;
+        fake(&h.app).lock().await.tables.decks.clear();
+        let code = dropped_join(&h, random(), random(), true).await;
+
+        for who in [HOST, GUEST] {
+            assert_eq!(in_match_of(&h.app, who).await, Value::Null);
+            assert_eq!(h.app.seats.of(who), None);
+        }
+        assert!(started(&h.app).await.is_empty());
+        // The room's row went, so its code is free again (R110).
+        assert!(h.rooms().await.iter().all(|room| room["code"] != json!(code)));
+        let (status, refused) = h.join(&code, random()).await;
+        assert_eq!(status, 404, "{refused}");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5352000_a_conquest_room_join_whose_request_is_dropped_still_starts_its_series() {
+        let _turn = ROOMS.lock().await;
+        let h = harness(false).await;
+        let host_trio = save_trio(&h.app, HOST, 20).await;
+        let guest_trio = save_trio(&h.app, GUEST, 30).await;
+        dropped_join(
+            &h,
+            json!({ "mode": "bo3", "trioId": host_trio }),
+            json!({ "mode": "bo3", "trioId": guest_trio }),
+            false,
+        )
+        .await;
+
+        let series = table(&h.app, |data| json!(data.tables.series)).await;
+        assert_eq!(series.len(), 1, "{series:?}");
+        let id = series[0]["id"].as_str().expect("a series id").to_string();
+        for who in [HOST, GUEST] {
+            assert_eq!(
+                h.app.seats.of(who),
+                Some(Seat::Series {
+                    id: id.clone(),
+                    game: None
+                })
+            );
+        }
     }
 }
