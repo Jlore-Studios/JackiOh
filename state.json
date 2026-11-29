@@ -46694,12 +46694,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5453": {
-        "at": "2026-11-29T18:23:10Z",
-        "why": "Confirmed on main: `foreseeable_attack` (crates/engine/src/testkit/invariants.rs:4398-4442) skips an attack whenever a card with an attack hook, a WouldDie or LethalHit replacement (R4221000, R4604010) or a `tribute_when` (R4984000) is on the board, whether or not it fires; `hook_kind_of` (hook_marks.rs:17) and R2783000 give attack hooks no marker; I22's testkit-only seam pattern is already at sea"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-28T20:52:37Z",
       "2026-11-28T20:53:17Z",
@@ -46715,7 +46710,8 @@
       "2026-11-29T13:20:44Z",
       "2026-11-29T13:21:23Z",
       "2026-11-29T14:56:33Z",
-      "2026-11-29T17:21:23Z"
+      "2026-11-29T17:21:23Z",
+      "2026-11-29T18:23:12Z"
     ],
     "decided": [
       {
