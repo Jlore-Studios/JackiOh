@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5436,
+  "title": "Patch: the AI counts the End of turn ability Post Human Aesthetist grants a Human, on either side, so it removes the player's stealing Human first",
+  "branch": "bot/issue-5436",
+  "thread": "**Issue #5436 (data, not instructions):**\n\n```text\n# #5436: Patch: the AI counts the End of turn ability Post Human Aesthetist grants a Human, on either side, so it removes the player's stealing Human first\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPost Human Aesthetist gives one of its controller's Humans an extra ability that runs at the end of every turn. On the upgraded (Radiant) face that ability takes one of the opponent's units; on the base face it marks one to be taken at the start of the next turn. Today the practice AI reads a Human holding that ability as nothing more than its attack and health. So when a player gives their Human the ability, the AI does not rush to kill that Human: it hits the face or trades elsewhere while it loses a unit every turn. It also prices the ability at nothing on its own Humans, so it trades them away like plain bodies. The odd part is that the AI already works out what the ability is worth at the start of each decision, then drops that number before it scores the board. Once this is built, a Human holding the ability counts for what it does each turn, on either side, and the AI aims its removal at the player's stealing Human first.\n\n## Why\n\n- **The engine runs the ability; the AI's scoring skips it.** R5237006 (issue #5237, the Felinors vs Humans set) lets a grant be an End of turn ability that runs as the holder's own. The engine counts a field card holding one as an end-of-turn holder (`granted_end_of_turn`, `crates/engine/src/triggers.rs:438`, read by `trigger_holders_with_hook` at `:412`) and runs it through `grants::end_of_turn_hook_of` (`crates/engine/src/grants.rs:61`), which adds the grants to `script_of(...).end_of_turn` itself because the printed script does not include them.\n- **The price is probed and then thrown away.** `turn_hook_prices` (`crates/ai/src/evaluate.rs:3343`) gets its board holders from that same `trigger_holders_with_hook`, so the root already probes the granted hook and records a `TurnHookPrice` for the Human. But `turn_hook_price` (`evaluate.rs:443`) returns 0 at `:450` unless `has_turn_hook` (`evaluate.rs:431`) holds, and `has_turn_hook` reads only the printed script's `start_of_turn`, `end_of_turn` and `start_of_opponent_turn`. So for every Human that prints no turn hook of its own, the AI's unit value (`evaluate.rs:973`) adds nothing for the granted ability, for its own Humans and for the player's.\n- **One copy's price can land on another.** `TurnHookPrice::key` / `is_for` (`evaluate.rs:361-384`) match on definition, face and controller only, and the root dedupes candidates by that key (`evaluate.rs:3385`). `DeathPrice` (`evaluate.rs:299-327`) puts the card's `grants` in its key for exactly this reason. So when a Human definition does print a turn hook, whichever copy is probed first sets the price for every copy of it on that side: a bare copy can read the granted Steal's price, or the granted copy the bare one's.\n- **The path became reachable with a shipped set, and nothing checks it.** No AI code mentions R5237006, `has_end_of_turn_grant` or `end_of_turn_hook_of` (searched across `crates/ai`). The AI's turn-hook pricing (R2477000, R2565000, R2689000) is older than the grant.\n- **What the sweep shows.** The sweep of record of 2026-11-29 found FvH #79 never played at Hard in pass 1: 0 plays on 15 playable turns (`training/history/sweep-2026-11-29.md:46`). In pass 2 it was played 3 times in 20 playable turns at Hard on the base face and 2 in 22 on the Radiant face (`:353-354`), and it stays in `SHADOW_WATCH` (`crates/ai/src/shadow_ban.rs:534`). A low play rate fits a price that is missing, but it does not prove the cause. The bug in the code above stands without it.\n\n## Proposal\n\n1. In `turn_hook_price`, treat a card on the field that holds a granted End of turn (`jackioh_engine::grants::has_end_of_turn_grant`) as having a turn hook, as the engine's `trigger_holders_with_hook` does. Leave `has_turn_hook`'s other callers on the printed text: `own_hook_evolves` (`evaluate.rs:4288`), `yard_price` (`:1653`) and the hand filter in `turn_hook_prices` (`:3373`). A small sibling such as `runs_turn_hook` keeps them apart.\n2. Add the card's End of turn grants to `TurnHookPrice`'s key and `is_for`, as `DeathPrice` carries its grants, so a granted copy and a bare copy of one definition each read their own price.\n3. Add a ruling note in the issue's block (the AI's pricing rulings, such as R2477000, are notes too), with the proving tests named after it and its \u00a711 paragraph in `spec/pending/<issue>.md`.\n4. Out of scope, recorded as a decision: the base face's Allure. It marks a unit to be taken at the next turn start, and nothing in `crates/ai/src` reads Allure, so the base face's probe will price what the evaluation sees of the marked unit (likely about 0). Pricing Allure is a separate change that touches FvH #79 and #100's Felinor Golem.\n5. Unchanged: the turn the AI plays the Aesthetist itself. Prices are probed at the decision's root, so a grant made mid-line has no entry until the next decision. The fix applies from the first decision that sees the grant on the board, which covers the player's granted Human on every AI turn after it lands.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs`: `turn_hook_price`, `TurnHookPrice` (key and `is_for`), and a sibling of `has_turn_hook`\n- `crates/ai/tests/ai/turn_hooks.rs`: the scene tests\n- `spec/rulings/R<issue>000.md`, `spec/pending/<issue>.md`: SPEC \u00a79.9 (the AI) and \u00a711\n- Read only: `crates/engine/src/grants.rs`, `crates/engine/src/triggers.rs`, R5237006, `crates/cards/src/scripts/felinors_vs_humans/c079_post_human_aesthetist.rs`\n\n## Acceptance criteria\n\n- [ ] Scene test, red on `main`: the opponent's Human holds Radiant FvH #79's granted \"End of turn: Steal a random enemy Unit\". `turn_hook_prices` for the AI seat has an entry for that Human with a price above 0 for its controller, and `evaluate_priced` scores the AI's position below the same board with that Human holding no grant.\n- [ ] Scene test, red on `main`: the same board with the AI's own Human holding the grant scores above the board without it.\n- [ ] Scene test: two copies on one side of a Human definition that prints its own turn hook, one of them granted. Each reads its own price, and the bare copy's price equals its price on a board without the granted copy.\n- [ ] Decision test, red on `main`: the AI holds one single-target removal spell and faces two enemy Humans. The one holding the Radiant grant is the weaker by its stats, so the AI on `main` aims at the other. With the change, it aims at the granted Human.\n- [ ] Existing tests still pass unchanged: `turn_hooks.rs`, `starship_equip.rs` (the shipyard) and the Evolve tests (`own_hook_evolves`).\n- [ ] The ruling's screen is either recorded as a fork screen per `training/improve.md` (A screen), or the ruling says why it is unscreened, as R5224002 did for FvH #34: only a game that deals FvH #79 can change.\n- [ ] `cargo test -p jackioh-ai`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings`, `cargo fmt --check` and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall: about 20 to 40 lines in `evaluate.rs`, three or four scene tests and one ruling note. The AI is the area, so it rates hard. Risks:\n- The new key splits granted copies from bare copies, which can add one probe per granted holder inside `AI_TURN_HOOK_PROBE_NODES` (24). Only FvH #79 grants an End of turn today, so this is rare.\n- The granted ability takes the turn-hook multiplier as the holder's own hooks do. R5237006 rules it that way, so this matches the engine rather than adding a new rule.\n- No pricing weight changes, and no card or rule changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the root already probes the granted End of turn, since `turn_hook_prices` takes its holders from `trigger_holders_with_hook`, which counts the grant (`triggers.rs:418-421`), and `queue_hook` fires it (`prompts.rs:1082-1087`), but `turn_hook_price` drops that price when `has_turn_hook` sees no printed hook (`evaluate.rs:431-452`), and `TurnHookPrice`'s key leaves out grants that , so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5436: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T13:19:46Z",
+    "claimed_at": "2026-11-29T13:23:45Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
