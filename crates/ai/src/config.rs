@@ -769,6 +769,10 @@ pub struct EvalWeights {
     /// Per library card up to libraryComfort.
     pub library_card: f64,
     pub library_comfort: f64,
+    /// R5455000: the share of what a Radiant mark or a `costMod` on a card of the seat's own library would be
+    /// worth on that card in hand (`evaluate::library_marks_worth`). Below 1, since a deck card may never be
+    /// drawn. Only a card that differs from its `knownAs` record counts, and the enemy's library is never read.
+    pub library_marks: f64,
     /// Per crystal left at the end of the seat's own turn (terminal only).
     pub unspent_mana: f64,
     /// R3695000: per crystal of a passed line's Float that a "Float reduces cost" card in the seat's own
@@ -1035,6 +1039,15 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     enemy_face_down: 2.0,
     library_card: 0.1,
     library_comfort: 10.0,
+    // R5455000 (issue #5455): 0.5, untuned. A Radiant mark or a discount a line writes on a card of the seat's
+    // own library (core #42 Selective Breeding, core #28, FvH #114 Kethspiracy's Radiant face) counts at half
+    // what it would on the card in hand, since the card may never be drawn. Its scenes
+    // (crates/ai/tests/ai/library_marks.rs): with Breeding and a 2/2 in hand over ten 3/3s, Breeding is cast on
+    // 0 of 6 seeds at 0, 2 at 0.25, and 6 at 0.5 and at 0.9; over ten (3) Spells the 2/2 is played on all 6 at
+    // each of those. Its screen, 400 games on improve-dev against the control fc45bb5360, read 200-200, edge 0.0
+    // (-0.024 to +0.024); inconclusive (R4319000): 6 decided of 200 (won 3, lost 3), 18 diverged; its scene tests
+    // settle it (training/improve.md, A screen). 0 turns it off (GREEDY_EVAL).
+    library_marks: 0.5,
     unspent_mana: 0.8,
     // R3695000: a crystal Floated toward a Float-discount card still above the crystals counts as one
     // left unspent does, the least issue #3695 allows: on such a crystal the line nets the card's
@@ -1108,6 +1121,7 @@ const _: () = assert!(AI_LOCKED_PLAYS >= 1);
 pub const AI_INFINITE_MANA_MIN_FREED: f64 = 2.0;
 const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
 const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
+const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
 
 /// R5223001: the health a Fragile unit's worth keeps whole (`keyword.fragile` takes the rest): its first point,
 /// which takes the one hit that damages it, as a 1-health body's does.
@@ -1336,6 +1350,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     enemy_face_down: 2.0,
     library_card: 0.1,
     library_comfort: 10.0,
+    library_marks: 0.0,
     unspent_mana: 0.8,
     float_discount: 0.0,
     owed_mana: 0.0,

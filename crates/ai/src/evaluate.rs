@@ -1831,12 +1831,39 @@ fn hero_side(state: &GameState, player: PlayerId, ticks: i32, w: &EvalWeights) -
     side - w.hero_affliction * (hero_value(life, start, w) - hero_value(life - ticks, start, w))
 }
 
+/// R5455000: what the marks written on `side`'s library cards since they went in would add to those cards in
+/// hand: for each card that differs from its `knownAs` record (R311) by a Radiant face the record does not
+/// show or a nonzero `costMod`, `hand_card_value` of the card less `hand_card_value` of the same card with
+/// the record's face and no `costMod`. A card that matches its record costs two comparisons and no
+/// `hand_card_value` call. A card with no record is never read: one never shown to its owner (R312), or a
+/// placeholder, since `to_placeholder` clears the record. The card keeps its own definition, so only the
+/// two marks the hand prices count, never a change of the card itself. At a decision's root the
+/// seat's library holds no such card, since `redact` rebuilds each from its record (R2691000); only a
+/// searched line's own plays write one.
+fn library_marks_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -> f64 {
+    let mut worth = 0.0;
+    for card in &side.library {
+        let Some(known) = &card.known_as else {
+            continue;
+        };
+        if card.radiant == known.radiant && card.cost_mod == 0 {
+            continue;
+        }
+        let mut recorded = card.clone();
+        recorded.radiant = known.radiant;
+        recorded.cost_mod = 0;
+        worth += hand_card_value(state, card, w) - hand_card_value(state, &recorded, w);
+    }
+    worth
+}
+
 /// Everything on one side but the hero: the board and the cards dormant under its piles, what it has
 /// banked, what its coming refreshes will or will not give, the misfires waiting on its next Spells
 /// (R5246000), the backrow (an enemy face-down card by the cost it shows, never a Unit standing there,
 /// R2490000), the infinite mana a card on its field will give it (R5413000), the hand (an enemy's by its
 /// size, less the Nerfs written on it, R5246000), the cards in its graveyard it may still play from there
-/// (#2928), the library and the fatigue draws it has taken.
+/// (#2928), the library by its size and, for the seat's own, the marks a line wrote on it (R5455000), and
+/// the fatigue draws it has taken.
 fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
     let side = &state.players[player];
     let mut value = 0.0;
@@ -1970,6 +1997,11 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 value += w.graveyard_playable * hand_card_value(state, card, w);
             }
         }
+    }
+    // R5455000: the marks a line wrote on the seat's own library, never the hidden enemy library's; no
+    // reading at a zero share (the frozen baseline's).
+    if player == seat && w.library_marks != 0.0 {
+        value += w.library_marks * library_marks_worth(state, side, w);
     }
 
     value + w.library_card * (side.library.len() as f64).min(w.library_comfort)
