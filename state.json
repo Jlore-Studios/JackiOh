@@ -23781,15 +23781,20 @@
     "what": "plan #5455 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-11-29T18:10:45Z",
+    "at": "2026-11-29T18:21:40Z",
     "notes": [
-      "delivered plan #5432 on claude-3 (run 46291483268): planned",
-      "delivered build #5449 on gpt (run 46291428418): built",
-      "started review #5451 on gpt (run 46294057113)",
-      "started review #5446 on claude-3 (run 46294110189)",
-      "started plan #5432 on claude-1 (run 46294179825)",
+      "delivered review #5446 on claude-3 (run 46294110189): reviewed",
+      "delivered suggest on claude-7 (run 46293127247): suggested",
+      "delivered suggest on claude-6 (run 46293061779): suggested",
+      "delivered suggest on claude-6 (run 46292996518): suggested",
+      "delivered suggest on claude-4 (run 46292935127): suggested",
+      "started plan #5453 on claude-7 (run 46295179090)",
+      "started plan #5455 on claude-3 (run 46295236097)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "pruned 2 plan file(s) older than 7 days",
+      "#5455: typed it Task",
+      "#5454: typed it Task",
+      "#5453: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24495,7 +24500,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T18:10:45Z",
+  "loop_tick": "2026-11-29T18:21:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
