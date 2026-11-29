@@ -9,7 +9,7 @@
 // R5381000: beside Rejoin, a live match or series offers Abandon, which asks first and then gives the game up
 // (`net/abandon.ts`): the server ends it, and the banner goes once it has.
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
 
 import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
 import { Dialog } from "../game/Dialog.tsx";
@@ -58,8 +58,6 @@ type BannerSecondary = {
   onPress: () => void;
   /** Its request is out: drawn, not pressable, and marked `aria-busy`. */
   busy?: boolean;
-  /** For the caller to put the focus back on it once a question it opened closes. */
-  buttonRef?: RefObject<HTMLButtonElement | null>;
 };
 
 export type GameBannerProps = {
@@ -86,7 +84,6 @@ export function GameBanner({ testId, title, children, action, secondary, data = 
       </div>
       {secondary === undefined ? null : (
         <button
-          ref={secondary.buttonRef}
           type="button"
           className="game-banner__action button-secondary"
           data-testid={secondary.testId}
@@ -152,12 +149,6 @@ export function LiveGameBanner({ game, abandon = abandonLiveGame }: LiveGameBann
 
 function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): ReactElement | null {
   const [stage, setStage] = useState<AbandonStage>("idle");
-  const abandonButton = useRef<HTMLButtonElement>(null);
-  // Focus moves back before the question unmounts, so it never falls back to <body> on the way.
-  const stay = useCallback((): void => {
-    setStage("idle");
-    abandonButton.current?.focus();
-  }, []);
   // The server has ended it; the account read that follows takes the banner away for good.
   if (stage === "gone") return null;
   const words = LIVE_WORDS[game.kind];
@@ -193,7 +184,6 @@ function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): Re
                   setStage("asking");
                 },
                 busy: stage === "sending",
-                buttonRef: abandonButton,
               },
             })}
         data={{ kind: game.kind }}
@@ -216,7 +206,10 @@ function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): Re
           description={t(
             abandonable.kind === "series" ? "You forfeit it, and your opponent wins it." : "You concede it, and your opponent wins.",
           )}
-          onClose={stay}
+          // The dialog gives the focus back to Abandon, its opener, as it closes (R3220000).
+          onClose={() => {
+            setStage("idle");
+          }}
           cancel={{ label: t("Stay"), kind: "primary", testid: gameBannerTestid.abandonCancel }}
           actions={[{ label: t("Abandon"), kind: "danger", onClick: confirm, testid: gameBannerTestid.abandonConfirm }]}
         />

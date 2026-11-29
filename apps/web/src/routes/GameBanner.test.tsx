@@ -135,6 +135,8 @@ describe("R5381000 Abandon beside Rejoin", () => {
   it("R5381000 Abandon asks first, Stay is the default, and Stay sends nothing and gives Abandon the focus back", () => {
     const abandon = vi.fn(() => Promise.resolve());
     render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    // A press focuses the button it presses, as a browser's click or a keyboard's Enter does.
+    screen.getByTestId(gameBannerTestid.abandon).focus();
     fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
     const dialog = screen.getByTestId(gameBannerTestid.abandonDialog);
     expect(dialog).toHaveTextContent("Abandon this game?");
