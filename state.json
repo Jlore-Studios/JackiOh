@@ -22869,11 +22869,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-29T18:11:51Z",
+        "at": "2026-11-29T19:10:17Z",
         "difficulty": "hard",
-        "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 1 (the resolution loop in crates/engine/src: EffectContext, state_check, combat and reduce gain testkit hooks) and rule 3 (the seam, the engine sites and the monitor must agree); the issue itself says Hard."
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Engine rules: it adds testkit seam calls in the resolution loop (crates/engine/src: script.rs, reduce.rs, state_check.rs, combat.rs, work.rs, turn.rs) and rewrites the fuzz monitor's I21"
       },
       "failures": 0,
       "forced": false,
