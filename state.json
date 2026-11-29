@@ -46269,6 +46269,9 @@
       "2026-11-28T22:57:34Z,claude-4,stream,call,46192549857,2,2026-11-29T03:30:00Z,,,allowed,50,,",
       "2026-11-28T23:19:05Z,claude-4,stream,call,46192549857,3,2026-11-29T03:30:00Z,,,allowed,50,,",
       "2026-11-29T00:07:22Z,claude-4,stream,call,46192549857,8,2026-11-29T03:30:00Z,,,allowed,50,,"
+    ],
+    "runs": [
+      "2026-11-29T00:47:46Z,46192549857,claude-4,opus,build,5353,hard,built,,150,0,0,0,,51,8,,,44.2,claude-3,fresh,other,1"
     ]
   },
   "version": 1
