@@ -23602,6 +23602,7 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "gpt",
       "owner_since": "2026-11-29T17:23:29Z",
@@ -23612,15 +23613,19 @@
       "planned_by_id": "gpt",
       "planned_model": "gpt-5.6-sol",
       "planned_tier": "medium",
+      "pr": 5451,
       "provider": "gpt",
+      "question": "",
       "queued_at": "2026-11-29T17:21:31Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "46291428418",
       "runs_on": "night-vm-gpt",
       "started_at": "2026-11-29T17:45:58Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "5451": {
       "difficulty": "medium",
