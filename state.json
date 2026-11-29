@@ -21813,6 +21813,8 @@
       }
     },
     "5402": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-29T02:48:10Z",
@@ -21826,8 +21828,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat apps/web/src/routes/SiteFooter.tsx; grep -n \\\"Press {keys} for the command menu\\\" apps/web/src/i18n/zh-CN.json; sed -n 135,175p apps/web/src/shortcuts/s\u2026\n- Bash: {\"command\": \"cd apps/web/src; python3 - <<'E'\\nimport re\\np='routes/SiteFooter.tsx'\\ns=open(p).read()\\ns=s.replace('import { ShortcutHint } from \\\"../shortcuts/Kbd.tsx\\\";\\\\nimport { SHORTCUTS } from \u2026\n- Bash: {\"command\": \"sed -n 310,315p apps/web/README.md; grep -n \\\"R2126000\\\" spec/rulings/R2785000.md | head -2; ls spec/rulings | grep R5373\"}\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert a in s,(p,a); open(p,'w').write(s.replace(a,b,1))\\nsub('apps/web/README.md',\\\"\\\"\\\"in the Undo, Redo and replay step and turn b\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web 2>&1 | tail -5; git status --porcelain; grep -rn \\\"site-footer-shortcut\\\\|for the command menu\\\" apps e2e --includ\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: remove the \\\"Press \u2318K for the command menu\\\" hint from the homescreen\"} --> The site footer no longer shows \"Press \u2318K for the command menu\". The landing page and the sign-in screen both draw that footer, so the hint is gone from both. Ctrl+K and \u2318K stil\u2026"
       },
       "issue": 5373,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T03:57:37Z",
         "from_run": "46217471616",
         "gates": [
           {
@@ -21919,7 +21924,11 @@
         "source": "build",
         "until": "2026-11-29T04:26:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-11-29T03:56:18Z",
+      "run_id": "pending:c68f58d9-1795924619",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -21938,6 +21947,9 @@
         "provider": "claude-6",
         "run": "46217471616"
       },
+      "started_at": "2026-11-29T03:57:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -21951,9 +21963,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T03:46:07Z",
+    "at": "2026-11-29T03:57:37Z",
     "url": "",
-    "what": "review #5330 on claude-3"
+    "what": "review #5402 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T03:39:44Z",
