@@ -8,7 +8,7 @@ use jackioh_shared::deck::FrozenTrio;
 use jackioh_shared::series::{
     NewSeriesInput, RatingMove, SeriesRefusal, SeriesRefusalReason, SeriesRow, already_picked, begin_game,
     both_picked, first_unwon, forfeit_series, game_ended, game_seats, new_series, pick_deck, project_series,
-    rate_series, series_score, timeout_picks, unwon_slots, won_slots,
+    project_series_when, rate_series, series_score, timeout_picks, unwon_slots, won_slots,
 };
 use serde_json::{Value, json};
 
@@ -1395,6 +1395,27 @@ mod r263_a_series_is_written_by_compare_and_set {
         .expect("p2 picks");
         assert_eq!(to_json(&playing)["games"][1]["matchId"], "match-2");
         assert_eq!(view_of(&playing, ALICE)["currentMatchId"], "match-2");
+    }
+
+    #[test]
+    fn r5417000_a_game_is_named_only_to_a_viewer_who_can_join_it() {
+        let next = play(&fresh(), [0, 0], Winner::P1, "match-2");
+        let picking = pick_deck(&next, P1, int(1), NOW, None).expect("p1 picks");
+        let playing = pick_deck(&picking, P2, int(1), NOW, None).expect("p2 picks");
+        let view = |row: &SeriesRow, joinable: bool| {
+            to_json(&project_series_when(row, ALICE, NOW, joinable).expect("alice is in the series"))
+        };
+        let closed = view(&playing, false);
+        assert_eq!(closed["status"], "playing");
+        assert!(closed["currentMatchId"].is_null());
+        assert_eq!(view(&playing, true)["currentMatchId"], "match-2");
+        assert_eq!(
+            view(&playing, true),
+            to_json(&project_series(&playing, ALICE, NOW).expect("a view"))
+        );
+        for joinable in [false, true] {
+            assert!(view(&picking, joinable)["currentMatchId"].is_null());
+        }
     }
 
     #[test]
