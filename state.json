@@ -22960,14 +22960,9 @@
     "what": "suggestions (ai) on claude-1"
   },
   "last_sweep": {
-    "at": "2026-11-29T11:35:01Z",
+    "at": "2026-11-29T11:46:13Z",
     "notes": [
-      "delivered review #5428 on claude-7 (run 46256106943): approved",
-      "started suggest on claude-3 (run 46258159492)",
-      "started review #5354 on claude-6 (run 46258217398)",
-      "started suggest on claude-1 (run 46258273792)",
-      "started suggest on claude-1 (run 46258330154)",
-      "nothing more to start: nothing is queued"
+      "delivered review #5354 on claude-6 (run 46258217398): reviewed"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23673,7 +23668,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T11:35:01Z",
+  "loop_tick": "2026-11-29T11:46:13Z",
   "machine_disk": {
     "issue": null,
     "reading": {
