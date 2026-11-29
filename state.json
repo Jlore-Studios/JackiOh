@@ -45294,6 +45294,10 @@
       "5417": {
         "at": "2026-11-29T08:13:24Z",
         "why": "Confirmed on main: the series view names the game from the pick's commit (`crates/shared/src/series.rs:1066`), but the flags are set only after `app.matches.start` finishes (`crates/server/src/api/series.rs:212-240`), which takes the win-rate snapshot itself (`win_rates: None` at :225, `actor/registry.rs:226-229`), and the socket refuses any profile whose flag doesn't name the match (`actor/ws_ser"
+      },
+      "5418": {
+        "at": "2026-11-29T08:13:27Z",
+        "why": "Confirmed on main: `enqueue_route` runs `try_pair` inside the request's own future (`crates/server/src/api/queue.rs:1480`), and that sweep claims tickets (:884), commits both flags (:656-676) and only then starts the match (:682), so a request cut off between those steps skips `cleanup_pair_start` and leaves two players flagged into a game with no live row until the 300 s reap grace. R5352000 (app"
       }
     },
     "auto_approved": [
