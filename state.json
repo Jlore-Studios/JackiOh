@@ -21468,6 +21468,14 @@
         "sha": "0ad15ca3fa8cca3b980d6817bda900e371da01aa",
         "tiers": {}
       }
+    },
+    "5388": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-11-28T22:42:56Z",
+      "issue": 5357,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
