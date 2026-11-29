@@ -21512,10 +21512,10 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2026-11-29T07:33:21Z",
+        "at": "2026-11-29T17:30:01Z",
         "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "sha": "298f980e8c89700aab00df6c8f4b6b345cbbb908"
+        "sha": "edf38c4d4d92322001b1f8e5763e2dff78979606"
       },
       "died": 0,
       "difficulty": "hard",
@@ -21527,6 +21527,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "claude-6",
       "merge_owner_gave_up": {
         "at": "2026-11-29T07:52:23Z",
         "provider": "claude-6",
