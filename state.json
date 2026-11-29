@@ -21426,12 +21426,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-11-29T17:10:20Z",
+        "at": "2026-11-29T20:03:27Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "carried_from": "51824dc796653e282cc0e9223bad268e5e4047ee",
-        "resolved_by": "`claude` (strong)",
-        "sha": "5d1a032e5467856fc41e79b4cafc8483737004fe"
+        "sha": "708be671d1fa55efd717c66d8fe92b51d657d916"
       },
       "died": 0,
       "difficulty": "hard",
