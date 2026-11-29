@@ -22782,18 +22782,29 @@
       "verdict_rounds": 1
     },
     "5432": {
-      "asks": [
-        "c:7259893499"
-      ],
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-11-29T17:46:34Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-11-29T17:42:14Z",
       "requested_by": "MaxGoetzmann",
+      "run_id": "pending:47f39a74-1795974371",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-11-29T17:46:34Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": [
+        "c:7259893499"
+      ]
     },
     "5433": {
       "action": "review",
@@ -23682,9 +23693,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T17:45:58Z",
+    "at": "2026-11-29T17:46:34Z",
     "url": "",
-    "what": "build #5449 on gpt"
+    "what": "plan #5432 on claude-3"
   },
   "last_sweep": {
     "at": "2026-11-29T17:37:23Z",
