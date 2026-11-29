@@ -1,0 +1,84 @@
+{
+  "action": "plan",
+  "number": 5460,
+  "title": "Patch: the AI counts the Starship Pieces Kethspiracy makes in the turn it plans, so it casts Kethspiracy",
+  "branch": "bot/issue-5460",
+  "thread": "**Issue #5460 (data, not instructions):**\n\n```text\n# #5460: Patch: the AI counts the Starship Pieces Kethspiracy makes in the turn it plans, so it casts Kethspiracy\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nKethspiracy is a 1-mana Felinors vs Humans Legendary spell. It turns your simple Human and Felinor cards into Starship Pieces, so each one that dies later adds itself to your Starship. The practice AI is dealt the card but almost never casts it. While it plans a turn, the AI sees nothing gained from the spell, only the card and the crystal it spends. Once this is built, the AI counts what the new Starship Pieces are worth while it plans the turn it would cast Kethspiracy. It then casts the card when it has Humans or Felinors out, instead of leaving it in hand all game. A player facing an AI deck with Kethspiracy will see it played.\n\n## Why\n\n- **Measured.** The sweep of record of 2026-11-29 (`training/history/sweep-2026-11-29.md`) dealt FvH #114 Kethspiracy into AI decks:\n  - Pass 1 never cast it at Easy (0 of 21 playable turns, line 54) or on its Radiant face at Hard (0 of 18, line 55).\n  - Pass 2 cast it 2 times in 87 playable turns at Easy, 3 in 70 (Easy, Radiant), 2 in 63 at Hard and 1 in 38 (Hard, Radiant) (lines 403-406). That is 8 casts in 258 playable turns.\n  - Every face and tier shows a negative mean evaluate change after the cast, -1.3 to -1.8. The AI reads the cast as a card lost for nothing.\n  - The card is on `SHADOW_WATCH` (`crates/ai/src/shadow_ban.rs:586`).\n  - The sweep ran on `20580d0`. The card's script has not changed since #5305, and no commit since then touches `is_starship_piece` or `fn death_prices` in `crates/ai` (`git log -S`).\n- **Cause.**\n  - A Starship Piece's worth is its death price (R2566000). It is probed once, at a decision's root (`decision_prices`, `crates/ai/src/decide.rs:503-504`), and only for cards that are pieces at that moment (`death_prices`, `crates/ai/src/evaluate.rs:3155`; the `is_starship_piece` pass at line 3180).\n  - A card that becomes a piece partway through a searched line has no entry, and `death_price` (`evaluate.rs:343-357`) gives it 0.\n  - Kethspiracy does nothing but that grant (`crates/cards/src/scripts/felinors_vs_humans/c114_kethspiracy.rs`, `grant_keyword` of `Keyword::StarshipPiece`). So every line that casts it scores the grant at nothing and pays a card and a crystal for it.\n- **A decision this narrows, and what is different.** R5436000's decision 5 accepted the same gap for a granted End of turn: Post Human Aesthetist's own grant has no price until the next root. That cost little for a unit whose body is priced anyway. Kethspiracy has nothing else, so the gap leaves a Legendary dead in every AI deck it is dealt to. This change touches Starship Piece death prices only, and leaves decision 5 as it is for turn hooks.\n- **The key already fits.** The engine puts a granted keyword in `granted_keywords` (`crates/engine/src/effects/buff.rs:178-190`), which `DeathPrice`'s key leaves out (`evaluate.rs:294-328`). `death_price` reads an entry only while `leaves_behind` holds (`evaluate.rs:336-337`). So a price the root probes for a card as a piece is the price that same card reads once a line's grant makes it one, and it reads nothing before the grant.\n\n## Proposal\n\nAt a decision's root, after the Death probes and the existing piece probes (last in R2566000's budget order, so no current price loses nodes):\n\n1. For each Spell in the seat's hand that it can cast now, cast it once on the probe sandbox. Root probes already cast cards on the sandbox (`cast_probe`, R5247000). A cast that opens a prompt or ends the game is skipped, as `sandbox_step` skips one.\n2. Note the seat's own cards that the cast left as Starship Pieces and that were not pieces before: field Units, readable backrow cards, and hand Units and Field Spells.\n3. Probe each of those cards as R2566000 probes a piece: destroy versus remove, a hand card spawned first as `spawned_death_probe` does, with the keyword on it in the sandbox.\n\nA line that makes the card a piece then reads that price, and a card that no line makes a piece never reads it.\n\nIf the 24 nodes of `AI_DEATH_PROBE_NODES` (`crates/ai/src/config.rs:1169`) cannot hold the extra casts, give them a small named budget of their own in `crates/ai/src/config.rs` rather than take nodes from the existing probes. The planner may pick a cheaper way to find which cards a cast makes pieces. Whatever it picks must stay generic, reading what the engine does, and must never key on Kethspiracy's id.\n\nOut of scope:\n- The deck cards Kethspiracy reaches. The board evaluation does not score the deck; #5455 deals with what a play puts on deck cards.\n- The Radiant face's discount.\n- Granted turn hooks (R5436000, decision 5).\n- Units whose Cry makes a piece through a Discover, such as FvH #112 Jilliax Deluxe's Starpiece module, which the probe cannot answer in advance.\n\nThe change gets a ruling in the issue's block that amends R2566000.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`death_prices` and a helper next to `spawned_death_probe`)\n- `crates/ai/src/config.rs`, only if a budget of its own is needed\n- `crates/ai/tests/ai/deaths.rs` (scene and decision tests)\n- `crates/ai/README.md` (the Death and Starship Piece price paragraph)\n- `spec/09-architecture/9.9-practice-ai.md`, a new `spec/rulings/R<n>.md` and `spec/pending/<issue>.md`\n- SPEC \u00a79.9; R2424000, R2566000, R5247000, R5261002, R5436000\n\n## Acceptance criteria\n\n- [ ] With Kethspiracy castable in the seat's hand and a simple Human Unit of its own on the field, the root's death prices hold an entry for that Unit as a piece. A board where the cast has landed scores that price (`AI_EVAL.death` of it) above what it scores today. The test fails without the change.\n- [ ] A decision test: the Hard AI holds Kethspiracy and the mana for it, has two simple Human or Felinor Units of its own on the field, and has no other useful play. It casts Kethspiracy. Today it does not, so the test fails without the change.\n- [ ] A board with no castable Spell that makes a piece gets no new probe. The figures of the existing deaths tests are unchanged.\n- [ ] Every Death and piece the root probed before is still probed, in the same order. R2566000's budget-order test still passes.\n- [ ] The ruling note names its proving test, and `cargo jackioh spec check` passes.\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nHard (the AI's evaluation, rule 11). About 5-7 files and roughly 200-300 lines including tests.\n\nRisks:\n- **Decision time.** Each castable hand Spell adds one cast per decision. The node counter bounds it, but the planner should check the node figures of the budget tests (`crates/ai/tests/ai/budget.rs`) on an ordinary board.\n- **Over-casting.** A high piece price could make the AI cast Kethspiracy on a thin board. The price is the same probe R2566000 already uses for pieces on the board, so it adds no new judgement.\n- **No screen.** As with R5436000 and R5224002, only games that deal Kethspiracy play differently, too few for a fork screen. The scene and decision tests settle it, and the set's next sweep of record shows the new cast rate.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: `death_prices` (crates/ai/src/evaluate.rs:3177-3187) prices only cards that are already Starship Pieces at the decision's root, and `death_price` (:343-355) gives 0 to a card with no price, so a line that casts Kethspiracy, whose script only grants the keyword (c114_kethspiracy.rs:53-58), counts the new pieces as worth nothing, though R2566000's own test shows a piece's price is positiv, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5460: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T19:22:55Z",
+    "claimed_at": "2026-11-29T19:26:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5432 is held for `claude-1` until 14:00 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
