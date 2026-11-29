@@ -23505,6 +23505,8 @@
       }
     },
     "5443": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-29T14:23:47Z",
@@ -23518,8 +23520,11 @@
         "trail": " -p jackioh-ai > /tmp/ai-test-5436.log 2>&1; echo \\\"exit $?\u2026\n- Bash: {\"command\": \"cat spec/rulings/R2565000.md; echo ----; cat spec/rulings/R5224002.md | head -30; echo ----; ls spec/pending | tail -5; cat \\\"spec/pending/$(ls spec/pending | grep -E '^[0-9]+\\\\.md$' | t\u2026\n- Bash: {\"command\": \"sed -n 30,60p spec/rulings/R5224002.md | grep -in 'screen' ; grep -n 'screen' spec/rulings/R5224002.md | head; sed -n 15,25p spec/09-architecture/9.9-practice-ai.md | grep -o 'counts onc\u2026\n- Bash: {\"command\": \"grep -ln 'nscreened' spec/rulings/ | tail -5; grep -rn 'nscreened' spec/rulings/ | tail -3 | cut -c1-600; grep -n 'A screen\\\\|## .*[Ss]creen' training/improve.md | head\", \"description\": \u2026\n- Bash: {\"command\": \"grep -rln 'nscreened\\\\|no screen\\\\|not screened' spec/rulings | tail -5; grep -rh 'nscreened\\\\|no screen\\\\|not screened' spec/rulings | tail -2 | cut -c1-700; sed -n 48,80p training/impr\u2026\n- Bash: {\"command\": \"sed -n 46p training/history/sweep-2026-11-29.md | cut -c1-300; sed -n 353,354p training/history/sweep-2026-11-29.md | cut -c1-300; grep -n 'felinorsvshumans-079\\\\|Aesthetist' crates/ai/s\u2026\n- Bash: {\"command\": \"grep -n 'fn is_shipyard' -A8 crates/ai/src/evaluate.rs; grep -rln 'Phantom Shipyard' crates/cards/src/scripts | head -2; grep -n 'Human\\\\|Dormant\\\\|tribe' $(grep -rln 'Phantom Shipyard' \u2026\n- Bash: {\"command\": \"sed -n 1,12p crates/cards/src/scripts/stinkyscape_plus/c157_phantom_shipyard.rs | cut -c1-200; grep -rln 'starship_yard\\\\|starshipYard' crates/cards/src crates/cards/*.json 2>/dev/null |\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5436/spec/rulings/R5436000.md\", \"content\": \"---\\nid: R5436000\\ntitle: \\\"The AI prices the End of turn ability a unit is granted, on either side, and r\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5436/spec/pending/5436.md\", \"content\": \"**[[R5436000]] The AI prices the End of turn ability a unit is granted, on either side, and reads a granted co\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5436/spec/rulings/R5436000.md\", \"old_string\": \"each reads its own price, as a Death price keeps its card's grants ([[R4024000]])\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/09-architecture/9.9-practice-ai.md'\\ns=open(p).read()\\na='counts once ([[R2689000]]).'\\nassert s.count(a)==1\\ns=s.replace(a,a+\\\" A Unit holding an End of turn \u2026\n- Bash: {\"command\": \"tail -5 /tmp/ai-test-5436.log\", \"description\": \"Check the AI test progress\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nhead,rest=s.split('## Log',1)\\nstate=\\\"\\\"\\\"## State\\n\\n- Build pass 1 (opus), 2026-11-29. Steps 1-12 of the plan are written: eval\u2026\n- said: The code change, five tests, ruling note, pending paragraph and doc lines are all in. Waiting on the full AI crate suite before running clippy and the spec check.\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/ai-test-5436.log; do sleep 20; done; grep -E '^test result|FAILED|panicked|^exit' /tmp/ai-test-5436.log | head -30\", \"description\": \"Wait for the AI tests to \u2026\n- said: The whole AI crate passes (1245 + 91 + 111; the 15 ignored are the existing daily sweeps). Now the static checks.\n- Bash: {\"command\": \"echo \\\"- build: cargo test -p jackioh-ai all green (1245/91/111, 15 pre-existing daily ignored); running fmt, clippy, spec check\\\" >> .bot-notes.md; cargo fmt --check && echo FMT_OK; car\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -15\", \"description\": \"Run the ruling consistency check\", \"timeout\": 2400000}\n- Bash: {\"command\": \"echo \\\"- build: fmt ok, clippy -p jackioh-ai ok, spec check ok; running catalog/patches check and classify\\\" >> .bot-notes.md; cargo jackioh catalog check 2>&1 | tail -2; cargo jackioh p\u2026\n- Bash: {\"command\": \"echo \\\"- build: catalog/patches ok; classify --claims: Internal; running tools acceptance scans\\\" >> .bot-notes.md; cargo test -p jackioh-tools --features jackioh-engine/testkit --test a\u2026\n- Bash: {\"command\": \"git grep -n 'TurnHookPrice' -- ':!crates/ai/src/evaluate.rs' ':!crates/ai/tests/ai/turn_hooks.rs' | head; git status --short\", \"description\": \"Check for other uses of TurnHookPrice and t\u2026\n- Bash: {\"command\": \"grep -n 'fn yard_price' -B8 -A14 crates/ai/src/evaluate.rs\", \"description\": \"Read yard_price\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5436/crates/ai/src/evaluate.rs\", \"old_string\": \"/// it lies Dormant as a Starship (`yard_fires`). It is no hook of its text (`ha\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/evaluate.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"/// it lies Dormant as a Starship (`yard_fires`). It is no hook of its text (`has_turn_hook`), so\\n/// `turn\u2026\n- Bash: {\"command\": \"git diff -U0 | grep '^+' | awk 'length>111{print length\\\": \\\"$0}' | head; git diff -U0 crates/ai/src/evaluate.rs | grep '^+' | wc -l\", \"description\": \"Check added lines' widths\"}\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -1; cargo jackioh spec check 2>&1 | tail -1\", \"description\": \"Re-run fmt, clippy and\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/turn_hooks.rs'\\ns=open(p).read()\\nold=\\\"/// R5436000: Post Human Aesthetist (FvH #79), whose Cry grants one of its controller's Humans its End of\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --test ai turn_hooks 2>&1 | grep -E '^test result|FAILED' \", \"description\": \"Re-run the turn_hooks tests after doc edits\", \"timeout\": 1200000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nhead,rest=s.split('## Log',1)\\nstate=\\\"\\\"\\\"## State\\n\\n- Build pass 1 (opus), 2026-11-29: DONE. All plan steps 1-12 built and veri\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI counts the End of turn ability Post Human Aesthetist grants a Human, on either side, so it removes the player's stealing Human first\"} --> ## What changed The practice AI now prices an End of turn ability that another card granted a unit as that \u2026"
       },
       "issue": 5436,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T15:41:57Z",
         "from_run": "46272603731",
         "gates": [
           {
@@ -23611,7 +23616,11 @@
         "source": "build",
         "until": "2026-11-29T16:09:21Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-11-29T15:39:21Z",
+      "run_id": "pending:06ce7656-1795966869",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -23630,6 +23639,9 @@
         "provider": "claude-7",
         "run": "46272603731"
       },
+      "started_at": "2026-11-29T15:41:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -23779,9 +23791,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T15:13:30Z",
+    "at": "2026-11-29T15:41:57Z",
     "url": "",
-    "what": "build #5440 on claude-1"
+    "what": "review #5443 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-29T15:29:24Z",
