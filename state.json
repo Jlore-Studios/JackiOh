@@ -21910,9 +21910,11 @@
         "by": "`claude` (strong)",
         "sha": "e6fbb10028b8fa347f99ed8b129cad31bf5c9a14"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-29T02:48:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-11-29T03:47:38Z",
         "family": "claude",
@@ -21922,6 +21924,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat apps/web/src/routes/SiteFooter.tsx; grep -n \\\"Press {keys} for the command menu\\\" apps/web/src/i18n/zh-CN.json; sed -n 135,175p apps/web/src/shortcuts/s\u2026\n- Bash: {\"command\": \"cd apps/web/src; python3 - <<'E'\\nimport re\\np='routes/SiteFooter.tsx'\\ns=open(p).read()\\ns=s.replace('import { ShortcutHint } from \\\"../shortcuts/Kbd.tsx\\\";\\\\nimport { SHORTCUTS } from \u2026\n- Bash: {\"command\": \"sed -n 310,315p apps/web/README.md; grep -n \\\"R2126000\\\" spec/rulings/R2785000.md | head -2; ls spec/rulings | grep R5373\"}\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert a in s,(p,a); open(p,'w').write(s.replace(a,b,1))\\nsub('apps/web/README.md',\\\"\\\"\\\"in the Undo, Redo and replay step and turn b\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web 2>&1 | tail -5; git status --porcelain; grep -rn \\\"site-footer-shortcut\\\\|for the command menu\\\" apps e2e --includ\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: remove the \\\"Press \u2318K for the command menu\\\" hint from the homescreen\"} --> The site footer no longer shows \"Press \u2318K for the command menu\". The landing page and the sign-in screen both draw that footer, so the hint is gone from both. Ctrl+K and \u2318K stil\u2026"
       },
+      "interruptions": 0,
       "issue": 5373,
       "kind": "review",
       "live": "reviewing",
