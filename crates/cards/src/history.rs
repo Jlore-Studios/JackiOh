@@ -134,8 +134,8 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// (R4424000), #4440 (R4440003: Profe Yates's exile; R4440050 to R4440055, and the Tributes of
 /// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
 /// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
-/// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000) and #5382 (R5382001 to
-/// R5382014).
+/// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000), #5382 (R5382001 to
+/// R5382014) and #5431 (R4594005).
 /// A card patch before them kept none, and a game it alters is refused by its final hash.
 /// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
 /// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
@@ -1925,6 +1925,13 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c039_call_to_chaos_training_grounds_edition::ID,
         "fragment:stinkyscape-balance-changes-ix",
         c039_call_to_chaos_training_grounds_edition::script_kept_5347,
+    ),
+    // #5431 (R4594005): Plagiarized: Rollback Point's Radiant face summoned its copies Radiant, as IA #224's did
+    // before #5158, until they came back on their printed face (R4779000: keyed by the pending fragment).
+    (
+        crate::scripts::felinors_vs_humans::c180_rollback_point::ID,
+        "fragment:plagiarized-rollback-point-s-radiant-face-brings-its-units",
+        crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_printed_face,
     ),
 ];
 
