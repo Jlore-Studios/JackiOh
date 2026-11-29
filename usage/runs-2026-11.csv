@@ -4626,3 +4626,14 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-11-29T18:37:39Z,46290035378,claude-8,opus,revise,5397,hard,built,,20.6,48,14668,9552295,24.3888,42,51,,,3.3,claude-8,resumed,,1
 2026-11-29T18:53:16Z,46294179825,claude-1,opus,plan,5432,hard,interrupted,5-hour cap,33.8,0,0,0,,9,41,,,33.1,claude-3,fresh,other,1
 2026-11-29T19:05:57Z,46298404546,claude-1,opus,plan,5432,hard,planned,,1.8,8,12588,1714347,16.0528,41,42,,,78.2,claude-1,resumed,,1
+2026-11-29T19:05:48Z,46296941815,claude-7,opus,plan,5453,hard,planned,,17,194,79375,12274948,5.5656,14,24,,,21.2,claude-7,fresh,,1
+2026-11-29T19:03:08Z,46294057113,gpt,gpt-5.6-sol,review,5451,medium,approved,,47,23741944,84063,0,,,,17,37,1,,none,,7
+2026-11-29T19:14:01Z,46298661127,claude-6,opus,suggest,,,suggested,,7.2,140,39663,5790732,3.2765,2,14,,,,,none,,2
+2026-11-29T19:11:06Z,46298596765,claude-4,opus,suggest,,,suggested,,4.5,104,24321,3242543,2.1959,7,19,,,,,none,,2
+2026-11-29T19:14:45Z,46298536062,claude-8,opus,suggest,,,suggested,,9.7,78,30352,3017049,4.4194,34,45,,,,,none,,2
+2026-11-29T19:13:32Z,46298475750,claude-6,opus,suggest,,,suggested,,8.8,144,49537,6247817,3.8497,0,14,,,,,none,,2
+2026-11-29T19:13:30Z,46298325192,claude-4,opus,suggest,,,suggested,,9.4,4,980,89835,6.6448,0,20,,,,,none,,1
+2026-11-29T19:10:13Z,46296998970,claude-3,opus,plan,5455,hard,planned,,22.2,218,113606,13538898,6.6906,25,38,,,20.2,claude-3,fresh,,1
+2026-11-29T19:33:27Z,46300935407,claude-6,opus,plan,5460,medium,planned,,3.1,42,24304,1331921,0.7614,15,17,,,3.8,,fresh,,1
+2026-11-29T19:31:34Z,46300884184,claude-6,opus,plan,5458,medium,planned,,1.1,18,8663,382544,0.2836,15,16,,,4.4,,fresh,,1
+2026-11-29T19:31:59Z,46300828295,gpt,gpt-5.6-sol,plan,5457,medium,planned,,6.1,3516184,16917,0,,,,39,39,4.4,,none,,1
