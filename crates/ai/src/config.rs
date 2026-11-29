@@ -790,6 +790,9 @@ pub struct EvalWeights {
     /// R5246000, R4590001: per live `RandomTargetsNextSpell` on a side (`evaluate::coming_random_targets`,
     /// IA #130 Prompt Injection), taken off that side in `material`.
     pub random_targets: f64,
+    /// R5353000: per play the seat's opponent's coming turn loses to Locks on its empty unit zones
+    /// (`evaluate::locked_unit_plays`), in crystals, scaled by `next_turn_mana`. The seat's own side is never read.
+    pub enemy_zone_lock: f64,
     /// Per point of faceThreat(enemy) against the seat.
     pub threat_per_damage: f64,
     /// When faceThreat(enemy) >= the seat's life (`effective_life`, R964000), less the pool's coming loss
@@ -1057,6 +1060,13 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // inconclusive (R4319000): 0 decided of 200 (won 0, lost 0), 0 diverged; its scene tests settle it
     // (training/improve.md, A screen). 0 turns it off (GREEDY_EVAL).
     random_targets: 1.0,
+    // R5353000 (issue #5353): 2.0, about a two-crystal play, untuned. Each play the opponent's coming turn
+    // loses to Locks on its empty unit zones (Meditative #98 Showdown, IA #125 Zone Lock, S #3 Meteor) counts
+    // against that player, at next-turn crystals' worth. Its fork screen on improve-dev against the control
+    // at 409e6785d7 read 200 trunk games, 7 forks, 2 live, edge +0.188 (-0.150 to +0.525); inconclusive
+    // (R4319000), so its scene tests (crates/ai/tests/ai/zone_lock.rs) settle it (training/improve.md, A
+    // screen). 0 turns it off (GREEDY_EVAL).
+    enemy_zone_lock: 2.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
     pressure_per_damage: 0.5,
@@ -1071,6 +1081,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
 /// a coming turn (`evaluate::coming_cost_hike`). Start at 1.
 pub const AI_TAXED_PLAYS: i32 = 1;
 const _: () = assert!(AI_TAXED_PLAYS >= 1);
+
+/// R5353000 (issue #5353): the most plays a coming turn is read to make, which Locks on its empty unit
+/// zones can cost it (`evaluate::locked_unit_plays`). Start at 2.
+pub const AI_LOCKED_PLAYS: i32 = 2;
+const _: () = assert!(AI_LOCKED_PLAYS >= 1);
 
 /// R5223001: the health a Fragile unit's worth keeps whole (`keyword.fragile` takes the rest): its first point,
 /// which takes the one hit that damages it, as a 1-health body's does.
@@ -1307,6 +1322,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     cost_hike: 0.0,
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
+    enemy_zone_lock: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
     pressure_per_damage: 0.5,
