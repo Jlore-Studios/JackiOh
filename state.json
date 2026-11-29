@@ -22862,17 +22862,23 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-4",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [],
+          "from": "161cc004d003dab00c88843324347c30dfbf6a82",
+          "main": "51158d7cce77c4d8b887bdf87e1e4e7fcde47b9f"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "46256106943",
+            "provider": "claude-4",
+            "run": "46268537102",
             "tier": "strong"
           }
         ],
-        "sha": "161cc004d003dab00c88843324347c30dfbf6a82",
+        "sha": "0ef67600b81f222d5223c08f7e98c65be7b66df5",
         "tiers": {
           "claude": "strong"
         }
