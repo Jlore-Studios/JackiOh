@@ -21573,11 +21573,11 @@
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "46233104578",
+            "run": "46283528308",
             "tier": "strong"
           }
         ],
-        "sha": "298f980e8c89700aab00df6c8f4b6b345cbbb908",
+        "sha": "edf38c4d4d92322001b1f8e5763e2dff78979606",
         "tiers": {
           "claude": "strong"
         }
