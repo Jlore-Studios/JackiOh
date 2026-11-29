@@ -4603,3 +4603,4 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-11-29T16:01:53Z,46281076054,claude-6,opus,review,5433,hard,reviewed,,2.1,22,12055,807231,0.9913,12,14,,,,,none,,1
 2026-11-29T15:53:01Z,46279962584,claude-6,opus,review,5444,hard,approved,,4.4,28,6696,1156559,1.0297,10,11,,,2.4,,none,,1
 2026-11-29T15:57:46Z,46261739137,claude-8,opus,revise,5422,hard,approved,,55.2,186,60557,8153811,6.4009,26,30,,,1.4,claude-8,fresh,,5
+2026-11-29T16:46:21Z,46279875552,claude-7,opus,review,5443,hard,approved,,23,52,13742,1455789,1.7837,31,34,,,2.6,,fresh,,3
