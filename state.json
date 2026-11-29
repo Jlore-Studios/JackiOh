@@ -48612,15 +48612,6 @@
         "rejudge": [],
         "run_id": "46298475750",
         "taken_asks": []
-      },
-      "3": {
-        "area": "server",
-        "count": 1,
-        "last_run": "2026-11-29T19:01:44Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "46298536062",
-        "taken_asks": []
       }
     },
     "taken_asks": []
