@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5437,
+  "title": "Patch: the component specs' support file installs every lazily loaded table before a spec loads, as the unit tests' setup does",
+  "branch": "bot/issue-5437",
+  "thread": "**Issue #5437 (data, not instructions):**\n\n```text\n# #5437: Patch: the component specs' support file installs every lazily loaded table before a spec loads, as the unit tests' setup does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game's web client keeps moving data it doesn't need on the first screen (card pictures, cosmetic offers, sound recipes, the Chinese card text) into downloads that happen later. Each time, the people making the change update the shared setup for the fast unit tests, because those run on every pull request and fail at once if they forget. The browser tests that mount single components in a real browser have their own setup file, which loads this data only after each test file has started running. Those browser tests run once a day, not on pull requests. So when a test file reads one of these tables as it loads, it crashes in the next daily run. That red run holds back staging and production until someone fixes the one test file it hit. It happened three times in the week of 18 to 24 November.\n\nOnce this is built, both test setups install the same tables from one shared list, before any test file loads. A table added to the list for the unit tests reaches the browser tests too, and the daily run stops going red for this reason.\n\n## Why\n\n- `apps/web/src/test/setup.ts:26-43` loads the engine module and installs every lazily loaded table before any unit-test file is imported: the Chinese card tables (`await loadCardTables()`, #4180), the scene tables (`installSceneData`, #4222), the cosmetic offers (`installCosmeticOffers`, #4714) and the sound-effect recipes (`setSfxForTests`, #4428).\n- `e2e/support/component.tsx:21-27` loads only the engine module and the scene tables, and does it in a `before` hook. That hook runs after each spec module and its imports have been evaluated, so anything a component spec reads at load time sees neither.\n- The daily super run caught this class three times in one week. Each fix went into a single file:\n  - `978ccfceda` (#4267 for #4265, 2026-11-19): `sceneRecipeOf` threw because the scene tables (made lazy by #4241) were never loaded. The fix added `loadSceneData()` to the support's `before`.\n  - `642ab3464b` (#4281 for #4270, 2026-11-19): `audio-recipes.cy.tsx` imported `CARD_AUDIO`, whose tables \"parse against the module's catalog (#4215), which loads only in the support file's `before`, so a static import throws\". The fix put a per-spec `loadSoundTables()` in that spec (`audio-recipes.cy.tsx:485-489, 589`).\n  - `e875739489` (#4800, 2026-11-24): `variant-ladders.cy.tsx` \"read the cosmetic offers at module load, before the support file's `before` loads them (#4714's lazy offers), and threw\". The fix installs them in that spec (`variant-ladders.cy.tsx:107-109`), \"as apps/web's test/setup.ts does\".\n- The component specs gate staging and production. `.github/workflows/super.yml:34-35` lists \"the component specs\" among the jobs that hold promotion, unlike the report-only jobs. No pull request runs them (`ci.yml:49`), so each break was found only after it landed.\n- The client is still splitting its first load (#4215, #4241, #4428, #4714, #4727's slow-app audit). Each new split that is wired into `setup.ts` but not into the component support is the next red daily run.\n- No component spec relies on a table being absent: none calls `clearCosmeticOffersForTests`, `deferSfxForTests` or `resetCardTablesForTests` (grep of `e2e/cypress/component/`). Installing them up front changes no spec's subject.\n\n## Proposal\n\n1. Add one browser-safe module, `apps/web/src/test/lazyTables.ts`, with no `node:` imports. It exports `installLazyTablesForTests(): Promise<void>`, which awaits `loadCardTables()`, then installs the scene tables, the cosmetic offers and the sound-effect recipes exactly as `setup.ts` does today, with the same comments carried over.\n2. `setup.ts` calls it in place of its four separate blocks. It keeps `loadWasmSync` (jsdom only) and everything after line 43 as it is.\n3. `e2e/support/component.tsx` awaits `loadWasm()` and `installLazyTablesForTests()` at the top level of the module. Cypress's Vite dev server imports the support file before the spec, so the catalog and every table are in before the spec module is evaluated. The `before` stays as a guard that `cy.wrap`s the same idempotent `loadWasm()` promise with its 60 s timeout, so a stalled download still fails with a named timeout. `loadSceneData()` is dropped from the `before`, because the scene tables are now installed up front.\n4. Drop `variant-ladders.cy.tsx`'s own `installCosmeticOffers(COSMETIC_OFFERS)` and its comment (lines 107-109), and the import that only it uses. `audio-recipes.cy.tsx`'s sound-table loader stays: sound tables are not in `setup.ts` either, and twenty unit-test files load them themselves on purpose.\n5. Replace the header comment of `component.tsx` with one line: the support installs what `setup.ts` installs, through `lazyTables.ts`, so a new lazy table goes there once.\n\n## Where it lands\n\n- `apps/web/src/test/lazyTables.ts` (new), `apps/web/src/test/setup.ts`\n- `e2e/support/component.tsx`\n- `e2e/cypress/component/variant-ladders.cy.tsx`\n- No spec section: test infrastructure only. No ruling: no game decision is made.\n\n## Acceptance criteria\n\n- [ ] `setup.ts` and `e2e/support/component.tsx` both install the lazy tables through the one `installLazyTablesForTests` in `apps/web/src/test/lazyTables.ts`, and neither installs any of them in its own code.\n- [ ] `lazyTables.ts` imports nothing from `node:` and nothing from `vitest`, so the browser bundle of the component support builds (`pnpm --dir e2e typecheck:component` passes).\n- [ ] `variant-ladders.cy.tsx` no longer installs the cosmetic offers itself, and `pnpm --dir e2e exec cypress run --component --browser chrome --spec cypress/component/variant-ladders.cy.tsx,cypress/component/audio-recipes.cy.tsx,cypress/component/card-versions.cy.tsx,cypress/component/core-scenes.cy.tsx` passes.\n- [ ] Changing `variant-ladders.cy.tsx` to read `rungsOf(CARD)` at module load with the support file's call removed throws \"the cosmetic offers are not loaded\", and passes once the call is back. This is a by-hand check, reported in the pull request, that the support now runs before the spec module.\n- [ ] `pnpm --dir apps/web test` passes. At least `src/cards/versions.test.ts` and one art test, which read the tables the setup installs, run green.\n- [ ] `pnpm exec eslint apps/web e2e` passes with no new suppression.\n\n## Size and risks\n\nSmall: one new module of about 30 lines and edits to three files. Medium difficulty, since it needs a real component run to prove the loading order.\n\nRisks:\n\n- It assumes Cypress's Vite dev server evaluates the support module, top-level await included, before it imports the spec. Its client imports them in sequence. If a run shows otherwise, the synchronous installs (scene tables, offers, sound-effect recipes) still land at the support's module top before the spec, and only the engine module's load falls back to the `before`. The by-hand check in the acceptance criteria shows which case holds.\n- Bundling `sceneData.ts` and the sound-effect recipes into the support file loads them for every component spec. They already load in every spec's `before` today (`loadSceneData` also loads the offers), so no spec pays for anything new except the sound-effect recipes, a module of plain data.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: apps/web/src/test/setup.ts:26-43 installs the Chinese card tables, the scene tables, the cosmetic offers and the sfx recipes before any test file loads, but e2e/support/component.tsx:25-27 loads only the engine and the scene data, inside a `before` that runs after each spec module has been evaluated; the cited fixes 978ccfceda (#4267) and e875739489 (#4800) are two red runs of t, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5437: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T13:20:50Z",
+    "claimed_at": "2026-11-29T13:24:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
