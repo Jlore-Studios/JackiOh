@@ -21655,10 +21655,12 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-11-29T01:44:50Z",
+        "at": "2026-11-29T03:18:52Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "cfdfa61ec24fd729066a0234834ab5f5b9a1ef35"
+        "carried_from": "cfdfa61ec24fd729066a0234834ab5f5b9a1ef35",
+        "resolved_by": "`claude` (strong)",
+        "sha": "8593c8ab72bb3fd3da29ca3a53ade5f8df14f66c"
       },
       "died": 0,
       "difficulty": "hard",
@@ -21670,6 +21672,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "claude-7",
       "merge_owner_gave_up": {
         "at": "2026-11-29T02:05:36Z",
         "provider": "claude-7",
