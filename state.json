@@ -21675,8 +21675,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-8",
-      "owner_since": "2026-11-29T06:57:31Z",
-      "owner_why": "handed off from `claude-1`: `claude-1` it refused a call; its limit resets at 2026-11-29T09:10:00Z; it can start again only in 2h 12m, more than the 120 minutes an item waits for its owner",
+      "owner_since": "2026-11-29T12:18:52Z",
+      "owner_why": "its turn came (it waited 120 minutes for #5397, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-11-29T04:55:13Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
@@ -22555,7 +22555,7 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5399,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner_gave_up": {
         "at": "2026-11-29T10:25:14Z",
@@ -22564,7 +22564,7 @@
       },
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-11-29T09:38:49Z",
+      "queued_at": "2026-11-29T12:18:52Z",
       "run_id": "46248523209",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -22585,9 +22585,17 @@
         "provider": "claude-8",
         "run": "46235796564"
       },
+      "source": "conflict",
       "started_at": "2026-11-29T09:39:57Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-11-29T12:18:52Z",
+        "until": "2026-11-29T12:48:52Z",
+        "why": "it waited 120 minutes for #5397, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -22607,17 +22615,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          5397
-        ],
-        "ends": "2026-11-29T12:16:10Z",
-        "from_run": "46248523209",
-        "head": "7ccd7f4a9b371c32e99c740812b231e865a579d3",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-11-29T10:16:10Z"
       }
     },
     "5423": {
