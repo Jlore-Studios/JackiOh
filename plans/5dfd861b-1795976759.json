@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5455,
+  "title": "Patch: the AI counts the Radiant marks and discounts its play puts on the cards in its own deck, so it casts Selective Breeding",
+  "branch": "bot/issue-5455",
+  "thread": "**Issue #5455 (data, not instructions):**\n\n```text\n# #5455: Patch: the AI counts the Radiant marks and discounts its play puts on the cards in its own deck, so it casts Selective Breeding\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards improve the rest of your deck instead of doing something now. Selective Breeding, for example, throws out the cheapest cards in your deck and gives each card left an even chance to turn Radiant. The practice AI counts how many cards are in its deck but not how good they are. To it, Selective Breeding is two mana and a card spent for nothing, so it almost never casts it. Once this is built, the AI counts the Radiant upgrades and price cuts its own play puts on the cards still in its deck, at part of what they would be worth in hand, since it may never draw them. A player facing a Hard AI that holds Selective Breeding will see it cast in a long game, as a person would.\n\n## Why\n\n- The evaluation reads a deck by its size alone. `material` ends with `w.library_card * min(library.len(), w.library_comfort)` (`crates/ai/src/evaluate.rs:1975`; 0.1 a card up to 10 cards, `crates/ai/src/config.rs:1036-1037`). A hand card is priced by what is written on it. Radiant adds `radiant_in_hand` (0.5, `config.rs:926`) and a discount is read through `cost_shift` times `hand_cost_delta` (0.5, `config.rs:932`), both in `doomed_hand_card_value` (`evaluate.rs:1196`).\n- So the same Radiant mark scores in hand and is worth nothing in the deck. The 2026-11-29 sweep of record (`training/history/sweep-2026-11-29.md`, pass 2) shows the gap:\n\n| Card | What it marks | Hard: plays / playable turns | Mean evaluate change per play |\n|---|---|---|---|\n| Glowy Jelly Bean (core #26) | a hand card Radiant | 38 / 246 | +9.2 (line 180) |\n| Legacy: Glowy Jelly Bean (TG #50) | a hand card Radiant | 66 / 306 | +7.8 (line 962) |\n| Selective Breeding (core #42) | about half of the deck Radiant | 11 / 442 | \u22121.9 (line 186) |\n| Kethspiracy, Radiant face (FvH #114) | its Human and Felinor cards in hand and deck cheaper | 1 / 38 | \u22121.8 (line 406) |\n\n  At Easy, Selective Breeding reads 24 of 273, also \u22121.9 (line 185). The sweep scores each play with the same `evaluate` (`crates/ai/src/sweep.rs:586-597`). Breeding asks its player nothing mid-play (its script, `crates/cards/src/scripts/core/c042_eugenics.rs`, is `exile_matching`, `radiant_chance` on the library and `evolve_deck`), so \u22121.9 is the evaluation's own reading: roughly the spent card's worth in hand, with nothing gained back. Neither script nor the library term has changed since that sweep's tree, `20580d0` (`git log 20580d0..HEAD` on both is empty).\n- Selective Breeding is a core card, so any AI deck can be dealt it. Its Radiant face, which makes every card left Radiant, reads the same way.\n- Fairness needs no new rule. `redact` already rebuilds each card of the seat's own library from its `knownAs` record, dropping any Radiant roll, Nerf or discount made inside the library (R2691000, `crates/ai/src/observe.rs:723`, which names #42's rolls). So at a decision's root, no card in the AI's own library differs from its record. Any difference in a searched line comes from that line's own simulated play, rolled on the determinized world's own seed, so it is an expectation and not a peek at the real deck.\n\n## Proposal\n\n1. In `material`, for the seat's own side only, add `w.library_marks * \u03a3 (hand_card_value(card) \u2212 hand_card_value(record))`. The sum runs over the library cards that have a `knownAs` record and differ from it: a Radiant mark the record lacks, or a nonzero `cost_mod`. `record` is the card rebuilt the way `redact` rebuilds it: the record's definition and face, and no `cost_mod`. A card that matches its record is skipped after a field comparison, with no `hand_card_value` call. The opponent's library is never read, because it is hidden.\n2. Add `EvalWeights.library_marks`, a share below 1, since a card in the deck may never be drawn. `GREEDY_EVAL` holds 0: the frozen baseline reads nothing, as with every recent term. Its `AI_EVAL` value comes from a screen (`training/improve.md`, A screen), recorded in its doc comment as the other weights are.\n3. Add a ruling, `R<issue>000`: the AI prices only what its own searched line writes on its library, and never what R2691000 strips. It comes with its proving tests.\n\nRejected alternatives:\n- Pricing every library card at its hand worth times a draw chance. That rescores every position and every draw line to fix two or three cards, and its dilution model would need special cases for Cast on draw cards.\n- Reading `cost_override` too (KY's Pocket Galaxy's 'now costs (2)'). The hand does not read it either (#1265 was closed as not planned), so the deck follows the hand.\n- Pricing Selective Breeding's Evolve mark (`enters_evolved`) and Kethspiracy's granted Starship Piece. The hand prices neither, so each is left to a change of its own.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs`: `material`, and a helper beside `hand_card_value`\n- `crates/ai/src/config.rs`: `EvalWeights`, `AI_EVAL`, `GREEDY_EVAL`\n- `crates/ai/tests/ai/`: scene tests; `crates/ai/README.md`: the evaluation's terms\n- `spec/rulings/R<issue>000.md` and `spec/pending/<issue>.md` (SPEC \u00a79.9; R185, R2691000)\n\n## Acceptance criteria\n\n- [ ] A test: a world in which the seat's own library cards are Radiant where their `knownAs` records are not evaluates higher than the same world without the marks, by `library_marks` times their hand-worth difference. A `cost_mod` discount on a library card counts as it would in hand, times the same share.\n- [ ] A test: after `redact` of a true state whose own library carries Radiant marks and discounts, the term reads 0 (R2691000 still holds).\n- [ ] A test: Radiant marks and discounts on the opponent's library change nothing.\n- [ ] A scene test: at Hard's budget, with Selective Breeding in hand, the mana for it, no better play and a library of known cards costing 3 or more, `decide` casts it. The test fails without the term.\n- [ ] `GREEDY_EVAL.library_marks` is 0, and the existing greedy-baseline scene tests pass unchanged.\n- [ ] A screen per `training/improve.md` shows the chosen weight is no weaker than 0, with its result in the weight's doc comment. `cargo jackioh gate` passes at smoke size, the perf gate included.\n- [ ] The tutorial and practice tests that `training/improve.md` lists (Beyond the screen) pass.\n- [ ] `cargo jackioh spec check` passes with the new ruling.\n\n## Size and risks\n\nSmall in code: one term, one weight, about five files, plus one screen. It is `difficulty:hard` because it changes the AI's evaluation. Risks:\n- A weight set too high would have the AI spend a turn on a deck-only upgrade when tempo matters more. The screen decides, and 0 is the fallback.\n- `evaluate` on the true state (the sweep's mean change, the `swing_turns` rows) will see marks from earlier turns, which `redact` hides from decisions. Those rows rise by the marks' share from the turn Breeding resolves until the marked cards are drawn. That is what the cast was worth, but swing figures for games with these cards shift a little.\n- Speed: the term walks the seat's library at every leaf. Only cards that differ from their record cost more than a field comparison.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the evaluation prices the AI's deck by its size alone (`evaluate.rs:1975`) but prices a Radiant mark or a discount on a hand card (`evaluate.rs:1197-1242`), and the 2026-11-29 sweep shows Hard casting Selective Breeding 11 times in 442 playable turns at \u22121.9 a play; no hidden information leaks, because `redact` resets the AI's own deck to its records before every decision (`observe.rs:7, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5455: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T18:24:53Z",
+    "claimed_at": "2026-11-29T18:26:24Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
