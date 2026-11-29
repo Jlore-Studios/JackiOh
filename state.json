@@ -23392,6 +23392,13 @@
     "5440": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T15:08:13Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Server-only change in crates/server (store methods, one handler, tests, spec); no engine, AI, migration or cross-crate contract, about 10 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
