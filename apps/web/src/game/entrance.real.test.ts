@@ -97,6 +97,7 @@ function seat(first: PlayerView, dynamicMusic: boolean): Seat {
       playIntro: (id) => intros.push(id),
       playSting: (id) => stings.push(id),
       stopIntro: () => {},
+      stopSting: () => undefined,
       preloadIntros: () => {},
     },
     settings: () => ({ ...DEFAULT_AUDIO_SETTINGS, dynamicMusic }),

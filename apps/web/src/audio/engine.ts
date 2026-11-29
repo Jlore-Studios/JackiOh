@@ -1213,7 +1213,11 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       };
     },
     musicOutput: () => (ctx === null || buses === null || disposed ? null : { context: ctx, input: buses.music }),
-    sfxOutput: () => (ctx === null || buses === null || disposed ? null : { context: ctx, input: buses.sfx }),
+    // R3332002, R4512000: the effects bus is closed while the page is hidden, as every effect and voice is.
+    sfxOutput: () =>
+      ctx === null || buses === null || disposed || visibility() === "hidden"
+        ? null
+        : { context: ctx, input: buses.sfx },
     // R4512000: the crowd bus is closed while the page is hidden, as effects and voices are.
     crowdOutput: () =>
       ctx === null || buses === null || disposed || visibility() === "hidden"
