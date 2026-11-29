@@ -1194,7 +1194,7 @@ pub const CARD_STATS_KEPT_REPORTS: usize = 256;
 /// most games first.
 pub const CARD_STATS_CO_PLAYED_TOP: usize = 10;
 
-// RNNNN000: a card's totals keep its `CO_PLAYED_KEPT` co-played cards, so the list never asks for more.
+// R5387000: a card's totals keep its `CO_PLAYED_KEPT` co-played cards, so the list never asks for more.
 const _: () = assert!(CARD_STATS_CO_PLAYED_TOP <= jackioh_engine::config::CO_PLAYED_KEPT);
 
 /// SPEC §11 R4681001: how many entries each of the Hall of Fame's four lists

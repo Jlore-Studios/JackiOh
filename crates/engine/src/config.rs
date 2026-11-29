@@ -2370,7 +2370,7 @@ pub const PATCH_MIN_CARDS: usize = 50;
 /// previous window; the previous window short too, and AI development games pad the current one.
 pub const PUBLIC_STATS_MIN_LIVE_GAMES: i64 = 1000;
 
-/// RNNNN000: the co-played cards a card's totals keep (`CardTotal::keep_co`), those with the most games,
+/// R5387000: the co-played cards a card's totals keep (`CardTotal::keep_co`), those with the most games,
 /// so the totals grow with the cards and not with their pairs. Above the drill-down's list
 /// (`CARD_STATS_CO_PLAYED_TOP` in the server's config, held to it there), so the cards it shows are
 /// those a card met most.

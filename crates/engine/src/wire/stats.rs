@@ -1429,7 +1429,7 @@ impl CardTotal {
         self.keep_co();
     }
 
-    /// RNNNN000: keeps the `CO_PLAYED_KEPT` co-played cards with the most games, a tie in the order first
+    /// R5387000: keeps the `CO_PLAYED_KEPT` co-played cards with the most games, a tie in the order first
     /// met (the drill-down's order), and each face's counts of those alone, so a card's totals hold at
     /// most that many co-played cards however many cards it has shared a deck with. A card let go keeps
     /// nothing of its count; met again, it counts from then.
@@ -2022,7 +2022,7 @@ impl StatsTotals {
                         }
                     }
                 }
-                // RNNNN000: a card keeps its `CO_PLAYED_KEPT` partners with the most games.
+                // R5387000: a card keeps its `CO_PLAYED_KEPT` partners with the most games.
                 total.keep_co();
             }
 
@@ -8307,9 +8307,9 @@ mod tests {
         assert_eq!(to_fixed(100.0 / 3.0, 1), "33.3");
     }
 
-    // RNNNN000: a card's totals keep its `CO_PLAYED_KEPT` co-played cards with the most games, so they
+    // R5387000: a card's totals keep its `CO_PLAYED_KEPT` co-played cards with the most games, so they
     // grow with the cards and not with their pairs.
-    mod rNNNN000_co_played_kept {
+    mod r5387000_co_played_kept {
         use super::*;
 
         /// Record `n`: p1's deck is `a`, `hot` and `p<n>`, p2's holds no `a`, and p1 wins.
@@ -8352,7 +8352,7 @@ mod tests {
         }
 
         #[test]
-        fn rNNNN000_a_fold_keeps_the_partners_met_most_and_counts_them_whole() {
+        fn r5387000_a_fold_keeps_the_partners_met_most_and_counts_them_whole() {
             let games = CO_PLAYED_KEPT + 6;
             let mut totals = StatsTotals::default();
             for n in 0..games {
@@ -8377,7 +8377,7 @@ mod tests {
         }
 
         #[test]
-        fn rNNNN000_adding_totals_keeps_the_bound_and_each_face_counts_the_kept_alone() {
+        fn r5387000_adding_totals_keeps_the_bound_and_each_face_counts_the_kept_alone() {
             let xs: Vec<String> = (0..CO_PLAYED_KEPT).map(|n| format!("x{n:04}")).collect();
             let ys: Vec<String> = (0..CO_PLAYED_KEPT).map(|n| format!("y{n:04}")).collect();
             let mine: Vec<(&str, i64, &str)> = xs.iter().map(|x| (x.as_str(), 2, x.as_str())).collect();
@@ -8401,7 +8401,7 @@ mod tests {
         }
 
         #[test]
-        fn rNNNN000_keeping_changes_nothing_at_or_under_the_bound() {
+        fn r5387000_keeping_changes_nothing_at_or_under_the_bound() {
             let names: Vec<String> = (0..CO_PLAYED_KEPT).map(|n| format!("c{n:04}")).collect();
             let partners: Vec<(&str, i64, &str)> =
                 names.iter().map(|c| (c.as_str(), 1, c.as_str())).collect();

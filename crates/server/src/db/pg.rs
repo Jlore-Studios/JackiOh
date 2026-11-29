@@ -5408,7 +5408,7 @@ pub async fn stats_totals_load(
         }
         if let Some(co) = get::<Option<Value>>(&row, "co")? {
             co_of(co, &mut total)?;
-            // RNNNN000: a row folded before the bound holds every card it met; the snapshot keeps its
+            // R5387000: a row folded before the bound holds every card it met; the snapshot keeps its
             // `CO_PLAYED_KEPT`, and the row's next fold writes those alone.
             total.keep_co();
         }
