@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5449,
+  "title": "Patch: the Experimental tab, the card drill-down and a card's Statistics panel ask again while the server still loads the statistics, as the Cards tab does",
+  "branch": "bot/issue-5449",
+  "thread": "**Issue #5449 (data, not instructions):**\n\n```text\n# #5449: Patch: the Experimental tab, the card drill-down and a card's Statistics panel ask again while the server still loads the statistics, as the Cards tab does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game server goes to sleep after a few quiet minutes. Each time it wakes, it rebuilds the card statistics from scratch, and after a deploy that took about two and a half minutes. The page gives up on a request after 75 seconds. Three parts of the statistics page already know to keep waiting when that happens and the server says it is still loading: the Cards tab, the Game figures panel and the Sets tab. Every other place that reads the same statistics still gives up at 75 seconds and says the figures didn't load, even though they arrive a minute later.\n\nA player sees this in four places:\n- the Experimental tab's Major patch running, Versions and Hall of Fame views;\n- the details window that opens when you click a card on the statistics page, or follow a shared `/stats?card=\u2026` link;\n- a card's play-version details window, which shows \"Details unavailable.\" with no button to try again;\n- the Statistics box when you inspect a card in the deck builder or the almanac.\n\nThe Experimental views are the worst case. They need a bigger second load, which the server starts only when one of those views asks first. So someone who has just loaded the Cards tab and then opens Hall of Fame can still be told \"The card statistics didn't load.\" Once this is built, each of these places keeps its loading placeholder up and asks again until the figures arrive. That is what the three fixed panels already do.\n\n## Why\n\n- R5348000 (`spec/rulings/R5348000.md`) was opened because the owner reported the statistics broken on staging. On 2026-11-28 production's load after a deploy took about 2.5 min, and `API_REQUEST_TIMEOUT_SECONDS` is 75 (`crates/server/src/config.rs`). That ruling fixed only the Game figures panel and the Sets tab. Its own text says those reads \"wait on that load too\". The reads below wait on the same load and were left out.\n- In `apps/web/src/routes/stats.tsx`, only lines 920 and 1032 call `askAgain` (`apps/web/src/stats/LoadProgress.tsx:81`). These reads turn any failure straight into an error with no `askAgain`:\n  - the versions read, `getStatsVersions`, at 1052\u20131058;\n  - the Major patch running read at 1067\u20131074;\n  - the Hall of Fame read, `getHallOfFame`, at 1085\u20131091;\n  - the card drill-down, `getCardDrillDown`, at 1108\u20131124.\n- All four reads wait on the snapshot load that `GET /api/stats/loading` reports. In `crates/server/src/api/stats.rs`:\n  - `get_card` reads `kept_history`, which calls `kept_snapshot(app, Reach::Kept, \u2026)` at 2336;\n  - the versions table calls `kept_snapshot(app, Reach::Folded, \u2026)` at 2375, and the Hall of Fame does the same at 2519;\n  - every `kept_snapshot` call shares `app.card_stats.load`, the load that `/api/stats/loading` reports (1236\u20131240).\n- The folded load is a separate, larger load. `totals_cell` (stats.rs:1945\u20131974) gives a `Reach::Folded` read its own `folded` cell unless the folded table asked first. So after the Cards tab has loaded, the Experimental tab still waits on a new load from nothing.\n- The play-version dialog (`stats.tsx`, the `versionOpen && openPlayVersion === undefined` branch around 2572\u20132590) shows \"Details unavailable.\" with no Retry when the versions read fails. It opens straight from a `?card=\u2026&version=\u2026` link (`stats.tsx:754`).\n- The card detail view's Statistics block (`apps/web/src/stats/CardStatsBlock.tsx:74\u201394`) is shown in the deck editor (`DeckEditor.tsx:524`) and the almanac (`almanac.tsx:121`). It reads `GET /api/stats/cards?card=\u2026`, which goes through `kept_window` (stats.rs `get_cards`). It turns any failure into \"Statistics unavailable\".\n\n## Proposal\n\n1. In `routes/stats.tsx`, change the `.catch` of the versions, Major patch running, Hall of Fame and card drill-down reads to follow R5186000/R5348000. On a failure, call `askAgain(cause)`. If it answers true, bump that read's attempt counter (`versionsAttempt`, `hallAttempt`, `drillDownAttempt`) and keep the skeleton up. Otherwise set the error as today. Write it the way the Cards tab's read is written at 918\u2013927.\n2. In the Experimental views, draw `<StatsLoadProgress />` above their skeleton while the read waits, as the Cards tab does at 1830. The two drill-down dialogs keep their skeleton without the bar.\n3. Give the play-version dialog's \"Details unavailable.\" the same Retry button the card drill-down has. The button bumps `versionsAttempt`, and the label (\"Retry\") already has its zh-CN entry.\n4. In `CardStatsBlock.tsx`, the `.catch` asks `askAgain` the same way and bumps `attempt` when it answers true. The inspect panel keeps its small skeleton (no bar).\n5. Add a ruling in the issue's block that amends R5348000, a `spec/pending/<issue>.md` paragraph, and a sentence in \u00a79.11's public-statistics line saying every read of the kept snapshot asks again.\n\nDecision to record: the bar is drawn only where the page already has room for it, the Experimental views. The rejected alternative is drawing it in the drill-down dialogs and the inspect panel, which would change their layout.\n\n## Where it lands\n\n- `apps/web/src/routes/stats.tsx`, `apps/web/src/routes/stats.test.tsx`\n- `apps/web/src/stats/CardStatsBlock.tsx`, `apps/web/src/stats/CardStatsBlock.test.tsx`\n- `spec/rulings/R<issue\u00d71000>.md`, `spec/pending/<issue>.md`, `spec/09-architecture/9.11-card-statistics.md` (the public-statistics line)\n- SPEC \u00a79.11; R5186000, R5348000, R4675001, R4681001, R4673001\n\n## Acceptance criteria\n\n- [ ] Each of the four reads is tested the same way: its first call rejects with `ApiUnreachableError` and `/api/stats/loading` answers `loading: true`. The read is then asked again, the skeleton stays up and no error text shows. The reads are the Versions view, Major patch running, the Hall of Fame and the card drill-down (`?card=` deep link).\n- [ ] The same read whose failure is not a timeout, or whose loading probe answers `loading: false`, still shows its error and its Retry as today.\n- [ ] `CardStatsBlock` asks again under the same two conditions and still shows \"Statistics unavailable\" with Try again otherwise.\n- [ ] The play-version dialog's \"Details unavailable.\" has a Retry button that reads the versions again.\n- [ ] The Experimental views draw the load progress bar while their read waits.\n- [ ] Each new test is named after the new ruling (`it(\"R<n> \u2026\")`) and listed in its `proven_in`. `cargo jackioh spec check` passes, and `pnpm --dir apps/web test src/routes/stats.test.tsx src/stats/CardStatsBlock.test.tsx` passes.\n\n## Size and risks\n\nMedium: two source files, two test files, one ruling and a spec sentence, with no server change. The helper and the test stubs for `/api/stats/loading` already exist: `askAgain`, and `stats.test.tsx:1708`, `GamesPanel.test.tsx`.\n\nRisk: a read that keeps timing out while a load is reported asks again until the load ends. That is the same trade-off R5186000 already accepted for the Cards tab.\n\nThis works alongside the storage overhaul (#5360, #5364, #5365) and does not overlap it. Those make the load shorter or avoid it, while this makes sure a read that outlasts the timeout during a load is never shown as broken. Cache misses, a dev's Fetch live (R5274000) and the separate folded load will still produce such reads after they land.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: only the Cards tab (`stats.tsx:920`), the Sets tab (`:1032`) and GamesPanel ask again via `askAgain`, while the versions, Major patch running, Hall of Fame and drill-down reads (`stats.tsx:1056`, `:1072`, `:1089`, `:1120`) and `CardStatsBlock.tsx:90` show an error at once, though each waits on a `kept_snapshot` load whose `LoadTicket` counts on the same `card_stats.load` that `/, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "gpt",
+  "cli": "codex",
+  "secret": "",
+  "family": "gpt",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-gpt",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "gpt",
+      "model": "gpt-5.6-sol",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5449: needs a plan; `gpt` (codex, `gpt-5.6-sol`, medium) rates and plans it in a lane of `gpt`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `gpt` (codex, `gpt-5.6-sol`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T17:21:31Z",
+    "claimed_at": "2026-11-29T17:23:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
