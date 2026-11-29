@@ -626,6 +626,10 @@ styles and requests (`connect-src` names it beside Supabase). `scripts/check-pro
 
 The tests share their support in `src/test/`: `setup.ts` patches jsdom's gaps (`matchMedia`,
 `scrollTo` and a `PointerEvent` that keeps `pointerType`) and loads the engine before any test file;
+`lazyTables.ts` holds `installLazyTablesForTests`, which installs every lazily loaded table (the Chinese
+card tables, the scene tables, the cosmetic offers and the sound-effect recipes): `setup.ts` awaits it before
+any test file loads, and the component specs' support (`e2e/support/component.tsx`) awaits it before any spec
+loads, so a table the client starts loading lazily is added there once (#5437);
 `fixtures.ts` holds the fixture `PlayerView`s; `stubServer.ts` the stubbed `fetch`, `must` and sign-in;
 `settle.ts` the one wait for the page to settle, whose depth (`ticks`, `macrotasks`) and fake-timer
 mode (`advance`, `runAllTimers`) are named options; `history.ts` the browser's Back and Forward
