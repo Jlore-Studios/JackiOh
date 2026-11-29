@@ -19977,7 +19977,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixed_head": "eca8498ba045e2826c4fb356a1cb3b793ad8b514",
+      "ci_fixed_head": "971ef8bb231124d4a9523cdb25eb41684484b109",
       "ci_fixes": 2,
       "ci_on_head": false,
       "ci_reruns": {
@@ -20000,7 +20000,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-11-28T20:16:28Z",
+      "feedback_since": "2026-11-29T02:18:37Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5242,
@@ -20034,7 +20034,7 @@
         "provider": "claude-4",
         "run": "46185532901"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-11-29T02:18:37Z",
       "stop_requested": false,
       "taken_asks": [],
