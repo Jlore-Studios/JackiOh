@@ -23197,6 +23197,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5438": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -46920,6 +46923,13 @@
         "at": "2026-11-29T13:20:47Z",
         "number": 5437,
         "title": "Patch: the component specs' support file installs every lazily loaded table before a spec loads, as the unit tests' setup does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T13:21:27Z",
+        "number": 5438,
+        "title": "Patch: lesson 2's coach finds Armor when Armor takes part of a hit, as attacking its Taunt wall does, not only when it takes the whole hit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
