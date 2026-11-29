@@ -21195,16 +21195,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/09-architecture/9.5-matchmaking-lifecycle.md"
+          ],
+          "from": "78e5623a779db400ef93433fa86dd1df455b98ac",
+          "main": "ab9e7f7ea3f413a6264dd9c956be3822bb3655e3"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "46203300188",
+            "run": "46208844104",
             "tier": "strong"
           }
         ],
-        "sha": "78e5623a779db400ef93433fa86dd1df455b98ac",
+        "sha": "792ef6eea27a1df78116b23e5c8e3ab5becccb8d",
         "tiers": {
           "claude": "strong"
         }
