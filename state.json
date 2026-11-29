@@ -20893,7 +20893,7 @@
       "started_at": "2026-11-28T22:42:56Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "5358": {
       "action": "build",
