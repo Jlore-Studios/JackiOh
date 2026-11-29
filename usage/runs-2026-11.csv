@@ -4651,3 +4651,8 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-11-29T21:25:03Z,46281003721,claude-3,opus,review,5405,hard,interrupted,time budget,280.9,100,25816,5333556,5.4869,1,4,,,670.4,claude-3,fresh,,3
 2026-11-29T21:36:03Z,46299698477,claude-7,opus,build,5453,hard,built,,102.4,190,53926,10756791,4.5197,25,34,,,50.3,claude-7,fresh,,1
 2026-11-29T21:41:09Z,46312647490,claude-6,opus,review,5467,hard,approved,,5,30,9557,1104584,0.9762,36,37,,,2.2,,none,,1
+2026-11-29T21:58:08Z,46313478807,claude-7,opus,review,5468,hard,approved,,13,62,14599,2685585,1.6484,34,44,,,0.9,,none,,1
+2026-11-29T21:55:42Z,46306011929,claude-4,opus,build,5461,hard,built,,50.1,106,24757,3192280,1.6702,32,37,,,40.5,claude-4,fresh,,1
+2026-11-29T22:10:14Z,46315669604,claude-7,opus,review,5467,hard,reviewed,,1.5,16,8591,570224,0.8196,44,45,,,,,none,,1
+2026-11-29T22:22:55Z,46317067742,claude-7,opus,plan,5470,hard,interrupted,5-hour cap,0,0,0,0,,52,52,,,4,,none,,0
+2026-11-29T22:20:41Z,46315609381,claude-4,opus,review,5469,hard,approved,,12.6,18,5047,406131,0.4939,37,38,,,1,,none,,1
