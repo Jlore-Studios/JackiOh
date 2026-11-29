@@ -1,7 +1,7 @@
 //! A Lock refuses plays and nothing else (§3.2, R688, R5380000, issue #5380): every way a Unit enters a
 //! zone but a play — a summon with or without a named zone, a fill, layered summons, a recruit, a summon
 //! from the hand, a steal, a rotation, a board swap on either side and in either row, a Reborn return, an
-//! animated card stepping down and back, a Transform, a flicker, a pile uncovering its next card, a
+//! animated card stepping down and back (onto its own pile too), a stacking summon onto a Unit, a Transform, a flicker, a pile uncovering its next card, a
 //! GIGA's landing and a Crater Unit's own Lock — leaves it standing in the Locked zone, its damage and
 //! buffs kept, with no event that takes it off the field. One table, so a new placement path that loses
 //! a Unit to a Lock fails it (CLAUDE.md rule 15).
@@ -14,7 +14,7 @@ use jackioh_engine::state_check::state_check;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::field::{playing, spatula};
+use crate::rules::fixtures::field::{banner, playing, spatula};
 use crate::rules::fixtures::harness::{
     Bench, in_hand, json_of, live, live_mut, new_game, put, run_effect, set_library, slot,
 };
@@ -371,6 +371,56 @@ fn return_home_into_a_locked_zone() -> Outcome {
     Outcome::new(s, events, backrow(P1, 3), &spatula.id).of(&id)
 }
 
+/// It returns at cleanup onto the pile it stepped off, its Locked home: it tops the pile again, the move
+/// stacking past the Lock (B5 E21, R688, `accepts_stack_card`'s `move_`).
+fn return_onto_a_locked_pile() -> Outcome {
+    let mut s = playing("r5380000-return-pile");
+    let under = put(&mut s, &banner.id, backrow(P1, 3), json!({})).id;
+    let mut top = new_instance(&mut s, &spatula.id, P1, Zone::Hand { player: P1 });
+    assert!(place_on_field(
+        &mut s,
+        &mut top,
+        backrow(P1, 3),
+        json_as(json!({ "stack": true })),
+    ));
+    let mut bench = Bench::new(&s);
+    animate_at_turn_start(&mut bench.sink(&mut s), P1);
+    assert_eq!(
+        card_at(&s, backrow(P1, 3)).map(|card| card.id.clone()),
+        Some(under.clone()),
+        "it stepped off the pile"
+    );
+    lock_zone(&mut s, backrow(P1, 3));
+    return_at_cleanup(&mut bench.sink(&mut s), P1);
+    let mut events = bench.events;
+    settle(&mut s, &mut events);
+    assert!(
+        beneath_at(&s, backrow(P1, 3)).iter().any(|card| card.id == under),
+        "it tops its pile"
+    );
+    Outcome::new(s, events, backrow(P1, 3), &spatula.id).of(&top.id)
+}
+
+/// A summon told to stack onto a named lane whose zone is occupied and Locked tops that pile (§3.2, R47,
+/// R688).
+fn stack_onto_a_locked_unit() -> Outcome {
+    let mut s = board("r5380000-stack");
+    let under = put(&mut s, UNIT, units(P1, 3), json!({})).id;
+    lock_zone(&mut s, units(P1, 3));
+    let events = resolve(
+        &mut s,
+        summon(json_as(json!({ "defId": MOVER, "lane": 3, "stack": true }))),
+    );
+    let pile: Vec<String> = pile_at(&s, units(P1, 3))
+        .into_iter()
+        .flatten()
+        .map(|card| card.id.clone())
+        .collect();
+    assert_eq!(pile.len(), 2, "it tops the pile");
+    assert_eq!(pile[1], under, "it tops the pile");
+    Outcome::new(s, events, units(P1, 3), MOVER)
+}
+
 /// A Transform in a Locked zone leaves the new Unit in its place (R35, R691).
 fn transform_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-transform");
@@ -431,7 +481,7 @@ type Path = (&'static str, fn() -> Outcome);
 
 #[test]
 fn r5380000_every_way_but_a_play_that_a_unit_enters_a_locked_zone_leaves_it_standing_there() {
-    let rows: [Path; 23] = [
+    let rows: [Path; 25] = [
         ("a summon with no named zone", summon_into_the_last_zone),
         ("a summon for the enemy", summon_for_the_enemy),
         ("a named-lane summon", summon_into_a_named_lane),
@@ -459,6 +509,11 @@ fn r5380000_every_way_but_a_play_that_a_unit_enters_a_locked_zone_leaves_it_stan
         ("a Reborn return", reborn_returns_into_its_locked_zone),
         ("an animated card stepping down", animate_into_a_locked_zone),
         ("an animated card's return home", return_home_into_a_locked_zone),
+        (
+            "an animated card's return onto its pile",
+            return_onto_a_locked_pile,
+        ),
+        ("a stacking summon onto a Unit", stack_onto_a_locked_unit),
         ("a Transform", transform_in_a_locked_zone),
         ("a flicker", flicker_in_a_locked_zone),
         ("an uncovered capture", uncovered_in_a_locked_zone),
