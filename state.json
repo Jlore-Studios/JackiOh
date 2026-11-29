@@ -23515,6 +23515,8 @@
       }
     },
     "5442": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-29T13:36:31Z",
@@ -23528,8 +23530,11 @@
         "trail": "ugh one function, for the unit tests' setup and\u2026\n- Bash: {\"command\": \"grep -n \\\"setup.ts\\\" apps/web/README.md | head; \", \"description\": \"Locate README mention of setup.ts\"}\n- Bash: {\"command\": \"sed -n 622,640p apps/web/README.md; sed -n 1494,1520p apps/web/README.md\", \"description\": \"Read README paragraphs to edit\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5437/apps/web/README.md\", \"old_string\": \"`scrollTo` and a `PointerEvent` that keeps `pointerType`) and loads the engine before a\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## Log (build run, sonnet)\\n- Wrote lazyTables.ts, edited setup.ts, component.tsx, variant-ladders.cy.tsx, scene.test.ts, README; wrote lazyTables.test.ts\u2026\n- Bash: {\"command\": \"timeout 590 pnpm --dir apps/web test src/test/lazyTables.test.ts src/cards/art/scene.test.ts 2>&1 | tail -40\", \"description\": \"Run new and scene web tests (builds wasm first)\", \"timeout\"\u2026\n- Bash: {\"command\": \"(pnpm --dir apps/web typecheck 2>&1 | tail -15) ; echo ---; (pnpm --dir e2e typecheck:component 2>&1 | tail -15); echo ---; pnpm exec eslint apps/web/src/test apps/web/src/cards/art/scen\u2026\n- Bash: {\"command\": \"git status --short; echo ---; timeout 300 pnpm --dir e2e exec cypress verify 2>&1 | tail -8\", \"description\": \"Check git status and whether Cypress binary is available\", \"timeout\": 320000}\n- Bash: {\"command\": \"timeout 590 pnpm --dir apps/web exec vitest run src/cards/versions.test.ts src/cards/chinese.test.tsx src/net/first-load.test.ts src/test/helpers.test.ts src/net/ci-scope.test.ts 2>&1 | \u2026\n- Bash: {\"command\": \"cd e2e && echo \\\"- vitest green (lazyTables, scene, versions, chinese, first-load, helpers, ci-scope); typecheck+eslint green; cypress verify OK; trying cypress component run\\\" >> ../.bo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5437 && echo \\\"- cypress component run of the 4 acceptance specs: all passed (249 tests). Doing the by-hand check (support await removed -> variant-l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5437 && cp /tmp/component.tsx.bak e2e/support/component.tsx && tail -2 e2e/support/component.tsx && git diff --stat -- e2e/support/component.tsx && c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5437 && git status --short && echo \\\"- by-hand check done: support await removed -> 'the cosmetic offers are not loaded' thrown; restored -> 2 passin\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web e2e 2>&1 | tail -20\", \"description\": \"Run eslint over web and e2e\", \"timeout\": 600000}\n- said: ESLint is clean. Now the full web suite, once.\n- Bash: {\"command\": \"timeout 590 pnpm --dir apps/web exec vitest run 2>&1 | tail -30\", \"description\": \"Run the whole web unit suite\", \"timeout\": 600000}\n- tool error: Exit code 143 Terminated timeout 590 pnpm --dir apps/web exec vitest run 2>&1 | tail -30\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run > /tmp/web-full.log 2>&1; echo exit $? >> /tmp/web-full.log\", \"description\": \"Run the whole web unit suite in the background\", \"timeout\": 3000000, \"ru\u2026\n- Bash: {\"command\": \"sleep 240; tail -c 600 /tmp/web-full.log\", \"description\": \"Check progress of full web suite\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -c 600 /tmp/web-full.log. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a command \u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/web-full.log 2>/dev/null; do sleep 5; done; tail -c 1500 /tmp/web-full.log\", \"description\": \"Wait for the full web suite to finish\", \"timeout\": 3000000, \"ru\u2026\n- Bash: {\"command\": \"grep -rn \\\"support/component\\\\|component support\\\\|support file\\\" e2e/README.md docs/*.md apps/web/README.md 2>/dev/null | cut -c1-260 | head -20\", \"description\": \"Look for docs describi\u2026\n- Bash: {\"command\": \"grep -rn \\\"loadSceneData\\\\|before.*loadWasm\\\\|lazy table\\\" e2e/README.md e2e/cypress/component/*.tsx 2>/dev/null | cut -c1-240 | head -20\", \"description\": \"Look for specs or docs referen\u2026\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-5437/c3ac30ef-c485-431a-97af-9af2e6e9187d/tasks/be1j21hp8.output\"}\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/web-full.log 2>/dev/null; do sleep 10; done; grep -E \\\"Test Files|Tests |FAIL|exit \\\" /tmp/web-full.log | head -20\", \"description\": \"Block until the full we\u2026\n- Bash: {\"command\": \"tail -c 800 /tmp/web-full.log; ps aux | grep -c \\\"[v]itest\\\"\", \"description\": \"Peek at the full-suite log and whether vitest still runs\"}\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/web-full.log 2>/dev/null; do sleep 10; done; grep -E \\\"Test Files|Tests |FAIL|^exit \\\" /tmp/web-full.log | head -20\", \"description\": \"Wait again for full we\u2026\n- Bash: {\"command\": \"grep -c \\\"\\u2713\\\\|\\u2717\\\\|\\u00d7\\\" /tmp/web-full.log; grep -E \\\"FAIL|\\u00d7\\\" /tmp/web-full.log | head; wc -c /tmp/web-full.log; ls apps/web/src --recursive 2>/dev/null | head -0; find\u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/web-full.log 2>/dev/null; do sleep 10; done; grep -E \\\"Test Files|Tests |FAIL|^exit \\\" /tmp/web-full.log | head -20\", \"description\": \"Wait once more for the\u2026\n- Bash: {\"command\": \"git status --short; echo \\\"- full web suite: 830 files / 15191 tests passed. eslint apps/web e2e clean. State: DONE, only the final report remains.\\\" >> .bot-notes.md\", \"description\": \"F\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the component specs' support file installs every lazily loaded table before a spec loads, as the unit tests' setup does\"} --> The unit tests' setup and the component specs' support file now install every lazily loaded table through one shared function. \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the component specs' support file installs every lazily loaded table before a spec loads, as the unit tests' setup does\"} --> That notification was only a background wait finishing. It was the same full web suite I had already read, and nothing in the w\u2026"
       },
       "issue": 5437,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T15:12:35Z",
         "from_run": "46268368204",
         "gates": [
           {
@@ -23621,7 +23626,11 @@
         "source": "build",
         "until": "2026-11-29T15:40:15Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-11-29T15:10:15Z",
+      "run_id": "pending:dbc82b85-1795965116",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -23640,6 +23649,9 @@
         "provider": "claude-7",
         "run": "46268368204"
       },
+      "started_at": "2026-11-29T15:12:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -23653,9 +23665,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T14:59:47Z",
+    "at": "2026-11-29T15:12:35Z",
     "url": "",
-    "what": "plan #5440 on claude-1"
+    "what": "review #5442 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-29T14:55:17Z",
