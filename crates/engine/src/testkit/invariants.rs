@@ -75,19 +75,21 @@
 //!      `damage` event deals more than 0 (R63, R1361, R1362).
 //!   I18 every plain attack does what its seat's forecast said (R3100000, R4111000; #4111): `before` keeps
 //!      the `combat_forecast` entry of a chosen `attack`, and `after` holds `PlayedAttack::read` of the
-//!      step to it, a Cleave attack's splash and a Trample attack's overflow included (R4290000); what it
-//!      skips is `foreseeable_attack`'s and `plain_combat`'s (a hook, a trap, a redirect, a damage chain,
-//!      a reflection, a prompt, a turn end, or a unit of the other side in a secret grant's disguise,
-//!      which the forecast reads as its seat is shown, R5238001). 1v1 only.
+//!      step to it, a Cleave attack's splash and a Trample attack's overflow included (R4290000); `before`
+//!      opens `seams`' record of the attack hooks, replacements and Tributes the step runs, after the
+//!      forecast, and `after` takes it (R5453000); what it skips is `foreseeable_attack`'s and
+//!      `plain_combat`'s (a hook, marked or reported, a trap, a redirect, a damage chain, a reflection, a
+//!      prompt, a turn end, or a unit of the other side in a secret grant's disguise, which the forecast
+//!      reads as its seat is shown, R5238001). 1v1 only.
 //!   I19 nothing reaches a Dormant card (§6.1 Dormant, §3.2, R1839000; #4454): `before` notes each Dormant
 //!      field card and its record (`SLUMBER_KEPT`); `after` fails an event that changes one and names it
 //!      (`reached_ids`) before its `awakened`, `starshipLaunched` or own `activated` (R1839001, R1839002),
 //!      and one whose record changed with no event. Lawful: a hull's `fused` then `starshipFused`
 //!      (R1852000, R3539004), an exile in a `BOARD_SWEEPS` card's run (R3539002, R3554002, R3567000), a
 //!      `controlChanged` or `bounced` after a board `swapped` or a `rotated` (R4454000), a board
-//!      restore's after its `rolledBack` (R4454002), and a `radiantSet` under Tears of the Kwzki Tree's
-//!      world (R4454001). A card Dormant mid-step is judged from the next; I14's branches and each Duos
-//!      duel run it.
+//!      restore's after its `rolledBack` (R4454002), a `bounced` after a `fused` that makes its kept card
+//!      GIGA (R5359001), and a `radiantSet` under Tears of the Kwzki Tree's world (R4454001). A card
+//!      Dormant mid-step is judged from the next; I14's branches and each Duos duel run it.
 //!   I20 stored damage is what its events say (§4.4, §10.3, R78; #4478): each field card's `damage` is 0 on
 //!      arrival (`summoned`, `cardPlayed`), plus each `damage` on it, less each `healed`, as I9 holds a hero's
 //!      health; re-anchored by the lawful silent writers (`transformed`, `numberChanged` "health", a
@@ -101,7 +103,8 @@
 //!      turn edge, a play nested in it being its own until its `cardResolved`, and a card set face-down
 //!      running as a Trap (M #99's row, R3806000). Lawful: anything inside an attack (R4508002), a
 //!      `controlChanged` or `bounced` after a board `swapped`, a `rotated` or a `rolledBack` and a
-//!      restore's `radiantSet` (R4508001), an exile in a `LANE_TAKERS` card's run (R4508004) or by the
+//!      restore's `radiantSet` (R4508001), a `bounced` after a `fused` that makes its kept card GIGA
+//!      (R5359001), an exile in a `LANE_TAKERS` card's run (R4508004) or by the
 //!      Black Hole's pull at a turn's end (R4577008), a `radiantSet` under Tears of the Kwzki Tree's world
 //!      (R4508003), the state check's switch out of a barred Defense and a Burn or Toxic tick (R4508005),
 //!      and the state check's evolution of a Unit whose "Evolves when" holds after the step (R4623000),
@@ -1075,11 +1078,44 @@ struct SlumberMark {
 
 /// I19: a board move the step is inside, from its event to the next `hookResolving`, trap or turn edge:
 /// a board swap or a rotation (`Swapped` of the board, `Rotated`; R73, R14), or a board restore
-/// (`RolledBack`: C+ #35 Rollback, S+ #84 Bogos Binted; R419, R3550007).
+/// (`RolledBack`: C+ #35 Rollback, S+ #84 Bogos Binted; R419, R3550007), or a Fuse's GIGA growth
+/// (`grows_giga`, R5359001).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BoardMove {
     Carry,
     Restore,
+    /// A Fuse's GIGA growth, which bounces what the kept card now covers (R5359001).
+    Grow,
+}
+
+/// I19, I21 (R5359000, R5359001): whether `event` is a `fused` that leaves its kept card GIGA, so the
+/// `bounced` after it are the growth's: its definition prints GIGA on either face, or the card is GIGA
+/// as the step ends.
+fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
+    let GameEvent::Fused {
+        result_instance_id,
+        def_id,
+        ..
+    } = event
+    else {
+        return false;
+    };
+    let prints = crate::catalog::find_def(Some(after), def_id).is_some_and(|def| {
+        [&def.base, &def.radiant]
+            .into_iter()
+            .any(|face| has_keyword(&face.keywords, KeywordKind::Giga))
+    });
+    prints || find_instance(after, result_instance_id).is_some_and(crate::giga::is_giga)
+}
+
+/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past the `bounced` of a GIGA growth it
+/// makes, where a hull's `starshipFused` follows.
+fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Option<&'e GameEvent> {
+    let grows = events.get(at).is_some_and(|event| grows_giga(after, event));
+    events
+        .iter()
+        .skip(at + 1)
+        .find(|event| !(grows && matches!(event, GameEvent::Bounced { .. })))
 }
 
 /// I19: the Dormant field cards a step begins with, by instance id, and the run an answer step
@@ -1240,6 +1276,9 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// - a board restore's (`rolledBack`), in the same window: every card on a side it restores goes back as
 ///   the snapshot holds it, or to its hand with a `bounced`, a `controlChanged` for one that enters the
 ///   side and a `radiantSet` for Bogos Binted's Radiant face (R4454002);
+/// - a `bounced` after a `fused` that makes its kept card GIGA (`grows_giga`), in the same window: the
+///   growth bounces what the card now covers (R5359001), and a hull's `starshipFused` follows the
+///   bounces;
 /// - a `radiantSet` while Tears of the Kwzki Tree's world holds every card Radiant (`radiantWorld`,
 ///   R3569000, R4454001), which is no record change either.
 ///
@@ -1272,6 +1311,10 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
     // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
     let radiant_world = after.radiant_world == Some(true);
     for (at, event) in events.iter().enumerate() {
+        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, as a board move does.
+        if grows_giga(after, event) {
+            moving = Some(BoardMove::Grow);
+        }
         match event {
             GameEvent::HookResolving {
                 source_id, def_id, ..
@@ -1348,10 +1391,10 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
                 continue;
             }
             match event {
-                // R1852000, R3539004: a piece fusing into its hull.
+                // R1852000, R3539004: a piece fusing into its hull (R5359001: past a growth's bounces).
                 GameEvent::Fused { .. }
                     if matches!(
-                        events.get(at + 1),
+                        after_fused(events, at, after),
                         Some(GameEvent::StarshipFused { instance_id, .. }) if instance_id == id
                     ) =>
                 {
@@ -1361,7 +1404,8 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
                 GameEvent::Exiled { .. } if sweeping => {
                     released.insert(id);
                 }
-                // R4454000, R4454002: a board move carries it whole, or bounces it on the way.
+                // R4454000, R4454002: a board move carries it whole, or bounces it on the way; R5359001: a
+                // growing GIGA bounces it.
                 GameEvent::ControlChanged { .. } if moving.is_some() => {
                     carried.insert(id);
                 }
@@ -1572,6 +1616,8 @@ enum ImmuneWindow {
     Replace,
     /// An attack the Spell forced or declared for its controller (`AttackDeclared`).
     Combat,
+    /// A Fuse's GIGA growth, which bounces what the kept card now covers (`grows_giga`, R5359001).
+    Grow,
 }
 
 /// I21: the card running as the walk reads it: its definition, whether its run is a Spell's, whether
@@ -1769,6 +1815,8 @@ fn pulled_into_the_hole(
 ///   §6.1's immunity is no restriction on attacks, and the attacking Unit is what reaches its target;
 /// - a `controlChanged` or a `bounced` after a board `swapped`, a `rotated` or a `rolledBack`, and a
 ///   board restore's `radiantSet` (R4508001; R4454000, R4454002): the board move carries it whole;
+/// - a `bounced` after a `fused` that makes its kept card GIGA (`grows_giga`, R5359001): the growth
+///   bounces what the card now covers, the board's rule as a lane taker's is;
 /// - an `exiled` in a `LANE_TAKERS` card's run (R4508004): the lane goes with all it holds; and one of
 ///   a Unit the Black Hole's pull swallows at a turn's end (R4577008, `pulled_into_the_hole`), a stage of
 ///   the turn's end with no marker of its own, which follows whatever Spell's trigger ran last (R4440050);
@@ -1870,6 +1918,10 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
     let mut stage = step.start_of;
     let mut allure_off: IndexSet<&str> = IndexSet::new();
     for (at, event) in events.iter().enumerate() {
+        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, the board's rule.
+        if grows_giga(after, event) {
+            run.window = Some(ImmuneWindow::Grow);
+        }
         match event {
             GameEvent::HookResolving {
                 source_id,
@@ -2070,7 +2122,8 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
                     value: 0,
                     ..
                 } if turn_end => true,
-                // R4508001: a board move carries it whole, or bounces it on the way.
+                // R4508001: a board move carries it whole, or bounces it on the way; R5359001: a growing
+                // GIGA bounces it.
                 GameEvent::ControlChanged { .. } | GameEvent::Bounced { .. } => run.window.is_some(),
                 // R4508001: Bogos Binted's Radiant face rebuilds its side Radiant (R4454002); R4508003:
                 // Tears of the Kwzki Tree's world.
@@ -4330,11 +4383,6 @@ fn card_label(state: &GameState, id: &str) -> String {
 /// - no attacker card;
 /// - the attacker, a Unit target or a unit its Cleave strikes (R4290000) in a split or shared damage
 ///   chain (§4.4 steps 0b and 8b, R3554007), which R4032000 leaves unprojected;
-/// - the attacker's "When this attacks" (R2285000) or "After this attacks" (R2285001), or the Unit
-///   target's "After this is attacked" (MD-C26);
-/// - a card acting for the attacker's side with "After one of your Units attacks" (R2199000), or for
-///   the target's side with "When one of your Units is attacked" (R1849008). `hook_marks.rs` marks none
-///   of these attack hooks with a `hookResolving`, so `plain_combat` cannot see them run;
 /// - for a Unit target, a card acting for its side that reflects an attacker's strike back onto it
 ///   (Stinkyscape #104 Reflective Plating's Radiant face, §4.4 step 8a, R1849003): the forecast's
 ///   `taken` is the strike back alone (fuzz seed 1298), until the forecast projects it;
@@ -4347,14 +4395,6 @@ fn card_label(state: &GameState, id: &str) -> String {
 ///   R1850003): its leaving the field brings them in at the state check after the combat, where an aura
 ///   among them may exile a combatant (Stinkyscape #115 Scornboi), and the forecast foretells nothing
 ///   past the combat (R4221002; fuzz seeds 4897 and 6161);
-/// - a card acting for either side with a "would die" replacement (Classic #14 Shadowstep's Radiant
-///   face, Stinkyscape #138 Pocket Peptides; §4.5 step 1, R4221000): it answers the death check after
-///   the combat, a flicker or its own `then`, with no `trapFired` or `hookResolving` for `plain_combat`
-///   to see, and the forecast projects no replacement (fuzz seed 9561);
-/// - a card acting for either side with a "lethal hit" replacement (Classic #52 Final Gambit fused onto a
-///   Unit, which stays on the field; §4.4 step 4a, R1704001): it cancels the blow that would bring a hero
-///   to 0, then heals and draws, fatigue included, with no `trapFired` or `hookResolving` either, and the
-///   forecast projects no replacement (R4604010; fuzz seed 13680);
 /// - a Unit the state check after the combat takes off, as the forecast settles it (R4379000; a Cleave
 ///   neighbour, §4.4 step 10, a sweep's other hit, R3554008, or one an aura no longer holds up), with a
 ///   card dormant beneath it or held by it (R4221002's reason, R4318000): its leaving brings that card
@@ -4363,11 +4403,11 @@ fn card_label(state: &GameState, id: &str) -> String {
 ///   Reflective Plating, either face, R1849003): its strike back is dealt again to the target's hero
 ///   after any Trample excess and may end the game, and the forecast projects no reflection (R4555001;
 ///   fuzz seed 4338).
-/// - a permanent of either side with a "When …, Tribute this" (Classic #88 Siphon Squad's "When your
-///   opponent has no Units", R403), face-down or fused onto a Unit (Stinkyscape+ #160 Icarus): the
-///   combat's deaths may make it hold at the state check after the combat, which sacrifices it, and the
-///   forecast models no Tribute condition (R4379000, R4984000; the fused pair
-///   stinkyscapeplus-160+classic-088).
+///
+/// The five attack hooks (R2285000, R2285001, MD-C26, R2199000, R1849008), a "would die" or "lethal hit"
+/// replacement (R4221000, R4604010) and a "When …, Tribute this" (R4984000) are no board condition here:
+/// the engine reports each that runs (`testkit::seams::record_hook_run`) and `plain_combat` skips that
+/// step alone (R5453000).
 fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> bool {
     let Some(attacker) = find_instance(state, attacker_id) else {
         return false;
@@ -4395,52 +4435,7 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     if target.is_some_and(disguised) || struck.iter().any(disguised) {
         return false;
     }
-    let script = crate::scripts::script_of(state, attacker);
-    if script.when_attacks.is_some() || script.after_attack.is_some() {
-        return false;
-    }
-    if target.is_some_and(|unit| crate::scripts::script_of(state, unit).after_attacked.is_some()) {
-        return false;
-    }
-    let attacking_side = crate::damage::acting_texts_of(state, attacker.controller);
-    if attacking_side
-        .iter()
-        .any(|card| crate::scripts::script_of(state, card).ally_attack.is_some())
-    {
-        return false;
-    }
     let defending_side = crate::damage::acting_texts_of(state, target_side);
-    if defending_side
-        .iter()
-        .any(|card| crate::scripts::script_of(state, card).ally_attacked.is_some())
-    {
-        return false;
-    }
-    // R4604010: a "lethal hit" replacement (Classic #52 Final Gambit, fused onto a Unit that stays on the
-    // field) answers the blow itself, as a "would die" one answers the death check after it.
-    let takes_deaths = |card: &CardInstance| {
-        crate::scripts::script_of(state, card)
-            .replacements
-            .iter()
-            .any(|def| {
-                matches!(
-                    def.on,
-                    crate::script::ReplacementMoment::WouldDie | crate::script::ReplacementMoment::LethalHit
-                )
-            })
-    };
-    if attacking_side.iter().chain(&defending_side).any(takes_deaths) {
-        return false;
-    }
-    // R4984000: a "When …, Tribute this" on the field, face-down ones included (R403), which the
-    // combat's deaths may make hold at the state check after it, and the forecast models no Tribute
-    // condition (R4379000).
-    if crate::state_check::permanents_in_play(state)
-        .iter()
-        .any(|card| !card.vanilla && crate::scripts::script_of(state, card).tribute_when.is_some())
-    {
-        return false;
-    }
     let brings_in = |card: &CardInstance| {
         crate::zones::slot_of(state, card)
             .is_some_and(|slot| !crate::zones::beneath_at(state, slot).is_empty())
@@ -4476,14 +4471,21 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
 /// I18 (#4111): whether one step's `events`, and the `state` it left, were `entry`'s attack and nothing
 /// the forecast does not foretell. All of these hold:
 /// - no prompt is open after it (R3477000: an answer is still to come);
+/// - the engine reported no attack hook, `wouldDie` or `lethalHit` replacement or Tribute running in it
+///   (`hook_runs`, R5453000), none of which a `hookResolving` marks;
 /// - exactly one `attackDeclared`, with the entry's ids, not forced (R53) and no substitute's (R1202);
 /// - no `hookResolving` (R2783000: a hook ran), `trapFired` (R3477000), `attackCancelled` or
 ///   `redirected` (of the attack, R1122, or of a hit, §4.4 steps 0a and 4a, which R4032000 leaves
 ///   unprojected);
 /// - no `turnEnded`, `turnAutoEnded` or `turnCutShort`: the next turn's hits would read as the
 ///   attack's (R82).
-fn plain_combat(events: &[GameEvent], state: &GameState, entry: &crate::query::AttackForecast) -> bool {
-    if state.pending.is_some() {
+fn plain_combat(
+    events: &[GameEvent],
+    state: &GameState,
+    entry: &crate::query::AttackForecast,
+    hook_runs: &[crate::testkit::seams::HookRun],
+) -> bool {
+    if state.pending.is_some() || !hook_runs.is_empty() {
         return false;
     }
     let mut declared = 0;
@@ -4518,10 +4520,10 @@ fn plain_combat(events: &[GameEvent], state: &GameState, entry: &crate::query::A
 }
 
 /// The monitor, made by `create_invariant_monitor`: the shadow of this file's header and the checks
-/// run against it. `before` is I1, I3, I12's chosen-action snapshot, I18's kept forecast, I19's
-/// Dormant cards, I21's immune Units and I22's open record, `after` feeds one action's events into the
-/// shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18, I19, I20, I21 and I22's recorded
-/// draws, `hidden` is I6, I13, I15 and I22's listed targets for both seats and I22's open prompt,
+/// run against it. `before` is I1, I3, I12's chosen-action snapshot, I18's kept forecast and open record
+/// of hook runs, I19's Dormant cards, I21's immune Units and I22's open record, `after` feeds one action's
+/// events into the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18 (on the hook runs it
+/// takes), I19, I20, I21 and I22's recorded draws, `hidden` is I6, I13, I15 and I22's listed targets for both seats and I22's open prompt,
 /// `unlisted` is I8 and `listed` is I14 (I19 and I21 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
@@ -5269,7 +5271,7 @@ impl InvariantMonitor {
     /// I1 and I3 on the state the next action is chosen in, plus I12's chosen exertion snapshot, the
     /// forecast I18 holds a chosen attack to, the Dormant cards I19 holds untouched, the Units Immune to
     /// Spells I21 does and the Immutable cards whose text I23 does; opens I22's record of random `target`
-    /// draws (`testkit::seams`). Empty when clean.
+    /// draws and I18's of hook runs (`testkit::seams`). Empty when clean.
     pub fn before(&mut self, state: &GameState, player: PlayerId, action: &ActionBody) -> Vec<String> {
         // I22: the random target draws from here to `after` are the step's (#4540).
         crate::testkit::seams::start_target_draws();
@@ -5296,6 +5298,9 @@ impl InvariantMonitor {
                     entry,
                 });
         }
+        // I18: the attack hooks, replacements and Tributes the engine runs from here to `after` are the
+        // step's; opened after the forecast above, which runs none (R5453000).
+        crate::testkit::seams::start_hook_runs();
         let mut found: Vec<String> = Vec::new();
         self.chosen_exertion = match action {
             ActionBody::Attack { attacker_id, .. } => {
@@ -5403,13 +5408,14 @@ impl InvariantMonitor {
     /// Feeds one action's events into the shadow, then I2, I4, I5, I7, I9–I12, I16–I21 and I23 against the
     /// resulting state, and I22 on each random `target` draw the step made, on the state it was drawn on.
     pub fn after(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
-        // I18: a kept forecast is this step's alone, and so are I19's Dormant cards, I21's immune Units,
-        // I22's draws and I23's Immutable cards.
+        // I18: a kept forecast and its hook runs are this step's alone, and so are I19's Dormant cards,
+        // I21's immune Units, I22's draws and I23's Immutable cards.
         let kept = self.forecast_kept.take();
         let slumber = self.slumber_step.take();
         let immune = self.immune_step.take();
         let immutable = self.immutable_step.take();
         let draws = crate::testkit::seams::take_target_draws();
+        let hook_runs = crate::testkit::seams::take_hook_runs();
         let mut found: Vec<String> = Vec::new();
         // R1829000: the turn the action began on; an uncovering inside it happened on a turn from here on.
         let began_on = self.turn;
@@ -5984,7 +5990,7 @@ impl InvariantMonitor {
         // I18: a plain attack did what its seat's forecast said (R3100000, R4111000).
         if let Some(kept) = kept
             && kept.foreseeable
-            && plain_combat(events, state, &kept.entry)
+            && plain_combat(events, state, &kept.entry, &hook_runs)
         {
             self.forecast_judged += 1;
             let forecast = PlayedAttack::forecast(&kept.entry);

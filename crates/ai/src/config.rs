@@ -1182,6 +1182,12 @@ pub const AI_FENG_SHUI_ROCK: &str = "meditative-039-1";
 /// or four per own hand Unit with one.
 pub const AI_DEATH_PROBE_NODES: usize = 24;
 
+/// R5460000: the most nodes a decision's piece-grant probes (`evaluate::piece_grant_prices`) spend, after
+/// the Death probes' own `AI_DEATH_PROBE_NODES`: one play, and what its step costs past it, for each
+/// castable hand Spell, two for each own field or backrow card it leaves a Starship Piece, and a spawn,
+/// the play again and two for each own hand Unit or Field Spell it leaves one.
+pub const AI_PIECE_GRANT_PROBE_NODES: usize = 24;
+
 /// R2477000, R2565000: the most nodes a decision's turn-hook probes (`evaluate::turn_hook_prices`)
 /// spend: one per turn hook of each card on either board the seat can read with one, and a spawn
 /// (three nodes on a full unit row) more per own hand Unit or Field Spell with one. 24, as the Death

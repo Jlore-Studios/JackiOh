@@ -3549,9 +3549,12 @@ mod tests {
         assert!(catalog_at("v0.0.0-unknown").is_none());
     }
 
-    /// R5414000, R767000: a game recorded on v0.7.0, the first version with Unlucky, folds Soul Shot and
-    /// both Reoccurring Dreams under the scripts kept from before issue #5414, which read no Unlucky; Core
-    /// #23's games through v0.4.4b still fold under its printed odds.
+    /// R5414000, R767000, R4779000: a game recorded on v0.7.0, the first version with Unlucky, or on any
+    /// version after it before the one issue #5414's fragment shipped as, folds Soul Shot and both
+    /// Reoccurring Dreams under the scripts kept from before issue #5414, which read no Unlucky, and one
+    /// from that version on under the build's; Core #23's games through v0.4.4b still fold under its
+    /// printed odds. It reads the shipped history as it stands, so it holds while the fragment is pending
+    /// and on the `patches ship` promotion that ships it (#5461).
     #[test]
     fn r5414000_r767000_games_before_it_fold_soul_shot_and_both_dreams_under_the_kept_scripts() {
         const KEY: &str = "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger";
@@ -3572,14 +3575,41 @@ mod tests {
                 crate::scripts::training_grounds::c049_reoccurring_dream::script_kept_5414,
             ),
         ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let first = order
+            .iter()
+            .position(|version| version == "v0.7.0")
+            .expect("v0.7.0 shipped");
+        // The first version that runs the build's scripts: the one the fragment shipped as, or none
+        // while it is pending.
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
         for (id, key, script) in kept {
             let at = kept_row("v0.7.0", id).unwrap_or_else(|| panic!("{id}: a kept row covers v0.7.0"));
             assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
             assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
-            assert!(
-                kept_row(crate::CATALOG_VERSION, id).is_some(),
-                "{id}: pending, it covers the newest"
-            );
+            for version in &order[first..shipped_as] {
+                assert_eq!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} ran the kept script"
+                );
+            }
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
         }
         let at = kept_row("v0.4.4b", c023_reoccurring_dream::ID).expect("the v0.4.4b row");
         assert!(std::ptr::fn_addr_eq(

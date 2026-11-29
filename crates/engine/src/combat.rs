@@ -147,8 +147,29 @@ fn owed_of<T: OwedHook>(data: &IndexMap<String, Value>) -> Option<T> {
 
 /// R113: `card`'s attack hook, run as `controller` with `facts` as its `ctx.data`; a question parks the
 /// rest beside `owed`. A split hook (`paused`) gets back only `exits_from` and `summoned`, as the five
-/// runners always did; `prompts::run_resume` restores more, which is left as it was (#3503).
+/// runners always did; `prompts::run_resume` restores more, which is left as it was (#3503). Under the
+/// testkit the run is first reported to the fuzz's I18 (R5453000), since no marker shows an attack hook
+/// (R2783000).
 fn run_engine_hook<T: OwedHook>(
+    sink: &mut EngineSink<'_>,
+    hook: Hook,
+    card: &CardInstance,
+    controller: PlayerId,
+    owed: &T,
+    facts: IndexMap<String, Value>,
+    paused: Option<PausedStep>,
+) -> crate::prompts::ListStatus {
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::record_hook_run(
+        sink,
+        &card.id,
+        crate::testkit::seams::HookRunKind::AttackHook(T::WORK),
+    );
+    run_engine_hook_unreported(sink, hook, card, controller, owed, facts, paused)
+}
+
+/// `run_engine_hook`'s run with no report, which Frenzy's own step takes alone (R3543003).
+fn run_engine_hook_unreported<T: OwedHook>(
     sink: &mut EngineSink<'_>,
     hook: Hook,
     card: &CardInstance,
@@ -2536,6 +2557,8 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
     if hook.is_none() && !frenzy {
         return;
     }
+    // R5453000: a step running Frenzy's "may attack again" alone runs no text of the card's.
+    let own_text = hook.is_some();
     // R2285001, R2396000 (above): an "After this attacks" for a gone attacker does nothing and owes no
     // check; a "Whenever this attacks" runs as the snapshot it fought with, as `run_after_attacked` runs
     // a dead defender; a Reborn body is not it, so it runs once.
@@ -2578,7 +2601,11 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
         }
         effects
     });
-    let status = run_engine_hook(sink, hook, &self_card, controller, &judged, data, paused);
+    let status = if own_text {
+        run_engine_hook(sink, hook, &self_card, controller, &judged, data, paused)
+    } else {
+        run_engine_hook_unreported(sink, hook, &self_card, controller, &judged, data, paused)
+    };
     match status {
         crate::prompts::ListStatus::Done => crate::state_check::state_check(sink),
         // The hook's last effect asked: the hook is done, and the check after it waits for the answer.
