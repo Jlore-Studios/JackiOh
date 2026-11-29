@@ -23126,11 +23126,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-29T13:18:52Z",
+        "at": "2026-11-29T13:47:25Z",
         "difficulty": "hard",
         "provider": "claude-6",
-        "tier": "medium",
-        "why": "Rule 4: it adds a database migration (crates/server/migrations/0104), and it also touches the seed code, ten spec notes and two SQL/Rust test suites, so a medium model should not build it alone."
+        "tier": "strong",
+        "why": "Rule 4: it adds a database migration (crates/server/migrations/0104_cards_tags_open.sql)."
       },
       "failures": 0,
       "forced": false,
