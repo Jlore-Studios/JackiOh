@@ -22372,6 +22372,13 @@
     "5417": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T08:36:04Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Server-only async/ordering fix in crates/server plus one small pure projection function in crates/shared; no engine rules, no AI, no migration, no wire-type change, about 8 files, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
