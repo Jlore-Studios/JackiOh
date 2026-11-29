@@ -21969,10 +21969,16 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-11-29T03:09:22Z",
       "owner_why": "it plans it",
+      "paused": {
+        "at": "2026-11-29T06:02:49Z",
+        "interrupt": "usage",
+        "provider": "claude-1"
+      },
       "pending_request": false,
       "planned_at": "2026-11-29T04:55:13Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
@@ -21980,11 +21986,13 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-1",
+      "round_tier": "strong",
       "run_id": "46226976393",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-11-29T04:56:41Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "waiting_comment": 7250107833
     },
     "5400": {
