@@ -23283,21 +23283,14 @@
     "what": "revise #5428 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-11-29T13:17:41Z",
+    "at": "2026-11-29T13:32:55Z",
     "notes": [
-      "delivered plan #5435 on claude-6 (run 46266058785): planned",
-      "delivered suggest on claude-8 (run 46265182454): suggested",
-      "delivered suggest on claude-7 (run 46265089771): suggested",
-      "delivered suggest on claude-7 (run 46265019937): suggested",
-      "delivered suggest on claude-6 (run 46264951256): suggested",
-      "started plan #5435 on claude-6 (run 46267158340)",
-      "started plan #5436 on claude-7 (run 46267235607)",
-      "started plan #5437 on claude-7 (run 46267314914)",
-      "started plan #5438 on claude-8 (run 46267396715)",
-      "nothing more to start: nothing is queued",
-      "#5438: typed it Task",
-      "#5437: typed it Feature",
-      "#5436: typed it Task"
+      "delivered plan #5438 on claude-8 (run 46267396715): planned",
+      "delivered plan #5437 on claude-7 (run 46267314914): planned",
+      "started build #5437 on claude-7 (run 46268368204)",
+      "started build #5438 on claude-8 (run 46268456474)",
+      "started revise #5428 on claude-4 (run 46268537102)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24003,7 +23996,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T13:17:41Z",
+  "loop_tick": "2026-11-29T13:32:55Z",
   "machine_disk": {
     "issue": null,
     "reading": {
