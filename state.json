@@ -24001,6 +24001,8 @@
       }
     },
     "5463": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-29T19:37:18Z",
@@ -24014,8 +24016,11 @@
         "trail": "- Bash: {\"command\": \"head -50 .bot-notes.md; cat apps/web/src/game/deckbuilder/useCardWinRates.ts; git status --short\"}\n- Bash: {\"command\": \"ls spec/rulings/R5449000.md spec/rulings/R5458000.md spec/pending 2>&1; git log --oneline -3 -- apps/web/src/game/deckbuilder/useCardWinRates.ts; cat spec/rulings/R5449000.md; grep -n \\\"\u2026\n- Bash: {\"command\": \"sed -n 660,860p apps/web/src/game/deckbuilder/browse.test.tsx; grep -rn \\\"useCardWinRates\\\" apps/web/src --include=*.test.* -l\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 150,215p net/api.ts; grep -n \\\"askAgain\\\" -B3 -A25 stats/LoadProgress.tsx | sed -n 1,60p; ls routes | grep -i almanac; grep -n \\\"winRate\\\\|stats/cards\\\" routes/al\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458 && cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 2, sonnet)\\nFound: #5451 already merged into the base; `useCardWinRates` already calls askAgain\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5458 && python3 - <<'EOF'\\np='apps/web/src/game/deckbuilder/browse.test.tsx'\\ns=open(p).read()\\nanchor=''' expect(asked()).toBe(2);\\n });\\n});\\n\\n\\n/\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5458/*/tasks/blasw9q0x.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-5458/*/tasks/blasw9q0x.output tail -30. To wait for a condition, use Monitor with an until-loop \u2026\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5458/*/tasks/blasw9q0x.output ]; do sleep 3; done; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-5458/*/tasks/\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 400 bash -c 'until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5458/*/tasks/blasw9q0x.output ]; do sleep 3; done'; tail -30 /tmp/claude-1001/-home-runner-work--temp-w\u2026\n- Bash: {\"command\": \"(pnpm --dir apps/web exec vitest run src/game/deckbuilder/browse.test.tsx 2>&1 | tail -15; pnpm exec eslint apps/web/src/game/deckbuilder 2>&1 | tail -15; pnpm --dir apps/web exec tsc --\u2026\n- said: Tests, eslint, tsc and spec check all pass. <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deck builder's and the Almanac's win-rate sort keep loading while the server loads the statistics, as /stats does, instead of saying the win rates failed\"} --> **The hook change was already on `main`, so t\u2026"
       },
       "issue": 5458,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-29T20:36:11Z",
         "from_run": "46301928322",
         "gates": [
           {
@@ -24107,7 +24112,11 @@
         "source": "build",
         "until": "2026-11-29T21:05:11Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-11-29T20:35:11Z",
+      "run_id": "pending:70a2d304-1795984549",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -24126,6 +24135,9 @@
         "provider": "claude-6",
         "run": "46301928322"
       },
+      "started_at": "2026-11-29T20:36:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -24139,9 +24151,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T20:21:01Z",
+    "at": "2026-11-29T20:36:11Z",
     "url": "",
-    "what": "build #5461 on claude-4"
+    "what": "review #5463 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T20:27:23Z",
