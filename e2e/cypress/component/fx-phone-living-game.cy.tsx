@@ -17,7 +17,7 @@ import { FX_PHONE_FRAME_BUDGET_MS, FX_PHONE_FRAME_WORST_MS, FX_SETTINGS_KEY, FX_
 import { planAuras } from "../../../apps/web/src/fx/aura/plan.ts";
 import { planTileAuras } from "../../../apps/web/src/fx/aura/tile.ts";
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
-import { setShedLevel } from "../../../apps/web/src/fx/shed.ts";
+import { setShedLevel, SHED_AURAS, SHED_FACES, SHED_FULL, SHED_MOTES } from "../../../apps/web/src/fx/shed.ts";
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import {
@@ -287,7 +287,7 @@ describe("R3351000 R3744000 the living game on a phone", () => {
     stopTilt();
     setFxSettings({ ...DEFAULT_FX_SETTINGS });
     window.localStorage.removeItem(FX_SETTINGS_KEY);
-    setShedLevel(0);
+    setShedLevel(SHED_FULL);
     cy.then(() =>
       Cypress.automation("remote:debugger:protocol", { command: "Emulation.setCPUThrottlingRate", params: { rate: UNTHROTTLED } }),
     );
@@ -443,7 +443,8 @@ describe("R3351000 R3744000 the living game on a phone", () => {
   }
 
   it("R3351000 a forced shed sheds motes first and a set piece's beats never", () => {
-    // The trip from slow windows to these same stages is the director's unit-pinned half; here the
+    // The trip from slow windows to these same stages is the director's unit-pinned half (R5390000 puts the
+    // looping decorations' two stages ahead of these, loopBudget.test.tsx's); here the
     // stages are forced through the store the director publishes, so the living board's shedding
     // reads deterministically: unthrottled, one viewport.
     cy.viewport(390, 844);
@@ -476,11 +477,11 @@ describe("R3351000 R3744000 the living game on a phone", () => {
       expect(auraMotes, "aura motes at full").to.be.greaterThan(0);
       expect(movingFaces, "moving faces at full").to.be.greaterThan(0);
     });
-    // Stage 1 sheds mote emission in the director alone: every DOM face, aura and tile stands as it was.
+    // The motes stage sheds mote emission in the director alone: every DOM face, aura and tile stands as it was.
     // (Callback assertions: the baselines are assigned by an earlier command, so only a callback
     // reads them after that command ran.)
     cy.then(() => {
-      setShedLevel(1);
+      setShedLevel(SHED_MOTES);
     });
     cy.get(".tile-aura-mote").its("length").should((n) => {
       expect(n).to.eq(tileMotes);
@@ -491,10 +492,10 @@ describe("R3351000 R3744000 the living game on a phone", () => {
     cy.get('[data-art-moving="true"]').its("length").should((n) => {
       expect(n).to.eq(movingFaces);
     });
-    // Stage 2 halves the far auras' and tiles' motes — no pointer moves here, so every aura counts
+    // The far auras stage halves the far auras' and tiles' motes — no pointer moves here, so every aura counts
     // as far — while the faces still move.
     cy.then(() => {
-      setShedLevel(2);
+      setShedLevel(SHED_AURAS);
     });
     cy.get(".tile-aura-mote").its("length").should((n) => {
       expect(n).to.be.lessThan(tileMotes);
@@ -508,10 +509,10 @@ describe("R3351000 R3744000 the living game on a phone", () => {
     // The takeover ends before the deepest stage, so its beats can mount under it.
     cy.get("[data-animating]", { timeout: 10_000 }).should("not.exist");
     cy.get(`${FX_DOM} [data-fx="takeover"]`).should("not.exist");
-    // Stage 3 stills every face past the pointer's own — no hover in this run, so all of them —
+    // The faces stage stills every face past the pointer's own — no hover in this run, so all of them —
     // while a fresh takeover's beats still mount.
     cy.then(() => {
-      setShedLevel(3);
+      setShedLevel(SHED_FACES);
     });
     play(living, takeover("fx-yile-2", 4));
     cy.get(`${FX_DOM} [data-fx="takeover"]`).should("exist");

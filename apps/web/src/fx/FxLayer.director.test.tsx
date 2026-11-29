@@ -8,9 +8,10 @@ import { createAnimationQueue } from "../game/animations.ts";
 import { fullBoardView } from "../test/fixtures.ts";
 import { FX_DEFAULT_SEED, FX_MOBILE_WIDTH, FX_PARTICLE_CAP, FX_PARTICLE_CAP_MOBILE } from "./constants.ts";
 import type { FxDirectorOptions } from "./director.ts";
+import type { FxTimers } from "./types.ts";
 import FxLayer, { type FxSeams } from "./FxLayer.tsx";
 import { readDevice, type FxDevice } from "./layers.ts";
-import { resetFxSettingsForTests } from "./settings.ts";
+import { resetFxSettingsForTests, setFxSettings } from "./settings.ts";
 
 const built = vi.hoisted(() => [] as FxDirectorOptions[]);
 
@@ -80,5 +81,16 @@ describe("S9 B34 — the director the layer builds", () => {
     const device = (): FxDevice => ({ width: 390, height: 844, dpr: 3, memoryGb: 2 });
     expect(director({ ...QUIET, viewportWidth: () => 1280, device }).device).toBe(device);
     expect(director({ ...QUIET, viewportWidth: () => 1280 }).device).toBe(readDevice);
+  });
+
+  it("R5390000 the layer hands the director its timers seam, else the window's, and a still layer none", () => {
+    const timers: FxTimers = { set: () => 1, clear: () => undefined };
+    expect(director({ ...QUIET, viewportWidth: () => 1280, timers }).timers).toBe(timers);
+    const own = director({ ...QUIET, viewportWidth: () => 1280 }).timers;
+    expect(typeof own?.set).toBe("function");
+    expect(typeof own?.clear).toBe("function");
+    // Reduced motion draws a still callout and holds every loop already: nothing to sample.
+    setFxSettings({ motion: "reduce" });
+    expect(director({ ...QUIET, viewportWidth: () => 1280, timers }).timers).toBeUndefined();
   });
 });

@@ -14,13 +14,17 @@
 // A host past the limit holds its loops still where they stand (`--loop-play`, index.css) and takes a freed slot back in
 // the same tick, without remounting. Faces and loops never share a slot.
 //
+// R5390000: the loop budget is the director's first shed (fx/shed.ts `shedLoopBudget`): `MOTION_LOOP_MAX` at full,
+// `MOTION_LOOP_SHED_MAX` at the loops stage, none from the still stage on, the hovered host's loops too. A held claim keeps
+// its token and age, so the loops take their old ranks back when the frames recover.
+//
 // Presentation only (CLAUDE.md rule 7).
 
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 
 import type { Rarity } from "@jackioh/shared";
 
-import { shedLevel, shedStillsFaces, subscribeShed } from "../fx/shed.ts";
+import { shedLevel, shedLoopBudget, shedStillsFaces, subscribeShed } from "../fx/shed.ts";
 import { COSMETIC_FOIL_ANIMATED_MAX, MOTION_LOOP_MAX } from "./constants.ts";
 
 /** R3340000: the rarities that rank ahead of the rest: a Mythic first, then a Legendary. */
@@ -91,10 +95,10 @@ const holders = new Set<symbol>();
 const listeners = new Set<() => void>();
 let counter = 0;
 
-/** Re-runs both allocations and tells the faces and the hosts only when who holds a slot changed. */
+/** Re-runs both allocations, the loops' against the shed stage's budget, and tells the faces and the hosts only when who holds a slot changed. */
 function refresh(): void {
   const next = allocate([...claims.values()], COSMETIC_FOIL_ANIMATED_MAX);
-  for (const token of allocateLoops([...loopClaims.values()], MOTION_LOOP_MAX)) next.add(token);
+  for (const token of allocateLoops([...loopClaims.values()], shedLoopBudget(shedLevel()))) next.add(token);
   if (next.size === holders.size && [...next].every((token) => holders.has(token))) return;
   holders.clear();
   for (const token of next) holders.add(token);
@@ -222,13 +226,21 @@ export const MOTION_LOOP_KEYFRAMES: readonly string[] = [
  * R5389000: whether this host's looping decorations run now: it `wanted` to (claiming when it mounts or starts to want,
  * releasing when it stops or unmounts), it runs some (`cost`, its looping animations) and its claim fits among the first
  * `MOTION_LOOP_MAX` animations by `rank`. `look` names what it runs: when it changes, the claim takes a new age, so what
- * changed ranks first in its tier; a release while the tab is hidden keeps the age. At the shed's faces stage only a
- * hovered host keeps its claim (R3351000).
+ * changed ranks first in its tier; a release while the tab is hidden keeps the age. R5390000: the budget is the shed
+ * stage's, `MOTION_LOOP_MAX` less at the loops stage and none from the still stage on (the hovered host's loops too), so
+ * a held claim stays registered with its token and age and takes its old rank back when the stage recovers; a host
+ * re-renders only when the budget changes, so a pointer move or a shed to motes re-renders none.
  */
 export function useLoopSlot(wanted: boolean, rank: LoopRank, cost: number, look: string): boolean {
   const [token] = useState(() => Symbol("loop-slot"));
-  const stills = useSyncExternalStore(subscribeShed, () => shedStillsFaces(shedLevel()), () => false);
-  const active = wanted && cost > 0 && (!stills || rank.hovered);
+  const active = wanted && cost > 0;
+  const budget = useSyncExternalStore(subscribeShed, () => shedLoopBudget(shedLevel()), () => MOTION_LOOP_MAX);
+  const seen = useRef(budget);
+  useEffect(() => {
+    if (seen.current === budget) return;
+    seen.current = budget;
+    refresh();
+  }, [budget]);
   const standing = useRef(rank);
   const shape = useRef({ look, cost });
   const age = useRef<{ look: string; seq: number } | null>(null);
