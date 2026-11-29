@@ -3209,6 +3209,13 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
                 lines.push(format!("  \"deckMarks\": {},", json!(start_options.deck_marks)));
             }
         }
+        if first.rotation.is_some() {
+            // Issue #5344: a handicapped record pins the seat's handicap whatever the start.
+            if first.start != StartKind::Run {
+                lines.push(format!("  \"handicaps\": {},", json!(start_options.handicaps)));
+            }
+            lines.push("  \"handicapped\": true,".to_string());
+        }
         lines.push(format!("  \"endings\": {},", first.endings));
         if !first.forced.is_empty() {
             lines.push(format!("  forced: {}", first.forced.join(", ")));
@@ -3975,7 +3982,8 @@ pub struct CorpusRecord {
     /// R678: both literal Glitch boards, for a `GlitchBoards` start.
     #[serde(default)]
     pub glitch_boards: Option<LastBoardInput>,
-    /// R180: both dungeon-fight handicaps, for a `Run` start.
+    /// R180: both dungeon-fight handicaps, for a `Run` start; for a handicapped record (`handicapped`)
+    /// of any other start, the one handicapped seat's.
     #[serde(default)]
     pub handicaps: Option<PerPlayerOpt<Handicap>>,
     /// R2702000: both dungeon-fight decks' marks, for a `Run` start.
@@ -3984,6 +3992,11 @@ pub struct CorpusRecord {
     /// Whether the failure took the endings channel. Omitted legacy records did not.
     #[serde(default)]
     pub endings: bool,
+    /// Whether the failure came from the handicapped wave (`--handicap`, R180, issue #5344): the record
+    /// replays on that wave's streams (`jackioh-fuzz-handicap-<kind><seed>`) with its pinned `handicaps`,
+    /// never the live `AI_DIFFICULTY`. Omitted legacy records are the gate's.
+    #[serde(default)]
+    pub handicapped: bool,
     /// Which run failed, how, and the issue that fixed or filed it.
     pub found: String,
     /// Which ids left the catalog: a retired record is listed and not replayed, never edited.
@@ -3992,10 +4005,23 @@ pub struct CorpusRecord {
 }
 
 impl CorpusRecord {
+    /// The game this record replays as (R1705003): its seed's streams, the handicapped wave's for a
+    /// handicapped record, with its own start and endings choice. Only the streams' names come from
+    /// the rotation: every input the game is created with comes from `create_options`.
+    fn setup(&self) -> GameSetup {
+        GameSetup {
+            rotation: self.handicapped.then(|| handicap_for_seed(self.seed)),
+            start: self.start,
+            endings: self.endings,
+            recorded: true,
+            ..GameSetup::plain(self.seed)
+        }
+    }
+
     /// The literal game setup this record pins. No board or dungeon input is redrawn from its seed.
     fn create_options(&self) -> CreateGameOptions {
         CreateGameOptions {
-            seed: GameSetup::plain(self.seed).stream(""),
+            seed: self.setup().stream(""),
             decks: self.decks.clone(),
             handicaps: self.handicaps.clone(),
             dealt: self.dealt.clone(),
@@ -4050,18 +4076,36 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
         ("deckMarks", record.deck_marks.is_some()),
     ];
     for (name, present) in inputs {
-        let required = match record.start {
+        let by_start = match record.start {
             StartKind::Plain => false,
             StartKind::Dealt => name == "dealt",
             StartKind::LastBoards => name == "lastBoards",
             StartKind::GlitchBoards => name == "glitchBoards",
             StartKind::Run => matches!(name, "handicaps" | "deckMarks"),
         };
-        if required && !present {
+        let by_wave = record.handicapped && name == "handicaps";
+        if by_wave && !present {
+            problems.push(format!("a handicapped record requires {name}"));
+        } else if by_start && !present {
             problems.push(format!("{} start requires {name}", record.start.as_str()));
-        } else if !required && present {
+        } else if !by_start && !by_wave && present {
             problems.push(format!("{} start cannot set {name}", record.start.as_str()));
         }
+    }
+    // R180, R183: outside a dungeon fight, the handicapped wave handicaps its rotation's seat alone.
+    let rotation_seat = handicap_for_seed(record.seed).seat;
+    if record.handicapped
+        && record.start != StartKind::Run
+        && record.handicaps.as_ref().is_some_and(|handicaps| {
+            PLAYER_IDS
+                .into_iter()
+                .any(|player| handicaps.get(player).is_some() != (player == rotation_seat))
+        })
+    {
+        problems.push(format!(
+            "a handicapped record of a {} start handicaps its seed's seat ({rotation_seat}) alone",
+            record.start.as_str()
+        ));
     }
     if let Some(dealt) = &record.dealt
         && !DEALT_SEATS.contains(&dealt.as_slice())
@@ -4094,6 +4138,22 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
             if !(RUN_START_DECK_MIN..=RUN_START_DECK_MAX).contains(&size) {
                 problems.push(format!(
                     "{label} run deck holds {} ids, outside RUN_START_DECK_MIN {RUN_START_DECK_MIN} through RUN_START_DECK_MAX {RUN_START_DECK_MAX}",
+                    deck.len()
+                ));
+            }
+        }
+    } else if record.handicapped {
+        // R184: the handicapped seat's deck holds its handicap's deckSize cards, the other DECK_SIZE.
+        for (player, (label, deck)) in PLAYER_IDS.into_iter().zip(decks) {
+            let handicap = record
+                .handicaps
+                .as_ref()
+                .and_then(|handicaps| handicaps.get(player));
+            let size = handicap.map_or(DECK_SIZE, |handicap| handicap.deck_size);
+            if usize::try_from(size).ok() != Some(deck.len()) {
+                problems.push(format!(
+                    "{label} deck holds {} ids, not {size} (its handicap's deckSize, or DECK_SIZE {DECK_SIZE} \
+                     for the seat without one)",
                     deck.len()
                 ));
             }
@@ -4205,14 +4265,8 @@ fn read_corpus(dir: &Path) -> anyhow::Result<(Vec<NamedRecord>, Vec<String>)> {
 /// `record` through the gate's checks with its pinned decks and literal optional start inputs.
 fn replay_record(record: &CorpusRecord) -> Result<Passed, Failure> {
     // R1705003: replay as the game it was, dealt the decks of the size it was found with. Its boards,
-    // dungeon inputs and endings choice come from the record, never the live draw pools.
-    let setup = GameSetup {
-        start: record.start,
-        endings: record.endings,
-        recorded: true,
-        ..GameSetup::plain(record.seed)
-    };
-    run_seed_with_options(&setup, &record.create_options(), reduce)
+    // dungeon inputs, handicaps and endings choice come from the record, never the live draw pools.
+    run_seed_with_options(&record.setup(), &record.create_options(), reduce)
 }
 
 /// What `--regress` found: a line per record that passed or is retired, and every problem.
@@ -6232,6 +6286,7 @@ pub(crate) mod tests {
                 handicaps: None,
                 deck_marks: None,
                 endings: false,
+                handicapped: false,
                 found: "a test's record".to_string(),
                 retired: None,
             }
@@ -6251,6 +6306,120 @@ pub(crate) mod tests {
                 handicaps: options.handicaps,
                 deck_marks: options.deck_marks,
                 ..sound(seed)
+            }
+        }
+
+        /// Issue #5344: the record a handicapped-wave failure of `seed` prints, with its live deal.
+        fn sound_handicapped(seed: u32) -> CorpusRecord {
+            let setup = GameSetup::handicapped(seed);
+            let decks = setup.decks(0);
+            let options = setup.create_options(decks.clone());
+            CorpusRecord {
+                decks,
+                start: setup.start,
+                dealt: options.dealt,
+                last_boards: options.last_boards,
+                glitch_boards: options.glitch_boards,
+                handicaps: options.handicaps,
+                deck_marks: options.deck_marks,
+                endings: setup.endings,
+                handicapped: true,
+                ..sound(seed)
+            }
+        }
+
+        /// The first seed of 1..=SEARCHED whose handicapped game draws `start`.
+        fn first_handicapped_seed_drawing(start: StartKind) -> u32 {
+            const SEARCHED: u32 = 200;
+            (1..=SEARCHED)
+                .find(|seed| GameSetup::handicapped(*seed).start == start)
+                .unwrap_or_else(|| panic!("no handicapped seed of 1..={SEARCHED} draws {}", start.as_str()))
+        }
+
+        #[test]
+        fn a_handicapped_record_replays_the_handicapped_wave_s_own_game() {
+            register_all();
+            let seed = first_handicapped_seed_drawing(StartKind::Plain);
+            let record = sound_handicapped(seed);
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            assert_eq!(
+                lint_record(&sound_handicapped(first_handicapped_seed_drawing(StartKind::Run))),
+                Vec::<String>::new()
+            );
+
+            // What the failure's report prints is the record.
+            let rotation = handicap_for_seed(seed);
+            let failure = Failure {
+                seed,
+                rotation: Some(rotation.who()),
+                start: record.start,
+                endings: record.endings,
+                stage: FailureStage::Replay,
+                signature: String::new(),
+                message: "it broke".into(),
+                decks: Box::new(record.decks.clone()),
+                forced: Vec::new(),
+                turn: 2,
+                radiant: 0,
+                actions: 1,
+                trace: None,
+            };
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(text.contains("\n  \"handicapped\": true,\n"), "{text}");
+            assert!(
+                text.contains(&format!("\n  \"handicaps\": {},\n", json!(record.handicaps))),
+                "{text}"
+            );
+
+            // It replays the wave's game, not the gate's game of the same decks.
+            let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
+            let live = fuzz_handicap_seed(seed, &Forcing::default())
+                .unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_eq!(replayed.hash, live.hash);
+
+            let cases: Vec<(CorpusRecord, &str)> = vec![
+                (
+                    CorpusRecord {
+                        handicapped: false,
+                        ..record.clone()
+                    },
+                    "plain start cannot set handicaps",
+                ),
+                (
+                    CorpusRecord {
+                        handicaps: None,
+                        ..record.clone()
+                    },
+                    "a handicapped record requires handicaps",
+                ),
+                (
+                    CorpusRecord {
+                        handicaps: record.handicaps.clone().map(|mut handicaps| {
+                            let other = PLAYER_IDS
+                                .into_iter()
+                                .find(|player| *player != rotation.seat)
+                                .expect("two seats");
+                            *handicaps.slot(other) = Some(rotation.handicap);
+                            handicaps
+                        }),
+                        ..record.clone()
+                    },
+                    "alone",
+                ),
+                (
+                    CorpusRecord {
+                        decks: decks_for_seed(seed),
+                        ..record.clone()
+                    },
+                    "its handicap's deckSize",
+                ),
+            ];
+            for (case, expected) in cases {
+                let problems = lint_record(&case);
+                assert!(
+                    problems.iter().any(|problem| problem.contains(expected)),
+                    "{expected}: {problems:?}"
+                );
             }
         }
 

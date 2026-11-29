@@ -1,0 +1,153 @@
+{
+  "seed": 9864,
+  "catalogVersion": "v0.7.0b",
+  "decks": [
+    [
+      "core-040",
+      "classicplus-056",
+      "stinkyscape-055",
+      "stinkyscape-063",
+      "stinkyscape-012",
+      "classicplus-047",
+      "meditative-061",
+      "felinorsvshumans-006",
+      "meditative-100",
+      "meditative-031",
+      "stinkyscapeplus-034",
+      "infiniteassault-014",
+      "classic-079",
+      "felinorsvshumans-090",
+      "infiniteassault-106",
+      "felinorsvshumans-007",
+      "felinorsvshumans-109",
+      "felinorsvshumans-012",
+      "stinkyscapeplus-079"
+    ],
+    [
+      "felinorsvshumans-056",
+      "core-033",
+      "classic-006",
+      "classicplus-061",
+      "infiniteassault-223",
+      "stinkyscape-036",
+      "core-015",
+      "meditativeplus-016",
+      "stinkyscapeplus-143",
+      "stinkyscape-040",
+      "felinorsvshumans-024",
+      "meditative-087",
+      "stinkyscapeplus-128",
+      "felinorsvshumans-127",
+      "infiniteassault-138",
+      "stinkyscapeplus-130",
+      "stinkyscapeplus-093",
+      "stinkyscapeplus-052",
+      "felinorsvshumans-159",
+      "stinkyscape-087",
+      "infiniteassault-082",
+      "stinkyscape-152",
+      "stinkyscape-148",
+      "stinkyscapeplus-160",
+      "classicplus-051",
+      "meditative-014",
+      "stinkyscapeplus-067",
+      "stinkyscapeplus-100",
+      "meditative-101"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 19,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 1,
+      "heroArmor": 7,
+      "heroHealth": 16,
+      "manaBonus": 1,
+      "manaCap": 5
+    },
+    "p2": {
+      "deckSize": 29,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 3,
+      "heroArmor": 12,
+      "heroHealth": 28,
+      "manaBonus": 1,
+      "manaCap": 5
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 3,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 4,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 9,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 10,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 11,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 16,
+        "radiant": true,
+        "upgrades": 3
+      }
+    ],
+    "p2": [
+      {
+        "index": 5,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 9,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 11,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 17,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 18,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 20,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 24,
+        "radiant": true,
+        "upgrades": 1
+      }
+    ]
+  },
+  "handicapped": true,
+  "endings": true,
+  "found": "the handicapped wave of fuzz 3/4's seeds (9801-14700), run for issue #5344 on bot/issue-5344: I16, S+ #100 Plesiosize's Cry gave its hand pick +8/+8 and GIGA in the graveyard after IA #14 Overflow Error, answering the play, had discarded it (R5344006)"
+}

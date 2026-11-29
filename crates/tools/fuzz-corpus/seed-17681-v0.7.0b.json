@@ -1,0 +1,181 @@
+{
+  "seed": 17681,
+  "catalogVersion": "v0.7.0b",
+  "decks": [
+    [
+      "infiniteassault-142",
+      "core-083",
+      "classic-014",
+      "classic-065",
+      "classic-021",
+      "stinkyscapeplus-028",
+      "stinkyscapeplus-165",
+      "meditative-092",
+      "classic-032",
+      "felinorsvshumans-186",
+      "stinkyscape-086",
+      "stinkyscape-001",
+      "stinkyscapeplus-039",
+      "infiniteassault-230",
+      "infiniteassault-064",
+      "stinkyscape-113",
+      "stinkyscape-131",
+      "felinorsvshumans-144",
+      "infiniteassault-006",
+      "stinkyscape-169",
+      "core-099",
+      "felinorsvshumans-197",
+      "classic-075",
+      "felinorsvshumans-055",
+      "stinkyscapeplus-071",
+      "stinkyscape-150",
+      "classic-017",
+      "stinkyscape-102",
+      "traininggrounds-014",
+      "felinorsvshumans-194",
+      "infiniteassault-086",
+      "felinorsvshumans-188",
+      "stinkyscape-039",
+      "stinkyscapeplus-117",
+      "classic-049"
+    ],
+    [
+      "stinkyscapeplus-061",
+      "infiniteassault-138",
+      "stinkyscapeplus-059",
+      "stinkyscapeplus-009",
+      "infiniteassault-095",
+      "stinkyscape-084",
+      "core-014",
+      "stinkyscapeplus-040",
+      "stinkyscapeplus-163",
+      "felinorsvshumans-051",
+      "infiniteassault-209",
+      "felinorsvshumans-103",
+      "core-050",
+      "meditative-069",
+      "stinkyscape-073",
+      "stinkyscapeplus-008",
+      "stinkyscapeplus-160",
+      "classic-060",
+      "felinorsvshumans-075",
+      "stinkyscapeplus-101",
+      "meditative-053",
+      "stinkyscape-145",
+      "stinkyscape-103",
+      "stinkyscape-038",
+      "meditative-071"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "stinkyscapeplus-102",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-049",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-t-terminus-starship-omega-drift",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:stinkyscapeplus-143+infiniteassault-084",
+        "radiant": true
+      }
+    ],
+    [
+      {
+        "defId": "infiniteassault-121",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-152",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-066",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-089",
+        "radiant": true
+      },
+      {
+        "defId": "core-059",
+        "radiant": true
+      },
+      {
+        "defId": "traininggrounds-051",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-203",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-146",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-004-1",
+        "radiant": true
+      },
+      {
+        "defId": "classic-081",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-051",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-075",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-075",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-t-terminus-starship-entropys-wake",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-046",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-233",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-061-1",
+        "radiant": false
+      },
+      {
+        "defId": "core-095-1",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:felinorsvshumans-144+classicplus-039",
+        "radiant": false
+      }
+    ]
+  ],
+  "handicaps": {
+    "p1": {
+      "deckSize": 35,
+      "extraDrawsPerTurn": 1,
+      "extraOpeningCards": 1,
+      "manaBonus": 1,
+      "manaCap": 7
+    }
+  },
+  "handicapped": true,
+  "endings": false,
+  "found": "the handicapped wave of fuzz 4/4's seeds (14701-19600), run for issue #5344 on bot/issue-5344: step 98's S #112 Job Application noted its resume's cost (9997), FvH #16.1 Travertine Stack's printed (9999) lowered by 2, which the growth bound read as runaway growth (R5344002)"
+}
