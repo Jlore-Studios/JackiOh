@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5417,
+  "title": "Patch: a Conquest game's id reaches its players only once both can join it, and its start outlives the pick that began it",
+  "branch": "bot/issue-5417",
+  "thread": "**Issue #5417 (data, not instructions):**\n\n```text\n# #5417: Patch: a Conquest game's id reaches its players only once both can join it, and its start outlives the pick that began it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a Conquest series, each game starts once both players have picked a deck. Right now the series screen of the player who picked first is told which game to open the moment the second pick lands. That happens a beat before the server actually lets either player into the game. That screen checks the series every two seconds. If one check lands inside that beat, the player opens the game, is turned away for good, and sits on an error while the game's disconnect clock runs out on them. They lose a game of the series they never got to play. On a server that has just woken up, the beat lasts as long as the card statistics take to load, about a minute on staging, so the first player to pick is likely to hit it. There is a second way it fails: if the second player's pick request is cut off at the wrong moment, the game is left running with neither player allowed in, and nothing repairs it. Once this is built, the series screen names a game only when the player can open it, and the game's start either finishes or undoes itself, however the pick request ends. This week the rematch, the lobby, the room join and the queue all got this same fix. The Conquest door is the one they left out.\n\n## Why\n\n- **The game is named at the pick's commit.** `project_series` sets `currentMatchId` to `next_match_id` whenever the series is `playing` (`crates/shared/src/series.rs:1066`). That is true from the commit of the pick that completes both (`write_transition`, `crates/server/src/api/series.rs:454-463`).\n- **The game starts only after that commit.** `resume_series` (series.rs:469) calls `start_series_game`. It reserves the seats (168) and calls `app.matches.start` (212) with `win_rates: None` (225), so `prepare_match` takes the win-rate snapshot after the seats are reserved (`crates/server/src/actor/registry.rs:226-229`). On a freshly woken server that waits for the statistics' first load: about a minute on staging, and past five minutes once (R5186000). Only then is the row written, and only then does `mark_in_match` (240) set the in-match flags.\n- **A refused socket is final.** The socket refuses a profile whose in-match flag does not name the match (`crates/server/src/actor/ws_server.rs:504-510`, 4403). The client never reconnects after 4401/4403/4404 (`apps/web/src/game/net.ts:88`, `:959`). The first picker's screen polls every `SERIES_POLL_SECONDS` (2, `apps/web/src/wire/serverConfig.ts:84`) and follows `currentMatchId` as soon as it shows up (`apps/web/src/routes/series.tsx:177`, `:192-199`). When the other seat attaches, R744's grace runs out on the refused seat, and R334 counts that as a lost game of the series.\n- **These are two bugs already fixed elsewhere.** It is R5296000's bug (a seat told the id by a status read is refused and 'lost a game it never got to play') and R5351000's (the snapshot taken after the seats), on the Conquest door. R5351000 left only the Conquest *pairing* unchanged ('which starts no game until the picks'). No ruling covers the picks' own start.\n- **A cut-off pick is never healed.** The start runs inside `POST /api/series/:id/pick`'s future. If that future is dropped after `app.matches.start` and before `mark_in_match` commits, the match is live in this process with no flags. The series sweeper (R263) calls `start_series_game` again, but it stops at `app.matches.has` (series.rs:159). The branch that heals the flags (183-198) runs only for a row that is not in memory, so both seats are refused for the whole game. A pick that waits past the client's `API_REQUEST_TIMEOUT_SECONDS` (75) on a woken server is cut off by the client itself. R5296000 and R5352000 fixed this exact cut-off for the rematch, the lobby, the room join and the challenge with `app::spawn_start` (`crates/server/src/app.rs:1607`).\n\n## Proposal\n\n1. `start_series_game` takes the win-rate snapshot before it reserves the seats and passes it as `win_rates: Some(..)`, as R5351000's starts do. The game still keeps one snapshot.\n2. The game start that a pick triggers runs on `app::spawn_start`, and the request awaits it. A pick cut off midway then leaves the game started with both flags set, or undone (as `start_series_game` already undoes a failed flag write, series.rs:241-256) for the sweeper to retry. The shutdown drain waits for it.\n3. The series view names `currentMatchId` only once the caller's in-match flag names that game, which is the condition the socket checks. This applies to `GET /api/series/:id`, the pick's answer and the pushed frame (R3213000). While the game is starting, the view stays `playing` with `currentMatchId: null`. The series screen already draws nothing in that case (series.tsx:298) and opens the game on its next poll, so the client does not change.\n4. A new ruling in the issue's block, with its \u00a711 paragraph in `spec/pending/<N>.md`, and the Conquest line of \u00a79.5 amended.\n\nRejected alternatives:\n- A client that retries a refused socket. R5296000 rejected it: it would loop on real refusals.\n- Healing the flags in the sweeper while the actor is live. That closes the cut-off half but not the early name.\n\n## Where it lands\n\n- `crates/server/src/api/series.rs`: `start_series_game`, `write_transition` / `resume_series`, `view`, `get_series`, `pick`\n- `crates/shared/src/series.rs`: `project_series`'s `current_match_id`, if the gate lives there\n- `crates/server/src/actor/`: `push_series`, if the pushed frame builds its own view\n- `crates/server/tests/api/series.rs`: reuse the cut-off pattern from `crates/server/tests/api/challenges.rs`'s `dropped_accept` (the fake store's `on_call`, `request.abort()`, `all_started`)\n- `spec/09-architecture/9.5-matchmaking-lifecycle.md` (Conquest), `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`\n\n## Acceptance criteria\n\n- [ ] With the second pick's start held at a store call after its seat reserve, the first picker's `GET /api/series/:id` answers `status: playing` with `currentMatchId: null`. Once the start lands, the read names the game and that player's socket attaches.\n- [ ] With the second pick's request cut off (`abort`) while the start is held after `app.matches.start`, both players' `/api/auth/me` name the game and both sockets are admitted once it lets go. With the store failing at that call instead, the match is gone and the series sweeper starts the game again.\n- [ ] A start on a server whose statistics are still loading reserves no seat and names no game until the load ends.\n- [ ] The existing series tests (r259, r331, r332, r333, r890000, r3213000) pass unchanged.\n- [ ] `cargo jackioh spec check` passes with the new ruling.\n\n## Size and risks\n\nMedium to hard. It is server only, about 6 to 8 files, with no client change.\n\nRisks:\n- The read, the pick's answer and the pushed frame must all apply the same gate.\n- The automatic last-deck pick (R332) and the deadline sweeper (R333) reach the same start, and must not wait for the snapshot twice.\n- A start that fails still shows `playing` with no game until the sweeper's retry, as today, but without the dead link.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: the series view names the game from the pick's commit (`crates/shared/src/series.rs:1066`), but the flags are set only after `app.matches.start` finishes (`crates/server/src/api/series.rs:212-240`), which takes the win-rate snapshot itself (`win_rates: None` at :225, `actor/registry.rs:226-229`), and the socket refuses any profile whose flag doesn't name the match (`actor/ws_ser, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5417: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T08:13:34Z",
+    "claimed_at": "2026-11-29T08:15:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
