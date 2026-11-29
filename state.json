@@ -28609,10 +28609,6 @@
       "refused_until": "2026-11-29T01:10:00Z",
       "spent": [
         {
-          "at": "2026-11-23T20:09:40Z",
-          "minutes": 123.5
-        },
-        {
           "at": "2026-11-23T21:29:29Z",
           "minutes": 7.3
         },
@@ -29407,16 +29403,13 @@
         {
           "at": "2026-11-29T04:43:32Z",
           "minutes": 150.0
+        },
+        {
+          "at": "2026-11-29T05:21:17Z",
+          "minutes": 8.4
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-22T18:32:34Z",
-          "cache": 3198434,
-          "cost": 1.6777,
-          "input": 84,
-          "output": 21520
-        },
         {
           "at": "2026-11-22T19:39:12Z",
           "cache": 2658024,
@@ -30809,14 +30802,21 @@
           "cost": 0.2949,
           "input": 18,
           "output": 4176
+        },
+        {
+          "at": "2026-11-29T05:21:17Z",
+          "cache": 3972768,
+          "cost": 1.7533,
+          "input": 70,
+          "output": 67957
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-11-29T06:10:00Z",
-          "utilization": 0.69
+          "utilization": 0.8
         },
-        "observed_at": "2026-11-29T04:43:32Z",
+        "observed_at": "2026-11-29T05:21:17Z",
         "status": "allowed"
       }
     },
@@ -46753,6 +46753,16 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-11-29T05:08:18Z,claude-3,stream,call,46227611561,75,2026-11-29T06:10:00Z,,,allowed,,,",
+      "2026-11-29T05:08:48Z,claude-3,stream,call,46227611561,76,2026-11-29T06:10:00Z,,,allowed,,,",
+      "2026-11-29T05:10:48Z,claude-3,stream,call,46227611561,77,2026-11-29T06:10:00Z,,,allowed,,,",
+      "2026-11-29T05:12:04Z,claude-3,stream,call,46227611561,78,2026-11-29T06:10:00Z,,,allowed,,,",
+      "2026-11-29T05:14:34Z,claude-3,stream,call,46227611561,79,2026-11-29T06:10:00Z,,,allowed,,,",
+      "2026-11-29T05:16:27Z,claude-3,stream,call,46227611561,80,2026-11-29T06:10:00Z,,,allowed,,,"
+    ]
   },
   "version": 1
 }
