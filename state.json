@@ -23934,6 +23934,13 @@
     "5460": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T19:34:04Z",
+        "difficulty": "hard",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Rule 2: the change is to the AI's evaluation probes in crates/ai/src/evaluate.rs, which shape its decisions."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
