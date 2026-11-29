@@ -22347,6 +22347,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5417": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -46027,6 +46030,13 @@
         "at": "2026-11-29T08:02:41Z",
         "number": 5415,
         "title": "Patch: a Legendary's sting stays quiet in a hidden tab, as every other sound effect does, and stops when the board leaves",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-29T08:13:32Z",
+        "number": 5417,
+        "title": "Patch: a Conquest game's id reaches its players only once both can join it, and its start outlives the pick that began it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
