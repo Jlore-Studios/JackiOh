@@ -45240,7 +45240,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-11-29T21:48:44Z",
     "last_area": "tests",
     "last_run": "2026-11-29T19:03:03Z",
     "provider": null,
