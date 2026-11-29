@@ -46851,7 +46851,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5457": {
+        "at": "2026-11-29T19:20:56Z",
+        "why": "Confirmed: `e2e/support/types.ts:1-2` says e2e can't import `@jackioh/shared`, but `e2e/tsconfig.json:17` maps it and `e2e/support/busyBoard.ts:9` in the same project already imports from it; the copy's `ActionBody` (:50-75) and `Selection` (:42-47) lack the generated `activate`, `emote`, `marketBuy`, `marketSell`, `sandbox`, `equip`, `plague` and `craft`, and commit 4844695f27 (#5029) records a C"
+      }
+    },
     "auto_approved": [
       "2026-11-28T20:52:37Z",
       "2026-11-28T20:53:17Z",
