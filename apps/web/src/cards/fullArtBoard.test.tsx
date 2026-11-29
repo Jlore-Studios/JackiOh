@@ -172,7 +172,7 @@ describe("R3046000 a full-art Unit on the board", () => {
     }
   });
 
-  it("R3046000 its keyword chips, Taunt's ring, Divine Shield's bubble, the armor plate and a keyword's treatment are still drawn", () => {
+  it("R3046000 its keyword chips, Taunt's shield, Divine Shield's bubble, the armor plate and a keyword's treatment are still drawn", () => {
     const u = unit("p1", {
       defId: "core-004",
       keywords: [{ kind: "Taunt" }, { kind: "Divine Shield" }, { kind: "Rush" }, { kind: "Poisonous" }],
@@ -465,14 +465,13 @@ describe("R3046000 the stylesheets put the name band below the art", () => {
     const cosmetics = readSheet("src/cards/cosmetics.css");
     expect(cosmetics).toContain('.cf[data-layout="minion"][data-frame]:not([data-full-art="true"]) .cf-scale::before');
     const keywords = sheetText("src/cards/keywords.css");
-    // #3341: a unit that is not full art draws its picture up to the frame too, so the shield and the card edges that
-    // stood behind its oval are hidden under any picture, and its veils are square.
-    expect(keywords).toContain('.cf[data-layout="minion"] .kw-fx[data-keyword-fx="Taunt"]');
+    // #3341: a unit that is not full art draws its picture up to the frame too, so the card edges that stood behind
+    // its oval are hidden under any picture, and its veils are square. R5358000: the Taunt shield is drawn over it.
     expect(keywords).toContain('.cf[data-layout="minion"] .kw-fx[data-keyword-fx="Stack"]');
     expect(declsOf(keywords, MINION).get("--kw-portrait-bottom")).toBe("var(--mf-plate, 11cqh)");
     expect(declsOf(keywords, '.cf[data-layout="minion"] .kw-fx[data-kw-layer="veil"]').get("border-radius")).toBe("0");
-    // Taunt's steel ring is drawn over the art, since its shield is not.
-    expect(cards).toContain(`${MINION}[data-taunt="true"] .cf-portrait::after`);
+    // R5358000: no rectangular Taunt ring on the portrait; keywords.css draws the shield.
+    expect(cards).not.toContain('[data-taunt="true"]');
   });
 });
 
@@ -490,17 +489,14 @@ describe("R3339000 art-first cards in play", () => {
   /** The static name plate: the one that is always drawn, never the hover plate. */
   const staticName = (cf: HTMLElement): Element | null => cf.querySelector(".card-name:not(.card-name-hover)");
 
-  it("R3339000 an art-first Unit that is not full art takes main's rim rings off its art but keeps a Taunt's steel ring", () => {
+  it("R3339000 an art-first Unit that is not full art takes main's rim rings off its art and draws no Taunt ring on it", () => {
     const NOT_FULL = ':not([data-full-art="true"])';
     const ring = declsOf(cards, `${ART_FIRST_MINION}${NOT_FULL} .cf-portrait::after`);
     expect(ring.get("box-shadow")).toBe("none");
-    const taunt = declsOf(cards, `${ART_FIRST_MINION}[data-taunt="true"]${NOT_FULL} .cf-portrait::after`);
-    expect(taunt.get("box-shadow")).toContain("#c3cad8");
-    // They come after the rules they override (the Radiant's, the Mythic's and the Taunt's rings), so they win.
+    // They come after the rules they override (the Radiant's and the Mythic's rings), so they win.
     const overrides = cards.indexOf(`${ART_FIRST_MINION}${NOT_FULL} .cf-portrait::after`);
     for (const selector of [
       '.cf[data-layout="minion"][data-radiant-face="true"]:not([data-full-art="true"]) .cf-portrait::after',
-      '.cf[data-layout="minion"][data-taunt="true"]:not([data-full-art="true"]) .cf-portrait::after',
     ]) {
       expect(cards.indexOf(selector), selector).toBeGreaterThanOrEqual(0);
       expect(cards.indexOf(selector), selector).toBeLessThan(overrides);

@@ -98,7 +98,7 @@ describe("#3341 a board unit's art runs up to the frame", () => {
     expect(MINION_ART_FOOT_SHARE).toBeLessThan(1);
   });
 
-  it("#3341 the ring a Radiant, a foil Mythic and a Taunt wear is drawn over the art's rim, for a face that is not full art", () => {
+  it("#3341 the ring a Radiant and a foil Mythic wear is drawn over the art's rim, for a face that is not full art", () => {
     const base = '.cf[data-layout="minion"]:not([data-full-art="true"]) .cf-portrait::after';
     expect(ruleOf(cards, `.cf[data-layout="minion"][data-radiant-face="true"]:not([data-full-art="true"]) .cf-portrait::after`)).toContain("var(--foil-gold)");
     expect(
@@ -107,7 +107,6 @@ describe("#3341 a board unit's art runs up to the frame", () => {
         '.cf[data-layout="minion"][data-rarity="Mythic"]:where([data-foil="static"], [data-foil="animated"]):not([data-full-art="true"]) .cf-portrait::after',
       ),
     ).toContain("#94d0ff");
-    expect(ruleOf(cards, '.cf[data-layout="minion"][data-taunt="true"]:not([data-full-art="true"]) .cf-portrait::after')).toContain("#c3cad8");
     expect(cards).toContain(base);
   });
 });

@@ -80,7 +80,7 @@ const COG_6 = cog(6);
 
 /** The drawing of every treatment this component owns, by kind. */
 const DRAW: Readonly<Record<Exclude<KeywordKind, "Divine Shield" | "Armor">, () => ReactNode>> = {
-  // Frame: MinionFace's steel shield; CSS draws it.
+  // Frame: the steel shield, a ring over the art's edge (R5358000); CSS draws it.
   Taunt: () => <span className="kw-part kw-taunt-shield" />,
 
   "Immune to Spells": () => (

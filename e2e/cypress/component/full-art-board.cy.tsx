@@ -3,7 +3,7 @@
 // declare (cards/fullArtBoard.test.tsx); where the pieces land, which only a layout and style engine can say, is
 // measured here: the art fills the face down to the name's band, the band lies at the foot, the gems stay over the
 // art and clear of the name, a finish's band draws over the art and under the parts, a border shows round the art,
-// Taunt wears its steel ring, and a card that is not full art keeps its window. Every measurement sits inside
+// Taunt wears its shield-shaped steel ring (R5358000), and a card that is not full art keeps its window. Every measurement sits inside
 // `.should()`, so it retries while `useFitText` settles.
 //
 // R3339000 amends it: a card in play that is art first (a full-art-shaped level, or Legendary or Mythic) draws no name
@@ -253,7 +253,7 @@ describe("R3046000 a full-art Unit on the board", () => {
     });
   }
 
-  it("R3046000 Taunt wears a steel ring over the art, its shield not drawn; a Divine Shield glows along the art's edge", () => {
+  it("R5358000 Taunt wears a shield-shaped steel ring over the art; a Divine Shield glows along the art's edge", () => {
     cy.mount(
       <Row>
         <Minion id={FULL_ART_UNIT} width={81} height={113} keywords={[{ kind: "Taunt" }, { kind: "Divine Shield" }]} />
@@ -263,8 +263,10 @@ describe("R3046000 a full-art Unit on the board", () => {
       const cf = cfIn(doc, `${FULL_ART_UNIT}-81`);
       const ring = getComputedStyle(part(cf, ".cf-portrait"), "::after");
       expect(ring.content, "the scrim and ring layer is drawn").to.not.eq("none");
-      expect(ring.boxShadow, "the steel ring").to.contain("inset");
-      expect(getComputedStyle(part(cf, '[data-keyword-fx="Taunt"]')).display, "the shield behind the art is not drawn").to.eq("none");
+      expect(ring.boxShadow, "no rectangular ring").to.eq("none");
+      const taunt = part(cf, '[data-keyword-fx="Taunt"]');
+      expect(getComputedStyle(taunt).display, "the shield is drawn").to.not.eq("none");
+      expect(getComputedStyle(part(taunt, ".kw-taunt-shield")).clipPath, "a shield-shaped clip").to.contain("polygon");
       const bubble = rectOf(cf, ".shield-icon");
       const portrait = rectOf(cf, ".cf-portrait");
       expect(bubble.left, "the bubble lies along the art's edge").to.be.closeTo(portrait.left, EDGE_TOLERANCE_PX);

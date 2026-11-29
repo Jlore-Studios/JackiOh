@@ -3,8 +3,10 @@
 
 import { CATALOG } from "@jackioh/cards";
 import { KEYWORD_KINDS, type Keyword, type KeywordKind, type UnitView } from "@jackioh/shared";
+import { isFullArtCard } from "../../../apps/web/src/cards/fullArt.ts";
 import { MinionFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { AMBIENT_MAX, KEYWORD_VISUALS } from "../../../apps/web/src/cards/keywordVisuals.ts";
+import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { writeSettings, __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
 
@@ -32,8 +34,8 @@ const DEF_ID = "core-002";
 /** Gary the Gambler, a full-art card: R3046000 draws a Unit's art across its face, which the same treatments must clear. */
 const FULL_ART_DEF_ID = "core-004";
 
-/** #3341: the treatments that stand behind a unit's picture, which the picture now covers: they are not drawn. */
-const UNDER_THE_PICTURE: readonly KeywordKind[] = ["Taunt", "Stack"];
+/** #3341: the treatment that stands behind a unit's picture, which the picture now covers: it is not drawn (R5358000: Taunt's shield is a ring over the art, so it is drawn). */
+const UNDER_THE_PICTURE: readonly KeywordKind[] = ["Stack"];
 
 /** R2577000: the kinds a unit on the field draws; the rest have no treatment there. */
 const FIELD_KINDS = KEYWORD_KINDS.filter((kind) => KEYWORD_VISUALS[kind].onField);
@@ -125,6 +127,7 @@ describe("R438 keyword visuals on the board minion", () => {
 
   after(() => {
     __resetSettingsForTests();
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
   });
 
   it("R438 every keyword's treatment is drawn inside its card at every size, and a glyph is legible", () => {
@@ -141,8 +144,8 @@ describe("R438 keyword visuals on the board minion", () => {
             problems.push(`${where}: no treatment`);
             continue;
           }
-          // #3341: a unit's picture runs up to the frame, and covers what stood behind the oval: the Taunt shield and the
-          // Stack's card edges stay in the face, undrawn (Taunt's steel ring is the portrait's own, cards.css).
+          // #3341: a unit's picture runs up to the frame, and covers what stood behind the oval: the Stack's card edges
+          // stay in the face, undrawn (R5358000: Taunt's shield is a ring over the art, so it is drawn).
           if (UNDER_THE_PICTURE.includes(kind)) {
             if (getComputedStyle(fx).display !== "none") problems.push(`${where}: drawn behind the picture`);
             continue;
@@ -234,6 +237,76 @@ describe("R438 keyword visuals on the board minion", () => {
       for (const kind of FIELD_KINDS) {
         expect(doc.querySelector(`[data-row="${kind}"] [data-keyword-fx="${kind}"]`), kind).to.not.equal(null);
       }
+    });
+  });
+
+  // R5358000: Taunt's shield is the art's box with a shield-shaped ring as its silhouette, on every minion layout.
+  const ART_FIRST_DEF_ID = Object.values(CATALOG).find((def) => def.type === "Unit" && def.rarity === "Legendary" && !isFullArtCard(def.id))?.id;
+  const TAUNT_LAYOUTS: readonly { look: string; id: string | undefined; names: "always" | undefined }[] = [
+    { look: "oval", id: DEF_ID, names: undefined },
+    { look: "full art with its band", id: FULL_ART_DEF_ID, names: "always" },
+    { look: "full art, art first", id: FULL_ART_DEF_ID, names: undefined },
+    { look: "art first", id: ART_FIRST_DEF_ID, names: undefined },
+  ];
+  for (const { look, id, names } of TAUNT_LAYOUTS) {
+    it(`R5358000 Taunt's shield is the art's box on the ${look} face, and its ring is the silhouette`, () => {
+      if (id === undefined) throw new Error("the catalog has no art-first unit");
+      cy.then(() => {
+        writeCardSettings({ ...CARD_SETTINGS_DEFAULTS, ...(names === undefined ? {} : { boardNames: names }) });
+      });
+      cy.mount(
+        <>
+          <HitTestable />
+          <Grid rows={[{ id: "Taunt", unit: { keywords: [{ kind: "Taunt" }] } }]} sizes={[SIZES[2]]} defId={id} />
+        </>,
+      );
+      cy.get('[data-row="Taunt"] .cf').should("have.length", 1);
+      cy.document().should((doc) => {
+        const cell = doc.querySelector<HTMLElement>('[data-row="Taunt"]');
+        const fx = cell?.querySelector<HTMLElement>('[data-keyword-fx="Taunt"]') ?? null;
+        const shield = fx?.querySelector<HTMLElement>(".kw-taunt-shield") ?? null;
+        const portrait = cell?.querySelector<HTMLElement>(".cf-portrait") ?? null;
+        if (cell === null || fx === null || shield === null || portrait === null) throw new Error("no Taunt treatment");
+        expect(getComputedStyle(fx).display, "drawn").to.not.eq("none");
+        expect(getComputedStyle(shield).clipPath, "a shield-shaped clip").to.contain("polygon");
+        const r = fx.getBoundingClientRect();
+        const art = portrait.getBoundingClientRect();
+        for (const side of ["left", "top", "right", "bottom"] as const) {
+          expect(r[side], `the shield's ${side} is the art's`).to.be.closeTo(art[side], 1.5);
+        }
+        cell.scrollIntoView({ block: "center", inline: "center" });
+        for (const selector of [".cost-gem", ".stat-attack", ".stat-health", ".card-name"]) {
+          const el = cell.querySelector<HTMLElement>(selector);
+          if (el === null) throw new Error(`no ${selector}`);
+          const box = el.getBoundingClientRect();
+          const hit = doc.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          expect(hit !== null && fx.contains(hit), `${selector} is not covered by the shield`).to.eq(false);
+        }
+        const at = (x: number, y: number): Element | null => {
+          const box = fx.getBoundingClientRect();
+          return doc.elementFromPoint(box.left + x * box.width, box.top + y * box.height);
+        };
+        // The ring's band, midway between the outer and the inner outline on the side and, where no legendary's crest
+        // stands over the top, on the top's slope; the hollow shows the art.
+        if (look !== "art first") expect(at(0.765, 0.075)?.className, "the top's slope").to.contain("kw-taunt-shield");
+        expect(at(0.933, 0.3)?.className, "the right side").to.contain("kw-taunt-shield");
+        expect(at(0.928, 0.45)?.className, "the right side, lower").to.contain("kw-taunt-shield");
+        expect(at(0.5, 0.3)?.classList.contains("kw-taunt-shield"), "the hollow").to.eq(false);
+      });
+      cy.then(() => {
+        writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
+      });
+    });
+  }
+
+  it("R5358000 Taunt's shield is a still mark under the reduce setting", () => {
+    writeSettings({ reduceMotion: true });
+    cy.mount(<Grid rows={[{ id: "Taunt", unit: { keywords: [{ kind: "Taunt" }] } }]} sizes={[SIZES[2]]} />);
+    cy.get("html").should("have.attr", "data-reduce-motion", "true");
+    cy.document().should((doc) => {
+      const fx = doc.querySelector<HTMLElement>('[data-keyword-fx="Taunt"]');
+      expect(fx, "drawn").to.not.eq(null);
+      expect(fx?.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running")).to.have.length(0);
     });
   });
 
