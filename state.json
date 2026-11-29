@@ -23802,9 +23802,17 @@
     "what": "revise #5439 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-11-29T15:29:24Z",
+    "at": "2026-11-29T15:37:49Z",
     "notes": [
-      "delivered review #5442 on claude-7 (run 46277112879): approved"
+      "delivered build #5436 on claude-7 (run 46272603731): built",
+      "delivered build #5435 on claude-6 (run 46269603956): built",
+      "started review #5443 on claude-7 (run 46279875552)",
+      "started review #5444 on claude-6 (run 46279962584)",
+      "started revise #5397 on claude-8 (run 46280045075)",
+      "started revise #5439 on claude-3 (run 46280125425)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days",
+      "#5433: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24510,7 +24518,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T15:29:24Z",
+  "loop_tick": "2026-11-29T15:37:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
