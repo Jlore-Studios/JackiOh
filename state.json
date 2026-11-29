@@ -21150,6 +21150,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-11-29T02:07:24Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 3,
       "waiting_comment": 7247574227
