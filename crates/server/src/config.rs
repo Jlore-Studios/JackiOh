@@ -1726,6 +1726,9 @@ pub const DAILY_NEXT_PATH: &str = "/daily-next";
 /// §9.13: how many times a request ends a game on time when another request moved first and its
 /// log row clashed (R3727000), before it answers what it read.
 pub const DAILY_SETTLE_ATTEMPTS: usize = 3;
+/// §9.13, R5440000: how many times a pairing seek reads the oldest waiting seek and tries to claim it
+/// with its game, when another request took it first, before it opens its own.
+pub const DAILY_SEEK_PAIR_ATTEMPTS: usize = 3;
 /// §9.13: Resend's send endpoint, for the "your move" emails (`daily::notify`), under the player
 /// mail's own key (`PLAYER_RESEND_API_KEY`), never the operators' alert key.
 pub const PLAYER_EMAIL_API_URL: &str = "https://api.resend.com/emails";
