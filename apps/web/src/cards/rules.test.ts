@@ -944,8 +944,9 @@ describe("R512: the tokenizer finds patch v0.2.0's terms in the catalog's own te
   it("R512 R3941000 every new term has at least one catalog text that prints it", () => {
     // The Stinkyscape set's faces (#1884) print Frozen and Dormant (R1839000), where M+ #24 Bob (#1185)
     // prints only the verb, Freeze. R3551003: Can't be attacked went unprinted once Jlockeed's J15 Fighter took
-    // Evasive in its place, until R3941000 spelled S+ #46 Phase Fabric's Radiant "Can't be Attacked" as its label.
-    const unprinted: readonly GlossaryTermId[] = [];
+    // Evasive in its place, until R3941000 spelled S+ #46 Phase Fabric's Radiant "Can't be Attacked" as its label;
+    // issue #5382 (R5382007) gave that face Evasive too, so no card prints it again.
+    const unprinted: readonly GlossaryTermId[] = ["Can't be attacked"];
     const fresh: readonly GlossaryTermId[] = [
       ...STATUSES.filter((id) => !unprinted.includes(id)),
       "Activate",

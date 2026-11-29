@@ -220,13 +220,15 @@ describe("R3572001: the Mindustrial overlay", () => {
     for (const card of PLAIN) {
       for (const radiant of [false, true]) {
         const whole = stinkyscapePlusSvg(card.id, card.name, card.tags, card.type, radiant);
-        const painter = stinkyscapeSvg(card.id, card.name, card.tags, card.type, radiant);
+        // R5382015: the painter draws the subject its name is read off (Swarmer's is Tsunami's).
+        const painted = subjectName(card.id, card.name);
+        const painter = stinkyscapeSvg(card.id, painted, card.tags, card.type, radiant);
         const overlay = mindustrialOverlay(card.id, radiant);
         expect(whole, card.id).toContain(overlay);
         expect(artElements(whole) - artElements(painter), card.id).toBe(artElements(overlay));
         // The subject alone is the painter's, with no overlay.
         const subject = stinkyscapePlusSvg(card.id, card.name, card.tags, card.type, radiant, null, card.id, "subject");
-        expect(subject, card.id).toBe(stinkyscapeSvg(card.id, card.name, card.tags, card.type, radiant, null, card.id, "subject"));
+        expect(subject, card.id).toBe(stinkyscapeSvg(card.id, painted, card.tags, card.type, radiant, null, card.id, "subject"));
         expect(subject, card.id).not.toContain(overlay);
         // The backdrop keeps it.
         expect(stinkyscapePlusSvg(card.id, card.name, card.tags, card.type, radiant, null, card.id, "backdrop"), card.id).toContain(overlay);

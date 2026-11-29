@@ -472,8 +472,8 @@ const JOB = "stinkyscape-112";
 
 /** Each face's lines that are no stage, which every face of it prints as they are. */
 const HEIST_CRY = {
-  base: "Cry: Discover an Acclaimed Unit or a Jelly Bean.",
-  radiant: "Cry: Discover a Radiant Acclaimed Unit or a Radiant Jelly Bean.",
+  base: "Cry: Gain a random Acclaimed Unit and Jelly Bean.",
+  radiant: "Cry: Gain a random Radiant Acclaimed Unit and Radiant Jelly Bean.",
 } as const;
 const JOB_HEAD = { base: "Death: Resummon this at Stage 1.", radiant: "Lucky 1\nDeath: Resummon this at Stage 1." } as const;
 
@@ -614,13 +614,13 @@ describe("R2450000 a Quest card's face prints only the stage it stands at", () =
       const text = must(questFaceText(face), face.defId);
       return text.marks.map((mark) => text.full.slice(mark.start, mark.end));
     };
-    expect(marked(questFace(HEIST, true))).toEqual(["a Radiant", "Radiant", "Radiant"]);
-    expect(marked(questFace(HEIST, true, STAGED))).toEqual(["a Radiant", "Radiant", "a Radiant", "Radiant"]);
+    expect(marked(questFace(HEIST, true))).toEqual(["Radiant", "Radiant", "Radiant"]);
+    expect(marked(questFace(HEIST, true, STAGED))).toEqual(["Radiant", "Radiant", "a Radiant", "Radiant"]);
     expect(marked(questFace(JOB, true, INTERVIEW))).toEqual(["Lucky 1", "10"]);
     expect(marked(questFace(HEIST, false, STAGED))).toEqual([]);
 
     const { container } = render(withCatalog(<CardFace face={questFace(HEIST, true)} />));
-    expect(Array.from(container.querySelectorAll(".cf-text-base .cf-mark")).map((mark) => mark.textContent)).toEqual(["a Radiant", "Radiant", "Radiant"]);
+    expect(Array.from(container.querySelectorAll(".cf-text-base .cf-mark")).map((mark) => mark.textContent)).toEqual(["Radiant", "Radiant", "Radiant"]);
     const box = must(container.querySelector<HTMLElement>(".card-text"), "the rules box");
     expect(box.getAttribute("data-short")).toBe("true");
     expect(box.getAttribute("data-less")).toBe("true");
@@ -635,7 +635,7 @@ describe("R2450000 a Quest card's face prints only the stage it stands at", () =
         `幸运1\n${death}\n第2/3阶段，面试。任务：Play 3 cards of different costs in one turn（1/3）。奖励：将你的简历置入你的手牌并将其强化10次。其法力值消耗为(0)。`,
       );
       expect(printed(JOB, false, HEARING)).toContain("\n第2/3阶段，面试，2个回合后收到回复。任务：从三个任务中随机抽取一个：");
-      expect(printed(HEIST, false, done(STAGED))).toBe("战吼：发现一个赞誉单位或一张软糖豆牌。\n任务完成");
+      expect(printed(HEIST, false, done(STAGED))).toBe("战吼：获得一个随机赞誉单位和一张随机软糖豆牌。\n任务完成");
       expect(printed(ITD, false, FIRST)).toContain("\n任务：抽2张牌（1/2）。奖励：为你的英雄恢复6点生命值；对一个目标造成3点伤害。");
     } finally {
       resetLocaleForTests();

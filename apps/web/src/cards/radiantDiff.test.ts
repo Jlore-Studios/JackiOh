@@ -119,8 +119,9 @@ describe("R277 the word diff", () => {
     // was one (R1021) until issue #4665's "Replenish 2 mana" marked it. #149 Wildar's is marked (#2657): its
     // Radiant face keeps the opponent's Call to Chaos and makes its own cost (0) too. Core #79 Twinspell's is its base
     // text less "Then this goes to the graveyard.", so it stays on the field to serve each turn (R3044000). Stinkyscape+
-    // (§8.12) adds four of the designer's: #31 Soul Read's (less the Tribute when another seen card comes first), #72
-    // Foreshadow's and #73 Ripple's (less Can't attack) and #85 Body Snatch's (less "in Defense Position"). Classic+
+    // (§8.12) adds three of the designer's: #31 Soul Read's (less the Tribute when another seen card comes first), #72
+    // Foreshadow's (less Can't attack) and #85 Body Snatch's (less "in Defense Position"); #73 Ripple's was one (less
+    // Can't attack) until issue #5382 took Can't attack from both faces, which now print the same text. Classic+
     // #73.1 Classic Golem's is its base text less "Radiant" since issue #4292 gave it First Strike back in place of
     // Divine Shield: the Unit it attacks becomes a base-face one, and its doubled stats carry its marks. The
     // Infinite Assault (§8.13, #4601) adds five of the designer's: #36 Deepfake's, #86 Replica Hatchery's, #94 Batch
@@ -148,7 +149,6 @@ describe("R277 the word diff", () => {
       "traininggrounds-050",
       "stinkyscapeplus-031",
       "stinkyscapeplus-072",
-      "stinkyscapeplus-073",
       "stinkyscapeplus-085",
       "felinorsvshumans-037",
       "felinorsvshumans-085",
