@@ -1,0 +1,86 @@
+{
+  "action": "plan",
+  "number": 5413,
+  "title": "Patch: the AI counts the infinite mana a Dormant Impact Reactor gives once it wakes, so it plays the card",
+  "branch": "bot/issue-5413",
+  "thread": "**Issue #5413 (data, not instructions):**\n\n```text\n# #5413: Patch: the AI counts the infinite mana a Dormant Impact Reactor gives once it wakes, so it plays the card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nImpact Reactor costs 3 mana now and 2 more next turn, then sleeps for two turns. Once it wakes, its owner's cards cost nothing for as long as it stays. The practice AI and the ladder bots see only the cost. In the latest sweep, the Hard AI could have played it on 234 turns and played it twice.\n\nOnce this is built, an AI holding Impact Reactor sets it down when it has the time and the hand to use it. An AI facing a player's Reactor knows a free-mana turn is coming and plays around it. A player who meets the card in practice sees it used. The AI-against-AI games behind the card statistics stop showing it as a card that just sits in hand.\n\n## Why\n\n- **The AI never reads the flag.** `grep -rn infinite_mana crates/ai/src` and `grep -rn has_infinite_mana crates/ai/src` both return nothing. S+ #56 Impact Reactor (`crates/cards/src/scripts/stinkyscape_plus/c056_impact_reactor.rs`) is the only card that sets `infinite_mana: Some(true)`. The engine reads it through `mana::has_infinite_mana` (`crates/engine/src/mana.rs:699`) while the card acts (R3548004).\n- **The search never reaches the payoff.** The Reactor is Dormant for 2 of its controller's turns (`DORMANT_TURNS`), and the beam covers only the seat's own turn and the opponent's reply. `awaken_prices` (`evaluate.rs`, R3064000) prices only a wake trigger (`has_wake_trigger`), and infinite mana is a static flag, not a trigger. R5309000 (`spec/rulings/R5309000.md`), which just taught the hand probes to set GIGA Field Spells down, says so: \"Not counted: \u2026 S+ #56 Impact Reactor's infinite mana, which is no hook.\"\n- **What the evaluation does see is all cost.** The 3 crystals and the card leave the hand. The Overload's \u22122 lands in `next_turn_mod`, which `rider_crystals` (`evaluate.rs:1253`) counts against the seat. In return the card counts only as a backrow card, at `backrow_base + backrow_per_cost \u00d7 3`.\n- **The sweep shows it, on the card as it is today.** The card last changed in #4897 (2026-11-26), and the sweep ran at `20580d0`. Pass 2 in `training/history/sweep-2026-11-29.md:845-846`:\n  - Easy: drawn in 97 of 194 games, playable on 213 turns, played 9 times.\n  - Hard: drawn in 127 of 294 games, playable on 234 turns, played 2 times. Its mean evaluate change is +0.3: the AI's own evaluation rates the play at almost nothing.\n- **The pattern holds across sweeps.** At Hard: 1 play over 108 playable turns in `sweep-2026-11-13-2.md`, 2 over 286 in `assault-sweep-2026-11-26.md`. The card sits in `SHADOW_WATCH` (`crates/ai/src/shadow_ban.rs`), one step from the ban that would take it out of the AI's decks.\n- **The statistics inherit it.** The gather lane's card statistics are the AI playing itself (`training/README.md`, The gather lane). There, Impact Reactor's games are almost all \"drawn, never played\".\n\n## Proposal\n\n1. Add a term to `material` in `crates/ai/src/evaluate.rs`, as a new `infinite_mana_worth`:\n   - It counts every card on a side's field whose flags hold `infinite_mana`, read through `flags_of` so a fused card's flags count. It covers the side's units and the backrow cards the seat can read (`readable_by`).\n   - Each card is worth the crystals it will free, at `next_turn_mana` each, times a new weight `AI_EVAL.infinite_mana`.\n   - The worth is divided by 1 + the Dormant turns the card has left (`CardInstance.slumber`'s `turns`), so a Reactor about to wake counts more than one just played.\n   - The freed crystals are the cost of the hand above the side's max mana. For the seat's own side that is its own cards. For the enemy's side it is the hand size at `opponent_hand_cost`, never the hidden cards themselves (R185).\n   - They are floored at a named minimum, so an empty hand still counts the draws to come.\n   - Once the card is awake, the beam already plays the turn for free. The term then prices only what the line leaves in hand.\n2. `GREEDY_EVAL` gets 0 for the new weight, and the term reads nothing at 0, as the other late terms do. The greedy baseline, which the gates measure against, plays exactly as before.\n3. Every number gets a name in `crates/ai/src/config.rs` (rule 9).\n4. Add a ruling in the issue's block, with its \u00a79.9 paragraph in `spec/pending/<issue>.md`, and update the evaluation paragraph in `crates/ai/README.md`.\n\nThe builder tunes the weight, reading it off a screen. Rejected alternative: a flat amount per turn, which would price the Reactor the same with a hand of 1-drops as with a hand of 8-drops.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`material`, the new `infinite_mana_worth`)\n- `crates/ai/src/config.rs` (`EvalWeights`, `AI_EVAL`, `GREEDY_EVAL`, the floor)\n- `crates/ai/tests/ai/`: a scene test, as `giga_hand.rs` is for R5309000\n- `crates/ai/README.md`\n- SPEC \u00a79.9 (`spec/09-architecture/9.9-practice-ai.md`)\n- `spec/rulings/R<block>.md` and `spec/pending/<issue>.md`\n\n## Acceptance criteria\n\n- [ ] A scene test named after the ruling, which fails on `main`: mid-game, the seat holds Impact Reactor, four free backrow zones for its GIGA anchor, and a hand costing well above its mana. `decide` plays the Reactor.\n- [ ] A test that an enemy's Dormant Impact Reactor lowers the seat's `evaluate`, and that swapping the enemy's hidden hand cards for others of the same count leaves the price unchanged.\n- [ ] A test that a Reactor one Dormant turn from waking counts more than one just played.\n- [ ] `GREEDY_EVAL`'s weight is 0, and a test shows the greedy baseline's score unchanged with a Reactor on the field.\n- [ ] `cargo jackioh spec check` passes, with the proving test listed in the ruling's `proven_in`.\n- [ ] The PR body carries a screen run per `training/improve.md`.\n- [ ] The PR body carries `cargo jackioh sweep stinkyscapeplus-056` (both passes), run on the branch and on the control with the same seeds as `training/history/drills-sweep-5309.md` did. It reports plays per drawn game at Easy and Hard against today's 9/97 and 2/127.\n- [ ] The tutorial and practice tests that `training/improve.md` lists under Beyond the screen still pass.\n\n## Size and risks\n\nMedium in size: one evaluation term, a weight and a floor in config, three tests and a ruling, about 6 files. It is AI work, so it is labelled `difficulty:hard` under rule 11.\n\nRisks:\n- The AI could overvalue the Reactor in a game that ends before it wakes. The divide by Dormant turns left and the face-threat terms already in `evaluate` work against that, and the screen and the sweep will show whether it happens.\n- The term walks the field once per evaluation. Every card pays only a flag read; only the card that carries the flag costs more.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: nothing in crates/ai reads `infinite_mana`, the flag Impact Reactor sets (c056_impact_reactor.rs:52), so `material` (evaluate.rs:1690) counts it as an ordinary 3-cost backrow card and its Overload against it, and `has_wake_trigger` (evaluate.rs:552) finds no trigger to price; the 2026-11-29 sweep rows (lines 845-846: Hard played it 2 times on 234 playable turns) and its SHADOW_WATCH ent, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5413: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T08:00:57Z",
+    "claimed_at": "2026-11-29T08:03:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5413 needs a plan",
+    "#5414 needs a plan",
+    "#5415 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
