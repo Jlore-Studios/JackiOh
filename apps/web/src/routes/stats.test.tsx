@@ -1875,6 +1875,47 @@ describe("R1966000 the Sets tab", () => {
     expect(unanswered).toBe(0);
   });
 
+  it("R5449000 the Sets previous-patch read asks again while the server loads the statistics", async () => {
+    let previousReads = 0;
+    let loadingReads = 0;
+    let finish: (() => void) | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/loading") {
+          loadingReads += 1;
+          const load: StatsLoading = { loading: true, step: 3, steps: 3, elapsedMs: 50_000, expectedMs: null };
+          return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
+        }
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        if (url.searchParams.get("patch") !== "0.1.0") {
+          return Promise.resolve(new Response(JSON.stringify(NOW), { status: 200 }));
+        }
+        previousReads += 1;
+        if (previousReads === 1) return Promise.reject(new TypeError("Failed to fetch"));
+        return new Promise<Response>((resolve) => {
+          finish = () => resolve(new Response(JSON.stringify(BEFORE), { status: 200 }));
+        });
+      }),
+    );
+    at("/stats?tab=sets");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(previousReads).toBe(2), SLOW);
+    const table = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
+    expect(within(table).queryByText("+2.3%")).toBeNull();
+    expect(screen.queryByText("The set statistics didn't load.")).toBeNull();
+    expect(loadingReads).toBe(1);
+
+    await act(async () => {
+      if (finish === undefined) throw new Error("The repeated previous-patch read has not started");
+      finish();
+    });
+    expect(await within(table).findByText("+2.3%", undefined, SLOW)).toBeInTheDocument();
+    expect(previousReads).toBe(2);
+  });
+
   it("R1966000 says so when the patch has no games, and when no card is far from 50%", async () => {
     serveSets(() => new Response(JSON.stringify({ ...NOW, previousPatch: null, cards: [] }), { status: 200 }));
     at("/stats?tab=sets");
@@ -4569,6 +4610,19 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
 
   it("R5449000 Hall of Fame keeps its error and Retry when the server is not loading the statistics", async () => {
     const repeated = serveRepeated((url) => url.pathname === "/api/stats/hall-of-fame", HALL, false);
+    at("/stats?tab=experimental&experimental=hall");
+    render(<StatsRoute />);
+
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.hallSection, undefined, SLOW)).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBe(1);
+  });
+
+  it("R5449000 Hall of Fame shows and retries an ordinary versions error", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && !url.searchParams.has("scope"), VERSIONS, false);
     at("/stats?tab=experimental&experimental=hall");
     render(<StatsRoute />);
 
