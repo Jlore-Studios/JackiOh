@@ -653,7 +653,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         // R3535001: the held Stinkyscape+ set's costs, thresholds and launch prices, which no
         // Buff or Nerf moves (S+ #24's and #138's and #139's embiggen lines; #39's, #52's, #53's,
         // #57's, #59's, #68's, #69.1's, #75.1's, #82's, #97's, #98's, #103's, #104's, #128's,
-        // #129's, #130's and #131's Tribute counts, #142's, #155's and #166's).
+        // #129's Tribute counts, #142's, #155's and #166's; #130 and #131 print no Tribute since issue #5382).
         ("stinkyscapeplus-024", PRICE),
         ("stinkyscapeplus-039", PRICE),
         ("stinkyscapeplus-052", PRICE),
@@ -677,8 +677,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("infiniteassault-103", PRICE),
         ("stinkyscapeplus-128", PRICE),
         ("stinkyscapeplus-129", PRICE),
-        ("stinkyscapeplus-130", PRICE),
-        ("stinkyscapeplus-131", PRICE),
         ("stinkyscapeplus-138", PRICE),
         ("stinkyscapeplus-139", PRICE),
         ("stinkyscapeplus-142", PRICE),

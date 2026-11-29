@@ -142,15 +142,19 @@ mod tests {
     mod base {
         use super::*;
 
+        /// R5382015: since issue #5382 the base face may declare an attack too.
         #[test]
-        fn cant_declare_an_attack() {
+        fn r5382015_it_may_declare_an_attack() {
             let mut s = weapon_board(
                 "s73-cant",
                 json!({ "field": [{ "def": ID }] }),
                 json!({ "field": [WALL] }),
             );
+            s.end_turn();
+            s.end_turn();
             let wall = s.unit_at(P2, 1).id;
-            s.expect_refused(|s| s.attack(ID, wall.as_str()));
+            s.attack(ID, wall.as_str());
+            assert_eq!(s.stats(wall.as_str()).health, 30 - 4);
         }
     }
 

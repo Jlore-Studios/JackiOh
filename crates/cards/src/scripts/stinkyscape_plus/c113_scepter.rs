@@ -1,43 +1,37 @@
 //! SPEC §8.12 S+ #113 Scepter, a card of the Stinkyscape+ set (R1420, R3535000). Built by S12 (#3545).
-//! 8/5  
-//! **Tribute 2**  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Windfury**  
-//! **Pierce**  
-//! **Armor 3**  
-//! **\~\~\~**  
-//! 16/10  
-//! **Tribute 2**  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Windfury**  
-//! **Pierce**  
-//! **Rush**  
-//! **Armor 3**
+//!   Base:    "Tribute 1, Windfury, Ranged, Armor 4. Damage also Burns {burns}." (burns 3)
+//!   Radiant: "Tribute 1, Rush, Windfury, Ranged, Armor 8. Damage also Burns {burns}." (burns 6)
 //!
-//! Tribute 2 is the script's `tribute` (R101, R366); Windfury, Pierce, Armor 3 and the rest are catalog data.
+//! Since issue #5382 (R5382004): Tribute 1 is the script's `tribute` (R101, R366) and the Burns the rider
+//! (R3540002), N declared as `burns` (R386), both through `crate::automa`; the keywords and the Armor are
+//! catalog data. Through v0.7.0 it printed Tribute 2, Immutable, Immune to Spells, Pierce and Armor 3 on
+//! both faces, with no Burns (`script_before_5382`, R767000).
 
 use jackioh_engine::prelude::*;
 
+use crate::automa::{automa, before_5382};
+
 pub const ID: &str = "stinkyscapeplus-113";
 
-/// "Tribute 2" (R101).
-const TRIBUTE: i32 = 2;
+/// "Tribute 1" (R101).
+const TRIBUTE: i32 = 1;
+/// "Tribute 2", through v0.7.0.
+const TRIBUTE_BEFORE_5382: i32 = 2;
+/// The printed Burns of each face, which the catalog declares as `burns` (R386).
+const BASE_BURNS: i32 = 3;
+const RADIANT_BURNS: i32 = 6;
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
-    // The Radiant face adds Rush and the stats, catalog data, and keeps the Tribute.
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: automa(Some(TRIBUTE), Some(BASE_BURNS), false),
+        radiant: automa(Some(TRIBUTE), Some(RADIANT_BURNS), false),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, Tribute 2 and no Burns (issue #5382). `KEPT_SCRIPTS` folds those
+/// replays under it.
+pub fn script_before_5382() -> CardScripts {
+    before_5382(Some(TRIBUTE_BEFORE_5382), None)
 }
 
 // S+ #113 Scepter — SPEC §8.12 row 113.
@@ -87,7 +81,7 @@ mod tests {
     }
 
     #[test]
-    fn tribute_2_is_paid_in_units() {
+    fn r5382004_tribute_1_is_paid_in_units() {
         for radiant in [false, true] {
             let mut s = in_hand(radiant, TRIBUTE as usize);
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
@@ -107,17 +101,20 @@ mod tests {
 
     #[test]
     fn armor_is_printed() {
-        assert_eq!(on_field(false, json!([])).stats(ID).armor, 3);
-        assert_eq!(on_field(true, json!([])).stats(ID).armor, 3);
+        assert_eq!(on_field(false, json!([])).stats(ID).armor, 4);
+        assert_eq!(on_field(true, json!([])).stats(ID).armor, 8);
     }
 
+    /// Issue #5382 took its Pierce and gave it Burns: Armor takes its hit, and its damage Burns.
     #[test]
-    fn pierces_armor() {
+    fn r5382004_armor_takes_its_hit_and_it_burns() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
+            assert_eq!(s.stats(wall.as_str()).health, 60 - (ATTACK[usize::from(radiant)] - 5), "radiant {radiant}");
+            let burns = if radiant { RADIANT_BURNS } else { BASE_BURNS };
+            assert_eq!(query::burn_on(s.card(wall.as_str())), burns, "radiant {radiant}");
         }
     }
 
@@ -132,17 +129,17 @@ mod tests {
     }
 
     #[test]
-    fn immune_to_spells_no_spell_reaches_it() {
-        for radiant in [false, true] {
-            let s = crate::weapon_board(
-                "s113",
-                json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": ["stand-in (0) Spell"] }),
-                json!({}),
-            );
-            let card = s.unit_at(P1, 1);
-            let spell = s.card("stand-in (0) Spell").clone();
-            assert!(immune_to_spells(s.state(), &card), "radiant {radiant}");
-            assert!(spell_cannot_reach(s.state(), Some(&spell), &card), "radiant {radiant}");
+    fn r5382004_a_spell_reaches_it_since_issue_5382() {
+        crate::automa::checks::r5382004_a_spell_reaches_it(ID);
+    }
+
+    /// R767000: the kept scripts ask Tribute 2 and give no Burns, as v0.7.0 did.
+    #[test]
+    fn r767000_the_kept_script_asks_tribute_2_and_burns_nothing() {
+        let kept = script_before_5382();
+        for face in [&kept.base, &kept.radiant] {
+            assert_eq!(face.flags().tribute, Some(TRIBUTE_BEFORE_5382));
+            assert_eq!(face.flags().burns_on_damage, None);
         }
     }
 
@@ -151,8 +148,8 @@ mod tests {
 
         #[test]
         fn cannot_attack_on_its_summon_turn() {
-            let mut s = in_hand(false, 2);
-            play(&mut s, 2);
+            let mut s = in_hand(false, TRIBUTE as usize);
+            play(&mut s, TRIBUTE);
             let wall = s.unit_at(P2, 1).id;
             s.expect_refused(|s| s.attack(ID, wall.as_str()));
         }
@@ -163,12 +160,13 @@ mod tests {
 
         #[test]
         fn rush_hits_a_unit_not_the_hero() {
-            let mut s = in_hand(true, 2);
-            play(&mut s, 2);
+            let mut s = in_hand(true, TRIBUTE as usize);
+            play(&mut s, TRIBUTE);
             s.expect_refused(|s| s.attack(ID, "hero"));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
             assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[1]);
+            assert_eq!(query::burn_on(s.card(wall.as_str())), RADIANT_BURNS);
         }
     }
 }

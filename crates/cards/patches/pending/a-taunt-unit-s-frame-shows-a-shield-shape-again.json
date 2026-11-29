@@ -1,0 +1,17 @@
+{
+  "title": "A Taunt unit's frame shows a shield shape again",
+  "sources": "issue #5358",
+  "notes": "R5358000: a Taunt unit's board face draws a shield-shaped steel ring over its art on every layout; no card plays differently.",
+  "player": {
+    "title": "Taunt reads as a shield again",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A unit with Taunt wears a steel shield outline over its art again, on every board look."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

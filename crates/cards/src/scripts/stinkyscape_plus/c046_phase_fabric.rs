@@ -1,9 +1,8 @@
 //! SPEC §8.12 S+ #46 Phase Fabric (§6.1 Immutable, Immune to Spells, Evasive; R81, R1420, R3535000,
-//! R3543002, R3547000, R3547002, R4353001, R4353002): (1) Spell, Epic, Mindustrial, Mineral, a card of
-//! the held Stinkyscape+ set.
-//!   Base:    "Give a Unit Immutable, Immune to Spells, Divine Shield and Armor {armor}." — 2.
-//!   Radiant: "Give a Unit Immutable, Immune to Spells, Divine Shield, Armor {armor} and Can't be
-//!            attacked." — 4.
+//! R3543002, R3547000, R3547002, R4353001, R4353002, R5382007): (1) Spell, Epic, Mindustrial, Mineral, a card
+//! of the Stinkyscape+ set.
+//!   Base:    "Give a Unit Immutable, Immune to Spells and Armor {armor}." — 2.
+//!   Radiant: "Give a Unit Immutable, Immune to Spells, Armor {armor} and Evasive." — 4.
 //!
 //! Engine: a declared target, any Unit on either side (R81, R3547000), then `grant_keyword` Immutable
 //! and Immune to Spells, and on the Radiant face Evasive, which is "Can't be attacked" as a keyword
@@ -15,7 +14,9 @@
 //! both faces; through v0.6.4c neither gave it, which `script_v0_6_4c` keeps for those replays (R767000).
 //! Issue #3996 added Armor `armor` to both faces (§6.1: a granted Armor N, stacking with every other
 //! source), given with the rest before Immune to Spells; through v0.6.5b neither gave it, which
-//! `script_v0_6_5b` keeps for those replays (R767000).
+//! `script_v0_6_5b` keeps for those replays (R767000). Issue #5382 took the Divine Shield off both faces
+//! again (R5382007), and the Radiant face prints its "Can't be attacked" as Evasive; through v0.7.0 both gave
+//! it, which `script_before_5382` keeps for those replays (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -55,6 +56,15 @@ fn phase_fabric(radiant: bool, shield: bool, armor: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: phase_fabric(false, false, true),
+        radiant: phase_fabric(true, false, true),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, which gave Divine Shield too (issue #5382). `KEPT_SCRIPTS` folds those
+/// replays under it.
+pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: phase_fabric(false, true, true),
         radiant: phase_fabric(true, true, true),
@@ -121,18 +131,33 @@ mod tests {
             assert!(!offered.iter().any(|pick| matches!(pick, Selection::Hero { .. })));
         }
 
+        /// R5382007: Immutable, Immune to Spells and Armor 2, and since issue #5382 no Divine Shield.
         #[test]
-        fn immutable_immune_to_spells_divine_shield_and_armor_2_and_no_evasive() {
+        fn r5382007_immutable_immune_to_spells_and_armor_2_and_no_divine_shield_or_evasive() {
             let mut s = board(false, json!([VANILLA]), json!([]));
             let unit = s.unit_at(P1, 1);
             s.play(FABRIC, pick::targets(pick::instance(&unit)));
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Immutable), 1);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::ImmuneToSpells), 1);
-            assert_eq!(keyword_count(&s, &unit, KeywordKind::DivineShield), 1);
+            assert_eq!(keyword_count(&s, &unit, KeywordKind::DivineShield), 0);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Armor), 1);
             assert_eq!(s.stats(&unit).armor, 2);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Evasive), 0);
             s.expect_stats(&unit, json!({ "attack": 4, "health": 4 }));
+        }
+
+        /// R767000: through v0.7.0 it gave Divine Shield too (issue #5382).
+        #[test]
+        fn r767000_the_script_kept_for_v0_7_0_gives_divine_shield_too() {
+            crate::under_kept(FABRIC, super::super::script_before_5382(), || {
+                for radiant in [false, true] {
+                    let mut s = board(radiant, json!([VANILLA]), json!([]));
+                    let unit = s.unit_at(P1, 1);
+                    s.play(FABRIC, pick::targets(pick::instance(&unit)));
+                    assert_eq!(keyword_count(&s, &unit, KeywordKind::DivineShield), 1, "radiant {radiant}");
+                    assert_eq!(keyword_count(&s, &unit, KeywordKind::Armor), 1, "radiant {radiant}");
+                }
+            });
         }
 
         /// §6.1: the granted Armor stacks with the Armor the Unit prints.
@@ -144,20 +169,16 @@ mod tests {
             assert_eq!(s.stats(&unit).armor, 9);
         }
 
-        /// The Armor takes the hit its Divine Shield no longer stops: a 9-attack hit after the shield
-        /// pops deals 9 less 2.
+        /// The Armor takes the first hit, which no Divine Shield stops since issue #5382: a 9-attack hit deals 9
+        /// less 2.
         #[test]
-        fn the_armor_softens_a_hit_once_the_divine_shield_is_gone() {
+        fn r5382007_the_armor_softens_the_first_hit() {
             let mut s = scenario(json!({
                 "p1": { "hand": [FABRIC, FILLER], "field": [WALL], "library": crate::filler(4) },
                 "p2": { "hand": [FILLER], "field": [BIG], "library": crate::filler(4) },
             }));
             let (mine, theirs) = (s.unit_at(P1, 1), s.unit_at(P2, 1));
             s.play(FABRIC, pick::targets(pick::instance(&mine)));
-            s.end_turn();
-            s.attack(&theirs, &mine);
-            assert_eq!(s.card(&mine).damage, 0, "the Divine Shield took the first hit");
-            s.end_turn();
             s.end_turn();
             s.attack(&theirs, &mine);
             assert_eq!(s.card(&mine).damage, 7, "Armor 2 took 2 of the 9");
@@ -190,8 +211,7 @@ mod tests {
             let (mine, theirs) = (s.unit_at(P1, 1), s.unit_at(P2, 1));
             s.play(FABRIC, pick::targets(pick::instance(&theirs)));
             s.attack(&mine, &theirs);
-            assert_eq!(s.card(&theirs).damage, 0, "its Divine Shield took the hit");
-            assert_eq!(keyword_count(&s, &theirs, KeywordKind::DivineShield), 0, "the attack reached it");
+            assert_eq!(s.card(&theirs).damage, 4 - 2, "the attack reached it, Armor 2 taking 2");
         }
 
         /// R767000: through v0.6.4c it gave no Divine Shield (issue #3951), nor any Armor.
@@ -229,13 +249,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3547002_immutable_immune_to_spells_divine_shield_armor_4_and_evasive_all_land() {
+        fn r3547002_r5382007_immutable_immune_to_spells_armor_4_and_evasive_all_land() {
             let mut s = board(true, json!([VANILLA]), json!([]));
             let unit = s.unit_at(P1, 1);
             s.play(FABRIC, pick::targets(pick::instance(&unit)));
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Immutable), 1);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::ImmuneToSpells), 1);
-            assert_eq!(keyword_count(&s, &unit, KeywordKind::DivineShield), 1);
+            assert_eq!(keyword_count(&s, &unit, KeywordKind::DivineShield), 0);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Armor), 1);
             assert_eq!(s.stats(&unit).armor, 4);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Evasive), 1);

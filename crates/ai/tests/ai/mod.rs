@@ -40,6 +40,7 @@ pub mod float_discount;
 pub mod fragile;
 pub mod freeze;
 pub mod gauntlet;
+pub mod giga_hand;
 pub mod graveyard_plays;
 pub mod hallucination;
 pub mod heavy_steps;
