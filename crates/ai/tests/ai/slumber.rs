@@ -521,3 +521,75 @@ fn r4811000_a_lent_keyword_moves_no_wake_price() {
         price_of(&priced(&own).0, COSMALITY, AI),
     );
 }
+
+// R5224003: a hand card's face uplift (#1143) waits with the Dormant countdown it enters with. FvH #62
+// Tubbs, (2) 12/12, Dormant for 3 turns; Radiant 24/24, Dormant for 2 turns.
+
+const TUBBS: &str = "felinorsvshumans-062";
+
+/// The AI's turn 3, its second, at Hard's 3 crystals, a Radiant Tubbs in its hand beside `others`, both
+/// boards empty.
+fn radiant_tubbs_on_curve(others: &[&str]) -> GameState {
+    register_cards();
+    let mut hand = vec![json!({ "def": TUBBS, "radiant": true })];
+    hand.extend(others.iter().map(|def| json!(def)));
+    let mut state = scenario(json!({
+        "seed": "ai-dormant-radiant-tubbs",
+        "turn": 3,
+        "p1": { "hand": hand, "mana": 3, "library": LIBRARY },
+        "p2": { "hand": ["core-011"], "library": LIBRARY },
+    }))
+    .state()
+    .clone();
+    state.players[AI].handicap = Some(AI_DIFFICULTY.hard);
+    state
+}
+
+mod a_hand_cards_face_uplift_waits_with_its_dormant_countdown_r5224003 {
+    use super::*;
+
+    #[test]
+    fn r5224003_a_radiant_tubbs_is_worth_more_played_than_held() {
+        let state = radiant_tubbs_on_curve(&[]);
+        let tubbs = state.players[AI].hand[0].id.clone();
+        let play: ActionBody = json_as(json!({ "type": "play", "instanceId": tubbs }));
+        let played = reduce(&state, &Action::new(play, AI, "r5224003"));
+        assert_eq!(played.error, None);
+        assert!(
+            find_instance(&played.state, &tubbs)
+                .is_some_and(|card| card.slumber == Some(Slumber { turns: Some(2) })),
+            "it lands Dormant for 2 turns"
+        );
+        // Held, its 24/24 face counted the whole uplift over its 12/12 one; landed, a quarter of it.
+        assert!(
+            eval(&played.state, &AI_EVAL) > eval(&state, &AI_EVAL),
+            "{} played vs {} held",
+            eval(&played.state, &AI_EVAL),
+            eval(&state, &AI_EVAL)
+        );
+    }
+
+    /// Beside four one-drops, Mr. Vanilla 4/4, Tempo Timmy 3/3, State of the Game 2/2 and Felinor Feeler
+    /// 2/4, each of which reads as a gain played where a Radiant Tubbs played read as a loss, so the
+    /// beam, four lines wide, kept their lines over the Tubbs's. Its turn plays the Tubbs, as the sweep
+    /// counts a play.
+    #[test]
+    fn r5224003_hard_plays_a_radiant_tubbs_beside_cheaper_units() {
+        let state = radiant_tubbs_on_curve(&["core-008", "core-011", "classic-041", "classic-067"]);
+        let tubbs = state.players[AI].hand[0].id.clone();
+        for cursor in 0..2 {
+            let turn = play_ai_turn(
+                &state,
+                AI,
+                &mut AiOptions::new(create_rng("ai-dormant-radiant-tubbs", cursor)),
+            );
+            assert!(
+                turn.actions.iter().any(
+                    |action| matches!(&action.body, ActionBody::Play { instance_id, .. } if *instance_id == tubbs)
+                ),
+                "cursor {cursor}: {:?}",
+                turn.actions.iter().map(|action| &action.body).collect::<Vec<_>>()
+            );
+        }
+    }
+}
