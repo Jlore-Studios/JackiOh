@@ -46310,7 +46310,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5440": {
+        "at": "2026-11-29T14:56:30Z",
+        "why": "Confirmed on main: `seek` (`crates/server/src/daily/invites.rs:421-423`) commits `daily_seek_claim` alone, then awaits `prepare_between` \u2192 `prepare_match`'s `win_rate_snapshot` (`actor/registry.rs:226-229`), which waits out the cold statistics load (R5186000: about a minute, against the client's 75 s timeout), off any `spawn_start` task, so a cut-off request drops the future before `reopen_seek` r"
+      }
+    },
     "auto_approved": [
       "2026-11-28T14:20:51Z",
       "2026-11-28T16:10:51Z",
