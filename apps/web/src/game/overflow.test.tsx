@@ -335,6 +335,15 @@ describe("R318 a full hand over the hand", () => {
     expect(attributeValues(notice)).not.toContain(HIDDEN_ID);
   });
 
+  it("R5355000 a burned Radiant card shows the Radiant face it burned with, as a refused one does", () => {
+    play("p1", [{ type: "burned", instanceId: "c92", defId: PANTHER, owner: "p1", radiant: true }]);
+    const burned = screen.getByTestId(noticeTestid.burnCard("you"));
+    expect(burned.querySelector("[data-radiant-face='true']"), "the face is the Radiant one").not.toBeNull();
+    cleanup();
+    play("p1", [{ type: "burned", instanceId: "c93", defId: PANTHER, owner: "p1" }]);
+    expect(screen.getByTestId(noticeTestid.burnCard("you")).querySelector("[data-radiant-face='true']")).toBeNull();
+  });
+
   it("R318 notices on both seats' piles and hands at once, each on its own side", () => {
     play("p1", [
       { type: "burned", instanceId: "c91", defId: SHEEPISH, owner: "p1" },
