@@ -20685,6 +20685,7 @@
     "5353": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-11-28T21:36:37Z",
         "difficulty": "hard",
