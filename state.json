@@ -21637,10 +21637,12 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-11-29T02:16:12Z",
+        "at": "2026-11-29T05:29:36Z",
         "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "bde50b4eec428251717f3d861dce7ed7b0c3e640"
+        "carried_from": "bde50b4eec428251717f3d861dce7ed7b0c3e640",
+        "resolved_by": "`claude` (strong)",
+        "sha": "769b5352dd349db94e0259c112185aa9992225d5"
       },
       "died": 0,
       "difficulty": "hard",
