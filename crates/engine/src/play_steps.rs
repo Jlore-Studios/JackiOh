@@ -2230,13 +2230,54 @@ fn run_script_cry(sink: &mut EngineSink<'_>, run: &PlayRun, face: &CardInstance)
         "cry",
         HookResumableOptions {
             controller: Some(run.player),
-            targets: Some(standing_targets(run)),
+            targets: Some(cry_targets(sink, run)),
             modes: Some(run.modes.clone()),
             data: Some(cry_data(run)),
             // R174: the choices are aimed at the stays step 1 checked them on (a cast's, once made).
             exits_from: run.exits_from,
         },
     );
+}
+
+/// R5382016: the play's standing targets less every pick off the field that something put into a
+/// graveyard or an exile pile after the play was announced: a trap answering the play (§10.5 step 4),
+/// as Felinors vs Humans #129's discard took Stinkyscape+ #23 GIGA-ify's hand pick, leaves the Cry
+/// nothing to give it, as R3806001 has it for a pick the run's own earlier effect put away. A pick on
+/// the field that left it is R174's already, and one chosen where it lay is untouched; no cost of the
+/// play's own puts a pick away (a targeting discard keeps the picks, R450; a Tribute's slot is
+/// `standing_targets`'). A play resumed in a later action, whose announcement this action's events no
+/// longer hold, keeps its picks as before.
+fn cry_targets(sink: &EngineSink<'_>, run: &PlayRun) -> Vec<Selection> {
+    let mut targets = standing_targets(run);
+    let Some(announced) = sink.events.iter().position(|event| {
+        matches!(event, GameEvent::CardAnnounced { instance_id, .. } if *instance_id == run.instance_id)
+    }) else {
+        return targets;
+    };
+    let put_away: Vec<&str> = sink.events[announced..]
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::EnteredGraveyard { instance_id, .. } | GameEvent::Exiled { instance_id, .. } => {
+                Some(instance_id.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    for selection in &mut targets {
+        let Selection::Instance { instance_id } = selection else {
+            continue;
+        };
+        let gone = put_away.contains(&instance_id.as_str())
+            && find_instance(sink.state, instance_id)
+                .is_some_and(|card| matches!(card.zone, Zone::Graveyard { .. } | Zone::Exile { .. }))
+            && run
+                .exits_from
+                .is_none_or(|from| !left_field_after(sink.state, from, instance_id));
+        if gone {
+            *selection = Selection::None;
+        }
+    }
+    targets
 }
 
 /// R822, R823: a permanent's extra Cry runs on the play's choices (R174), each closed by the check

@@ -317,14 +317,8 @@ mod tests {
             for (at, rung) in ALPHA[..3].iter().enumerate() {
                 assert_eq!(held(&s, P1, rung), vec![false], "rung {at} is in hand");
                 assert_eq!(rungs_held(&s), 1);
-                if at == 2 {
-                    // Fortress asks a Tribute: the stand-in pays it.
-                    let unit = s.card(STAND_IN).id.clone();
-                    s.play(STAND_IN, json!({ "zone": 1 }));
-                    s.play(*rung, json!({ "zone": 2, "tributes": [unit.as_str()] }));
-                } else {
-                    s.play(*rung, json!({ "zone": at as i32 + 3 }));
-                }
+                // Since issue #5382 no rung below Scepter asks a Tribute (R5382004).
+                s.play(*rung, json!({ "zone": at as i32 + 3 }));
             }
             assert_eq!(held(&s, P1, ALPHA[3]), vec![false], "Fortress added Scepter");
             assert_eq!(watched(&s), vec![rung_ids(&ALPHA[3..4])], "only Scepter's rung is left");

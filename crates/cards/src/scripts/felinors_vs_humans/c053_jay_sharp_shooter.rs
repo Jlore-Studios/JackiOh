@@ -1,4 +1,4 @@
-//! FvH #53 Jay Sharp Shooter (SPEC §8.14 row 53): (1) Unit, Human, Common, 1/4 → 2/8.
+//! FvH #53 Jay Sharpshooter (SPEC §8.14 row 53): (1) Unit, Human, Common, 1/4 → 2/8.
 //!   Base:    "Activate: Pay (1) to deal {damage} Pierce damage." (3)
 //!   Radiant: "Activate: Pay (1) to deal {damage} Pierce damage." (6)
 //!
@@ -51,7 +51,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #53 Jay Sharp Shooter — SPEC §8.14 row 53 (R384, R81, R346).
+// FvH #53 Jay Sharpshooter — SPEC §8.14 row 53 (R384, R81, R346).
 #[cfg(test)]
 mod tests {
     use super::*;

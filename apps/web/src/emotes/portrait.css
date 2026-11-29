@@ -62,6 +62,7 @@
   mix-blend-mode: screen;
   opacity: 0.16;
   animation: portrait-breathe var(--portrait-breath) ease-in-out infinite alternate;
+  animation-play-state: var(--loop-play, running);
 }
 
 .portrait-art-motes {
@@ -76,6 +77,7 @@
   inset: 0;
   opacity: 0.55;
   animation: portrait-mote var(--portrait-drift) linear var(--mote-delay) infinite;
+  animation-play-state: var(--loop-play, running);
 }
 
 /* A mote is placed where it starts; its group carries it up and out of the oval's top. */

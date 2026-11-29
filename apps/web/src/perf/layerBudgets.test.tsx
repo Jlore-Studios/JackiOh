@@ -11,12 +11,14 @@ import { KEYWORD_KINDS, PORTRAIT_IDS, type Keyword, type KeywordKind } from "@ja
 
 import CardMarks from "../cards/CardMarks.tsx";
 import { DRAWN_BY_MINION, KeywordFx } from "../cards/KeywordFx.tsx";
+import { MOTION_LOOP_COSTS } from "../cards/constants.ts";
 import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
 import { MARK_MOTE_PHASES } from "../cards/marks.ts";
 import { MinionFace } from "../cards/MinionFace.tsx";
 import { faceModel } from "../cards/model.ts";
 import { PORTRAIT_MOTE_PHASES } from "../emotes/config.ts";
-import { PortraitArt } from "../emotes/PortraitArt.tsx";
+import { PORTRAIT_LOOPS, PortraitArt } from "../emotes/PortraitArt.tsx";
+import { cardLoops } from "../game/cardLoops.ts";
 import { unit } from "../test/fixtures.ts";
 import { animatedElements } from "../test/animationCount.ts";
 import { parseSheet } from "../test/cssSheet.ts";
@@ -116,6 +118,30 @@ describe("R5391000 a looping effect's animation budget", () => {
     for (const badge of container.querySelectorAll(".card-mark-badge")) {
       expect(animatedElements([MARKS], badge).length).toBeLessThanOrEqual(MARKS_BADGE_ANIMATIONS_MAX);
     }
+  });
+
+  it("R5391000 the shared loop budget (R5389000) charges a portrait and a mark what their mounted DOM animates", () => {
+    // The budget counts the `infinite` rules a host runs at once, so a cost that drifts from the stylesheets
+    // would hold loops still that fit, or let ones past the limit run.
+    const portrait = render(<PortraitArt portrait="vanilla" />);
+    expect(PORTRAIT_LOOPS).toBe(animatedElements([PORTRAIT], portrait.container).length);
+    cleanup();
+    const marks = render(<CardMarks marks={[{ mark: "steal", color: "purple" }]} instanceId="m1" />);
+    const mounted = animatedElements([MARKS], marks.container).length;
+    const claim = cardLoops({
+      glow: false,
+      shield: false,
+      aura: true,
+      marks: 1,
+      spent: false,
+      sick: false,
+      mythicInHand: false,
+      faceDown: null,
+      countered: false,
+      dormant: false,
+    });
+    expect(claim.cost).toBe(mounted);
+    expect(claim.cost).toBe(MOTION_LOOP_COSTS.aura + MARK_MOTE_PHASES + 1);
   });
 
   it("R5391000 Reduce motion and Low graphics (R5128000) still hold every rebuilt effect", () => {
