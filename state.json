@@ -21515,13 +21515,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
-        "sha": "6344341ac1582bd34a83da104523ecaa7dfe35cc",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "46208478852",
+            "tier": "strong"
+          }
+        ],
+        "sha": "bde50b4eec428251717f3d861dce7ed7b0c3e640",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "5394": {
