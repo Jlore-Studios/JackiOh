@@ -23172,15 +23172,8 @@
       "taken_asks": []
     },
     "5436": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46269681611",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-11-29T14:22:24Z",
-        "until": "2026-11-29T14:52:24Z"
-      },
       "difficulty_by": {
         "at": "2026-11-29T14:22:13Z",
         "difficulty": "hard",
@@ -23199,10 +23192,9 @@
         "reason": "planned on opus",
         "trail": " EXIT $? >> /tmp/p5436-full.log)\", \"description\": \"Run the whole AI crate's tests \u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\nRan in /tmp/p5436 (scratch tests t1..t5 there):\\n- main: t1 red (lift 0 vs 10.6; price 21.2 for HUMAN's steal of a 4/4), t2 red, t3 red (used 2, one AI Fauci\u2026\n- Bash: {\"command\": \"cd /tmp/p5436 && rustfmt --edition 2024 --check crates/ai/src/evaluate.rs 2>&1 | head -30; grep -n \\\"max_width\\\\|edition\\\" rustfmt.toml .rustfmt.toml Cargo.toml 2>/dev/null | head\", \"des\u2026\n- Bash: {\"command\": \"grep -n \\\"mod state;\\\\|pub mod state\\\\|mod grants\\\" crates/engine/src/lib.rs\", \"description\": \"Check whether engine state module is public\"}\n- Bash: {\"command\": \"cd /tmp/p5436 && python3 -I - <<'EOF'\\np='crates/ai/src/evaluate.rs'\\ns=open(p).read()\\ns=s.replace(\\\" Grant, GrantOn, HasHook,\\\",\\\" Grant, HasHook,\\\",1)\\ns=s.replace(\\\"giga, has_end_of_\u2026\n- Bash: {\"command\": \"tail -5 /tmp/p5436-full.log\", \"description\": \"Check full test run progress\"}\n- Bash: {\"command\": \"cd /tmp/p5436 && sed -n 354,395p crates/ai/src/evaluate.rs && sed -n 432,465p crates/ai/src/evaluate.rs\", \"description\": \"View the patched region in the copy\"}\n- Bash: {\"command\": \"cat > /tmp/p5436-scripts/final.py <<'PYEOF'\\nimport sys\\np = sys.argv[1]\\ns = open(p).read()\\ndef rep(old, new):\\n global s\\n assert s.count(old) == 1, (old[:80], s.count(old))\\n s = s.r\u2026\n- Bash: {\"command\": \"cd /tmp/p5436 && grep -n \\\"^+\\\" /tmp/p5436-scripts/evaluate.diff | awk '{ if (length($0) > 113) print length($0)\\\": \\\"$0 }' | head; grep -c \\\"\\\" /tmp/p5436-full.log; tail -3 /tmp/p5436-f\u2026\n- Bash: {\"command\": \"cd /tmp/p5436 && grep -n \\\"R2477000, R2689000, R5436000: what\\\" -A 8 crates/ai/src/evaluate.rs; grep -n \\\"R2477000, R2565000, R2689000, R4024000: the turn-hook prices\\\" -A 8 crates/ai/sr\u2026\n- Bash: {\"command\": \"cd /tmp/p5436-scripts && python3 -I - <<'PYEOF'\\np='final.py'\\ns=open(p).read()\\n# drop the two flawed replacements and append whole-block ones\\nstart = s.index('rep(\\\"\\\"\\\"/// R2477000, \u2026\n- Bash: {\"command\": \"cat /tmp/p5436-scripts/evaluate.diff\", \"description\": \"Show the final src diff\"}\n- Bash: {\"command\": \"tail -3 /tmp/p5436-full.log; grep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/p5436-full.log; grep \\\"FAILED\\\\|panicked\\\" /tmp/p5436-full.log | head\", \"description\": \"Check full test run progress\"}\n- Bash: {\"command\": \"cat > /tmp/p5436-scripts/final_tests.rs <<'EOF'\\n\\n/// R5436000: FvH #79 Post Human Aesthetist's Radiant grant, \\\"End of turn: Steal a random enemy Unit\\\".\\nconst AESTHETIST: &str = \\\"fe\u2026\n- Bash: {\"command\": \"until grep -q \\\"^EXIT\\\" /tmp/p5436-full.log; do sleep 10; done; grep \\\"test result\\\\|FAILED\\\\|panicked\\\\|^EXIT\\\" /tmp/p5436-full.log | head -20\", \"description\": \"Wait for the full AI tes\u2026\n- Bash: {\"command\": \"cd /tmp/p5436 && cp /home/runner/work/_temp/work/item-5436/crates/ai/tests/ai/turn_hooks.rs crates/ai/tests/ai/turn_hooks.rs && python3 -I - <<'EOF'\\np='crates/ai/tests/ai/turn_hooks.rs'\u2026\n- Bash: {\"command\": \"cd /tmp/p5436 && sed -i 's/r5436000_an_enemy_human_holding_a_granted_steal_scores_the_ai_s_position_below_the_same_board_without_it/r5436000_an_enemy_human_holding_a_granted_steal_scores\u2026\n- Bash: {\"command\": \"cd /tmp/p5436 && cp /tmp/p5436-scripts/evaluate.main.rs crates/ai/src/evaluate.rs && python3 -I - <<'EOF'\\np='crates/ai/tests/ai/turn_hooks.rs'\\ns=open(p).read()\\nn=s.count(\\\"grants: Vec\u2026\n- Bash: {\"command\": \"git show --stat --format=\\\"%s\\\" c891f7119a | head -30\", \"description\": \"See which files a similar AI pricing patch touched\"}\n- Bash: {\"command\": \"wc -w /tmp/p5436-scripts/final_tests.rs /tmp/p5436-scripts/evaluate.diff; diff <(sed -n '1,9999p' /home/runner/work/_temp/work/item-5436/crates/ai/tests/ai/turn_hooks.rs) /tmp/p5436-scri\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n- FINAL verified in /tmp/p5436: final src (/tmp/p5436-scripts/final.py, diff evaluate.diff) + final tests (turn_hooks.final.rs):\\n fix -> 5/5 green, full `ca\u2026\n- Bash: {\"command\": \"cat > /tmp/p5436-scripts/plan.md <<'PLANEOF'\\n<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"rule 2, the AI: it changes how crates/ai/src/evaluate.rs scores units and keys the root's tu\u2026\n- Bash: {\"command\": \"cd /tmp/p5436-scripts && python3 -I - <<'EOF'\\np='plan.md'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a[:60]\\n s=s.replace(a,b)\\nstart=s.index(\\\"**This plan was \u2026\n- Bash: {\"command\": \"cd /tmp/p5436-scripts && python3 -I - <<'EOF'\\np='plan.md'\\ns=open(p).read()\\ndef cut(a_start, a_end, new):\\n global s\\n i=s.index(a_start); j=s.index(a_end, i)\\n s=s[:i]+new+s[j:]\\ncut(\u2026\n- Bash: {\"command\": \"cd /tmp/p5436-scripts && python3 -I - <<'EOF'\\np='plan.md'\\ns=open(p).read()\\ndef cut(a_start, a_end, new):\\n global s\\n i=s.index(a_start); j=s.index(a_end, i)\\n s=s[:i]+new+s[j:]\\ncut(\u2026\n- Bash: {\"command\": \"cd /tmp/p5436-scripts && sed -n 1,40p plan.md\", \"description\": \"View the start of the plan to trim\"}\n- Bash: {\"command\": \"cd /tmp/p5436-scripts && python3 -I - <<'EOF'\\np='plan.md'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a[:60]\\n s=s.replace(a,b)\\nrep(\\\"| `crates/ai/src/evaluate.\u2026\n- Bash: {\"command\": \"cd /tmp/p5436-scripts && python3 -I - <<'EOF'\\np='plan.md'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a[:60]\\n s=s.replace(a,b)\\nrep(\\\"- The `EvolvePrice` and `t\u2026\n- Bash: {\"command\": \"cd /tmp/p5436-scripts && python3 -I - <<'EOF'\\np='plan.md'\\ns=open(p).read()\\na=\\\"(in verification, 91 + 1246 + 111 passed and 15 ignored)\\\"\\nassert s.count(a)==1\\ns=s.replace(a,\\\"(all g\u2026\n- Bash: {\"command\": \"rm -f .bot-plan.md.final; { cat /tmp/p5436-scripts/plan.md; echo; echo \\\"<!-- planner run 2 notes -->\\\"; sed -n '/^## Findings/,$p' .bot-plan.md; } > /tmp/p5436-scripts/combined.md && cp\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"rule 2, the AI: it changes how crates/ai/src/evaluate.rs scores units and keys the root's turn-hook prices\"} --> ## Goal The practice AI prices an End of turn ability that another card granted a unit (FvH #79 Post Human Aesthetist's, R5237006) as that unit's\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-11-29T13:23:45Z",
       "owner_why": "it plans it",
@@ -23215,9 +23207,9 @@
       "provider": "claude-7",
       "queued_at": "2026-11-29T13:19:46Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46269681611",
+      "run_id": "pending:e1f4930e-1795962187",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-29T13:51:34Z",
+      "started_at": "2026-11-29T14:23:47Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23459,9 +23451,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T13:51:34Z",
+    "at": "2026-11-29T14:23:47Z",
     "url": "",
-    "what": "plan #5436 on claude-7"
+    "what": "build #5436 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-29T14:13:36Z",
