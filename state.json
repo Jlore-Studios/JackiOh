@@ -20019,19 +20019,20 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-11-29T03:44:53Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "46221844951",
+      "run_id": "pending:c0e41576-1795926083",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check": true,
       "spot_check_n": 655,
-      "started_at": "2026-11-29T03:46:07Z",
+      "started_at": "2026-11-29T04:22:00Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -21970,9 +21971,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-29T04:12:03Z",
+    "at": "2026-11-29T04:22:00Z",
     "url": "",
-    "what": "revise #5400 on claude-3"
+    "what": "spot-check #5330 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-29T04:05:34Z",
@@ -44924,7 +44925,15 @@
         "n": 655,
         "pr": 5330,
         "queued_at": "2026-11-29T04:13:25Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:c0e41576-1795926083",
         "sha": "8cbc1bee9550d5b141aafec61285f57f0437318c",
+        "started_at": "2026-11-29T04:22:00Z",
         "status": "queued",
         "title": "Patch: Zephrys and the autopilot count a hero's Armor wearing down hit by hit when they look for lethal, and a hit that takes a floored hero to its floor wears its Armor",
         "tries": 0
