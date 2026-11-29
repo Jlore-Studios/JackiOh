@@ -22671,13 +22671,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "46260086195",
+            "tier": "medium"
+          }
+        ],
         "sha": "3b8badac88dbad191d9344920cbbab82d876dc80",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "5424": {
