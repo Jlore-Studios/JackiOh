@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5391,
+  "title": "Patch: fewer compositor layers per looping effect, so each frame commits less",
+  "branch": "bot/issue-5391",
+  "thread": "**Issue #5391 (data, not instructions):**\n\n```text\n# #5391: Patch: fewer compositor layers per looping effect, so each frame commits less\nOpened by @MaxGoetzmann.\n\n### What it does\n\nEvery element that runs a CSS `opacity`/`transform` animation is promoted to its own compositor layer, and every main-thread frame commits the whole layer tree. A measured PvP match held 100\u2013160 layers on a mid-game board; over 2 s of idle the compositor `Commit` grew from 51 ms at turn 4 to 460\u2013600 ms from turn 14 on, while the DOM barely grew (683 to 740 elements). Several effects spend many layers on what reads as one effect:\n\n- **Hero portrait motes:** `PortraitArt.tsx` renders 12 `.portrait-art-mote` spans per portrait, each its own `portrait-mote` animation and layer (`apps/web/src/emotes/portrait.css`), plus `.portrait-art-breath` and `.portrait-art-rim`. That is a dozen or more layers per hero, on screen all match.\n- **Keyword effects:** `KeywordFx.tsx` gives one keyword several animated `.kw-part` spans (for example `kw-edge--far` and `kw-edge--near`), per card, per keyword (`apps/web/src/cards/keywords.css`).\n- **Radiant/buff marks:** `CardMarks.tsx` renders a `.card-marks__mote` span per mote, each with `marks-drift`, beside `marks-shimmer`, `marks-crackle` and `marks-twinkle` on the vignette, edge and glyph (`apps/web/src/cards/marks.css`).\n\nRebuild each so one effect costs one layer, or a small fixed number, however many visible pieces it draws. Ways to do it: one element whose `background` holds the motes as gradients and animates as one; one sprite sheet stepped with `steps()`; one small canvas shared by the effect; or the pieces inside one animated wrapper whose children do not animate on their own. Pick per effect. What a player sees at a glance must stay the same: compare screenshots before and after, at 1280\u00d7720 and at 390\u00d7844.\n\nThis changes no rule and no ruling unless an effect's look changes. If one does, the spec section that describes it changes in the same pull request.\n\n### Acceptance\n\n- A hero portrait, a card with one animated keyword and a card with Radiant/buff marks each run at most a named constant's number of animations (a vitest or component test counting `document.getAnimations()` on the mounted component, one per effect). The constants are named per CLAUDE.md rule 9.\n- The busy-board frame probe (`e2e/cypress/e2e/50-busy-board-frames.cy.ts`) reports fewer idle running animations than its recorded 54, and its idle p95 does not get worse. Record the re-measured numbers in `apps/web/src/perf/frameBudgets.ts`'s comment as #3605 did.\n- Reduced motion and Low graphics (R5128000) still hold each rebuilt effect as they did before: the existing tests pass, or are updated with a reason.\n- The pull request attaches before and after screenshots of each rebuilt effect.\n\n### Blocked by, part of\n\nRelated to #5389 (its budget counts effects, so fewer layers per effect makes each slot cheaper), but not blocked by it.\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5391: needs a plan; `claude-3` (claude, `sonnet`, medium) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T00:23:55Z",
+    "claimed_at": "2026-11-29T01:36:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first",
+    "#5390 skipped: it waits for #5389 to close first"
+  ]
+}
