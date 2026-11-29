@@ -20288,6 +20288,14 @@
       "spot_check_n": 679,
       "started_at": "2026-11-29T20:36:11Z",
       "stop_requested": false
+    },
+    "5467": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-29T19:55:00Z",
+      "issue": 5460,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
