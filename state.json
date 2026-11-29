@@ -23765,13 +23765,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "gpt"
+        ],
         "builder": "gpt",
         "built_by": "gpt",
         "rejections": [],
-        "reviews": [],
-        "sha": "2dc1afea1db960588d63ea5fad796291f1ee34cc",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "gpt",
+            "provider": "gpt",
+            "run": "46294057113",
+            "tier": "medium"
+          }
+        ],
+        "sha": "ad3454c83ea81d21ddcacf39cc3ebd5915568026",
+        "tiers": {
+          "gpt": "medium"
+        }
       }
     },
     "5453": {
