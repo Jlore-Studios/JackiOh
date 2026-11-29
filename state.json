@@ -21646,16 +21646,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/06-keywords/6.1-unit-keywords.md"
+          ],
+          "from": "51824dc796653e282cc0e9223bad268e5e4047ee",
+          "main": "6343bdedf7f94891bd540aa9d4fe14f7b1f2d9a6"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "46217341382",
+            "run": "46280045075",
             "tier": "strong"
           }
         ],
-        "sha": "51824dc796653e282cc0e9223bad268e5e4047ee",
+        "sha": "5d1a032e5467856fc41e79b4cafc8483737004fe",
         "tiers": {
           "claude": "strong"
         }
