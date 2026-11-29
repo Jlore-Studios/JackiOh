@@ -23169,7 +23169,7 @@
   "planning": null,
   "providers": {
     "agy": {
-      "refused_until": "2026-11-26T19:19:13Z",
+      "refused_until": "2026-12-03T09:02:18Z",
       "spent": [
         {
           "at": "2026-10-25T16:40:16Z",
@@ -23906,6 +23906,10 @@
         {
           "at": "2026-11-29T03:05:54Z",
           "minutes": 9.1
+        },
+        {
+          "at": "2026-11-29T03:55:18Z",
+          "minutes": 4.2
         }
       ],
       "tokens_spent": [
@@ -25196,17 +25200,20 @@
           "cost": 0.0,
           "input": 210101,
           "output": 64752
+        },
+        {
+          "at": "2026-11-29T03:55:18Z",
+          "cache": 0,
+          "cost": 0.0,
+          "input": 280276,
+          "output": 16451
         }
       ],
       "usage": {
-        "five_hour": {
-          "resets_at": "2026-11-29T07:49:14Z",
-          "utilization": 0.06
-        },
-        "observed_at": "2026-11-29T03:05:54Z",
+        "observed_at": "2026-11-29T03:55:18Z",
         "seven_day": {
           "resets_at": "2026-12-03T08:58:46Z",
-          "utilization": 0.99
+          "utilization": 1.0
         },
         "status": "allowed"
       }
@@ -46384,7 +46391,9 @@
       "2026-11-29T02:45:54Z,claude-3,stream,call,46210151056,64,2026-11-29T06:10:00Z,,,allowed,,,",
       "2026-11-29T03:29:40Z,claude-3,stream,call,46210151056,68,2026-11-29T06:10:00Z,,,allowed,,,",
       "2026-11-29T03:50:15Z,claude-3,stream,call,46221844951,70,2026-11-29T06:10:00Z,,,allowed,,,",
-      "2026-11-29T03:51:30Z,claude-3,stream,call,46221844951,71,2026-11-29T06:10:00Z,,,allowed,,,"
+      "2026-11-29T03:51:30Z,claude-3,stream,call,46221844951,71,2026-11-29T06:10:00Z,,,allowed,,,",
+      "2026-11-29T03:48:59Z,agy,usage-command,before,46221771273,6,2026-11-29T07:49:14Z,99,2026-12-03T08:58:46Z,allowed,100,100,",
+      "2026-11-29T03:53:20Z,agy,refusal,call,46221771273,,,100,2026-12-03T08:58:46Z,allowed,100,100,2026-12-03T09:00:20Z"
     ],
     "runs": [
       "2026-11-29T03:25:33Z,46219060614,claude-1,opus,plan,5399,hard,interrupted,5-hour cap,12,0,0,0,20.8565,50,100,,,5.8,,fresh,,1",
