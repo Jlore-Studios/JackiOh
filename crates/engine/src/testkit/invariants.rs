@@ -4405,7 +4405,7 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     }
     // R5344005: a Prime's "When this attacks: Summon …" is its `attack_joiners` flag, not a hook (R1203);
     // its joiners come at random from its side's hand and deck, which the forecast never reads.
-    if std::env::var_os("TMP_X").is_some() && crate::scripts::flags_of(state, attacker).attack_joiners == Some(true) {
+    if crate::scripts::flags_of(state, attacker).attack_joiners == Some(true) {
         return false;
     }
     if target.is_some_and(|unit| crate::scripts::script_of(state, unit).after_attacked.is_some()) {
