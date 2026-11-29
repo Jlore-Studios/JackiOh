@@ -21659,25 +21659,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "spec/09-architecture/9.11-card-statistics.md"
-          ],
-          "from": "cfdfa61ec24fd729066a0234834ab5f5b9a1ef35",
-          "main": "002a9a4f682fa8722f7fca57468ee0dab72b40dc"
-        },
+        "built_by": "claude-6",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "46215110544",
+            "provider": "claude-6",
+            "run": "46233104578",
             "tier": "strong"
           }
         ],
-        "sha": "8593c8ab72bb3fd3da29ca3a53ade5f8df14f66c",
+        "sha": "298f980e8c89700aab00df6c8f4b6b345cbbb908",
         "tiers": {
           "claude": "strong"
         }
