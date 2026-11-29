@@ -91,6 +91,19 @@ describe("scripts/comments-ts.mjs", () => {
     expect(e).not.toBe(f);
   });
 
+  it("tells a line break that moves a statement's end from plain whitespace", () => {
+    const pairs: Array<[string, string]> = [
+      ["function f(x) {\n  return x;\n}\n", "function f(x) {\n  return\n  x;\n}\n"],
+      ["function f(x) {\n  return x;\n}\n", "function f(x) {\n  return /*\n */ x;\n}\n"],
+      ["let b = a\n++b\n", "let b = a++\nb\n"],
+      ["x\n++\ny\n", "x++\ny\n"],
+    ];
+    for (const [one, two] of pairs) {
+      const [a, b] = digests([["a.ts", one], ["a.ts", two]]);
+      expect(a, `${one} vs ${two}`).not.toBe(b);
+    }
+  });
+
   it("answers null for source that does not parse", () => {
     expect(digests([["a.ts", "const = ;\n"]])).toEqual([null]);
   });

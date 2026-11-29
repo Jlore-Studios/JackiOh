@@ -5,8 +5,9 @@
 // Input, on stdin: a JSON array of `{"name": <path>, "text": <source>}`. Output, on stdout: a JSON array,
 // one entry per file in order, the SHA-256 (hex) of the file's tokens, or `null` when the file does not parse.
 //
-// The tokens are the leaves of `typescript`'s syntax tree, not the raw scanner's output, which cannot tell
-// a regular expression or a template's text from code. JSDoc nodes are comments. `{/* note */}` in JSX is a
+// The tokens are the leaves of `typescript`'s syntax tree, each node's kind opening and closing its children
+// (so a line break that moves a statement's end changes the digest), not the raw scanner's output, which
+// cannot tell a regular expression or a template's text from code. JSDoc nodes are comments. `{/* note */}` in JSX is a
 // comment, and so is JSX text that is whitespace across a line break.
 
 import { createHash } from "node:crypto";
@@ -32,7 +33,10 @@ function tokens(source) {
     if (isComment(node)) return;
     const children = node.getChildren(source);
     if (children.length > 0) {
+      // The tree's shape is part of the digest: a line break can move a statement's end (`return\n x`).
+      out.push(`(${node.kind}`);
       for (const child of children) walk(child);
+      out.push(")");
       return;
     }
     // `getText` skips leading whitespace, which is all there is to a JSX text: take its whole span.
