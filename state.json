@@ -19340,7 +19340,9 @@
     },
     "5432": {
       "action": "build",
-      "asks": [],
+      "asks": [
+        "c:7259893499"
+      ],
       "difficulty_by": {
         "at": "2026-11-29T19:10:17Z",
         "difficulty": "hard",
@@ -19403,9 +19405,7 @@
       "started_at": "2026-11-29T20:05:01Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7259893499"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 7260918708
     },
