@@ -468,9 +468,13 @@ describe("#4222 the scene tables load beside the engine module", () => {
     expect(sceneRecipeOf("core-002")).not.toBeNull();
   });
 
-  it("#4265 the component specs' support file loads the scene tables beside the module", () => {
+  it("#4265 #5437 the component specs' support file installs the scene tables beside the module, before a spec loads", () => {
     // The component specs run only in the daily super run, so their setup is held here per pull request.
-    const support = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../../e2e/support/component.tsx"), "utf8");
-    expect(support).toContain("Promise.all([loadWasm(), loadSceneData()])");
+    const here = dirname(fileURLToPath(import.meta.url));
+    const support = readFileSync(join(here, "../../../../../e2e/support/component.tsx"), "utf8");
+    const tables = readFileSync(join(here, "../../test/lazyTables.ts"), "utf8");
+    expect(support).toContain("installLazyTablesForTests()");
+    expect(support).toContain("loadWasm()");
+    expect(tables).toContain("installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES })");
   });
 });
