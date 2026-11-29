@@ -764,7 +764,7 @@
     },
     {
       "type": "attack",
-      "attackerId": "c12",
+      "attackerId": "c76",
       "targetId": "c44",
       "playerId": "p1",
       "nonce": "a65"
@@ -778,7 +778,7 @@
     },
     {
       "type": "attack",
-      "attackerId": "c76",
+      "attackerId": "c62",
       "targetId": "c50",
       "playerId": "p1",
       "nonce": "a67"
@@ -792,21 +792,21 @@
     },
     {
       "type": "attack",
-      "attackerId": "c62",
+      "attackerId": "c70",
       "targetId": "hero-p2",
       "playerId": "p1",
       "nonce": "a69"
     },
     {
       "type": "attack",
-      "attackerId": "c70",
+      "attackerId": "c75",
       "targetId": "hero-p2",
       "playerId": "p1",
       "nonce": "a70"
     },
     {
       "type": "attack",
-      "attackerId": "c75",
+      "attackerId": "c12",
       "targetId": "hero-p2",
       "playerId": "p1",
       "nonce": "a71"
