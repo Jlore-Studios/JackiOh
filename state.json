@@ -45408,7 +45408,8 @@
     "runs": [
       "2026-11-29T21:24:02Z,46304471815,claude-1,opus,build,5432,hard,interrupted,5-hour cap,74.3,0,0,0,,0,40,,,142.8,claude-1,fresh,,1",
       "2026-11-29T21:21:48Z,46303547318,claude-6,opus,build,5460,hard,built,,60,10,3676,542105,3.552,28,35,,,32.1,claude-6,fresh,,1",
-      "2026-11-29T21:25:03Z,46281003721,claude-3,opus,review,5405,hard,interrupted,time budget,280.9,100,25816,5333556,5.4869,1,4,,,670.4,claude-3,fresh,,3"
+      "2026-11-29T21:25:03Z,46281003721,claude-3,opus,review,5405,hard,interrupted,time budget,280.9,100,25816,5333556,5.4869,1,4,,,670.4,claude-3,fresh,,3",
+      "2026-11-29T21:36:03Z,46299698477,claude-7,opus,build,5453,hard,built,,102.4,190,53926,10756791,4.5197,25,34,,,50.3,claude-7,fresh,,1"
     ]
   },
   "version": 1
