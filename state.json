@@ -22892,16 +22892,11 @@
     "what": "review #5423 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-29T11:53:22Z",
+    "at": "2026-11-29T11:58:28Z",
     "notes": [
-      "delivered suggest on claude-1 (run 46258330154): suggested",
-      "delivered suggest on claude-1 (run 46258273792): suggested",
-      "delivered suggest on claude-3 (run 46258159492): suggested",
-      "started plan #5431 on claude-3 (run 46259674980)",
-      "nothing more to start: nothing is queued",
-      "#5432: typed it Task",
-      "#5431: typed it Task",
-      "runner gate: started 1 of 1 waiting run(s) (run 46259550186 on patches/ship-584608c5f7)"
+      "delivered review #5423 on claude-8 (run 46249976445): built",
+      "started review #5423 on claude-6 (run 46260086195)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23607,7 +23602,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T11:53:22Z",
+  "loop_tick": "2026-11-29T11:58:28Z",
   "machine_disk": {
     "issue": null,
     "reading": {
