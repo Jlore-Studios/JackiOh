@@ -5,13 +5,18 @@
 //
 // R3729001: a pairing's reveal (`QueueFound`) names the opponent and their rank, as `GET /api/matches/:id/ranks`
 // answered (`OpponentLine`); the read never holds the player back, and the plain line stands without it.
+//
+// R5381000: beside Rejoin, a live match or series offers Abandon, which asks first and then gives the game up
+// (`net/abandon.ts`): the server ends it, and the banner goes once it has.
 
 import { useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
 
 import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
+import { Dialog } from "../game/Dialog.tsx";
 import { t } from "../i18n/i18n.ts";
+import { abandonLiveGame, canAbandon, type AbandonableGame } from "../net/abandon.ts";
 import { getMatchRanks, type VisibleRank } from "../net/api.ts";
-import { withSession } from "../net/gate.ts";
+import { announceAccountChange, withSession } from "../net/gate.ts";
 import { MATCH_FOUND_STATUS, type LiveGame } from "../net/liveGame.ts";
 import { rankCaption } from "../rank/rank.ts";
 import { Named } from "../together/words.tsx";
@@ -28,6 +33,16 @@ export const gameBannerTestid = {
   live: "live-game-banner",
   /** In the live banner: a link back to the board, or to the series screen between games. */
   rejoin: "live-game-rejoin",
+  /** R5381000: in the live banner of a match or a series, beside Rejoin: give the game up. */
+  abandon: "live-game-abandon",
+  /** R5381000: the question Abandon asks first. */
+  abandonDialog: "live-game-abandon-dialog",
+  /** R5381000: in that question, the answer that gives the game up. */
+  abandonConfirm: "live-game-abandon-confirm",
+  /** R5381000: in that question, Stay, the default. */
+  abandonCancel: "live-game-abandon-cancel",
+  /** R5381000: the line the banner shows when the game could not be given up. */
+  abandonFailed: "live-game-abandon-failed",
   /** R765: "Match found!", on any screen but `/play`, while a pairing takes the player to the game. */
   queueFound: "queue-found",
   /** R3729001: in the "Match found!" notice, the opponent's name and rank, once the server has answered. */
@@ -36,17 +51,27 @@ export const gameBannerTestid = {
 
 type BannerAction = { label: string; testId: string } & ({ href: string } | { onPress: () => void });
 
+/** R5381000: a quieter answer before the way back (Abandon). */
+type BannerSecondary = {
+  label: string;
+  testId: string;
+  onPress: () => void;
+  /** Its request is out: drawn, not pressable, and marked `aria-busy`. */
+  busy?: boolean;
+};
+
 export type GameBannerProps = {
   testId: string;
   title: string;
   /** One line under the title: what the game is, and what to know before going back. */
   children: ReactNode;
   action: BannerAction;
+  secondary?: BannerSecondary;
   /** `data-*` attributes for a test to read the banner by. */
   data?: Readonly<Record<string, string>>;
 };
 
-export function GameBanner({ testId, title, children, action, data = {} }: GameBannerProps): ReactElement {
+export function GameBanner({ testId, title, children, action, secondary, data = {} }: GameBannerProps): ReactElement {
   const titleId = useId();
   const attributes = Object.fromEntries(Object.entries(data).map(([key, value]) => [`data-${key}`, value]));
   return (
@@ -57,6 +82,18 @@ export function GameBanner({ testId, title, children, action, data = {} }: GameB
         </h2>
         <p className="game-banner__body">{children}</p>
       </div>
+      {secondary === undefined ? null : (
+        <button
+          type="button"
+          className="game-banner__action button-secondary"
+          data-testid={secondary.testId}
+          disabled={secondary.busy === true}
+          aria-busy={secondary.busy === true ? true : undefined}
+          onClick={secondary.onPress}
+        >
+          {t(secondary.label)}
+        </button>
+      )}
       {"href" in action ? (
         <a
           className="game-banner__action button-primary"
@@ -91,19 +128,93 @@ const LIVE_WORDS: Readonly<Record<LiveGame["kind"], { title: string; body: strin
   },
 };
 
-/** R765: the player's live online game and the way back to it, if any. */
-export function LiveGameBanner({ game }: { game: LiveGame | null }): ReactElement | null {
+/** R5381000: where Abandon stands for the banner's game. */
+type AbandonStage = "idle" | "asking" | "sending" | "failed" | "gone";
+
+/** What Abandon calls once the player confirms. */
+type Abandon = (game: AbandonableGame) => Promise<void>;
+
+export type LiveGameBannerProps = {
+  game: LiveGame | null;
+  /** Test seam: what Abandon calls once the player confirms. */
+  abandon?: Abandon;
+};
+
+/** R765: the player's live online game and the way back to it, if any; R5381000: with Abandon for a match or a series. */
+export function LiveGameBanner({ game, abandon = abandonLiveGame }: LiveGameBannerProps): ReactElement | null {
   if (game === null) return null;
+  // Keyed by the game, so a new one (a series' next game, say) starts with Abandon unpressed.
+  return <LiveBanner key={game.path} game={game} abandon={abandon} />;
+}
+
+function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): ReactElement | null {
+  const [stage, setStage] = useState<AbandonStage>("idle");
+  // The server has ended it; the account read that follows takes the banner away for good.
+  if (stage === "gone") return null;
   const words = LIVE_WORDS[game.kind];
+  const abandonable = canAbandon(game) ? game : null;
+
+  const confirm = (): void => {
+    if (abandonable === null) return;
+    setStage("sending");
+    abandon(abandonable).then(
+      () => {
+        setStage("gone");
+        announceAccountChange();
+      },
+      () => {
+        setStage("failed");
+      },
+    );
+  };
+
   return (
-    <GameBanner
-      testId={gameBannerTestid.live}
-      title={words.title}
-      action={{ label: "Rejoin", testId: gameBannerTestid.rejoin, href: game.path }}
-      data={{ kind: game.kind }}
-    >
-      {t(words.body, { seconds: String(DISCONNECT_GRACE_SECONDS) })}
-    </GameBanner>
+    <>
+      <GameBanner
+        testId={gameBannerTestid.live}
+        title={words.title}
+        action={{ label: "Rejoin", testId: gameBannerTestid.rejoin, href: game.path }}
+        {...(abandonable === null
+          ? {}
+          : {
+              secondary: {
+                label: stage === "sending" ? "Abandoning…" : "Abandon",
+                testId: gameBannerTestid.abandon,
+                onPress: () => {
+                  setStage("asking");
+                },
+                busy: stage === "sending",
+              },
+            })}
+        data={{ kind: game.kind }}
+      >
+        {t(words.body, { seconds: String(DISCONNECT_GRACE_SECONDS) })}
+        {stage === "failed" ? (
+          <>
+            {" "}
+            <span className="game-banner__failed" data-testid={gameBannerTestid.abandonFailed} role="alert">
+              {t("It could not be abandoned, and it is still on.")}
+            </span>
+          </>
+        ) : null}
+      </GameBanner>
+      {abandonable !== null && stage === "asking" ? (
+        <Dialog
+          role="alertdialog"
+          testid={gameBannerTestid.abandonDialog}
+          title={t(abandonable.kind === "series" ? "Abandon this series?" : "Abandon this game?")}
+          description={t(
+            abandonable.kind === "series" ? "You forfeit it, and your opponent wins it." : "You concede it, and your opponent wins.",
+          )}
+          // The dialog gives the focus back to Abandon, its opener, as it closes (R3220000).
+          onClose={() => {
+            setStage("idle");
+          }}
+          cancel={{ label: t("Stay"), kind: "primary", testid: gameBannerTestid.abandonCancel }}
+          actions={[{ label: t("Abandon"), kind: "danger", onClick: confirm, testid: gameBannerTestid.abandonConfirm }]}
+        />
+      ) : null}
+    </>
   );
 }
 

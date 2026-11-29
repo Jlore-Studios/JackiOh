@@ -2266,9 +2266,10 @@ mod r4677000_patches_by_reader {
     }
 
     #[tokio::test]
-    async fn r4677000_anyone_reads_the_newest_line_and_two_of_the_line_before_when_that_run_is_longer() {
+    async fn r4677000_with_a_game_on_every_patch_of_the_two_newest_lines_anyone_reads_the_longer_run() {
+        // Holds for any history `patches ship` ships (#5339): while the newest line is long, all of it and
+        // two of the line before are the longer run; just after a major (v0.7.0) the five newest are.
         let (current, before) = the_two_newest_lines();
-        assert!(current.len() + PUBLIC_STATS_PATCHES_LINE_BEFORE > PUBLIC_STATS_PATCHES_NEWEST);
         let app = test_app().await;
         // A game on each patch of the two lines opens its window (R1973001).
         let records: Vec<Value> = current
@@ -2279,18 +2280,23 @@ mod r4677000_patches_by_reader {
             .collect();
         insert_records(&app, records).await;
 
-        let mut expected = current.clone();
-        expected.extend(before.iter().take(PUBLIC_STATS_PATCHES_LINE_BEFORE).cloned());
+        let (_, _, all) = get_as(&app, "/api/stats/cards", Some(DEV_TOKEN)).await;
+        let every = names(&all);
+        let two_lines: Vec<String> = current.iter().chain(&before).cloned().collect();
+        assert_eq!(every[..two_lines.len()], two_lines[..]);
+        let readable = (current.len() + before.len().min(PUBLIC_STATS_PATCHES_LINE_BEFORE))
+            .max(PUBLIC_STATS_PATCHES_NEWEST);
+        assert!(every.len() > readable, "{every:?}");
         // Signed out, and signed in as an account that is no dev account, alike.
         for token in [None, Some(USER_TOKEN)] {
             let (status, _, data) = get_as(&app, "/api/stats/cards", token).await;
             assert_eq!(status, 200);
-            assert_eq!(names(&data), expected, "{token:?}");
+            assert_eq!(names(&data), every[..readable].to_vec(), "{token:?}");
             assert_eq!(data["olderPatchesForDevs"], json!(true));
         }
-        // The line before's third patch is past it.
-        let third = &before[PUBLIC_STATS_PATCHES_LINE_BEFORE];
-        let (status, _, refused) = get_public(&app, &format!("/api/stats/cards?patch={third}")).await;
+        // The first patch past them is a dev account's alone.
+        let next = &every[readable];
+        let (status, _, refused) = get_public(&app, &format!("/api/stats/cards?patch={next}")).await;
         assert_eq!(
             (status, refused["error"]["code"].clone()),
             (403, json!("patch_dev_only"))
@@ -2299,8 +2305,15 @@ mod r4677000_patches_by_reader {
 
     #[tokio::test]
     async fn r4677000_anyone_reads_the_five_newest_patches_when_that_run_is_longer() {
-        // No game anywhere: the newest line is its major and its newest patch, and each line before is its
-        // major alone, so the newest line and one of the line before are three, short of five.
+        // No game anywhere: the newest line is its major, and its newest patch when that is no major
+        // (R1973001 folds every other patch into it), and each line before is its major alone, so the
+        // newest line and one of the line before are at most three, short of five, whatever history
+        // ships (#5339).
+        let newest = jackioh_cards::patch_history()
+            .into_iter()
+            .rfind(|step| step.tier != PatchTier::Micro)
+            .expect("a major has shipped");
+        let newest_line_windows = if newest.tier == PatchTier::Major { 1 } else { 2 };
         let app = test_app().await;
         let (_, _, all) = get_as(&app, "/api/stats/cards", Some(DEV_TOKEN)).await;
         let every = names(&all);
@@ -2308,7 +2321,7 @@ mod r4677000_patches_by_reader {
             .iter()
             .take_while(|name| line(name) == line(&every[0]))
             .count();
-        assert_eq!(newest_line, 2);
+        assert_eq!(newest_line, newest_line_windows);
         assert!(newest_line + 1 < PUBLIC_STATS_PATCHES_NEWEST);
         assert!(every.len() > PUBLIC_STATS_PATCHES_NEWEST);
         let (status, _, data) = get_public(&app, "/api/stats/cards").await;

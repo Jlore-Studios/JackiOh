@@ -9,7 +9,8 @@
 
 use jackioh_engine::config::OPENING_COINS;
 use jackioh_engine::{
-    CardDef, CardInstance, GameState, PlayerId, find_def, handicap_of, query_cost, tribute_cost_of,
+    CardDef, CardInstance, GameState, PlayerId, find_def, handicap_of, mana_cap_of, query_cost,
+    tribute_cost_of,
 };
 
 use crate::config::{AI_EVAL, AI_MULLIGAN_TRIBUTE_ALLOWANCE, AiMulliganCurve};
@@ -39,13 +40,14 @@ fn kept_by(
 
 /// R2977000: the dearest card `seat`'s mulligan keeps by the plain rule. `keep_max_cost` is the bound
 /// of a seat with no mana bonus (a human's turn-3 play); the seat's `mana_bonus` (R181) gives it that
-/// many more crystals every turn, so the bound moves up by it, never past the seat's `mana_cap` (no
-/// turn's mana passes it) and never below 0. It reads the seat's handicap, never its tier.
+/// many more crystals every turn, so the bound moves up by it, never past the seat's mana cap (no turn's
+/// mana passes it; the engine's `mana_cap_of`, so a cap raised for the rest of the game counts, R5223000)
+/// and never below 0. It reads the seat's handicap, never its tier.
 pub fn mulligan_keep_bound(state: &GameState, seat: PlayerId, keep_max_cost: i32) -> i32 {
-    let handicap = handicap_of(&state.players[seat]);
+    let side = &state.players[seat];
     keep_max_cost
-        .saturating_add(handicap.mana_bonus)
-        .min(handicap.mana_cap)
+        .saturating_add(handicap_of(side).mana_bonus)
+        .min(mana_cap_of(side))
         .max(0)
 }
 

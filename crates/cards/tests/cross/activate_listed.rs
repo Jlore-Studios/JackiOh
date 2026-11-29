@@ -61,7 +61,7 @@ const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 117] = [
+const ACTIVATE_CARDS: [&str; 118] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -153,6 +153,7 @@ const ACTIVATE_CARDS: [&str; 117] = [
     "stinkyscapeplus-038",
     "stinkyscapeplus-055",
     "stinkyscapeplus-059",
+    "stinkyscapeplus-061-1",
     "stinkyscapeplus-109",
     "stinkyscapeplus-124",
     "stinkyscapeplus-125",
@@ -2445,6 +2446,22 @@ mod stinkyscape {
             printed("stinkyscape-172", "resources", radiant)
         );
     });
+    // R5347003: S+ #61.1 Shawarma Law's Radiant face Tributes itself; its base face lists no Activate.
+    both_faces!(sp_n61_1_shawarma_law, |radiant: bool| {
+        const LAW: &str = "stinkyscapeplus-061-1";
+        let mut s = scenario(json!({
+            "p1": { "backrow": [on(LAW, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p2": { "hand": [FILLER], "library": [X, X] },
+        }));
+        let id = s.card(LAW).id.clone();
+        if !radiant {
+            assert!(listed(&s, &id).is_empty(), "the base face has no Activate");
+            return;
+        }
+        activate_listed(&mut s, LAW, any);
+        assert!(s.backrow(P1, 1).is_none(), "tributed from its zone");
+    });
+
     both_faces!(s_n173_abandoned_spice_tower, |radiant: bool| {
         let s = mined("stinkyscape-173", radiant);
         let spices = s
@@ -2603,13 +2620,26 @@ mod stinkyscape {
             radiant
         ));
         // R3996001: v4 once a turn and v5 twice, each with an extra turn cooldown that leaves this turn's
-        // uses alone.
-        both_faces!(sp_n9_drone_assembler_v4, |radiant: bool| assembles(
-            ASSEMBLER_V4,
-            INTERCEPTOR,
-            1,
-            radiant
-        ));
+        // uses alone. R5347002: since issue #5347 v4 has a second Activate, once a turn with no cooldown:
+        // each lists, each summons an Interceptor at the named Unit, and with both spent none is listed.
+        both_faces!(sp_n9_drone_assembler_v4, |radiant: bool| {
+            let mut s = facing(json!([on(ASSEMBLER_V4, radiant)]), json!([TOUGH, TOUGH]));
+            let id = s.card(ASSEMBLER_V4).id.clone();
+            let target = s.unit_at(P2, 2).id;
+            for ability in ["assemble", "assemble-again"] {
+                let aim = aimed_at(&target);
+                let events = activate_listed(&mut s, ASSEMBLER_V4, move |action| {
+                    aim(action) && ability_of(action).as_deref() == Some(ability)
+                });
+                assert_eq!(summoned_defs(&events), vec![INTERCEPTOR.to_string()], "{ability}");
+                assert_eq!(
+                    hits_on(&events, &target).first().copied(),
+                    Some(token_attack(INTERCEPTOR, radiant)),
+                    "{ability}"
+                );
+            }
+            assert!(listed(&s, &id).is_empty(), "both Activates' one use a turn spent");
+        });
         both_faces!(sp_n10_drone_assembler_v5, |radiant: bool| assembles(
             ASSEMBLER_V5,
             INTERCEPTOR,

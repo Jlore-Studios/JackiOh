@@ -742,6 +742,26 @@ mod the_mulligans_curve {
         }
     }
 
+    /// R5223000: the bound's cap is the engine's `mana_cap_of`, so a cap raised for the rest of the game (FvH
+    /// #18, `PlayerState.mana_cap_bonus`) lifts it as the handicap's own cap would. A seat with 3 bonus
+    /// crystals at a cap of `MAX_MANA` opens at `keep_max_cost` + 3, which the cap holds to `MAX_MANA` until a
+    /// raise lets it through.
+    #[test]
+    fn r5223000_the_bound_reads_a_cap_raised_for_the_rest_of_the_game() {
+        costs_hold();
+        let state = on(&dealt_game("decide-r5223000-raised"), Some(mana(3, MAX_MANA)));
+        let open = AI_MULLIGAN.keep_max_cost + 3;
+        for raised in [None, Some(1), Some(2), Some(5)] {
+            let mut state = state.clone();
+            state.players[PlayerId::P2].mana_cap_bonus = raised;
+            assert_eq!(
+                mulligan_keep_bound(&state, PlayerId::P2, AI_MULLIGAN.keep_max_cost),
+                open.min(MAX_MANA + raised.unwrap_or(0)),
+                "{raised:?}"
+            );
+        }
+    }
+
     #[test]
     fn r2977000_a_seat_with_any_bonus_keeps_cards_up_to_three_plus_that_bonus() {
         dearer_costs_hold();

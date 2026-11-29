@@ -41,7 +41,9 @@ use jackioh_shared::bots::signals::{RematchPlan, rematch_plan};
 use crate::api::queue::restamp_older;
 use crate::support::deps::{TestAppOptions, add_user, call, test_app_with};
 use crate::support::engine::playable;
-use crate::support::store::{fake_lock, from, q, record_calls};
+use crate::support::store::{
+    LoadSample, fake_lock, from, q, record_calls, sample_at_first_load, stop_sampling,
+};
 
 /// The app with the fallback switched on (or off), and no fixtures.
 async fn app_with_bots(on: bool) -> Arc<App> {
@@ -1071,6 +1073,36 @@ async fn r1453_a_start_that_fails_lets_the_bot_go() {
     let profile = q!(app, profiles_get_by_id(&person)).expect("the person");
     assert_eq!(profile.in_match_id, None);
     assert!(matches(&app).await.is_empty(), "no match started");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r5351000_a_queued_player_paired_with_a_ladder_bot_is_not_flagged_while_the_statistics_load() {
+    let app = app_with_bots(true).await;
+    let (person, _) = new_person(&app, 1000.0).await;
+    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    let sample = sample_at_first_load(&app, &[person.as_str(), bot.as_str()]).await;
+
+    let report = try_pair(&app).await.expect("a sweep");
+    stop_sampling(&app).await;
+
+    assert_eq!(
+        sample.lock().expect("the sample").clone(),
+        Some(LoadSample {
+            open_tickets: 1,
+            flagged: 0,
+            seated: 0,
+            claimed_rooms: 0,
+        }),
+        "at the load's first read the ticket is open and neither seat is flagged or held",
+    );
+    assert_eq!(report.made, 1);
+    let person_row = q!(app, profiles_get_by_id(&person)).expect("the person");
+    let game = person_row.in_match_id.expect("the person is in a game");
+    let bots = q!(app, bots_list());
+    assert_eq!(bots[0].in_match_id.as_deref(), Some(game.as_str()));
+    assert!(app.matches.has(&game), "the match is running");
+    assert_eq!(matches(&app).await.len(), 1);
 }
 
 #[tokio::test(start_paused = true)]

@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { StatsLoading } from "../net/api.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { GamesPanel } from "./GamesPanel.tsx";
 import { statsTestid } from "./testids.ts";
@@ -50,6 +51,34 @@ function answer(body: unknown): Response {
 }
 
 const FIGURE_LINES = [/First player wins/, /Median .* turns/, /reach fatigue/];
+
+/** `GET /api/stats/loading`'s answer (R5186000): a load on its second step, or none under way. */
+function loadingAnswer(loading: boolean): StatsLoading {
+  return loading
+    ? { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null }
+    : { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null };
+}
+
+/**
+ * A fetch that answers the load's route with `loading` and the game figures' reads in turn from `games`,
+ * a rejection standing for a read that found no answer in time; `calls` counts each route's reads.
+ */
+function routed(loading: boolean, games: (() => Promise<Response>)[]) {
+  const calls = { games: 0, loading: 0 };
+  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.includes("/api/stats/loading")) {
+      calls.loading += 1;
+      return Promise.resolve(answer(loadingAnswer(loading)));
+    }
+    const next = games[calls.games] ?? (() => Promise.resolve(answer(gamesResponse(FIGURES))));
+    calls.games += 1;
+    return next();
+  });
+  return { calls, fetchMock };
+}
+
+const unanswered = () => Promise.reject(new TypeError("Failed to fetch"));
 
 afterEach(() => {
   cleanup();
@@ -125,10 +154,8 @@ describe("R1994000 the Games panel", () => {
   });
 
   it("R1994000 a failed load offers Try again", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-      .mockResolvedValueOnce(answer(gamesResponse(FIGURES)));
+    // No load under way (R5186000), so the failed read says so rather than asking again.
+    const { calls, fetchMock } = routed(false, [unanswered]);
     vi.stubGlobal("fetch", fetchMock);
 
     render(<GamesPanel patch="" mode="" />);
@@ -141,7 +168,18 @@ describe("R1994000 the Games panel", () => {
     expect(await screen.findByText("First player wins 51% of decided games (±5)", undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText("Game figures unavailable")).toBeNull();
     expect(screen.queryByTestId(statsTestid.gamesRetry)).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(calls.games).toBe(2);
+  });
+
+  it("R5348000 a read that finds no answer in time while the server still loads the statistics asks again", async () => {
+    const { calls, fetchMock } = routed(true, [unanswered]);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<GamesPanel patch="" mode="" />);
+
+    expect(await screen.findByText("First player wins 51% of decided games (±5)", undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("Game figures unavailable")).toBeNull();
+    expect(calls).toEqual({ games: 2, loading: 1 });
   });
 
   it("R2567000 the first player's share reads over the decided games, with no draw figure", async () => {

@@ -551,10 +551,10 @@
    "tier": "silver",
    "fightEffect": {
     "type": "ownArmor",
-    "n": 1
+    "n": 3
    },
    "starter": true,
-   "text": "Your hero starts each fight with 1 Armor for each level."
+   "text": "Your hero starts each fight with 3 Armor for each level."
   },
   {
    "id": "temp-greedy",
@@ -619,9 +619,9 @@
    "tier": "diamond",
    "fightEffect": {
     "type": "ownArmor",
-    "n": 2
+    "n": 6
    },
-   "text": "A mini-boss's strong artifact: your hero starts each fight with 2 Armor for each level."
+   "text": "A mini-boss's strong artifact: your hero starts each fight with 6 Armor for each level."
   },
   {
    "id": "temp-final-relic",

@@ -154,7 +154,8 @@ creditsLine: string, marks: Array<CardMark>, quest: QuestView | null, copying: C
  */
 typeLine: string, 
 /**
- * The tags the frame prints, in the face's words, "All Tribes" in place of every tribal tag (R1382).
+ * The tags the frame prints, in the face's words, "All Tribes" in place of every tribal tag (R1382), each
+ * short on a crowded row (R5375000).
  */
 tagChips: Array<TagChip>, 
 /**

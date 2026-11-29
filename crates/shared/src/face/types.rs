@@ -635,7 +635,10 @@ pub struct TuningChip {
 pub struct TagChip {
     /// The tag, or "All Tribes" for a card with every tribal tag (R1382).
     pub tag: String,
+    /// What the chip prints: `full`, or its short form on a row of `TAG_SHORT_FROM_CHIPS` chips or more (R5375000).
     pub text: String,
+    /// The tag's whole word in the face's words, the chip's tooltip and what plain text prints.
+    pub full: String,
 }
 
 /// R1852005, R2249000: a Starship's pieces on the face shown.
@@ -900,7 +903,8 @@ pub struct FaceModel {
     pub copying: Option<Copying>,
     /// The type line in the face's words: "Unit", "Token Unit", on a Chinese face "衍生物单位" (R1177001).
     pub type_line: String,
-    /// The tags the frame prints, in the face's words, "All Tribes" in place of every tribal tag (R1382).
+    /// The tags the frame prints, in the face's words, "All Tribes" in place of every tribal tag (R1382), each
+    /// short on a crowded row (R5375000).
     pub tag_chips: Vec<TagChip>,
     /// The states the card is in, as badges, in rail order.
     pub badges: Vec<StateBadge>,

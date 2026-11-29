@@ -112,11 +112,15 @@ describe("the Almanac with the Stinkyscape set previewed (R1883000)", () => {
     expect(DECK_CHIP_TAGS).not.toContain("War Doctrine");
     expect(ALMANAC_CHIP_TAGS).toContain("War Doctrine");
     render(<AlmanacRoute />);
-    expect(chips("Tag")).toEqual([...ALMANAC_CHIP_TAGS]);
-    for (const tag of STINKYSCAPE.flatMap((def) => def.tags)) expect(chips("Tag"), tag).toContain(tag);
+    // Each read walks the whole rendered pool, which the shipped sets keep growing (#5223: one read per
+    // tag and per card ran this past its timeout in the merge queue), so each is read once.
+    const tagChips = chips("Tag");
+    expect(tagChips).toEqual([...ALMANAC_CHIP_TAGS]);
+    for (const tag of STINKYSCAPE.flatMap((def) => def.tags)) expect(tagChips, tag).toContain(tag);
     fireEvent.click(screen.getByTestId(filterTagId("Drone Core")));
     const drones = STINKYSCAPE.filter((def) => def.tags.includes("Drone Core")).map((def) => def.id);
     expect(drones.length).toBeGreaterThan(0);
-    for (const id of drones) expect(shownIds(), id).toContain(id);
+    const shown = shownIds();
+    for (const id of drones) expect(shown, id).toContain(id);
   }, SLOW);
 });

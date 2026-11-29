@@ -188,10 +188,23 @@ fn r4154400_the_ai_trades_a_card_it_cannot_play_before_its_turn_after_next() {
 /// `perm_mod` on its maximum for the rest of the game, `stolen` crystals past the cap (R4331001) and Double
 /// Header's cost moved by `cost_mod`, the maximum set as the engine sets it (`max_mana_for`).
 fn lowered(state: &GameState, crystals: i32, perm_mod: i32, stolen: i32, cost_mod: i32) -> GameState {
+    raised(state, crystals, perm_mod, stolen, cost_mod, 0)
+}
+
+/// R5223000: `lowered` with the AI's cap raised by `raise` for the rest of the game (R5237003, FvH #18).
+fn raised(
+    state: &GameState,
+    crystals: i32,
+    perm_mod: i32,
+    stolen: i32,
+    cost_mod: i32,
+    raise: i32,
+) -> GameState {
     let mut state = state.clone();
     let side = &mut state.players[AI];
     side.turns_started += crystals - jackioh_engine::mana_crystal_count(side);
     side.mana.perm_mod = perm_mod;
+    side.mana_cap_bonus = Some(raise).filter(|raise| *raise != 0);
     side.stolen_mana_crystals = Some(stolen).filter(|stolen| *stolen != 0);
     side.mana.max = jackioh_engine::max_mana_for(side);
     side.mana.current = side.mana.current.min(side.mana.max);
@@ -243,27 +256,49 @@ fn r4812000_crystals_stolen_past_the_cap_leave_the_next_refresh_growing() {
     );
 }
 
+/// R5223000: the grid also raises the cap for the rest of the game, as FvH #18 does.
 #[test]
 fn r4812000_the_dead_reading_agrees_with_the_engines_next_refresh() {
     let base = dead_board("ai-trade-grid", 1);
-    for crystals in 1..=6 {
+    for crystals in 1..=8 {
         for perm_mod in [0, -1, -2] {
             for stolen in [0, 1, 2] {
                 for cost_mod in [-2, -1, 0, 1, 2] {
-                    // A maximum §2.3 floors at 0 is left unmodelled (R4812000).
-                    if crystals.min(jackioh_engine::config::MAX_MANA) + stolen + perm_mod < 0 {
-                        continue;
+                    for raise in [0, 1, 2] {
+                        // A maximum §2.3 floors at 0 is left unmodelled (R4812000).
+                        if crystals.min(jackioh_engine::config::MAX_MANA + raise) + stolen + perm_mod < 0 {
+                            continue;
+                        }
+                        let state = raised(&base, crystals, perm_mod, stolen, cost_mod, raise);
+                        let header = double_header_of(&state);
+                        let cost = jackioh_engine::own_cost(&state, &header).expect("a cost");
+                        assert_eq!(
+                            dead_in_hand(&state, AI, &header),
+                            cost > next_refresh(&state),
+                            "{crystals} crystals, {perm_mod} for the game, {stolen} stolen, cap raised {raise}, \
+                             cost {cost}"
+                        );
                     }
-                    let state = lowered(&base, crystals, perm_mod, stolen, cost_mod);
-                    let header = double_header_of(&state);
-                    let cost = jackioh_engine::own_cost(&state, &header).expect("a cost");
-                    assert_eq!(
-                        dead_in_hand(&state, AI, &header),
-                        cost > next_refresh(&state),
-                        "{crystals} crystals, {perm_mod} for the game, {stolen} stolen, cost {cost}"
-                    );
                 }
             }
         }
     }
+}
+
+/// R5223000: FvH #18 raised the AI's cap by 2, and 5 crystals of its own stand under the raised cap of 6: the
+/// next refresh brings 6, which pays for a (6) Double Header. Read against the unraised `MAX_MANA`, the
+/// count of 5 had stopped growing and the card was dead.
+#[test]
+fn r5223000_a_cap_raised_for_the_rest_of_the_game_keeps_the_next_refresh_growing() {
+    let state = raised(&dead_board("ai-trade-raised", 1), 5, 0, 0, 2, 2);
+    let header = double_header_of(&state);
+    assert_eq!(state.players[AI].mana.max, 5);
+    assert_eq!(jackioh_engine::mana_cap_of(&state.players[AI]), 6);
+    assert_eq!(next_refresh(&state), 6);
+    assert_eq!(jackioh_engine::own_cost(&state, &header), Some(6));
+    assert!(jackioh_engine::is_tradable(&state, &header));
+    assert!(
+        !dead_in_hand(&state, AI, &header),
+        "R5223000: the 6 its next refresh brings pays for its (6)"
+    );
 }

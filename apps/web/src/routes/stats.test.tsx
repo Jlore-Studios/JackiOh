@@ -30,7 +30,7 @@ vi.mock("../wasm/index.ts", async (importOriginal) => {
     },
   };
 });
-import { cardStatsPath } from "../net/api.ts";
+import { cardStatsPath, type StatsLoading } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
 import { clearReadCache, expireRead, rememberRead } from "../net/readCache.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
@@ -1705,11 +1705,19 @@ describe("R1966000 the Sets tab", () => {
   };
 
   /** Answers the card statistics of patch 0.1.0 with `BEFORE`, any other with `NOW` (or `answer`'s), and a card's details with Spark Pup's. */
-  function serveSets(answer: () => Response = () => new Response(JSON.stringify(NOW), { status: 200 })): void {
+  /** `loading`, whether `GET /api/stats/loading` reports a load under way (R5186000); any other route answers `{}`. */
+  function serveSets(
+    answer: () => Response | Promise<Response> = () => new Response(JSON.stringify(NOW), { status: 200 }),
+    loading = false,
+  ): void {
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
         const url = new URL(String(input), window.location.origin);
+        if (loading && url.pathname === "/api/stats/loading") {
+          const load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null };
+          return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
+        }
         if (url.pathname.startsWith("/api/stats/cards/")) {
           return Promise.resolve(new Response(JSON.stringify(MOCK_DRILL_DOWN), { status: 200 }));
         }
@@ -1847,6 +1855,24 @@ describe("R1966000 the Sets tab", () => {
     up = true;
     fireEvent.click(retry);
     expect(await screen.findByTestId(statsTestid.setsTable, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R5348000 a read that finds no answer in time while the server still loads the statistics asks again", async () => {
+    // The page's first two reads of the card statistics (the Sets tab's, and the Cards tab's if it reads) find
+    // no answer in time, while the server reports its load (R5186000).
+    let unanswered = 2;
+    serveSets(() => {
+      if (unanswered > 0) {
+        unanswered -= 1;
+        return Promise.reject(new TypeError("Failed to fetch"));
+      }
+      return new Response(JSON.stringify(NOW), { status: 200 });
+    }, true);
+    at("/stats?tab=sets");
+    render(<StatsRoute />);
+    expect(await screen.findByTestId(statsTestid.setsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("The set statistics didn't load.")).toBeNull();
+    expect(unanswered).toBe(0);
   });
 
   it("R1966000 says so when the patch has no games, and when no card is far from 50%", async () => {

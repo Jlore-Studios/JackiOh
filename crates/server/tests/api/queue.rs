@@ -37,7 +37,9 @@ use jackioh_server::db::store::{BotDeck, NewBot, ProfileStatus, SavedDeck, Store
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
-use crate::support::store::{fake_lock, from, q, to_json, uuid};
+use crate::support::store::{
+    LoadSample, fake_lock, from, q, sample_at_first_load, stop_sampling, to_json, uuid,
+};
 
 /// R143's seeds sit in a process-wide map shared by this binary: a test that sends a seed or counts it
 /// takes this lock, `api::bots`' bot-door tests too (R1989000).
@@ -3298,5 +3300,85 @@ mod a_second_enqueue_is_refused {
         assert_eq!(refused["error"]["details"]["ticketId"], json!(ticket_id));
         assert_eq!(open_count(&app).await, 1);
         assert_eq!(tickets_table(&app).await.len(), 1);
+    }
+}
+
+/// R5351000: the sweep takes the win-rate snapshot (R3049000) before it claims a ticket, so a pair
+/// the statistics hold up leaves both tickets open (`/api/auth/me` answers `queued: true`), and
+/// sets no flag and holds no seat, until the game exists.
+mod r5351000_a_pair_waits_for_the_statistics_before_it_claims {
+    use super::*;
+
+    fn bo1(id: &'static str, profile_id: &'static str) -> SeedTicket<'static> {
+        SeedTicket {
+            id,
+            profile_id,
+            rating: 1000,
+            waited_ms: 1_000,
+            mode: "bo1",
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5351000_two_queued_players_are_neither_flagged_nor_seated_while_the_statistics_load() {
+        let app = test_app().await;
+        seed_ticket(&app, bo1("t-a", "player-a")).await;
+        seed_ticket(&app, bo1("t-b", "player-b")).await;
+        let sample = sample_at_first_load(&app, &["player-a", "player-b"]).await;
+
+        let made = try_pair(&app).await.expect("a sweep").made;
+        stop_sampling(&app).await;
+
+        assert_eq!(
+            sample.lock().expect("the sample").clone(),
+            Some(LoadSample {
+                open_tickets: 2,
+                flagged: 0,
+                seated: 0,
+                claimed_rooms: 0,
+            }),
+            "at the load's first read both tickets are open, nobody is flagged or seated",
+        );
+        assert_eq!(made, 1);
+        let match_id = in_match_of(&app, "player-a").await;
+        assert_ne!(match_id, Value::Null);
+        assert_eq!(in_match_of(&app, "player-b").await, match_id);
+        let id = match_id.as_str().expect("a match id");
+        assert!(app.matches.has(id), "the match is running");
+        let rows = matches_table(&app).await;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["status"], "live");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5351000_a_ticket_canceled_while_the_statistics_load_stays_canceled() {
+        let app = test_app().await;
+        seed_ticket(&app, bo1("t-a", "player-a")).await;
+        seed_ticket(&app, bo1("t-b", "player-b")).await;
+        let reached = Arc::new(AtomicU32::new(0));
+        let seen = Arc::clone(&reached);
+        fake_lock(&app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+            if method == "statsTotals.loadRecords" && seen.fetch_add(1, Ordering::SeqCst) == 0 {
+                for ticket in tables.tickets.iter_mut().filter(|ticket| ticket.id == "t-b") {
+                    ticket.status = jackioh_server::db::store::TicketStatus::Canceled;
+                }
+            }
+            CallOutcome::Proceed
+        }));
+
+        let made = try_pair(&app).await.expect("a sweep").made;
+        stop_sampling(&app).await;
+
+        assert_eq!(
+            reached.load(Ordering::SeqCst),
+            1,
+            "the statistics were loaded once"
+        );
+        assert_eq!(made, 0);
+        assert!(matches_table(&app).await.is_empty());
+        assert_eq!(in_match_of(&app, "player-a").await, Value::Null);
+        assert_eq!(in_match_of(&app, "player-b").await, Value::Null);
+        assert_eq!(ticket(&app, "t-a").await["status"], "open");
+        assert_eq!(ticket(&app, "t-b").await["status"], "cancelled");
     }
 }
