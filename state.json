@@ -20025,6 +20025,7 @@
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 655,
       "started_at": "2026-11-29T03:46:07Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -44975,9 +44976,33 @@
         "title": "Patch: the AI counts the Armor a hit wears off a hero even when the Armor takes the hit whole, so it expects an armored hero to be chipped at",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "971ef8bb231124d4a9523cdb25eb41684484b109",
+        "issue": 5242,
+        "merged_at": "2026-11-29T04:13:25Z",
+        "n": 655,
+        "pr": 5330,
+        "queued_at": "2026-11-29T04:13:25Z",
+        "sha": "8cbc1bee9550d5b141aafec61285f57f0437318c",
+        "status": "queued",
+        "title": "Patch: Zephrys and the autopilot count a hero's Armor wearing down hit by hit when they look for lethal, and a hit that takes a floored hero to its floor wears its Armor",
+        "tries": 0
       }
     ],
-    "count": 654
+    "count": 655
   },
   "statistics": {
     "at": "2026-11-29T04:08:37Z"
