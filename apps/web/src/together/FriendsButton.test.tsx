@@ -39,6 +39,9 @@ await friendsDrawerChunk.load();
 
 const SLOW = { timeout: 8_000 } as const;
 const TEST_MS = 15_000;
+/** R3728001's three opens and closes take about ten seconds on CI's runners, which a loaded runner has
+ * stretched past `TEST_MS` (twice on PR #5377, 15.4 s): twice its budget. */
+const DRAWER_ROUNDS_MS = 2 * TEST_MS;
 
 const ME: PlayerRef = { profileId: "profile-1", username: "Me#1" };
 const SINCE = "2026-10-01T00:00:00.000Z";
@@ -260,7 +263,7 @@ describe("#1831 R3728000 where the Friends button sits", () => {
       closed();
       expect(opener).toHaveFocus();
     },
-    TEST_MS,
+    DRAWER_ROUNDS_MS,
   );
 });
 
