@@ -20344,6 +20344,7 @@
       "run_id": "46312647490",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check_n": 680,
       "started_at": "2026-11-29T21:31:46Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -43574,9 +43575,33 @@
         "title": "Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "2b896702491a5c4b641ebc64e272c89189737245",
+        "issue": 5460,
+        "merged_at": "2026-11-29T22:03:50Z",
+        "n": 680,
+        "pr": 5467,
+        "queued_at": "2026-11-29T22:03:50Z",
+        "sha": "879f7d07983f1efe275790d7f2a56ddeed403867",
+        "status": "queued",
+        "title": "Patch: the AI counts the Starship Pieces Kethspiracy makes in the turn it plans, so it casts Kethspiracy",
+        "tries": 0
       }
     ],
-    "count": 679
+    "count": 680
   },
   "statistics": {
     "at": "2026-11-29T21:54:16Z"
