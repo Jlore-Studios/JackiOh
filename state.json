@@ -46132,7 +46132,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5438": {
+        "at": "2026-11-29T13:21:21Z",
+        "why": "Confirmed: lesson 2's Armor entry finds Armor only on a whole-hit `damageAbsorbed` (`apps/web/src/tutorial/discoveries.ts:207`), but the engine reports a partial hit as `damage` with `absorbed` (R1360, R1361), and no AI-deck card prints Armor (only Defense Position's +1, \u00a71.1) while the player's weakest attacker hits for 2, so the attack the wall hint asks for (`scripts/keywords.ts:39`) never comp"
+      }
+    },
     "auto_approved": [
       "2026-11-28T14:20:51Z",
       "2026-11-28T16:10:51Z",
