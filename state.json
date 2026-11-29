@@ -45865,7 +45865,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5426": {
+        "at": "2026-11-29T10:59:36Z",
+        "why": "Confirmed: `Prompt.tsx:505` and `:1192` show `t(pending.prompt)`, and a scan of the non-test code in the card scripts and engine effects finds 41 prompt literals that `t()` can't match exactly or by pattern (44 with the `if radiant` arms, such as `c048_toxic_timmy.rs:25-28`), so a Chinese reader sees these choice titles in English, while R711000 and R4676001 both say prompt titles are read through"
+      }
+    },
     "auto_approved": [
       "2026-11-28T12:48:41Z",
       "2026-11-28T14:20:51Z",
