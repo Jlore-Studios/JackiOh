@@ -23823,6 +23823,7 @@
     "5458": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-11-29T19:34:43Z",
         "difficulty": "medium",
