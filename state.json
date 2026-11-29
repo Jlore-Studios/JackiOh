@@ -46729,7 +46729,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5449": {
+        "at": "2026-11-29T17:21:21Z",
+        "why": "Confirmed on main: only the Cards tab (`stats.tsx:920`), the Sets tab (`:1032`) and GamesPanel ask again via `askAgain`, while the versions, Major patch running, Hall of Fame and drill-down reads (`stats.tsx:1056`, `:1072`, `:1089`, `:1120`) and `CardStatsBlock.tsx:90` show an error at once, though each waits on a `kept_snapshot` load whose `LoadTicket` counts on the same `card_stats.load` that `/"
+      }
+    },
     "auto_approved": [
       "2026-11-28T16:10:51Z",
       "2026-11-28T16:10:51Z",
