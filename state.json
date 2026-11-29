@@ -23969,6 +23969,7 @@
       "run_id": "46304410880",
       "runs_on": "night-vm-gpt",
       "self_check_findings": [],
+      "spot_check_n": 678,
       "started_at": "2026-11-29T20:04:23Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -46976,7 +46977,7 @@
         "verdict": "clean"
       }
     ],
-    "count": 677
+    "count": 678
   },
   "statistics": {
     "at": "2026-11-29T20:23:47Z"
