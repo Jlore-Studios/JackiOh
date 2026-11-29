@@ -4082,7 +4082,7 @@ meditativeplus-001: # Bob's Plan
   zh:
     name: 鲍勃的计划
     base: 将一张随机胜利条件牌置入你的手牌，并附上它的计划：登顶附上大本营；奥特兰疆域附上星际航图；无尽之海一瞥附上无限储备；美学化游戏则发现一张水疗日、车库大甩卖或练腿日。
-    radiant: 将一张随机光辉胜利条件牌置入你的手牌，并附上它的光辉计划：登顶附上光辉大本营；奥特兰疆域附上光辉星际航图；无尽之海一瞥附上光辉无限储备；美学化游戏则发现一张光辉水疗日、车库大甩卖或练腿日。
+    radiant: 将一张随机光辉胜利条件牌置入你的手牌，并附上它的光辉计划：登顶附上光辉大本营；奥特兰疆域附上光辉星际航图；无尽之海一瞥附上光辉无限储备；美学化游戏则发现一张光辉水疗日、光辉车库大甩卖或光辉练腿日。
 meditativeplus-001-1: # Base Camp
   flavour: Warm tents, thin air, and two coins for the vending machine at the top.
   voice:
@@ -7078,7 +7078,7 @@ stinkyscapeplus-006: # Wines McCheese
   zh:
     name: 威恩斯·麦奇士
     base: 回合开始时：随机将一张上等发酵葡萄、臭奶酪或幸运币置入你的手牌。
-    radiant: 回合开始时：随机将一张光辉上等发酵葡萄、臭奶酪或幸运币置入你的手牌。
+    radiant: 回合开始时：随机将一张光辉上等发酵葡萄、光辉臭奶酪或光辉幸运币置入你的手牌。
 stinkyscapeplus-006-1: # Fine Fermented Grape
   flavour: Aged in a barrel nobody labelled. It tastes like regret, but expensive regret.
   voice:
@@ -8312,7 +8312,7 @@ stinkyscapeplus-133: # Great Paperclip Theory III
   zh:
     name: 伟大回形针理论III
     base: 将一张匕耀置入你的手牌。你第一次打出每张自动机-ζ法力值消耗的牌时，将下一个法力值消耗的自动机-ζ置入你的手牌。
-    radiant: 将光辉匕首和光辉耀斑各一张置入你的手牌。你第一次打出每张光辉自动机-ζ法力值消耗的牌时，将下一个法力值消耗的光辉自动机-ζ置入你的手牌。
+    radiant: 将一张光辉匕耀置入你的手牌。你第一次打出每张光辉自动机-ζ法力值消耗的牌时，将下一个法力值消耗的光辉自动机-ζ置入你的手牌。
 stinkyscapeplus-133-1: # Daglare
   flavour: A dagger with wings and zero patience for foot traffic.
   voice:
@@ -9487,7 +9487,7 @@ felinorsvshumans-057-3: # Felinor Companion
   zh:
     name: 猫族伙伴
     base: 随机召唤一个宽猫族、窄猫族或方猫族。
-    radiant: 随机召唤一个光辉宽猫族、窄猫族或方猫族。
+    radiant: 随机召唤一个光辉宽猫族、光辉窄猫族或光辉方猫族。
 felinorsvshumans-057-4: # Wide Felinor
   flavour: It loafed in one spot for so long that the spot became load-bearing.
   voice:

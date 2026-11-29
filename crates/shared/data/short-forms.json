@@ -47,6 +47,11 @@
         "en": "Cry: Place {tokens|Plague Counter|Plague Counters} on this.\nActivate: Spend one to summon a Radiant Right-house defender or Wrong-House Attacker."
       }
     },
+    "classicplus-019": {
+      "radiant": {
+        "en": "Summon the five Radiant Losers in zones 1 to 5, skipping full or Locked ones. Trigger Mid Loser's Cry."
+      }
+    },
     "classicplus-019-2": {
       "radiant": {
         "en": "Can't attack\nEnd of turn: Attack a random enemy Unit. A kill across from your Bot Loser is its kill."
@@ -54,7 +59,7 @@
     },
     "classicplus-042-1": {
       "radiant": {
-        "en": "Activate: Gain {mana} mana. Heal your hero {heal}. Your opponent discards {discards}. Add a Radiant Book, KY, Legendary and (4) Cost card at ({setCost})."
+        "en": "Activate: Gain {mana} mana. Heal your hero {heal}. Your opponent discards {discards}. Add a Radiant Book, Radiant KY, Radiant Legendary and Radiant (4) Cost card at ({setCost})."
       }
     },
     "classicplus-037": {
@@ -505,11 +510,6 @@
     "stinkyscapeplus-132": {
       "radiant": {
         "en": "Choose one: α or β.\nAdd a Radiant Dagger/Flare. The first play of each cost of Automa-α/β adds the next cost's, Radiant."
-      }
-    },
-    "stinkyscapeplus-133": {
-      "radiant": {
-        "en": "Add a Radiant Dagger and Flare. The first play of each cost of Radiant Automa-ζ adds the next cost's, Radiant."
       }
     },
     "stinkyscapeplus-142": {

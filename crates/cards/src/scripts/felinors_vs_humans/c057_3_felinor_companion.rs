@@ -1,7 +1,8 @@
 //! FvH #57.3 Felinor Companion (SPEC §8.14 row 57.3; §6.3 Summon, R60, R64, R129): (1) Spell,
 //! Other-Origins, Token (printed Epic), a token FvH #57 Otherworldly Hunting adds.
 //!   Base:    "Summon a random Wide Felinor, Narrow Felinor or Square Felinor."
-//!   Radiant: "Summon a random Radiant Wide Felinor, Narrow Felinor or Square Felinor."
+//!   Radiant: "Summon a random Radiant Wide Felinor, Radiant Narrow Felinor or Radiant Square Felinor."
+//!            (R5355001: Radiant before each, #5355)
 //!
 //! Engine: one `summonRandom` over the pool of FvH #57.4 Wide Felinor, #57.5 Narrow Felinor and #57.6
 //! Square Felinor, named by id (so the tokens and the held set are in it), one uniform pick drawn as it
