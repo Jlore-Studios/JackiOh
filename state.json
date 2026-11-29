@@ -22270,11 +22270,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-29T08:25:10Z",
+        "at": "2026-11-29T09:03:06Z",
         "difficulty": "hard",
         "provider": "claude-4",
-        "tier": "medium",
-        "why": "Rule 2: it changes the AI's evaluation (`crates/ai/src/evaluate.rs`, `config.rs`), which decides what the search plays."
+        "tier": "strong",
+        "why": "Rule line 2 (the AI): it adds an evaluation term and a decision price in crates/ai/src (evaluate.rs, decide.rs)"
       },
       "failures": 0,
       "forced": false,
