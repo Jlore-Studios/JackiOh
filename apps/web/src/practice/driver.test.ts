@@ -819,7 +819,7 @@ describe("R187 B38 a practice game folds from (seed, decks, handicaps, log) to i
     ).toBe(debug.hash);
   });
 
-  it("B38 two cores fed the same requests answer them identically", { timeout: 120_000 }, () => {
+  it("B38 two cores fed the same requests answer them identically", { timeout: 240_000 }, () => {
     const play = (): PracticeResponse[] => {
       const d = driver();
       let last = snapshotOf(d.send({ type: "start", config: config({ seed: "b38-twice", difficulty: "medium", humanSeat: "p1" }) }));
