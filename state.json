@@ -19392,9 +19392,7 @@
       "started_at": "2026-11-29T21:32:21Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [
-        "c:7259893499"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 7260918708
     },
