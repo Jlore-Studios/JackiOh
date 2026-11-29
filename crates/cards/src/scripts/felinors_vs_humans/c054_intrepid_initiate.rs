@@ -1,4 +1,4 @@
-//! FvH #54 Intrepid initiate (SPEC §8.14 row 54): (1) Unit, Human, Common, 2/3 → 2/6. Built by S08 (#5258).
+//! FvH #54 Intrepid Initiate (SPEC §8.14 row 54): (1) Unit, Human, Common, 2/3 → 2/6. Built by S08 (#5258).
 //!   Base:    "The first time you play a Spell, gain +{attack} Attack and Divine Shield." — attack 3
 //!   Radiant: "After you play a Spell, gain +{attack} Attack and Divine Shield." — attack 6
 //!
@@ -69,7 +69,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #54 Intrepid initiate — SPEC §8.14 row 54.
+// FvH #54 Intrepid Initiate — SPEC §8.14 row 54.
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -97,7 +97,7 @@ declare
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
   -- 0076 and 0079 add no table, 0082 drops custom_cards, which 0037 had added, and 0083, 0084, 0085, 0087, 0088 and
-  -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101 and 0102.
+  -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102 and 0103.
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[
@@ -944,6 +944,7 @@ end $$;
 \echo '### R1837000: cards_tags_check admits the five tags #1837 puts on shipped cards, rows as seed-catalog writes them ###'
 \echo '### R1857000: cards_tags_check admits the four Stinkyscape tags and rows of the set as seed-catalog writes them ###'
 \echo '### R2511000: cards_tags_check admits Legacy and a Training Grounds Legacy card as seed-catalog writes it ###'
+\echo '### R5382000: cards_tags_check admits Losecon, after Golem and before Token ###'
 -- 0002's cards_tags_check had no 'Jlockeed', so `db:seed-catalog` failed on #13 and #14; 0010
 -- re-adds the check with it, 0015 with patch v0.2.0's Book, Pancake and AI (B2.4), 0020 with the
 -- mechanics patch's Plague, 0026 with patch v0.2.Y's Catalyst, Prime and Acclaimed, 0030 with
@@ -955,7 +956,7 @@ end $$;
 -- Automa-α, Automa-β, Automa-γ, Automa-δ, Automa-Ω, Automa-ζ and Paperclip (R3535002), and 0099
 -- with #4577's nine (R4577001), Hallucination, Overclock, Batch, Recursion, Jailbreak, Firewall,
 -- Scraper, Singularity and Commander, and 0102 with #5235's three (R5235002), Plagiarized,
--- Roblox-Tool and Golem. Each probe row is removed before the next, and each probe
+-- Roblox-Tool and Golem, and 0103 with #5382's Losecon (R5382000). Each probe row is removed before the next, and each probe
 -- runs in a block of its own, so later checks see only the cards CHECK 10 seeded.
 do $$
 declare
@@ -967,7 +968,7 @@ declare
     'Legacy', 'Resource', 'Faction', 'Starship', 'Mindustrial', 'Mineral', 'Automa-α', 'Automa-β',
     'Automa-γ', 'Automa-δ', 'Automa-Ω', 'Automa-ζ', 'Paperclip', 'Hallucination', 'Overclock',
     'Batch', 'Recursion', 'Jailbreak', 'Firewall', 'Scraper', 'Singularity', 'Commander',
-    'Plagiarized', 'Roblox-Tool', 'Golem', 'Token'];
+    'Plagiarized', 'Roblox-Tool', 'Golem', 'Losecon', 'Token'];
   tag      text;
   refused  boolean;
 begin
@@ -983,14 +984,14 @@ begin
     delete from public.cards where id = 'check18-probe';
   end loop;
 
-  -- All fifty-two on one card: `<@` holds for the whole list, not only one tag at a time.
+  -- All fifty-three on one card: `<@` holds for the whole list, not only one tag at a time.
   begin
     insert into public.cards (id, card_index, name, set_id, type, tags, rarity, token, cost,
                               catalog_version)
     values ('check18-probe', '18', 'Check 18 probe', 'Core', 'Unit', catalog_tags, 'Common', false,
             '1'::jsonb, 'core-1');
   exception when check_violation then
-    raise exception 'FAIL (CHECK 18): cards_tags_check refuses a card carrying all fifty-two tags';
+    raise exception 'FAIL (CHECK 18): cards_tags_check refuses a card carrying all fifty-three tags';
   end;
   delete from public.cards where id = 'check18-probe';
 

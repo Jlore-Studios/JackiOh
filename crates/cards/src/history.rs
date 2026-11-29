@@ -134,7 +134,8 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// (R4424000), #4440 (R4440003: Profe Yates's exile; R4440050 to R4440055, and the Tributes of
 /// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
 /// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
-/// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005) and #5226 (R5226000).
+/// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000) and #5382 (R5382001 to
+/// R5382014).
 /// A card patch before them kept none, and a game it alters is refused by its final hash.
 /// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
 /// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
@@ -1639,6 +1640,195 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c079_twinspell::ID,
         "fragment:felinors-vs-humans-the-release-the-set-ships",
         twinspell_before_durability,
+    ),
+    // #5382 (R5382001 to R5382014): Humans vs Felinors Balance Patch I's script changes, kept until the
+    // fragment that ships them does (R4779000).
+    // Reignclipse's versions through v0.6.8 declared a `damage` number beside its `burns` (R4293000): the same
+    // script, kept apart so that each kept script covers only versions declaring its numbers.
+    (
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::ID,
+        "v0.6.8",
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c007_the_greatest_heist::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c007_the_greatest_heist::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c064_miner_v3::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c064_miner_v3::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c065_miner_v4::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c065_miner_v4::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c066_miner_v5::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c066_miner_v5::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c114_arctic_citadel::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c114_arctic_citadel::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c137_firststrike_capability::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c137_firststrike_capability::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape::c176_preemptive_strike::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape::c176_preemptive_strike::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c046_phase_fabric::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c046_phase_fabric::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c057_phase_weaver::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c057_phase_weaver::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c072_foreshadow::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c072_foreshadow::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c112_fortress::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c112_fortress::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c113_scepter::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c113_scepter::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c114_reign::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c114_reign::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c117_zenith::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c117_zenith::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c118_antumbra::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c118_antumbra::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c119_eclipse::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c119_eclipse::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c122_quad::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c122_quad::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c123_oct::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c123_oct::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c124_sei::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c124_sei::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c125_omura::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c125_omura::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c126_vela::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c126_vela::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c127_corvus::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c127_corvus::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c129_multiplicative_reconstructor::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c129_multiplicative_reconstructor::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c130_exponential_reconstructor::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c130_exponential_reconstructor::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c131_tetrative_reconstructor::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c131_tetrative_reconstructor::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c133_3_fortnith::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c133_3_fortnith::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c133_4_sceptumbra::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c133_4_sceptumbra::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c138_delta_definition::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c138_delta_definition::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c139_operation_omega::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c139_operation_omega::script_before_5382,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c016_1_travertine_stack::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c016_1_travertine_stack::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c036_heartrock::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c036_heartrock::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c088_cattail::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c088_cattail::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c116_spark_plug::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c116_spark_plug::script_before_5382,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c152_mana_leech::ID,
+        "fragment:humans-vs-felinors-balance-patch-i",
+        crate::scripts::felinors_vs_humans::c152_mana_leech::script_before_5382,
     ),
     // #5347 Stinkyscape+ Balance Changes IX (R4779000: keyed by its pending fragment): the scripts before it:
     // iKwzki's Duo of either side's permanent (R5347001), the Sack's and Sacked's release however the Sack

@@ -38,6 +38,7 @@
   );
   opacity: 0.7;
   animation: marks-shimmer 2.8s ease-in-out infinite alternate;
+  animation-play-state: var(--loop-play, running);
 }
 
 /* The crackling edge: a broken rim of the mark's color that flickers. */
@@ -51,6 +52,7 @@
     0 0 8px 1px color-mix(in srgb, var(--mark-glow) 80%, transparent);
   opacity: 0.85;
   animation: marks-crackle 1.4s steps(7, end) infinite;
+  animation-play-state: var(--loop-play, running);
 }
 
 /* Motes drifting up through the card, each on its own lane and beat. */
@@ -64,6 +66,7 @@
   background: radial-gradient(circle, var(--mark-core) 0 30%, var(--mark-rim) 55%, transparent 72%);
   opacity: 0;
   animation: marks-drift 3.2s ease-in infinite;
+  animation-play-state: var(--loop-play, running);
 }
 
 .card-marks__mote[data-mote="0"] {
@@ -123,6 +126,7 @@
 
 .card-mark-badge__glyph {
   animation: marks-twinkle 1.8s ease-in-out infinite;
+  animation-play-state: var(--loop-play, running);
 }
 
 /* Read by assistive tech, drawn nowhere. */

@@ -108,6 +108,19 @@ pub fn move_some_mana_crystals(
     victim: PlayerId,
     count: i32,
 ) -> (i32, i32) {
+    move_some_mana_crystals_filled(state, thief, victim, count, true)
+}
+
+/// R5382002 (FvH #152 Plagiarized: Mana Leech, since issue #5382): `move_some_mana_crystals`, the
+/// thief's crystals arriving empty when `filled` is false: their max mana grows and their mana this turn
+/// does not, as a crystal gained at the refresh would fill only at the next one (§2.3).
+pub fn move_some_mana_crystals_filled(
+    state: &mut GameState,
+    thief: PlayerId,
+    victim: PlayerId,
+    count: i32,
+    filled: bool,
+) -> (i32, i32) {
     let cap = mana_cap_of(&state.players[victim]);
     let side = &mut state.players[victim];
     let held = mana_crystal_count(side).min(cap).max(0);
@@ -130,7 +143,9 @@ pub fn move_some_mana_crystals(
         let held = side.mana.max;
         side.stolen_mana_crystals = Some(stolen_mana_crystals_of(side) + gained);
         side.mana.max = max_mana_for(side);
-        side.mana.current = held_mana(side.mana.current + side.mana.max - held);
+        if filled {
+            side.mana.current = held_mana(side.mana.current + side.mana.max - held);
+        }
     }
     (lost, gained)
 }

@@ -9,6 +9,8 @@ use jackioh_engine::testkit::*;
 /// The decks deal from every set that ships (#1884, #2250), and a hundred games hold every kind of play
 /// the test counts.
 const GAMES: i32 = 100;
+/// #848: the most games the summary test plays looking for each kind of play (`GAMES` at least).
+const GAMES_MAX: i32 = 300;
 const MAX_ACTIONS: usize = 3000;
 const MY_PAWN: &str = "core-096";
 
@@ -168,7 +170,23 @@ mod summarize_game_over_real_cards_s9_11 {
         let mut radiant_plays = 0;
         let mut created_plays = 0;
 
-        for n in 1..=GAMES {
+        // #848: a deal pins no pool's roll, so past `GAMES` the games go on, up to `GAMES_MAX`, until each kind
+        // of play below has turned up at least once (a card patch moves what the deals hold, issue #5382).
+        let mut games = 0;
+        for n in 1..=GAMES_MAX {
+            let seen = [
+                casts > 0,
+                countered_plays > 0,
+                replaced_plays > 0,
+                draw_casts > 0,
+                burns > 0,
+                radiant_plays > 0,
+                created_plays > 0,
+            ];
+            if n > GAMES && seen.iter().all(|kind| *kind) {
+                break;
+            }
+            games = n;
             let seed = format!("summary-cards-{n}");
             let shuffled = create_rng(&format!("summary-cards-decks-{n}"), 0).shuffle(&pool);
             let decks: (Vec<String>, Vec<String>) = deal(&shuffled, size);
@@ -624,7 +642,7 @@ mod summarize_game_over_real_cards_s9_11 {
         assert!(burns > 0);
         assert!(radiant_plays > 0);
         assert!(created_plays > 0);
-        assert!(pawn_games < GAMES / 2);
+        assert!(pawn_games < games / 2);
     }
 }
 

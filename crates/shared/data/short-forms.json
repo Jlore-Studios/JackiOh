@@ -579,6 +579,12 @@
         "zh": "战吼：放逐你场上、手牌、牌库和墓地中的非人类单位。在本局对战的剩余时间内，你的人类拥有+{stats}/+{stats}。将{humans}张随机光辉人类单位牌洗入牌库。"
       }
     },
+    "felinorsvshumans-074": {
+      "radiant": {
+        "en": "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile Prime into your deck.",
+        "zh": "战吼：将一张光辉后人类美学家置入你的手牌。\n亡语：将一张光辉至尊伊乐洗入你的牌库。"
+      }
+    },
     "felinorsvshumans-100": {
       "base": "colon",
       "radiant": "colon"

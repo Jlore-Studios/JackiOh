@@ -1,26 +1,32 @@
 //! Stinkyscape #65 Miner v4 (SPEC §8.10 row 65). Unit 0/6 → 0/12, cost 3, Epic.
-//!   Base:    "Starship Piece
-//!            Activate 3: Gain a random Stinkyscape Resource."
-//!   Radiant: "Starship Piece
-//!            Activate 3: Gain a random Radiant Stinkyscape Resource."
+//!   Base:    "Starship Piece, Lucky 1
+//!            Activate 2: Gain a random Stinkyscape Resource."
+//!   Radiant: "Starship Piece, Lucky 1
+//!            Activate 2: Gain a random Radiant Stinkyscape Resource."
 //!
 //! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it
 //! fuses into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one
 //! (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship (R1852000).
-//! R1872000: the Activate, three uses a turn (R384), gains one Resource rolled over every Resource the
+//! R1872000: the Activate, its uses a turn (R384), gains one Resource rolled over every Resource the
 //! catalog holds (R1840002) into the hand of the controller of the Unit it is on, a full hand burning
 //! it (R2250000); the Radiant face's Resource is Radiant.
+//! Since issue #5382 (R5382003) it is Activate 2 (two uses a turn) and prints Lucky 1, catalog data: the
+//! Resource is rolled 1 more time and the rarest kept (`gain_lucky_resources`). Through v0.7.0 it was
+//! Activate 3 with no Lucky (`script_before_5382`, R767000).
 
-use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
+use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources, gain_resources};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-065";
 
-/// "Activate 3": three uses a turn (R384).
-const USES: i32 = 3;
+/// "Activate 2": two uses a turn (R384), since issue #5382.
+const USES: i32 = 2;
+/// "Activate 3": three uses a turn, through v0.7.0.
+const USES_BEFORE_5382: i32 = 3;
 
-/// R1872000: "Gain a random [Radiant] Stinkyscape Resource".
-fn mine(radiant: bool) -> Script {
+/// R1872000: "Gain a random [Radiant] Stinkyscape Resource", `uses` a turn; `lucky` rolls it with the Miner's
+/// Lucky, keeping the rarest (R5382003), as since issue #5382.
+fn mine(radiant: bool, uses: i32, lucky: bool) -> Script {
     let label = if radiant {
         "Gain a random Radiant Stinkyscape Resource"
     } else {
@@ -29,18 +35,19 @@ fn mine(radiant: bool) -> Script {
     let dig = ActivationDecl {
         id: "mine".to_string(),
         label: label.to_string(),
-        uses: ActivationUses::Count(USES),
+        uses: ActivationUses::Count(uses),
         cost: None,
         targets: Vec::new(),
         modes: Vec::new(),
         can_activate: None,
         has: None,
         run: hook(move |_ctx| {
-            vec![gain_resources(GainResourcesArgs {
+            let args = GainResourcesArgs {
                 count: 1,
                 radiant: radiant.then_some(true),
                 ..GainResourcesArgs::default()
-            })]
+            };
+            vec![if lucky { gain_lucky_resources(args) } else { gain_resources(args) }]
         }),
     };
     Script {
@@ -51,8 +58,17 @@ fn mine(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: mine(false),
-        radiant: mine(true),
+        base: mine(false, USES, true),
+        radiant: mine(true, USES, true),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, three uses a turn and one roll (issue #5382). `KEPT_SCRIPTS`
+/// folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: mine(false, USES_BEFORE_5382, false),
+        radiant: mine(true, USES_BEFORE_5382, false),
     }
 }
 
@@ -73,13 +89,18 @@ mod tests {
     }
 
     #[test]
-    fn r384_3_uses_a_turn_a_fourth_use_refused_and_again_next_turn() {
+    fn r384_r5382003_2_uses_a_turn_then_refused_and_again_next_turn() {
         fam::miner_uses_limit(ID, "s065", super::USES);
     }
 
     #[test]
     fn r1086_r1872000_equipped_onto_a_unit_the_host_takes_the_activate() {
         fam::miner_equip(ID, "s065");
+    }
+
+    #[test]
+    fn r5382003_its_lucky_keeps_the_rarer_resource() {
+        fam::miner_lucky_keeps_the_rarer(ID, "s065", super::script_before_5382);
     }
 
     #[test]
