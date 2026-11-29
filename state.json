@@ -46805,15 +46805,6 @@
         "run_id": "46239301505",
         "taken_asks": []
       },
-      "3": {
-        "area": "rules",
-        "count": 2,
-        "last_run": "2026-11-29T07:44:13Z",
-        "provider": "claude-6",
-        "rejudge": [],
-        "run_id": "46239355077",
-        "taken_asks": []
-      },
       "5": {
         "area": "server",
         "count": 2,
