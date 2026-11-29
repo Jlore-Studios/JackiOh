@@ -22783,6 +22783,13 @@
     "5432": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T18:11:51Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 1 (the resolution loop in crates/engine/src: EffectContext, state_check, combat and reduce gain testkit hooks) and rule 3 (the seam, the engine sites and the monitor must agree); the issue itself says Hard."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
