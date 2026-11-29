@@ -45417,17 +45417,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ai",
-        "count": 1,
-        "last_run": "2026-11-29T23:06:56Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "46321513926",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
