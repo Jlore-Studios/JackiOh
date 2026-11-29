@@ -23060,12 +23060,8 @@
     "what": "build #5426 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-29T11:19:15Z",
-    "notes": [
-      "delivered plan #5426 on claude-6 (run 46255224477): planned",
-      "started build #5426 on claude-6 (run 46256837345)",
-      "nothing more to start: nothing is queued"
-    ],
+    "at": "2026-11-29T11:28:03Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -23770,7 +23766,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T11:19:15Z",
+  "loop_tick": "2026-11-29T11:28:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
