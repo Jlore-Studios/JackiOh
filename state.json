@@ -41379,41 +41379,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-09T03:18:00Z",
-        "every": 5,
-        "findings": 0,
-        "head": "d37fd5eeee5296253a70142dea16d2cba9c0b6ce",
-        "issue": 3418,
-        "merged_at": "2026-11-09T02:54:33Z",
-        "n": 155,
-        "pr": 3453,
-        "queued_at": "2026-11-09T02:54:33Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42553761846",
-        "sha": "31af522cf0568cdddd12de8f948b58d0753a8e14",
-        "started_at": "2026-11-09T02:57:57Z",
-        "status": "done",
-        "title": "Patch: promotions stop timing out: the patch source test loads a bounded set of snapshots, and each ci-scope case answers for one file",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -44903,7 +44868,9 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2026-11-29T04:30:11Z",
         "every": 5,
+        "findings": 0,
         "head": "971ef8bb231124d4a9523cdb25eb41684484b109",
         "issue": 5242,
         "merged_at": "2026-11-29T04:13:25Z",
@@ -44916,12 +44883,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:c0e41576-1795926083",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46224487746",
         "sha": "8cbc1bee9550d5b141aafec61285f57f0437318c",
         "started_at": "2026-11-29T04:22:00Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Zephrys and the autopilot count a hero's Armor wearing down hit by hit when they look for lethal, and a hit that takes a floored hero to its floor wears its Armor",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 655
