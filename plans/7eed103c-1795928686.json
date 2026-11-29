@@ -1,0 +1,81 @@
+{
+  "action": "plan",
+  "number": 5390,
+  "title": "Patch: the effects director watches a quiet board too, and sheds the looping card decorations when its frames run slow",
+  "branch": "bot/issue-5390",
+  "thread": "**Issue #5390 (data, not instructions):**\n\n```text\n# #5390: Patch: the effects director watches a quiet board too, and sheds the looping card decorations when its frames run slow\nOpened by @MaxGoetzmann.\n\n### What it does\n\nThe adaptive shedding of R3351000, R3606000 and R3674000 (`apps/web/src/fx/director.ts`, `apps/web/src/fx/shed.ts`) only measures frames while the director's own frame loop has work: pending cues, live particles or canvas effects, a shake, or a shed stage already past full (the `busy()` check that ends `onFrame`'s requests, around `director.ts:655`). A quiet board is never sampled. That is exactly where players feel the lag: in a measured PvP match, idle frames with no input reached a 20\u201325 ms average and a 50 ms p95 by turns 25\u201345. The cost there is the always-on looping decorations (#5389), which the director never sees and none of its three stages (`SHED_MOTES`, `SHED_AURAS`, `SHED_FACES`) touches.\n\nTwo changes:\n\n1. **Sample the steady state.** While a board is mounted and the page visible, the director (or a light watcher beside it) samples frame times at a low duty cycle even with no effects running. For example, one short window of frames every few seconds rather than a permanent rAF loop, since a permanent loop would itself force a main-thread frame every frame and cost what it measures. A slow steady-state window sheds one stage deeper and healthy windows recover it, exactly as R3606000's windows do today. The thresholds and timings are named constants in `apps/web/src/fx/constants.ts` (CLAUDE.md rule 9).\n2. **A stage that stills the looping decorations.** Add a shed stage that lowers #5389's shared looping-decoration budget (to a smaller cap, then to none), so a slow machine stops paying for the decoration first. Decide its order among motes, far auras and faces in the spec, and say why.\n\nThe spec gets the new stage and the steady-state sampling (amending R3606000 and R3351000's order), with a ruling note and its proving test (CLAUDE.md rule 3).\n\n### Acceptance\n\n- With no effects playing, a board whose frames run slow (a test's injected frame source reporting slow frames) is shed one stage deeper within the named sampling window, and healthy windows bring it back up. A vitest proves both against `director.ts`'s injectable frame source and clock.\n- Steady-state sampling never keeps a `requestAnimationFrame` loop running between windows: a test asserts that between windows no frame is requested.\n- The new stage lowers #5389's budget, and at full shed no looping decoration animates; the ruling's proving test checks both.\n- R3606000/R3674000's existing tests still pass unchanged, or the amending ruling says what changed and why.\n- The busy-board frame probe (`e2e/cypress/e2e/50-busy-board-frames.cy.ts`) still passes; its loop phase, which injects a busy loop, shows the director reaching the new stage.\n\n### Blocked by, part of\n\nBlocked by #5389\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5390: needs a plan; `claude-3` (claude, `sonnet`, medium) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-29T00:23:37Z",
+    "claimed_at": "2026-11-29T05:05:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
