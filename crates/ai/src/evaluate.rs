@@ -47,15 +47,15 @@ use jackioh_engine::{
     card_keywords, card_type_of_face, converts_to, credit_lapsing, damage_pool_of, death_hook_of,
     effective_cost, effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut,
     first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
-    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, is_asleep, is_dormant_starship,
-    is_extra_turn_card, is_giga, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
-    is_temporary_card, is_tradable, left_field_after, legal_actions, lost_refreshes_left, modifier_is_live,
-    new_instance, outcome_for, owed_mana_of, own_cost, params_of, pays_credits_like_a_resource, pierces,
-    pile_at, plague_on, playable_from_graveyard, query_cost, queue_hook, reborn_body_of, reset_instance,
-    riders_of, script_of, settle, slots_of, start_slumber_on_field, stats_with_buffs,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_strike_back, toxic_on, tribute_cost_of,
-    trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused,
-    with_pool_hold, yard_at_turn_start,
+    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, in_hole, is_asleep, is_dormant_starship,
+    is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit,
+    is_starship_piece, is_temporary_card, is_tradable, left_field_after, legal_actions, lost_refreshes_left,
+    modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
+    pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
+    queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of,
+    start_slumber_on_field, stats_with_buffs, stolen_mana_crystals_of, subsystems, sync_fused_scripts,
+    takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap,
+    unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -63,8 +63,8 @@ use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
-    AI_HAND_ACTIVATION_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS,
-    AI_TURN_HOOK_PROBE_NODES, EvalWeights,
+    AI_HAND_ACTIVATION_PROBE_NODES, AI_LOCKED_PLAYS, AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES,
+    AI_TAXED_PLAYS, AI_TURN_HOOK_PROBE_NODES, EvalWeights,
 };
 use crate::reply::{Known, hidden_card_ids, visible_activation};
 use crate::simulate::{create_sub_counter, note_sim_panic, simulate};
@@ -1326,19 +1326,60 @@ fn coming_random_targets(state: &GameState, side: &PlayerState) -> i32 {
         .count() as i32
 }
 
-/// R844, R5122000, §2.3, §9.9: what `side`'s coming refreshes will or will not give: its rider for or
-/// against it, the refreshes it still has to lose against it, and unconditional price hikes against it.
-fn coming_refreshes(state: &GameState, player: PlayerId, side: &PlayerState, w: &EvalWeights) -> f64 {
+/// R5353000, §6.3, R688: the plays `player`'s coming turn loses to Locks on its empty unit zones. Of the zones a
+/// play could enter but for a Lock (empty, a GIGA covering none, R3546000; no void or hole, R3554000; unreserved,
+/// R64), `open` are unLocked (`is_open`). It expects `min(hand, AI_LOCKED_PLAYS)` plays and loses those beyond
+/// `open`. It reads the hand's public count only (R185), and is 0 with no Locked unit zone.
+pub fn locked_unit_plays(state: &GameState, player: PlayerId) -> i32 {
+    let side = &state.players[player];
+    if !side.locks.units.contains(&true) {
+        return 0;
+    }
+    let (mut room, mut open) = (0, 0);
+    for slot in slots_of(player, Row::Units) {
+        if !takes_move(state, slot) || in_hole(state, slot) {
+            continue;
+        }
+        room += 1;
+        if !is_locked(state, slot) {
+            open += 1;
+        }
+    }
+    let expected = (side.hand.len() as i32).min(AI_LOCKED_PLAYS);
+    (expected.min(room) - open).max(0)
+}
+
+/// R844, R5122000, R5353000, §2.3, §9.9: what `side`'s coming refreshes will or will not give: its rider for or
+/// against it, the refreshes it still has to lose against it, unconditional price hikes against it and, for the
+/// seat's opponent alone before its turn starts, the plays Locks on its empty unit zones cost it
+/// (`locked_unit_plays`; the seat's own Locks meet its plays in `legal_actions`, and Showdown's lift at the
+/// caster's turn start, R945).
+fn coming_refreshes(
+    state: &GameState,
+    seat: PlayerId,
+    player: PlayerId,
+    side: &PlayerState,
+    w: &EvalWeights,
+) -> f64 {
+    let lock = if player != seat
+        && w.enemy_zone_lock != 0.0
+        && (state.active != player || side.turn_log.cards_played == 0)
+    {
+        w.enemy_zone_lock * w.next_turn_mana * f64::from(locked_unit_plays(state, player))
+    } else {
+        0.0
+    };
     w.next_turn_mana * f64::from(rider_crystals(side))
         - w.lost_refresh * f64::from(lost_crystals(side))
         - w.cost_hike * w.next_turn_mana * f64::from(AI_TAXED_PLAYS * coming_cost_hike(state, player, side))
+        - lock
 }
 
 /// R844, §2.3: `coming_refreshes` for `seat` less its enemy's, the share of `evaluate` the coming
 /// refreshes make up and spend as they run; `reply_score` takes it from the line's end.
 pub fn coming_mana(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
-    coming_refreshes(state, seat, &state.players[seat], w)
-        - coming_refreshes(state, seat.opponent(), &state.players[seat.opponent()], w)
+    coming_refreshes(state, seat, seat, &state.players[seat], w)
+        - coming_refreshes(state, seat, seat.opponent(), &state.players[seat.opponent()], w)
 }
 
 /// R437: the `unit_worth` of the enemy units a delayed effect `player` owns has marked, each once (an entry
@@ -1656,7 +1697,7 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
 
     // R1224: a debt is coming turns' mana spent early, so it counts against the side that owes it.
     value -= w.owed_mana * f64::from(owed_mana_of(state, player));
-    value += coming_refreshes(state, player, side, w);
+    value += coming_refreshes(state, seat, player, side, w);
     // R5246000: each misfire waiting on the side's next Spell against it, outside `coming_refreshes`, so a
     // reply that spends one keeps no credit for it (`replied_score`): its play already drew the random
     // targets. No reading at a zero share (the frozen baseline's).
