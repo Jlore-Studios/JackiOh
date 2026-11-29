@@ -21604,11 +21604,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-7",
       "merge_owner_gave_up": {
-        "at": "2026-11-29T02:05:36Z",
+        "at": "2026-11-29T03:40:33Z",
         "provider": "claude-7",
-        "sha": "cfdfa61ec24fd729066a0234834ab5f5b9a1ef35"
+        "sha": "8593c8ab72bb3fd3da29ca3a53ade5f8df14f66c"
       },
       "pending_request": false,
       "provider": "claude-7",
