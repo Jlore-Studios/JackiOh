@@ -21934,6 +21934,15 @@
       "failures": 0,
       "feedback_since": "2026-11-29T04:12:03Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-11-29T05:23:20Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- #5358 built (shield ring on every Taunt face). Revision `ci`: web units 1/8 and 7/8 failed on two CSS ratchets (palette.test.ts UNMIGRATED, surfaces.test.ts UNTOKENED_SURFACES) because the branch deleted three steel-ring rules from cards.css.\n- Fixed: lowered `cards/cards.css` to 183 (palette) and 136 (surfaces), the ratchets' intended direction. Both test files pass locally.\n- Left: nothing. A person attaches before/after screenshots to the PR.\n\n## Log\n- Ran palette.test.ts + surfaces.test.ts locally: both failed as in CI. Lowered both counts; both pass.\n",
+        "provider": "claude-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md 2>/dev/null | head -80; git status --short | head; grep -n '\\\"cards/cards.css\\\"' apps/web/src/palette.test.ts apps/web/src/surfaces.test.ts\", \"description\": \"R\u2026\n- Bash: {\"command\": \"ls -a | head -30; (pnpm --dir apps/web test src/palette.test.ts src/surfaces.test.ts 2>&1 | tail -60)\", \"description\": \"Run the two failing ratchet tests locally\", \"timeout\": 400000}\n- Bash: {\"command\": \"sed -n 70,92p apps/web/src/palette.test.ts; sed -n 30,52p apps/web/src/surfaces.test.ts\", \"description\": \"Read the ratchet tables' context\"}\n- Bash: {\"command\": \"sed -i '88s/\\\"cards\\\\/cards.css\\\": 186,/\\\"cards\\\\/cards.css\\\": 183,/' apps/web/src/palette.test.ts && sed -i '49s/\\\"cards\\\\/cards.css\\\": 145,/\\\"cards\\\\/cards.css\\\": 136,/' apps/web/src/s\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/palette.test.ts apps/web/src/surfaces.test.ts 2>&1 | tail -5; cat > .bot-notes.md <<'EOF'\\n## State\\n- #5358 built (shield ring on every Taunt face). Revisi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Taunt unit's frame shows a shield shape again\"} --> ## CI revision for #5400 **Cause.** Two CI jobs failed: `web (unit 1/8)` on `src/palette.test.ts` and `web (unit 7/8)` on `src/surfaces.test.ts`. The `web` gate job failed because of them. Both tests\u2026"
+      },
       "interruptions": 0,
       "issue": 5358,
       "kind": "revise",
