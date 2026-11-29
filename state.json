@@ -20693,22 +20693,21 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "crates/ai/src/evaluate.rs",
-            "spec/09-architecture/9.9-practice-ai.md"
+            "crates/ai/src/evaluate.rs"
           ],
-          "from": "a338e3618c0927b503ef7e3fc4a5f995da27db27",
-          "main": "b5f64a3db3eb0b7aaf23beef37cdbbfce152e956"
+          "from": "04dce55103986c31ff8c379a3a46dfd920fd75fe",
+          "main": "b07645f507fd6488fa651cd5da69516de057d74b"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "46242666586",
+            "run": "46250031930",
             "tier": "strong"
           }
         ],
-        "sha": "04dce55103986c31ff8c379a3a46dfd920fd75fe",
+        "sha": "bea06e2b065edd213f84f4579c5c7ea0ce48ce32",
         "tiers": {
           "claude": "strong"
         }
