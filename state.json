@@ -23309,7 +23309,16 @@
       "feedback_since": "2026-11-29T12:11:20Z",
       "issue": 5431,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "cfb13b5916c07518053e386d98606a466dfc36bc",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
