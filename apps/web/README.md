@@ -610,6 +610,8 @@ generated `.d.ts`, so run one of them (or the script) once first.
 `frameBudgets.ts` names every budget and duration (CLAUDE.md rule 9), `frameStats.ts` the pure
 summarize-and-judge the e2e spec shares. The probe itself runs as e2e spec 50
 (`pnpm --dir e2e probe:frames`).
+`layerBudgets.ts` names how many animations one looping effect may run, a portrait, a keyword treatment and a
+mark's aura each (issue #5391, R5391000); `perf/layerBudgets.test.tsx` holds each to it.
 
 Both deployed builds are `production` mode, so neither serves the dev-only routes; `build:staging`
 puts `.env.staging` in the build's environment (`node --env-file`), where Vite never overwrites a

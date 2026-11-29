@@ -53,7 +53,24 @@
   animation: marks-crackle 1.4s steps(7, end) infinite;
 }
 
-/* Motes drifting up through the card, each on its own lane and beat. */
+/* R5391000: the motes drift up through the card in groups, one animated layer each (the motes
+   inside a group are still), so an aura costs a fixed few layers however many motes it draws. */
+.card-marks__motes {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: marks-drift 3.2s ease-in infinite;
+}
+
+.card-marks__motes[data-phase="1"] {
+  animation-delay: -1.1s;
+}
+
+.card-marks__motes[data-phase="2"] {
+  animation-delay: -2.2s;
+}
+
+/* A mote sits on its own lane; its group carries it up. */
 .card-marks__mote {
   position: absolute;
   bottom: 6%;
@@ -62,38 +79,30 @@
   height: 5px;
   border-radius: var(--radius-round);
   background: radial-gradient(circle, var(--mark-core) 0 30%, var(--mark-rim) 55%, transparent 72%);
-  opacity: 0;
-  animation: marks-drift 3.2s ease-in infinite;
 }
 
 .card-marks__mote[data-mote="0"] {
   left: 14%;
-  animation-delay: 0s;
 }
 
 .card-marks__mote[data-mote="1"] {
   left: 32%;
-  animation-delay: -1.1s;
 }
 
 .card-marks__mote[data-mote="2"] {
   left: 50%;
-  animation-delay: -2.2s;
 }
 
 .card-marks__mote[data-mote="3"] {
   left: 66%;
-  animation-delay: -0.6s;
 }
 
 .card-marks__mote[data-mote="4"] {
   left: 80%;
-  animation-delay: -1.7s;
 }
 
 .card-marks__mote[data-mote="5"] {
   left: 90%;
-  animation-delay: -2.7s;
 }
 
 /* The badges: a sparkle in a ring of the mark's color on the card's top-left corner. */
@@ -170,17 +179,18 @@
   }
 }
 
+/* 17px is the old -340% of a 5px mote. The scale is gone: a group's scale would move its motes. */
 @keyframes marks-drift {
   0% {
     opacity: 0;
-    transform: translateY(0) scale(0.6);
+    transform: translateY(0);
   }
   20% {
     opacity: 0.95;
   }
   100% {
     opacity: 0;
-    transform: translateY(-340%) scale(1.1);
+    transform: translateY(-17px);
   }
 }
 
@@ -196,29 +206,29 @@
 }
 
 /* Reduced motion: the aura and the badge stay, still. The motes rest where they would be a third of
-   the way up, visible. */
+   the way up, visible (each group of motes rests there as one). */
 @media (prefers-reduced-motion: reduce) {
   .card-marks__vignette,
   .card-marks__edge,
-  .card-marks__mote,
+  .card-marks__motes,
   .card-mark-badge__glyph {
     animation: none;
   }
 
-  .card-marks__mote {
+  .card-marks__motes {
     opacity: 0.8;
-    transform: translateY(-110%);
+    transform: translateY(-5.5px);
   }
 }
 
 :root[data-reduce-motion="true"] .card-marks__vignette,
 :root[data-reduce-motion="true"] .card-marks__edge,
-:root[data-reduce-motion="true"] .card-marks__mote,
+:root[data-reduce-motion="true"] .card-marks__motes,
 :root[data-reduce-motion="true"] .card-mark-badge__glyph {
   animation: none;
 }
 
-:root[data-reduce-motion="true"] .card-marks__mote {
+:root[data-reduce-motion="true"] .card-marks__motes {
   opacity: 0.8;
-  transform: translateY(-110%);
+  transform: translateY(-5.5px);
 }

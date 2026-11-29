@@ -2,14 +2,15 @@
 // draws on the board's hero, in the hero's inspect view (R1330) and in the deck builder's picker, so a
 // portrait looks alike wherever it is. Everything laid over the art is a pure function of the
 // portrait's id (`portraitLook.ts`); `portrait.css` sets the colors, the idle and Reduce Motion's stillness.
+// The motes drift in a few groups, each group one animated layer (R5391000).
 
 import type { CSSProperties, ReactElement } from "react";
 
 import type { PortraitId } from "@jackioh/shared";
 
 import { CardArt } from "../cards/art/CardArt.tsx";
-import { PORTRAIT_BREATH_MS, PORTRAIT_MOTE_DRIFT_MS } from "./config.ts";
-import { PORTRAIT_LOOKS, PORTRAIT_MOTES } from "./portraitLook.ts";
+import { PORTRAIT_BREATH_MS, PORTRAIT_MOTE_DRIFT_MS, PORTRAIT_MOTE_PHASES } from "./config.ts";
+import { PORTRAIT_LOOKS, PORTRAIT_MOTES, portraitPhaseDelayMs } from "./portraitLook.ts";
 import { portraitDefs } from "./portraits.ts";
 import "./portrait.css";
 
@@ -49,21 +50,32 @@ export function PortraitArt({
       <span className="portrait-art-light" />
       <span className="portrait-art-breath" />
       <span className="portrait-art-motes">
-        {PORTRAIT_MOTES[portrait].map((mote, index) => (
-          <span
-            // The motes are a fixed list per portrait, so the index is a stable key.
-            key={index}
-            className="portrait-art-mote"
-            style={
-              {
-                "--mote-x": `${mote.x}%`,
-                "--mote-y": `${mote.y}%`,
-                "--mote-size": `${mote.size}%`,
-                "--mote-delay": `-${mote.delayMs}ms`,
-              } as CSSProperties
-            }
-          />
-        ))}
+        {Array.from({ length: PORTRAIT_MOTE_PHASES }, (_unused, phase) => phase).map((phase) => {
+          const group = PORTRAIT_MOTES[portrait].filter((mote) => mote.phase === phase);
+          if (group.length === 0) return null;
+          return (
+            <span
+              key={phase}
+              className="portrait-art-mote-group"
+              style={{ "--mote-delay": `-${portraitPhaseDelayMs(phase)}ms` } as CSSProperties}
+            >
+              {group.map((mote) => (
+                <span
+                  // The motes are a fixed list per portrait, so the index is a stable key.
+                  key={PORTRAIT_MOTES[portrait].indexOf(mote)}
+                  className="portrait-art-mote"
+                  style={
+                    {
+                      "--mote-x": `${mote.x}%`,
+                      "--mote-y": `${mote.y}%`,
+                      "--mote-size": `${mote.size}%`,
+                    } as CSSProperties
+                  }
+                />
+              ))}
+            </span>
+          );
+        })}
       </span>
       <span className="portrait-art-rim" />
     </span>
