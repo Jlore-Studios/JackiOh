@@ -732,13 +732,16 @@ describe("#3347 a drag with weight", () => {
 
     cleanup();
     renderGame();
+    // R5390000: the board's effects director holds a steady-state timer of its own while it is mounted, so the
+    // drag's timers are counted from what the board holds before it.
+    const board = vi.getTimerCount();
     lift(el("hand-card-h1"));
     clock += 10;
     move(START.x + 40, START.y - 20);
     release();
-    expect(vi.getTimerCount()).toBe(1); // the return's alone
+    expect(vi.getTimerCount() - board).toBe(1); // the return's alone
     advance(DRAG_RETURN_MS);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(board);
   });
 
   it("#3347 a card let go over nothing springs back to its place in the hand, and sends nothing", () => {

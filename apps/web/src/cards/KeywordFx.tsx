@@ -131,11 +131,12 @@ const DRAW: Readonly<Record<Exclude<KeywordKind, "Divine Shield" | "Armor">, () 
     </>
   ),
 
+  // R5391000: the two edges are drawn inside one animated wrapper, so they shift as one layer.
   Stack: () => (
-    <>
-      <span className="kw-part kw-anim kw-edge kw-edge--far" />
-      <span className="kw-part kw-anim kw-edge kw-edge--near" />
-    </>
+    <span className="kw-part kw-anim kw-edges">
+      <span className="kw-part kw-edge kw-edge--far" />
+      <span className="kw-part kw-edge kw-edge--near" />
+    </span>
   ),
 
   // Veil: over the art, clipped to its box.
@@ -241,6 +242,8 @@ const DRAW: Readonly<Record<Exclude<KeywordKind, "Divine Shield" | "Armor">, () 
     </>
   ),
 
+  // R5391000: its two cogs turn at two rates, in opposite ways, so no one animation can drive both:
+  // this treatment keeps its two (KEYWORD_COGS_ANIMATIONS_MAX).
   Animated: () => (
     <>
       <Part className="kw-cog kw-cog--big" anim fit="contain">

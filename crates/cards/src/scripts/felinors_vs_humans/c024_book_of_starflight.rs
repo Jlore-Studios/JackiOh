@@ -8,15 +8,15 @@
 //! #155 The Far Vagabond summons its Terminus Starship (`summon_starships`, R3539001), holding the declared
 //! `pieces` (R386) drawn from the Starship Piece pool (`query::starship_pieces()`, R1878000) as it
 //! resolves, each draw through the run's tally (R3563000). Nothing pauses this list, so the hook draws
-//! them. With no open zone nothing is summoned and nothing is drawn (R129). It launches by hand at its
-//! usual price (R1852003). The Radiant face's hull and pieces are Radiant (the hull's two faces are alike,
-//! R349).
+//! them. With no empty zone (an empty Locked one counts, R5380001) nothing is summoned and nothing is drawn
+//! (R129). It launches by hand at its usual price (R1852003). The Radiant face's hull and pieces are
+//! Radiant (the hull's two faces are alike, R349).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-024";
 
-/// R5253000: the hull and its `pieces` random Starship Pieces, the draw skipped when no zone is open.
+/// R5253000: the hull and its `pieces` random Starship Pieces, the draw skipped when no zone is empty.
 fn starflight(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {

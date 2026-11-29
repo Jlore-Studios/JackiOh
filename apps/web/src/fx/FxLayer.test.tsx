@@ -191,6 +191,8 @@ function fakeSeams() {
     element: () => null,
     // R4493001: a desktop, which holds no layer budget.
     device: () => ({ width: 1280, height: 800, dpr: 1, memoryGb: null }),
+    // R5390000: no steady window opens here (a timer that never fires), so the pumped frames are the cues' alone.
+    timers: { set: () => 0, clear: () => undefined },
   };
   function runFrames(): void {
     const due = [...pending.values()];
