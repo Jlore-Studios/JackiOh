@@ -22882,6 +22882,13 @@
     "5431": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-29T12:09:55Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "A card script, its kept script, one spec row and one fragment in the cards crate and spec; no engine, AI, migration or cross-crate contract, about 5 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
