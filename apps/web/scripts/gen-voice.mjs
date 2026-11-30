@@ -135,6 +135,11 @@ const CATALOG = path.resolve(SCRIPT_DIR, "../../../crates/cards/catalog.json");
 // R1420, R3114000: the engine's SHIPPED_SETS, generated into this script's own tree from the set table.
 const ENGINE_CONFIG = path.resolve(SCRIPT_DIR, "../src/wire/engineConfig.ts");
 const KOKORO_SCRIPT = path.join(SCRIPT_DIR, "kokoro-speak.py");
+/** The sound words a Kokoro line speaks as phonemes; found from the script, as the catalog is. */
+const KOKORO_SPOKEN = path.join(SCRIPT_DIR, "kokoro-spoken.json5");
+/** A spoken form's word, and its phonemes: nothing misaki's `[word](/phonemes/)` would read as markup. */
+const SPOKEN_WORD = /^[a-z]+$/;
+const SPOKEN_PHONEMES = /^[^\s/[\]()]+$/u;
 const POWERSHELL_WSL = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe";
 
 function usage(message) {
@@ -181,8 +186,41 @@ function kokoroHash({ blend, accent, speed, semitones, filter, text }) {
   return sha({ v: HASH_VERSION, backend: "kokoro", model: KOKORO_MODEL, blend, accent, speed, semitones, filter, text });
 }
 
-/** What a line renders from (its backend's fields and its text) and its hash; a `say` voice's emote may override rate, pbas and pmod (R644). */
-function lineWant(voice, text, override = {}) {
+/** A Kokoro line's text as it is spoken: each word kokoro-spoken.json5 lists, in any case, as misaki's `[word](/phonemes/)`. */
+function spokenText(text, spoken) {
+  return text.replace(/[A-Za-z]+/g, (word) => {
+    const lower = word.toLowerCase();
+    return Object.hasOwn(spoken, lower) ? `[${word}](/${spoken[lower]}/)` : word;
+  });
+}
+
+/** kokoro-spoken.json5, each entry checked; {} and a problem when it cannot be read. */
+function loadSpoken(problems) {
+  let spoken;
+  try {
+    spoken = JSON5.parse(fs.readFileSync(KOKORO_SPOKEN, "utf8"));
+  } catch (err) {
+    problems.push(`kokoro-spoken.json5: ${err.message}`);
+    return {};
+  }
+  if (!isObject(spoken)) {
+    problems.push("kokoro-spoken.json5: not an object");
+    return {};
+  }
+  for (const [word, phonemes] of Object.entries(spoken)) {
+    if (!SPOKEN_WORD.test(word)) problems.push(`kokoro-spoken.json5: ${JSON.stringify(word)} is not a lowercase word`);
+    if (typeof phonemes !== "string" || !SPOKEN_PHONEMES.test(phonemes)) {
+      problems.push(`kokoro-spoken.json5: ${word}'s phonemes ${JSON.stringify(phonemes)}`);
+    }
+  }
+  return spoken;
+}
+
+/**
+ * What a line renders from (its backend's fields and its text) and its hash; a `say` voice's emote may
+ * override rate, pbas and pmod (R644). A Kokoro line's text is as spoken, its sound words' forms applied.
+ */
+function lineWant(voice, text, spoken, override = {}) {
   const backend = backendOf(voice);
   if (backend === "say") {
     const values = {
@@ -198,7 +236,14 @@ function lineWant(voice, text, override = {}) {
     const values = { voice: voice.voice, rate: voice.rate, semitones: voice.semitones, filter: voice.filter, text };
     return { backend, ...values, hash: sapiHash(values) };
   }
-  const values = { blend: voice.blend, accent: voice.accent, speed: voice.speed, semitones: voice.semitones, filter: voice.filter, text };
+  const values = {
+    blend: voice.blend,
+    accent: voice.accent,
+    speed: voice.speed,
+    semitones: voice.semitones,
+    filter: voice.filter,
+    text: spokenText(text, spoken),
+  };
   return { backend, ...values, hash: kokoroHash(values) };
 }
 
@@ -281,7 +326,7 @@ function isObject(value) {
 }
 
 /** Every key the file expects (each hook assignment that names a voice), with its backend, values and hash. */
-function expectedKeys(table, problems) {
+function expectedKeys(table, problems, spoken) {
   const expected = new Map();
   const voices = isObject(table.voices) ? table.voices : {};
   const badVoices = new Set();
@@ -328,14 +373,14 @@ function expectedKeys(table, problems) {
           problems.push(`${lineKey}: no text for its voice`);
           continue;
         }
-        expected.set(lineKey, { defId, line: lineName, ...lineWant(voice, text) });
+        expected.set(lineKey, { defId, line: lineName, ...lineWant(voice, text, spoken) });
       }
     }
   }
   // R644: one expected `emote-<portrait>-<line>` key per line, resolved through the same voice
   // machinery as a card's lines; the caller names the defId the file is written under.
   const expectEmote = (defId, entry, line) => {
-    expected.set(`${defId}-${line}`, { defId, line, ...lineWant(voices[entry.persona], entry[line], entry) });
+    expected.set(`${defId}-${line}`, { defId, line, ...lineWant(voices[entry.persona], entry[line], spoken, entry) });
   };
   // The emotes section: its own shape — a voice and the five issue-§3 lines, no hooks.
   for (const [portrait, entry] of Object.entries(isObject(table.emotes) ? table.emotes : {})) {
@@ -465,7 +510,7 @@ function load(root, catalogPath) {
   } catch (err) {
     dataProblems.push(`voice-text.json: ${err.message}`);
   }
-  const expected = expectedKeys(table, dataProblems);
+  const expected = expectedKeys(table, dataProblems, loadSpoken(dataProblems));
 
   try {
     const catalog = readJson(catalogPath);
