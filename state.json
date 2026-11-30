@@ -22559,7 +22559,8 @@
         "reviews": [],
         "sha": "d71a920de2d0dc9027b13448cffcdff74a686604",
         "tiers": {}
-      }
+      },
+      "waiting_comment": 7278836510
     },
     "5531": {
       "action": "review",
