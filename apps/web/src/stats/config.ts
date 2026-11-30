@@ -127,5 +127,12 @@ export const STATS_LAST_UPDATED_TICK_MS = 30_000;
 /** R5481000: how long the chip waits after an ask that failed before it asks again, in ms. */
 export const STATS_LAST_UPDATED_RETRY_MS = 30_000;
 
+/**
+ * R5481000: how many answers with no load under way and no age the chip waits through, `STATS_LOADING_POLL_MS`
+ * apart, before it gives up asking: a server that booted and has nothing stale to load never loads, so an open
+ * tab must not keep asking (and keep the server awake) for ever.
+ */
+export const STATS_LAST_UPDATED_IDLE_ASKS = 10;
+
 /** R5219000: how much of `STATS_LOADING_SHARE_MAX` the bar has filled at the time to expect; it keeps creeping after. */
 export const STATS_LOADING_SHARE_AT_EXPECTED = 0.75;

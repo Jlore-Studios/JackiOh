@@ -4,7 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StatsLoading } from "../net/api.ts";
-import { STATS_LOADING_POLL_MS, STATS_MS_PER_HOUR } from "./config.ts";
+import { STATS_LAST_UPDATED_IDLE_ASKS, STATS_LOADING_POLL_MS, STATS_MS_PER_HOUR } from "./config.ts";
 import { LastUpdated, lastUpdatedHours } from "./LastUpdated.tsx";
 import { statsTestid } from "./testids.ts";
 
@@ -93,6 +93,25 @@ describe("R5481000 the header's last-updated chip", () => {
 
     await wait(STATS_MS_PER_HOUR);
     expect(asked).toHaveBeenCalledTimes(2);
+  });
+
+  it("R5481000 a server that never loads is asked a bounded number of times", async () => {
+    vi.useFakeTimers();
+    const asked = serve(aged(null));
+    render(<LastUpdated />);
+    await wait(STATS_LOADING_POLL_MS * STATS_LAST_UPDATED_IDLE_ASKS * 2);
+    expect(asked).toHaveBeenCalledTimes(STATS_LAST_UPDATED_IDLE_ASKS);
+    await wait(STATS_MS_PER_HOUR);
+    expect(asked).toHaveBeenCalledTimes(STATS_LAST_UPDATED_IDLE_ASKS);
+    expect(screen.queryByTestId(statsTestid.lastUpdated)).toBeNull();
+  });
+
+  it("R5481000 a load that runs is waited out however long it takes", async () => {
+    vi.useFakeTimers();
+    const asked = serve(aged(null, true));
+    render(<LastUpdated />);
+    await wait(STATS_LOADING_POLL_MS * STATS_LAST_UPDATED_IDLE_ASKS * 3);
+    expect(asked.mock.calls.length).toBeGreaterThan(STATS_LAST_UPDATED_IDLE_ASKS);
   });
 
   it("R5481000 left open, the hours advance without a new request", async () => {
