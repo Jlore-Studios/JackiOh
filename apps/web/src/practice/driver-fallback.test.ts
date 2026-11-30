@@ -1,4 +1,4 @@
-// The practice core's fallback for an AI step (docs/polish/3-ai.md §Surface, core contract): when decide
+// The practice core's fallback for an AI step (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md §Surface, core contract): when decide
 // returns null or throws, or reduce refuses, `endTurn` when legal, else the first legal action reduce
 // accepts, and never an action R188 forbids. The real `decide` never does any of this, so it is mocked
 // with one that is the real one until a test tells it to misbehave; everything else is the real core.

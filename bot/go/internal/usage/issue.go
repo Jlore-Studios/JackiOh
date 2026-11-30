@@ -13,17 +13,14 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// The usage issue (#2749, section 2): **Night bot usage**, which the status loop draws from the
-// usage history at each flush (`Recorder.draw`, every 30 minutes with the statistics, never on the
-// five-minute tick), so the limits in `.harness/providers.json` can be tuned from evidence. The
-// loop opens it the first time, finds it again by its marker as it finds the status issue
-// (`dashboard.Find`), keeps its number in the state file (`dashboard.UsageIssueKey`), labels it as
-// the status issue is labelled (`night bot` and `tracking`), and pins it when a pin is free. It
-// rewrites only an issue the state file names, or one with its title and marker opened by the bot
-// or someone on the trust list (`dashboard.Trusted`). Sixteen sections, each folded under its
-// heading (`dashboard.Fold`), with mermaid bars and lines, never pies, kept under GitHub's limit on
-// an issue's body (`dashboard.MaxBody`) by `Fit`. #148 links to it (`dashboard.Render`) and is
-// otherwise unchanged. Squishy draws none: it keeps no usage history.
+// The usage issue (#2749, section 2): **Night bot usage**, which the status loop draws from the usage history
+// at each flush (`Recorder.draw`, every 30 minutes, never on the five-minute tick), so the limits in
+// `.harness/providers.json` can be tuned from evidence. The loop opens it the first time, finds it again by
+// its marker as it finds the status issue (`dashboard.Find`), keeps its number in the state file
+// (`dashboard.UsageIssueKey`), labels it as the status issue is labelled, and pins it when a pin is free. It
+// rewrites only an issue the state file names, or one with its title and marker opened by the bot or someone
+// on the trust list (`dashboard.Trusted`). Sixteen sections, each folded under its heading (`dashboard.Fold`),
+// with mermaid bars and lines, kept under GitHub's limit on an issue's body (`dashboard.MaxBody`) by `Fit`.
 
 // IssueTitle and IssueMarker are the usage issue's title and the marker it is found again by.
 var (
@@ -31,22 +28,20 @@ var (
 	IssueMarker = "<!-- jackioh-bot:usage -->"
 )
 
-// IssueLabels is the usage issue's labels: the status issue's (`dashboard.Labels`: `night bot`
-// and `tracking`, which keeps every queue path off it).
+// IssueLabels is the usage issue's labels: the status issue's (`dashboard.Labels`: `night bot` and `tracking`,
+// which keeps every queue path off it).
 var IssueLabels = dashboard.Labels
 
-// branchName is the usage branch: the identity's `usage_branch`.
 func branchName() string { return config.Identity.UsageBranch }
 
-// Draw draws the usage issue from the history under `root`, a clone of the usage branch, at each
-// flush (`Recorder.draw`); it says what it did. A variable the tests replace.
+// Draw draws the usage issue from the history under `root` at each flush (`Recorder.draw`); it says what it
+// did. A variable the tests replace.
 var Draw = DrawIssue
 
-// DrawIssue draws the usage issue from the history under `root` and writes it: opened (and its
-// pin tried) the first time, rewritten after; its number and whether it is pinned kept in the
-// state file (`dashboard.UsageIssueKey`), and a pin that failed tried again at the next drawing
-// (a pin frees when a person unpins an issue). A bot that keeps no history draws nothing ("").
-// Raises when the files cannot be read; the recorder logs it and pushes all the same.
+// DrawIssue draws the usage issue from the history under `root` and writes it: opened (and its pin tried) the
+// first time, rewritten after; its number and whether it is pinned kept in the state file, and a pin that
+// failed tried again at the next drawing. Raises when the files cannot be read; the recorder logs it and
+// pushes all the same.
 func DrawIssue(ctx *hctx.Context, root string) string {
 	if !ctx.Cfg.RecordsUsage() {
 		return ""
@@ -90,9 +85,8 @@ func DrawIssue(ctx *hctx.Context, root string) string {
 	return done
 }
 
-// FindIssue is the open usage issue: the one the state file names, or one to adopt, with its
-// title and marker, opened by the bot or someone on the trust list (as `dashboard.Find` finds the
-// status issue).
+// FindIssue is the open usage issue: the one the state file names, or one to adopt, with its title and marker,
+// opened by the bot or someone on the trust list (as `dashboard.Find`).
 func FindIssue(ctx *hctx.Context, state *pyjson.Object) *pyjson.Object {
 	if number := state.Obj(dashboard.UsageIssueKey).Get("issue"); pyjson.Truthy(number) {
 		var named *pyjson.Object
@@ -115,7 +109,6 @@ func FindIssue(ctx *hctx.Context, state *pyjson.Object) *pyjson.Object {
 	return nil
 }
 
-// labelled puts on the usage issue any of `IssueLabels` it lacks (one a person took off).
 func labelled(ctx *hctx.Context, issue *pyjson.Object) {
 	names := map[string]bool{}
 	for _, label := range pyjson.Objs(issue.GetOr("labels", []any{})) {
@@ -133,8 +126,8 @@ func labelled(ctx *hctx.Context, issue *pyjson.Object) {
 }
 
 // Fit is the issue's body at the most detail that keeps under GitHub's limit on an issue's body
-// (`dashboard.MaxBody`, #148's): each of `Shrinks` in turn, then, past the last, whole sections cut
-// from the bottom (`Cuts`: the suggestions and the raw data stay), saying so in a line.
+// (`dashboard.MaxBody`, #148's): each of `Shrinks` in turn, then, past the last, whole sections cut from the
+// bottom (`Cuts`), saying so in a line.
 func Fit(ctx *hctx.Context, f *Facts) string {
 	var body string
 	for _, detail := range Shrinks {
@@ -151,9 +144,8 @@ func Fit(ctx *hctx.Context, f *Facts) string {
 	return body
 }
 
-// Render is the issue's body at `detail`, with the first `cut` of `Cuts` left out: its date, its
-// title, a line on what it is, which shrinks it took, then each section under its heading, folded,
-// and its marker.
+// Render is the issue's body at `detail`, with the first `cut` of `Cuts` left out: its date, title, a line on
+// what it is, which shrinks it took, then each section under its heading, folded, and its marker.
 func Render(ctx *hctx.Context, f *Facts, detail Detail, cut int) string {
 	d := newDrawing(ctx, f, detail)
 	cfg := ctx.Cfg

@@ -14,7 +14,6 @@ import (
 // no id, `ValueError` from int() and float(), …), as a *ReadError, so the note a failed read
 // leaves names the same error.
 
-// get is v.get(key).
 func get(v any, key string) any {
 	o, ok := v.(*pyjson.Object)
 	if !ok {
@@ -23,7 +22,6 @@ func get(v any, key string) any {
 	return o.Get(key)
 }
 
-// item is v[key] on a dict.
 func item(v any, key string) any {
 	o, ok := v.(*pyjson.Object)
 	if !ok {
@@ -44,8 +42,6 @@ func sqrt(x float64) float64 {
 	return math.Sqrt(x)
 }
 
-// fsum is math.fsum, which statistics.fmean sums with: the correctly rounded sum (Shewchuk's
-// partials, as CPython's math_fsum keeps them).
 func fsum(xs []float64) float64 {
 	var partials []float64
 	specialSum, infSum := 0.0, 0.0

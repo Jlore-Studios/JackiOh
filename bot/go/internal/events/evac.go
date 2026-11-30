@@ -1,53 +1,48 @@
 package events
 
-// Evacuating the merge queue (the owner's ask of 2026-11-07): a pull request whose merge-queue build
-// failed a required job of its own leaves the queue at once, not when the build's slowest job ends.
+// Evacuating the merge queue (2026-11-07): a pull request whose merge-queue build failed a
+// required job of its own leaves the queue at once, not when the build's slowest job ends.
 //
 // GitHub's merge queue (infra/github.tf `main_merge_queue`) takes a pull request out only once a
 // required check reports red, and each of ci.yml's summary checks (`rust`, `web`, `e2e smoke`,
 // `db`) reports only once every job it gathers has ended: a job that failed in a build's third
-// minute held the queue, and every pull request behind it, until the last of those jobs ended,
-// often twenty minutes on, mostly waiting for runners. So at each tick of the runner gate (every
-// 30 seconds in the status loop, `--gate-every`, and every sweep) the night bot's process looks at
-// the queue's builds still going. Once a required job (`config.RequiredJob`) has failed in the
-// current build of a pull request in the queue, and the failure is that pull request's own, it
+// minute held the queue, and every pull request behind it, often twenty minutes. So at each tick
+// of the runner gate (every 30 seconds in the status loop, `--gate-every`, and every sweep) the
+// night bot's process looks at the queue's builds still going. Once a required job
+// (`config.RequiredJob`) has failed in the current build of a queued pull request, and the failure
+// is that pull request's own, it
 //
 //  1. takes the pull request out of the queue (`gh.Dequeue`, with the bot's token: the Actions
-//     token may not), and goes on only once GitHub says it is out: a build cancelled while its pull
-//     request is still queued leaves its summary checks skipped, which count as passing, which is
-//     why ci.yml's `queue-cancel-*` wait for the summary job;
+//     token may not), and goes on only once GitHub says it is out: a build cancelled while its
+//     pull request is still queued leaves its summary checks skipped, which count as passing, which
+//     is why ci.yml's `queue-cancel-*` wait for the summary job;
 //  2. records the build in `ci_stopped` (`markStopped`), so `OnCI` ignores its completed event;
-//  3. cancels the rest of the build, which only holds runners now (out of the queue, nothing of it
-//     can land);
-//  4. queues the CI fix of a bot pull request as `OnQueueCI` would once the build ended
-//     (`queueFix`), marked `ci_early`, in the same tick, so the housekeeping pass never finds it out
-//     of the queue unheld and puts it back (`queue.RequeueCleared`). A person's pull request is told
-//     why in a comment. Another bot's (Squishy's) is that bot's: its `OnQueueCI` hears of the
-//     cancelled build, whose failed job says why.
+//  3. cancels the rest of the build, which only holds runners now;
+//  4. queues the CI fix of a bot pull request as `OnQueueCI` would (`queueFix`), marked
+//     `ci_early`, in the same tick, so the housekeeping pass never finds it out of the queue
+//     unheld and puts it back (`queue.RequeueCleared`). A person's pull request is told why in a
+//     comment. Another bot's (Squishy's) is that bot's: its `OnQueueCI` hears of the cancelled
+//     build.
 //
 // Which build is current, and whose failure it is. The queue builds each pull request on top of
-// every one ahead of it, on `gh-readonly-queue/<base>/pr-<n>-<sha>`, where <sha> is the commit the
-// build stands on: the head of the build ahead of it, or the base branch's own for the first (a
-// group that lands fast-forwards the base branch to its head). So the current build of the first
-// pull request in the queue is its newest build on the base branch's head, and the current build of
-// each one after it is its newest build on the head of the current build ahead of it. A build that
-// is none of these was rebuilt (ci.yml's `queue-supersede` cancels it) and is never looked at.
-// A job that failed in the k-th pull request's build may have failed for a pull request ahead of
-// it, whose changes that build holds too, and then the queue takes that one out instead and builds
-// the k-th again without it. So a failure is the k-th's own only when every build ahead of it has
-// already passed that job (or skipped it, or passed whole). The look goes down the queue from its
-// first pull request and stops at the first build with a required job red: that pull request goes
-// out when the failure is its own, and otherwise the look waits, a tick at a time, for the builds
-// ahead of it; nothing behind a red build is read, since it holds whatever failed.
+// every one ahead of it, on `gh-readonly-queue/<base>/pr-<n>-<sha>`, <sha> being the commit the
+// build stands on: the head of the build ahead of it, or the base branch's own for the first. So
+// the current build of each pull request is its newest on that commit; any other was rebuilt
+// (ci.yml's `queue-supersede` cancels it) and is never looked at. A job that failed in the k-th
+// build may have failed for a pull request ahead of it, whose changes that build holds too, and
+// then the queue takes that one out and builds the k-th again without it. So a failure is the
+// k-th's own only when every build ahead of it has already passed that job (or skipped it, or
+// passed whole). The look goes down the queue and stops at the first build with a required job
+// red: that pull request goes out when the failure is its own, otherwise the look waits, a tick at
+// a time.
 //
 // A build that ended without passing is left to the queue, which takes its pull request out within
-// seconds of a required check reporting red, for `EvacEndedAfter` (a minute). One still in the queue
-// past that waits on a required check that never reported: GitHub dropped the jobs it gathers, or
-// the check itself, and the queue would hold it, and every pull request behind it, for its whole
-// check timeout (`EvacEndedWithin`, 240 minutes). #3505's build of 2026-11-09 ended at 18:15 with
-// `rust`, `web` and `e2e smoke` never reported, and nothing landed until the queue gave up at 22:01.
-// The look takes such a pull request out (`unstick`): as a red build's, when a required job of its
-// own failed, and otherwise straight back in at the back of the queue, since nothing says it failed.
+// seconds of a required check reporting red, for `EvacEndedAfter` (a minute). One still queued
+// past that waits on a required check that never reported (GitHub dropped the jobs it gathers, or
+// the check itself) and would hold every pull request behind it for the whole check timeout
+// (`EvacEndedWithin`, 240 minutes; #3505's build of 2026-11-09 ended at 18:15 and nothing landed
+// until 22:01). The look takes such a pull request out (`unstick`): as a red build's when a
+// required job of its own failed, otherwise straight back in at the back of the queue.
 
 import (
 	"fmt"
@@ -67,20 +62,16 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
 )
 
-// EvacRuns is how many of CI's newest runs the look reads for the queue's builds.
 var EvacRuns = 100
 
-// EvacEndedAfter is how long a build that ended without passing is left to the queue, which takes
-// its pull request out within seconds of a required check reporting red: one still in the queue a
-// minute on waits on a check that never reported (the file's comment).
+// EvacEndedAfter is how long a build that ended without passing is left to the queue: one still in
+// the queue a minute on waits on a check that never reported (the file's comment).
 var EvacEndedAfter = time.Minute
 
 // EvacEndedWithin is how long after a build ended the look still reads it: the queue's own check
-// timeout (infra/github.tf `check_response_timeout_minutes`), past which the queue has taken the
-// pull request out itself.
+// timeout (infra/github.tf `check_response_timeout_minutes`).
 var EvacEndedWithin = 240 * time.Minute
 
-// evacPassed is the conclusions of a job in a build ahead that clear the same job's failure behind it.
 var evacPassed = []string{"success", "skipped", "neutral"}
 
 // groupBuild is a merge-queue build of pull request `number`, standing on commit `base`, with its
@@ -96,8 +87,7 @@ type groupBuild struct {
 func (b *groupBuild) going() bool { return !pyjson.Equal(b.run.Get("status"), "completed") }
 
 // stuck is whether this build ended without passing between `EvacEndedAfter` and `EvacEndedWithin`
-// before `now` (its `updated_at`; a build that says no time is never stuck): its pull request, if
-// the queue still holds it, waits on a required check that never reported.
+// before `now` (its `updated_at`): its pull request waits on a required check that never reported.
 func (b *groupBuild) stuck(now time.Time) bool {
 	if b.going() || pyjson.Equal(b.run.Get("conclusion"), "success") {
 		return false
@@ -106,7 +96,6 @@ func (b *groupBuild) stuck(now time.Time) bool {
 	return !ended.IsZero() && now.Sub(ended) >= EvacEndedAfter && now.Sub(ended) < EvacEndedWithin
 }
 
-// redRequired is the names of the required jobs among `jobs` that ended red.
 func redRequired(ctx *hctx.Context, jobs []*pyjson.Object) []string {
 	var red []string
 	for _, job := range jobs {
@@ -119,7 +108,6 @@ func redRequired(ctx *hctx.Context, jobs []*pyjson.Object) []string {
 	return red
 }
 
-// passed is whether this build, ahead of a red one, clears a failure of job `name` there.
 func (b *groupBuild) passed(name string) bool {
 	if !b.going() {
 		return pyjson.Equal(b.run.Get("conclusion"), "success")
@@ -133,9 +121,9 @@ func (b *groupBuild) passed(name string) bool {
 	return false
 }
 
-// EvacQueue is the look at the merge queue's builds (the file's comment): the notes of what it did
-// or waits for, nil when nothing in the queue is red or stuck. Only the runner gate's process looks
-// (the night bot's): one process is enough, and Squishy's sweep skips it as it skips the gate.
+// EvacQueue is the look at the merge queue's builds: the notes of what it did or waits for, nil
+// when nothing in the queue is red or stuck. Only the night bot's runner-gate process looks; one
+// is enough, and Squishy's sweep skips it as it skips the gate.
 func EvacQueue(ctx *hctx.Context) []string {
 	if !strings.EqualFold(ctx.Cfg.BotLogin, cigate.Reviewer) {
 		return nil
@@ -182,7 +170,6 @@ func EvacQueue(ctx *hctx.Context) []string {
 	return nil
 }
 
-// currentBuild is pull request `number`'s newest build standing on `base`, or nil.
 func currentBuild(builds []*groupBuild, number int, base string) *groupBuild {
 	var found *groupBuild
 	for _, b := range builds {
@@ -196,7 +183,7 @@ func currentBuild(builds []*groupBuild, number int, base string) *groupBuild {
 
 // evacuate takes the pull request of build `b`, red, out of the queue when its failure is its own
 // (`ahead`, the current builds ahead of it, all passed one of its red jobs): out, recorded,
-// cancelled, then its fix queued or its person told. The notes.
+// cancelled, then its fix queued or its person told.
 func evacuate(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 	number := b.number
 	runID := py.Str(b.run.Get("id"))
@@ -268,12 +255,11 @@ func evacuate(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 }
 
 // unstick is the look at build `b`, ended without passing while the queue still holds its pull
-// request (`stuck`), with `ahead` the current builds ahead of it. With a required job of its own red
-// it goes out as a red build's does (`evacuate`). With none, nothing says it failed, so it goes out
-// and straight back in at the back of the queue, which builds it again, whoever's it is: once for
-// each commit `main` is at, by the item's `requeued` record, which `queue.RequeueCleared` keeps for
-// the same. One that sticks again stays out: the night bot's own goes back from the housekeeping
-// pass once `main` moves, and anyone else's (a person's, Squishy's) is told why. The notes.
+// request (`stuck`), with `ahead` the current builds ahead of it. With a required job of its own
+// red it goes out as a red build's does (`evacuate`). With none it goes out and straight back in
+// at the back of the queue, once for each commit `main` is at (the item's `requeued` record, which
+// `queue.RequeueCleared` keeps too). One that sticks again stays out: the night bot's own goes
+// back from the housekeeping pass once `main` moves, and anyone else's is told why.
 func unstick(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 	number := b.number
 	runID := py.Str(b.run.Get("id"))
@@ -326,8 +312,6 @@ func unstick(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 	return []string{note + " and put it back at the back of it"}
 }
 
-// otherBot is the name of the other bot (`config.Others`) whose pull request carries these
-// labels, or "".
 func otherBot(names map[string]bool) string {
 	for _, other := range config.Others {
 		if names[other.LabelPrefix+"pr"] {

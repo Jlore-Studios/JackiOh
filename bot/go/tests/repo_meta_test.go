@@ -1,6 +1,6 @@
-// test_repo_meta.py: the repository's meta (#187): the pull request title rule and the check that
-// runs it, the issue forms, and the one list of labels. Standard library only, so the YAML is
-// read with regular expressions.
+// test_repo_meta.py: the repository's meta (#187): the pull request title rule and the check
+// that runs it, the issue forms, and the one list of labels. Standard library only, so the YAML
+// is read with regular expressions.
 package tests
 
 import (
@@ -22,19 +22,15 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/triage"
 )
 
-// repoMetaRoot is ROOT = config.REPO_ROOT.
 var repoMetaRoot = config.RepoRoot
 
-// repoMetaForms is FORMS = ROOT / ".github" / "ISSUE_TEMPLATE".
 var repoMetaForms = filepath.Join(repoMetaRoot, ".github", "ISSUE_TEMPLATE")
 
-// repoMetaRead is `(ROOT / path).read_text(encoding="utf-8")`.
 func repoMetaRead(t *testing.T, parts ...string) string {
 	t.Helper()
 	return readText(t, filepath.Join(append([]string{repoMetaRoot}, parts...)...))
 }
 
-// repoMetaLabel is `config.LABELS[name]`: its (color, description).
 func repoMetaLabel(t *testing.T, name string) (string, string) {
 	t.Helper()
 	v, ok := config.Labels.Lookup(name)
@@ -45,12 +41,9 @@ func repoMetaLabel(t *testing.T, name string) (string, string) {
 	return pyjson.Str(pair[0]), pyjson.Str(pair[1])
 }
 
-// ---------------------------------------------------------------------------- PullTitleTests
-//
 // `triage.pull_title_ok`: the convention, the titles tools give their own pull requests, and a
 // revert of either. Everything else fails the `pr title` check.
 
-// repoMetaAutomated is PullTitleTests.AUTOMATED.
 var repoMetaAutomated = []string{
 	"patches ship: v0.3.1", // patches-ship.yml
 	"patches ship: v0.2.16b, v0.2.17",
@@ -65,9 +58,7 @@ var repoMetaAutomated = []string{
 	"AI gen 14 (learn): the learned evaluation, retrained on 100,000 games", // the learn lane's, retired (#4701)
 }
 
-// repoMetaConventional is PullTitleTests.CONVENTIONAL.
 var repoMetaConventional = []string{
-	// #1360: every thread's form, a shipped card change's, and a part's.
 	"Patch: Activate abilities work again",
 	"Patch v0.3.18: Activate abilities work again",
 	"Patch v0.4.0c: one more fix",
@@ -81,9 +72,7 @@ var repoMetaConventional = []string{
 	`Revert "patches ship: v0.3.1"`,
 }
 
-// repoMetaBad is PullTitleTests.BAD.
 var repoMetaBad = []string{
-	// The older prefixes, retired by the title retcon (#1372).
 	"Patch v0.3.X: Activate abilities work again",
 	"Patch v0.3.Y: fix the UI of the rematch button",
 	"Patch v0.3.X (part 2 of 3): the lobby",
@@ -125,7 +114,6 @@ func TestRepoMeta_EveryOtherTitleFails(t *testing.T) {
 	}
 }
 
-// Each tool's title, as its source writes it, so a change to one fails here first.
 func TestRepoMeta_TheAutomatedTitlesAreTheOnesTheirToolsWrite(t *testing.T) {
 	ship := workflowsRead(t, "patches-ship.yml")
 	assertIn(t, `--title "$title"`, ship)
@@ -138,7 +126,6 @@ func TestRepoMeta_TheAutomatedTitlesAreTheOnesTheirToolsWrite(t *testing.T) {
 	assertIn(t, `range="${OLD:0:7}..${NEW:0:7}"`, workflowsRead(t, "promote-production.yml"))
 	promote := repoMetaRead(t, "scripts", "promote-production.sh")
 	assertIn(t, `--title "Promote main to production: $COUNT commit(s) up to ${cand:0:7}"`, promote)
-	// A retired training lane's draft (#4701).
 	assertTrue(t, triage.PullTitleOK("AI gen 2 (unban): in training, nothing promoted yet"))
 }
 
@@ -168,12 +155,10 @@ func TestRepoMeta_ABotThatHasNoPassingTitleWritesOne(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------- TitleWorkflowTests
-
 func TestRepoMeta_EveryTitleAndHeadIsCheckedNeverWithThePullRequestsCode(t *testing.T) {
 	text := workflowsRead(t, "pr-title.yml")
-	// `pull_request`, not `_target` (infra/README.md, "pull_request_target"): it needs no secret
-	// and no write, and the checkout below is the default branch's, never the pull request's.
+	// `pull_request`, not `_target` (infra/README.md, "pull_request_target"): it needs no secret and
+	// no write, and the checkout below is the default branch's, never the pull request's.
 	assertRegex(t, text, `(?m)^  pull_request:\n\s+types: \[opened, edited, reopened, `+
 		`synchronize\]`)
 	assertNotRegex(t, text, workflowsOnTarget.String())
@@ -191,18 +176,14 @@ func TestRepoMeta_TheTitleReachesTheBotsRuleThroughTheEnvironment(t *testing.T) 
 	text := workflowsRead(t, "pr-title.yml")
 	assertIn(t, "TITLE: ${{ github.event.pull_request.title }}", text)
 	assertEqual(t, strings.Count(text, "github.event.pull_request.title"), 1)
-	// The workflow changed (#467): the inline Python that imported `harness.triage.pull_title_ok`
-	// is the binary's `harness pr-title`, which takes the title from the step's environment.
+	// The workflow changed (#467): the inline Python that imported `harness.triage.pull_title_ok` is
+	// the binary's `harness pr-title`, which takes the title from the step's environment.
 	assertIn(t, `harness pr-title --title="$TITLE"`, text)
 	assertTrue(t, workflowsLinted(t, "pr-title.yml"))
 }
 
-// ---------------------------------------------------------------------------- IssueFormTests
-
-// repoMetaForm is one entry of IssueFormTests.forms, a dict in sorted order.
 type repoMetaForm struct{ name, text string }
 
-// repoMetaFormsRead is IssueFormTests.forms: each form but config.yml, by name, in sorted order.
 func repoMetaFormsRead(t *testing.T) []repoMetaForm {
 	t.Helper()
 	paths, err := filepath.Glob(filepath.Join(repoMetaForms, "*.yml"))
@@ -225,7 +206,6 @@ var (
 )
 
 func TestRepoMeta_OneFormPerKind(t *testing.T) {
-	// #1370: the Patch and Micro patch forms are one, since no form guesses a version.
 	names := []string{}
 	for _, form := range repoMetaFormsRead(t) {
 		names = append(names, form.name)
@@ -250,7 +230,6 @@ func TestRepoMeta_EachFormTitlesAndLabelsItsIssueAndLeavesItsTypeToTriage(t *tes
 			t.Fatal(err)
 		}
 		labels := pyjson.Strings(raw)
-		// The sync creates every one, and every issue carries a type label.
 		typed := false
 		for _, label := range labels {
 			assertTrue(t, config.Labels.Has(label), form.name, label)
@@ -265,7 +244,6 @@ func TestRepoMeta_EachFormTitlesAndLabelsItsIssueAndLeavesItsTypeToTriage(t *tes
 	}
 }
 
-// repoMetaDropdown is one of dropdowns()'s values, with its id.
 type repoMetaDropdown struct {
 	id, label string
 	options   []string
@@ -276,8 +254,8 @@ var (
 	repoMetaOption    = regexp.MustCompile(`(?m)^        - (.+)$`)
 )
 
-// repoMetaDropdowns is IssueFormTests.dropdowns(): each dropdown's id, label and options, from the
-// form's YAML, in the form's order.
+// repoMetaDropdowns is IssueFormTests.dropdowns(): each dropdown's id, label and options, from
+// the form's YAML, in the form's order.
 func repoMetaDropdowns(t *testing.T, text string) []repoMetaDropdown {
 	t.Helper()
 	found := []repoMetaDropdown{}
@@ -291,7 +269,6 @@ func repoMetaDropdowns(t *testing.T, text string) []repoMetaDropdown {
 		for _, o := range workflowsFindall(repoMetaOption, block) {
 			options = append(options, strings.Trim(strings.TrimSpace(o), `"`))
 		}
-		// A dict: a later dropdown of the same id replaces the earlier in its place.
 		replaced := false
 		for i := range found {
 			if found[i].id == ident {
@@ -346,11 +323,8 @@ func TestRepoMeta_NoBlankIssuesAndALinkToTheConventions(t *testing.T) {
 	assertTrue(t, isFile(filepath.Join(repoMetaRoot, "docs", "issues-and-patches.md")))
 }
 
-// ---------------------------------------------------------------------------- FormLabelsTests
-//
 // `triage.form_labels`: an issue form's body as GitHub writes it, to labels.
 
-// repoMetaBody is FormLabelsTests.BODY.
 const repoMetaBody = "### What it does\n\nA thing.\r\n\r\n### Difficulty (a guess)\n\nhard: engine rules, the AI\n\n" +
 	"### Priority\n\nlow\n\n### Who does it\n\nThe night bot (bot:build)\n"
 
@@ -371,10 +345,8 @@ func TestRepoMeta_TextAPersonWroteIsNotAnAnswer(t *testing.T) {
 	assertEqual(t, triage.FormLabels(body), []string{})
 }
 
-// ---------------------------------------------------------------------------- LabelListTests
-//
-// `config.LABELS` is the one list of the repository's labels: the sweep creates a missing one and
-// `harness setup` brings a hand-changed one back.
+// `config.LABELS` is the one list of the repository's labels: the sweep creates a missing one
+// and `harness setup` brings a hand-changed one back.
 
 var (
 	repoMetaLabelRow = regexp.MustCompile("(?m)^\\| `([^`]+)` \\|")
@@ -397,7 +369,6 @@ func TestRepoMeta_EveryLabelInUseIsOnTheList(t *testing.T) {
 			used[name] = true
 		}
 	}
-	// And every label a workflow or a script puts on by name.
 	workflowsPaths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
 	if err != nil {
 		t.Fatal(err)
@@ -451,7 +422,6 @@ func TestRepoMeta_NoRetiredLabelIsInUse(t *testing.T) {
 	}
 }
 
-// promote-production.sh creates its label with `--force`, which would undo any other.
 func TestRepoMeta_TheProductionMergeLabelIsAsItsScriptWritesIt(t *testing.T) {
 	script := repoMetaRead(t, "scripts", "promote-production.sh")
 	color, description := repoMetaLabel(t, "production merge")
@@ -460,8 +430,8 @@ func TestRepoMeta_TheProductionMergeLabelIsAsItsScriptWritesIt(t *testing.T) {
 	assertIn(t, `--description "`+description+`"`, script)
 }
 
-// ci.yml's `rust (classify)` creates its labels with `--force`, which would undo any other colour
-// or description (#1370).
+// ci.yml's `rust (classify)` creates its labels with `--force`, which would undo any other
+// colour or description (#1370).
 func TestRepoMeta_TheKindAndTierLabelsAreAsCIWritesThem(t *testing.T) {
 	block := workflowsJob(t, workflowsRead(t, "ci.yml"), "rust-classify")
 	for _, name := range append(append([]string{}, config.KindLabels...), config.TierLabels...) {
@@ -498,8 +468,6 @@ func TestRepoMeta_SetupCreatesTheMissingAndBringsBackTheHandChanged(t *testing.T
 			[2]string{color, description}, name)
 	}
 }
-
-// ---------------------------------------------------------------------------- CodeownersTests
 
 var repoMetaOwner = regexp.MustCompile(`(?m)^(\S+)\s+(.+)$`)
 

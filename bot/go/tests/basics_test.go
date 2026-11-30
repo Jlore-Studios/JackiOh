@@ -29,8 +29,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// ------------------------------------------------------------------ ConfigTests
-
 func TestBasics_CommittedConfigLoads(t *testing.T) {
 	cfg := config.Load("", map[string]string{})
 	assertEqual(t, cfg.Repo, "jgoetzmann/JackiOh")
@@ -94,12 +92,8 @@ func TestBasics_ChildEnvStripsEverySecret(t *testing.T) {
 	assertEqual(t, kept, map[string]string{"PATH": "/bin", "CLAUDE_CODE_OAUTH_TOKEN": "z"})
 }
 
-// ------------------------------------------------------------------ WindowTests
-
-// basicsWindow is WindowTests.window.
 var basicsWindow = clock.WindowOf("America/Chicago", "21:00", "07:00")
 
-// basicsAt is WindowTests.at.
 func basicsAt(text string) time.Time { return clock.ParseISO(text) }
 
 func TestBasics_OpenAtNightClosedByDay(t *testing.T) {
@@ -108,7 +102,6 @@ func TestBasics_OpenAtNightClosedByDay(t *testing.T) {
 }
 
 func TestBasics_EdgesInSummerTime(t *testing.T) {
-	// CDT is UTC-5: the window is 02:00 to 12:00 UTC.
 	assertFalse(t, basicsWindow.IsOpen(basicsAt("2026-07-01T01:59:00Z")))
 	assertTrue(t, basicsWindow.IsOpen(basicsAt("2026-07-01T02:00:00Z")))
 	assertTrue(t, basicsWindow.IsOpen(basicsAt("2026-07-01T11:59:00Z")))
@@ -116,7 +109,6 @@ func TestBasics_EdgesInSummerTime(t *testing.T) {
 }
 
 func TestBasics_EdgesInWinterTime(t *testing.T) {
-	// CST is UTC-6: the window is 03:00 to 13:00 UTC.
 	assertFalse(t, basicsWindow.IsOpen(basicsAt("2026-12-01T02:59:00Z")))
 	assertTrue(t, basicsWindow.IsOpen(basicsAt("2026-12-01T03:00:00Z")))
 	assertTrue(t, basicsWindow.IsOpen(basicsAt("2026-12-01T12:59:00Z")))
@@ -139,7 +131,6 @@ func TestBasics_FallbackZoneAgreesWithTzdata(t *testing.T) {
 }
 
 func TestBasics_CronsCoverTheWindowInBothSeasons(t *testing.T) {
-	// bot-night.yml fires at :17 every hour; every local hour 21..06 must be covered.
 	for _, day := range []string{"2026-07-01", "2026-12-01"} {
 		covered := map[int]bool{}
 		for hour := range 24 {
@@ -159,19 +150,14 @@ func TestBasics_HumanDelta(t *testing.T) {
 	assertEqual(t, clock.HumanDelta(-5*time.Second), "now")
 }
 
-// ------------------------------------------------------------------ CommandTests
-
-// basicsBot is CommandTests.bot.
 const basicsBot = "jgoetzmann-bot"
 
-// basicsVerb is (c.verb, c.args, c.force).
 type basicsVerb struct {
 	Verb  string
 	Args  string
 	Force bool
 }
 
-// basicsVerbs is CommandTests.verbs.
 func basicsVerbs(body string) []basicsVerb {
 	out := []basicsVerb{}
 	for _, c := range commands.Parse(body, basicsBot) {
@@ -298,7 +284,6 @@ func TestBasics_AMisspeltVerbRunsNothing(t *testing.T) {
 	assertEqual(t, meant("/harness rnu #5"), [][2]string{{"typo", "run"}})
 	assertEqual(t, meant("@jgoetzmann-bot fit"), [][2]string{{"typo", "fix"}})
 	assertEqual(t, commands.Parse("/harness stauts", basicsBot)[0].Level(), 1)
-	// More than one word is a request in plain words, near misses and all.
 	assertEqual(t, meant("@jgoetzmann-bot do the thing"), [][2]string{{"request", ""}})
 	assertEqual(t, meant("/harness sparkle"), [][2]string{{"request", ""}})
 }
@@ -321,8 +306,8 @@ func TestBasics_HelpForOneVerb(t *testing.T) {
 	assertEqual(t, sortedOf(commands.VerbHelp.Keys()), sortedOf(commands.Verbs))
 }
 
-// Every verb the bot has; the night bot's one mode is `fullsend` (#505), so `oneshot` and `split`
-// are Squishy's alone (#60).
+// Every verb the bot has; the night bot's one mode is `fullsend` (#505), so `oneshot` and
+// `split` are Squishy's alone (#60).
 func TestBasics_HelpMentionsEveryVerb(t *testing.T) {
 	text := commands.HelpText(basicsBot, "")
 	for _, verb := range commands.Verbs {
@@ -335,7 +320,7 @@ func TestBasics_HelpMentionsEveryVerb(t *testing.T) {
 }
 
 func TestBasics_HelpSaysWhoseAnIssueIs(t *testing.T) {
-	// #802: an issue is the bot's or people's (`human`, or the bot's `human required`).
+	// #802: an issue is the bot's or people's.
 	text := commands.HelpText(basicsBot, "")
 	assertIn(t, "`human` keeps me off it", text)
 	assertIn(t, "`human required` is my hand-over when I find I cannot do it", text)
@@ -354,9 +339,6 @@ func TestBasics_HelpListsTheVotesOnASuggestion(t *testing.T) {
 	}
 }
 
-// ------------------------------------------------------------------ TrustTests
-
-// basicsTrustText is TrustTests.text.
 const basicsTrustText = "jgoetzmann 3 id:95732896\nhelper 2\nreader\nbad!login 2\nhigh 9\n"
 
 func TestBasics_Parse(t *testing.T) {
@@ -391,8 +373,6 @@ func TestBasics_CommittedTrustFile(t *testing.T) {
 	assertEqual(t, trusted.Level("jgoetzmann", ptr(95732896), ""), 3)
 }
 
-// ------------------------------------------------------------------ RedactTests
-
 func TestBasics_TokenShapes(t *testing.T) {
 	text := "ghp_" + strings.Repeat("a", 36) + " github_pat_" + strings.Repeat("b", 50) + " sk-ant-" +
 		strings.Repeat("c", 30) + " Bearer abcdefghijklmnopqrstuvwxyz"
@@ -406,8 +386,6 @@ func TestBasics_TokenShapes(t *testing.T) {
 func TestBasics_LiveValues(t *testing.T) {
 	assertEqual(t, redact.Redact("key=hunter2hunter2", []string{"hunter2hunter2"}), "key=[REDACTED]")
 }
-
-// ------------------------------------------------------------------ VerdictTests
 
 func TestBasics_BuildReport(t *testing.T) {
 	text := "Some preamble\n<!-- bot: {\"status\": \"done\", \"title\": \"Fix the  coin\"} -->\n## What\nStuff"
@@ -470,8 +448,6 @@ func TestBasics_Suggestions(t *testing.T) {
 	assertEqual(t, verdicts.Suggestions("nothing", 4), []*verdicts.Suggestion{})
 }
 
-// ------------------------------------------------------------------ PromptTests
-
 func TestBasics_EveryTemplateRenders(t *testing.T) {
 	assertEqual(t, work.CheckTemplates(), []string{})
 }
@@ -493,12 +469,8 @@ func TestBasics_SystemPromptNamesTheForbiddenPaths(t *testing.T) {
 	}
 }
 
-// ------------------------------------------------------------------ StateTests
-
-// basicsSleep is time.sleep, the state store's default.
 func basicsSleep(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.Second))) }
 
-// basicsStore is state.StateStore(gh), with its defaults.
 func basicsStore(gh *fakes.FakeGitHub) *state.StateStore {
 	return state.NewStateStore(gh, config.StateBranch, config.StateFile, basicsSleep)
 }
@@ -527,7 +499,6 @@ func TestBasics_UpdateGivesUpEventually(t *testing.T) {
 	})
 }
 
-// On 2026-10-25 the state read as empty and the next write replaced all of it.
 func TestBasics_AStateThatIsNotJSONIsNeverWrittenOver(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	store := basicsStore(gh)
@@ -563,8 +534,6 @@ func TestBasics_AFileOver1MbIsReadFromItsBlob(t *testing.T) {
 	assertEqual(t, [2]string{text, sha}, [2]string{big, "abc123"})
 	assertTrue(t, strings.HasSuffix(asked[len(asked)-1], "/repos/o/r/git/blobs/abc123"), asked)
 }
-
-// ------------------------------------------------------------------ PathTests
 
 func TestBasics_ForbiddenAndReviewPaths(t *testing.T) {
 	cfg := testsupport.MakeConfig()

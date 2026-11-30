@@ -1,4 +1,4 @@
-// B40 drag-to-play on a seeded hotseat game (docs/polish/7-mobile-ux.md); B39 keeps click-click with
+// B40 drag-to-play on a seeded hotseat game (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md); B39 keeps click-click with
 // dragging enabled. The decks make no autonomous board changes. §8 #11 Tempo Timmy (3/3, Rush, First
 // Strike) attacks heroes on player-turn 3 (§6.1): from HERO_HEALTH (30, §2), one hit leaves 27.
 

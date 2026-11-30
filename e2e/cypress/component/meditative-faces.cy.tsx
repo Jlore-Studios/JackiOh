@@ -190,7 +190,7 @@ describe("MN09: every Meditative face fits its frame at the inspect view's sizes
 
 /* BOARD */
 
-/** The viewports the board is played on: BUILD M5-T1's two and the narrowest phone (docs/polish/7-mobile-ux.md). */
+/** The viewports the board is played on: BUILD M5-T1's two and the narrowest phone (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md). */
 const VIEWPORTS = [
   { label: "desktop", width: 1280, height: 720 },
   { label: "phone", width: 390, height: 844 },

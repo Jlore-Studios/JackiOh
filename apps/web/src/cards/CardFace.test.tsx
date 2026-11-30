@@ -1,4 +1,4 @@
-// Polish 6, slice B: the tall card face in jsdom (docs/polish/6-cards.md, "CardFace DOM": B8's gem,
+// Polish 6, slice B: the tall card face in jsdom (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, "CardFace DOM": B8's gem,
 // B10's `RulesText`, B12–B14, the jsdom half of B15). jsdom has no layout, so this checks the DOM
 // contract only; the pixel half of B15 is e2e/cypress/component/card-faces.cy.tsx.
 
@@ -1490,6 +1490,24 @@ describe("R2577000: the preview lists the keywords the board minion hides", () =
     expect(glossary.querySelector('[data-glossary-term="Equip"]')).not.toBeNull();
     expect(glossary.querySelector('[data-glossary-term="Taunt"]')).not.toBeNull();
     expect(screen.getByTestId(INSPECT_FACE).querySelector('.card-text strong.cf-term[data-term="Equip"]')).not.toBeNull();
+  });
+});
+
+describe("R5357000: GIGA stays on the card and in the preview, though the board minion draws none", () => {
+  it("R5357000 a GIGA unit's board minion hides GIGA, and its hand text, hover preview and full face still list it", () => {
+    const id = "stinkyscapeplus-106";
+    const keywords: Keyword[] = [{ kind: "GIGA" }, { kind: "Indestructible" }];
+    const u = unit("p1", { defId: id, keywords });
+    const face = faceModel({ defId: id, def: def(id), radiant: false, live: { attack: u.attack, health: u.health, maxHealth: u.maxHealth, keywords } });
+    const board = render(<MinionFace face={face} unit={u} />);
+    expect(board.container.querySelector('.keywords > [data-keyword="GIGA"]')?.getAttribute("data-chip")).toBe("hidden");
+    expect(board.container.querySelector('[data-keyword-fx="GIGA"]')).toBeNull();
+    cleanup();
+    expect(one(catalogFace(id), ".card-text").textContent).toContain("GIGA");
+    cleanup();
+    render(<HoverPreview face={face} anchor={PREVIEW_ANCHOR} />);
+    expect(screen.getByTestId(INSPECT_GLOSSARY).querySelector('[data-glossary-term="GIGA"]')).not.toBeNull();
+    expect(screen.getByTestId(INSPECT_FACE).querySelector('.card-text strong.cf-term[data-term="GIGA"]')).not.toBeNull();
   });
 });
 

@@ -34,7 +34,12 @@ import { cardStatsPath, type StatsLoading } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
 import { clearReadCache, expireRead, rememberRead } from "../net/readCache.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
-import { PLAYER_SEARCH_DEBOUNCE_MS, STATS_LOADING_AFTER_MS } from "../stats/config.ts";
+import {
+  PLAYER_SEARCH_DEBOUNCE_MS,
+  STATS_LOADING_AFTER_MS,
+  STATS_LOADING_POLL_MS,
+  STATS_LOADING_TICK_MS,
+} from "../stats/config.ts";
 import { EMPTY_LOG } from "../stats/model.ts";
 import { PLAIN_TEXT_KEY } from "../stats/PlainText.tsx";
 import { recordGame, resetPlayerStats } from "../stats/store.ts";
@@ -276,6 +281,19 @@ function requested(pathname: string): URL[] {
     .mocked(fetch)
     .mock.calls.map(([input]) => new URL(String(input), window.location.origin))
     .filter((url) => url.pathname === pathname);
+}
+
+/** The card statistics' progress bar's fill, as the percentage its width draws (R5219000). */
+function barDrawn(): number {
+  const fill = screen.getByRole("progressbar").firstElementChild;
+  return fill instanceof HTMLElement ? Number.parseFloat(fill.style.width) : Number.NaN;
+}
+
+/** Moves the page's faked clock on by `ms`, letting what it wakes run. */
+async function waitOn(ms: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 }
 
 /** A key pressed wherever the focus is: the drill-down reads Escape and Tab at the window (ConfirmConcede.test.tsx). */
@@ -1277,6 +1295,65 @@ describe("R377 public statistics match type", () => {
 });
 
 describe("card statistics requests", () => {
+  it("R5186000 a Cards read that finds no answer in time while the server reports a load asks again behind the bar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let reads = 0;
+    let answerRead: (() => void) | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/loading") {
+          const load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
+          return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
+        }
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        reads += 1;
+        // The first read finds no answer in time; the one asked again waits until the test answers it.
+        if (reads === 1) return Promise.reject(new TypeError("Failed to fetch"));
+        return new Promise<Response>((resolve) => {
+          answerRead = () => resolve(new Response(JSON.stringify(MOCK_CARD_STATS_PROVISIONAL), { status: 200 }));
+        });
+      }),
+    );
+    render(<StatsRoute />);
+
+    await vi.waitFor(() => expect(reads).toBe(2), SLOW);
+    await waitOn(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.getByText(/^Step 2 of 3: Reading the card totals · /u)).toBeInTheDocument(), SLOW);
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
+
+    await act(async () => {
+      answerRead?.();
+    });
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
+  });
+
+  it("R5219000 the bar draws no less after the Cards tab is left and opened again while the read waits", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    render(<StatsRoute />);
+
+    await vi.waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await waitOn(STATS_LOADING_AFTER_MS + 5 * STATS_LOADING_TICK_MS);
+    const before = barDrawn();
+    fireEvent.click(screen.getByTestId(statsTestid.tabSets));
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    await waitOn(2 * STATS_LOADING_POLL_MS);
+    fireEvent.click(screen.getByTestId(statsTestid.tabCards));
+    await waitOn(0);
+    expect(barDrawn()).toBeGreaterThanOrEqual(before);
+
+    await act(async () => {
+      held[0]!.answer(MOCK_CARD_STATS_PROVISIONAL);
+    });
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
   it("a filter changed while the table loads ends on the newer figures, never on the canceled request's failure", async () => {
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);
@@ -1715,7 +1792,7 @@ describe("R1966000 the Sets tab", () => {
       vi.fn((input: RequestInfo | URL) => {
         const url = new URL(String(input), window.location.origin);
         if (loading && url.pathname === "/api/stats/loading") {
-          const load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null };
+          const load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
           return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
         }
         if (url.pathname.startsWith("/api/stats/cards/")) {
@@ -1877,15 +1954,16 @@ describe("R1966000 the Sets tab", () => {
 
   it("R5449000 the Sets previous-patch read asks again while the server loads the statistics", async () => {
     let previousReads = 0;
-    let loadingReads = 0;
+    // The order of the loading and previous-patch reads, to see the ask between the two previous-patch reads.
+    const order: string[] = [];
     let finish: (() => void) | undefined;
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
         const url = new URL(String(input), window.location.origin);
         if (url.pathname === "/api/stats/loading") {
-          loadingReads += 1;
-          const load: StatsLoading = { loading: true, step: 3, steps: 3, elapsedMs: 50_000, expectedMs: null };
+          order.push("loading");
+          const load: StatsLoading = { loading: true, step: 3, steps: 3, elapsedMs: 50_000, expectedMs: null, loadedAgoMs: null };
           return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
         }
         if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
@@ -1893,6 +1971,7 @@ describe("R1966000 the Sets tab", () => {
           return Promise.resolve(new Response(JSON.stringify(NOW), { status: 200 }));
         }
         previousReads += 1;
+        order.push("previous");
         if (previousReads === 1) return Promise.reject(new TypeError("Failed to fetch"));
         return new Promise<Response>((resolve) => {
           finish = () => resolve(new Response(JSON.stringify(BEFORE), { status: 200 }));
@@ -1906,7 +1985,11 @@ describe("R1966000 the Sets tab", () => {
     const table = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
     expect(within(table).queryByText("+2.3%")).toBeNull();
     expect(screen.queryByText("The set statistics didn't load.")).toBeNull();
-    expect(loadingReads).toBe(1);
+    // The header's last-updated chip (R5481000) asks the same route, so count only an ask between the two reads:
+    // one landing there can only make this pass wrongly if the read did not ask, and a read that asks always lands one.
+    const first = order.indexOf("previous");
+    const second = order.indexOf("previous", first + 1);
+    expect(order.slice(first, second)).toContain("loading");
 
     await act(async () => {
       if (finish === undefined) throw new Error("The repeated previous-patch read has not started");
@@ -2334,7 +2417,11 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     const tokens = (): (string | null)[] =>
       vi
         .mocked(fetch)
-        .mock.calls.filter(([input]) => new URL(String(input), window.location.origin).pathname.startsWith("/api/stats/"))
+        .mock.calls.filter(([input]) => {
+          const { pathname } = new URL(String(input), window.location.origin);
+          // R5186000, R5481000: the loading route is public, so the header's chip asks it without a token.
+          return pathname.startsWith("/api/stats/") && pathname !== "/api/stats/loading";
+        })
         .map(([, init]) => new Headers(init?.headers).get("authorization"));
     serveReader();
     render(<StatsRoute />);
@@ -2384,6 +2471,36 @@ describe("R3324001 the current patch", () => {
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(screen.getByTestId(statsTestid.currentPatch)).toHaveTextContent(`Current patch ${CATALOG_VERSION}`);
+  });
+});
+
+describe("R5481000 the last-updated chip", () => {
+  it("R5481000 /stats' header shows the chip right of the current patch", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/loading") {
+          const answer: StatsLoading = {
+            loading: false,
+            step: 0,
+            steps: 3,
+            elapsedMs: 0,
+            expectedMs: 62_000,
+            loadedAgoMs: 8_784_000,
+          };
+          return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+        }
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify(MOCK_CARD_STATS_PROVISIONAL), { status: 200 }));
+      }),
+    );
+    render(<StatsRoute />);
+    const chip = await screen.findByTestId(statsTestid.lastUpdated, undefined, SLOW);
+    expect(chip).toHaveTextContent("Last updated 2.4 hours ago");
+    expect(screen.getByRole("banner")).toContainElement(chip);
+    const current = screen.getByTestId(statsTestid.currentPatch);
+    expect(current.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
@@ -4590,6 +4707,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
             steps: 3,
             elapsedMs: loading ? 40_000 : 0,
             expectedMs: null,
+            loadedAgoMs: null,
           };
           return Promise.resolve(json(body));
         }

@@ -1,8 +1,7 @@
-// The model job's loop, against real git repositories and a scripted model.
-//
-// bot/tests/test_work.py, ported (#467). Its module-level helpers (workDone,
-// workApprove, workChanges, workBuilder, workReviewer, workGates) are the Python's DONE, APPROVE,
-// changes, builder, reviewer and GATES, which a dozen other test files import.
+// The model job's loop, against real git repositories and a scripted model. Ported from
+// bot/tests/test_work.py (#467); its module-level helpers (workDone, workApprove, workChanges,
+// workBuilder, workReviewer, workGates) are the Python's DONE, APPROVE, changes, builder,
+// reviewer and GATES, which many other test files import.
 package tests
 
 import (
@@ -27,14 +26,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// workDone is DONE: a builder's report of a finished build.
 var workDone = "<!-- bot: {\"status\": \"done\", \"title\": \"Make the rules v2\"} -->\n## What changed\nRules v2."
 
-// workApprove is APPROVE: a reviewer's approving verdict.
 var workApprove = "<!-- review: {\"verdict\": \"approve\", \"findings\": []} -->\nLooked hard; fine."
 
-// workChanges is changes(claim, where="src/game.txt"): a reviewer's verdict with one blocking
-// finding.
 func workChanges(claim string, where ...string) string {
 	at := "src/game.txt"
 	if len(where) > 0 {
@@ -44,17 +39,16 @@ func workChanges(claim string, where ...string) string {
 	return "<!-- review: " + pyjson.Dumps(pyjson.New("verdict", "changes", "findings", []any{finding})) + " -->\nNo."
 }
 
-// workBuilder is builder(edits, text=DONE): a scripted builder that writes `edits` (path → text,
-// or nil to delete the file, in a map[string]any) into its worktree and reports `text`, with a
-// 5-hour reading of 30%.
+// workBuilder is builder(edits, text=DONE): a scripted builder that writes `edits` (path →
+// text, or nil to delete the file) into its worktree and reports `text`, with a 5-hour reading
+// of 30%.
 func workBuilder[V any](edits map[string]V, text ...string) runner.Handler {
 	report := workDone
 	if len(text) > 0 {
 		report = text[0]
 	}
 	return func(request *runner.RunRequest) *runner.RunResult {
-		// A Go map has no order; the Python's dict writes in insertion order, and no test's
-		// edits depend on one another.
+		// A Go map has no order, and no test's edits depend on one another.
 		for _, name := range slices.Sorted(maps.Keys(edits)) {
 			target := filepath.Join(request.Cwd, name)
 			content := any(edits[name])
@@ -77,19 +71,17 @@ func workBuilder[V any](edits map[string]V, text ...string) runner.Handler {
 	}
 }
 
-// workReviewer is reviewer(text): a scripted call that answers `text`.
 func workReviewer(text string) runner.Handler {
 	return func(request *runner.RunRequest) *runner.RunResult { return runner.NewRunResult(true, text) }
 }
 
-// workGates is GATES: two quick checks of the test repository.
 var workGates = []any{
 	pyjson.New("name", "rules exist", "run", "test -f src/game.txt", "timeout_minutes", 1),
 	pyjson.New("name", "no broken file", "run", "test ! -f broken.txt", "timeout_minutes", 1),
 }
 
 // workFake is FakeRunner(handlers): each role's handler, or its list of handlers in the order
-// they answer (a runner.Handler, a func of its type, or a slice of either), in a map of any of them.
+// they answer, in a map.
 func workFake[H any](handlers map[string]H) *runner.FakeRunner {
 	script := map[string][]runner.Handler{}
 	for role, h := range handlers {
@@ -107,10 +99,8 @@ func workFake[H any](handlers map[string]H) *runner.FakeRunner {
 	return runner.NewFakeRunner(script)
 }
 
-// workInstall is {"run": "true", "timeout_minutes": 1}: an install that does nothing.
 func workInstall() *pyjson.Object { return pyjson.New("run", "true", "timeout_minutes", 1) }
 
-// workRoles is [c.role for c in runner.calls].
 func workRoles(r *runner.FakeRunner) []string {
 	roles := []string{}
 	for _, call := range r.Calls {
@@ -119,18 +109,13 @@ func workRoles(r *runner.FakeRunner) []string {
 	return roles
 }
 
-// workPlan is a plan dict, from key-value pairs.
 func workPlan(kv ...any) *pyjson.Object { return pyjson.New(kv...) }
 
-// workBuildPlan is the WorkTests' default plan: build #12.
 func workBuildPlan() *pyjson.Object {
 	return workPlan("action", "build", "number", 12, "title", "Rules v2", "branch", "bot/issue-12",
 		"thread", "Please make the rules v2.")
 }
 
-// ---------------------------------------------------------------------------- MachineGateTests
-
-// On the bot's machine a run runs only the checks marked for it; CI runs the rest.
 type workMachineGateWorld struct {
 	root, origin, clone string
 	cfg                 *config.Config
@@ -192,8 +177,8 @@ func TestWork_TheCommittedChecks(t *testing.T) {
 	}
 	assertEqual(t, machine, map[string]bool{"rustfmt": true, "catalog": true, "patches": true,
 		"rulings": true, "clippy": false, "cargo tests": false, "web tests": false})
-	// The night box's checks build only the CLI their three checks share; clippy, the tests
-	// and the WASM module the web's tests load compile far more, on GitHub's runners.
+	// The night box's checks build only the CLI their three checks share; clippy, the tests and the
+	// WASM module the web's tests load compile far more, on GitHub's runners.
 	assertEqual(t, runs["rustfmt"], "cargo fmt --check")
 	for _, c := range [][2]string{{"catalog", "catalog check"}, {"patches", "patches check"},
 		{"rulings", "spec check"}} {
@@ -210,8 +195,6 @@ func TestWork_TheCommittedChecks(t *testing.T) {
 		assertFalse(t, banned.MatchString(gate.Run), gate.Run)
 	}
 }
-
-// ---------------------------------------------------------------------------- WorkTests
 
 type workWorld struct {
 	t                        *testing.T
@@ -233,7 +216,6 @@ func (w *workWorld) setUp() {
 	w.out = filepath.Join(w.root, "out")
 }
 
-// workerOpts is worker()'s keyword arguments: plan=None, probe=None, cfg=None.
 type workWorkerOpts struct {
 	Plan  *pyjson.Object
 	Probe work.Probe
@@ -289,8 +271,8 @@ func TestWork_AFreshReadingWithoutHeadroomStopsABuildBeforeAnyModelWork(t *testi
 }
 
 // `last_hour`: claude-8 at its 85% cap half an hour before its session resets starts its build
-// anyway, and its calls go on past the cap, to the whole session, until the reset: the run
-// holds the session it took (`Worker.last_hour`).
+// anyway, and its calls go on past the cap until the reset: the run holds the session it took
+// (`Worker.last_hour`).
 func TestWork_ARunInItsSessionsLastHourGoesOnPastTheCap(t *testing.T) {
 	w := newWorkWorld(t)
 	at := time.Date(2026, 9, 30, 3, 0, 0, 0, time.UTC)
@@ -358,7 +340,6 @@ func TestWork_ACallStoppedPastTheCapStopsTheRun(t *testing.T) {
 	assertEqual(t, asked["at 50%"], "") // None
 	assertEqual(t, result.Get("interrupt"), "usage")
 	assertIn(t, "`claude-2` stops mid-call: 5-hour usage is 95%", result.Str("reason"))
-	// An uncapped subscription's calls carry nothing to watch.
 	watched := true
 	unwatched := func(request *runner.RunRequest) *runner.RunResult {
 		watched = request.UsageStop != nil
@@ -368,8 +349,8 @@ func TestWork_ACallStoppedPastTheCapStopsTheRun(t *testing.T) {
 	assertFalse(t, watched, "usage_stop is None")
 }
 
-// Before each model call the run checks the latest reading against the caps (#695): past the
-// cap it stops there, work kept, instead of starting a call the cap kills halfway.
+// Before each model call the run checks the latest reading against the caps (#695): past the cap
+// it stops there, work kept, instead of starting a call the cap kills halfway.
 func TestWork_ACallWithoutHeadroomNeverStarts(t *testing.T) {
 	w := newWorkWorld(t)
 	spent := func(request *runner.RunRequest) *runner.RunResult {
@@ -733,8 +714,8 @@ func TestWork_ACheckRedOnMainIsNotBlamedOnTheChange(t *testing.T) {
 }
 
 // An approving reviewer does not ship an empty change: the harness's own guard keeps rejecting
-// it, and after the lane's rounds the kept (empty) work goes to its final audit, which deliver
-// never opens a pull request for (#725).
+// it, and after the lane's rounds the kept work goes to its final audit, which deliver never
+// opens a pull request for (#725).
 func TestWork_AnEmptyChangeIsNotApproved(t *testing.T) {
 	w := newWorkWorld(t)
 	r := workFake(map[string]any{"build": workBuilder(map[string]any{}), "fix": workBuilder(map[string]any{}),

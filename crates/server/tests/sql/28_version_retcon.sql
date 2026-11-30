@@ -54,7 +54,7 @@ begin
   -- The totals key on the patch: the old v0.3.4's row and the old v0.3.12's change places.
   insert into public.record_totals (patch, source, mode, p1_pilot, p2_pilot, records)
   values ('v0.3.4', 'dev', 'random', 'ai', 'ai', 4), ('v0.3.12', 'dev', 'random', 'ai', 'ai', 12);
-  insert into public.card_totals (patch, source, mode, pilot, card, stats, co)
+  insert into public.card_totals (patch, source, mode, pilot, card, turns, co)
   values ('v0.3.4', 'dev', 'random', 'ai', 'core-001', '{"n": 4}', '{"core-002": [1, 1, "dev:v0.3.4:r1371:1", 0, 0]}'),
          ('v0.3.12', 'dev', 'random', 'ai', 'core-001', '{"n": 12}', '{"core-002": [1, 0, "dev:v0.3.12:r1371:1", 1, 2]}');
   insert into public.decklist_totals (patch, list, deck, games, wins, first_record, first_seat)
@@ -144,7 +144,7 @@ begin
   if v <> 'v0.2.7b=4,v0.3.4=12' then
     raise exception 'FAIL (R1371000): the record totals are %', v;
   end if;
-  select string_agg(patch || '=' || (stats ->> 'n') || ':' || (co #>> '{core-002,2}'), ',' order by patch) into v
+  select string_agg(patch || '=' || (turns ->> 'n') || ':' || (co #>> '{core-002,2}'), ',' order by patch) into v
     from public.card_totals where card = 'core-001' and patch in ('v0.2.7b', 'v0.3.4', 'v0.3.12');
   if v <> 'v0.2.7b=4:dev:v0.2.7b:r1371:1,v0.3.4=12:dev:v0.3.4:r1371:1' then
     raise exception 'FAIL (R1371000): the card totals are %', v;

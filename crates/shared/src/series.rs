@@ -1029,6 +1029,18 @@ pub fn already_picked(series: &SeriesRow, seat: SeriesSeat, slot: i32, game_no: 
 /// the game has begun and it is history), never a deck name, never a card. Null for a profile that is
 /// not one of the two players.
 pub fn project_series(series: &SeriesRow, viewer_profile_id: &str, now: i64) -> Option<SeriesView> {
+    project_series_when(series, viewer_profile_id, now, true)
+}
+
+/// `project_series`, with R5417000's gate: the game a `playing` series names is named only to a viewer who
+/// can open it, `joinable`, the condition the socket checks (their in-match flag names the game). Until
+/// then the series stays `playing` and `currentMatchId` is null.
+pub fn project_series_when(
+    series: &SeriesRow,
+    viewer_profile_id: &str,
+    now: i64,
+    joinable: bool,
+) -> Option<SeriesView> {
     let seat = seat_of(series, viewer_profile_id)?;
     let mine = seat_index(seat);
     let theirs = seat_index(other_seat(seat));
@@ -1063,7 +1075,7 @@ pub fn project_series(series: &SeriesRow, viewer_profile_id: &str, now: i64) -> 
         max_games: SERIES_MAX_GAMES,
         pick_deadline: if picking { series.pick_deadline } else { None },
         now,
-        current_match_id: if series.status == SeriesStatus::Playing {
+        current_match_id: if series.status == SeriesStatus::Playing && joinable {
             Some(series.next_match_id.clone())
         } else {
             None

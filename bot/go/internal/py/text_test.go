@@ -9,7 +9,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// cases is testdata.json, what Python 3.13 answered for each case.
 func cases(t *testing.T) *pyjson.Object {
 	t.Helper()
 	raw, err := os.ReadFile("testdata.json")

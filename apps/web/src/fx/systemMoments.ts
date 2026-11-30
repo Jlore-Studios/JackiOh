@@ -1,4 +1,4 @@
-// R2784000: the system moments of issue #2802 (docs/polish/9-card-animations.md): each set's
+// R2784000: the system moments of issue #2802 (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md): each set's
 // mechanics as a Signature in the motif language, reusing existing cue kinds only. `questCompleted`
 // is the one set piece (R2785000, a system's climax); everything else holds nothing, with
 // `questProgressed` as a `tally` Beat. `transformed`, `fused`, `upgraded` and `degraded` all plan

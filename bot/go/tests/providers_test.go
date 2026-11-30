@@ -27,20 +27,15 @@ import (
 	ts "github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// ---------------------------------------------------------------------------- the file's helpers
-
 // providersAll = " ".join(providers.SECRETS)
 var providersAll = strings.Join(providers.SecretNames, " ")
 
-// providersZone is the bot's time zone, as the tests name it.
 const providersZone = "America/Chicago"
 
-// providersRaw is raw_providers(): `.harness/providers.json`'s JSON.
 func providersRaw() *pyjson.Object {
 	return providersLoad(filepath.Join(ts.Root, providers.ProvidersPath))
 }
 
-// providersLoad is json.loads(path.read_text(encoding="utf-8")).
 func providersLoad(path string) *pyjson.Object {
 	text, err := os.ReadFile(path)
 	if err != nil {
@@ -53,39 +48,32 @@ func providersLoad(path string) *pyjson.Object {
 	return v.(*pyjson.Object)
 }
 
-// providersOf is raw["providers"][name].
 func providersOf(raw *pyjson.Object, name string) *pyjson.Object {
 	return raw.Obj("providers").Obj(name)
 }
 
-// providersPoolWith is pool_with(**changes): each provider's fields updated, in order.
 func providersPoolWith(name string, fields *pyjson.Object) *providers.Pool {
 	raw := providersRaw()
 	providersOf(raw, name).Update(fields)
 	return providers.Parse(raw)
 }
 
-// providersSecrets is secrets(*names).
 func providersSecrets(names ...string) map[string]string {
 	return map[string]string{"HARNESS_SECRETS_SET": strings.Join(names, " ")}
 }
 
-// providersEveryone is Secrets.of(secrets(*providers.SECRETS)).
 func providersEveryone() *providers.Secrets {
 	return providers.SecretsOf(providersSecrets(providers.SecretNames...))
 }
 
-// providersReading is {"utilization": used, "resets_at": resets}.
 func providersReading(used float64, resets string) *pyjson.Object {
 	return pyjson.New("utilization", used, "resets_at", resets)
 }
 
-// providersState is {"providers": {id: entry}}.
 func providersState(id string, entry *pyjson.Object) *pyjson.Object {
 	return pyjson.New("providers", pyjson.New(id, entry))
 }
 
-// providersStr is `str` of a value a test reads from a plan or a thread.
 func providersStr(v any) string { s, _ := v.(string); return s }
 
 // providersCtx is ctx_for's keyword arguments; a zero field is its default. Machine nil is
@@ -97,7 +85,6 @@ type providersCtx struct {
 	CommittedHours bool
 }
 
-// providersCtxFor is ctx_for(gh, ...).
 func providersCtxFor(gh *fakes.FakeGitHub, opts ...providersCtx) *hctx.Context {
 	var o providersCtx
 	if len(opts) > 0 {
@@ -119,23 +106,18 @@ func providersCtxFor(gh *fakes.FakeGitHub, opts ...providersCtx) *hctx.Context {
 		CommittedHours: o.CommittedHours})})
 }
 
-// providersForce is plan_mod.make(ctx, force=True).
 func providersForce(ctx *hctx.Context) *pyjson.Object {
 	return plan.Make(ctx, true, nil, "auto", nil)
 }
 
-// providersRun is gh.runs[id] = {"status": status}.
 func providersRun(gh *fakes.FakeGitHub, id, status string) {
 	gh.Runs.Set(id, pyjson.New("status", status))
 }
 
-// providersPicked is (planned["number"], planned["provider"], planned["action"]).
 func providersPicked(planned *pyjson.Object) []any {
 	return []any{planned.Get("number"), planned.Get("provider"), planned.Get("action")}
 }
 
-// providersWithMaxParallel is dataclasses.replace(cfg, pool=dataclasses.replace(cfg.pool,
-// max_parallel=n)).
 func providersWithPool(cfg *config.Config, change func(*providers.Pool)) *config.Config {
 	pool := *cfg.Pool
 	change(&pool)
@@ -144,13 +126,9 @@ func providersWithPool(cfg *config.Config, change func(*providers.Pool)) *config
 	return &replaced
 }
 
-// ---------------------------------------------------------------------------- ParseTests
-
-// #1455, #3740: the organization runs 60 hosted jobs at once, and the bots' share is at most 16 of
-// them (2 go to the status loop and the bots' short jobs, 12 to the training lanes, and CI keeps
-// the rest); #3740 planned 24, held at 16 since the bot's token ran out of REST calls near the end
-// of every hour there (#3760). The bots share one pool, first come first served: each bot's
-// `max_parallel` is the whole pool, and each counts the other's runs against it
+// #1455, #3740: the bots share at most 16 of the organization's 60 hosted jobs, first come first
+// served (#3760 held it at 16 after the bot's token ran out of REST calls). Each bot's
+// `max_parallel` is the whole pool and each counts the other's runs against it
 // (`plan.others_on_github`), planning runs included (`plan.Lanes.free`).
 func TestProviders_TheBotsShareOnePoolOfGithubsRunners(t *testing.T) {
 	night := providersLoad(filepath.Join(ts.Root, ".harness", "providers.json"))
@@ -169,10 +147,9 @@ func TestProviders_TheBotsShareOnePoolOfGithubsRunners(t *testing.T) {
 
 func TestProviders_TheCommittedFile(t *testing.T) {
 	pool := providers.Load(ts.Root)
-	// The usage order: claude-3 (no caps), claude-7, claude-8 and claude-1 first, then
-	// claude-4, claude-6 and claude-5 last of the Claude accounts (each under its caps), then the
-	// medium models, Muse first (#317 part 9), then claude-2, kept for planning and review, last.
-	// (The AI's training lanes run outside the harness: no subscription of theirs.)
+	// The usage order: claude-3 (no caps), claude-7, claude-8, claude-1, then claude-4, claude-6 and
+	// claude-5, the medium models (Muse first, #317 part 9), then claude-2, kept for planning and
+	// review. (The AI's training lanes run outside the harness.)
 	assertEqual(t, pool.Priority, []string{"claude-3", "claude-7", "claude-8", "claude-1",
 		"claude-4", "claude-6", "claude-5", "muse", "agy", "gpt", "claude-2"})
 	assertEqual(t, []any{pool.MaxParallel, pool.MachineParallel}, []any{16, 6})
@@ -189,7 +166,6 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	assertEqual(t, claude, 8)
 	first := pool.Get("claude-1")
 	assertEqual(t, first.Secret, "CLAUDE_CODE_OAUTH_TOKEN")
-	// No subscription waits for quiet any more: the bot spends claude-1 like the rest.
 	for _, p := range pool.Ordered() {
 		assertFalse(t, p.QuietCheck, p.ID)
 	}
@@ -216,8 +192,8 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	for id, list := range want {
 		assertEqual(t, seats[id], list, id)
 	}
-	// No committed subscription is weak since #2129, and since #2748 a weak seat takes no work.
-	// The tests hold the weak tier's rules to one of their own (`support.WEAK`).
+	// No committed subscription is weak since #2129, and since #2748 a weak seat takes no work; the
+	// tests hold the weak tier's rules to `support.WEAK`.
 	weak, ok := pool.Tiers.Lookup("weak")
 	assertTrue(t, ok, "tiers has no weak")
 	assertEqual(t, len(weak.([]*providers.TierEntry)), 0)
@@ -228,8 +204,7 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 		}
 		return out
 	}
-	// agy runs Gemini 3.8 Flash, a medium model in every role (#2748 tried Gemini 4 Argon, which
-	// is not on the owner's Google account).
+	// agy runs Gemini 3.8 Flash, a medium model in every role.
 	assertEqual(t, models("medium"), []string{"muse-spark-1.3-contributor", "gemini-3.8-flash-high",
 		"gpt-5.6-sol", "sonnet"})
 	assertEqual(t, []any{pool.Get("agy").Effort, pool.Get("agy").Roles},
@@ -290,7 +265,6 @@ func TestProviders_TierMistakesAreErrors(t *testing.T) {
 	broken(func(r *pyjson.Object) { r.Delete("tiers") }, "expected an object")
 	broken(update("claude-2", "extra_models", []any{pyjson.New("model", "sonnet", "tier", "weak")}),
 		"tiers lists it under medium")
-	// A stand-in seat (`takes_over`) built only easy items, which went in #2748.
 	broken(update("claude-2", "extra_models", []any{pyjson.New("model", "sonnet", "tier", "medium",
 		"takes_over", "claude-1")}), "unknown keys takes_over")
 	broken(update("gpt", "easy_first", true), "unknown keys easy_first")
@@ -302,8 +276,8 @@ func TestProviders_TierMistakesAreErrors(t *testing.T) {
 func TestProviders_LoginsAndRunners(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	for _, provider := range pool.Ordered() {
-		// The Claude accounts run on GitHub's runners; every other subscription has a runner of
-		// its own on the machine (bot/machine/README.md).
+		// The Claude accounts run on the hosted runners; every other subscription has a runner of its own
+		// on the machine (bot/machine/README.md).
 		claude := provider.CLI == "claude"
 		runsOn, login := "night-vm-"+provider.ID, "machine"
 		if claude {
@@ -335,9 +309,7 @@ func TestProviders_LoginsAndRunners(t *testing.T) {
 	broken(update("gpt", "lanes", 0), "at least 1")
 	broken(update("gpt", "lanes", "two"), "not a number")
 	broken(func(r *pyjson.Object) { r.Set("machine_parallel", -1) }, "machine_parallel")
-	// The machine's slots are its own, apart from `max_parallel`: it may have more.
 	assertEqual(t, providers.Parse(providersRaw().Set("max_parallel", 2)).MachineParallel, 6)
-	// A secret login may still run on GitHub's runners, and those are shared by design.
 	raw := providersRaw()
 	for _, name := range []string{"claude-1", "claude-2"} {
 		providersOf(raw, name).Set("runs_on", "ubuntu-latest")
@@ -347,9 +319,6 @@ func TestProviders_LoginsAndRunners(t *testing.T) {
 	assertEqual(t, providers.Parse(raw).Get("gpt").Secret, "CODEX_AUTH_JSON")
 }
 
-// ---------------------------------------------------------------------------- AvailabilityTests
-
-// providersWhyArgs is AvailabilityTests.why's keyword arguments; a zero field is its default.
 type providersWhyArgs struct {
 	State  *pyjson.Object // = None: {"providers": {}} (and so is {})
 	At     time.Time      // = NIGHT
@@ -358,7 +327,6 @@ type providersWhyArgs struct {
 	Pool   *providers.Pool // = None: providers.load(ROOT)
 }
 
-// providersWhy is AvailabilityTests.why.
 func providersWhy(providerID string, opts ...providersWhyArgs) string {
 	var o providersWhyArgs
 	if len(opts) > 0 {
@@ -384,9 +352,8 @@ func providersWhy(providerID string, opts ...providersWhyArgs) string {
 		providers.SecretsOf(env), o.Forced, false)
 }
 
-// `usage_since`: Muse's last reading (2026-10-09, the $15 plan) said 100% of its week, resetting
-// on 2026-10-12. On the $50 plan since 2026-10-11 that reading holds nothing back, and the next
-// run reads the new plan's usage; a reading taken since still counts.
+// `usage_since`: Muse's last reading (2026-10-09, the $15 plan) said 100% of its week. On the $50
+// plan since 2026-10-11 it holds nothing back; a reading taken since still counts.
 func TestProviders_AReadingFromBeforeAPlanChangeHoldsNothing(t *testing.T) {
 	old := func() *pyjson.Object {
 		return pyjson.New("observed_at", "2026-10-09T11:09:34Z", "status", "allowed",
@@ -397,7 +364,6 @@ func TestProviders_AReadingFromBeforeAPlanChangeHoldsNothing(t *testing.T) {
 		"2026-10-11 00:00:00+00:00")
 	assertIsNone(t, providersWhy("muse", providersWhyArgs{
 		State: providersState("muse", pyjson.New("usage", old())), At: tonight}))
-	// Without `usage_since`, the same reading holds it until the old plan's reset.
 	unchanged := providersPoolWith("muse", pyjson.New("usage_since", nil))
 	assertIn(t, "7-day usage is 100%", providersWhy("muse", providersWhyArgs{
 		State: providersState("muse", pyjson.New("usage", old())), At: tonight, Pool: unchanged}))
@@ -410,10 +376,8 @@ func TestProviders_AReadingFromBeforeAPlanChangeHoldsNothing(t *testing.T) {
 }
 
 func TestProviders_HoursSecretsAndTheSwitch(t *testing.T) {
-	// claude-4 works any hour: up to 70% in its 03:00–15:00 window, under 50% outside it.
 	assertIsNone(t, providersWhy("claude-4"))
 	assertIsNone(t, providersWhy("claude-4", providersWhyArgs{At: ts.Day}))
-	// A window with no `off_hours` shuts outside its hours, unless forced.
 	raw := providersRaw()
 	providersOf(raw, "claude-4").Delete("off_hours")
 	windowed := providers.Parse(raw)
@@ -424,7 +388,6 @@ func TestProviders_HoursSecretsAndTheSwitch(t *testing.T) {
 	assertIsNone(t, providersWhy("gpt", providersWhyArgs{At: ts.Day}))
 	assertIn(t, "`CLAUDE_CODE_OAUTH_TOKEN_2` is not set",
 		providersWhy("claude-2", providersWhyArgs{Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN")}))
-	// A login on the machine has no secret to be missing.
 	assertIsNone(t, providersWhy("gpt", providersWhyArgs{Env: providersSecrets()}))
 	keyed := providersPoolWith("gpt", pyjson.New("login", "secret", "secret", "CODEX_AUTH_JSON",
 		"runs_on", "ubuntu-latest"))
@@ -432,7 +395,6 @@ func TestProviders_HoursSecretsAndTheSwitch(t *testing.T) {
 		providersWhy("gpt", providersWhyArgs{Env: providersSecrets("MUSE_AUTH"), Pool: keyed}))
 	off := providersPoolWith("gpt", pyjson.New("enabled", false))
 	assertIn(t, "switched off", providersWhy("gpt", providersWhyArgs{Pool: off}))
-	// Run by hand, nothing says which secrets the workflow has: nothing is ruled out.
 	assertIsNone(t, providers.Availability(providers.Load(ts.Root).Get("gpt"), pyjson.New(), ts.Day,
 		providersZone, providers.SecretsOf(map[string]string{}), false, false))
 }
@@ -441,17 +403,14 @@ func TestProviders_CapsRefusalsAndMinutes(t *testing.T) {
 	later := clock.ISO(ts.Night.Add(2 * time.Hour))
 	st := providersState("claude-2", pyjson.New("usage", pyjson.New("seven_day", providersReading(0.95, later))))
 	assertIn(t, "7-day usage is 95%", providersWhy("claude-2", providersWhyArgs{State: st}))
-	// --force lifts a subscription's hours, never its caps.
 	assertIn(t, "7-day usage is 95%", providersWhy("claude-2", providersWhyArgs{State: st, At: ts.Day,
 		Forced: true}))
-	// claude-2 stops at 90% of its 5-hour session too; claude-1 goes on to 100%.
 	session := func() *pyjson.Object { return pyjson.New("five_hour", providersReading(0.92, later)) }
 	assertIn(t, "5-hour usage is 92%", providersWhy("claude-2", providersWhyArgs{
 		State: providersState("claude-2", pyjson.New("usage", session()))}))
 	assertIsNone(t, providersWhy("claude-1", providersWhyArgs{
 		State: providersState("claude-1", pyjson.New("usage", session()))}))
 	assertIsNone(t, providersWhy("claude-2", providersWhyArgs{State: st, At: ts.Night.Add(3 * time.Hour)}))
-	// `none` has no caps: only a refusal stops it, until its reset.
 	st = providersState("gpt", pyjson.New("usage", pyjson.New("seven_day", providersReading(0.99, later))))
 	assertIsNone(t, providersWhy("gpt", providersWhyArgs{State: st}))
 	s := pyjson.New("providers", pyjson.New())
@@ -464,13 +423,11 @@ func TestProviders_CapsRefusalsAndMinutes(t *testing.T) {
 	providers.NoteUsage(s, "muse", nil, "", ts.Night.Add(-time.Hour), 25, nil, nil)
 	assertIn(t, "spent 65 of its 60 minutes", providersWhy("muse", providersWhyArgs{State: s, Pool: budget}))
 	providers.NoteUsage(s, "muse", nil, "", ts.Night.Add(-9*24*time.Hour), 999, nil, nil)
-	// a week-old run has gone
 	assertIn(t, "spent 65", providersWhy("muse", providersWhyArgs{State: s, Pool: budget}))
 }
 
 // `room`, the load balancer's reading: the tightest window's share of its cap that the last
-// reading leaves free (a window with no cap has the whole allowance), and of its minute budgets; a
-// window reset since the reading is all free, a refusal leaves none.
+// reading leaves free; a window reset since the reading is all free, a refusal leaves none.
 func TestProviders_RoomIsTheShareOfItsAllowanceLeft(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	later := clock.ISO(ts.Night.Add(24 * time.Hour))
@@ -497,15 +454,12 @@ func TestProviders_RoomIsTheShareOfItsAllowanceLeft(t *testing.T) {
 	seven := func(used float64) window { return window{"seven_day", used} }
 
 	assertEqual(t, room("claude-5", time.Time{}, ""), 1.0) // no reading
-	// claude-5's caps are 40% of its 5-hour session and 60% of its week.
 	assertAlmostEqual(t, room("claude-5", time.Time{}, "", five(0.2), seven(0.3)), 0.5)
 	assertAlmostEqual(t, room("claude-5", time.Time{}, "", five(0.1), seven(0.45)), 0.25)
 	assertEqual(t, room("claude-5", time.Time{}, "", five(0.5)), 0.0) // past its cap
 	assertEqual(t, room("claude-5", ts.Night.Add(2*24*time.Hour), "", five(0.5)), 1.0)
 	assertEqual(t, room("claude-5", time.Time{}, later), 0.0)
-	// claude-3 has no caps: its readings count against the whole allowance.
 	assertAlmostEqual(t, room("claude-3", time.Time{}, "", seven(0.7)), 0.3)
-	// claude-7: 70% of its session in its 01:00–10:00 window, 50% outside it.
 	morning := ts.Day.Add(-(2*time.Hour + 30*time.Minute)) // 09:30 CDT
 	assertAlmostEqual(t, room("claude-7", morning, "", five(0.35)), 0.5)
 	assertAlmostEqual(t, room("claude-7", ts.Day, "", five(0.35)), 0.3)
@@ -526,8 +480,6 @@ func TestProviders_TheOldTopLevelReadingsBelongToTheFirstClaudeAccount(t *testin
 	assertIsNone(t, providersWhy("claude-1", providersWhyArgs{State: st}))
 }
 
-// ---------------------------------------------------------------------------- MatchingTests
-//
 // `plan.make` with several subscriptions: who takes what.
 
 func TestProviders_ByDayTheFirstFreeSubscriptionWithItsSecretBuilds(t *testing.T) {
@@ -544,11 +496,9 @@ func TestProviders_ByDayTheFirstFreeSubscriptionWithItsSecretBuilds(t *testing.T
 	assertEqual(t, providersCtxFor(gh2).Store.Load().Obj("items").Obj("3").Get("provider"), "agy")
 }
 
-// The tests' weak subscription (`support.WEAK`, as the weak seat was until #2129) logs in on the
-// machine, works any hour with no caps, is weak and checks its own builds. It is last in the usage
-// order, and since #2748 it takes no work: nothing is built at weak, so a medium item, and one
-// still labelled `difficulty:easy`, which reads as medium, goes to a medium model, and with only
-// the weak one on, nothing starts.
+// The tests' weak subscription (`support.WEAK`) works any hour with no caps and takes no work
+// since #2748: a medium item, even one labelled `difficulty:easy`, goes to a medium model, and
+// with only the weak one on, nothing starts.
 func TestProviders_AWeakSubscriptionTakesNoWork(t *testing.T) {
 	pool := ts.MakeConfig(ts.Config{Machine: ts.AllMachine}).Pool
 	lite := pool.Get(ts.Weak)
@@ -557,8 +507,7 @@ func TestProviders_AWeakSubscriptionTakesNoWork(t *testing.T) {
 	assertEqual(t, []any{lite.Schedule.Mode, lite.Limits.Mode}, []any{"always", "none"})
 	assertEqual(t, []any{lite.Tier, lite.SelfCheck}, []any{"weak", true})
 	assertEqual(t, pool.Priority[len(pool.Priority)-1], ts.Weak)
-	// By day no strong model is free (the Claude accounts keep to the night here), so Muse plans
-	// it in its own run and builds it, easy label or not.
+	// By day no strong model is free, so Muse plans it in its own run and builds it.
 	for _, labels := range [][]string{{config.LabelBuild, "difficulty:easy"}, {config.LabelBuild}} {
 		gh := fakes.NewFakeGitHub()
 		gh.AddIssue(3, fakes.Issue{Labels: labels})
@@ -567,7 +516,6 @@ func TestProviders_AWeakSubscriptionTakesNoWork(t *testing.T) {
 			[]any{"build", "muse", "medium"})
 		assertIn(t, "#3 needs a plan", planned.Get("housekeeping"))
 	}
-	// With only the weak one on, a planned item waits: the weak one builds nothing.
 	gh := fakes.NewFakeGitHub()
 	gh.AddIssue(3, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:easy"}})
 	ctx := providersCtxFor(gh, providersCtx{At: ts.Day, Machine: []string{ts.Weak}})
@@ -576,7 +524,7 @@ func TestProviders_AWeakSubscriptionTakesNoWork(t *testing.T) {
 }
 
 // `off_from`: from that day (Central time) a subscription takes no new work, forced or not, and
-// the planner opens one issue asking a person what it should do now.
+// the planner opens one issue asking a person what to do.
 func TestProviders_ASubscriptionIsSwitchedOffFromItsOffFromDay(t *testing.T) {
 	cfg := ts.MakeConfig(ts.Config{Env: providersSecrets(providers.SecretNames...), Machine: ts.AllMachine})
 	lite := *cfg.Pool.Get(ts.Weak)
@@ -622,8 +570,7 @@ func TestProviders_ASubscriptionIsSwitchedOffFromItsOffFromDay(t *testing.T) {
 }
 
 // claude-1's window is 21:00–07:00 under a 100% cap on its 5-hour session with no weekly cap;
-// outside it, it still works while its 5-hour usage is under 40% (`off_hours`), and a run there
-// stops past 40%.
+// outside it, it works while its 5-hour usage is under 40% (`off_hours`).
 func TestProviders_Claude1WorksOutsideItsHoursUpTo40Percent(t *testing.T) {
 	claude1 := providers.Load(ts.Root).Get("claude-1")
 	assertEqual(t, claude1.Hours(providersZone),
@@ -643,7 +590,6 @@ func TestProviders_Claude1WorksOutsideItsHoursUpTo40Percent(t *testing.T) {
 	assertIsNone(t, why(night, 0.45))
 	assertIsNone(t, why(night, 0.99)) // it may spend its whole session in its hours
 	assertIn(t, "at or over its 100% cap; ", why(night, 1.0))
-	// The mid-run stop holds the same caps.
 	entry := pyjson.New("usage", pyjson.New("five_hour", providersReading(0.41, later)))
 	assertNotEqual(t, providers.Refusal(claude1, entry, ts.Day, providersZone, false, time.Time{}), "")
 	assertIsNone(t, providers.Refusal(claude1, entry, night, providersZone, false, time.Time{}))
@@ -652,14 +598,13 @@ func TestProviders_Claude1WorksOutsideItsHoursUpTo40Percent(t *testing.T) {
 	assertRaises[*herr.ConfigError](t, func() { providers.Parse(raw) })
 }
 
-// providersTwoWindows is {"usage": {"five_hour": ..., "seven_day": ...}}, both resetting `later`.
 func providersTwoWindows(fiveHour, sevenDay float64, later string) *pyjson.Object {
 	return pyjson.New("usage", pyjson.New("five_hour", providersReading(fiveHour, later),
 		"seven_day", providersReading(sevenDay, later)))
 }
 
 // claude-4's window is 03:00–15:00 Central under a 70% cap on its 5-hour session with no weekly
-// cap; outside it, it still works while that session is under 50% (`off_hours`).
+// cap; outside it, it works while that session is under 50% (`off_hours`).
 func TestProviders_Claude4WorksAnyHourUnderHalfAndUpTo70PercentFrom3To15(t *testing.T) {
 	claude4 := providers.Load(ts.Root).Get("claude-4")
 	assertEqual(t, []any{claude4.Secret, claude4.Schedule.Mode, claude4.Limits.Stops(), claude4.OffHours},
@@ -678,7 +623,6 @@ func TestProviders_Claude4WorksAnyHourUnderHalfAndUpTo70PercentFrom3To15(t *test
 	evening := ts.Day.Add(5 * time.Hour)  // 17:00 CDT, outside it
 	night := ts.Day.Add(10 * time.Hour)   // 22:00 CDT, outside it
 	assertIsNone(t, why(morning, 0.6, 0.1, false))
-	// No weekly cap: a nearly spent week holds nothing back, in or out of the window.
 	assertIsNone(t, why(morning, 0.1, 0.99, false))
 	assertIn(t, "5-hour usage is 72%, at or over its 70% cap; ", why(morning, 0.72, 0.1, false))
 	for _, outside := range []time.Time{evening, night} {
@@ -687,18 +631,15 @@ func TestProviders_Claude4WorksAnyHourUnderHalfAndUpTo70PercentFrom3To15(t *test
 		assertIn(t, "5-hour usage is 55%, at or over its 50% cap outside its hours",
 			why(outside, 0.55, 0.1, false))
 	}
-	// A build starts only `start_headroom` under the cap that holds then.
 	assertIsNone(t, why(morning, 0.5, 0.1, true))
 	assertIn(t, "too close to its 70% cap", why(morning, 0.67, 0.1, true))
 	assertIn(t, "too close to its 50% cap outside its hours", why(evening, 0.47, 0.1, true))
-	// A run going on stops at the cap that holds when it is checked.
 	entry := pyjson.New("usage", pyjson.New("five_hour", providersReading(0.55, later)))
 	assertIsNone(t, providers.Refusal(claude4, entry, morning, providersZone, false, time.Time{}))
 	assertNotEqual(t, providers.Refusal(claude4, entry, evening, providersZone, false, time.Time{}), "")
 }
 
-// claude-6 runs under the same rules as claude-4: the 03:00–15:00 window up to 70% of its 5-hour
-// session, under 50% outside it, and no weekly cap.
+// claude-6 runs under claude-4's rules.
 func TestProviders_Claude6MatchesClaude4WithNoWeeklyCap(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	claude6 := pool.Get("claude-6")
@@ -724,7 +665,7 @@ func TestProviders_Claude6MatchesClaude4WithNoWeeklyCap(t *testing.T) {
 }
 
 // claude-7's window is 01:00–10:00 Central under a 70% cap on its 5-hour session with no weekly
-// cap; from 10:00 to 01:00 it still works while that session is under 50% (`off_hours`).
+// cap; outside it, it works while that session is under 50% (`off_hours`).
 func TestProviders_Claude7WorksAnyHourUnderHalfAndUpTo70PercentFrom1To10(t *testing.T) {
 	claude7 := providers.Load(ts.Root).Get("claude-7")
 	assertEqual(t, []any{claude7.Secret, claude7.Schedule.Mode, claude7.Limits.Stops(), claude7.OffHours},
@@ -745,7 +686,6 @@ func TestProviders_Claude7WorksAnyHourUnderHalfAndUpTo70PercentFrom1To10(t *test
 	midnight := ts.Day.Add(12*time.Hour + 30*time.Minute)  // 00:30 CDT, outside it
 	for _, inside := range []time.Time{early, morning} {
 		assertIsNone(t, why(inside, 0.6, 0.1, false))
-		// No weekly cap: a nearly spent week holds nothing back, in or out of the window.
 		assertIsNone(t, why(inside, 0.1, 0.99, false))
 		assertIn(t, "5-hour usage is 72%, at or over its 70% cap; ", why(inside, 0.72, 0.1, false))
 	}
@@ -755,15 +695,12 @@ func TestProviders_Claude7WorksAnyHourUnderHalfAndUpTo70PercentFrom1To10(t *test
 		assertIn(t, "5-hour usage is 55%, at or over its 50% cap outside its hours",
 			why(outside, 0.55, 0.1, false))
 	}
-	// A build starts only `start_headroom` under the cap that holds then.
 	assertIsNone(t, why(morning, 0.5, 0.1, true))
 	assertIn(t, "too close to its 70% cap", why(morning, 0.67, 0.1, true))
 	assertIn(t, "too close to its 50% cap outside its hours", why(ts.Day, 0.47, 0.1, true))
-	// A run going on stops at the cap that holds when it is checked.
 	entry := pyjson.New("usage", pyjson.New("five_hour", providersReading(0.55, later)))
 	assertIsNone(t, providers.Refusal(claude7, entry, morning, providersZone, false, time.Time{}))
 	assertNotEqual(t, providers.Refusal(claude7, entry, ts.Day, providersZone, false, time.Time{}), "")
-	// Without its secret it takes nothing.
 	assertIn(t, "CLAUDE_CODE_OAUTH_TOKEN_7", providers.Availability(claude7, pyjson.New(), ts.Night,
 		providersZone, providers.SecretsOf(providersSecrets("CLAUDE_CODE_OAUTH_TOKEN")), false, false))
 }
@@ -783,17 +720,13 @@ func TestProviders_Claude8WorksAnyHourUpTo85PercentOfItsSessionWithNoWeeklyCap(t
 
 	for _, at := range []time.Time{ts.Day, ts.Night, ts.Day.Add(12*time.Hour + 30*time.Minute)} { // any hour
 		assertIsNone(t, why(0.8, 0.1, false, at))
-		// No weekly cap: a nearly spent week holds nothing back.
 		assertIsNone(t, why(0.1, 0.99, false, at))
 		assertIn(t, "5-hour usage is 86%, at or over its 85% cap", why(0.86, 0.1, false, at))
 	}
-	// A build starts only `start_headroom` (5 points) under the cap.
 	assertIsNone(t, why(0.79, 0.1, true, ts.Day))
 	assertIn(t, "too close to its 85% cap", why(0.82, 0.1, true, ts.Day))
-	// A run going on stops at the cap.
 	entry := pyjson.New("usage", pyjson.New("five_hour", providersReading(0.86, later)))
 	assertNotEqual(t, providers.Refusal(claude8, entry, ts.Day, providersZone, false, time.Time{}), "")
-	// Without its secret it takes nothing.
 	assertIn(t, "CLAUDE_CODE_OAUTH_TOKEN_8", providers.Availability(claude8, pyjson.New(), ts.Night,
 		providersZone, providers.SecretsOf(providersSecrets("CLAUDE_CODE_OAUTH_TOKEN")), false, false))
 }
@@ -816,7 +749,6 @@ func TestProviders_Claude5WorksAnyHourUnder40PercentOfItsSessionAnd60OfItsWeek(t
 		assertIsNone(t, why(at, 0.1, 0.55, false))
 		assertIn(t, "7-day usage is 61%, at or over its 60% cap; ", why(at, 0.1, 0.61, false))
 	}
-	// A build starts only `start_headroom` under the caps: under 35% and 55%.
 	assertIsNone(t, why(ts.Day, 0.3, 0.1, true))
 	assertIn(t, "too close to its 40% cap", why(ts.Day, 0.37, 0.1, true))
 	assertIn(t, "too close to its 60% cap", why(ts.Day, 0.1, 0.57, true))
@@ -831,10 +763,9 @@ func TestProviders_TheMediumModelsMaySpendTheirWholeWeek(t *testing.T) {
 	assertEqual(t, got, pyjson.New("gpt", 1.0, "agy", 1.0, "muse", 1.0))
 }
 
-// #682: a subscription's own `start_headroom` takes the place of the pool's, window by window.
-// Muse's week and Squishy's have none, so a build or a plan starts right up to the weekly cap,
-// 100% for both; their 5-hour windows, and every other subscription's two, keep the pool's 5
-// points.
+// #682: a subscription's own `start_headroom` replaces the pool's, window by window. Muse's and
+// Squishy's weeks have none, so a build starts right up to the weekly cap; every other window
+// keeps the pool's 5 points.
 func TestProviders_MuseAndSquishyMayStartRightUpToTheirWeeklyCaps(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	assertEqual(t, pool.Get("muse").Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.0))
@@ -847,7 +778,6 @@ func TestProviders_MuseAndSquishyMayStartRightUpToTheirWeeklyCaps(t *testing.T) 
 	assertEqual(t, providers.StartUnder(squishy, "seven_day", 1.0), 1.0)
 	assertAlmostEqual(t, providers.StartUnder(squishy, "five_hour", 0.95), 0.9)
 
-	// The tests' day comes before Muse's `usage_since`, which would set its reading aside.
 	muse := *pool.Get("muse")
 	muse.UsageSince = time.Time{}
 	later := clock.ISO(ts.Day.Add(24 * time.Hour))
@@ -878,13 +808,9 @@ func TestProviders_ASubscriptionsStartHeadroomIsChecked(t *testing.T) {
 	}
 }
 
-// The committed hours: claude-1, claude-2 and claude-3 run all day, claude-1 under its 100% cap
-// with no weekly cap, claude-2 under 90% and claude-3 with none; claude-4 and claude-6 run all day
-// too, up to 70% of their 5-hour session from 03:00 to 15:00 and under 50% otherwise, claude-7 the
-// same from 01:00 to 10:00, all three with no weekly cap, claude-5 under 40%/60% and claude-8
-// under 85% of its 5-hour session at any hour, with no weekly cap (their own tests are above). By
-// day claude-3, claude-7, claude-8, claude-1, claude-4, claude-6 and then claude-5 take Opus's
-// work first, and claude-2, kept back, plans for the medium models.
+// The committed hours (each one's own test is above): by day claude-3, claude-7, claude-8,
+// claude-1, claude-4, claude-6 and then claude-5 take Opus's work first, and claude-2, kept
+// back, plans for the medium models.
 func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	hours := map[string][]any{}
@@ -904,8 +830,7 @@ func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 	gh.AddIssue(3, fakes.Issue{Labels: []string{config.LabelBuild}})
 	gh.AddIssue(4, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:hard"}})
 	ctx := providersCtxFor(gh, providersCtx{At: ts.Day, CommittedHours: true})
-	// Room for all eight Claude lanes: the order they fill in is this test's, the cap on GitHub's
-	// runners (`max_parallel`, #1455) its own.
+	// Room for all eight Claude lanes; `max_parallel` (#1455) is its own test.
 	ctx = ts.MakeCtx(gh, ts.Ctx{At: ts.Day, Cfg: providersWithPool(ctx.Cfg, func(p *providers.Pool) {
 		p.MaxParallel = 20
 	})})
@@ -914,13 +839,12 @@ func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 	providersRun(gh, "1", "in_progress")
 	flowUpdateItem(ctx, 4, pyjson.New("run_id", "1"))
 	planned = flowMake(ctx)
-	// The unrated one goes to the weakest seat that meets its floor (#695): Muse plans it first in
-	// its own build run.
+	// The unrated one goes to the weakest seat that meets its floor (#695): Muse.
 	assertEqual(t, providersPicked(planned), []any{3, "muse", "build"})
 	providersRun(gh, "2", "in_progress")
 	flowUpdateItem(ctx, 3, pyjson.New("run_id", "2"))
 	// The lanes fill in tier order (#695): Muse holds #3 on one of its four lanes (#1273), so it
-	// takes the next three too, then agy, then Codex, then the Sonnet seats in usage order.
+	// takes the next three, then agy, then Codex, then the Sonnet seats in usage order.
 	for _, c := range []struct {
 		number int
 		run    string
@@ -933,20 +857,17 @@ func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 	}
 	gh.AddIssue(5, fakes.Issue{Labels: []string{config.LabelBuild}})
 	planned = flowMake(ctx)
-	// Muse's lanes are held: agy takes the next one.
 	assertEqual(t, providersPicked(planned), []any{5, "agy", "build"})
 	providersRun(gh, "4", "in_progress")
 	flowUpdateItem(ctx, 5, pyjson.New("run_id", "4"))
-	// Then Codex, after agy in the tier order and before Sonnet.
 	gh.AddIssue(13, fakes.Issue{Labels: []string{config.LabelBuild}})
 	planned = flowMake(ctx)
 	assertEqual(t, providersPicked(planned), []any{13, "gpt", "build"})
 	providersRun(gh, "13", "in_progress")
 	flowUpdateItem(ctx, 13, pyjson.New("run_id", "13"))
-	// Then the Sonnet seats: claude-3 holds #4 on one of its two lanes, so the load balancer
-	// (`plan.balance`) gives each next one to an account holding none, in usage order (claude-1
-	// works by day too, after claude-7 and claude-8), and claude-3's second lane comes after all
-	// of them; the capped accounts hold one lane each (#695).
+	// The Sonnet seats: claude-3 holds #4 on one of its two lanes, so the load balancer
+	// (`plan.balance`) gives each next one to an account holding none, in usage order; claude-3's
+	// second lane comes last; the capped accounts hold one lane each (#695).
 	for i, c := range []struct {
 		number   int
 		provider string
@@ -959,7 +880,6 @@ func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 		providersRun(gh, run, "in_progress")
 		flowUpdateItem(ctx, c.number, pyjson.New("run_id", run))
 	}
-	// Past 90% claude-2 is held; claude-3's readings never stop it, only a refusal does.
 	later := clock.ISO(ts.Day.Add(2 * 24 * time.Hour))
 	full := func() *pyjson.Object {
 		return pyjson.New("five_hour", providersReading(0.99, later), "seven_day", providersReading(0.99, later))
@@ -974,9 +894,8 @@ func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 }
 
 // `balance` (on in providers.json): among the seats of one model, the subscription with the most
-// room under its caps (`providers.room`) builds, whatever the usage order; level ones (the same
-// `BALANCE_STEP`) go by the runs they hold, then the usage order. Off, the usage order alone
-// decides, and claude-3 is spent first up to its cap.
+// room under its caps (`providers.room`) builds; level ones (the same `BALANCE_STEP`) go by the
+// runs they hold, then the usage order. Off, the usage order alone decides.
 func TestProviders_TheLoadBalancerSpreadsATierByRoom(t *testing.T) {
 	later := clock.ISO(ts.Night.Add(2 * 24 * time.Hour))
 
@@ -1003,7 +922,6 @@ func TestProviders_TheLoadBalancerSpreadsATierByRoom(t *testing.T) {
 	assertEqual(t, builder(0.8, 0.1, false), "claude-3")
 	assertEqual(t, builder(0.12, 0.08, true), "claude-3") // level: the usage order
 	assertEqual(t, builder(0.05, 0.5, true), "claude-3")
-	// Reviewers and planners go in the same order (`ranked`).
 	pool := ts.MakeConfig().Pool
 	seats := []*providers.Seat{}
 	for _, name := range []string{"claude-7", "claude-3", "claude-1"} {
@@ -1053,18 +971,15 @@ func TestProviders_EachSubscriptionTakesAsManyItemsAsItsLanes(t *testing.T) {
 		flowUpdateItem(ctx, planned.Int("number"), pyjson.New("run_id", run))
 		taken = append(taken, []any{planned.Get("number"), planned.Get("provider")})
 	}
-	// Muse, first of the medium models, takes four items on its four lanes (#1273) before agy,
-	// next in the tier order, and then gpt.
+	// Muse, first of the medium models, takes four items on its four lanes (#1273) before agy and gpt.
 	assertEqual(t, taken, []any{[]any{3, "muse"}, []any{4, "muse"}, []any{5, "muse"}, []any{6, "muse"},
 		[]any{7, "agy"}, []any{8, "gpt"}})
-	// By day the Claude accounts are closed, and each machine subscription holds its lane.
 	assertIn(t, "`muse` is busy", planned.Get("reason"))
-	// Each claim with work and a lane left started the next run: Muse's four and agy's.
 	assertEqual(t, len(gh.Dispatches), 5)
 }
 
 // Each machine subscription holds as many runs as its lanes (#695; Muse's are two, #1273); a
-// Claude account on GitHub's runners still takes work, up to `max_parallel` in all.
+// Claude account on the hosted runners still takes work, up to `max_parallel`.
 func TestProviders_WithTheMachineSubscriptionsFullGithubTakesTheClaudeAccounts(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	for _, n := range []int{3, 4, 5, 6} {
@@ -1082,8 +997,8 @@ func TestProviders_WithTheMachineSubscriptionsFullGithubTakesTheClaudeAccounts(t
 	}
 	planned := flowMake(ctx)
 	assertEqual(t, []any{planned.Get("provider"), planned.Get("runs_on")}, []any{"claude-2", "ubuntu-latest"})
-	// claude-2 has two lanes at its 90% cap (`lanes_by_cap`, #2748): it takes a second item, and
-	// holding both it takes nothing more: the next item waits.
+	// claude-2 has two lanes at its 90% cap (`lanes_by_cap`, #2748): it takes a second item, then
+	// nothing more.
 	providersRun(gh, "1", "in_progress")
 	flowUpdateItem(ctx, planned.Int("number"), pyjson.New("run_id", "1"))
 	second := flowMake(ctx)
@@ -1095,9 +1010,8 @@ func TestProviders_WithTheMachineSubscriptionsFullGithubTakesTheClaudeAccounts(t
 	assertIn(t, "`claude-2` is busy", again.Get("reason"))
 }
 
-// #1273: `lanes: 4`, under its one login: one runner on the night box and three on the Muse box.
-// With gpt and agy at work (so no lane of theirs to fill, `fill_in`), a fifth item waits on its
-// lanes, and a planning run counts in them, as on any capped subscription (`plan.Lanes.full`).
+// #1273: `lanes: 4` under its one login. With gpt and agy at work (`fill_in`), a fifth item waits
+// on its lanes, and a planning run counts in them (`plan.Lanes.full`).
 func TestProviders_MuseWorksFourItemsAtOnce(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	items := []int{3, 4, 5, 6, 7}
@@ -1147,10 +1061,9 @@ func TestProviders_MuseWorksFourItemsAtOnce(t *testing.T) {
 	assertTrue(t, three.WithRun(6, "muse", "plan", false).Full(muse))
 }
 
-// `lanes: 6`: a subscription takes more items while it holds some (six runners carry its label);
-// a seventh waits on its lanes. The night box's limit of six counts every subscription's runs,
-// so with another one there it gets fewer. Muse, given six lanes and no fill-ins here, stands for
-// such a subscription: the weak one, which had six, builds nothing since #2748.
+// `lanes: 6`: a subscription takes more items while it holds some; a seventh waits on its lanes.
+// The night box's limit of six counts every subscription's runs. Muse, given six lanes, stands
+// for such a subscription (the weak one, which had six, builds nothing since #2748).
 func TestProviders_ASixLaneSubscriptionCanFillTheMachine(t *testing.T) {
 	sixLanes := func(gh *fakes.FakeGitHub, machine []string) *hctx.Context {
 		ctx := providersCtxFor(gh, providersCtx{At: ts.Day, Env: providersSecrets(), Machine: machine})
@@ -1194,7 +1107,6 @@ func TestProviders_ASixLaneSubscriptionCanFillTheMachine(t *testing.T) {
 	assertIn(t, "`muse` is busy", planned.Get("reason"))
 	lanes := plan.ReadLanes(ctx, ctx.Store.Load())
 	assertEqual(t, []any{lanes.Count("muse"), lanes.OnMachine(ctx.Cfg.Pool)}, []any{6, 6})
-	// With GPT holding a machine run, Muse takes five and waits for room on the box.
 	gh = fakes.NewFakeGitHub()
 	for _, n := range items {
 		gh.AddIssue(n, fakes.Issue{Labels: []string{config.LabelBuild}})
@@ -1222,8 +1134,8 @@ func TestProviders_ASixLaneSubscriptionCanFillTheMachine(t *testing.T) {
 }
 
 func TestProviders_AMediumAuditGoesToAMediumModelOfAnotherSubscription(t *testing.T) {
-	// No weak review runs go out (#725), and a review run of the head gpt built goes to the
-	// weakest seat that ships it, medium, on another subscription first (#2748): Muse audits it.
+	// No weak review runs go out (#725), and a review of the head gpt built goes to the weakest seat
+	// that ships it, medium, on another subscription first (#2748): Muse.
 	gh := fakes.NewFakeGitHub()
 	gh.AddPull(9, "bot/issue-5", fakes.Pull{Labels: []string{config.LabelPR, config.LabelCross}, SHA: "h1"})
 	ctx := providersCtxFor(gh, providersCtx{At: ts.Day})
@@ -1235,8 +1147,7 @@ func TestProviders_AMediumAuditGoesToAMediumModelOfAnotherSubscription(t *testin
 	assertEqual(t, gh.LabelNames(9), setOf(config.LabelPR, config.LabelReviewing))
 }
 
-// claude-1 is spent like any other subscription now: no gate wait for quiet, so the gate's word
-// changes nothing.
+// claude-1 is spent like any other subscription: no gate wait for quiet.
 func TestProviders_TheSharedSubscriptionTakesWorkWithoutAWait(t *testing.T) {
 	env := providersSecrets("CLAUDE_CODE_OAUTH_TOKEN")
 	for _, quietOK := range []string{"", "claude-1"} {
@@ -1249,15 +1160,11 @@ func TestProviders_TheSharedSubscriptionTakesWorkWithoutAWait(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------- PeekTests
-
-// No subscription waits for quiet, so peek never names one: not with every secret, not with only
-// the shared subscription's, not by day.
+// No subscription waits for quiet, so peek never names one.
 func TestProviders_TheGateNeverWaitsForQuiet(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	gh.AddIssue(3, fakes.Issue{Labels: []string{config.LabelBuild}})
 	look := plan.Peek_(providersCtxFor(gh), false, nil, "auto")
-	// Unrated, so the lane's weakest seat that meets its floor takes it (#695): Muse.
 	assertEqual(t, []any{look.Work, look.Provider, look.QuietProvider}, []any{true, "muse", ""})
 	look = plan.Peek_(providersCtxFor(gh, providersCtx{Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN"),
 		Machine: []string{}}), false, nil, "auto")
@@ -1267,8 +1174,7 @@ func TestProviders_TheGateNeverWaitsForQuiet(t *testing.T) {
 	assertEqual(t, []any{look.Provider, look.QuietProvider}, []any{"muse", ""})
 }
 
-// Even a run sitting at the quiet step holds nothing back: with no subscription waiting, a second
-// run goes ahead on the shared one too.
+// Even a run at the quiet step holds nothing back: a second run goes ahead on the shared one too.
 func TestProviders_RunsNeverWaitForQuiet(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	gh.AddIssue(3, fakes.Issue{Labels: []string{config.LabelBuild}})
@@ -1276,22 +1182,18 @@ func TestProviders_RunsNeverWaitForQuiet(t *testing.T) {
 	gh.Jobs["50"] = []*pyjson.Object{pyjson.New("steps", []any{pyjson.New("name", plan.QuietStep,
 		"status", "in_progress")})}
 	look := plan.Peek_(providersCtxFor(gh), false, nil, "auto")
-	// Unrated, so the lane's weakest seat that meets its floor takes it (#695): Muse.
 	assertEqual(t, []any{look.Work, look.Provider, look.QuietProvider}, []any{true, "muse", ""})
 	look = plan.Peek_(providersCtxFor(gh, providersCtx{Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN"),
 		Machine: []string{}}), false, nil, "auto")
 	assertEqual(t, []any{look.Work, look.Provider, look.QuietProvider}, []any{true, "claude-1", ""})
 }
 
-// ---------------------------------------------------------------------------- StartTests
-
-// providersEarly: 2026-10-09 06:00 UTC is 01:00 CDT: outside claude-4's and claude-6's
-// 03:00–15:00 window.
+// providersEarly: 2026-10-09 06:00 UTC is 01:00 CDT, outside claude-4's and claude-6's window.
 var providersEarly = time.Date(2026, 10, 9, 6, 0, 0, 0, time.UTC)
 
-// providersTooCloseToStart is too_close_to_start(): the night claude-4 and claude-6 sat idle with
-// work queued: outside their hours, under their 50% cap there, but not 5 points under it
-// (`start_headroom`); every other subscription refused until later.
+// providersTooCloseToStart is too_close_to_start(): outside their hours, under their 50% cap but
+// not 5 points under it (`start_headroom`), the night claude-4 and claude-6 sat idle with work
+// queued; every other subscription refused until later.
 func providersTooCloseToStart() *pyjson.Object {
 	later := clock.ISO(providersEarly.Add(6 * time.Hour))
 	listed := pyjson.New()
@@ -1308,8 +1210,8 @@ func providersTooCloseToStart() *pyjson.Object {
 	return st
 }
 
-// A subscription under its cap but too close to it to start a build, a revision or a plan says
-// so, says it still takes reviews, and says when it can start one again.
+// A subscription under its cap but too close to start a build, a revision or a plan says so, says
+// it still takes reviews, and says when it can start again.
 func TestProviders_TooCloseToStartSaysReviewsOnlyAndWhenItCan(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	st := providersTooCloseToStart()
@@ -1319,7 +1221,6 @@ func TestProviders_TooCloseToStartSaysReviewsOnlyAndWhenItCan(t *testing.T) {
 		{"claude-6", "2026-10-09T06:50:00Z", "50m"},
 	} {
 		provider := pool.Get(c.pid)
-		// A review goes up to the cap, so it may start one.
 		assertIsNone(t, providers.Availability(provider, st, providersEarly, providersZone, everyone,
 			false, false))
 		why := providers.StartReason(provider, st, providersEarly, providersZone, everyone)
@@ -1327,12 +1228,10 @@ func TestProviders_TooCloseToStartSaysReviewsOnlyAndWhenItCan(t *testing.T) {
 			"(it starts under 45%)", why)
 		assertIn(t, "; it takes reviews only; it can start a build or a plan again in "+c.wait, why)
 		entry := providers.PeekRecord(st, c.pid)
-		// claude-4 frees when its window opens (70% cap, starts under 65%), before its reset;
-		// claude-6 when its session's last hour lifts its cap (`last_hour`), an hour before its
-		// reset and before its window opens.
+		// claude-4 frees when its window opens (70% cap, starts under 65%); claude-6 when its session's
+		// last hour lifts its cap (`last_hour`), before its window opens.
 		assertEqual(t, clock.ISO(providers.FreesAt(provider, entry, providersEarly, providersZone)), c.frees)
 	}
-	// Something no reset lifts gets no time.
 	held := providersState("claude-4", pyjson.New("infra", pyjson.New("at", clock.ISO(providersEarly),
 		"reason", "401")))
 	why := providers.StartReason(pool.Get("claude-4"), held, providersEarly, providersZone, everyone)
@@ -1360,8 +1259,6 @@ func TestProviders_AQueuedItemAndThePlannerSayTheSame(t *testing.T) {
 	assertNotIn(t, "is free", planned.Get("reason"))
 }
 
-// ---------------------------------------------------------------------------- WhenTests
-
 func TestProviders_WhenAQueuedItemRuns(t *testing.T) {
 	onlyClaude := providers.SecretsOf(providersSecrets("CLAUDE_CODE_OAUTH_TOKEN"))
 	text := providers.WhenFree(ts.TestPool(), pyjson.New(), ts.Day, providersZone, onlyClaude)
@@ -1370,9 +1267,7 @@ func TestProviders_WhenAQueuedItemRuns(t *testing.T) {
 	assertIn(t, "`muse`, `agy`, `gpt` can take it now)", text)
 }
 
-// ---------------------------------------------------------------------------- SharedPoolTests
-//
-// #1455: the bots share one pool of GitHub's runners, first come first served. Each counts the
+// #1455: the bots share one pool of the hosted runners, first come first served; each counts the
 // other's live runs against its `max_parallel` (`plan.others_on_github`).
 
 func TestProviders_SquishysLiveRunsHoldSlotsTheNightBotWaitsFor(t *testing.T) {
@@ -1386,7 +1281,6 @@ func TestProviders_SquishysLiveRunsHoldSlotsTheNightBotWaitsFor(t *testing.T) {
 	lanes := plan.ReadLanes(ctx, ctx.Store.Load())
 	assertEqual(t, lanes.Shared, 2)
 	assertEqual(t, lanes.Free(), ctx.Cfg.Pool.MaxParallel-2)
-	// Every slot Squishy's: a Claude account waits, a machine subscription does not.
 	for n := 904; n < 904+ctx.Cfg.Pool.MaxParallel; n++ {
 		gh.Runs.Set(strconv.Itoa(n), pyjson.New("status", "in_progress", "path", squishy))
 	}
@@ -1421,20 +1315,15 @@ func TestProviders_AnUnreadableListCountsNone(t *testing.T) {
 	assertEqual(t, plan.OthersOnGithub(ctx), 0)
 }
 
-// ---------------------------------------------------------------------------- LastHourTests
-//
 // The last hour of a 5-hour session (`last_hour`): what is left of a session is lost at its
-// reset, so in the hour before it a capped Claude account that nobody but the bot spent (its
-// reading no further over its cap than the bot's own calls leave it) may run past its 5-hour cap,
-// one run at a time, until the reset. Not claude-2, and claude-5 only in its late week
-// (`LateWeekTests`).
+// reset, so a capped Claude account that nobody but the bot spent (its reading no further over
+// its cap than the bot's own calls leave it) may run past its 5-hour cap, one run at a time. Not
+// claude-2, and claude-5 only in its late week (`LateWeekTests`).
 
-// providersEvening: 2026-09-29 17:00 CDT, a Tuesday: outside claude-4's 03:00–15:00 window, where
-// its cap is 50%.
+// providersEvening: 2026-09-29 17:00 CDT, a Tuesday: outside claude-4's window, where its cap is 50%.
 var providersEvening = ts.Day.Add(5 * time.Hour)
 
-// providersLastHourWhy is LastHourTests.why (at=EVENING, starting=True; sevenDay < 0 is
-// seven_day=None).
+// providersLastHourWhy is LastHourTests.why (sevenDay < 0 is seven_day=None).
 func providersLastHourWhy(pool *providers.Pool, providerID string, used float64, resetsIn time.Duration,
 	sevenDay float64) string {
 	at := providersEvening
@@ -1480,17 +1369,12 @@ func TestProviders_InItsLastHourAnAccountNobodyElseSpentStartsAgain(t *testing.T
 	assertIsNone(t, why("claude-4", 0.5, hour))
 	assertIsNone(t, why("claude-4", 0.47, 20*time.Minute)) // too close before
 	assertIsNone(t, why("claude-4", 0.51, 20*time.Minute)) // a call's overshoot
-	// Further past the cap, somebody else spent the session: it stays capped.
 	assertIn(t, "5-hour usage is 60%, too close to its 50% cap outside its hours",
 		why("claude-4", 0.6, 20*time.Minute))
-	// claude-8 caps its session at 85% any hour; its last hour lifts that too.
 	assertIn(t, "5-hour usage is 85%, too close to its 85% cap", why("claude-8", 0.85, 2*hour))
 	assertIsNone(t, why("claude-8", 0.85, 59*time.Minute))
-	// claude-2 has none: its 90% holds to the end of the session.
 	assertIn(t, "5-hour usage is 90%, too close to its 90% cap", why("claude-2", 0.9, 20*time.Minute))
-	// Nor has claude-5 outside its late week (a Tuesday): its 40% holds.
 	assertIn(t, "5-hour usage is 40%, too close to its 40% cap", why("claude-5", 0.4, 20*time.Minute, 0.3))
-	// No reading, or one with no reset, never opens it.
 	claude4 := pool.Get("claude-4")
 	assertTrue(t, providers.LastHourOf(claude4, pyjson.New(), providersEvening, providersZone).IsZero())
 	assertTrue(t, providers.LastHourOf(claude4, pyjson.New("five_hour", pyjson.New("utilization", 0.5,
@@ -1510,22 +1394,19 @@ func TestProviders_ARunInItsLastHourGoesOnPastTheCapUntilTheReset(t *testing.T) 
 		return pyjson.New("usage", pyjson.New("five_hour", providersReading(used, clock.ISO(until))))
 	}
 
-	// Its own spending takes the reading past the cap; read alone, that looks like somebody
-	// else's, so the run carries the session it took (`work.Worker.last_hour`).
+	// Its own spending takes the reading past the cap, which alone looks like somebody else's, so
+	// the run carries the session it took (`work.Worker.last_hour`).
 	assertIn(t, "80%", providers.Refusal(claude4, reading(0.8, resets), later, providersZone, false, time.Time{}))
 	assertIsNone(t, providers.Refusal(claude4, reading(0.8, resets), later, providersZone, false, resets))
 	assertIn(t, "at or over its 100% cap", providers.Refusal(claude4, reading(1.0, resets), later,
 		providersZone, false, resets))
-	// After the reset the new session's 50% holds again.
 	after := resets.Add(time.Minute)
 	assertIn(t, "5-hour usage is 55%, at or over its 50% cap outside its hours",
 		providers.Refusal(claude4, reading(0.55, resets.Add(5*time.Hour)), after, providersZone, false, resets))
-	// At its cap with two hours left, it can start again in one, when its last hour opens.
 	entry := reading(0.5, providersEvening.Add(2*time.Hour))
 	assertEqual(t, providers.FreesAt(claude4, entry, providersEvening, providersZone),
 		providersEvening.Add(time.Hour))
 	ctx := ts.MakeCtx(nil, ts.Ctx{At: providersEvening, Cfg: ts.MakeConfig(ts.Config{CommittedHours: true})})
-	// The work job's check between steps holds the run's session too (`make_probe`).
 	spent := reading(0.8, resets).Obj("usage")
 	reason, _, stopped := cli.MakeProbe(ctx, nil, claude4, nil)(spent)
 	assertTrue(t, stopped)
@@ -1537,21 +1418,16 @@ func TestProviders_ARunInItsLastHourGoesOnPastTheCapUntilTheReset(t *testing.T) 
 	assertEqual(t, status.CapText(ctx, claude4, "five_hour", nil), "cap 50% now, 70% in its hours")
 }
 
-// ---------------------------------------------------------------------------- LateWeekTests
-//
 // claude-5's late week (`late_week`): from Sunday 17:00 Central until its week resets (Monday
-// 09:00 UTC), it may spend 90% of its week instead of 60%, 80% of a 5-hour session instead of 40%,
-// and a session's last hour (`LastHourTests`) up to its 90% hard cap (`HardCapTests`), which it
-// takes nowhere else.
+// 09:00 UTC), it may spend 90% of its week instead of 60%, 80% of a session instead of 40%, and a
+// session's last hour up to its 90% hard cap (`HardCapTests`), which it takes nowhere else.
 
-// providersSunday: Sunday 2026-11-01, the day the clocks go back: 17:00 CST is 23:00 UTC, ten
-// hours before its week resets at 03:00 CST.
+// providersSunday: Sunday 2026-11-01, the day the clocks go back: 17:00 CST is 23:00 UTC.
 var providersSunday = time.Date(2026, 11, 1, 23, 0, 0, 0, time.UTC)
 
-// providersResets is LateWeekTests.RESETS.
 const providersResets = "2026-11-02T09:00:00Z"
 
-// providersLateReading is LateWeekTests.usage's keyword arguments; a zero field is its default.
+// providersLateReading is LateWeekTests.usage's keyword arguments.
 type providersLateReading struct {
 	Session       *float64      // = 0.1
 	SessionResets time.Duration // = timedelta(hours=3)
@@ -1559,7 +1435,6 @@ type providersLateReading struct {
 	Starting      *bool         // why's starting = True
 }
 
-// providersLateUsage is LateWeekTests.usage.
 func providersLateUsage(at time.Time, week float64, o providersLateReading) *pyjson.Object {
 	session := 0.1
 	if o.Session != nil {
@@ -1577,7 +1452,6 @@ func providersLateUsage(at time.Time, week float64, o providersLateReading) *pyj
 		"seven_day", providersReading(week, resets))
 }
 
-// providersLateWhy is LateWeekTests.why.
 func providersLateWhy(claude5 *providers.Provider, at time.Time, week float64, opts ...providersLateReading) string {
 	var o providersLateReading
 	if len(opts) > 0 {
@@ -1603,7 +1477,6 @@ func TestProviders_FromSunday1700UntilTheResetItsCapsGoUp(t *testing.T) {
 	assertEqual(t, claude5.Limits.Stops(), pyjson.New("five_hour", 0.4, "seven_day", 0.6))
 	assertFalse(t, claude5.LastHour)
 	sunday := providersSunday
-	// The week: 60% until 17:00, then 90% (a build starts under 85%).
 	assertIn(t, "7-day usage is 70%, too close to its 60% cap", why(sunday.Add(-time.Minute), 0.7))
 	assertIsNone(t, why(sunday, 0.7))
 	assertIsNone(t, why(sunday.Add(9*time.Hour+59*time.Minute), 0.84))
@@ -1613,7 +1486,6 @@ func TestProviders_FromSunday1700UntilTheResetItsCapsGoUp(t *testing.T) {
 	assertIsNone(t, why(sunday, 0.88, providersLateReading{Starting: ptr(false)}))
 	assertIn(t, "7-day usage is 89%, within 1% of its 90% hard cap",
 		why(sunday, 0.89, providersLateReading{Starting: ptr(false)}))
-	// The session: 40% until 17:00, then 80% (a build starts under 75%).
 	assertIn(t, "5-hour usage is 50%, too close to its 40% cap",
 		why(sunday.Add(-time.Minute), 0.3, providersLateReading{Session: ptr(0.5)}))
 	assertIsNone(t, why(sunday, 0.3, providersLateReading{Session: ptr(0.5)}))
@@ -1621,18 +1493,16 @@ func TestProviders_FromSunday1700UntilTheResetItsCapsGoUp(t *testing.T) {
 		why(sunday, 0.3, providersLateReading{Session: ptr(0.78)}))
 	assertIn(t, "5-hour usage is 81%, at or over its 80% cap",
 		why(sunday, 0.3, providersLateReading{Session: ptr(0.81), Starting: ptr(false)}))
-	// A session's last hour, at its 80% cap and nobody else's spending, lifts that cap; past it by
-	// more than a point, somebody else spent it, and it holds.
+	// A session's last hour, at its 80% cap with nobody else spending, lifts that cap; past it by
+	// more than a point, somebody else spent it.
 	last := 30 * time.Minute
 	assertIsNone(t, why(sunday, 0.3, providersLateReading{Session: ptr(0.8), SessionResets: last}))
 	assertIn(t, "5-hour usage is 85%, too close to its 80% cap",
 		why(sunday, 0.3, providersLateReading{Session: ptr(0.85), SessionResets: last}))
 	assertEqual(t, providers.LastHourOf(claude5, providersLateUsage(sunday, 0.3,
 		providersLateReading{Session: ptr(0.8), SessionResets: last}), sunday, providersZone), sunday.Add(last))
-	// Its week's cap still holds in that last hour.
 	assertIn(t, "7-day usage is 90%, too close to its 90% cap",
 		why(sunday, 0.9, providersLateReading{Session: ptr(0.8), SessionResets: last}))
-	// The new week holds to 60% and 40% again, with no last hour.
 	monday := time.Date(2026, 11, 2, 9, 30, 0, 0, time.UTC)
 	week := "2026-11-09T09:00:00Z"
 	assertIn(t, "7-day usage is 65%, too close to its 60% cap",
@@ -1641,10 +1511,8 @@ func TestProviders_FromSunday1700UntilTheResetItsCapsGoUp(t *testing.T) {
 		why(monday, 0.1, providersLateReading{Session: ptr(0.5), Resets: week}))
 	assertIn(t, "5-hour usage is 40%, too close to its 40% cap",
 		why(monday, 0.1, providersLateReading{Session: ptr(0.4), SessionResets: last, Resets: week}))
-	// A week whose reset moved days off (to Wednesday) raises nothing on Sunday.
 	assertIn(t, "too close to its 60% cap", why(sunday.Add(time.Hour), 0.7,
 		providersLateReading{Resets: "2026-11-04T09:00:00Z"}))
-	// In summer time, 17:00 CDT is 22:00 UTC.
 	week = "2026-10-26T09:00:00Z"
 	assertIn(t, "7-day usage is 70%, too close to its 60% cap",
 		why(time.Date(2026, 10, 25, 21, 59, 0, 0, time.UTC), 0.7, providersLateReading{Resets: week}))
@@ -1700,23 +1568,19 @@ func TestProviders_LateWeekTests_MistakesAreErrors(t *testing.T) {
 		func() { providers.Parse(raw) })
 }
 
-// ---------------------------------------------------------------------------- HardCapTests
-//
-// claude-5's hard cap (`hard_cap`, 90%): no cap of its goes past it, its late week's and its last
-// hour's included, and a run going on stops a point under it (`HardCapMargin`), since a call the
-// cap stops can end a point past where it stopped: so no call spills past 90%.
+// claude-5's hard cap (`hard_cap`, 90%): no cap of its goes past it, and a run going on stops a
+// point under it (`HardCapMargin`), since a call the cap stops can end a point past where it
+// stopped.
 
 func TestProviders_Claude5NeverSpillsPastItsHardCap(t *testing.T) {
 	claude5 := providers.Load(ts.Root).Get("claude-5")
 	assertEqual(t, *claude5.HardCap, 0.9)
 	sunday, last := providersSunday, 30*time.Minute
 	resets := sunday.Add(last)
-	// Its late week's last hour lifts the 5-hour cap to the hard cap, not to 100%.
 	inLastHour := providersLateUsage(sunday, 0.3, providersLateReading{Session: ptr(0.8), SessionResets: last})
 	assertEqual(t, providers.LastHourOf(claude5, inLastHour, sunday, providersZone), resets)
 	assertEqual(t, claude5.CapsAt(sunday, providersZone, inLastHour, time.Time{}),
 		pyjson.New("five_hour", 0.9, "seven_day", 0.9))
-	// A run that took that last hour stops a point under 90%, though its session has time left.
 	later := sunday.Add(10 * time.Minute)
 	entry := func(session float64) *pyjson.Object {
 		return pyjson.New("usage", providersLateUsage(later, 0.3,
@@ -1727,7 +1591,6 @@ func TestProviders_Claude5NeverSpillsPastItsHardCap(t *testing.T) {
 		"call passes it", providers.Refusal(claude5, entry(0.89), later, providersZone, false, resets))
 	assertIn(t, "5-hour usage is 95%, at or over its 90% cap",
 		providers.Refusal(claude5, entry(0.95), later, providersZone, false, resets))
-	// The work job's checks between steps and during each call hold it there too (`make_probe`).
 	ctx := ts.MakeCtx(nil, ts.Ctx{At: later, Cfg: ts.MakeConfig(ts.Config{CommittedHours: true})})
 	probe := cli.MakeProbe(ctx, nil, claude5, func() time.Time { return resets })
 	_, _, stopped := probe(entry(0.88).Obj("usage"))

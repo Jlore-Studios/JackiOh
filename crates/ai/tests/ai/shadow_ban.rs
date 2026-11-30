@@ -1,4 +1,4 @@
-//! The AI's shadow ban and the sweep that decides it (SPEC §9.9, R186; docs/polish/3-ai.md B24, B25).
+//! The AI's shadow ban and the sweep that decides it (SPEC §9.9, R186; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B24, B25).
 //!
 //! B24: the table itself. Every entry names a real non-token card of any set and a reason that starts
 //! with the sweep flags that put it there; the AI never deals itself a banned card; and enough

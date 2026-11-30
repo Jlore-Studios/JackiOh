@@ -1,11 +1,11 @@
 package tests
 
-// One lane, one model (#2903, the owner's decision of 2026-11-03, a follow-up to #2748): an item's
-// plan takes a lane of its planner's own subscription when that one has room; the plan's delivery
-// keeps that lane for the build, which starts at once on the model that planned it; the build hands
-// the lane to its own review run, which reviews and fixes on the same model; each run starts a fresh
-// session. Without room the hold and the handoff go as before, and with no lane free the plan goes
-// to the planning lane and its build to its planner first. Through plan, work and deliver against a
+// One lane, one model (#2903, a follow-up to #2748): an item's plan takes a lane of its
+// planner's own subscription when that one has room; the plan's delivery keeps that lane for
+// the build, which starts at once on the model that planned it; the build hands the lane to its
+// own review run, which reviews and fixes on the same model; each run starts a fresh session.
+// Without room the hold and the handoff go as before, and with no lane free the plan goes to the
+// planning lane and its build to its planner first. Through plan, work and deliver against a
 // real repository and the fake GitHub, with the committed `own_review_run`, `plan_lanes` and
 // `hold_minutes`.
 
@@ -60,8 +60,6 @@ func oneLaneClaude3(t *testing.T) *oneLaneWorld {
 	return newOneLaneWorld(t, map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_3"}, nil, testsupport.Night)
 }
 
-// sessions is the next run's Sessions on `provider`: a config directory of its own, and the runs'
-// artifacts as the fake GitHub serves them.
 func (w *oneLaneWorld) sessions(provider string) *work.Sessions {
 	dir := filepath.Join(w.h.root, fmt.Sprintf("claude-config-%d", w.nights+1))
 	return work.NewSessions(w.h.cfg, w.h.cfg.Pool.Get(provider), sessionsSecret, dir,
@@ -69,8 +67,7 @@ func (w *oneLaneWorld) sessions(provider string) *work.Sessions {
 }
 
 // night is the next night run (run 9001, 9002, …): it plans, works with `r` and `s` (nil for no
-// sessions), uploads its output as its run's `work` artifact and delivers it. Returns the plan and
-// the run's result ({} when it planned nothing).
+// sessions), uploads its output as its run's `work` artifact and delivers it.
 func (w *oneLaneWorld) night(r *runner.FakeRunner, s *work.Sessions) (*pyjson.Object, *pyjson.Object) {
 	w.t.Helper()
 	w.nights++
@@ -94,7 +91,6 @@ func (w *oneLaneWorld) night(r *runner.FakeRunner, s *work.Sessions) (*pyjson.Ob
 	return planned, loadJSON(w.t, filepath.Join(out, "result.json"))
 }
 
-// record is #`number`'s record in the state file.
 func (w *oneLaneWorld) record(number int) *pyjson.Object {
 	return w.h.ctx.Store.Load().Obj("items").Obj(strconv.Itoa(number))
 }
@@ -112,7 +108,6 @@ func oneLanePlanner(s *work.Sessions, id, difficulty string) runner.Handler {
 	}
 }
 
-// oneLaneCalls is the run's calls as (role, model, the session each resumed).
 func oneLaneCalls(r *runner.FakeRunner) [][3]string {
 	got := [][3]string{}
 	for _, c := range r.Calls {
@@ -137,10 +132,9 @@ func (w *oneLaneWorld) plan(provider, model, difficulty string, s *work.Sessions
 	assertIn(t, fmt.Sprintf("in a lane of `%s`: it is difficulty:", provider), w.h.gh.BotComments(12)[0])
 	record := w.record(12)
 	assertEqual(t, []any{record.Get("owner"), record.Get(queue.PlanModelKey)}, []any{provider, model})
-	// The finished plan's session goes: no run goes on from it.
 	assertEqual(t, record.Obj("session").Len(), 0)
-	// Its lane is kept for the build, on the model that planned it, for `own_review_reserve_minutes`,
-	// and the build is started at once.
+	// Its lane is kept for the build, on the model that planned it, for
+	// `own_review_reserve_minutes`, and the build is started at once.
 	kept := crossObj(t, record, queue.BuildNextKey)
 	until := w.h.ctx.Now().Add(time.Duration(w.h.cfg.OwnReviewReserveMinutes) * time.Minute)
 	assertEqual(t, []any{kept.Get("provider"), kept.Get("model"), kept.Get("until")},
@@ -154,8 +148,8 @@ func (w *oneLaneWorld) plan(provider, model, difficulty string, s *work.Sessions
 	assertEqual(t, len(w.h.gh.Dispatches), dispatched+1)
 }
 
-// build is night 2: `provider` builds #12 on `model`, the planner's, in the lane its plan kept, in
-// a fresh session, and hands the lane to its own review run. Returns the pull request.
+// build is night 2: `provider` builds #12 on `model`, the planner's, in the lane its plan kept,
+// in a fresh session, and hands the lane to its own review run.
 func (w *oneLaneWorld) build(provider, model string, s *work.Sessions) int {
 	t := w.t
 	t.Helper()
@@ -186,15 +180,14 @@ func (w *oneLaneWorld) build(provider, model string, s *work.Sessions) int {
 	return pr
 }
 
-// A planned item's build starts in the planner's lane at once, on the planner's model, in a fresh
-// session: claude-3 plans the medium item on Sonnet in a lane of its own; the plan's delivery keeps
-// that lane for the build and starts the next run, which is that build, on Sonnet, from the plan
-// (no planning in its run), resuming nothing: the finished plan's session is not kept.
+// A planned item's build starts in the planner's lane at once, on the planner's model, in a
+// fresh session: claude-3 plans the medium item on Sonnet in a lane of its own; the plan's
+// delivery keeps that lane for the build, which runs on Sonnet from the plan, resuming nothing.
 func TestOneLane_APlannedItemsBuildStartsInThePlannersLaneAtOnceOnItsModelFresh(t *testing.T) {
 	w := oneLaneClaude3(t)
 	w.plan("claude-3", "sonnet", "medium", w.sessions("claude-3"), "difficulty:medium")
-	// The kept lane is the build's alone: with claude-3's other lane busy, another queued item, planned
-	// already, does not take it meanwhile; the build does.
+	// The kept lane is the build's alone: with claude-3's other lane busy, another queued item does
+	// not take it meanwhile.
 	difficultyBusy(w.h.gh, w.h.ctx, "claude-3", 50)
 	w.h.gh.AddIssue(14, fakes.Issue{Title: "Something else", Labels: []string{config.LabelBuild}})
 	flowUpdateItem(w.h.ctx, 14, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "strong"))
@@ -203,7 +196,6 @@ func TestOneLane_APlannedItemsBuildStartsInThePlannersLaneAtOnceOnItsModelFresh(
 		false, plan.AnyQuiet, nil)
 	assertEqual(t, len(pairs), 1)
 	assertEqual(t, []any{pairs[0].Candidate.Number, pairs[0].Assignment.Provider.ID}, []any{12, "claude-3"})
-	// Out of the way of the runs the build starts: #50's run ends with its item closed, and #14 closes.
 	w.h.gh.Runs.Set("50", pyjson.New("status", "completed"))
 	for _, n := range []int{14, 50} {
 		w.h.gh.Threads.Item(n).Set("state", "closed")
@@ -213,9 +205,8 @@ func TestOneLane_APlannedItemsBuildStartsInThePlannersLaneAtOnceOnItsModelFresh(
 
 // Run 2 follows on the same lane, every call a fresh agent: the own review run reviews on the
 // account's strongest seat (Opus) and fixes what it finds on the model that built the change
-// (Sonnet), and none of its calls resumes a session, so changing model between a review and a fix
-// rereads nothing, though the build's session is kept on the pull request (for a CI fix after the
-// merge queue, which may resume it).
+// (Sonnet), and none of its calls resumes a session, though the build's session is kept on the
+// pull request (for a CI fix after the merge queue, which may resume it).
 func TestOneLane_ItsOwnReviewRunFollowsOnTheSameLaneFresh(t *testing.T) {
 	w := oneLaneClaude3(t)
 	w.plan("claude-3", "sonnet", "medium", w.sessions("claude-3"), "difficulty:medium")
@@ -232,14 +223,13 @@ func TestOneLane_ItsOwnReviewRunFollowsOnTheSameLaneFresh(t *testing.T) {
 	assertEqual(t, oneLaneCalls(r), [][3]string{{"review", "opus", ""}, {"fix", "sonnet", ""}, {"review", "opus", ""}})
 	assertEqual(t, result.Get("status"), "approved")
 	assertFalse(t, pyjson.Truthy(dig(t, result, "session", "resumed")))
-	// Its own fix pass's session is what the pull request keeps now, for a CI fix.
 	assertEqual(t, w.record(pr).Obj("session").Get("id"), oneLaneFixSession)
 	assertIn(t, fmt.Sprintf("PR_%d", pr), w.h.gh.AutoMerge)
 }
 
 // A medium item Sonnet planned on a Claude account is built by Sonnet and approved by Opus, the
-// account's strongest seat, whose approval ships it (a strong approval of a medium item), in the
-// build's own lane: Sonnet fixes what Opus finds, each call a fresh session.
+// account's strongest seat, whose approval ships it, in the build's own lane: Sonnet fixes what
+// Opus finds, each call a fresh session.
 func TestOneLane_AMediumItemSonnetPlannedIsBuiltBySonnetAndApprovedByOpus(t *testing.T) {
 	w := oneLaneClaude3(t)
 	w.plan("claude-3", "sonnet", "medium", nil, "difficulty:medium")
@@ -258,8 +248,8 @@ func TestOneLane_AMediumItemSonnetPlannedIsBuiltBySonnetAndApprovedByOpus(t *tes
 	assertIn(t, fmt.Sprintf("PR_%d", pr), w.h.gh.AutoMerge)
 }
 
-// A hard item is Opus throughout, on the same account: Opus plans it in a lane of claude-3's, builds
-// it there, and its own review run reviews and fixes on Opus, whose approval ships it.
+// A hard item is Opus throughout, on the same account: Opus plans, builds, reviews and fixes
+// it, and its approval ships it.
 func TestOneLane_AHardItemIsOpusThroughout(t *testing.T) {
 	w := oneLaneClaude3(t)
 	w.plan("claude-3", "opus", "hard", nil, "difficulty:hard")
@@ -275,16 +265,15 @@ func TestOneLane_AHardItemIsOpusThroughout(t *testing.T) {
 	assertIn(t, fmt.Sprintf("PR_%d", pr), w.h.gh.AutoMerge)
 }
 
-// The plan leaves its subscription at its 5-hour cap: its build cannot start, so the hold applies as
-// for any owned item (`bot:waiting`, its comment, no lane kept meanwhile), for up to `hold_minutes`
-// (120); when its owner still cannot start by then, the build is handed off, with the plan, to a
-// subscription that can (gpt), on that one's own model, which owns it from then on.
+// The plan leaves its subscription at its 5-hour cap: its build cannot start, so the hold
+// applies as for any owned item (`bot:waiting`, its comment, no lane kept meanwhile), for up to
+// `hold_minutes` (120); when its owner still cannot start by then, the build is handed off, with
+// the plan, to a subscription that can (gpt), on that one's own model.
 func TestOneLane_ACapAfterThePlanHoldsTheBuildUpToTheHoldThenHandsItOff(t *testing.T) {
 	w := newOneLaneWorld(t, map[string]string{"HARNESS_SECRETS_SET": ""}, []string{"agy", "gpt"}, testsupport.Day)
 	hold := w.h.cfg.HoldMinutes
 	assertEqual(t, hold, 120)
 	w.plan("agy", "gemini-3.8-flash-high", "medium", nil, "difficulty:medium")
-	// The plan took agy to its cap; its session resets 115 minutes on, within the hold.
 	at := func(minutes int) time.Time { return testsupport.Day.Add(time.Duration(minutes) * time.Minute) }
 	reading := func(resets int) {
 		flowUpdate(w.h.ctx, func(s *pyjson.Object) {
@@ -303,11 +292,9 @@ func TestOneLane_ACapAfterThePlanHoldsTheBuildUpToTheHoldThenHandsItOff(t *testi
 		[]any{"agy", clock.ISO(at(115)), clock.ISO(at(hold))})
 	assertIn(t, "**Held for `agy`**", lastOf(t, w.h.gh.BotComments(12)))
 	assertFalse(t, plan.ReadLanes(w.h.ctx, w.h.ctx.Store.Load()).Reserved[12]) // a capped lane keeps no slot
-	// An hour on, still capped, it is still held: gpt, free, does not take it.
 	testsupport.ClockOf(w.h.ctx).At = at(60)
 	waiting, _ := w.night(workFake(map[string]runner.Handler{}), nil)
 	assertEqual(t, waiting.Get("action"), "none")
-	// Past its reset it is refused again, until after the hold ends: the build goes to gpt.
 	testsupport.ClockOf(w.h.ctx).At = at(116)
 	reading(hold + 90)
 	r := workFake(map[string]runner.Handler{"build": workBuilder(map[string]string{"src/game.txt": "rules v2\n"})})
@@ -323,12 +310,11 @@ func TestOneLane_ACapAfterThePlanHoldsTheBuildUpToTheHoldThenHandsItOff(t *testi
 }
 
 // With no lane of its own free at planning time, the plan goes to the planning lane, as before
-// #2903, and keeps no lane; its build goes to its planner first, on the planner's model, once that
-// one has a lane free, ahead of Muse, free too and first in the medium tier's order.
+// #2903, and keeps no lane; its build goes to its planner first, once that one has a lane free,
+// ahead of Muse, free too and first in the medium tier's order.
 func TestOneLane_WithNoFreeLaneThePlanUsesThePlanningLaneAndItsBuildGoesToThePlannerFirst(t *testing.T) {
 	w := newOneLaneWorld(t, map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_3"},
 		[]string{"muse"}, testsupport.Night)
-	// claude-3's two lanes and Muse's four are all busy.
 	difficultyBusy(w.h.gh, w.h.ctx, "claude-3", 50, "claude-3", 51, "muse", 52, "muse", 53, "muse", 54, "muse", 55)
 	w.h.gh.AddIssue(12, fakes.Issue{Title: "Make the rules v2", Body: "Make the rules v2.",
 		Labels: []string{config.LabelBuild, "difficulty:medium"}})
@@ -339,8 +325,7 @@ func TestOneLane_WithNoFreeLaneThePlanUsesThePlanningLaneAndItsBuildGoesToThePla
 	record := w.record(12)
 	assertEqual(t, []any{record.Get("owner"), record.Get(queue.PlanModelKey), record.Has(queue.BuildNextKey)},
 		[]any{"claude-3", "sonnet", false})
-	// One lane each comes free (their runs end with their items closed): claude-3, which planned it,
-	// builds it, on Sonnet.
+	// One lane each comes free: claude-3, which planned it, builds it, on Sonnet.
 	for _, n := range []int{51, 55} {
 		w.h.gh.Runs.Set(strconv.Itoa(n), pyjson.New("status", "completed"))
 		w.h.gh.Threads.Item(n).Set("state", "closed")

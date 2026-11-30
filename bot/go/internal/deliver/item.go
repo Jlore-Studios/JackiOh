@@ -25,9 +25,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/triage"
 )
 
-// ------------------------------------------------------------------ an item
-
-// A stop or a halt that came after the model job's last checkpoint still counts.
 func (x *Deliverer) lateStop(number int, status string) string {
 	if status == "failed" || status == "infra" || status == "stopped" {
 		return status
@@ -53,7 +50,6 @@ func (x *Deliverer) lateStop(number int, status string) string {
 	return status
 }
 
-// resultPlan is `self.result.get("plan") if isinstance(self.result.get("plan"), dict) else {}`.
 func (x *Deliverer) resultPlan() *pyjson.Object { return x.Result.Obj("plan") }
 
 func (x *Deliverer) hasResultPlan() bool {
@@ -70,14 +66,12 @@ func (x *Deliverer) Item() {
 		x.RatingNote = x.ApplyRating(number)
 	}
 	if x.Record(number).Truthy("paused") {
-		// A run of it delivers: whether it was paused again, `Interrupted` says anew (#2748).
 		x.Ctx.Store.Update(func(s *pyjson.Object) any {
 			statemod.Item(s, number).Pop("paused")
 			return nil
 		}, fmt.Sprintf("paused #%d delivered", number))
 	}
 	if action == "build" && x.hasResultPlan() {
-		// The run planned it first: a later run builds from that plan, never plans again.
 		who, tier := x.planner()
 		x.remember(number, pyjson.New("planned_at", clock.ISO(x.Ctx.Now()), "planned_by", who,
 			"planned_by_id", x.Provider.ID, "planned_tier", tier))
@@ -92,7 +86,6 @@ func (x *Deliverer) Item() {
 	x.keepSession(number) // a Claude run's own session, for its next run there (#2748)
 	x.journal(number)
 	x.closeAsks(number)
-	// A `/harness handoff` that came while this run held it (#2748): applied now it is delivered.
 	x.try(func() {
 		if said := planmod.DeliverHandoff(x.Ctx, number); said != "" {
 			x.log(fmt.Sprintf("#%d: handed off as asked: %s", number, said))
@@ -102,7 +95,6 @@ func (x *Deliverer) Item() {
 
 func (x *Deliverer) deliverItem(number int) {
 	if x.Plan.Get("action") == "review" && x.Plan.Truthy("spot_check") {
-		// An after-merge spot-check: its pull request is closed by its merge (#2748).
 		x.SpotCheck(number, x.lateStop(number, py.Str(x.Result.Get("status"))))
 		return
 	}
@@ -114,7 +106,6 @@ func (x *Deliverer) deliverItem(number int) {
 	status := x.lateStop(number, py.Str(x.Result.Get("status")))
 	action := x.Plan.Get("action")
 	if action == "plan" || (action == "build" && status == "planned") {
-		// A build run that rated the item out of its reach stopped after planning it.
 		x.planned(number, status)
 		return
 	}
@@ -138,8 +129,7 @@ func (x *Deliverer) deliverItem(number int) {
 	}
 	if status == "infra" {
 		if !x.Result.Truthy("no_result") {
-			// A login or CLI that broke mid-run (#317 part 1) leaves the work it had, like a
-			// pause does: the next run, on another subscription, goes on from it.
+			// A login or CLI that broke mid-run (#317 part 1) leaves the work it had, like a pause does.
 			x.keepWork(number, kind)
 		}
 		x.infra(number, kind, "")
@@ -177,8 +167,6 @@ func (x *Deliverer) deliverItem(number int) {
 	x.settle(number)
 }
 
-// A planning run's end: its plan is the item's handoff (`_keep_handoff`), and the item
-// goes back to the queue to build from it on the cheapest model its difficulty allows.
 func (x *Deliverer) planned(number int, status string) {
 	if status == "infra" {
 		x.infra(number, "build", "")
@@ -190,8 +178,8 @@ func (x *Deliverer) planned(number int, status string) {
 		return
 	}
 	if status == "blocked" && x.Result.Truthy("human_required") {
-		// Its plan leaves nothing the bot may build (#793): it goes into the description
-		// for the person who builds it, and the item to them.
+		// Its plan leaves nothing the bot may build (#793): it goes into the description for the person who builds
+		// it, and the item to them.
 		who, tier := x.planner()
 		x.remember(number, pyjson.New("planned_at", clock.ISO(x.Ctx.Now()), "planned_by", who,
 			"planned_by_id", x.Provider.ID, "planned_tier", tier))
@@ -239,11 +227,9 @@ func (x *Deliverer) planned(number int, status string) {
 	difficulty := x.Difficulty(number)
 	var next, kept string
 	if tier != "" && !providers.TierAtLeast(tier, config.PlanFloor[difficulty]) {
-		// A medium planner rated it hard: a strong model plans it next (part 6, #695).
 		next = fmt.Sprintf("A %s model plans `difficulty:%s` work, so one plans it next; it is queued for that.",
 			config.PlanFloor[difficulty], difficulty)
 	} else if kept = x.keepLane(number, difficulty); kept != "" {
-		// Planned in its own lane (#2903): that lane is kept for its build, on the same model.
 		next = "Cleared and queued to build. " + kept
 	} else {
 		next = fmt.Sprintf("Cleared and queued to build, on the cheapest model `difficulty:%s` allows.", difficulty)
@@ -265,13 +251,9 @@ func (x *Deliverer) planned(number int, status string) {
 		x.link(), queued, text))
 }
 
-// ApplyRating is Deliverer._apply_rating.
-//
-// Label the item with the difficulty its planner rated (#317 part 8), and say so: only
-// when no person set one (`queue.rating_source`), and never lower than the bot's own earlier
-// rating. The ratings are medium and hard since #2748; a retired `easy` (a run planned before
-// it) is medium (`config.as_difficulty`). Records `difficulty_by`. Returns the sentence for the
-// comment.
+// ApplyRating is Deliverer._apply_rating: label the item with the difficulty its planner rated (#317 part 8),
+// and say so: only when no person set one (`queue.rating_source`), and never lower than the bot's own earlier
+// rating. A retired `easy` is medium (`config.as_difficulty`).
 func (x *Deliverer) ApplyRating(number int) string {
 	plan := x.resultPlan()
 	rated := plan.Obj("rating")
@@ -281,9 +263,8 @@ func (x *Deliverer) ApplyRating(number int) string {
 		return ""
 	}
 	if rated.Len() == 0 || config.AsDifficulty(py.Str(rated.Get("difficulty"))) == "" {
-		// The planner left its rating line out (a weaker model may): the item routes as medium
-		// anyway, so say so on the thread instead of leaving it unlabelled. An earlier rating
-		// of the bot's own stands, and a later planner may raise this one.
+		// The planner left its rating line out (a weaker model may): the item routes as medium anyway, so say so on
+		// the thread. An earlier rating of the bot's own stands, and a later planner may raise this one.
 		if queue.RatingSource(labels, record) == "bot" {
 			return ""
 		}
@@ -321,7 +302,6 @@ func (x *Deliverer) ApplyRating(number int) string {
 
 func hasString(xs []string, s string) bool { return indexOf(xs, s) >= 0 }
 
-// indexOf is `xs.index(s)` (-1 where Python raises ValueError).
 func indexOf(xs []string, s string) int {
 	for i, e := range xs {
 		if e == s {
@@ -331,9 +311,6 @@ func indexOf(xs []string, s string) int {
 	return -1
 }
 
-// Leave exactly `difficulty:<difficulty>` on the thread, of the difficulty labels, a retired one
-// (`difficulty:easy`) among them. (Python walks the set of labels in its hash order, which is a
-// process's own; sorted here.)
 func (x *Deliverer) setDifficulty(number int, difficulty string, labels map[string]bool) {
 	wanted := "difficulty:" + difficulty
 	for _, name := range sortedKeys(labels) {
@@ -346,7 +323,6 @@ func (x *Deliverer) setDifficulty(number int, difficulty string, labels map[stri
 	}
 }
 
-// Who wrote this run's plan, and that model's tier.
 func (x *Deliverer) planner() (string, string) {
 	plan := x.resultPlan()
 	seat := plan.Obj("seat")
@@ -357,8 +333,6 @@ func (x *Deliverer) planner() (string, string) {
 	return planner.Describe(), planner.Tier
 }
 
-// Put this run's plan into the issue's description, in place of an earlier one, and
-// take the item out of the Needs plan stage. False when the description could not take it.
 func (x *Deliverer) planIntoIssue(number int, who string) bool {
 	plan := x.resultPlan()
 	text := strings.TrimSpace(redact.Redact(py.OrStr(plan.Get("text"), ""), nil))
@@ -373,7 +347,6 @@ func (x *Deliverer) planIntoIssue(number int, who string) bool {
 	}
 	labels := x.Labels(number)
 	_, tier := x.planner()
-	// A plan built from in the same run stands; one that stopped there must meet its floor.
 	planningOnly := x.Plan.Get("action") == "plan" || x.Result.Get("status") == "planned"
 	meets := !planningOnly || tier == "" ||
 		providers.TierAtLeast(tier, config.PlanFloor[x.Difficulty(number)])
@@ -386,15 +359,12 @@ func (x *Deliverer) planIntoIssue(number int, who string) bool {
 				x.GH.AddLabels(number, []string{config.LabelPlanned})
 			}
 		} else if !labels[config.LabelNeedsPlan] {
-			// A medium plan of a hard item (#317 part 6, #695): a strong one comes next.
 			x.GH.AddLabels(number, []string{config.LabelNeedsPlan})
 		}
 	}) // a GitHubError passes: the next plan job's sync puts the labels right
 	return true
 }
 
-// Someone closed the issue or pull request while the run worked on it: its work is not
-// pushed, no pull request opens, and nothing queues it again.
 func (x *Deliverer) closed(number int, thread *pyjson.Object) {
 	queue.SetStateLabel(x.Ctx, number, queue.LabelNames(thread), "")
 	if queue.OwnReviewOf(x.Record(number)) != nil {
@@ -413,8 +383,6 @@ func (x *Deliverer) closed(number int, thread *pyjson.Object) {
 	x.log(fmt.Sprintf("#%d was closed during the run: nothing delivered", number))
 }
 
-// Settle the asks this run took (`asks`): 🎉 when it answered them, 😕 when it ended
-// without an answer, or back to waiting when the item is queued again.
 func (x *Deliverer) closeAsks(number int) {
 	if !x.Record(number).Truthy("taken_asks") {
 		return
@@ -444,16 +412,13 @@ func (x *Deliverer) closeAsks(number int) {
 	asks.React(x.GH, settled, content)
 }
 
-// Keep what a run that did not finish the item leaves for the next agent: its notes
-// and the end of its session (`work.py`). A finished item's handoff is dropped.
-//
-// A planning session cut off before its plan was done leaves its draft (`work.
-// PLAN_DRAFT_FILE`) and the end of its session: that handoff is a `draft`, which the next
-// planner goes on from and no builder reads. Before this a cut-off plan kept nothing (#37).
+// Keep what a run that did not finish the item leaves for the next agent: its notes and the end of its session
+// (`work.py`). A planning session cut off before its plan was done leaves its draft (`work.PLAN_DRAFT_FILE`)
+// and the end of its session: that handoff is a `draft`, which the next planner goes on from and no builder
+// reads (#37).
 func (x *Deliverer) keepHandoff(number int) {
 	status := py.Str(x.Result.Get("status"))
 	handoff, isDict := x.Result.Get("handoff").(*pyjson.Object)
-	// A reconcile that sent parts back hands nothing on: the next one starts afresh once they land.
 	finished := status == "approved" || status == "reviewed" || status == "split" || status == "part" ||
 		status == "sent_back"
 	if !finished && !isDict {
@@ -493,7 +458,6 @@ func (x *Deliverer) keepHandoff(number int) {
 			entry.Set("handoff", kept)
 		}
 		if pr := x.OwnReviewPR; pr != 0 && pr != number && kept != nil {
-			// Its own review run, on its pull request, goes on from its notes (#2748).
 			statemod.Item(state, pr).Set("handoff", kept.Copy())
 		}
 		return nil
@@ -501,9 +465,9 @@ func (x *Deliverer) keepHandoff(number int) {
 	x.Ctx.Store.Update(change, fmt.Sprintf("handoff #%d", number))
 }
 
-// Append this run to the item's journal on `_bot-journal` (#342): what it was, each step
-// the work job took and why, how it ended, and the builder's notes. A record, never a gate:
-// a failure is logged and the delivery stands.
+// Append this run to the item's journal on `_bot-journal` (#342): what it was, each step the work job took and
+// why, how it ended, and the builder's notes. A record, never a gate: a failure is logged and the delivery
+// stands.
 func (x *Deliverer) journal(number int) {
 	key := journalmod.Key(x.Plan)
 	if key == 0 {
@@ -541,17 +505,14 @@ func (x *Deliverer) journalLink(number int) string {
 	return fmt.Sprintf("[journal](%s)", journalmod.URL(x.Cfg.ServerURL, x.Cfg.Repo, key))
 }
 
-// Labels is Deliverer._labels.
 func (x *Deliverer) Labels(number int) map[string]bool {
 	return queue.LabelNames(x.GH.GetIssue(number))
 }
 
-// Record is Deliverer._record.
 func (x *Deliverer) Record(number int) *pyjson.Object {
 	return x.Ctx.Store.Load().Obj("items").Obj(strconv.Itoa(number)).Copy()
 }
 
-// remember is `_remember(number, **fields)`: `fields` in the keyword arguments' order.
 func (x *Deliverer) remember(number int, fields *pyjson.Object) {
 	x.Ctx.Store.Update(func(s *pyjson.Object) any {
 		statemod.Item(s, number).Update(fields)
@@ -566,8 +527,6 @@ func (x *Deliverer) link() string {
 	return "the run"
 }
 
-// The builder's seat, and every move the run made between its lane's models (each
-// Claude account switches between Opus and Sonnet: `work.Worker._switch`).
 func (x *Deliverer) builtOn() string {
 	var moves []string
 	for _, m := range py.Each(x.Result.Get("switches")) {
@@ -597,11 +556,10 @@ func (x *Deliverer) requeueLabel(number int, kind string) {
 	queue.SetStateLabel(x.Ctx, number, x.Labels(number), label)
 }
 
-// A run that could not work. Its subscription is left alone for a while
-// (`providers.INFRA_BACKOFFS`), so the item goes to another one. When the model job reported
-// why (its login, its CLI, an install on untouched main), that is all. When the job left no
-// result at all (its runner died or timed out), it may be this item too: it goes to the back
-// of the queue, and two in a row block it.
+// A run that could not work. Its subscription is left alone for a while (`providers.INFRA_BACKOFFS`), so the
+// item goes to another one. When the model job reported why (its login, its CLI, an install on untouched
+// main), that is all. When the job left no result at all (its runner died or timed out), it may be this item
+// too: it goes to the back of the queue, and two in a row block it.
 func (x *Deliverer) infra(number int, kind string, requeue string /* = None */) {
 	reason := py.OrStr(x.Result.Get("reason"), NoResult)
 	now := clock.ISO(x.Ctx.Now())
@@ -643,13 +601,13 @@ func (x *Deliverer) infra(number int, kind string, requeue string /* = None */) 
 		"the queue, behind the others.", where, x.link(), reason))
 }
 
-// noteInfra is a run that could not work, on its subscription's record: it is left alone for a
-// while (`providers.INFRA_BACKOFFS`), a person is asked once the streak is long enough
-// (`askAboutInfra`), and no run is chained after this one.
+// noteInfra is a run that could not work, on its subscription's record: it is left alone for a while
+// (`providers.INFRA_BACKOFFS`), a person is asked once the streak is long enough (`askAboutInfra`), and no run
+// is chained after this one.
 func (x *Deliverer) noteInfra(reason string) {
 	x.Chain = false
-	// A failure that was not the subscription's (an install red on untouched main, a push
-	// GitHub refused) backs it off but does not lengthen its streak.
+	// A failure that was not the subscription's (an install red on untouched main, a push GitHub refused) backs
+	// it off but does not lengthen its streak.
 	escalate := !x.Result.Truthy("infra_scope")
 	var streak []int
 	x.Ctx.Store.Update(func(s *pyjson.Object) any {
@@ -661,9 +619,8 @@ func (x *Deliverer) noteInfra(reason string) {
 	}
 }
 
-// Keep what a run that did not finish made: a build's on its own branch, a revision's
-// on `bot/wip/<pr>` (#317 part 3), which the next revision starts from. Before this a
-// revision cut off by a usage cap threw its work away: #143 lost 16 Opus runs so.
+// Keep what a run that did not finish made: a build's on its own branch, a revision's on `bot/wip/<pr>` (#317
+// part 3), which the next revision starts from (#143 lost 16 Opus runs to a usage cap before this).
 func (x *Deliverer) keepWork(number int, kind string) (bool, string) {
 	if kind == "build" {
 		return x.publish(false)
@@ -671,10 +628,10 @@ func (x *Deliverer) keepWork(number int, kind string) (bool, string) {
 	return x.publishWip(number)
 }
 
-// Push an unfinished revision's bundle to `bot/wip/<pr>`, never to the pull request's
-// branch. The same checks as `_publish`, conflict markers aside (a resolution may stop
-// half-way): the head the result names, descending from where the work started, the pull
-// request's branch not moved meanwhile, and no forbidden path. `(pushed, problem)`.
+// Push an unfinished revision's bundle to `bot/wip/<pr>`, never to the pull request's branch. The same checks
+// as `_publish`, conflict markers aside (a resolution may stop half-way): the head the result names,
+// descending from where the work started, the pull request's branch not moved meanwhile, and no forbidden
+// path.
 func (x *Deliverer) publishWip(number int) (bool, string) {
 	name := x.Result.Get("bundle")
 	branch := py.OrStr(x.Plan.Get("branch"), "")
@@ -715,7 +672,6 @@ func (x *Deliverer) publishWip(number int) (bool, string) {
 	old := x.Repo.Rev("origin/" + wip)
 	if exc, ok := herr.Catch[*herr.GitError](func() {
 		if old != "" && x.isAncestor(old, head) != 0 {
-			// The run started over from the pull request's head: the old work goes.
 			x.Repo.Push(url, ":refs/heads/"+wip, x.Cfg.WriteToken(), "")
 		}
 		x.Repo.Push(url, local+":refs/heads/"+wip, x.Cfg.WriteToken(), "")
@@ -728,7 +684,6 @@ func (x *Deliverer) publishWip(number int) (bool, string) {
 	return true, ""
 }
 
-// A revision delivered, or the pull request closed: its unfinished work is done with.
 func (x *Deliverer) dropWip(number int) {
 	if !x.Record(number).Truthy("wip") {
 		return
@@ -745,10 +700,9 @@ func (x *Deliverer) dropWip(number int) {
 	}, fmt.Sprintf("wip #%d done", number))
 }
 
-// Whether a cut-off run's kept work moved on: a commit of its own, not a merge of
-// `main`, past `before` (the head the last cut-off run kept, `bot/wip/<pr>`), or past where
-// this run started when it did not build on that. A revision that resumes from its wip
-// pushes it again every time, so "pushed" alone is no progress.
+// Whether a cut-off run's kept work moved on: a commit of its own, not a merge of `main`, past `before` (the
+// head the last cut-off run kept, `bot/wip/<pr>`), or past where this run started when it did not build on
+// that. A revision that resumes from its wip pushes it again every time, so "pushed" alone is no progress.
 func (x *Deliverer) progressed(number int, kind string, before string) bool {
 	head := py.OrStr(x.Result.Get("head"), "")
 	if head == "" {
@@ -758,7 +712,6 @@ func (x *Deliverer) progressed(number int, kind string, before string) bool {
 		if base == "" || x.isAncestor(base, head) != 0 {
 			continue
 		}
-		// Not main's: a merge of `main` brings its squash commits in, and they are no merges.
 		main := "origin/" + x.Cfg.DefaultBranch
 		args := []string{"rev-list", "--no-merges", "--count", head, "^" + base}
 		if x.Repo.Rev(main) != "" {
@@ -775,7 +728,6 @@ func (x *Deliverer) progressed(number int, kind string, before string) bool {
 	return false
 }
 
-// Interrupted is Deliverer._interrupted.
 func (x *Deliverer) Interrupted(number int, kind string) {
 	interrupt := py.OrStr(x.Result.Get("interrupt"), "budget")
 	reason := x.Result.Get("reason")
@@ -790,10 +742,9 @@ func (x *Deliverer) Interrupted(number int, kind string) {
 	pushed, problem := x.keepWork(number, kind)
 	moved := pushed && x.progressed(number, kind, before)
 	calls, _ := py.Int(py.Or(x.Result.Get("model_calls"), 0))
-	// A cut-off run that made progress (its work moved on) is a step of a long job, not a
-	// failure; one that made none counts, whatever cut it off, except a halt, the machine's
-	// disk, or a run stopped before any model call (#317 part 3). Before this only the time
-	// budget counted, so a usage pause could repeat for ever.
+	// A cut-off run that made progress is a step of a long job, not a failure; one that made none counts,
+	// whatever cut it off, except a halt, the machine's disk, or a run stopped before any model call (#317 part
+	// 3), or a usage pause could repeat for ever.
 	if (interrupt == "budget" || interrupt == "usage" || interrupt == "died") && calls != 0 {
 		count := func(s *pyjson.Object) any {
 			entry := statemod.Item(s, number)
@@ -818,8 +769,8 @@ func (x *Deliverer) Interrupted(number int, kind string) {
 	}
 	x.requeueLabel(number, kind)
 	rounds, roundTier := x.rounds()
-	// `paused`: the next run goes on from this one's work, on its owner first when it is free, ahead
-	// of new work there (#2748, `plan.Pairs`), or held for it while only its 5-hour window keeps it.
+	// `paused`: the next run goes on from this one's work, on its owner first when it is free, ahead of new work
+	// there (#2748, `plan.Pairs`), or held for it while only its 5-hour window keeps it.
 	x.remember(number, pyjson.New("last_findings", py.Or(x.Result.Get("findings"), []any{}),
 		"verdict_rounds", rounds, "round_tier", roundTier,
 		"paused", pyjson.New("at", clock.ISO(x.Ctx.Now()), "provider", x.Provider.ID, "interrupt", interrupt)))
@@ -839,7 +790,6 @@ func (x *Deliverer) Interrupted(number int, kind string) {
 		"run picks it up from its notes and its %s.", py.Str(reason), keptText, x.journalLink(number))+tail)
 }
 
-// Some builder session of the run worked: it ended well, or it changed something.
 func (x *Deliverer) builderWorked() bool {
 	cycles := x.Result.Get("cycles")
 	if !pyjson.Truthy(cycles) {
@@ -857,8 +807,6 @@ func (x *Deliverer) builderWorked() bool {
 	return false
 }
 
-// One failure of the item's own (`stepup.strike`): True when it was its third, and the
-// item was stepped up (or blocked at hard) instead of ending the way the caller would.
 func (x *Deliverer) strike(number int, why string) bool {
 	var struck bool
 	if exc, ok := herr.Catch[*herr.GitHubError](func() {
@@ -870,8 +818,7 @@ func (x *Deliverer) strike(number int, why string) bool {
 	return struck
 }
 
-// Fail is Deliverer._fail: a run that produced nothing usable: requeue it, or block it after
-// too many.
+// Fail is Deliverer._fail: a run that produced nothing usable: requeue it, or block it after too many.
 func (x *Deliverer) Fail(number int, kind string) {
 	if x.strike(number, "the run failed: "+py.OrStr(x.Result.Get("reason"), "unknown")) {
 		return
@@ -899,18 +846,13 @@ func (x *Deliverer) Fail(number int, kind string) {
 	}
 }
 
-// NeedsPerson is Deliverer._needs_person.
-//
-// Only a person can do it (#793, `human.py`): the bot hands the thread over, as a
-// person's `human` would (`triage.hand_to_people`). Its own labels come off
-// (`human.LETS_GO`, and `needs decision`: a hand-over is no question, #3009), it unassigns itself
-// and assigns the people, `human required` goes on, and the bot archives its work on the item
-// (#3009, section 2): its open bot pull request goes back to a draft with auto-merge off and its
-// queue labels off (the branch is kept), the item's record and that pull request's forget it
-// (`queue.Archive`), and one summary, on the item and on that pull request, names the people and
-// says why it stopped, where its work is and what a person must do (`human.Ask`). The queue leaves
-// it alone from then on (`queue.is_human`), and nothing of the bot's takes it up again while it is
-// archived (`queue.ArchivedOf`).
+// NeedsPerson is Deliverer._needs_person: only a person can do it (#793, `human.py`): the bot hands the thread
+// over, as a person's `human` would (`triage.hand_to_people`). Its own labels come off (`human.LETS_GO`, and
+// `needs decision`: a hand-over is no question, #3009), it unassigns itself and assigns the people, `human
+// required` goes on, and the bot archives its work on the item (#3009, section 2): its open bot pull request
+// goes back to a draft with auto-merge off and its queue labels off (the branch is kept), the item's record
+// and that pull request's forget it (`queue.Archive`), and one summary names the people and says why it
+// stopped, where its work is and what a person must do (`human.Ask`).
 func (x *Deliverer) NeedsPerson(number int, question string, what string /* = "build this" */, kept string /* = "" */, again string /* = "" */) {
 	thread := x.GH.GetIssue(number)
 	handover := &triage.Plan{}
@@ -925,8 +867,8 @@ func (x *Deliverer) NeedsPerson(number int, question string, what string /* = "b
 	for _, done := range triage.Apply(x.GH, number, handover) {
 		x.log(fmt.Sprintf("#%d: %s", number, done))
 	}
-	// Its colour and description first: a label GitHub makes as it is put on is grey and
-	// bare (#796's was), and the sweep only creates missing ones (`sweep._labels`).
+	// Its colour and description first: a label GitHub makes as it is put on is grey and bare (#796's was), and
+	// the sweep only creates missing ones (`sweep._labels`).
 	x.try(func() {
 		spec := pyjson.List(py.Item(config.Labels, config.LabelHumanRequired))
 		color, description := py.Str(spec[0]), py.Str(spec[1])
@@ -941,7 +883,6 @@ func (x *Deliverer) NeedsPerson(number int, question string, what string /* = "b
 	if pr := py.MustInt(py.Or(entry.Get("pr"), 0)); pr != 0 && pr != number {
 		x.try(func() { x.GH.CreateComment(pr, body) }) // the same summary on its pull request
 	}
-	// The next run reads the question with the thread, once a person has queued the item again.
 	x.Ctx.Store.Update(func(s *pyjson.Object) any {
 		statemod.Item(s, number).Set("question", question)
 		queue.Archive(s, number, linked, entry)
@@ -951,11 +892,9 @@ func (x *Deliverer) NeedsPerson(number int, question string, what string /* = "b
 	x.log(fmt.Sprintf("#%d needs a person: handed to people, %s, its work archived", number, config.LabelHumanRequired))
 }
 
-// archiveWork is the GitHub half of archiving `number`'s work (#3009): its bot pull request (the
-// thread itself, or the issue's open one) goes back to a draft, auto-merge off, out of the merge
-// queue and with no queue label. Returns the `archived` entry (when, why, the branch, the pull
-// request, the last head; `question` is why), the thread archived with it (that pull request, or a pull request's
-// issue; 0 for none) and where the work is, for the summary.
+// archiveWork is the GitHub half of archiving `number`'s work (#3009): its bot pull request (the thread
+// itself, or the issue's open one) goes back to a draft, auto-merge off, out of the merge queue and with no
+// queue label.
 func (x *Deliverer) archiveWork(number int, thread *pyjson.Object, question string) (*pyjson.Object, int, string) {
 	entry := pyjson.New("at", clock.ISO(x.Ctx.Now()), "why", py.SliceTo(strings.TrimSpace(question), queue.QuestionChars))
 	var pull *pyjson.Object
@@ -1027,8 +966,6 @@ func (x *Deliverer) archiveWork(number int, thread *pyjson.Object, question stri
 	return entry, linked, where
 }
 
-// One of my suggestions, approved, that I could not finish (#797): logged, so no survey
-// offers it again (`declined`). A thread that was never a suggestion is left out.
 func (x *Deliverer) cameToNothing(number int, why string) {
 	if !x.Record(number).Truthy("suggestion") {
 		return
@@ -1040,8 +977,6 @@ func (x *Deliverer) cameToNothing(number int, why string) {
 	}, fmt.Sprintf("suggestion #%d came to nothing", number))
 }
 
-// After a finished run: clear the one-run flags, and go round again for a comment that
-// arrived while the run held the thread (after a stop, one that came after it).
 func (x *Deliverer) settle(number int) {
 	status := py.Str(x.Result.Get("status"))
 	if status == "failed" {
@@ -1058,7 +993,6 @@ func (x *Deliverer) settle(number int) {
 
 	x.Ctx.Store.Update(change, fmt.Sprintf("settle #%d", number))
 	record := seen
-	// `/harness stop` clears any earlier pending request, so one still set came after it.
 	if !record.Truthy("pending_request") {
 		return
 	}
@@ -1072,7 +1006,6 @@ func (x *Deliverer) settle(number int) {
 	}
 	if x.Plan.Get("action") == "build" && pr != 0 {
 		target = pr
-		// The asks that came in during the build are answered on the pull request now.
 		x.Ctx.Store.Update(func(s *pyjson.Object) any {
 			asks.Add(statemod.Item(s, pr), asks.PopWaiting(statemod.Item(s, number)))
 			return nil
@@ -1114,8 +1047,8 @@ func (x *Deliverer) build(number int, status string) {
 		return
 	}
 	if (status == "approved" || status == "built" || status == "not_approved") && !x.builderWorked() {
-		// #141 was opened by a run whose builder failed with a 401 in 0.0 minutes, from
-		// commits earlier runs had left on the branch (#317 part 4).
+		// #141 was opened by a run whose builder failed with a 401 in 0.0 minutes, from commits earlier runs had
+		// left on the branch (#317 part 4).
 		x.Result.Set("reason", "no builder session in the run worked: "+
 			py.OrStr(x.Result.Get("reason"), "no reason recorded"))
 		x.Fail(number, "build")
@@ -1123,8 +1056,8 @@ func (x *Deliverer) build(number int, status string) {
 	}
 	approved := status == "approved"
 	built := status == "built" // no model in the run could review it: a review run will
-	// Built and checked for its own review run on this subscription (#2748, 2026-11-02): its pull
-	// request opens as a draft, which CI runs on, and is marked ready once that review approves it.
+	// Built and checked for its own review run on this subscription (#2748): its pull request opens as a draft,
+	// which CI runs on, and is marked ready once that review approves it.
 	chained := built && x.chained()
 	pushed, problem := x.publish(approved)
 	if strings.HasPrefix(problem, "the push was refused") {
@@ -1162,7 +1095,6 @@ func (x *Deliverer) build(number int, status string) {
 		return
 	}
 	body := x.pullBody(number, approved, chained)
-	// A title the title check passes (#187): the builder's, else the issue's.
 	title := triage.PullTitle(py.OrStr(x.Result.Get("title"), ""), py.OrStr(x.Plan.Get("title"), ""))
 	if title == "" {
 		title = fmt.Sprintf("Build #%d", number)
@@ -1180,8 +1112,8 @@ func (x *Deliverer) build(number int, status string) {
 	if pr != 0 {
 		difficulty := x.Difficulty(number)
 		if x.Plan.Get("mode") == "fullsend" {
-			// A fullsend tree's reconcile is a strong model's (#505), and so are its final audit and
-			// its revisions (#2748): its pull request carries hard, whatever the issue's label says.
+			// A fullsend tree's reconcile is a strong model's (#505), and so are its final audit and its revisions
+			// (#2748): its pull request carries hard, whatever the issue's label says.
 			difficulty = "hard"
 		}
 		x.GH.AddLabels(pr, append([]string{config.LabelPR}, x.Carried(number)...))

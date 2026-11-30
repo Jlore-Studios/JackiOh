@@ -1,4 +1,4 @@
-// The audio engine against a fake Web Audio context (docs/polish/2-sound.md, B1 and B3 to B11).
+// The audio engine against a fake Web Audio context (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, B1 and B3 to B11).
 // `elapse`/`tick` move every clock the engine may read together (the injected `now`, each fake context's
 // `currentTime` and vitest's fake timers), so a test holds whichever one an implementation uses.
 

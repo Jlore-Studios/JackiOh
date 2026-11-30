@@ -1,4 +1,4 @@
-// One original glyph per art theme (docs/polish/6-cards.md, Surface A), drawn for this project in a
+// One original glyph per art theme (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface A), drawn for this project in a
 // 24×24 box centered on (12, 12) as plain path data: no text, external references or borrowed art.
 // `svg.ts` places a glyph with a transform, so the paths never move. The Book, Pancake and AI
 // families' glyphs and the motifs' live in motifGlyphs.ts (R503).

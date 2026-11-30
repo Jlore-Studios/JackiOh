@@ -24,7 +24,7 @@ vi.mock("../net/session.ts", async (importOriginal) => {
 
 const TOKEN = "token-1";
 
-const LOADING: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null };
+const LOADING: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: null };
 
 function signedInAs(isDev: boolean): void {
   vi.mocked(readSession).mockReturnValue({ accessToken: TOKEN } as ReturnType<typeof readSession>);

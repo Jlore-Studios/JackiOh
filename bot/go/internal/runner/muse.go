@@ -20,18 +20,15 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// terminalCodes is what a terminal program writes besides text: control sequences, titles,
-// cursor save and restore.
+// terminalCodes is what a terminal program writes besides text: control sequences, titles, cursor
+// save and restore.
 var terminalCodes = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)` +
 	`|\x1b[()][0-9A-Za-z]|\x1b[=>78MDEc]`)
 
-// MuseTrust is the question Muse's TUI asks once per workspace.
 var MuseTrust string = "Do you trust this workspace"
 
-// MusePrompt is Muse's TUI's prompt.
 var MusePrompt string = "❯"
 
-// museWindows are the panel `/usage` draws: each window and the label of its row.
 var museWindows = [][2]string{{"five_hour", "Current"}, {"seven_day", "Weekly"}}
 
 // museRow is _MUSE_ROW for a label, without its leading `\b` (findAfterBoundary checks that):
@@ -45,12 +42,10 @@ func museRow(label string) *regexp.Regexp {
 
 var museRows = map[string]*regexp.Regexp{"Current": museRow("Current"), "Weekly": museRow("Weekly")}
 
-// museWeekly is `\bWeekly\s+[\d.]+%\s+used`, without its `\b`.
 var museWeekly = regexp.MustCompile(`Weekly[` + py.SpaceClass + `]+[` + py.DigitClass + `.]+%[` + py.SpaceClass + `]+used`)
 
 var months = []string{"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"}
 
-// screenText is a terminal's output as text: control sequences gone, carriage returns as line
 // ends.
 func screenText(raw []byte) string {
 	text := terminalCodes.ReplaceAllLiteralString(py.DecodeReplace(raw), "")
@@ -58,8 +53,8 @@ func screenText(raw []byte) string {
 }
 
 // The reset's time in Muse's words, `(?i)(?:\b([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+)?at\s+(\d{1,2}):
-// (\d{2})\s*([ap])\.?m\b`, as two patterns tried at each place in turn, with and without the
-// month; the `\b`s are checked by hand. `[a-z]` takes ı and İ as Python's IGNORECASE does.
+// (\d{2})\s*([ap])\.?m\b`, as two patterns tried in turn, with and without the month; the `\b`s
+// are checked by hand.
 var (
 	museAtMonth = regexp.MustCompile(`^(?i)([a-zı\x{130}]{3})[a-zı\x{130}]*\.?[` + py.SpaceClass + `]+(` +
 		py.DigitClass + `{1,2}),?[` + py.SpaceClass + `]+at[` + py.SpaceClass + `]+(` + py.DigitClass + `{1,2}):(` + py.DigitClass +
@@ -68,7 +63,6 @@ var (
 		py.SpaceClass + `]*([ap])\.?m`)
 )
 
-// museAtSearch is that search: the month and day ("" without), hour, minute and `a` or `p`.
 func museAtSearch(text string) (month, day, hour, minute, half string, ok bool) {
 	for p := 0; p <= len(text); {
 		if !beforeIsWord(text, p) {
@@ -88,11 +82,9 @@ func museAtSearch(text string) (month, day, hour, minute, half string, ok bool) 
 	return "", "", "", "", "", false
 }
 
-// MuseReset is _muse_reset: a Muse reset as UTC. It prints the machine's own time: "at 6:42 PM"
-// (today, or tomorrow once that has passed), "Oct 5 at 12:00 AM", or "in 3h 5m". "" for None.
-//
-// `now` is read at its offset at that moment, as Python's datetime.now().astimezone() is: a
-// fixed offset, never the zone's rules for another day.
+// MuseReset is a Muse reset as UTC. It prints the machine's own time: "at 6:42 PM" (today, or
+// tomorrow once passed), "Oct 5 at 12:00 AM", or "in 3h 5m". "" for None. `now` is read at its
+// offset at that moment, as Python's datetime.now().astimezone() is.
 func MuseReset(text string, now time.Time) string {
 	name, offset := now.Zone()
 	now = now.In(time.FixedZone(name, offset))
@@ -143,8 +135,7 @@ func MuseReset(text string, now time.Time) string {
 }
 
 // ParseMuseUsage is Muse's `/usage` panel as a reading: "Current 5% used · Resets at 6:42 PM" is
-// the 5-hour window, "Weekly 35% used · Resets Oct 5 at 12:00 AM" the week. The newest drawing
-// counts.
+// the 5-hour window, "Weekly 35% used · Resets Oct 5 at 12:00 AM" the week. The newest drawing counts.
 func ParseMuseUsage(screen string, now time.Time) *pyjson.Object {
 	usage := pyjson.New()
 	for _, wl := range museWindows {
@@ -170,7 +161,6 @@ func ParseMuseUsage(screen string, now time.Time) *pyjson.Object {
 	return usage.Copy().Set("status", "allowed")
 }
 
-// typeInto is _type: text typed into a terminal a character at a time.
 func typeInto(f *os.File, text string) {
 	for _, char := range text {
 		if _, err := f.Write([]byte(string(char))); err != nil {
@@ -181,10 +171,10 @@ func typeInto(f *os.File, text string) {
 }
 
 // MuseScreen is what Muse's TUI draws after `/usage`, read in a pseudo-terminal: `muse exec` runs
-// no slash commands, and neither its JSON events nor its session files carry the subscription's
-// usage. It answers the TUI's cursor query, trusts `workspace` the one time it is asked, types
-// `/usage` once the prompt is drawn and quiet, and ends the TUI as soon as the week's row is
-// drawn. Nothing else is typed, so no model is called. "" when the panel never came.
+// no slash commands, and neither its JSON events nor its session files carry the usage. It answers
+// the TUI's cursor query, trusts `workspace` once, types `/usage` once the prompt is drawn and
+// quiet, and ends the TUI as soon as the week's row is drawn. No model is called. "" when the
+// panel never came.
 func MuseScreen(binary string, env map[string]string, workspace string, timeoutS float64 /* = USAGE_TIMEOUT_S */, quietS float64 /* = 1.0 */) string {
 	herr.Must(os.MkdirAll(workspace, 0o777))
 	master, slave, err := openPTY()
@@ -264,20 +254,16 @@ func MuseScreen(binary string, env map[string]string, workspace string, timeoutS
 	return ""
 }
 
-// MuseCliCLI is MuseCli.cli.
 var MuseCliCLI = "muse"
 
-// MuseCliPollsUsage is MuseCli.polls_usage.
 var MuseCliPollsUsage = true
 
 // MuseCli is Meta's Muse Code CLI (`muse exec`). Its call reports no usage, so the TUI's `/usage`
-// panel is read around and during each call (`polls_usage`), in a workspace of its own under the
-// user's cache, trusted once.
+// panel is read around and during each call (`polls_usage`), in a workspace of its own, trusted once.
 type MuseCli struct {
 	cliBase
-	// UsageDir is where the TUI is started to read `/usage`; `~/.cache/night-bot/muse-usage`
-	// when unset.
-	UsageDir string // default: None ("")
+	// UsageDir is where the TUI is started to read `/usage`; `~/.cache/night-bot/muse-usage` when unset.
+	UsageDir string
 }
 
 // NewMuseCli is MuseCli(binary, login, popen); a nil popen is subprocess.Popen.
@@ -287,10 +273,8 @@ func NewMuseCli(binary string, login *logins.Login /* = None */, popen Popen /* 
 	return x
 }
 
-// PollsUsage is MuseCli.polls_usage.
 func (x *MuseCli) PollsUsage() bool { return MuseCliPollsUsage }
 
-// ReadUsage is MuseCli.read_usage.
 func (x *MuseCli) ReadUsage(model string) *pyjson.Object {
 	env := x.Env()
 	workspace := x.UsageDir
@@ -304,9 +288,8 @@ func (x *MuseCli) ReadUsage(model string) *pyjson.Object {
 	return ParseMuseUsage(MuseScreen(x.Binary, env, workspace, float64(UsageTimeoutS), 1.0), time.Now())
 }
 
-// Argv is MuseCli.argv. Every call is a fresh session: a resume flag, if `muse --help` on the box
-// shows one, would go here, and Muse's home on the machine persists, so it would need no store
-// (#2748 resumes only Claude's sessions for now).
+// Argv is MuseCli.argv. Every call is a fresh session: a resume flag, if `muse --help` shows one,
+// would go here (#2748 resumes only Claude's).
 func (x *MuseCli) Argv(request *RunRequest, promptFile string) []string {
 	argv := []string{x.Binary, "exec", "--yolo", "--disable-web-tools",
 		"--workspace", request.Cwd, "--model", request.Model,
@@ -317,7 +300,6 @@ func (x *MuseCli) Argv(request *RunRequest, promptFile string) []string {
 	return argv
 }
 
-// Run is MuseCli.run.
 func (x *MuseCli) Run(request *RunRequest) *RunResult {
 	transcript, raw := x.paths(request)
 	promptFile := withSuffix(transcript, ".prompt.md")

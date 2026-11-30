@@ -1,10 +1,8 @@
-// squishy_cases_test.go is bot/tests/squishy_cases.py: Squishy's own cases (#60), in a process that
-// is Squishy from the start.
-//
-// squishy_test.go's TestSquishy_SquishysOwnCasesPassAsSquishy runs these with
-// `HARNESS_HOME=.squishy` (the labels, the slash command and the branches are fixed when a process
-// starts, so the night bot's process cannot check them). Each skips itself in any other process,
-// as the Python's setUpModule does.
+// squishy_cases_test.go is bot/tests/squishy_cases.py: Squishy's own cases (#60), in a process
+// that is Squishy from the start. squishy_test.go's TestSquishy_SquishysOwnCasesPassAsSquishy
+// runs these with `HARNESS_HOME=.squishy` (the labels, the slash command and the branches are
+// fixed when a process starts); each skips itself in any other process, as the Python's
+// setUpModule does.
 package tests
 
 import (
@@ -38,21 +36,16 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// ENV
 var squishyCasesEnv = map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_SQUISHY"}
 
-// DONE
 const squishyCasesDone = "<!-- bot: {\"status\": \"done\", \"title\": \"Rules v2, in one shot\"} -->\n## What changed\nAll."
 
-// APPROVE
 const squishyCasesApprove = "<!-- review: {\"verdict\": \"approve\", \"findings\": []} -->\nFine."
 
-// GATES
 func squishyCasesGates() []any {
 	return []any{pyjson.New("name", "rules exist", "run", "test -f src/game.txt", "timeout_minutes", 1)}
 }
 
-// TREE
 func squishyCasesTree() *pyjson.Object {
 	return pyjson.New("done", false, "summary", "Engine first, then the client.", "issues", []any{
 		pyjson.New("key", "engine", "title", "Part 1: the engine", "body", "Rule it in `engine.ts`.",
@@ -62,7 +55,6 @@ func squishyCasesTree() *pyjson.Object {
 			"difficulty", "easy", "labels", []any{"patch", "squishy:build"}, "blocked_by", []any{"engine"})})
 }
 
-// squishyCasesModule is setUpModule: these run only as Squishy.
 func squishyCasesModule(t *testing.T) {
 	t.Helper()
 	if config.Home != ".squishy" {
@@ -70,13 +62,11 @@ func squishyCasesModule(t *testing.T) {
 	}
 }
 
-// squishyCasesAnswer is answer(tree).
 func squishyCasesAnswer(tree *pyjson.Object) string {
 	return "How I cut it.\n\n```json\n" + pyjson.Dumps(tree) + "\n```"
 }
 
-// squishyCasesWorld is World: a repository, a fake GitHub and Squishy's three jobs (plan, work,
-// deliver).
+// squishyCasesWorld is World: a repository, a fake GitHub and Squishy's three jobs.
 type squishyCasesWorld struct {
 	t           *testing.T
 	root        string
@@ -88,7 +78,6 @@ type squishyCasesWorld struct {
 	deliverRepo string
 }
 
-// newSquishyCasesWorld is World(at=NIGHT); a zero `at` is NIGHT.
 func newSquishyCasesWorld(t *testing.T, at ...time.Time) *squishyCasesWorld {
 	t.Helper()
 	when := testsupport.Night
@@ -115,12 +104,10 @@ func newSquishyCasesWorld(t *testing.T, at ...time.Time) *squishyCasesWorld {
 	return w
 }
 
-// ask is World.ask: the operator's commands in `body`, on `number`.
 func (w *squishyCasesWorld) ask(number int, body string) []string {
 	return events.RunCommands(w.ctx, commands.Parse(body, w.cfg.BotLogin), w.gh.GetIssue(number), fakes.Operator, 3, nil)
 }
 
-// run is World.run: plan, work and deliver one run.
 func (w *squishyCasesWorld) run(r *runner.FakeRunner) (*pyjson.Object, *pyjson.Object) {
 	w.t.Helper()
 	planned := plan.Make(w.ctx, false, nil, "auto", nil)
@@ -135,8 +122,6 @@ func (w *squishyCasesWorld) run(r *runner.FakeRunner) (*pyjson.Object, *pyjson.O
 	}
 	return planned, result
 }
-
-// ------------------------------------------------------------------ IdentityCases
 
 func TestSquishyCases_EverythingIsSquishys(t *testing.T) {
 	squishyCasesModule(t)
@@ -209,7 +194,7 @@ func TestSquishyCases_ItsCommands(t *testing.T) {
 }
 
 // Squishy has `/squishy handoff` too, and holds nothing for an owner (`hold_minutes` 0, #2748):
-// its one account is all it has, so an item of its waits in the queue as it always did.
+// its one account is all it has.
 func TestSquishyCases_ItsHandoffAndNoHold(t *testing.T) {
 	squishyCasesModule(t)
 	bot := "squishy-squooby"
@@ -224,7 +209,6 @@ func TestSquishyCases_ItsHandoffAndNoHold(t *testing.T) {
 	w := newSquishyCasesWorld(t)
 	assertEqual(t, w.cfg.HoldMinutes, 0)
 	assertFalse(t, w.cfg.Holds())
-	// Its account is refused until twenty minutes on: no hold, no `squishy:waiting`, no comment.
 	w.gh.AddIssue(5, fakes.Issue{Labels: []string{config.LabelBuild}})
 	flowUpdateItem(w.ctx, 5, pyjson.New("owner", "claude-squishy"))
 	flowUpdate(w.ctx, func(s *pyjson.Object) {
@@ -235,12 +219,9 @@ func TestSquishyCases_ItsHandoffAndNoHold(t *testing.T) {
 	assertNotIn(t, "waiting for their owners", planned.Str("reason"))
 	assertNotIn(t, config.LabelWaiting, w.gh.LabelNames(5))
 	assertEqual(t, len(w.gh.BotComments(5)), 0)
-	// The handoff answers in Squishy's own words.
 	assertIn(t, "the next subscription that may build it", w.ask(5, "/squishy handoff")[0])
 	assertEqual(t, w.ctx.Store.Load().Obj("items").Obj("5").Get("owner"), "")
 }
-
-// ------------------------------------------------------------------ QueueCases
 
 func TestSquishyCases_OneshotAndSplitQueueInTheirMode(t *testing.T) {
 	squishyCasesModule(t)
@@ -305,8 +286,6 @@ func TestSquishyCases_AModeNeverRunsOverAnOpenPullRequest(t *testing.T) {
 	assertIn(t, "`/squishy rebuild`", world.ask(8, "/squishy oneshot")[0])
 }
 
-// ------------------------------------------------------------------ OneShotCases
-
 func TestSquishyCases_TheBuilderIsToldToRunFullsendAndItsChangeShipsLikeAnyBuild(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -345,9 +324,8 @@ func TestSquishyCases_TheBuilderIsToldToRunFullsendAndItsChangeShipsLikeAnyBuild
 	}
 }
 
-// Squishy's pool holds one subscription, and an item's own lane's approval ships it (2026-11-02,
-// #2748), so its own reviewer's approval ships what it built, as before, and auto-merge turns on.
-// The head's votes name its builder's subscription, as the night bot's do.
+// Squishy's pool holds one subscription, and an item's own lane's approval ships it (#2748): its
+// own reviewer's approval ships what it built, and auto-merge turns on.
 func TestSquishyCases_ItsOwnApprovalShipsWithNoOtherSubscription(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -372,7 +350,7 @@ func TestSquishyCases_ItsOwnApprovalShipsWithNoOtherSubscription(t *testing.T) {
 }
 
 // Squishy keeps its one-run flow (`own_review_run: false`, #2748): its build reviews itself in
-// the same run and opens its pull request ready, with no own review run after it.
+// the same run and opens its pull request ready.
 func TestSquishyCases_ItKeepsItsOneRunFlow(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -396,8 +374,8 @@ func TestSquishyCases_ItKeepsItsOneRunFlow(t *testing.T) {
 }
 
 // The final check before a draft goes ready (#2948) is the own review run's, which Squishy has
-// none of: its one run builds, reviews and ships as before, with no test-merges in its result and no
-// wait for its turn behind an overlapping pull request approved before it, though it has the labels.
+// none of: its one run builds, reviews and ships, with no test-merges in its result and no wait
+// for its turn.
 func TestSquishyCases_ItHasNoFinalCheckButHasItsLabels(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -425,10 +403,10 @@ func TestSquishyCases_ItHasNoFinalCheckButHasItsLabels(t *testing.T) {
 	assertEqual(t, config.LabelWaitingTurn, "squishy:waiting-turn")
 }
 
-// Squishy's red CI stops early too (#2948): it has no status loop of its own, and its sweep, which
-// the night bot's loop runs for it each tick, looks at the CI runs going on its own branches, never
-// the night bot's. Its fix is `squishy:revise`, and the completed event of the run it cancelled is
-// ignored.
+// Squishy's red CI stops early too (#2948): it has no status loop of its own, and its sweep,
+// which the night bot's loop runs for it each tick, looks at the CI runs on its own branches,
+// never the night bot's. Its fix is `squishy:revise`, and the completed event of the run it
+// cancelled is ignored.
 func TestSquishyCases_ItStopsRedCIEarlyOnItsOwnPullRequests(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t, testsupport.Day)
@@ -448,10 +426,9 @@ func TestSquishyCases_ItStopsRedCIEarlyOnItsOwnPullRequests(t *testing.T) {
 		[]string{"ignored: the bot stopped run 900 itself, once a required job had failed"})
 }
 
-// One lane and one model from plan to own review (#2903) are the night bot's alone: Squishy chains
-// nothing (`own_review_run` off) and holds nothing (`hold_minutes` 0), so no plan of its takes a lane
-// of its own, even with a planning lane, nor keeps one for a build, and its build records no
-// planner's model: it plans, builds and reviews in one run, as before.
+// One lane and one model from plan to own review (#2903) are the night bot's alone: Squishy
+// chains nothing (`own_review_run` off) and holds nothing (`hold_minutes` 0), so no plan of its
+// takes a lane of its own, and its build records no planner's model.
 func TestSquishyCases_OneLaneAndOneModelAreTheNightBotsAlone(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -478,8 +455,7 @@ func TestSquishyCases_OneLaneAndOneModelAreTheNightBotsAlone(t *testing.T) {
 }
 
 // Squishy keeps no usage history (#2749): its config leaves `usage_history` off and its identity
-// names no usage branch, so its runs keep no readings, its claims note nothing for one, its
-// deliveries spool nothing, and its loop clones and pushes nothing.
+// names no usage branch, so its runs keep no readings and its loop clones and pushes nothing.
 func TestSquishyCases_ItKeepsNoUsageHistory(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -511,8 +487,7 @@ func TestSquishyCases_ItKeepsNoUsageHistory(t *testing.T) {
 	assertFalse(t, exists(scratch))
 }
 
-// Squishy draws no usage issue (#2749): it keeps no history, so a flush never comes to draw one, and
-// the drawing itself opens nothing.
+// Squishy draws no usage issue (#2749): it keeps no history, so a flush never comes to draw one.
 func TestSquishyCases_ItDrawsNoUsageIssue(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -531,10 +506,8 @@ func TestSquishyCases_ItDrawsNoUsageIssue(t *testing.T) {
 	assertFalse(t, world.ctx.Store.Load().Has(dashboard.UsageIssueKey))
 }
 
-// ------------------------------------------------------------------ SplitCases
-
-// squishyCasesSplit is SplitCases.split(mode, tree=TREE): a big issue in `mode`, and the planner's
-// answer `tree`.
+// squishyCasesSplit is SplitCases.split(mode, tree=TREE): a big issue in `mode`, and the
+// planner's answer `tree`.
 func squishyCasesSplit(t *testing.T, mode string, tree ...*pyjson.Object) (*squishyCasesWorld, *pyjson.Object) {
 	t.Helper()
 	answer := squishyCasesTree()
@@ -560,7 +533,6 @@ func TestSquishyCases_SplitOpensLinkedSubIssuesSquishyBuilds(t *testing.T) {
 	// Its type labels as far as the repository has them, never a reserved one, then the parent's
 	// priority, its difficulty and Squishy's queue label.
 	assertEqual(t, gh.LabelNames(engine), setOf("patch", "difficulty:hard", "priority:high", "squishy:build"))
-	// The split rated it `easy`, which is retired (#2748): it opens as medium.
 	assertEqual(t, gh.LabelNames(client), setOf("patch", "difficulty:medium", "priority:high", "squishy:build"))
 	body := gh.GetIssue(client).Str("body")
 	assertIn(t, fmt.Sprintf("Blocked by #%d.", engine), body)
@@ -576,7 +548,6 @@ func TestSquishyCases_SplitOpensLinkedSubIssuesSquishyBuilds(t *testing.T) {
 	assertIn(t, fmt.Sprintf("- [ ] #%d (after #%d)", client, engine), lastOf(t, gh.BotComments(40)))
 	record := world.ctx.Store.Load().Obj("items").Obj("40")
 	assertEqual(t, record.Obj("tree").Get("children"), []any{engine, client})
-	// Both are queued for Squishy, the engine first; each counts as planned.
 	found := queue.Candidates(world.ctx, world.ctx.Store.Load(), nil, nil)
 	got := [][2]any{}
 	for _, c := range found {
@@ -666,7 +637,7 @@ func TestSquishyCases_FullsendLandsOnSquishysBranch(t *testing.T) {
 
 // Squishy adopts no queued parent by itself and its reconcile sends no part back (#2748:
 // `fullsend_adopt` false, `fullsend_send_backs` 0): its fullsend tree's reconcile is told to fix
-// every part itself, and a parent queued with open sub-issues is built as it was asked.
+// every part itself.
 func TestSquishyCases_ItAdoptsNoQueuedParentAndSendsNoPartBack(t *testing.T) {
 	squishyCasesModule(t)
 	world, _ := squishyCasesSplit(t, "fullsend")
@@ -716,8 +687,6 @@ func TestSquishyCases_StopOnATreeStopsItsSubIssues(t *testing.T) {
 	assertIn(t, "@jgoetzmann-bot stop", lastOf(t, world.gh.BotComments(43)))
 }
 
-// ------------------------------------------------------------------ SectionCases
-
 func TestSquishyCases_ItsSectionOfTheStatusIssue(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -737,8 +706,7 @@ func TestSquishyCases_ItsSectionOfTheStatusIssue(t *testing.T) {
 	assertIn(t, "### Last Squishy runs", text)
 }
 
-// The timeline of runs going now and the lanes as boxes, as the night bot's part of the issue has
-// above it: one box for its one account, and no machine, which it never uses.
+// The timeline and the lanes as boxes: one box for its one account, and no machine.
 func TestSquishyCases_ItsSectionDrawsTheNightBotsChartsForItsOwnLanes(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -761,11 +729,9 @@ func TestSquishyCases_ItsSectionDrawsTheNightBotsChartsForItsOwnLanes(t *testing
 	idle := dashboard.Section(newSquishyCasesWorld(t).ctx)
 	assertIn(t, "Nothing is running right now.", idle)
 	assertEqual(t, strings.Count(idle, "Nothing is running right now."), 1)
-	// No full status in the shared issue: the line under its heading points to it.
 	assertNotIn(t, "Squishy's full status", text)
 	assertNotIn(t, "**Squishy status**", text)
 	assertIn(t, "`/squishy status` gives the same facts on demand", text)
-	// Only the box styles its chart uses.
 	assertIn(t, "classDef busy", text)
 	assertNotIn(t, "classDef broken", text)
 }
@@ -801,8 +767,7 @@ func TestSquishyCases_ItsSectionOfTheStatisticsIssue(t *testing.T) {
 	assertIn(t, "**Its pull requests merged** (0)", text)
 }
 
-// Squishy spot-checks nothing after a merge (`spot_check_every`: 0, #2748): its medium merges are
-// not even counted.
+// Squishy spot-checks nothing after a merge (`spot_check_every`: 0, #2748).
 func TestSquishyCases_ItSpotChecksNoMergedChange(t *testing.T) {
 	squishyCasesModule(t)
 	w := newSquishyCasesWorld(t)
@@ -815,10 +780,9 @@ func TestSquishyCases_ItSpotChecksNoMergedChange(t *testing.T) {
 	assertEqual(t, []any{count, prs}, []any{0, []int{}})
 }
 
-// Squishy has the night bot's merge gates (#2986, section 1) in its own config, and the same shared
-// `needs decision` label (no `squishy:` mirror) and `decision_assignees` (#3009): a question of its
-// assigns the same people, and with a default goes ahead on its own lane, `squishy:build` queued and
-// `squishy:blocked` off.
+// Squishy has the night bot's merge gates (#2986, section 1) in its own config, and the same
+// shared `needs decision` label (no `squishy:` mirror) and `decision_assignees` (#3009): a
+// question of its assigns the same people, and with a default goes ahead on its own lane.
 func TestSquishyCases_ItsMergeGatesAndItsDecisions(t *testing.T) {
 	squishyCasesModule(t)
 	night := loadsObject(t, readText(t, filepath.Join(config.RepoRoot, ".harness", "config.json")))
@@ -854,8 +818,8 @@ func TestSquishyCases_ItsMergeGatesAndItsDecisions(t *testing.T) {
 	assertIn(t, "`squishy:build`, or `/squishy build`", lastOf(t, world.gh.Threads.Values()).Str("body"))
 }
 
-// A trusted reply revises Squishy's question too (#3009), on its own lane: `squishy:build` queued,
-// `squishy:blocked`, `needs decision` and the people it assigned off.
+// A trusted reply revises Squishy's question too (#3009), on its own lane: `squishy:build`
+// queued, `squishy:blocked`, `needs decision` and the people it assigned off.
 func TestSquishyCases_AReplyRevisesItsQuestion(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)

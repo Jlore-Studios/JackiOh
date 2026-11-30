@@ -1,4 +1,4 @@
-//! The opponent's reply (SPEC §9.9, docs/polish/3-ai.md "The opponent's reply"). A line that passes
+//! The opponent's reply (SPEC §9.9, https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md "The opponent's reply"). A line that passes
 //! the turn is worth what remains after the opponent answers, scored one turn deeper.
 //!
 //! Rule order:

@@ -1,4 +1,4 @@
-// Polish task 2 (docs/polish/2-sound.md), behaviors B33 and B34, and R655's file: `card-audio.json5`,
+// Polish task 2 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md), behaviors B33 and B34, and R655's file: `card-audio.json5`,
 // with its words from `voice-text.json` (written from crates/cards/card-text.yaml, #2498), against
 // the catalog it voices. B34's lines that use a BANNED_RULES_WORDS entry (issue #115) are named in
 // the failure and in the passing test's title count, so none is lost by being under the allowance.
@@ -36,7 +36,7 @@ const VOICE_TEXT_PATH = resolve(here, "voice-text.json");
 type EntryKind = "unit" | "spell" | "trap";
 type Hook = CardHook;
 
-/** As docs/polish/2-sound.md maps them. */
+/** As https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md maps them. */
 const KIND_OF_TYPE: Readonly<Record<string, EntryKind>> = {
   Unit: "unit",
   Spell: "spell",
@@ -138,7 +138,7 @@ function usedEffects(): Set<string> {
  * #5190, #5217: the spell verbs' bank effects that no card names yet (the card parts, #5187, will). Written
  * out here, never read off the verb table, so a card that names one fails "R655 takes an effect off
  * UNUSED_VERB_EFFECTS once a card names it" until the name is taken off, and the list only shrinks.
- * The lightning ones wait for a card whose name or text names lightning (docs/polish/2-sound.md, "Spell verbs").
+ * The lightning ones wait for a card whose name or text names lightning (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Spell verbs").
  */
 const UNUSED_VERB_EFFECTS: readonly string[] = [
   "fireWind", "fireTail", "frostWind", "frostRelease", "frostTail",

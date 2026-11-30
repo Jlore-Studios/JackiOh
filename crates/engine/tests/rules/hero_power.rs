@@ -32,8 +32,8 @@ use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::feng_shui::{FS, register_feng_shui};
 use crate::rules::fixtures::harness::{
-    act_result, events_json, events_of_type, in_hand, json_of, new_game, put, set_library, sink_for, slot,
-    spread,
+    act_result, events_json, events_of_type, in_hand, json_of, live, new_game, put, set_library, sink_for,
+    slot, spread,
 };
 use crate::rules::fixtures::scripts::{HERO_POWERS as FIXTURE_POWER_NAMES, heroic_power};
 
@@ -252,12 +252,6 @@ fn play_heroic(state: &GameState, card: &CardInstance) -> ReduceResult {
     )
 }
 
-fn on_field_now(state: &GameState, id: &str) -> CardInstance {
-    find_instance(state, id)
-        .cloned()
-        .unwrap_or_else(|| panic!("expected card {id}"))
-}
-
 /// A power's stored name (R103) as its JSON string, whatever Rust type holds it.
 fn name_of<T: Serialize>(name: T) -> String {
     json_of(name).as_str().unwrap_or_default().to_string()
@@ -466,7 +460,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
         assert_eq!(answered.state.players.p2.hero.health, HERO_HEALTH);
         assert!(events_of_type(&answered.events, GameEventType::Activated).is_empty());
 
-        let on_field = on_field_now(&answered.state, &card.id);
+        let on_field = live(&answered.state, &card.id);
         assert_eq!(on_field.memory.get(POWER_KEY), Some(&json!(picked)));
         assert!(!used_this_turn(&answered.state, &on_field));
         assert!(lists_activation_of(&answered.state, &on_field));
@@ -479,7 +473,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
                 used.state.players.p1.mana.current,
                 4 - PowerEdition::Thirteen.price(power)
             );
-            assert!(used_this_turn(&used.state, &on_field_now(&used.state, &card.id)));
+            assert!(used_this_turn(&used.state, &live(&used.state, &card.id)));
         }
     }
 
@@ -512,7 +506,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
         assert_eq!(used.error, None);
         assert_eq!(used.state.players.p1.mana.current, 1);
         assert_eq!(def_ids(&active_units_of(&used.state, P1)), vec![plain.id.clone()]);
-        assert!(used_this_turn(&used.state, &on_field_now(&used.state, &card.id)));
+        assert!(used_this_turn(&used.state, &live(&used.state, &card.id)));
         assert_eq!(
             use_power(&used.state, &card, None).error.as_deref(),
             Some("that ability has already been used this turn")
@@ -521,7 +515,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
         let mut later = used.state.clone();
         later.turn += 2;
         later.players.p1.mana.current = 4;
-        assert!(!used_this_turn(&later, &on_field_now(&later, &card.id)));
+        assert!(!used_this_turn(&later, &live(&later, &card.id)));
         assert_eq!(use_power(&later, &card, None).error, None);
     }
 
@@ -612,7 +606,7 @@ mod heroic_power_the_powers_r753_r758 {
         assert_eq!(
             param_value(
                 &once,
-                Some(&on_field_now(&once, &card.id)),
+                Some(&live(&once, &card.id)),
                 STEADY_SHOT_PARAM,
                 Default::default()
             ),
@@ -658,7 +652,7 @@ mod heroic_power_the_powers_r753_r758 {
         };
 
         // Under Steady Shot the number is the card's: a change reaches it and KY's Constant lists it.
-        let now = on_field_now(&state, &card.id);
+        let now = live(&state, &card.id);
         assert!(param_in_reach(&state, &now, &decl));
         assert_eq!(
             keys(&state, &now, TuneDirection::Upgrade),
@@ -812,7 +806,7 @@ mod heroic_power_the_powers_r753_r758 {
         assert_eq!(tanked.error, None);
         let after = tanked.state;
         assert_eq!(after.players.p1.hero.armor, TANK_UP_ARMOR);
-        let changed = on_field_now(&after, &card.id);
+        let changed = live(&after, &card.id);
         let power = power_of(&changed).expect("its power");
         assert_eq!(name_of(power.name), "armor");
         assert_eq!(uses_this_turn(&after, &changed), 1);
@@ -1012,13 +1006,13 @@ mod heroic_power_cry_discovers_its_power_r3134002 {
     #[test]
     fn r3134002_the_answer_is_written_to_memory_power_and_is_the_cards_power_to_activate() {
         let (state, card) = played("r3134002-answer", false);
-        assert!(power_of(&on_field_now(&state, &card.id)).is_none());
-        assert!(!lists_activation_of(&state, &on_field_now(&state, &card.id)));
+        assert!(power_of(&live(&state, &card.id)).is_none());
+        assert!(!lists_activation_of(&state, &live(&state, &card.id)));
         for name in offered(&state) {
             let answered = answer_mode(&state, &name);
             assert_eq!(answered.error, None);
             assert!(answered.state.pending.is_none());
-            let now = on_field_now(&answered.state, &card.id);
+            let now = live(&answered.state, &card.id);
             assert_eq!(now.memory.get(POWER_KEY), Some(&json!(name)));
             assert_eq!(
                 power_of(&now).map(|power| power.name.to_string()),
@@ -1052,7 +1046,7 @@ mod heroic_power_cry_discovers_its_power_r3134002 {
         let picked = offered(&played).remove(0);
         let answered = answer_mode(&played, &picked).state;
         assert_eq!(
-            on_field_now(&answered, &card.id).memory.get(POWER_KEY),
+            live(&answered, &card.id).memory.get(POWER_KEY),
             Some(&json!(picked))
         );
     }
@@ -1135,7 +1129,7 @@ mod heroic_power_rolling_the_power_r43_r78 {
         finish_setup(&mut sink_for(&mut state));
 
         for card in &cards {
-            let now = on_field_now(&state, &card.id);
+            let now = live(&state, &card.id);
             assert!(now.memory.get(POWER_KEY).is_none(), "{:?}", now.zone);
             assert!(power_of(&now).is_none());
         }
@@ -1246,8 +1240,8 @@ mod heroic_power_rolling_the_power_r43_r78 {
             let mut state = game("r3134002-summon");
             let card = summoned(&mut state, radiant);
             assert_eq!(card.radiant, radiant);
-            assert!(power_of(&on_field_now(&state, &card.id)).is_some());
-            assert!(power_ability_of(&state, &on_field_now(&state, &card.id)).is_some());
+            assert!(power_of(&live(&state, &card.id)).is_some());
+            assert!(power_ability_of(&state, &live(&state, &card.id)).is_some());
         }
     }
 
@@ -1344,12 +1338,12 @@ mod heroic_power_rolling_the_power_r43_r78 {
             Some(Zone::Hand { player: P1 })
         );
         settle(&mut sink, SettleOptions::default());
-        let now = on_field_now(sink.state, &card.id);
+        let now = live(sink.state, &card.id);
         assert!(now.memory.get(POWER_KEY).is_none());
         assert_eq!(effective_cost(sink.state, &now, CostOptions::default()), 0);
 
         keep_turn(&mut state);
-        let replayed = play_heroic(&state, &on_field_now(&state, &card.id));
+        let replayed = play_heroic(&state, &live(&state, &card.id));
         assert_eq!(replayed.error, None);
         assert_eq!(offered(&replayed.state).len() as i32, DISCOVER_OPTIONS);
     }

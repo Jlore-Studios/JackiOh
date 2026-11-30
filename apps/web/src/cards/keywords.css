@@ -524,8 +524,8 @@
   animation: kw-cant-defend-split var(--kw-period-split) ease-in-out infinite alternate;
 }
 
-/* R3572000: the Stinkyscape+ kinds. GIGA's four zones breathe, Frenzy's claws flicker, Evasive's arrow slips round its ring; the
-   rest are off the field (keywordVisuals.ts `onField`) and keep their loops for the day a card draws them. */
+/* R3572000: the Stinkyscape+ kinds. Frenzy's claws flicker and Evasive's arrow slips round its ring; the rest, GIGA's four
+   zones among them (R5357000), are off the field (keywordVisuals.ts `onField`) and keep their loops for the day a card draws them. */
 .cf .kw-fx[data-keyword-fx="GIGA"][data-kw-motion="on"] .kw-anim {
   animation: kw-giga-pulse var(--kw-period-giga) var(--ease-in-out) infinite alternate;
 }

@@ -1,8 +1,8 @@
 // lost_record_test.go: a delivery whose state record GitHub lost (2026-11-04: `PUT state.json`
-// answered 500 after run 41800432972 pushed #2984's revision, so the loop delivered the run again,
-// found the branch at its own push, called that "moved on GitHub" and blocked the item). A state
-// write that GitHub answers with a server error is tried again, and a delivery that finds its
-// branch already at its own head takes it as pushed.
+// answered 500 after run 41800432972 pushed #2984's revision, so the loop delivered the run
+// again, found the branch at its own push, called that "moved on GitHub" and blocked the item).
+// A state write that GitHub answers with a server error is tried again, and a delivery that
+// finds its branch already at its own head takes it as pushed.
 package tests
 
 import (
@@ -18,8 +18,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// A write GitHub answers with a 5xx is read again and made once more; a 5xx after GitHub made the
-// write reads back as made, so the change is not made twice.
+// A write GitHub answers with a 5xx is read again and made once more; a 5xx after GitHub made
+// the write reads back as made, so the change is not made twice.
 func TestLostRecord_AStateWriteRetriesAServerError(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	slept := []float64{}
@@ -51,7 +51,6 @@ func TestLostRecord_AStateWriteRetriesAServerError(t *testing.T) {
 	assertEqual(t, store.Load().Obj("items").Obj("5").Get("delivered"), 2)
 	assertEqual(t, errs, 2)
 	assertEqual(t, slept, []float64{state.ServerErrorSeconds, state.ServerErrorSeconds})
-	// Another refusal is still the caller's.
 	gh.Patch.PutFile = func(path, text, branch, sha, message string) {
 		herr.Raise(&herr.GitHubError{Msg: "Forbidden", Status: 403})
 	}

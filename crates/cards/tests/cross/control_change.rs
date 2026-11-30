@@ -1,4 +1,4 @@
-//! R171 and R172 with the real cards (SPEC §4.1, §11; docs/polish/4-edge-cases.md behaviors 1 to 10,
+//! R171 and R172 with the real cards (SPEC §4.1, §11; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md behaviors 1 to 10,
 //! 14 and 15). Every card that changes control — #36 radiant, #49, #50, #52, #86 and #87 — makes the
 //! unit it moves enter its new controller's side on that turn: summoning sick exactly as a unit
 //! summoned that turn is, with Rush and Charge applying as usual, and with a fresh exertion for its

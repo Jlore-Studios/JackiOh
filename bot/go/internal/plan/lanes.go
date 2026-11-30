@@ -1,7 +1,5 @@
 package plan
 
-// ---------------------------------------------------------------------- lanes and matching
-
 import (
 	"fmt"
 	"slices"
@@ -17,24 +15,17 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 )
 
-// Lanes is the runs that hold work now: item number (0 for a suggestion survey) -> provider id.
-// `planning` are the items whose run is a planning run on the planning lane (`Pool.plan_lanes`):
-// those hold no lane of their provider's (a planning run in a lane of its own subscription,
-// `queue.InLaneKey`, #2903, holds that lane as a build does). GitHub's runners and the bot's machine
-// have lanes of their own, so neither waits on the other: `limit` is GitHub's
-// (`Pool.max_parallel`), `machine_limit` the machine's (`Pool.machine_parallel`), and `machine`
-// names the subscriptions that run on the machine. Every run holds a runner where it runs, a
-// planning run too, so `limit` bounds the hosted runners the bot's model jobs take (#1455) and
-// `machine_limit` the machine's slots. `limit` is a pool the bots share, first come first
-// served: `shared` is how many of its slots the other bots' runs hold now (`others_on_github`).
-// `filling` are the items whose run fills another subscription's lane (`Provider.fill_in`):
-// those hold no lane of their provider's own. `in_force` is how many lanes each subscription may
-// hold for a run that starts now (`Pool.LanesAt`, #2748: a Claude account's by the 5-hour cap in
-// force, `lanes_by_cap`); one it leaves out has its own `lanes`. A count that drops below the runs
-// a subscription holds stops none of them: it only starts nothing more until they end.
-//
-// The maps may be nil (the dataclass's empty defaults): every method only reads them, and
-// `with_run` makes new ones.
+// Lanes is the runs that hold work now: item number (0 for a suggestion survey) -> provider id. `planning` are
+// the items whose run is a planning run on the planning lane (`Pool.plan_lanes`): those hold no lane of their
+// provider's (one in a lane of its own subscription, `queue.InLaneKey`, #2903, holds that lane as a build
+// does). GitHub's runners and the bot's machine have lanes of their own: `limit` is GitHub's
+// (`Pool.max_parallel`), `machine_limit` the machine's (`Pool.machine_parallel`), and `machine` names the
+// subscriptions that run on the machine. `limit` is a pool the bots share, first come first served: `shared`
+// is how many of its slots the other bots' runs hold now (`others_on_github`). `filling` are the items whose
+// run fills another subscription's lane (`Provider.fill_in`): those hold no lane of their provider's own.
+// `in_force` is how many lanes each subscription may hold for a run that starts now (`Pool.LanesAt`, #2748);
+// one it leaves out has its own `lanes`. A count that drops below the runs a subscription holds stops none of
+// them: it only starts nothing more until they end. The maps may be nil: every method only reads them.
 type Lanes struct {
 	Limit        int
 	Held         map[int]string  // default: field(default_factory=dict)
@@ -45,19 +36,17 @@ type Lanes struct {
 	Shared       int             // default: 0
 	Filling      map[int]bool    // default: field(default_factory=set)
 	InForce      map[string]int  // default: field(default_factory=dict)
-	// Reserved are the items whose lane is reserved for their own review run (#2748,
-	// `queue.OwnReviewReserved`), or for their build by the planning run that held it (#2903,
-	// `queue.BuildReserved`): held by no run yet, but by the subscription it is for.
+	// Reserved are the items whose lane is reserved for their own review run (#2748, `queue.OwnReviewReserved`),
+	// or for their build by the planning run that held it (#2903, `queue.BuildReserved`): held by no run yet, but
+	// by the subscription it is for.
 	Reserved map[int]bool // default: field(default_factory=set)
-	// Builds are those of the reserved lanes that are kept for a build (#2903), not an own review.
-	Builds map[int]bool // default: field(default_factory=set)
+	Builds   map[int]bool // default: field(default_factory=set)
 	// Turns are those kept for a pull request whose turn came (#2948, `queue.TurnReserved`): its
 	// conflict revision on the subscription and model that approved it.
 	Turns map[int]bool // default: field(default_factory=set)
 }
 
-// LanesInForce is how many lanes each subscription may hold for a run that starts now, by id
-// (`Pool.LanesAt`): what `Lanes.in_force` holds.
+// LanesInForce is how many lanes each subscription may hold for a run that starts now, by id (`Pool.LanesAt`).
 func LanesInForce(ctx *hctx.Context, state *pyjson.Object) map[string]int {
 	pool := ctx.Cfg.Pool
 	found := map[string]int{}
@@ -67,8 +56,7 @@ func LanesInForce(ctx *hctx.Context, state *pyjson.Object) map[string]int {
 	return found
 }
 
-// LanesOf is how many lanes `provider` may hold for a run that starts now: `in_force`'s, or its
-// own `lanes`.
+// LanesOf is how many lanes `provider` may hold for a run that starts now: `in_force`'s, or its own `lanes`.
 func (x *Lanes) LanesOf(provider *providers.Provider) int {
 	if n, ok := x.InForce[provider.ID]; ok {
 		return n
@@ -85,7 +73,6 @@ func (x *Lanes) Busy() map[string]bool {
 	return busy
 }
 
-// heldBy is `self.held.get(number) == provider_id`.
 func (x *Lanes) heldBy(number int, providerID string) bool {
 	held, ok := x.Held[number]
 	return ok && held == providerID
@@ -135,11 +122,10 @@ func (x *Lanes) AllBy(providerID string) int {
 	return n
 }
 
-// Used is how many of its own `lanes` it holds now: its runs, those in other subscriptions'
-// lanes (`fill_in`) aside. A subscription the quiet check guards, or one with usage caps,
-// counts its planning run too: the quiet check cannot tell a second run of the bot's from
-// its owner, and two runs deciding from one reading go past a cap together (claude-2
-// planned and revised at once from 0% and was refused at 100% 15 minutes later).
+// Used is how many of its own `lanes` it holds now: its runs, those in other subscriptions' lanes (`fill_in`)
+// aside. A subscription the quiet check guards, or one with usage caps, counts its planning run too: the quiet
+// check cannot tell a second run of the bot's from its owner, and two runs deciding from one reading go past a
+// cap together (claude-2 planned and revised at once from 0% and was refused at 100% 15 minutes later).
 func (x *Lanes) Used(provider *providers.Provider) int {
 	held := x.Count(provider.ID) - x.FillingBy(provider.ID)
 	if provider.QuietCheck || pyjson.Truthy(provider.Limits.Stops()) {
@@ -164,10 +150,9 @@ func (x *Lanes) OnMachine(pool *providers.Pool) int {
 	return n
 }
 
-// Free is the lanes free on GitHub's runners. A planning run there takes one too (#1455): the
-// organization runs 60 hosted jobs at once (#3740), CI among them, so `max_parallel` caps every
-// model job the bots run on them, not only builds, and the other bots' runs take theirs
-// out of the same pool (`shared`).
+// Free is the lanes free on GitHub's runners. A planning run there takes one too (#1455): the organization
+// runs 60 hosted jobs at once (#3740), CI among them, so `max_parallel` caps every model job the bots run, and
+// the other bots' runs take theirs out of the same pool (`shared`).
 func (x *Lanes) Free() int {
 	hosted := 0
 	for _, providerID := range x.Held {
@@ -178,8 +163,7 @@ func (x *Lanes) Free() int {
 	return max(0, x.Limit-x.Shared-hosted)
 }
 
-// MachineFree is the slots free on the machine; a planning run there takes one too
-// (`machine_full`).
+// MachineFree is the slots free on the machine; a planning run there takes one too (`machine_full`).
 func (x *Lanes) MachineFree() int {
 	there := 0
 	for _, providerID := range x.Held {
@@ -198,8 +182,8 @@ func (x *Lanes) RoomFor(providerID string) bool {
 	return x.Free() > 0
 }
 
-// AnyRoom is plan.Lanes.any_room: a lane is free somewhere, or one is reserved for an own review
-// run that has not started (#2748), which that run takes.
+// AnyRoom is plan.Lanes.any_room: a lane is free somewhere, or one is reserved for an own review run that has
+// not started (#2748).
 func (x *Lanes) AnyRoom() bool {
 	return x.Free() > 0 || x.MachineFree() > 0 || x.PlanFree() > 0 || len(x.Reserved) > 0
 }
@@ -236,7 +220,6 @@ func (x *Lanes) WithRun(number int, providerID string, action string, filling bo
 		Turns: without(x.Turns, number)}
 }
 
-// without is `set - {number}`.
 func without(set map[int]bool, number int) map[int]bool {
 	out := make(map[int]bool, len(set))
 	for n := range set {
@@ -247,8 +230,8 @@ func without(set map[int]bool, number int) map[int]bool {
 	return out
 }
 
-// Without is these lanes with item `number`'s run, or the lane reserved for it, let go: what an own
-// review run (#2748) finds when it takes up the lane its build reserved for it.
+// Without is these lanes with item `number`'s run, or the lane reserved for it, let go: what an own review run
+// (#2748) finds when it takes up the lane its build reserved.
 func (x *Lanes) Without(number int) *Lanes {
 	if _, held := x.Held[number]; !held {
 		return x
@@ -310,16 +293,14 @@ func (x *Lanes) Describe() string {
 	return strings.Join(parts, ", ")
 }
 
-// SharedLive is SHARED_LIVE: a run of another bot that holds a slot of GitHub's runners: queued
-// for one, or on one.
+// SharedLive is SHARED_LIVE: a run of another bot that holds a slot of GitHub's runners (queued or running).
 var SharedLive = []string{"queued", "in_progress"}
 
-// OthersOnGithub is how many runs of the other bots (`config.OTHERS`, by their `workflow`) hold
-// a slot of the GitHub runners the bots share (#1455). `max_parallel` is one pool, first come
-// first served: a slot Squishy holds is one the night bot waits for, and the other way round. A
-// night-bot run started with its plan names its runner in its title (bot-night.yml's
-// `run-name`), and one on the machine holds no slot; any other live run counts as one. A list
-// GitHub cannot read counts as none, so a failed read never stops every lane.
+// OthersOnGithub is how many runs of the other bots (`config.OTHERS`, by their `workflow`) hold a slot of the
+// GitHub runners the bots share (#1455): a slot Squishy holds is one the night bot waits for, and the other
+// way round. A night-bot run started with its plan names its runner in its title (bot-night.yml's `run-name`),
+// and one on the machine holds no slot; any other live run counts as one. A list GitHub cannot read counts as
+// none, so a failed read never stops every lane.
 func OthersOnGithub(ctx *hctx.Context) int {
 	count := 0
 	for _, other := range Others {
@@ -345,11 +326,10 @@ func OthersOnGithub(ctx *hctx.Context) int {
 	return count
 }
 
-// WorkingThreads is every thread a run holds, closed ones too: a run goes on after someone
-// closes its issue, and holds its lane until it ends (deliver then drops its work). That is every
-// thread with one of `config.HeldLabels`: a live label (`bot:building` and the rest, #2748), or
-// `bot:working` from a claim made before them. GitHub lists by one label at a time (a list of
-// several is all of them), so each is listed, and a thread with two is one thread.
+// WorkingThreads is every thread a run holds, closed ones too: a run goes on after someone closes its issue,
+// and holds its lane until it ends (deliver then drops its work). That is every thread with one of
+// `config.HeldLabels`: a live label (`bot:building` and the rest, #2748), or `bot:working` from an older
+// claim.
 func WorkingThreads(ctx *hctx.Context) []*pyjson.Object {
 	seen := map[int]bool{}
 	var found []*pyjson.Object
@@ -365,13 +345,11 @@ func WorkingThreads(ctx *hctx.Context) []*pyjson.Object {
 	return found
 }
 
-// ReadLanes is the lanes held by runs that are still going. A run that ended without
-// delivering holds nothing: housekeeping requeues its item. A pull request whose build handed its
-// lane to its own review run (#2748, `queue.OwnReviewReserved`), an issue whose planning run handed
-// its lane to its build (#2903, `queue.BuildReserved`, `reservedBuilds`), and a pull request whose
-// turn came after it waited behind another (#2948, `queue.TurnReserved`, `reservedTurns`), hold that
-// lane for the subscription it is reserved for until the reservation runs out, so no other item takes
-// it in between; the run it is for takes it (`Lanes.Without`).
+// ReadLanes is the lanes held by runs that are still going. A pull request whose build handed its lane to its
+// own review run (#2748, `queue.OwnReviewReserved`), an issue whose planning run handed its lane to its build
+// (#2903, `queue.BuildReserved`) and a pull request whose turn came after it waited behind another (#2948,
+// `queue.TurnReserved`) hold that lane for the subscription it is reserved for until the reservation runs out,
+// so no other item takes it in between (`Lanes.Without`).
 func ReadLanes(ctx *hctx.Context, state *pyjson.Object) *Lanes {
 	pool := ctx.Cfg.Pool
 	machine := map[string]bool{}
@@ -389,7 +367,6 @@ func ReadLanes(ctx *hctx.Context, state *pyjson.Object) *Lanes {
 		number := py.MustInt(thread.Get("number"))
 		record := recordOf(state, strconv.Itoa(number))
 		if queue.OwnReviewWaits(record) {
-			// Waiting for its own review run: no run holds it, but its lane may be reserved.
 			if eqStr(thread.Get("state"), "open") && queue.OwnReviewReserved(record, ctx.Now()) {
 				lanes.Held[number] = queue.OwnReviewOf(record).Str("provider")
 				lanes.Reserved[number] = true
@@ -416,9 +393,6 @@ func ReadLanes(ctx *hctx.Context, state *pyjson.Object) *Lanes {
 	return lanes
 }
 
-// reservedBuilds puts into `lanes` the lanes planning runs handed to their items' builds (#2903,
-// `queue.BuildReserved`): an issue still open, queued to build (`bot:build`), neither held by a run
-// nor kept from the bot, whose reservation has not run out. An issue GitHub cannot read holds none.
 func reservedBuilds(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) {
 	items := state.Obj("items")
 	for _, key := range items.Keys() {
@@ -445,9 +419,6 @@ func reservedBuilds(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) {
 	}
 }
 
-// reservedTurns puts into `lanes` the lanes kept for pull requests whose turn came (#2948,
-// `queue.TurnReserved`): one still open, queued to revise (`bot:revise`), neither held by a run nor
-// kept from the bot, whose reservation has not run out. One GitHub cannot read holds none.
 func reservedTurns(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) {
 	items := state.Obj("items")
 	for _, key := range items.Keys() {
@@ -474,16 +445,14 @@ func reservedTurns(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) {
 	}
 }
 
-// FillsIn is: an item's run is in another subscription's lane: it went to its provider's
-// fill-in runners (`Provider.fill_in`), which `claim` records as its `runs_on`.
+// FillsIn is: an item's run is in another subscription's lane (`Provider.fill_in`), which `claim` records as
+// its `runs_on`.
 func FillsIn(pool *providers.Pool, record *pyjson.Object) bool {
 	provider := pool.Get(py.OrStr(record.Get("provider"), ""))
 	return provider != nil && provider.FillIn != nil &&
 		eqStr(record.Get("runs_on"), provider.FillIn.RunsOn)
 }
 
-// shared is the subscriptions whose lanes `filler` fills, and how many of those lanes runs hold
-// now: their own runs, planning ones too, and `filler`'s there.
 func shared(pool *providers.Pool, filler *providers.Provider, lanes *Lanes) ([]*providers.Provider, int) {
 	var owners []*providers.Provider
 	for _, id := range pool.FilledBy(filler) {
@@ -496,7 +465,6 @@ func shared(pool *providers.Pool, filler *providers.Provider, lanes *Lanes) ([]*
 	return owners, held
 }
 
-// sumLanes is sum(p.lanes for p in owners).
 func sumLanes(owners []*providers.Provider) int {
 	total := 0
 	for _, p := range owners {
@@ -505,17 +473,13 @@ func sumLanes(owners []*providers.Provider) int {
 	return total
 }
 
-// FillInFree is: `provider` may start a run in the lanes it fills (`Provider.fill_in`): one is
-// free, and not kept for a subscription it fills in for that may start work itself now. Muse
-// takes gpt's lane on the night box only while gpt is capped, off, outside its hours or backing
-// off.
+// FillInFree is: `provider` may start a run in the lanes it fills (`Provider.fill_in`): one is free, and not
+// kept for a subscription it fills in for that may start work itself now. Muse takes gpt's lane on the night
+// box only while gpt is capped, off, outside its hours or backing off.
 func FillInFree(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, lanes *Lanes) bool {
 	return fillInOpen(ctx, state, provider, lanes) > 0
 }
 
-// fillInOpen is how many of the lanes `provider` fills (`Provider.fill_in`) it may start a run in
-// now: those free, less the ones kept for a subscription it fills in for that may start work
-// itself (`FillInFree`, `Spare`). 0 for a subscription that fills no lane.
 func fillInOpen(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, lanes *Lanes) int {
 	if provider.FillIn == nil {
 		return 0
@@ -531,9 +495,9 @@ func fillInOpen(ctx *hctx.Context, state *pyjson.Object, provider *providers.Pro
 	return max(0, sumLanes(owners)-held-kept)
 }
 
-// FillInFull is: `provider`'s lanes are shared with a subscription that fills them
-// (`Provider.fill_in`), and runs hold every one of the shared lanes: it waits for one, even its
-// own while a fill-in holds it, so its box never runs more at once than those lanes.
+// FillInFull is: `provider`'s lanes are shared with a subscription that fills them (`Provider.fill_in`), and
+// runs hold every one of the shared lanes: it waits for one, so its box never runs more at once than those
+// lanes.
 func FillInFull(pool *providers.Pool, provider *providers.Provider, lanes *Lanes) bool {
 	filler := pool.FillerOf(provider.ID)
 	if filler == nil {
@@ -543,9 +507,9 @@ func FillInFull(pool *providers.Pool, provider *providers.Provider, lanes *Lanes
 	return held >= sumLanes(owners)
 }
 
-// RunnerFor is the runner label `provider`'s next run takes: its own (`runs_on`) while one of
-// its lanes is free, else its fill-in runners' (`fill_in`) while it may fill a lane
-// (`fill_in_free`; a suggestion survey never does), else "".
+// RunnerFor is the runner label `provider`'s next run takes: its own (`runs_on`) while one of its lanes is
+// free, else its fill-in runners' (`fill_in`) while it may fill a lane (`fill_in_free`; a suggestion survey
+// never does), else "".
 func RunnerFor(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, lanes *Lanes, role string) string {
 	if !lanes.Full(provider) {
 		return provider.RunsOn
@@ -556,8 +520,7 @@ func RunnerFor(ctx *hctx.Context, state *pyjson.Object, provider *providers.Prov
 	return ""
 }
 
-// quietHolds is the quiet check holding `provider` back: `provider.quiet_check and
-// cfg.quiet.enabled and not forced and quiet_ok not in (ANY_QUIET, provider.id)`.
+// quietHolds is the quiet check holding `provider` back.
 func quietHolds(cfg *config.Config, provider *providers.Provider, forced bool, quietOK string) bool {
 	return provider.QuietCheck && cfg.Quiet.Enabled && !forced &&
 		quietOK != AnyQuiet && quietOK != provider.ID
@@ -578,14 +541,12 @@ func Usable(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provide
 	if quietHolds(cfg, provider, forced, quietOK) {
 		return false
 	}
-	// A build or a revision runs long: it starts only with `start_headroom` under each cap.
 	return providers.Availability(provider, state, ctx.Now(), cfg.Timezone, cfg.Secrets,
 		forced, role == "build" || role == "revise") == ""
 }
 
-// CostRoles is the roles whose runs a run of `c` holds, for what it costs (`run_costs`, #5337): a
-// review run's, an own review run's (a review that fixes what it finds), a build's that plans
-// first in its own run (a plan and a build), and otherwise its kind's.
+// CostRoles is the roles whose runs a run of `c` holds, for what it costs (`run_costs`, #5337): a review
+// run's, an own review run's, a build's that plans first in its own run, and otherwise its kind's.
 func CostRoles(c *queue.Candidate) []string {
 	switch {
 	case c.OwnReview || c.Kind == "review":
@@ -596,9 +557,8 @@ func CostRoles(c *queue.Candidate) []string {
 	return []string{RoleOf[c.Kind]}
 }
 
-// RunCostOf is what a run of `roles` on an item of `difficulty` costs on `provider` (`run_costs`),
-// their shares and minutes added, and its name ("a hard plan and build"); the zero cost where the
-// table names none of them.
+// RunCostOf is what a run of `roles` on an item of `difficulty` costs on `provider` (`run_costs`), shares and
+// minutes added, and its name ("a hard plan and build"); zero where the table names none of them.
 func RunCostOf(pool *providers.Pool, provider *providers.Provider, difficulty string, roles ...string) (providers.RunCost, string) {
 	var total providers.RunCost
 	var named []string
@@ -615,18 +575,16 @@ func RunCostOf(pool *providers.Pool, provider *providers.Provider, difficulty st
 	return total, fmt.Sprintf("a %s %s", difficulty, strings.Join(named, " and "))
 }
 
-// Unfit is why a run of `roles` on an item of `difficulty` should not start on `provider` now, or
-// "": its 5-hour window has not the room the run spends there before the window resets
-// (`providers.Unfit`, #5337), so it would be cut off at the cap, and its session lost to whoever
-// takes the item next. The room it leaves goes to a run that fits: a review, a medium item, or,
-// near the reset, a long run that carries on in the next window.
+// Unfit is why a run of `roles` on an item of `difficulty` should not start on `provider` now, or "": its
+// 5-hour window has not the room the run spends there before the window resets (`providers.Unfit`, #5337), so
+// it would be cut off at the cap and its session lost.
 func Unfit(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, difficulty string, roles ...string) string {
 	cost, what := RunCostOf(ctx.Cfg.Pool, provider, difficulty, roles...)
 	return providers.Unfit(provider, providers.PeekRecord(state, provider.ID), ctx.Now(), ctx.Cfg.Timezone, cost, what)
 }
 
-// Fits is: a run of `roles` on an item of `difficulty` may start on `provider` now as far as its
-// 5-hour window goes (`Unfit`); always when forced.
+// Fits is: a run of `roles` on an item of `difficulty` may start on `provider` now as far as its 5-hour window
+// goes (`Unfit`); always when forced.
 func Fits(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, difficulty string, forced bool, roles ...string) bool {
 	return forced || Unfit(ctx, state, provider, difficulty, roles...) == ""
 }
