@@ -23186,12 +23186,8 @@
     "what": "build #5314 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-11-30T16:16:28Z",
-    "notes": [
-      "delivered build #5314 on claude-6 (run 46454454913): interrupted",
-      "started build #5314 on claude-1 (run 46460394269)",
-      "nothing more to start: nothing is queued"
-    ],
+    "at": "2026-11-30T16:25:27Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -23896,7 +23892,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T16:16:28Z",
+  "loop_tick": "2026-11-30T16:25:27Z",
   "machine_disk": {
     "issue": null,
     "reading": {
