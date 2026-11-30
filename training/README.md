@@ -91,8 +91,11 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
 (it played 5,000 games of each new patch or set, once, on the PC's gather half, before): five of
 GitHub's runners (two until 2026-11-26) each play `GATHER_HOURS` (5) hours of the newest version on
 `main` in one `stats --out-every` stopped at the deadline, which writes each `GATHER_FILE_GAMES` (250)
-games to a file of their own as soon as all of them have finished, and file each file the same way as
-it appears, so the card statistics take fresh games of the version that is live every few minutes. As a run ends it starts the next on `main` as
+games to a file of their own as soon as all of them have finished and keep the files as the run's
+artifacts. `gather-production.yml` files the files of each finished UTC day, once the day is over and
+every run that started on it has ended, into both projects' card statistics as totals only, a day and a
+version to a batch (`training/file-day.sh`, R5363000), so a version's totals are rewritten once a day,
+and its figures are a day behind at most. As a run ends it starts the next on `main` as
 it is then, so a version shipped meanwhile is played from the next run on, within five hours, and a
 schedule every six hours starts the lane again should that chain stop. It runs only while the
 repository variable `GATHER_ON_PATCH` is `true`: each version's development totals take about 3 MB of
@@ -186,7 +189,7 @@ change to the AI does not wait for it.
 | What | Where |
 |---|---|
 | Every game the arena plays: one `GameRecord` (R376) per line, `source: "dev"`, `mode: "random"` | `$JACKIOH_TRAINING_OUT/<date>.jsonl`; without it, stdout |
-| The gather lane's records, a file each 250 games | the run's artifacts, `gather-<run>-<part>`, and both projects' card statistics as totals (`stats-import --totals-only`, R1976000): staging's as each file is played, production's once a day, a run to a batch (`gather-production.yml`, R5335000) |
+| The gather lane's records, a file each 250 games | the run's artifacts, `gather-<run>-<part>`, and both projects' card statistics as totals (`stats-import --totals-only`, R1976000), once a day, a day and a version to a batch (`gather-production.yml`, `training/file-day.sh`, R5363000) |
 | A retired lane's promotions | `training/history/<lane>.jsonl` and `crates/ai/generation.json` |
 
 ## Reading the history

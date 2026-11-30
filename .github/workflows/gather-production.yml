@@ -1,19 +1,23 @@
-# R5335000: files each finished gather run (gather.yml) into JackiOh-Production's card statistics once a
-# day, as one batch named for the run (training/file-production.sh). gather.yml files its games into
-# JackiOh-Staging's as they are played. Until 2026-11-28 it filed every file into production's as well:
-# about ten batches an hour, each reading and rewriting most of a version's card totals, which was
-# much of the organization's Supabase egress. Production's development figures are now a day behind
-# at most (R1933001: they pad a patch's live games below PUBLIC_STATS_MIN_LIVE_GAMES).
+# R5363000: files the gather lane's games (gather.yml) into JackiOh-Staging's and JackiOh-Production's card
+# statistics once a day, a day and a version to a batch (training/file-day.sh). Each batch reads and
+# rewrites most of a version's card totals however few its games (R5274000), so the lane's files, kept as
+# its runs' artifacts (`gather-<run>-<part>`, GATHER_RETENTION_DAYS), are filed together: staging's took
+# each file as it was played until 2026-11-30 (about ten batches an hour), and production's took each
+# run as one batch from 2026-11-28 (R5335000), which was much of the organization's Supabase egress. Both
+# sites' development figures are now a day behind at most (R1933001: they pad a patch's live games below
+# PUBLIC_STATS_MIN_LIVE_GAMES).
 #
-# It reads nothing from staging's database: a run's record files, kept as its artifacts
-# (`gather-<run>-<part>`, GATHER_RETENTION_DAYS), are the export. It takes every gather run that
-# finished in the last LOOKBACK_DAYS days and files each into production; the database claims a run's
-# name once (`game_record_batches`), so a run filed before folds nothing, and a day this missed is made
-# up by the next. A run whose own gather.yml still filed into production (PRODUCTION_STATS_IMPORT_DATABASE_URL
-# in it: the runs before this workflow) is skipped, since production has its games.
+# It reads nothing from either database: the record files are the export. A run belongs to the UTC day
+# it started on. A day is filed once it is over and every gather run that started on it has finished,
+# so the batch `gather-day:<day>:<version>` always holds the whole day; a day this missed is made up by
+# the next run, inside LOOKBACK_DAYS. The database claims the name once (`game_record_batches`), so a
+# day filed before folds nothing. A gather run whose gather.yml at its commit does not say
+# `GATHER_FILING: "daily"` filed its files itself (staging's, as it played) or is filed by the run, into
+# production alone (R5335000, training/file-production.sh); a run whose own gather.yml filed into
+# production (PRODUCTION_STATS_IMPORT_DATABASE_URL in it) is skipped, since production has its games.
 #
 # A dispatch (Actions -> gather production -> Run workflow) files the same runs now.
-name: gather production
+name: gather filing
 
 on:
   # Once a day, after the night's gather runs have finished.
@@ -26,8 +30,8 @@ permissions:
   actions: read
 
 env:
-  # How far back it looks for finished gather runs: a week of days this missed, inside the 30 days
-  # gather keeps a run's files.
+  # How far back it looks for gather runs: a week of days this missed, inside the 30 days gather keeps
+  # a run's files.
   LOOKBACK_DAYS: "7"
 
 concurrency:
@@ -36,7 +40,7 @@ concurrency:
 
 jobs:
   file:
-    name: file finished gather runs into production
+    name: file each finished gather day
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -50,25 +54,31 @@ jobs:
           node: "false"
       - name: build
         run: cargo build --release -q -p jackioh-server
-      - name: file each finished gather run production has not taken
+      - name: file each finished gather day the databases have not taken
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          STATS_IMPORT_DATABASE_URL: ${{ secrets.STATS_IMPORT_DATABASE_URL }}
           PRODUCTION_STATS_IMPORT_DATABASE_URL: ${{ secrets.PRODUCTION_STATS_IMPORT_DATABASE_URL }}
         run: |
           set -euo pipefail
-          if [ -z "$PRODUCTION_STATS_IMPORT_DATABASE_URL" ]; then
-            echo "::notice::PRODUCTION_STATS_IMPORT_DATABASE_URL is not set, so production's statistics get no gather games"
+          if [ -z "$STATS_IMPORT_DATABASE_URL" ] && [ -z "$PRODUCTION_STATS_IMPORT_DATABASE_URL" ]; then
+            echo "::notice::no statistics database address is set, so none gets gather games"
             exit 0
           fi
           since=$(date -u -d "$LOOKBACK_DAYS days ago" +%Y-%m-%d)
-          echo "## gather runs finished since $since, into production's statistics" >> "$GITHUB_STEP_SUMMARY"
+          today=$(date -u +%Y-%m-%d)
+          echo "## gather days since $since, into the card statistics" >> "$GITHUB_STEP_SUMMARY"
+          # id, run number, commit, status and the UTC day it started on.
           gh api -X GET "repos/$REPO/actions/workflows/gather.yml/runs" --paginate \
-            -f status=completed -f created=">=$since" -f per_page=100 \
-            --jq '.workflow_runs[] | "\(.id) \(.run_number) \(.head_sha)"' | sort -n > "$RUNNER_TEMP/runs"
+            -f created=">=$since" -f per_page=100 \
+            --jq '.workflow_runs[] | "\(.id) \(.run_number) \(.head_sha) \(.status) \(.run_started_at[0:10])"' | sort -n > "$RUNNER_TEMP/runs"
+          # A day is not over while a run that started on it is still going, or before tomorrow.
+          { echo "$today"; awk '$4 != "completed" { print $5 }' "$RUNNER_TEMP/runs"; } | sort -u > "$RUNNER_TEMP/open-days"
           failed=0
-          while read -r id number sha; do
-            # The runs before this workflow filed each file into production themselves.
+          : > "$RUNNER_TEMP/days"
+          while read -r id number sha status day; do
+            [ "$status" = completed ] || continue
             if ! git cat-file -e "$sha^{commit}" 2> /dev/null; then
               git fetch -q origin "$sha" || true
             fi
@@ -80,6 +90,18 @@ jobs:
               echo "- run $number: filed into production as it played" >> "$GITHUB_STEP_SUMMARY"
               continue
             fi
+            if grep -q '^  GATHER_FILING: "daily"$' <<< "$workflow"; then
+              grep -qxF "$day" "$RUNNER_TEMP/open-days" && continue
+              dir="$RUNNER_TEMP/gather-days/$day/$id"
+              if gh run download "$id" -R "$REPO" -p 'gather-*' -D "$dir" > /dev/null 2>&1; then
+                echo "$day" >> "$RUNNER_TEMP/days"
+              else
+                echo "- run $number: no record files kept" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              continue
+            fi
+            # A run from before R5363000: staging's has its files, and production takes the run as a batch.
+            [ -n "$PRODUCTION_STATS_IMPORT_DATABASE_URL" ] || continue
             dir="$RUNNER_TEMP/gather-$id"
             if ! gh run download "$id" -R "$REPO" -p 'gather-*' -D "$dir" > /dev/null 2>&1; then
               echo "- run $number: no record files kept" >> "$GITHUB_STEP_SUMMARY"
@@ -94,7 +116,17 @@ jobs:
             fi
             rm -rf "$dir"
           done < "$RUNNER_TEMP/runs"
+          for day in $(sort -u "$RUNNER_TEMP/days"); do
+            if out=$(sh training/file-day.sh target/release/jackioh-server "$day" "$RUNNER_TEMP/gather-days/$day" 2>&1); then
+              echo "- day $day: $out" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::gather day $day was not filed: $out"
+              echo "- day $day: not filed: $out" >> "$GITHUB_STEP_SUMMARY"
+              failed=$(( failed + 1 ))
+            fi
+            rm -rf "$RUNNER_TEMP/gather-days/$day"
+          done
           if [ "$failed" -gt 0 ]; then
-            echo "::error::$failed gather runs were not filed into production (above); the next run of this tries them again"
+            echo "::error::$failed gather runs or days were not filed (above); the next run of this tries them again"
             exit 1
           fi
