@@ -47631,7 +47631,8 @@
     ],
     "runs": [
       "2026-11-30T10:54:11Z,46402046025,claude-4,opus,plan,5535,hard,planned,,11.5,184,69657,13444938,5.8255,7,43,,,28.8,gpt,fresh,other,1",
-      "2026-11-30T11:04:08Z,46404858666,claude-8,opus,review,5531,hard,reviewed,,2.2,56,10581,2023314,1.2304,29,31,,,,,none,,1"
+      "2026-11-30T11:04:08Z,46404858666,claude-8,opus,review,5531,hard,reviewed,,2.2,56,10581,2023314,1.2304,29,31,,,,,none,,1",
+      "2026-11-30T11:01:49Z,46404735158,claude-4,opus,build,5535,hard,interrupted,5-hour cap,0,0,0,0,,72,72,,,46.5,claude-4,none,,0"
     ]
   },
   "version": 1
