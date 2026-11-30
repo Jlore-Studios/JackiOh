@@ -18153,6 +18153,15 @@
       "failures": 0,
       "feedback_since": "2026-11-30T03:12:36Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-11-30T03:55:26Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "## State\n\nCI revision for PR #5388 (bot/issue-5357, head 3bc4f9c189 = branch + merge of main).\nThe CI failure (web unit 4/8: `src/patches/github.test.ts:309`, `PatchNotes.test.tsx:510`,\nv0.7.0/release mismatch) is main-side, fixed by main's db237cb6bc (#5384) which the\nmerge brought in. The branch's GIGA change is intact and green. No edits made.\n\n## Log\n\n- Ran the two CI-failing files locally on the merged head: 2 files, 59 tests, all pass.\n- Ran `cargo jackioh spec check`: ok (2936 rulings, 6978 proofs, 85591 citations, 40496 links).\n- Ran the branch's three touched files post-merge: 3 files, 229 tests, all pass.\n- `git status` clean, no merge markers. Changed nothing.\n",
+        "provider": "muse",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a GIGA unit on the field no longer draws its GIGA keyword mark\", \"ci_local\": \"passed\"} -->\n- ## CI revision: no branch change needed, failing check passes locally\n- **The CI failure is not this branch's doing.** `web (unit 4/8)` failed on `src/patches/github.test.ts:309` (expected releases `v0.1.0\u2026v0.7.0`, got up to `v0.6.0`) and `src/patches/PatchNotes.test.tsx:510` (extra `v0.7.0` line id). That is the main-side gap the earlier review diagnosed: the branch's\u2026\n- **How I tested on the merged head, changing nothing:**\n- - `pnpm --dir apps/web test src/patches/github.test.ts src/patches/PatchNotes.test.tsx` \u2014 2 files, 59 tests, all pass.\n- - `cargo jackioh spec check` \u2014 ok (2936 rulings, 6978 proofs, 85591 citations in 5384 files, 40496 links).\n- - The branch's own touched files post-merge (the merge also moved `keywordVisuals.*`, `KeywordFx.tsx`, `keywords.css`, `CardFace.test.tsx` on the main side, so this was worth re-proving): `keywordVisuals.test.tsx`, `CardFace.test.tsx`, `giga.test.tsx` \u2014 3 files, 229 tests, all pass, including the R\u2026\n- Per the revision instructions I changed no files, so there is no new commit to review; the harness can rerun CI on this head. Remaining gates (typecheck, eslint, clippy, workspace cargo tests, full web/e2e suites) are left to CI on the pull request as instructed for this run.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5388 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5388/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 5357,
       "kind": "revise",
