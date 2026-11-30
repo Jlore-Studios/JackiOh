@@ -18128,7 +18128,7 @@
       "verdict_rounds": 1
     },
     "5388": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -18169,11 +18169,13 @@
       },
       "interruptions": 0,
       "issue": 5357,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-3",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T05:05:58Z",
         "from_run": "46352648129",
         "gates": [
           {
@@ -18240,11 +18242,11 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "46352648129",
+      "run_id": "pending:480a78a4-1796015127",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "",
-      "started_at": "2026-11-30T04:20:33Z",
+      "started_at": "2026-11-30T05:05:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -22029,9 +22031,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T04:55:27Z",
+    "at": "2026-11-30T05:05:58Z",
     "url": "",
-    "what": "spot-check #5499 on claude-4"
+    "what": "review #5388 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T04:53:15Z",
