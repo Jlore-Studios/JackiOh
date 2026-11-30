@@ -19284,6 +19284,7 @@
         "by": "`claude` (medium)",
         "sha": "3b8badac88dbad191d9344920cbbab82d876dc80"
       },
+      "closed_at": "2026-11-30T05:17:40Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -19305,6 +19306,7 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-6",
+      "merged": true,
       "pending_request": false,
       "provider": "muse",
       "question": "",
