@@ -56,14 +56,22 @@
 //! those patches' rows. The play versions' table and the Hall of Fame read the older play versions folded
 //! too (`Reach::Folded`), the one read that goes over every version's card totals, made only when one of
 //! them is asked for.
+//!
+//! R5364000 (amends R3067000, R5174000): each load of the snapshot reads the totals' generation first and, at its
+//! end, keeps the public answers it built in the database (`answers_of`, migration 0105's `stats_answers`): the
+//! Cards tab's and the game figures' at `?mode=all`, built by `cards_body` and `games_body`, and, when it folds
+//! the older play versions in, the Versions tab's two tables; the play rates' load keeps theirs. A read of one by
+//! anyone but a dev account, while the server holds none of its figures (`holds_figures`), answers the row kept
+//! under its catalog version at once, and starts one refresh beside it when the generation moved or the build
+//! changed since (`stored_response`). Fetch live drops every row.
 
 use std::cmp::Ordering;
 use std::future::Future;
 use std::hash::Hash;
 use std::sync::atomic::{self, AtomicBool};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::Response;
 use indexmap::{IndexMap, IndexSet};
@@ -108,7 +116,7 @@ use crate::config::{
     PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT,
     PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST,
 };
-use crate::db::store::{CardFiling, CardRows, Db, PlayerStatsListOptions, StatsTotalsQuery};
+use crate::db::store::{CardFiling, CardRows, Db, PlayerStatsListOptions, StatsAnswerRow, StatsTotalsQuery};
 use crate::env::js_number;
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -502,15 +510,13 @@ struct FaceFields {
     created: StatsField,
 }
 
-fn face_fields(app: &App, report: &WindowedReport, face: StatsFace) -> FaceFields {
+fn face_fields(defs: &CardDefs, report: &WindowedReport, face: StatsFace) -> FaceFields {
     // R3022000: every deckable card of the report, its centre and spread from the cards whose drawn delta
     // the page shows (R2427000's floor on both its sides). R3070000: every card counts toward the average
     // deck's win rate, which a card with fewer never-drawn games than the floor is read against.
     let floor = i32::try_from(CARD_STATS_MIN_SAMPLE).unwrap_or(i32::MAX);
     let deck_cards = || {
-        app.catalog
-            .defs
-            .iter()
+        defs.iter()
             .filter(|(_, def)| !def.token)
             .filter_map(|(id, _)| report.card(id))
             .map(|card| &card.stats)
@@ -525,7 +531,7 @@ fn face_fields(app: &App, report: &WindowedReport, face: StatsFace) -> FaceField
         report
             .created
             .iter()
-            .filter(|row| app.catalog.defs.contains_key(&row.stats.card))
+            .filter(|row| defs.contains_key(&row.stats.card))
             .map(|row| &row.stats),
         face,
         &all,
@@ -1039,7 +1045,12 @@ fn card_rolled(app: &App, report: &WindowedReport, id: &str, face: StatsFace) ->
 /// caller-shaped in the body would be served to every later caller (cache poisoning). A route that
 /// reads whether its caller is a dev account answers through `reader_ok` instead (R4677000).
 pub(crate) fn cached_ok(body: Value, max_age_seconds: i64) -> Response {
-    let mut response = Response::new(Body::from(body.to_string()));
+    cached_bytes_ok(Bytes::from(body.to_string()), max_age_seconds)
+}
+
+/// `cached_ok` over a body already written out: R5364000's kept answers are sent as the bytes they were kept as.
+fn cached_bytes_ok(body: Bytes, max_age_seconds: i64) -> Response {
+    let mut response = Response::new(Body::from(body));
     *response.status_mut() = StatusCode::OK;
     let headers = response.headers_mut();
     headers.insert(
@@ -1146,7 +1157,12 @@ async fn listed_patches(app: &App, history: &[PatchStep]) -> Result<Arc<KeptWind
 /// `CARD_STATS_MAX_AGE_SECONDS` (R5274000); a dev account's is kept by no cache (`private, no-store`); and each
 /// varies by `Authorization`, so no cache hands one caller's answer to another.
 fn reader_ok(body: Value, reader: Reader) -> Response {
-    let mut response = cached_ok(body, CARD_STATS_MAX_AGE_SECONDS);
+    reader_bytes_ok(Bytes::from(body.to_string()), reader)
+}
+
+/// `reader_ok` over a body already written out (R5364000).
+fn reader_bytes_ok(body: Bytes, reader: Reader) -> Response {
+    let mut response = cached_bytes_ok(body, CARD_STATS_MAX_AGE_SECONDS);
     let headers = response.headers_mut();
     if reader == Reader::Dev {
         headers.insert(
@@ -1232,12 +1248,7 @@ async fn kept_snapshot<T>(
             held: Arc::clone(snapshot),
         }));
     }
-    let source = SnapshotSource {
-        db: app.db.clone(),
-        version: app.catalog.version.clone(),
-        load: Arc::clone(&app.card_stats.load),
-        folds,
-    };
+    let source = SnapshotSource::of(app, folds);
     if let Some(figure) = held() {
         refresh(keep, async move { source.load().await });
         return Ok(CutFrom::Held(figure));
@@ -1399,13 +1410,36 @@ struct SnapshotSource {
     version: String,
     load: Arc<Mutex<SnapshotLoad>>,
     folds: bool,
+    /// R5364000: what the public answers the load keeps in the database are built with.
+    answers: Arc<AnswerSource>,
 }
 
 impl SnapshotSource {
+    /// The source of `app`'s snapshot, folding the older play versions in when `folds` (R5174000).
+    fn of(app: &App, folds: bool) -> SnapshotSource {
+        SnapshotSource {
+            db: app.db.clone(),
+            version: app.catalog.version.clone(),
+            load: Arc::clone(&app.card_stats.load),
+            folds,
+            answers: app.card_stats.answer_source(app),
+        }
+    }
+
     /// R4965000, R5174000: the records and game totals, then the card totals as `snapshot_filing` files
     /// them by those records, then the snapshot, each a step `GET /api/stats/loading` reports (R5186000).
+    /// R5364000: the totals' generation is read first, and the public answers the snapshot gives are written
+    /// with it at the end, inside the last step.
     async fn load(&self) -> Result<Arc<Snapshot>, ApiError> {
         let mut ticket = LoadTicket::begin(Arc::clone(&self.load));
+        // R5364000: before any totals, so a kept answer never claims a fold its figures lack. One that fails
+        // keeps no answer and fails no load.
+        let generation = generation_in(&self.db)
+            .await
+            .inspect_err(|error| {
+                tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
+            })
+            .ok();
         let history = patch_history();
         let records = totals_in(&self.db, None, false, CardRows::None).await?;
         let mut filing = snapshot_filing(&history, &records, &deck_play_versions(), &self.version);
@@ -1433,9 +1467,258 @@ impl SnapshotSource {
             });
             snapshot.shared = Some((key, Arc::new(window)));
         }
+        if let Some(generation) = generation {
+            self.keep_answers(&snapshot, generation).await;
+        }
         ticket.done = true;
         Ok(Arc::new(snapshot))
     }
+
+    /// R5364000: the public answers `snapshot` gives (`answers_of`), written over the kept ones in one
+    /// transaction. One that fails is logged and fails no load: the figures held answer as before.
+    async fn keep_answers(&self, snapshot: &Snapshot, generation: i64) {
+        let versions = load_patch_versions().await;
+        let rows = blocking(|| {
+            answers_of(
+                &self.answers,
+                &self.version,
+                self.folds,
+                snapshot,
+                generation,
+                &versions,
+            )
+        });
+        let written = match rows {
+            Ok(rows) => write_answers(&self.db, &rows).await,
+            Err(error) => Err(error),
+        };
+        if let Err(error) = written {
+            tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
+        }
+    }
+}
+
+/// SPEC §11 R5364000: the public answers kept in the database, one per route and query `/stats` reads first:
+/// the Cards tab's and the game figures' (`?mode=all`), the Versions tab's two tables, and the play rates.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum StatsAnswer {
+    Cards,
+    Games,
+    Versions,
+    VersionsMajor,
+    PlayRates,
+}
+
+impl StatsAnswer {
+    /// Its row's key in `stats_answers`: the route and the query it answers.
+    fn key(self) -> &'static str {
+        match self {
+            StatsAnswer::Cards => "cards?mode=all&face=all",
+            StatsAnswer::Games => "games?mode=all",
+            StatsAnswer::Versions => "versions?mode=all&scope=all",
+            StatsAnswer::VersionsMajor => "versions?mode=all&scope=major",
+            StatsAnswer::PlayRates => "play-rates",
+        }
+    }
+
+    /// The kept versions' table that answers `GET /api/stats/versions` for `pilot`, `mode` and `scope`: both
+    /// seats merged and every match type, on either scope.
+    fn versions_of(
+        pilot: PublicStatsPilot,
+        mode: PublicStatsMode,
+        scope: PublicStatsScope,
+    ) -> Option<StatsAnswer> {
+        match (pilot, mode, scope) {
+            (PublicStatsPilot::Merged, PublicStatsMode::All, PublicStatsScope::All) => {
+                Some(StatsAnswer::Versions)
+            }
+            (PublicStatsPilot::Merged, PublicStatsMode::All, PublicStatsScope::Major) => {
+                Some(StatsAnswer::VersionsMajor)
+            }
+            _ => None,
+        }
+    }
+
+    /// How long the server keeps what it read of the row: as long as it keeps the figures the row answers.
+    fn kept_seconds(self) -> i64 {
+        match self {
+            StatsAnswer::PlayRates => PLAY_RATES_REFRESH_SECONDS,
+            _ => CARD_STATS_CACHE_TTL_SECONDS,
+        }
+    }
+
+    /// The kept bytes answered with the headers the route answers anyone with.
+    fn respond(self, body: Bytes) -> Response {
+        match self {
+            StatsAnswer::Cards | StatsAnswer::Games => reader_bytes_ok(body, Reader::Anyone),
+            StatsAnswer::Versions | StatsAnswer::VersionsMajor => {
+                cached_bytes_ok(body, CARD_STATS_MAX_AGE_SECONDS)
+            }
+            StatsAnswer::PlayRates => cached_bytes_ok(body, PLAY_RATES_REFRESH_SECONDS),
+        }
+    }
+}
+
+/// R5364000: a kept answer as read: its bytes, and whether the totals moved (their generation) or the build
+/// changed since it was built.
+struct StoredAnswer {
+    body: Bytes,
+    stale: bool,
+}
+
+/// R5364000: what a load builds its kept answers with: the catalog's cards, copied once per server so the
+/// load, on a task of its own, owns them, and the build.
+struct AnswerSource {
+    defs: CardDefs,
+    build: Option<String>,
+}
+
+/// R5364000: the totals' generation, in a transaction of its own.
+async fn generation_in(db: &Db) -> Result<i64, ApiError> {
+    let mut tx = db.begin(None).await?;
+    let generation = tx.stats_totals_generation().await?;
+    tx.commit().await?;
+    Ok(generation)
+}
+
+/// R5364000: `rows` written over the kept answers in one transaction; nothing when there are none.
+async fn write_answers(db: &Db, rows: &[StatsAnswerRow]) -> Result<(), ApiError> {
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let mut tx = db.begin(None).await?;
+    tx.stats_answers_put(rows).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// SPEC §11 R5364000: the public answers a load's `snapshot` gives at `generation`, each built by its route's
+/// own builder: the Cards tab's and the game figures' off the window the load cut (`Snapshot::shared`, the one
+/// those reads are answered from), and, when the snapshot folds the older play versions in, the Versions tab's
+/// two tables.
+fn answers_of(
+    answers: &AnswerSource,
+    version: &str,
+    folds: bool,
+    snapshot: &Snapshot,
+    generation: i64,
+    versions: &[String],
+) -> Result<Vec<StatsAnswerRow>, ApiError> {
+    let built_at = now_ms();
+    let row = |answer: StatsAnswer, body: Value| StatsAnswerRow {
+        key: answer.key().to_string(),
+        generation,
+        catalog_version: version.to_string(),
+        build: answers.build.clone(),
+        built_at,
+        body: body.to_string().into_bytes(),
+    };
+    let mut rows = Vec::new();
+    if let Some((_, window)) = &snapshot.shared {
+        let query = CardsQuery::stored(version, versions);
+        let cards = cards_body(&answers.defs, &query, Reader::Anyone, window, window)?;
+        rows.push(row(StatsAnswer::Cards, cards));
+        let games = games_body(&GamesQuery::stored(version), window)?;
+        rows.push(row(StatsAnswer::Games, games));
+    }
+    if folds {
+        for (answer, scope) in [
+            (StatsAnswer::Versions, PublicStatsScope::All),
+            (StatsAnswer::VersionsMajor, PublicStatsScope::Major),
+        ] {
+            let (pilot, mode) = (PublicStatsPilot::Merged, PublicStatsMode::All);
+            let table = versions_table(&snapshot.totals, pilot, mode, scope);
+            rows.push(row(answer, versions_body(pilot, mode, &table)?));
+        }
+    }
+    Ok(rows)
+}
+
+/// R5364000: whether the server holds figures `answer`'s route is answered from: a snapshot it would be cut
+/// from, or the figure itself, past its time or not (R5245000).
+fn holds_figures(app: &App, answer: StatsAnswer) -> bool {
+    let kept = &app.card_stats;
+    let versions = |scope| kept.held_versions(&(PublicStatsPilot::Merged, PublicStatsMode::All, scope));
+    match answer {
+        StatsAnswer::Cards | StatsAnswer::Games => {
+            kept.snapshot_held(Reach::Kept) || kept.held_window(&shared_key(&app.catalog.version)).is_some()
+        }
+        StatsAnswer::Versions => {
+            kept.snapshot_held(Reach::Folded) || versions(PublicStatsScope::All).is_some()
+        }
+        StatsAnswer::VersionsMajor => {
+            kept.snapshot_held(Reach::Folded) || versions(PublicStatsScope::Major).is_some()
+        }
+        StatsAnswer::PlayRates => kept.held_play_rates().is_some(),
+    }
+}
+
+/// R5364000: `answer`'s kept row under this catalog version, as read, and whether it is stale; none when no
+/// row is kept. What was read is kept as long as the figures it answers are (`StatsAnswer::kept_seconds`),
+/// read once however many reads miss it together.
+async fn stored_answer(app: &App, answer: StatsAnswer) -> Result<Option<Arc<StoredAnswer>>, ApiError> {
+    let keep = app.card_stats.stored_cell(answer, now_ms());
+    let db = app.db.clone();
+    let version = app.catalog.version.clone();
+    let build = app.catalog.commit.clone();
+    kept_value(keep, async move {
+        let mut tx = db.begin(None).await?;
+        let row = tx.stats_answers_get(answer.key(), &version).await?;
+        let generation = tx.stats_totals_generation().await?;
+        tx.commit().await?;
+        Ok::<_, ApiError>(row.map(|row| {
+            Arc::new(StoredAnswer {
+                stale: row.generation != generation || row.build != build,
+                body: Bytes::from(row.body),
+            })
+        }))
+    })
+    .await
+}
+
+/// R5364000, R5245000: one load of the snapshot `reach` needs, started beside the read unless one is held or
+/// already loading, which it joins.
+fn refresh_snapshot(app: &App, reach: Reach) {
+    let (keep, folds) = app.card_stats.totals_cell(now_ms(), reach);
+    if keep.cell.get().is_some() {
+        return;
+    }
+    let source = SnapshotSource::of(app, folds);
+    refresh(keep, async move { source.load().await });
+}
+
+/// R5364000: the one refresh a stale kept answer starts: the snapshot its figures are cut from, or the play
+/// rates. Its load writes the answer again.
+fn refresh_answer(app: &Arc<App>, answer: StatsAnswer) {
+    match answer {
+        StatsAnswer::Cards | StatsAnswer::Games => refresh_snapshot(app, Reach::Kept),
+        StatsAnswer::Versions | StatsAnswer::VersionsMajor => refresh_snapshot(app, Reach::Folded),
+        StatsAnswer::PlayRates => refresh(
+            app.card_stats.play_rates_cell(now_ms()),
+            play_rates_fill(Arc::clone(app)),
+        ),
+    }
+}
+
+/// SPEC §11 R5364000: `answer`'s route answered from the database, when the server holds no figures for it and
+/// a row is kept under this catalog version: at once, and beside it one refresh when the totals moved or the
+/// build changed since the row was built. None, and the route reads its figures as before, when the server
+/// holds them, no row is kept, or the store cannot answer.
+async fn stored_response(app: &Arc<App>, answer: StatsAnswer) -> Option<Response> {
+    if holds_figures(app, answer) {
+        return None;
+    }
+    let stored = match stored_answer(app, answer).await {
+        Ok(stored) => stored?,
+        Err(error) => {
+            tracing::warn!(event = "stats.answers.read_failed", message = %error.message);
+            return None;
+        }
+    };
+    if stored.stale {
+        refresh_answer(app, answer);
+    }
+    Some(answer.respond(stored.body.clone()))
 }
 
 /// R5271001: the key of the window `/stats`'s first read (`?mode=all`), the patch list (`listed_patches`) and
@@ -1834,6 +2117,10 @@ pub struct KeptReports {
     play_rates: Kept<(), Arc<PlayRatesResponse>>,
     /// R5186000: what the kept snapshot's loads are doing, shared with each load's task.
     load: Arc<Mutex<SnapshotLoad>>,
+    /// R5364000: each kept answer as read from the database, none when no row was kept.
+    stored: Kept<StatsAnswer, Option<Arc<StoredAnswer>>>,
+    /// R5364000: what every load builds its kept answers with, made at the first.
+    answers: OnceLock<Arc<AnswerSource>>,
 }
 
 /// Kept cells by what they were computed from, each with when it was made.
@@ -1894,6 +2181,43 @@ impl KeptReports {
 
     fn held_hall(&self, key: &PublicStatsMode) -> Option<Arc<HallOfFameBody>> {
         held(&self.hall, key)
+    }
+
+    fn held_play_rates(&self) -> Option<Arc<PlayRatesResponse>> {
+        held(&self.play_rates, &())
+    }
+
+    /// R5364000: whether a snapshot `reach` reads is held, past its time or not: the one every read takes, and
+    /// for the play versions' table one that folds the older play versions in (R5174000).
+    fn snapshot_held(&self, reach: Reach) -> bool {
+        lock(&self.totals).as_ref().is_some_and(|cells| {
+            let kept = cells.kept.cell.get().is_some();
+            match reach {
+                Reach::Kept => kept,
+                Reach::Folded => {
+                    (cells.kept_folds && kept)
+                        || cells
+                            .folded
+                            .as_ref()
+                            .is_some_and(|folded| folded.cell.get().is_some())
+                }
+            }
+        })
+    }
+
+    /// R5364000: the cell of `answer`'s kept row as read.
+    fn stored_cell(&self, answer: StatsAnswer, now: i64) -> Keep<Option<Arc<StoredAnswer>>> {
+        kept_cell(&self.stored, answer, now, answer.kept_seconds())
+    }
+
+    /// R5364000: what the loads build their kept answers with: `app`'s catalog cards and build.
+    fn answer_source(&self, app: &App) -> Arc<AnswerSource> {
+        Arc::clone(self.answers.get_or_init(|| {
+            Arc::new(AnswerSource {
+                defs: app.catalog.defs.clone(),
+                build: app.catalog.commit.clone(),
+            })
+        }))
     }
 
     fn cell(&self, key: ReportKey, now: i64) -> KeptCell {
@@ -1980,10 +2304,12 @@ impl KeptReports {
     }
 
     /// R5274000: a dev account's Fetch live. Every figure kept is let go, and the snapshot with them, so the
-    /// next read loads the totals again and waits for them, as the first read after a boot does. A load under
+    /// next read loads the totals again and waits for them, as the first read after a boot with no kept answer
+    /// does; R5364000: and what was read of the kept answers, which `post_refresh` drops first. A load under
     /// way is kept, to be joined, and so is a folding load (R5174000), so no second load starts beside one.
     /// The play rates are kept: they refresh on their own (`PLAY_RATES_REFRESH_SECONDS`).
     pub fn let_go(&self) {
+        lock(&self.stored).clear();
         lock(&self.entries).clear();
         lock(&self.windows).clear();
         lock(&self.histories).clear();
@@ -2378,24 +2704,40 @@ async fn kept_versions(
     };
     let keep = app.card_stats.versions_cell(key, snapshot.made_at);
     kept_value(keep, async move {
-        let every = deck_play_versions();
-        let history = patch_history();
-        let versions = match scope {
-            PublicStatsScope::All => every,
-            PublicStatsScope::Major => major_line_versions(&every, &history),
-        };
-        Ok::<_, ApiError>(Arc::new(play_version_figures(
+        Ok::<_, ApiError>(Arc::new(versions_table(
             &snapshot.held.totals,
-            &PlayVersionQuery {
-                versions: &versions,
-                history: &history,
-                live_pilot: pilot.filter(),
-                mode: mode.filter(),
-                min_sample: CARD_STATS_MIN_SAMPLE,
-            },
+            pilot,
+            mode,
+            scope,
         )))
     })
     .await
+}
+
+/// R4675001, R5040000: the play versions' table for `pilot`, `mode` and `scope` over `totals`, the snapshot
+/// that folds the older play versions in (R5174000).
+fn versions_table(
+    totals: &StatsTotals,
+    pilot: PublicStatsPilot,
+    mode: PublicStatsMode,
+    scope: PublicStatsScope,
+) -> PlayVersionTable {
+    let every = deck_play_versions();
+    let history = patch_history();
+    let versions = match scope {
+        PublicStatsScope::All => every,
+        PublicStatsScope::Major => major_line_versions(&every, &history),
+    };
+    play_version_figures(
+        totals,
+        &PlayVersionQuery {
+            versions: &versions,
+            history: &history,
+            live_pilot: pilot.filter(),
+            mode: mode.filter(),
+            min_sample: CARD_STATS_MIN_SAMPLE,
+        },
+    )
 }
 
 /// R4675001: `GET /api/stats/versions`' body: the query it answers and the table, figures only (R661: no
@@ -2416,13 +2758,26 @@ pub async fn get_versions(app: &Arc<App>, req: Req) -> ApiResult {
     let pilot = PublicStatsPilot::parse(req.query.get("pilot").map(String::as_str));
     let mode = PublicStatsMode::parse(req.query.get("mode").map(String::as_str));
     let scope = PublicStatsScope::parse(req.query.get("scope").map(String::as_str));
+    // R5364000: the Versions tab's two tables, answered from the database while the server holds no figures.
+    if let Some(answer) = StatsAnswer::versions_of(pilot, mode, scope)
+        && let Some(response) = stored_response(app, answer).await
+    {
+        return Ok(response);
+    }
     let table = kept_versions(app, pilot, mode, scope).await?;
-    let response = PublicStatsVersionsResponse {
-        pilot,
-        mode,
-        table: &table,
-    };
-    Ok(cached_ok(to_json(&response)?, CARD_STATS_MAX_AGE_SECONDS))
+    Ok(cached_ok(
+        versions_body(pilot, mode, &table)?,
+        CARD_STATS_MAX_AGE_SECONDS,
+    ))
+}
+
+/// `GET /api/stats/versions`' body for `pilot` and `mode` over `table`. R5364000: the one builder of that body.
+fn versions_body(
+    pilot: PublicStatsPilot,
+    mode: PublicStatsMode,
+    table: &PlayVersionTable,
+) -> Result<Value, ApiError> {
+    to_json(&PublicStatsVersionsResponse { pilot, mode, table })
 }
 
 /// R4681001: one Hall of Fame entry: its before and after play-version rows with figures, their ship
@@ -2546,67 +2901,114 @@ pub async fn get_hall_of_fame(app: &Arc<App>, req: Req) -> ApiResult {
 /// and band.
 pub async fn get_cards(app: &Arc<App>, req: Req) -> ApiResult {
     let versions = load_patch_versions().await;
-    let current_patch = app.catalog.version.clone();
-    let requested_patch = query_trimmed(&req, "patch").unwrap_or(current_patch);
-    let source_param = SourceParam::parse(req.query.get("source").map(String::as_str));
-    let pilot = PublicStatsPilot::parse(req.query.get("pilot").map(String::as_str));
-    let mode = PublicStatsMode::parse(req.query.get("mode").map(String::as_str));
-    let face = face_of(&req);
-    let patch_index = versions.iter().position(|version| *version == requested_patch);
-    let previous_patch = match patch_index {
-        Some(index) if index > 0 => versions.get(index - 1).cloned(),
-        _ => None,
-    };
+    let current = &app.catalog.version;
+    let query = CardsQuery::of(&req, current, &versions);
 
     // R4677000: the caller's patches; one past them is refused before its figures are read, and the
     // patch before stops at them.
     let history = patch_history();
     let reader = reader_of(app, &req).await?;
+    // R5364000: anyone's first read, answered from the database while the server holds no figures.
+    if reader == Reader::Anyone
+        && query == CardsQuery::stored(current, &versions)
+        && let Some(response) = stored_response(app, StatsAnswer::Cards).await
+    {
+        return Ok(response);
+    }
     let listed = listed_patches(app, &history).await?;
     let readable = readable_count(&listed.patches, reader);
-    refuse_past_readable(&listed.patches, readable, &requested_patch)?;
-    let previous_patch = previous_patch.filter(|version| !past_readable(&listed.patches, readable, version));
+    refuse_past_readable(&listed.patches, readable, &query.patch)?;
 
     // R978000, R1367000: every card's figures over its own window at the patch, as kept.
-    let request = source_param.request();
-    let kept = kept_window(app, &history, &requested_patch, source_param, pilot, mode).await?;
-    let report = &kept.report;
-    let live_games_count = report.patch.live_games;
-    let cleared = report.patch.cleared();
-    let source = PublicStatsSource::of(report.patch.source);
+    let kept = kept_window(app, &history, &query.patch, query.source, query.pilot, query.mode).await?;
+    Ok(reader_ok(
+        cards_body(&app.catalog.defs, &query, reader, &listed, &kept)?,
+        reader,
+    ))
+}
 
-    let set_param = req
-        .query
-        .get("set")
-        .map(|value| value.trim().to_lowercase())
-        .filter(|value| !value.is_empty());
-    let rarity_param = req
-        .query
-        .get("rarity")
-        .map(|value| value.trim().to_lowercase())
-        .filter(|value| !value.is_empty());
-    let cost_param = req.query.get("cost").cloned();
-    let card_param = query_trimmed(&req, "card");
-    let shown = |id: &str, def: &CardDef| {
-        if card_param.as_ref().is_some_and(|card| id != card) {
+/// What `GET /api/stats/cards` was asked: the patch (the build's when missing) and the one before it in
+/// `patches.json`, `?source=`, `?pilot=`, `?mode=`, `?face=` and the filters.
+#[derive(Clone, Debug, PartialEq)]
+struct CardsQuery {
+    patch: String,
+    previous_patch: Option<String>,
+    source: SourceParam,
+    pilot: PublicStatsPilot,
+    mode: PublicStatsMode,
+    face: StatsFace,
+    set: Option<String>,
+    rarity: Option<String>,
+    /// `?cost=`, a number (`7+` is 7), none when missing, empty or no number.
+    cost: Option<f64>,
+    card: Option<String>,
+}
+
+impl CardsQuery {
+    /// `req`'s query, at `current` when it names no patch, the patch before read off `versions`.
+    fn of(req: &Req, current: &str, versions: &[String]) -> CardsQuery {
+        let patch = query_trimmed(req, "patch").unwrap_or_else(|| current.to_string());
+        let lowered = |name: &str| {
+            req.query
+                .get(name)
+                .map(|value| value.trim().to_lowercase())
+                .filter(|value| !value.is_empty())
+        };
+        let cost = req
+            .query
+            .get("cost")
+            .filter(|text| !text.is_empty())
+            .map(|text| js_number(&text.replacen('+', "", 1)))
+            .filter(|number| !number.is_nan());
+        CardsQuery {
+            previous_patch: previous_of(versions, &patch),
+            patch,
+            source: SourceParam::parse(req.query.get("source").map(String::as_str)),
+            pilot: PublicStatsPilot::parse(req.query.get("pilot").map(String::as_str)),
+            mode: PublicStatsMode::parse(req.query.get("mode").map(String::as_str)),
+            face: face_of(req),
+            set: lowered("set"),
+            rarity: lowered("rarity"),
+            cost,
+            card: query_trimmed(req, "card"),
+        }
+    }
+
+    /// SPEC §11 R5364000: the query `/stats`' first read asks (`?mode=all`), the one kept in the database: the
+    /// build's patch, the default sources, both seats merged, every match type, every face and no filter.
+    fn stored(current: &str, versions: &[String]) -> CardsQuery {
+        CardsQuery {
+            patch: current.to_string(),
+            previous_patch: previous_of(versions, current),
+            source: SourceParam::Default,
+            pilot: PublicStatsPilot::Merged,
+            mode: PublicStatsMode::All,
+            face: StatsFace::All,
+            set: None,
+            rarity: None,
+            cost: None,
+            card: None,
+        }
+    }
+
+    /// Whether the card `id` passes the query's filters.
+    fn shows(&self, id: &str, def: &CardDef) -> bool {
+        if self.card.as_ref().is_some_and(|card| id != card) {
             return false;
         }
         // A set is its cards' `set` alone: `classic` begins every Classic+ id (`classicplus-…`).
-        if let Some(set) = &set_param
+        if let Some(set) = &self.set
             && def.set.as_str().to_lowercase() != *set
         {
             return false;
         }
-        if let Some(rarity) = &rarity_param
+        if let Some(rarity) = &self.rarity
             && def.rarity.as_str().to_lowercase() != *rarity
         {
             return false;
         }
         let cost = numeric_cost(def);
-        if let Some(cost_text) = cost_param.as_deref().filter(|text| !text.is_empty())
-            && let Some(parsed_cost) =
-                Some(js_number(&cost_text.replacen('+', "", 1))).filter(|number| !number.is_nan())
-        {
+        if let Some(parsed_cost) = self.cost {
             if parsed_cost >= CARD_STATS_CURVE_TOP as f64 {
                 if (cost as f64) < CARD_STATS_CURVE_TOP as f64 {
                     return false;
@@ -2616,32 +3018,62 @@ pub async fn get_cards(app: &Arc<App>, req: Req) -> ApiResult {
             }
         }
         true
-    };
+    }
+}
+
+/// The version before `patch` in `versions` (`patches.json`'s order), none for the first or one it lacks.
+fn previous_of(versions: &[String], patch: &str) -> Option<String> {
+    match versions.iter().position(|version| version == patch) {
+        Some(index) if index > 0 => versions.get(index - 1).cloned(),
+        _ => None,
+    }
+}
+
+/// `GET /api/stats/cards`' body for `query` and `reader` over the kept window `kept` at its patch, the patch
+/// list read off `listed` (the current patch's, R1973002). R5364000: the one builder of that body, so the
+/// answer a load keeps in the database is the one a read cuts.
+fn cards_body(
+    defs: &CardDefs,
+    query: &CardsQuery,
+    reader: Reader,
+    listed: &KeptWindow,
+    kept: &KeptWindow,
+) -> Result<Value, ApiError> {
+    let readable = readable_count(&listed.patches, reader);
+    let previous_patch = query
+        .previous_patch
+        .clone()
+        .filter(|version| !past_readable(&listed.patches, readable, version));
+    let (pilot, mode, face) = (query.pilot, query.mode, query.face);
+    let request = query.source.request();
+    let report = &kept.report;
+    let live_games_count = report.patch.live_games;
+    let cleared = report.patch.cleared();
+    let source = PublicStatsSource::of(report.patch.source);
+    let shown = |id: &str, def: &CardDef| query.shows(id, def);
 
     // R3022000, R4082000: the fields every card's adjusted rate is read against, whatever the filters show;
     // R4673000: the face's own.
-    let fields = face_fields(app, report, face);
+    let fields = face_fields(defs, report, face);
     // R4552001, R4552002: every card's Decisiveness, read off the same cards as All's two fields, beside
     // the turns of the records the window counts. R4673000: All's on every face, as the play rate is: a
     // turn row names no face.
     let empty = SwingTally::default();
     let swing = swing_report(
-        app.catalog
-            .defs
-            .iter()
+        defs.iter()
             .filter(|(_, def)| !def.token)
             .filter_map(|(id, _)| report.card(id))
             .map(|card| (card.stats.card.as_str(), card.stats.swing.or(&empty))),
         report
             .created
             .iter()
-            .filter(|row| app.catalog.defs.contains_key(&row.stats.card))
+            .filter(|row| defs.contains_key(&row.stats.card))
             .map(|row| (row.stats.card.as_str(), &row.stats.swing)),
         &swing_baseline(&kept.swing_rows),
     );
 
     let mut cards: Vec<PublicCardStat> = Vec::new();
-    for (id, def) in &app.catalog.defs {
+    for (id, def) in defs {
         if def.token {
             continue; // Only non-token deckable cards
         }
@@ -2731,7 +3163,7 @@ pub async fn get_cards(app: &Arc<App>, req: Req) -> ApiResult {
         .created
         .iter()
         .filter_map(|row| {
-            let def = app.catalog.defs.get(&row.stats.card)?;
+            let def = defs.get(&row.stats.card)?;
             shown(&row.stats.card, def)
                 .then(|| PublicCreatedStat::of(def, row, face, &fields.created, &fields.all, &swing))
         })
@@ -2744,7 +3176,7 @@ pub async fn get_cards(app: &Arc<App>, req: Req) -> ApiResult {
     });
 
     let response = PublicStatsCardsResponse {
-        patch: requested_patch.clone(),
+        patch: query.patch.clone(),
         previous_patch,
         gate: PublicStatsGate {
             cleared,
@@ -2782,7 +3214,7 @@ pub async fn get_cards(app: &Arc<App>, req: Req) -> ApiResult {
         summary: PublicStatsSummary {
             total_games: report.games,
             live_games: live_games_count,
-            active_patch: requested_patch,
+            active_patch: query.patch.clone(),
             source,
             pilot,
             mode,
@@ -2791,43 +3223,85 @@ pub async fn get_cards(app: &Arc<App>, req: Req) -> ApiResult {
         },
     };
 
-    Ok(reader_ok(to_json(&response)?, reader))
+    to_json(&response)
 }
 
 /// GET /api/stats/games (R1994000): game figures across windowed reports (R654, `PUBLIC_STATS_MIN_LIVE_GAMES`).
 /// Pairs breakdown separates ladder bot games (R1451).
 pub async fn get_games(app: &Arc<App>, req: Req) -> ApiResult {
-    let patch = query_trimmed(&req, "patch").unwrap_or_else(|| app.catalog.version.clone());
-    let source_param = SourceParam::parse(req.query.get("source").map(String::as_str));
-    let mode = PublicStatsMode::parse(req.query.get("mode").map(String::as_str));
+    let query = GamesQuery::of(&req, &app.catalog.version);
     let history = patch_history();
     // R4677000: a patch past the caller's is refused before its figures are read.
     let reader = reader_of(app, &req).await?;
+    // R5364000: anyone's first read, answered from the database while the server holds no figures.
+    if reader == Reader::Anyone
+        && query == GamesQuery::stored(&app.catalog.version)
+        && let Some(response) = stored_response(app, StatsAnswer::Games).await
+    {
+        return Ok(response);
+    }
     let listed = listed_patches(app, &history).await?;
-    refuse_past_readable(&listed.patches, readable_count(&listed.patches, reader), &patch)?;
+    refuse_past_readable(
+        &listed.patches,
+        readable_count(&listed.patches, reader),
+        &query.patch,
+    )?;
     let kept = kept_window(
         app,
         &history,
-        &patch,
-        source_param,
+        &query.patch,
+        query.source,
         PublicStatsPilot::Merged,
-        mode,
+        query.mode,
     )
     .await?;
+    Ok(reader_ok(games_body(&query, &kept)?, reader))
+}
+
+/// What `GET /api/stats/games` was asked: the patch (the build's when missing), `?source=` and `?mode=`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct GamesQuery {
+    patch: String,
+    source: SourceParam,
+    mode: PublicStatsMode,
+}
+
+impl GamesQuery {
+    fn of(req: &Req, current: &str) -> GamesQuery {
+        GamesQuery {
+            patch: query_trimmed(req, "patch").unwrap_or_else(|| current.to_string()),
+            source: SourceParam::parse(req.query.get("source").map(String::as_str)),
+            mode: PublicStatsMode::parse(req.query.get("mode").map(String::as_str)),
+        }
+    }
+
+    /// SPEC §11 R5364000: the query `/stats`' first read asks (`?mode=all`), the one kept in the database.
+    fn stored(current: &str) -> GamesQuery {
+        GamesQuery {
+            patch: current.to_string(),
+            source: SourceParam::Default,
+            mode: PublicStatsMode::All,
+        }
+    }
+}
+
+/// `GET /api/stats/games`' body for `query` over the kept window `kept` at its patch. R5364000: the one
+/// builder of that body, as `cards_body` is of the cards'.
+fn games_body(query: &GamesQuery, kept: &KeptWindow) -> Result<Value, ApiError> {
     let games = &kept.games;
     let source = PublicStatsSource::of(games.window.source);
     let response = PublicStatsGamesResponse {
-        patch,
+        patch: query.patch.clone(),
         source,
         source_label: source.label().to_string(),
-        mode,
-        mode_label: mode.label().to_string(),
+        mode: query.mode,
+        mode_label: query.mode.label().to_string(),
         min_sample: CARD_STATS_MIN_SAMPLE,
         total_games: games.records,
         figures: games.figures.clone(),
         pairs: games.pairs.clone(),
     };
-    Ok(reader_ok(to_json(&response)?, reader))
+    to_json(&response)
 }
 
 /// GET /api/stats/cards/:id: win rate by cleared patch and by turn played, and co-played cards. R4673001: on
@@ -2965,7 +3439,7 @@ fn face_figures(
     mode: PublicStatsMode,
     face: StatsFace,
 ) -> PublicFaceFigures {
-    let fields = face_fields(app, report, face);
+    let fields = face_fields(&app.catalog.defs, report, face);
     let created = report.created.iter().find(|row| row.stats.card == id);
     if let Some(row) = created.filter(|_| report.card(id).is_none() && !made_by_a_rule(def)) {
         return PublicFaceFigures::created(&row.stats, face, &fields.created, &fields.all);
@@ -3059,36 +3533,71 @@ pub async fn get_loading(app: &Arc<App>, _req: Req) -> ApiResult {
 }
 
 /// POST /api/dev/stats-refresh (R5274000): `/stats`' Fetch live, for a dev account (anyone else is answered
-/// 403). Lets go of the card statistics the server keeps (`KeptReports::let_go`), so the page's next reads
-/// wait for figures loaded now, and answers what the load is doing, as `GET /api/stats/loading` does.
+/// 403). Drops the answers kept in the database (R5364000) and lets go of the card statistics the server keeps
+/// (`KeptReports::let_go`), so the page's next reads wait for figures loaded now, and answers what the load is
+/// doing, as `GET /api/stats/loading` does.
 pub async fn post_refresh(app: &Arc<App>, req: Req) -> ApiResult {
     dev_caller(app, &req)?;
+    // R5364000: the kept answers go too, so no server, this one or the next to boot, answers them again.
+    let mut tx = app.db.begin(None).await?;
+    tx.stats_answers_clear().await?;
+    tx.commit().await?;
     app.card_stats.let_go();
     tracing::info!(event = "stats.let_go");
     ok_of(&app.card_stats.loading(now_ms()))
 }
 
 /// GET /api/stats/play-rates (R1583000, `PLAY_RATES_REFRESH_SECONDS`).
+/// R5364000: answered from the database while the server holds no play rates.
 pub async fn get_play_rates(app: &Arc<App>, _req: Req) -> ApiResult {
+    if let Some(response) = stored_response(app, StatsAnswer::PlayRates).await {
+        return Ok(response);
+    }
     let keep = app.card_stats.play_rates_cell(now_ms());
-    let app = Arc::clone(app);
-    let rates = kept_value(keep, async move {
-        let mut tx = app.db.begin(None).await?;
-        let totals = tx
-            .stats_totals_load(&StatsTotalsQuery {
-                source: SourceFilter::Live,
-                mode: None,
-                patch: None,
-                drills: false,
-                // R4965000: every patch's live totals summed alike, so one total per card and key.
-                cards: CardRows::Merged,
-            })
-            .await?;
-        tx.commit().await?;
-        Ok::<_, ApiError>(Arc::new(play_rates_of(&totals, &app.catalog.defs)))
-    })
-    .await?;
+    let rates = kept_value(keep, play_rates_fill(Arc::clone(app))).await?;
     Ok(cached_ok(to_json(rates.as_ref())?, PLAY_RATES_REFRESH_SECONDS))
+}
+
+/// R1583000: the play rates read off every patch's live totals. R5364000: the totals' generation is read
+/// first, and the answer is kept in the database with it; a kept answer that fails is logged and fails no read.
+async fn play_rates_fill(app: Arc<App>) -> Result<Arc<PlayRatesResponse>, ApiError> {
+    let generation = generation_in(&app.db)
+        .await
+        .inspect_err(|error| {
+            tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
+        })
+        .ok();
+    let mut tx = app.db.begin(None).await?;
+    let totals = tx
+        .stats_totals_load(&StatsTotalsQuery {
+            source: SourceFilter::Live,
+            mode: None,
+            patch: None,
+            drills: false,
+            // R4965000: every patch's live totals summed alike, so one total per card and key.
+            cards: CardRows::Merged,
+        })
+        .await?;
+    tx.commit().await?;
+    let rates = Arc::new(play_rates_of(&totals, &app.catalog.defs));
+    if let Some(generation) = generation {
+        let row = to_json(rates.as_ref()).map(|body| StatsAnswerRow {
+            key: StatsAnswer::PlayRates.key().to_string(),
+            generation,
+            catalog_version: app.catalog.version.clone(),
+            build: app.catalog.commit.clone(),
+            built_at: now_ms(),
+            body: body.to_string().into_bytes(),
+        });
+        let written = match row {
+            Ok(row) => write_answers(&app.db, &[row]).await,
+            Err(error) => Err(error),
+        };
+        if let Err(error) = written {
+            tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
+        }
+    }
+    Ok(rates)
 }
 
 /// GET /api/stats/player: the caller's tracked statistics and privacy setting.
@@ -3256,6 +3765,10 @@ mod tests {
             version: version.clone(),
             load: Arc::default(),
             folds: false,
+            answers: Arc::new(AnswerSource {
+                defs: CardDefs::default(),
+                build: None,
+            }),
         };
         let snapshot = source.load().await.expect("the snapshot loaded");
         let (key, window) = snapshot.shared.as_ref().expect("the load cut no shared window");
@@ -3274,6 +3787,73 @@ mod tests {
         );
         assert_eq!(window.live_games, cut.live_games);
         assert_eq!(window.patches.len(), cut.patches.len());
+    }
+
+    /// A request with `query` and nothing else: no caller, no header.
+    fn request_with(query: &[(&str, &str)]) -> Req {
+        Req {
+            caller: None,
+            params: IndexMap::new(),
+            query: query
+                .iter()
+                .map(|(name, value)| ((*name).to_string(), (*value).to_string()))
+                .collect(),
+            body: Value::Null,
+            address: String::new(),
+            headers: axum::http::HeaderMap::new(),
+        }
+    }
+
+    /// R5364000: only the query `/stats`' first read asks is the one kept in the database: missing, `all` or
+    /// unrecognized values read as it does, and every other query (a mode, a face, a side, the development
+    /// games, a filter, an older patch) is read as before.
+    #[test]
+    fn r5364000_only_the_first_reads_query_is_the_stored_one() {
+        let history = patch_history();
+        let versions: Vec<String> = history.iter().map(|step| step.version.clone()).collect();
+        let current = versions.last().expect("a shipped patch").clone();
+        let older = versions.first().expect("a shipped patch").clone();
+        assert_ne!(current, older, "PREMISE: two shipped patches");
+        let cards = |query: &[(&str, &str)]| CardsQuery::of(&request_with(query), &current, &versions);
+        let stored = CardsQuery::stored(&current, &versions);
+        assert!(
+            stored.previous_patch.is_some(),
+            "PREMISE: the build's patch has one before it"
+        );
+        for same in [
+            &[][..],
+            &[("mode", "all")][..],
+            &[("mode", "all"), ("face", "all")][..],
+            &[("mode", "ALL "), ("patch", current.as_str()), ("cost", "")][..],
+        ] {
+            assert_eq!(cards(same), stored, "{same:?}");
+        }
+        for other in [
+            &[("mode", "bo1")][..],
+            &[("face", "normal")][..],
+            &[("pilot", "ai")][..],
+            &[("source", "dev")][..],
+            &[("set", "core")][..],
+            &[("rarity", "rare")][..],
+            &[("cost", "3")][..],
+            &[("card", "core-001")][..],
+            &[("patch", older.as_str())][..],
+        ] {
+            assert_ne!(cards(other), stored, "{other:?}");
+        }
+
+        let games = |query: &[(&str, &str)]| GamesQuery::of(&request_with(query), &current);
+        let stored = GamesQuery::stored(&current);
+        for same in [&[][..], &[("mode", "all")][..], &[("face", "normal")][..]] {
+            assert_eq!(games(same), stored, "{same:?}");
+        }
+        for other in [
+            &[("mode", "bo3")][..],
+            &[("source", "live")][..],
+            &[("patch", older.as_str())][..],
+        ] {
+            assert_ne!(games(other), stored, "{other:?}");
+        }
     }
 
     /// R5245000: when the tests' snapshot finished loading, past the TTL from zero.

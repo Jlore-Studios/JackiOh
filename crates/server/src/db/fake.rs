@@ -48,9 +48,10 @@ use crate::db::store::{
     ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode, RatedGameRow, RedeemInviteCodeInput,
     RedeemResult, ReplayListRow, ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room,
     SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow,
-    StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait,
-    TrioUpsertOutcome, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord,
-    UpsertOutcome, UsernameClaim, UsernameClaimOutcome, deck_version_step, file_card_totals,
+    StatsAnswerRow, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus,
+    TicketWait, TrioUpsertOutcome, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
+    UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, deck_version_step,
+    file_card_totals,
 };
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, SeasonRank};
@@ -185,6 +186,11 @@ pub struct FakeTables {
     // R1976000 (`public.game_record_batches`, migration 0060): each file folded as totals only, by the
     // SHA-256 of its contents, with how many of its records it folded.
     pub game_record_batches: IndexMap<String, usize>,
+    // R5364000 (`public.stats_totals_generation`, migration 0105): the totals' generation, bumped by one by each
+    // call that folds a record into `stats_totals`.
+    pub stats_totals_generation: i64,
+    // R5364000 (`public.stats_answers`, migration 0105): the card statistics' kept answers, by key.
+    pub stats_answers: IndexMap<String, StatsAnswerRow>,
     pub seasons: Vec<Season>,
     pub season_ranks: Vec<SeasonRank>,
     pub bots: Vec<BotRating>,
@@ -2604,6 +2610,10 @@ pub fn game_records_insert_batch(
         tables.stats_totals.fold(record, true);
         written.push(true);
     }
+    // R5364000: the fold moved the totals, so their generation moves, once.
+    if written.contains(&true) {
+        tables.stats_totals_generation += 1;
+    }
     Ok(written)
 }
 
@@ -2641,6 +2651,10 @@ pub fn game_record_batch_fold(
         folded += 1;
     }
     tables.game_record_batches.insert(batch.to_string(), folded);
+    // R5364000: as `game_records_insert_batch`.
+    if folded > 0 {
+        tables.stats_totals_generation += 1;
+    }
     Ok(Some(BatchFolded {
         folded,
         left_out: records.len() - folded,
@@ -2713,6 +2727,10 @@ pub fn game_records_fold_pending(f: &mut FakeTx<'_>, limit: usize) -> Result<Fol
             })
             .folded = true;
     }
+    // R5364000: as `game_records_insert_batch`; a record set aside folds nothing.
+    if batch.folded > 0 {
+        tables.stats_totals_generation += 1;
+    }
     Ok(batch)
 }
 
@@ -2778,6 +2796,45 @@ pub fn stats_totals_load(f: &mut FakeTx<'_>, query: &StatsTotalsQuery) -> Result
 pub fn stats_decklists(f: &mut FakeTx<'_>, patch: &str) -> Result<Vec<ListTotal>, StoreError> {
     call(f, "statsTotals.decklists")?;
     Ok(f.tables().stats_totals.decklists(patch))
+}
+
+// The card statistics' kept answers (R5364000; migration 0105)
+
+/// R5364000: the store's [`crate::db::store::Tx::stats_totals_generation`].
+pub fn stats_totals_generation(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {
+    call(f, "statsTotals.generation")?;
+    Ok(f.tables().stats_totals_generation)
+}
+
+/// R5364000: the row at `key`, when it was built under `catalog_version`.
+pub fn stats_answers_get(
+    f: &mut FakeTx<'_>,
+    key: &str,
+    catalog_version: &str,
+) -> Result<Option<StatsAnswerRow>, StoreError> {
+    call(f, "statsAnswers.get")?;
+    Ok(f.tables()
+        .stats_answers
+        .get(key)
+        .filter(|row| row.catalog_version == catalog_version)
+        .cloned())
+}
+
+/// R5364000: each answer over the row at its key.
+pub fn stats_answers_put(f: &mut FakeTx<'_>, answers: &[StatsAnswerRow]) -> Result<(), StoreError> {
+    call(f, "statsAnswers.put")?;
+    let rows = &mut f.tables().stats_answers;
+    for answer in answers {
+        rows.insert(answer.key.clone(), answer.clone());
+    }
+    Ok(())
+}
+
+/// R5364000: every kept answer dropped.
+pub fn stats_answers_clear(f: &mut FakeTx<'_>) -> Result<(), StoreError> {
+    call(f, "statsAnswers.clear")?;
+    f.tables().stats_answers.clear();
+    Ok(())
 }
 
 // Play telemetry (SPEC §9.11, R1442; migration 0029)

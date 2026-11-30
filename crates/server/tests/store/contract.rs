@@ -31,8 +31,8 @@ use jackioh_server::db::store::{
     PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions, Profile,
     ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RedeemInviteCodeInput, ReplayListRow,
     ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeriesRow,
-    StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput, TutorialProgressRow,
-    Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals,
+    StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput,
+    TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals,
 };
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
@@ -478,7 +478,7 @@ fn unreadable_game_record_detail(id: &str) -> Value {
 /// leaves nothing behind.
 pub const TRUNCATE: &str = "truncate
   public.game_records, public.game_record_batches, public.record_totals, public.card_totals,
-  public.decklist_totals, public.game_totals,
+  public.decklist_totals, public.game_totals, public.stats_answers, public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
@@ -5992,6 +5992,93 @@ mod game_records {
             .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
     }
 
+    /// R5364000 (migration 0105): a kept answer reads back as written, under its catalog version alone; a second
+    /// write over its key replaces it; the clear drops every one. Every call that folds a record into the totals
+    /// moves their generation by one, and one that folds none leaves it.
+    async fn r5364000_stored_answers_round_trip_and_every_fold_moves_the_generation(harness: &StoreHarness) {
+        let answer = |key: &str, generation: i64, build: Option<&str>, body: &[u8]| StatsAnswerRow {
+            key: key.to_string(),
+            generation,
+            catalog_version: "v0.7.0".to_string(),
+            build: build.map(str::to_string),
+            built_at: 1_700_000_000_000 + generation,
+            body: body.to_vec(),
+        };
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 0);
+        let cards = answer("cards?mode=all&face=all", 0, None, b"{\"cards\":[]}");
+        let games = answer(
+            "games?mode=all",
+            0,
+            Some(&"c".repeat(40)),
+            &[0, 159, 146, 150, 255],
+        );
+        q!(harness, t => t.stats_answers_put(&[cards.clone(), games.clone()]));
+        assert_eq!(
+            q!(harness, t => t.stats_answers_get(&cards.key, "v0.7.0")),
+            Some(cards.clone())
+        );
+        assert_eq!(
+            q!(harness, t => t.stats_answers_get(&games.key, "v0.7.0")),
+            Some(games.clone())
+        );
+        assert_eq!(q!(harness, t => t.stats_answers_get(&cards.key, "v0.6.9")), None);
+        assert_eq!(
+            q!(harness, t => t.stats_answers_get("play-rates", "v0.7.0")),
+            None
+        );
+        let again = answer(&cards.key, 3, Some("abc1234"), b"{\"cards\":[1]}");
+        q!(harness, t => t.stats_answers_put(std::slice::from_ref(&again)));
+        assert_eq!(
+            q!(harness, t => t.stats_answers_get(&cards.key, "v0.7.0")),
+            Some(again)
+        );
+
+        let records = mixed_records();
+        assert_eq!(
+            q!(harness, t => t.game_records_insert_batch(&records[..2])),
+            vec![true, true]
+        );
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 1);
+        assert_eq!(
+            q!(harness, t => t.game_records_insert_batch(&records[..2])),
+            vec![false, false]
+        );
+        assert_eq!(
+            q!(harness, t => t.stats_totals_generation()),
+            1,
+            "a write of no record moved the generation"
+        );
+        let batch = "b".repeat(64);
+        assert!(q!(harness, t => t.game_record_batch_fold(&batch, &records[2..])).is_some());
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 2);
+        assert_eq!(
+            q!(harness, t => t.game_record_batch_fold(&batch, &records[2..])),
+            None
+        );
+        let held = "d".repeat(64);
+        assert_eq!(
+            q!(harness, t => t.game_record_batch_fold(&held, &records[..2])),
+            Some(BatchFolded {
+                folded: 0,
+                left_out: 2,
+            })
+        );
+        assert_eq!(
+            q!(harness, t => t.stats_totals_generation()),
+            2,
+            "a batch that folded nothing moved the generation"
+        );
+        harness.forget_game_record_folds().await;
+        assert_eq!(q!(harness, t => t.game_records_fold_pending(100)).folded, 2);
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 3);
+        assert_eq!(q!(harness, t => t.game_records_fold_pending(100)).folded, 0);
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 3);
+
+        q!(harness, t => t.stats_answers_clear());
+        assert_eq!(q!(harness, t => t.stats_answers_get(&cards.key, "v0.7.0")), None);
+        assert_eq!(q!(harness, t => t.stats_answers_get(&games.key, "v0.7.0")), None);
+    }
+
     both_stores!(
         r376_reads_a_match_s_mode_off_its_room_its_queue_tickets_or_its_series,
         r376_writes_one_record_per_game_and_refuses_a_second_with_the_same_id,
@@ -6011,6 +6098,7 @@ mod game_records {
         r4965000_a_filed_read_keeps_what_filing_the_whole_read_keeps,
         r5174000_a_read_of_the_kept_run_keeps_what_filing_the_whole_read_keeps,
         the_every_patch_read_goes_over_the_card_totals_once,
+        r5364000_stored_answers_round_trip_and_every_fold_moves_the_generation,
     );
 }
 
