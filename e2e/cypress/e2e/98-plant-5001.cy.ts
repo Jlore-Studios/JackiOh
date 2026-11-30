@@ -3,6 +3,4 @@
 // played.
 import "./36-meditative-play-through.cy.ts";
 
-before(() => {
-  Cypress.env("plant5001", "Rampaging Rhino");
-});
+(globalThis as { plant5001?: string }).plant5001 = "Rampaging Rhino";

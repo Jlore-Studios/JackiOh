@@ -228,7 +228,7 @@ export function englishProblems(line: string, where: string): string[] {
   if (LEAKS.test(text) || /[{}]/.test(text)) problems.push(`${where}: "${text}" prints an unfilled value`);
   if (IDENTIFIER.test(text)) problems.push(`${where}: "${text}" prints an engine identifier`);
   // #5001 PROOF ONLY, reverted before merge: spec 98 sets this to a card name whose lines must fail.
-  const planted = Cypress.env("plant5001") as string | undefined;
+  const planted = (globalThis as { plant5001?: string }).plant5001;
   if (planted !== undefined && text.includes(planted)) problems.push(`${where}: "${text}" PLANTED FAILURE (#5001 proof, reverted before merge)`);
   return problems;
 }
