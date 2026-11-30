@@ -20237,6 +20237,8 @@
       }
     },
     "5578": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-30T20:43:42Z",
@@ -20250,8 +20252,11 @@
         "trail": "- The collection suite is still running its first pass (the web pretest builds the WASM engine first, which takes a while). I'll report the results once it lands, then run the browse suite, typecheck, eslint, and spec check.Waiting on the collection suite's WASM pretest build; I'll continue with the \u2026\n- The collection suite is still running behind the WASM release build. I'll take no further action until its terminal result is delivered, then run the remaining proofs.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Collection's Filters button counts an excluded cost chip\"} -->\n- ## What changed\n- - [OwnedCards.tsx](apps/web/src/collection/OwnedCards.tsx): the Collection's `activeFilters` sum gains the missing `filter.excludedCosts.size` term, alongside the other five exclusion sets. Excluding a cost chip in the sheet now makes the Filters button read \"Filters \u00b7 1\" instead of plain \"Filters\".\n- - [collection.test.tsx](apps/web/src/collection/collection.test.tsx): three new `R3734000 \u2026` tests beside the existing sheet test \u2014 exclude-a-cost-chip counts on the button and narrows the grid, a cost chip cycles include \u2192 exclude \u2192 off with the button showing \"Filters \u00b7 1\", \"Filters \u00b7 1\", then ex\u2026\n- - [browse.test.tsx](apps/web/src/game/deckbuilder/browse.test.tsx): one new `R5528000 \u2026` guard test proving the deck builder's own Filters toggle still leaves cost chips out of its count (include and exclude both keep exact \"Filters\" with `data-active=\"false\"`). `FilterBar.tsx` itself is untouched.\n- ## How it was tested\n- - `pnpm --dir apps/web test src/collection/collection.test.tsx`: 68 passed. The new exclusion test was also run against the fix temporarily removed and fails exactly as the issue describes (button reads \"Filters\", expected \"Filters \u00b7 1\"), then passes with the fix restored.\n- - `pnpm --dir apps/web test src/game/deckbuilder/browse.test.tsx`: 81 passed.\n- - `pnpm --dir apps/web typecheck`: clean (note: on this shared box `tsc` OOMs at the default ~2 GB heap, so it was run with `NODE_OPTIONS=\"--max-old-space-size=6144\"`; no source change involved).\n- - `pnpm exec eslint` on the three touched files: clean.\n- - `cargo jackioh spec check`: 2964 rulings, 7029 proofs \u2014 ok.\n- ## Decisions\n- The issue offered a shared helper or the one-term fix; I took the one-term fix, as the plan settled, because a shared helper would touch the deck builder's deliberately different count (its cost row never folds away) for no functional gain. The only judgment call in the tests: plain-\"Filters\" asser\u2026\n- No spec, ruling, wire, or rules change: presentation only.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5564 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5564/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5564,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T22:18:03Z",
         "from_run": "46509206848",
         "gates": [
           {
@@ -20310,8 +20315,15 @@
         "source": "build",
         "until": "2026-11-30T22:46:09Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-11-30T22:16:09Z",
+      "run_id": "pending:ff3f8697-1796077053",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-11-30T22:18:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -20325,9 +20337,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T22:17:19Z",
+    "at": "2026-11-30T22:18:03Z",
     "url": "",
-    "what": "review #5555 on claude-3"
+    "what": "review #5578 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T22:05:54Z",
