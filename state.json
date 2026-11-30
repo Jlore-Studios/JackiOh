@@ -20876,6 +20876,13 @@
     "5475": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T00:32:21Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "medium for the rest: two card scripts plus tests, one ruling, spec rows and a patches fragment, with no engine, AI, cross-crate or migration change and far fewer than 40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
