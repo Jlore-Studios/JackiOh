@@ -23034,6 +23034,13 @@
     "5548": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T15:15:32Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "No hard-rule line holds: not engine rules, not the AI, one server function plus its tests and a ruling note (no cross-crate design, no migration, 4 files)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
