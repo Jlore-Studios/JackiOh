@@ -1,0 +1,84 @@
+{
+  "action": "plan",
+  "number": 5476,
+  "title": "Patch: a lobby invite leaves the invited friend's toast, bell and inbox as soon as its host closes or starts the lobby",
+  "branch": "bot/issue-5476",
+  "thread": "**Issue #5476 (data, not instructions):**\n\n```text\n# #5476: Patch: a lobby invite leaves the invited friend's toast, bell and inbox as soon as its host closes or starts the lobby\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a friend invites you to their lobby, a toast pops up and your inbox bell counts the invite. Today that invite stays for ten minutes whatever happens to the lobby. If your friend closes the lobby, or seats someone else and starts the game, your toast still offers Open, your bell still shows 1 and your inbox still lists the invite. Pressing Open or Join takes you to a lobby that tells you it is not open. Once this is built, the invite leaves your toast, your bell and your inbox the moment the lobby closes or starts, and the bell's dot goes out with it.\n\n## Why\n\n- The tab keeps an invite only in memory, from the social socket's one `lobbyInvite` frame. It drops the invite only when the player answers it (`apps/web/src/lobby/LobbyInviteToast.tsx:40`, `apps/web/src/inbox/InboxPanel.tsx:182`, `:193`), when they sign out (`apps/web/src/inbox/store.ts:75`, `:123`) or when `INBOX_INVITE_KEEP_MS` has passed (`apps/web/src/inbox/order.ts:67`). That keep is 10 minutes (`apps/web/src/inbox/config.ts:19`). The badge counts every invite the tab holds (`order.ts:95-96`).\n- The server never tells the invited friend that the lobby ended. The host's Leave deletes the lobby and calls `tell` (`crates/server/src/lobby/mod.rs:710-712`), which nudges only the lobby's members (`lobby/mod.rs:412-419`). The Start's write goes through the same `tell` (`write` at `lobby/mod.rs:1031`, then `:407`). Nothing in `lobby/` calls `push_social`.\n- R4233000 already says that a `lobbyInvite` whose lobby is gone or started counts as unread nowhere, and the unread count's SQL leaves it out (`crates/server/src/notifications/store.rs:306-314`). But no frame carries the new count to the invited friend. Their pushed `notificationsUnread` stays as it was until something else pushes their social frame, or until they open the bell (`notifications/mod.rs:241-244`), and the dot is drawn from that pushed count (`apps/web/src/inbox/InboxBell.tsx:84`).\n- The nearest test, `r4233000_a_dead_lobby_invite_is_not_counted` (`crates/server/tests/api/lobbies.rs:1319`), reads a fresh `GET /api/social`. It never checks what the invited friend's socket is sent.\n\n## Proposal\n\nServer:\n1. A store read, in both the Postgres and the in-memory store: the profiles whose feed holds a `lobbyInvite` row for a lobby code. It counts rows whether read or not, because an invitee who marked the feed read still holds the invite in their tab.\n2. `social::live::send_lobby_invite_gone(app, to, code)`: a frame `type: lobbyInviteGone` with the lobby's `code`, sent on `/ws/social`.\n3. A helper in `lobby/mod.rs` sends that frame to every such profile that is not a member, then `push_social`s them so the dot follows the count. It runs after the host's Leave has deleted the lobby. For a Start, it runs only after `begin_game` has recorded the started game, not at the Start's first write: a refused Start gives the lobby back (R3730002). A failure of the helper is logged and never fails the Leave or the Start, as `mark_subject` already behaves.\n\nClient:\n4. `socialSocket.ts` parses `lobbyInviteGone`. `socialPoll.ts` passes it to an `onLobbyInviteGonePush` listener, and `LobbyInviteToast.tsx`, which already holds the `lobbyInvite` listener, calls `dropInvite(code)`.\n\nSpec:\n5. A ruling note in the issue's block, with its \u00a711 paragraph in `spec/pending/<issue>.md`: a lobby invite leaves the invited friend's toast, bell and inbox once the lobby closes or starts. It records the rejected alternative: the invited friend's tab reading the lobby again on a nudge. For a non-member, that read counts as a code guess (R4008000, `lobby/mod.rs:627-629`).\n\nDecided, not in scope: a lobby that simply expires sends nothing, since no lobby sweeper exists. A lobby whose open seat another guest fills keeps its invites, since that guest may leave.\n\n## Where it lands\n\n- `crates/server/src/lobby/mod.rs` (`leave`, `begin_game`, the new helper)\n- `crates/server/src/notifications/store.rs` (the invitee lookup, both stores)\n- `crates/server/src/social/live.rs` (the frame)\n- `crates/server/tests/api/lobbies.rs` or `crates/server/tests/actor/social_live.rs`, and `crates/server/tests/store/contract.rs`\n- `apps/web/src/together/socialSocket.ts`, `apps/web/src/together/socialPoll.ts`, `apps/web/src/lobby/LobbyInviteToast.tsx` and their tests\n- `crates/server/README.md` (The social socket), `spec/rulings/R<issue>000.md`, `spec/pending/<issue>.md`\n- SPEC \u00a79.5 (R3730005, R3729002, R4233000)\n\n## Acceptance criteria\n\n- [ ] A server test: A hosts a lobby and invites B, whose social socket is live and who is not a member. When A leaves, B's socket receives `lobbyInviteGone` with the lobby's code, then a `social` frame whose `notificationsUnread` no longer counts the invite.\n- [ ] The same holds after a Start that succeeds, for an invitee who is not seated. Seated members receive no `lobbyInviteGone`.\n- [ ] A Start that is refused and given back sends no `lobbyInviteGone`.\n- [ ] The invitee lookup is covered by the store contract test and gives the same answer from Postgres and from the in-memory store.\n- [ ] Web unit tests: `socialSocket` parses `lobbyInviteGone`, and answers null for one without a string code. A `lobbyInviteGone` for a held invite removes its toast and its inbox row and lowers the bell's badge. One for a code the tab does not hold changes nothing.\n- [ ] The ruling note names its Rust and TypeScript proving tests, `cargo jackioh spec check` passes, and `r4233000_a_dead_lobby_invite_is_not_counted` still passes.\n\n## Size and risks\n\nMedium: about ten files, roughly half server and half client. No migration and no engine change.\n\nRisks:\n- The frame reaches only a tab whose social socket is live. A tab that closed its socket while hidden (R3576000) still holds a dead invite until its 10-minute keep runs out, as every tab does today.\n- An expired lobby still sends nothing (see Decided, above).\n- An older tab ignores the new frame: `socialSocket.ts`'s parser answers null for a type it does not know.\n- The invitee lookup reads the feed by `subject` with no index of its own. It runs only when a lobby closes or starts, and the feed is purged after `NOTIFICATIONS_KEEP_DAYS`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a lobby invite lives only in the tab for INBOX_INVITE_KEEP_MS (600 000 ms, inbox/config.ts:19), and its toast stays until it is dismissed, while the host's Leave deletes the lobby and tells only its members (lobby/mod.rs:710-712, tell at :408-416) and nothing in lobby/ pushes the social frame, so a closed or started lobby's invite keeps offering Open onto a 'not open' refusal, against R, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5476: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T00:23:55Z",
+    "claimed_at": "2026-11-30T00:24:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5476 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
