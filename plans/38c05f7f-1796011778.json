@@ -1,0 +1,81 @@
+{
+  "action": "plan",
+  "number": 5497,
+  "title": "Patch: no deck holds the Dormant Starship: the save and queue checks refuse a card only a rule makes, as its ruling says",
+  "branch": "bot/issue-5497",
+  "thread": "**Issue #5497 (data, not instructions):**\n\n```text\n# #5497: Patch: no deck holds the Dormant Starship: the save and queue checks refuse a card only a rule makes, as its ruling says\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Dormant Starship is the hull that shows up when a Starship Piece dies. The rules say it is never in a deck: only that death makes it. Today nothing stops a player from putting it in one. A player who owns a copy (a pack can give one) can add it to a deck in the deck builder, where it shows once \"owned\" is unchecked. The deck saves, and it passes the check every deck goes through before a match, so the player can draw the hull and play it from hand for 3 mana. Once this is built, the deck builder stops offering it. A deck that holds it is refused at save and at queue with a plain reason (\"only a Starship Piece's death makes it\"), the same way a Token is refused today. Whether packs should give the card at all is left alone.\n\n## Why\n\n- R1857001 (`spec/rulings/R1857001.md`) says the Dormant Starship \"is **in no pool and no deck**: \u2026 `deckable` refuses it\". `deckable` (`crates/engine/src/catalog.rs:1192`) does refuse it through `made_by_a_rule` (`catalog.rs:841`, `RULE_MADE_DEF_IDS` at `:838`). But no deck check calls `deckable`, and the ruling's proving test (`crates/engine/tests/rules/starship.rs:1243`, `r1857001_the_dormant_starship_is_in_no_pool_and_no_deck`) tests only that function, not a deck.\n- The queue check, **L3** (`crates/engine/src/validator.rs:359-388`), refuses only `def.is_token()` and `!set_is_open(def.set)`. The catalog has the hull as `\"token\":false`, Legendary, cost 3, of Stinkyscape, a set that ships, so L3 lets it through. `crates/engine/tests/rules/validator.rs` has no case for it. Glitch, the other card a rule makes, is a token (`\"token\":true`), so the hull is the only card that slips through today.\n- The save check, **D3**, takes its predicate from the server's `deckable_in` (`crates/server/src/api/decks.rs:270-273`): \"in the catalog and not a Token\". That lets the hull through as well.\n- The deck builder's `poolFrom` (`apps/web/src/game/deckbuilder/loadout.ts:31-42`) drops Tokens and Glitch only. With \"owned\" unchecked it gets `null` for the collection (`filters.ts:447-457`) and offers the hull. **L5** checks only that the player owns the copies, and `pack_pool` (`crates/shared/src/economy/roll.rs:92-95`) keeps every non-token card of a shipped set, so owning one is possible.\n- \u00a79.4's own L3 line (`spec/09-architecture/9.4-accounts-collection-loadouts.md`, \"no Token-tagged cards and no card of a set that has not shipped\") contradicts R1857001's \"no deck\", and CLAUDE.md treats such a disagreement as the bug.\n- This is the half of #5416 its judge singled out: \"The deck half is a confirmed bug worth building alone \u2026 the pack and collection half is an economy call.\" It is offered alone here and leaves packs, the collection and cosmetics as they are.\n\n## Proposal\n\n1. **L3** (`validator.rs`): after the token branch, add a branch that refuses a card `made_by_a_rule`, with its own message, e.g. `\"{deck} cannot contain {card}: only a rule makes it, and no deck holds it.\"`. Keep the token and not-shipped messages as they are.\n2. **D3** (server): make `deckable_in` refuse a card `made_by_a_rule` too (the server already depends on `jackioh_engine`), so a save is refused before the queue would refuse it.\n3. **Deck builder**: `poolFrom` drops the rule-made ids. Generate `RULE_MADE_DEF_IDS` into `apps/web/src/wire/engineConfig.ts`, as `GLITCH_DEF_ID` already is (rule 9: the client restates no number or id), and read it there in place of the separate Glitch check.\n4. **Spec**: \u00a79.4's L3 (and D3) line adds \"no card only a rule makes ([[R1857001]])\". Add a ruling in the issue's block that amends R1857001 and \u00a79.4, with its \u00a711 paragraph in `spec/pending/<issue>.md`. It also says what happens to a deck saved before the fix: the queue refuses it at L3 until the card comes out, as it would refuse a card banned since the save (L6), and the copy the player owns stays.\n5. Add the new message's `zh-CN.json` entry beside L3's two (`apps/web/src/i18n/zh-CN.json:2323-2324`).\n\n## Where it lands\n\n- `crates/engine/src/validator.rs` (L3), `crates/engine/tests/rules/validator.rs`\n- `crates/engine/src/config.rs` / the `ts` export that writes `apps/web/src/wire/engineConfig.ts` (`RULE_MADE_DEF_IDS`)\n- `crates/server/src/api/decks.rs` (`deckable_in`, D3) and its test\n- `apps/web/src/game/deckbuilder/loadout.ts` (`poolFrom`) and its test, `apps/web/src/i18n/zh-CN.json`\n- `spec/09-architecture/9.4-accounts-collection-loadouts.md` (\u00a79.4 L3/D3), a new `spec/rulings/R<n>.md`, `spec/pending/<issue>.md`\n\n## Acceptance criteria\n\n- [ ] A loadout whose deck holds `stinkyscape-t-dormant-starship` gets an L3 error naming that card and deck (a rules test named after the new ruling, `r<n>_\u2026`), and that test fails on today's validator.\n- [ ] A loadout with no such card validates exactly as before: the existing validator tests pass unchanged.\n- [ ] The server refuses a deck save holding the hull with a D3 issue (a test in the server's deck suite).\n- [ ] `poolFrom` leaves the hull out with and without a collection (a web test, `it(\"R<n> \u2026\")`), and Glitch stays out.\n- [ ] `RULE_MADE_DEF_IDS` reaches `engineConfig.ts` through the generator. Nothing in the client writes the id by hand.\n- [ ] \u00a79.4's L3 line and the new ruling agree with R1857001, and `cargo jackioh spec check` passes.\n- [ ] The new L3 message has its `zh-CN.json` entry.\n\n## Size and risks\n\nSmall, about 8 to 10 files, mostly tests and spec: `difficulty:medium`. One risk is a saved deck that already holds the hull: it stops queueing until the player takes the card out. That is the rule working, and the ruling should say so. Play itself is untouched, and so are the fuzz's deck pools and the dungeon run's card pool, which already leave the hull out (`made_by_a_rule` in `crates/tools/src/fuzz.rs`, `deckable` in `crates/run/src/fight.rs:56`). Packs and collections are deliberately out of scope.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed rules bug: R1857001 says the Dormant Starship is in no deck and `deckable` (`catalog.rs:1192`) refuses it, but queue check L3 (`validator.rs:359-388`) refuses only tokens and unshipped sets, save check D3's `deckable_in` (`api/decks.rs:270-273`) refuses only tokens, and `poolFrom` (`loadout.ts:31-42`) drops only tokens and Glitch, while `pack_pool` (`roll.rs:92-95`) can hand a player a c, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5497: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T04:05:19Z",
+    "claimed_at": "2026-11-30T04:10:01Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5470 is held for `claude-7` until 22:10 (5-hour usage is 77%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5314 skipped: it waits for #5313 to close first",
+    "#5315 skipped: it waits for #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
