@@ -17,24 +17,20 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// Start = "<!-- jackioh-bot:plan -->"
 var Start string = "<!-- jackioh-bot:plan -->"
 
-// End = "<!-- /jackioh-bot:plan -->"
 var End string = "<!-- /jackioh-bot:plan -->"
 
-// BodyLimit: GitHub refuses a description over 65,536 characters; the plan gives way, never the
-// task.
+// BodyLimit: GitHub refuses a description over 65,536 characters; the plan gives way, never the task.
 var BodyLimit int = 65000
 
 // PlanWords is what the plan prompt asks a planner to stay under (`bot/prompts/plan.md`, #208).
 var PlanWords int = 2500
 
 // PlanChars is how much of a planner's answer becomes the plan: its beginning, where the goal and
-// the first steps are, never its end alone (`work.py`), and how much a comment carrying a plan the
-// description could not take shows (`deliver.py`). Room over PLAN_WORDS, so a plan that runs a
-// little long is kept whole, and well under BODY_LIMIT and `threads.MAX_CHARS`, so the task and
-// its comments keep room beside it. #307's plan was cut at the old 20,000.
+// the first steps are (`work.py`), and how much a comment carrying a plan the description could not
+// take shows (`deliver.py`). Room over PLAN_WORDS, and well under BODY_LIMIT and
+// `threads.MAX_CHARS`. #307's plan was cut at the old 20,000.
 var PlanChars int = 30000
 
 var (
@@ -78,9 +74,8 @@ func WithPlan(body string, plan string, who string, link string /* = "" */) stri
 	return strings.TrimLeft(fmt.Sprintf("%s%s\n%s\n", head, text, End), "\n")
 }
 
-// tableHeading is _TABLE_HEADING, `(?im)^\s*(?:#+\s*)?(?:\d+\.\s*)?\**\s*files to touch\b`,
-// without its `\b`, which tableHeadingEnd checks: the heading's end is used, so the boundary
-// cannot be a character the match takes.
+// tableHeading is `(?im)^\s*(?:#+\s*)?(?:\d+\.\s*)?\**\s*files to touch\b` without its `\b`, which
+// tableHeadingEnd checks.
 var tableHeading = regexp.MustCompile(`(?im)^` + py.ReS + `*(?:#+` + py.ReS + `*)?(?:` + py.DigitClass + `+\.` +
 	py.ReS + `*)?\**` + py.ReS + `*files to touch`)
 
@@ -88,9 +83,8 @@ var pathCell = regexp.MustCompile("`([^`]+)`")
 
 var wordChar = regexp.MustCompile(`^` + py.ReW)
 
-// tableHeadingEnd is _TABLE_HEADING.search(text).end(), or -1 when there is no heading. A match
-// starts at a line, so a later one never starts inside an earlier one's "files to touch": the
-// first that a word character does not follow is Python's.
+// tableHeadingEnd is the end of the first `files to touch` heading, or -1. A match starts at a
+// line, so the first that a word character does not follow is Python's.
 func tableHeadingEnd(text string) int {
 	for _, m := range tableHeading.FindAllStringIndex(text, -1) {
 		if !wordChar.MatchString(text[m[1]:]) {
@@ -100,7 +94,6 @@ func tableHeadingEnd(text string) int {
 	return -1
 }
 
-// onlyChars is set(s) <= set(chars).
 func onlyChars(s, chars string) bool {
 	for _, r := range s {
 		if !strings.ContainsRune(chars, r) {
@@ -111,11 +104,9 @@ func onlyChars(s, chars string) bool {
 }
 
 // FilesToTouch is the paths in the first column of the plan's **Files to touch** table, in order
-// (`bot/prompts/plan.md` asks for it), which `human.PlanNeeds` reads. It was `easy.plan_paths`
-// until #2748 retired the easy rule that also read it.
-//
-// A row's first cell may hold its path in backticks or bare; a header row, the separator row and
-// a cell that is not a path (no `/` or `.`) are skipped.
+// (`bot/prompts/plan.md` asks for it), which `human.PlanNeeds` reads. A row's first cell may hold
+// its path in backticks or bare; a header row, the separator row and a cell that is not a path (no
+// `/` or `.`) are skipped.
 func FilesToTouch(plan string) []string {
 	text := plan
 	end := tableHeadingEnd(text)

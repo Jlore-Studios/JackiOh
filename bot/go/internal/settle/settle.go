@@ -4,8 +4,7 @@
 // `git merge-tree --write-tree`, which merges two commits into a tree with no checkout and no model:
 // against `main` (`TestMerge`), and against `main` as it will be once each other open pull request
 // whose changed files overlap it has landed (`Pulls`, `Landed`). The work job runs them, with the
-// job's read-only token (git fetches the other pull requests' heads, `refs/pull/<n>/head`, and the
-// job's client lists them); deliver, which holds the state file, decides which of them are ahead
+// job's read-only token; deliver, which holds the state file, decides which of them are ahead
 // (approved earlier and conflict-free) and runs them itself when the work job could not.
 package settle
 
@@ -22,26 +21,22 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// PullsLimit is how many open pull requests a test-merge reads.
 var PullsLimit = 100
 
-// PullRef is where a pull request's head is fetched to: `refs/settle/pull/<n>`.
 var PullRef = "refs/settle/pull/"
 
-// Merge is what a test-merge found: the tree it made, the files it left conflicted, or why git could
-// not tell (`Problem`, then nothing else is said).
+// Merge is what a test-merge found: the tree it made, the files it left conflicted, or why git
+// could not tell (`Problem`).
 type Merge struct {
 	Tree      string
 	Conflicts []string
 	Problem   string
 }
 
-// Clean is: git merged it with no conflict.
 func (x *Merge) Clean() bool { return x.Problem == "" && len(x.Conflicts) == 0 }
 
 // TestMerge test-merges `theirs` into `ours` in `repo`, with no checkout (`git merge-tree
-// --write-tree`): exit 0 is clean, 1 conflicted (the tree, then the conflicted files), anything
-// else a merge git could not make.
+// --write-tree`): exit 0 is clean, 1 conflicted, anything else a merge git could not make.
 func TestMerge(repo *git.Git, ours, theirs string) *Merge {
 	proc := repo.Run(false, 600, nil, "merge-tree", "--write-tree", "--name-only", "--no-messages", ours, theirs)
 	var lines []string
@@ -70,8 +65,8 @@ func TestMerge(repo *git.Git, ours, theirs string) *Merge {
 }
 
 // Landed is `pull` merged into `base` as a commit with no ref (`git commit-tree` of their clean
-// test-merge): `main` as it will be once that pull request lands, for testing what merges after it.
-// "" and why when the two do not merge cleanly.
+// test-merge): `main` as it will be once that pull request lands. "" and why when the two do not
+// merge cleanly.
 func Landed(repo *git.Git, base, pull string, who *git.Identity) (string, string) {
 	merged := TestMerge(repo, base, pull)
 	if !merged.Clean() {
@@ -93,32 +88,26 @@ func Landed(repo *git.Git, base, pull string, who *git.Identity) (string, string
 // Pull is an open pull request whose changed files overlap this one's, and what this one's
 // test-merge after it found.
 type Pull struct {
-	Number int
-	// Head is the commit fetched for it.
-	Head string
-	// Overlap is the files both change.
-	Overlap []string
-	// Conflicts is the files this one conflicts in once that one has landed.
+	Number    int
+	Head      string
+	Overlap   []string
 	Conflicts []string
-	// Problem is why it could not be tested: "it conflicts with `main` itself" takes it out of the
-	// order until it is resolved; any other leaves it unknown.
+	// Problem is why it could not be tested: "it conflicts with `main` itself" takes it out of the order
+	// until resolved; any other leaves it unknown.
 	Problem string
 }
 
-// ToDict is the pull request's entry in the run's result.
 func (x *Pull) ToDict() *pyjson.Object {
 	return pyjson.New("number", x.Number, "head", x.Head, "overlap", pyjson.ListOf(x.Overlap),
 		"conflicts", pyjson.ListOf(x.Conflicts), "problem", x.Problem)
 }
 
-// FromDict is a Pull read back from a result (`ToDict`).
 func FromDict(entry *pyjson.Object) *Pull {
 	return &Pull{Number: py.MustInt(py.Or(entry.Get("number"), 0)), Head: py.OrStr(entry.Get("head"), ""),
 		Overlap: strs(entry.Get("overlap")), Conflicts: strs(entry.Get("conflicts")),
 		Problem: py.OrStr(entry.Get("problem"), "")}
 }
 
-// Conflicted is: this one conflicts once that one has landed.
 func (x *Pull) Conflicted() bool { return x.Problem == "" && len(x.Conflicts) > 0 }
 
 func strs(v any) []string {
@@ -130,11 +119,10 @@ func strs(v any) []string {
 }
 
 // Pulls test-merges pull request `number`, at `head`, after each other open pull request into
-// `branch` whose changed files overlap it: each is fetched from origin into `repo` (its
-// `refs/pull/<n>/head`, else its branch), `main` (`origin/<branch>`, which the caller fetched) is
-// merged with it as it will land (`Landed`), and `head` is test-merged into that. Pull requests that
-// overlap nothing are left out. The second value is why the open pull requests could not be read,
-// "" when they were.
+// `branch` whose changed files overlap it: each is fetched into `repo`, `main` (`origin/<branch>`,
+// which the caller fetched) is merged with it as it will land (`Landed`), and `head` is test-merged
+// into that. Pull requests that overlap nothing are left out. The second value is why the open pull
+// requests could not be read, "" when they were.
 func Pulls(repo *git.Git, client gh.Client, number int, head string, branch string, who *git.Identity) ([]*Pull, string) {
 	found := []*Pull{}
 	if client == nil {
@@ -195,8 +183,8 @@ func Pulls(repo *git.Git, client gh.Client, number int, head string, branch stri
 	return found, ""
 }
 
-// fetchAll fetches every one of `pulls`' heads (`refs/pull/<n>/head`) into `refs/settle/pull/<n>`
-// in one fetch: true when git fetched them all.
+// fetchAll fetches every one of `pulls`' heads into `refs/settle/pull/<n>` in one fetch: true when
+// git fetched them all.
 func fetchAll(repo *git.Git, pulls []*pyjson.Object) bool {
 	if len(pulls) == 0 {
 		return false
@@ -210,7 +198,7 @@ func fetchAll(repo *git.Git, pulls []*pyjson.Object) bool {
 }
 
 // fetchPull fetches pull request `number`'s head into `refs/settle/pull/<n>`: GitHub's
-// `refs/pull/<n>/head`, else its branch (`ref`, a branch of this repository). The commit, or "".
+// `refs/pull/<n>/head`, else its branch (`ref`). The commit, or "".
 func fetchPull(repo *git.Git, number int, ref string) string {
 	local := fmt.Sprintf("%s%d", PullRef, number)
 	refspecs := []string{fmt.Sprintf("+refs/pull/%d/head:%s", number, local)}
@@ -227,7 +215,6 @@ func fetchPull(repo *git.Git, number int, ref string) string {
 	return ""
 }
 
-// short is a commit's first 12 characters, or the ref as it is.
 func short(ref string) string {
 	if py.Len(ref) == 40 && strings.Trim(ref, "0123456789abcdef") == "" {
 		return py.SliceTo(ref, 12)

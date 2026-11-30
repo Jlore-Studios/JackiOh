@@ -14,12 +14,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// TimeOfDay is Python's datetime.time: a wall-clock time with no date or zone.
 type TimeOfDay struct {
 	Hour, Minute, Second int
 }
 
-// Compare is Python's ordering of two `time`s: -1, 0 or 1.
 func (t TimeOfDay) Compare(o TimeOfDay) int {
 	a, b := t.seconds(), o.seconds()
 	switch {
@@ -33,14 +31,12 @@ func (t TimeOfDay) Compare(o TimeOfDay) int {
 
 func (t TimeOfDay) seconds() int { return (t.Hour*60+t.Minute)*60 + t.Second }
 
-// TimeOf is `dt.time()`: the wall clock of `dt` in its own location, to the second. Python's
-// `time` also keeps the microseconds; every TimeOfDay the harness compares with is a whole
-// minute, so dropping them changes no comparison.
+// TimeOf is `dt.time()`: the wall clock of `dt` in its own location, to the second (every
+// TimeOfDay the harness compares with is a whole minute, so dropping microseconds changes nothing).
 func TimeOf(dt time.Time) TimeOfDay {
 	return TimeOfDay{dt.Hour(), dt.Minute(), dt.Second()}
 }
 
-// ISO is `dt` as ISO-8601 UTC with a trailing Z, to the second.
 func ISO(dt time.Time) string {
 	u := dt.UTC()
 	// strftime's %Y does not pad a year below 1000 on glibc; Go's "2006" would.
@@ -48,10 +44,9 @@ func ISO(dt time.Time) string {
 		u.Hour(), u.Minute(), u.Second())
 }
 
-// ParseISO is an aware UTC datetime from ISO text, or None (the zero time) when `text` is empty
-// or unreadable. (So 0001-01-01T00:00:00Z itself reads as None.) A text whose instant falls
-// outside years 1 to 9999 raises (panics with) Python's OverflowError, which Python does not
-// catch here either.
+// ParseISO is an aware UTC datetime from ISO text, or the zero time (None) when `text` is empty or
+// unreadable. An instant outside years 1 to 9999 panics with Python's OverflowError, which Python
+// does not catch here either.
 func ParseISO(text string) time.Time {
 	if text == "" {
 		return time.Time{}
@@ -63,8 +58,8 @@ func ParseISO(text string) time.Time {
 	return parsed
 }
 
-// ParseISOValue is parse_iso of a JSON value, as the Python passes whatever a record holds:
-// None (the zero time) for a falsy value, else the time its str() reads as.
+// ParseISOValue is parse_iso of a JSON value: the zero time for a falsy value, else the time its
+// str() reads as.
 func ParseISOValue(v any) time.Time {
 	if !pyjson.Truthy(v) {
 		return time.Time{}
@@ -72,17 +67,14 @@ func ParseISOValue(v any) time.Time {
 	return ParseISO(py.Str(v))
 }
 
-// Now is the current instant, or `override` (HARNESS_NOW) when it parses.
 func Now(override string /* = "" */) time.Time {
 	fixed := ParseISO(override)
 	if !fixed.IsZero() {
 		return fixed
 	}
-	// datetime.now() keeps microseconds and has no monotonic reading.
 	return time.Now().UTC().Truncate(time.Microsecond)
 }
 
-// Zone is the named IANA zone. America/Chicago falls back to fixed US rules without tzdata.
 func Zone(name string) *time.Location {
 	validateZoneKey(name)
 	// zoneinfo has no "Local", and Go's LoadLocation would read it as the host's zone.
@@ -97,8 +89,7 @@ func Zone(name string) *time.Location {
 	return time.UTC
 }
 
-// validateZoneKey raises the ValueError zoneinfo raises for a key that is no relative path
-// (zoneinfo._tzpath.validate_tzfile_path); zone() does not catch it.
+// validateZoneKey raises the ValueError zoneinfo raises for a key that is no relative path.
 func validateZoneKey(name string) {
 	if strings.HasPrefix(name, "/") {
 		panic(fmt.Errorf("ZoneInfo keys may not be absolute paths, got: %s", name))
@@ -112,8 +103,7 @@ func validateZoneKey(name string) {
 	}
 }
 
-// UsCentral is US Central time with the 2007 DST rules, for hosts without tzdata. A naive
-// datetime is a time.Time whose wall clock (in any location) is read as is.
+// UsCentral is US Central time with the 2007 DST rules, for hosts without tzdata.
 type UsCentral struct {
 }
 
@@ -125,10 +115,8 @@ func (x *UsCentral) dstBounds(year int) (time.Time, time.Time) {
 	return start.Add(2 * time.Hour), end.Add(2 * time.Hour)
 }
 
-// pyWeekday is date.weekday(): Monday 0 to Sunday 6.
 func pyWeekday(t time.Time) int { return (int(t.Weekday()) + 6) % 7 }
 
-// naive is dt.replace(tzinfo=None): its wall clock, as a UTC time.
 func naive(dt time.Time) time.Time {
 	return time.Date(dt.Year(), dt.Month(), dt.Day(), dt.Hour(), dt.Minute(), dt.Second(),
 		dt.Nanosecond(), time.UTC)
@@ -138,7 +126,6 @@ func (x *UsCentral) Utcoffset(dt time.Time) time.Duration {
 	return -6*time.Hour + x.Dst(dt)
 }
 
-// Dst is the DST offset at the wall clock `dt`; the zero time stands for None.
 func (x *UsCentral) Dst(dt time.Time) time.Duration {
 	if dt.IsZero() {
 		return 0
@@ -158,7 +145,6 @@ func (x *UsCentral) Tzname(dt time.Time) string {
 	return "CST"
 }
 
-// Fromutc is the Central wall clock of the UTC instant `dt`, in a fixed zone named CST or CDT.
 func (x *UsCentral) Fromutc(dt time.Time) time.Time {
 	standard := naive(dt.UTC()).Add(-6 * time.Hour)
 	start, end := x.dstBounds(standard.Year())
@@ -169,8 +155,8 @@ func (x *UsCentral) Fromutc(dt time.Time) time.Time {
 	return dt.In(time.FixedZone("CST", -6*3600))
 }
 
-// usCentralLocation is _UsCentral as a Location: one transition long ago into CST, then the
-// 2007 rules (`CST6CDT,M3.2.0,M11.1.0`) for every year after, written as TZif data.
+// usCentralLocation is _UsCentral as a Location: one transition long ago into CST, then the 2007
+// rules (`CST6CDT,M3.2.0,M11.1.0`) for every year after, as TZif data.
 func usCentralLocation() *time.Location {
 	var b []byte
 	be32 := func(v uint32) { b = append(b, byte(v>>24), byte(v>>16), byte(v>>8), byte(v)) }
@@ -202,9 +188,8 @@ func usCentralLocation() *time.Location {
 	return loc
 }
 
-// ParseHhmm is clock.parse_hhmm. Its error is the ValueError Python raises, with Python's
-// message; an hour or minute beyond a C int raises (panics with) the OverflowError time()
-// raises, which no caller catches.
+// ParseHhmm is clock.parse_hhmm. Its error is the ValueError Python raises; an hour or minute
+// beyond a C int panics with the OverflowError time() raises, which no caller catches.
 func ParseHhmm(text string) (TimeOfDay, error) {
 	parts := strings.Split(py.Strip(text), ":")
 	if len(parts) < 2 {
@@ -222,7 +207,6 @@ func ParseHhmm(text string) (TimeOfDay, error) {
 	if err != nil {
 		return TimeOfDay{}, err
 	}
-	// time()'s arguments are C ints, all read before any is checked.
 	for _, v := range []struct {
 		n   int
 		big bool
@@ -245,14 +229,12 @@ func ParseHhmm(text string) (TimeOfDay, error) {
 	return TimeOfDay{Hour: hours, Minute: minutes}, nil
 }
 
-// Window is a daily window in a local zone, such as 21:00 to 07:00 America/Chicago.
 type Window struct {
 	ZoneName string
 	Start    TimeOfDay
 	End      TimeOfDay
 }
 
-// WindowOf is Window.of. A start or end that is not HH:MM raises (panics with) the ValueError.
 func WindowOf(zoneName string, start string, end string) *Window {
 	s, err := ParseHhmm(start)
 	if err != nil {
@@ -273,16 +255,15 @@ func (x *Window) IsOpen(at time.Time) bool {
 	return local.Compare(x.Start) >= 0 || local.Compare(x.End) < 0
 }
 
-// localInstant is `datetime(day.year, day.month, day.day, at.hour, at.minute, tzinfo=tz)`: the
-// wall clock read as zoneinfo reads it (fold=0), so a time a transition skips or repeats takes
-// the offset in force before the transition.
+// localInstant is the wall clock read as zoneinfo reads it (fold=0): a time a transition skips or
+// repeats takes the offset in force before it.
 func (x *Window) localInstant(day time.Time, at TimeOfDay) time.Time {
 	tz := Zone(x.ZoneName)
 	return fold0(day.Year(), day.Month(), day.Day(), at.Hour, at.Minute, tz)
 }
 
-// fold0 is a wall clock in `loc` as zoneinfo reads a datetime with fold=0: past a transition
-// only once the wall clock is past it under both offsets, else with the offset before it.
+// fold0 is a wall clock in `loc` as zoneinfo reads fold=0: past a transition only once the wall
+// clock is past it under both offsets, else with the offset before it.
 func fold0(year int, month time.Month, day, hour, minute int, loc *time.Location) time.Time {
 	wall := time.Date(year, month, day, hour, minute, 0, 0, time.UTC).Unix()
 	guess := time.Date(year, month, day, hour, minute, 0, 0, loc)
@@ -303,14 +284,12 @@ func fold0(year int, month time.Month, day, hour, minute int, loc *time.Location
 	return time.Unix(wall-int64(offset), 0).In(loc)
 }
 
-// calendarDay is the date `offset` days after `local`'s, as `local + timedelta(days=offset)`
-// gives it (wall-clock arithmetic, whatever the zone does that day).
+// calendarDay is the date `offset` days after `local`'s (wall-clock arithmetic).
 func calendarDay(local time.Time, offset int) time.Time {
 	y, m, d := local.Date()
 	return time.Date(y, m, d+offset, 0, 0, 0, 0, time.UTC)
 }
 
-// NextOpen is the next instant the window opens, at or after `at` (UTC).
 func (x *Window) NextOpen(at time.Time) time.Time {
 	local := at.In(Zone(x.ZoneName))
 	for offset := 0; offset < 3; offset++ {
@@ -328,7 +307,6 @@ func (x *Window) Describe() string {
 		x.End.Minute, x.ZoneName)
 }
 
-// HumanDelta is `3h 05m`, `12m` or `now`.
 func HumanDelta(delta time.Duration) string {
 	minutes := py.FloorDiv(int(delta), int(time.Minute))
 	if minutes <= 0 {

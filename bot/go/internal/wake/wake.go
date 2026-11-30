@@ -2,11 +2,10 @@
 //
 // The wake (`.github/workflows/claude-wake.yml`): at `WAKE_AT` America/Chicago and every `EVERY`
 // around it, each Claude subscription whose 5-hour session is not running gets one turn of the
-// smallest model at low effort, so its session starts then and resets five hours later, rather than
-// at whatever hour its next run lands. A session the state file shows running is left alone, and so
-// is one whose usage limit refused a call or has a window full until later, and every subscription
-// of a bot that is halted, since the turn is a model call. A ping its limit refuses is reported, not
-// failed: the next wake time tries it again.
+// smallest model at low effort, so its session starts then and resets five hours later. A session
+// the state file shows running is left alone, and so is one whose usage limit refused a call or has
+// a window full until later, and every subscription of a bot that is halted, since the turn is a
+// model call. A ping its limit refuses is reported, not failed.
 //
 // GitHub starts this repository's schedules late and drops some, so the workflow fires every hour
 // and a run within `EARLY` before a wake time sleeps until it (`wake_time`); one that starts after
@@ -26,45 +25,35 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/runner"
 )
 
-// Ping is runner.ping as this module holds it; a variable so the tests can replace it.
 var Ping = runner.Ping
 
-// Zone is ZONE.
 var Zone string = "America/Chicago"
 
-// WakeAt is WAKE_AT. The wake times: `WAKE_AT` in `ZONE` and every `EVERY` around it, so 02:00,
-// 06:00, 10:00, 14:00, 18:00 and 22:00. `EVERY` divides a day, and `EARLY` and `LATE` add up to no
-// more than it, so each run is for at most one wake time.
+// WakeAt is WAKE_AT. The wake times are `WAKE_AT` in `ZONE` and every `EVERY` around it (02:00,
+// 06:00, …). `EVERY` divides a day, and `EARLY` and `LATE` add up to no more than it.
 var WakeAt = clock.TimeOfDay{Hour: 6, Minute: 0}
 
-// Every is EVERY.
 var Every = 4 * time.Hour
 
-// Early is EARLY: how long before a wake time a run may start and sleep until it, and Late how long
+// Early is EARLY: how long before a wake time a run may start and sleep until it; Late is how long
 // after it a run that GitHub started late still wakes the sessions.
 var Early = time.Hour
 
-// Late is LATE.
 var Late = 2 * time.Hour
 
-// Model is MODEL.
 var Model string = "claude-haiku-5-5"
 
-// Effort is EFFORT.
 var Effort string = "low"
 
-// Workflow is WORKFLOW.
 var Workflow string = "claude-wake.yml"
 
 // WakeTime is the wake time a run started at `now` is for: the one at most `EARLY` ahead of it or
-// `LATE` behind it, None (the zero time) between them (nothing to do). It is in `ZONE`, as the
-// Python's is.
+// `LATE` behind it, the zero time (None) between them. It is in `ZONE`.
 func WakeTime(now time.Time) time.Time {
 	zone := clock.Zone(Zone)
 	year, month, today := now.In(zone).Date()
 	for _, day := range []int{-1, 0, 1} {
-		// datetime.combine(today + day, WAKE_AT, tzinfo=zone) + step * EVERY: the steps are
-		// added to the wall clock, and each wall time is then read in the zone.
+		// The steps are added to the wall clock, and each wall time is then read in the zone.
 		first := time.Date(year, month, today+day, WakeAt.Hour, WakeAt.Minute, WakeAt.Second, 0, time.UTC)
 		for step := 0; step < int(24*time.Hour/Every); step++ {
 			wall := first.Add(time.Duration(step) * Every)
@@ -78,7 +67,7 @@ func WakeTime(now time.Time) time.Time {
 }
 
 // AlreadyWoken is whether a run of `WORKFLOW` already finished green since the wake time `now` is
-// for: the schedule's later firings queue behind the first, and find the sessions started.
+// for: the schedule's later firings queue behind the first.
 func AlreadyWoken(runs []*pyjson.Object, now time.Time) bool {
 	since := WakeTime(now)
 	if since.IsZero() {
@@ -103,9 +92,8 @@ func runningUntil(entry *pyjson.Object, now time.Time) time.Time {
 	return time.Time{}
 }
 
-// refusedUntil is _refused_until: until when the subscription's limit would refuse a ping: the
-// state file says it refused a call, or has a window (the week's, say) full, that has not reset by
-// `now`.
+// refusedUntil is until when the subscription's limit would refuse a ping: the state file says it
+// refused a call, or has a window full, that has not reset by `now`.
 func refusedUntil(entry *pyjson.Object, now time.Time) time.Time {
 	usage := entry.Obj("usage")
 	times := []time.Time{clock.ParseISOValue(entry.Get("refused_until"))}
@@ -126,8 +114,8 @@ func refusedUntil(entry *pyjson.Object, now time.Time) time.Time {
 	return later
 }
 
-// Accounts is the Claude subscriptions to wake, as the workflow's matrix (`id`, `secret`, `home`,
-// in that order), and a line for each one left alone and why.
+// Accounts is the Claude subscriptions to wake, as the workflow's matrix, and a line for each one
+// left alone and why.
 func Accounts(cfg *config.Config, state *pyjson.Object, now time.Time, home string) ([]*pyjson.Object, []string) {
 	found := []*pyjson.Object{}
 	notes := []string{}
@@ -163,7 +151,6 @@ func Accounts(cfg *config.Config, state *pyjson.Object, now time.Time, home stri
 	return found, notes
 }
 
-// ToWake is `accounts` for this bot now, or none while it is halted (`HALT` or `/harness halt`).
 func ToWake(ctx *hctx.Context, home string) ([]*pyjson.Object, []string) {
 	state := ctx.Store.Load()
 	if ctx.RepoHalted() || state.Truthy("halted") {
@@ -172,15 +159,14 @@ func ToWake(ctx *hctx.Context, home string) ([]*pyjson.Object, []string) {
 	return Accounts(ctx.Cfg, state, ctx.Now(), home)
 }
 
-// Wake is one turn of `MODEL` at `EFFORT` on `provider_id`'s subscription, signed in with the job's
-// `CLAUDE_CODE_OAUTH_TOKEN`; whether it started the session or its usage limit refused it (no
-// failure: there is nothing to start until the limit resets), and what it said.
+// Wake is one turn of `MODEL` at `EFFORT` on `provider_id`'s subscription, signed in with the
+// job's `CLAUDE_CODE_OAUTH_TOKEN`: whether it started the session or its usage limit refused it,
+// and what it said.
 func Wake(cfg *config.Config, providerID string) (bool, string) {
 	provider := cfg.Pool.Get(providerID)
 	if provider == nil || provider.CLI != "claude" {
 		return false, fmt.Sprintf("`%s` is not a Claude subscription here", providerID)
 	}
-	// run=nil is ping's default, subprocess.run.
 	result, usage := Ping(cfg.ClaudeBin(), Model, nil, "", Effort)
 	var text any
 	if result != nil {
@@ -207,14 +193,11 @@ func Wake(cfg *config.Config, providerID string) (bool, string) {
 	return true, fmt.Sprintf("`%s`: the 5-hour session is running, resetting at %s", providerID, py.Str(resets))
 }
 
-// rateLimited is RATE_LIMIT_WORDS.search(text).
 func rateLimited(text string) bool { return runner.RateLimitWords.MatchString(text) }
 
-// localTime is a wall-clock time (held in UTC) read in `zone` as Python's aware datetimes are,
-// with fold=0: a wall time a transition skips or repeats takes the offset from before the
-// transition (Go's time.Date picks either in a gap). The result is in `zone`. Where the wall time
-// does not exist (02:00 on the night the clocks go forward), the Python's datetime still prints
-// 02:00 while this instant prints 03:00 CDT.
+// localTime is a wall-clock time (held in UTC) read in `zone` as Python's aware datetimes are, with
+// fold=0 (Go's time.Date picks either offset in a gap). Where the wall time does not exist (02:00
+// on the night the clocks go forward), Python still prints 02:00 while this instant prints 03:00.
 func localTime(wall time.Time, zone *time.Location) time.Time {
 	unix := wall.Unix()
 	offsetAt := func(at int64) int64 {
