@@ -121,15 +121,6 @@ export function effectsFor(
   return found;
 }
 
-/** R655: the hook's first effect, with its bank name, or null when the hook has none. */
-export function effectFor(
-  table: CardAudioTable,
-  defId: string,
-  hook: CardHook,
-): { name: string; effect: CardEffect } | null {
-  return effectsFor(table, defId, hook)[0] ?? null;
-}
-
 /** `emote-vanilla` -> `vanilla`; anything else -> itself (only emote keys carry the prefix). */
 function emotePortraitOf(defId: string): string {
   return defId.startsWith("emote-") ? defId.slice("emote-".length) : defId;

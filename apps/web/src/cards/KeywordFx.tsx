@@ -438,8 +438,8 @@ const DRAW: Readonly<Record<Exclude<KeywordKind, "Divine Shield" | "Armor">, () 
     </Part>
   ),
 
-  // R3572000: the Stinkyscape+ kinds. GIGA, Frenzy and Evasive draw on the field; the others are drawn only so
-  // the map stays total (their `onField` is false, so no board minion mounts them).
+  // R3572000, R5357000: the Stinkyscape+ kinds. Frenzy and Evasive draw on the field; GIGA and the others are drawn
+  // only so the map stays total (their `onField` is false, so no board minion mounts them).
   GIGA: () => (
     <Part className="kw-glyph-art kw-giga" anim fit="contain">
       <rect x="8" y="8" width="84" height="84" rx="6" fill="none" stroke="#0b0d12" strokeWidth="8" />
