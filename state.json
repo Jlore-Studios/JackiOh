@@ -21447,6 +21447,15 @@
       "failures": 0,
       "feedback_since": "2026-11-30T07:36:46Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-11-30T08:04:39Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: \\\"Last updated X hours ago\\\" beside /stats' current patch\"} -->\n- CI's `web (typecheck, eslint)` failure was this branch's doing: one `StatsLoading` literal missed the new required field. Fixed and verified.\n- **The failure**\n- - `src/routes/stats.test.tsx(1307,17): error TS2741: Property 'loadedAgoMs' is missing` in the R5186000 retry-behind-the-bar test. The branch added `loadedAgoMs` to every other `StatsLoading` literal but missed this one. I reproduced it locally before changing anything.\n- **The fix** ([stats.test.tsx](/home/agent-muse/actions-runner/_work/_temp/work/item-5492/apps/web/src/routes/stats.test.tsx:1307), one line)\n- - Added `loadedAgoMs: null` to that stub, matching the three identical sibling literals (lines 1795, 1966). `null` is behavior-preserving here: `LastUpdated` only accepts a numeric age, so the chip stays hidden exactly as it did with the field absent, and `LoadProgress` never reads the field. No ot\u2026\n- **The two adjusted tests, looked at twice as asked**\n- - R4677000's exclusion of `/api/stats/loading` from the Bearer-token check holds: `get_loading` in [stats.rs](/home/agent-muse/actions-runner/_work/_temp/work/item-5492/crates/server/src/api/stats.rs:3575) takes `_req` unused, so the route is public, and the issue requires the chip for every player.\n- - R5449000's relaxed read-count assertion holds: the chip polls the same route while a load runs.\n- **Checks run (all observed)**\n- - `pnpm --dir apps/web typecheck` \u2014 fully green (first run reproduced the CI error; needed `NODE_OPTIONS=--max-old-space-size=6144` locally and `sh scripts/build-wasm.sh` for the `wasm/pkg` artifact CI downloads; neither is a branch issue).\n- - `pnpm --dir apps/web test src/routes/stats.test.tsx` \u2014 163 passed.\n- - `pnpm --dir apps/web test src/stats/LastUpdated.test.tsx` \u2014 10 passed.\n- - `pnpm exec eslint apps/web/src/routes/stats.test.tsx` and `cargo fmt --check` \u2014 clean.\n- - `git status` shows only the one-line test fix; nothing else to deliver.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5492 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5492/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 5481,
       "kind": "revise",
