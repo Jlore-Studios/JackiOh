@@ -8,7 +8,7 @@ use std::sync::Arc;
 use axum::body::Body;
 use axum::response::Response;
 use jackioh_engine::validator::CatalogSnapshot;
-use jackioh_engine::{CardDef, CardDefs, set_ships};
+use jackioh_engine::{CardDef, CardDefs, made_by_a_rule, set_ships};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -70,6 +70,15 @@ impl Catalog {
         match self.defs.get(card_id) {
             None => false,
             Some(def) => def.is_token(),
+        }
+    }
+
+    /// R1857001, R5497000: whether the card is one only a rule makes (Glitch, the Dormant Starship),
+    /// which no deck holds. An id the catalog lacks is not one.
+    pub fn is_rule_made(&self, card_id: &str) -> bool {
+        match self.defs.get(card_id) {
+            None => false,
+            Some(def) => made_by_a_rule(def),
         }
     }
 

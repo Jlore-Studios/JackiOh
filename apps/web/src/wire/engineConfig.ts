@@ -57,6 +57,7 @@ export const REPLAY_CHECKPOINT_EVERY = 16;
 export const REPLAY_PAGE_STEPS = 16;
 export const ROLL_HEADS = 1;
 export const ROLL_TAILS = 2;
+export const RULE_MADE_DEF_IDS: readonly string[] = ["classic-t-glitch","stinkyscape-t-dormant-starship"];
 export const SANDBOX_ARMOR_MAX = 99;
 export const SANDBOX_DRAW_MAX = 10;
 export const SANDBOX_HERO_HEALTH_MAX = 99;

@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use indexmap::IndexSet;
 use serde_json::{Value, json};
 
-use jackioh_engine::config::DECK_SIZE;
+use jackioh_engine::config::{DECK_SIZE, DORMANT_STARSHIP_DEF_ID};
 use jackioh_engine::validator::{
     CardId, CatalogSnapshot, Collection, LOADOUT_DECKS, LoadoutDeck, LoadoutInput, LoadoutRule,
 };
@@ -29,6 +29,9 @@ pub const SHEEP_TOKEN: &str = "core-051.1";
 pub const CEASELESS_VOID: &str = "core-100";
 /// Owned, and absent from the snapshot, so L6 refuses it by id alone.
 pub const NOT_IN_CATALOG: &str = "core-999";
+/// Cataloged, owned, no Token and of a set that ships, but only a rule makes it (R1857001), so L3
+/// refuses it (R5497000).
+pub const HULL: &str = DORMANT_STARSHIP_DEF_ID;
 
 const DECK_LEN: usize = DECK_SIZE as usize;
 const LOADOUT_LEN: usize = LOADOUT_DECKS;
@@ -79,6 +82,16 @@ fn token_def() -> CardDef {
     serde_json::from_value(value).expect("fixture error: the token def is a CardDef")
 }
 
+/// The Dormant Starship as the catalog prints it: no Token, Legendary, of a set that ships.
+fn rule_made_def() -> CardDef {
+    let mut value = vanilla_json(HULL, "T-dormant-starship", "Dormant Starship");
+    value["set"] = json!("Stinkyscape");
+    value["tags"] = json!(["Starship"]);
+    value["rarity"] = json!("Legendary");
+    value["cost"] = json!(3);
+    serde_json::from_value(value).expect("fixture error: the hull def is a CardDef")
+}
+
 /// Every deckable id, the decks' and the spares': `POOL_SIZE` of them from 1, skipping `CEASELESS_VOID`'s,
 /// which the pool reaches at four decks of 25.
 pub static POOL_IDS: LazyLock<Vec<CardId>> = LazyLock::new(|| {
@@ -100,6 +113,8 @@ pub fn catalog() -> CatalogSnapshot {
     }
     let token = token_def();
     cards.insert(token.id.clone(), token);
+    let hull = rule_made_def();
+    cards.insert(hull.id.clone(), hull);
     cards.insert(
         CEASELESS_VOID.to_string(),
         vanilla_def(CEASELESS_VOID, "100", "Ceaseless Void"),
@@ -112,7 +127,8 @@ pub fn catalog() -> CatalogSnapshot {
 }
 
 /// One of every deckable card, two of the pair the L3-copies and L4 injections duplicate, and one
-/// each of the token, the banned card and the uncataloged id, so only their own rule fires.
+/// each of the token, the Dormant Starship, the banned card and the uncataloged id, so only their own
+/// rule fires.
 pub fn collection() -> Collection {
     let mut owned: Collection = Collection::new();
     for id in POOL_IDS.iter() {
@@ -121,6 +137,7 @@ pub fn collection() -> Collection {
     owned.insert(HIT_JOB.to_string(), 2);
     owned.insert(JELLY_BEAN.to_string(), 2);
     owned.insert(SHEEP_TOKEN.to_string(), 1);
+    owned.insert(HULL.to_string(), 1);
     owned.insert(CEASELESS_VOID.to_string(), 1);
     owned.insert(NOT_IN_CATALOG.to_string(), 1);
     owned
@@ -267,6 +284,15 @@ pub fn insert_token(input: &LoadoutInput) -> LoadoutInput {
     }
 }
 
+/// L3 (R5497000): the Dormant Starship in the last deck; cataloged and owned, so only the rule-made
+/// branch fires.
+pub fn insert_rule_made(input: &LoadoutInput) -> LoadoutInput {
+    match input.decks.len().checked_sub(1) {
+        Some(last) => map_deck(input, last, |cards| substitute(cards, HULL)),
+        None => with_decks(input, input.decks.clone()),
+    }
+}
+
 /// L4: Hit Job in a second deck while it stays in its first: 2 copies, so the profile owns 2.
 pub fn cross_deck(input: &LoadoutInput) -> LoadoutInput {
     let home = deck_holding(input, HIT_JOB);
@@ -333,6 +359,11 @@ pub const INJECTIONS: &[Injection] = &[
         rule: LoadoutRule::L3,
         label: "a Token card in a deck",
         apply: insert_token,
+    },
+    Injection {
+        rule: LoadoutRule::L3,
+        label: "a card only a rule makes in a deck",
+        apply: insert_rule_made,
     },
     Injection {
         rule: LoadoutRule::L4,
