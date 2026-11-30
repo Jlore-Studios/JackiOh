@@ -22608,11 +22608,6 @@
       "owner": "muse",
       "owner_since": "2026-11-30T10:40:13Z",
       "owner_why": "handed off from `claude-6`: `claude-6` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-11-30T15:00:00Z; it can start again only in 3h 19m, more than the 120 minutes an item waits for its owner",
-      "paused": {
-        "at": "2026-11-30T10:35:27Z",
-        "interrupt": "usage",
-        "provider": "claude-6"
-      },
       "pending_request": false,
       "planned_at": "2026-11-30T10:23:23Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
