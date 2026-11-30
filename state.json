@@ -20608,6 +20608,13 @@
     "5470": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46351581715",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-11-30T04:17:44Z",
+        "until": "2026-11-30T04:47:44Z"
+      },
       "failures": 1,
       "handoff": {
         "at": "2026-11-30T01:47:25Z",
