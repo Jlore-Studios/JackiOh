@@ -21109,11 +21109,6 @@
       "owner": "claude-1",
       "owner_since": "2026-11-30T01:01:13Z",
       "owner_why": "it plans it",
-      "paused": {
-        "at": "2026-11-30T01:42:29Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "planned_at": "2026-11-30T01:08:50Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
