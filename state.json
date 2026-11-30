@@ -23246,6 +23246,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5563": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47304,6 +47307,13 @@
         "at": "2026-11-30T20:10:21Z",
         "number": 5562,
         "title": "Patch: a pull request's e2e smoke also plays the e2e specs it adds or changes, so a spec that cannot pass fails before it merges instead of in the next daily run",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-30T20:19:56Z",
+        "number": 5563,
+        "title": "Patch: muting the practice AI's emotes lasts one game, not every later game it is dealt the same seat in",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
