@@ -987,7 +987,8 @@ func onPullClosed(ctx *hctx.Context, pull *pyjson.Object) []string {
 
 // OnCI is on_ci: CI ended red on a pull request. A run the bot stopped early itself (#2948,
 // `StopRedCI`, `ci_stopped`) is ignored whatever its conclusion: its fix is queued already, or the
-// run that held the pull request reads its CI. A red head of a bot pull request gets its CI fix at
+// run that held the pull request reads its CI. One an approval shipped over (`shippedOver`) is red
+// CI again, as the sweep replays it (#5484). A red head of a bot pull request gets its CI fix at
 // once, with no re-run first (#2948): the fix run judges, running the failing check itself, and
 // when that passes it re-runs CI with no commit (`ci_reruns` such re-runs a head, `deliver`).
 func OnCI(ctx *hctx.Context, payload *pyjson.Object) []string {
@@ -995,7 +996,8 @@ func OnCI(ctx *hctx.Context, payload *pyjson.Object) []string {
 	if !py.In(run.Get("name"), CIWorkflows(ctx)...) {
 		return []string{"ignored: workflow " + py.Str(run.Get("name"))}
 	}
-	if Stopped(ctx.Store.Load(), run) {
+	stopped := Stopped(ctx.Store.Load(), run)
+	if stopped && !shippedOver(ctx, run) {
 		return []string{fmt.Sprintf("ignored: the bot stopped run %s itself, once a required job had failed",
 			py.Str(run.Get("id")))}
 	}
@@ -1047,12 +1049,26 @@ func OnCI(ctx *hctx.Context, payload *pyjson.Object) []string {
 			continue
 		}
 		sha := py.Str(run.Get("head_sha"))
-		out = append(out, fixCI(ctx, number, pull, names, record, run, sha, "CI failed", false, true))
+		failed := "CI failed"
+		if stopped {
+			failed = fmt.Sprintf("CI went red on `%s` and I stopped that run early, but an approval "+
+				"later shipped this head with nothing fixed", py.SliceTo(sha, 12))
+		}
+		out = append(out, fixCI(ctx, number, pull, names, record, run, sha, failed, stopped, true))
 	}
 	if len(out) == 0 {
 		return []string{"no open pull request for this run"}
 	}
 	return out
+}
+
+// shippedOver is: the bot pull request whose head CI run `run` (one the bot stopped) ran on is
+// `bot:merging` with auto-merge on. The stop turned auto-merge off (`queue.HoldMerge`) and left the
+// red to the run that held it, so auto-merge back on at that head is an approval that shipped it
+// with no fix (a final audit reads no CI), and no CI event will come for it again (#5484).
+func shippedOver(ctx *hctx.Context, run *pyjson.Object) bool {
+	_, pull := headPull(ctx, run)
+	return pull != nil && queue.LabelNames(pull)[config.LabelMerging] && pull.Truthy("auto_merge")
 }
 
 // fixCI is _fix_ci: what a red head gets: a strike, a stop once the CI fixes are used up, or else a
