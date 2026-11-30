@@ -1,9 +1,7 @@
-//! The wire types every layer shares (SURFACE §1, §5): the action and event unions, the view, the card
-//! definitions and their helpers. The client's TypeScript types are generated from these with
-//! `--features ts` (SURFACE §5.1).
+//! The wire types every layer shares (SURFACE §1, §5): the action and event unions, the view and the card
+//! definitions. `--features ts` generates the client's TypeScript types from them (SURFACE §5.1).
 //!
-//! `actions`, `catalog_types`, `events` and `view` are the type freeze (SURFACE §6.4), `aim`, `codes`,
-//! `emotes` and `stats` part 5's, and `duos` Duos co-op's (#936).
+//! `actions`, `catalog_types`, `events` and `view` are the type freeze (SURFACE §6.4).
 
 pub mod actions;
 pub mod aim;
@@ -29,9 +27,8 @@ pub use replays::*;
 pub use stats::*;
 pub use view::*;
 
-/// Declares a TypeScript string-literal union as a Rust enum (SURFACE §4.3, §5.1): one unit variant per
-/// literal, with `as_str`, `Display`, `FromStr` and `ALL` (declaration order); derives `Copy, Eq, Hash,
-/// PartialOrd, Ord` (§5.1), and the client's TS type is generated from it under `--features ts`.
+/// A TypeScript string-literal union as a Rust enum (SURFACE §4.3, §5.1): a unit variant per literal, with
+/// `as_str`, `Display`, `FromStr` and `ALL`, deriving `Copy, Eq, Hash, PartialOrd, Ord` (§5.1).
 ///
 /// ```ignore
 /// crate::wire::string_union! {
@@ -63,7 +60,7 @@ macro_rules! string_union {
             /// Every literal of the union, in the TS declaration order.
             pub const ALL: &'static [$name] = &[ $( $name::$variant ),+ ];
 
-            /// The literal itself, as TS writes it (and as error messages interpolate it).
+            /// The literal as TS writes it (and error messages interpolate it).
             pub fn as_str(self) -> &'static str {
                 match self {
                     $( $name::$variant => $text ),+

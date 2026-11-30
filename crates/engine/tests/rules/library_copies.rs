@@ -1,5 +1,5 @@
 //! T-AI-3 Hallucination's verb, `add_library_copies` (SPEC §8.7 row T-AI-3; R57, R60, R97, R129, R385):
-//! copies of different random cards of a deck into the caster's hand, Brittle given to each that lands.
+//! copies of different random cards of a deck to the caster's hand, each given Brittle.
 
 use std::collections::BTreeSet;
 
@@ -143,7 +143,7 @@ mod add_library_copies_t_ai_3 {
                 .to_string(),
             );
         }
-        // Not the deck's order: it would tell the caster where the sources lay.
+        // Not the deck's order, which would tell where the sources lay.
         assert_eq!(
             orders,
             ["deck order", "reversed"]

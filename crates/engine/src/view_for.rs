@@ -1,6 +1,6 @@
-//! What one player may see (SPEC §10.8), which the client renders, holding no rules or hidden information
-//! (CLAUDE.md rule 7, §9.1). It *copies* what the viewer may see, never deletes from a state clone, so a new
-//! `GameState` field stays hidden until this file names it. The rules:
+//! What one player may see (SPEC §10.8), which the client renders (CLAUDE.md rule 7, §9.1). It copies what
+//! the viewer may see, never deleting from a state clone, so a new `GameState` field stays hidden until this
+//! file names it. The rules:
 //!   - §9.1: library order, the opponent's library and hand (counts) and face-down traps are hidden.
 //!     R310–R312: the viewer's own library travels unordered and id-less, so R97 reads no library card.
 //!   - R33: a face-down trap reads to its controller. R13, §3.2: a Stack pile shows its top and a count.
@@ -188,8 +188,8 @@ fn replacements_of(events: &[&GameEvent], state: Option<&GameState>) -> Replacem
     }
 }
 
-/// R1020: cards the events put into a library (`shuffledIn`, or a replacement hidden from all, R177) and not
-/// out since; opening decks need none.
+/// R1020: cards events put into a library (`shuffledIn`, or a replacement hidden from all, R177), not out
+/// since.
 fn in_library_of(events: &[&GameEvent]) -> IndexSet<String> {
     let mut in_library: IndexSet<String> = IndexSet::new();
     for event in events {
@@ -394,9 +394,9 @@ fn duel_gone(events: &[&GameEvent], state: &GameState) -> Option<DuelGone> {
     Some(DuelGone { public, passed })
 }
 
-/// R97: may the viewer read an event's card where it is *now* (§9.1; resolving is public, R98)? A ceased card
-/// goes by its replacement (R177), so #83's victim in a face-down trap or library never reads; with none it
-/// went publicly (token, R11; exiled, R86), save in a duel (R1074000).
+/// R97: may the viewer read an event's card where it is now (§9.1; resolving is public, R98)? A ceased card
+/// goes by its replacement (R177); with none it went publicly (token, R11; exiled, R86), save in a duel
+/// (R1074000).
 fn may_read(state: &GameState, viewer: PlayerId, instance_id: &str, replaced: &Replacements) -> bool {
     let mut id = instance_id.to_string();
     let mut card = find_instance(state, &id);
@@ -527,8 +527,8 @@ fn with_marks(state: &GameState, instance_id: &str) -> Option<Vec<CardMark>> {
     if marks.is_empty() { None } else { Some(marks) }
 }
 
-/// R243, §10.8: an own hand card in full: a Unit's stats are face plus hand buffs (§10.4 layers 1, 3, 4),
-/// attack at least 0; a #98 names its power (R43, R151), a card its label (R2247000).
+/// R243, §10.8: an own hand card in full; a Unit is face plus hand buffs (§10.4 layers 1, 3, 4), attack at
+/// least 0; a #98 names its power (R43, R151), a card its label (R2247000).
 fn hand_card_view(state: &GameState, judging: Judging, card: &CardInstance, viewer: PlayerId) -> CardView {
     let mut view = with_copies(card_view(state, judging, card, viewer), state, card);
     let stats = if card_type_of(state, card) == CardType::Unit {
@@ -565,8 +565,8 @@ fn hand_card_view(state: &GameState, judging: Judging, card: &CardInstance, view
     view
 }
 
-/// B5 E14, R399, R243: a copier's Spell text (`CardView.copies`), numbers as it reads them, where R399 shows
-/// it (owner's hand, resolving).
+/// B5 E14, R399, R243: a copier's Spell text (`CardView.copies`) as it reads, where R399 shows it (owner's
+/// hand, resolving).
 fn with_copies(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     let Some(copy) = copied_text_of(state, card) else {
         // R4440006: fused text gained off the field (a Smoothie's Fruits) shows as a copy.
@@ -605,7 +605,7 @@ fn with_embiggen_cost(mut view: CardView, state: &GameState, card: &CardInstance
     view
 }
 
-/// R2268000: a play's Tributes, by its own function so no client works them out (CLAUDE.md rule 7); own hand.
+/// R2268000: a play's Tributes, so no client works them out (CLAUDE.md rule 7); own hand.
 fn with_tribute(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     let tribute = tribute_cost_of(state, card);
     view.tribute = (tribute > 0).then_some(tribute);
@@ -636,8 +636,8 @@ fn with_choices_truncated(mut view: CardView, truncated: bool) -> CardView {
     view
 }
 
-/// R979000: why an own hand card cannot be played, while they may act and `play_actions_for` lists none of
-/// it; R1571000: also a permitted graveyard card.
+/// R979000: why an own hand card cannot be played, while they may act and no play lists it; R1571000: a
+/// permitted graveyard card too.
 fn with_play_reason(
     mut view: CardView,
     state: &GameState,
@@ -675,7 +675,7 @@ fn with_play_reason(
     view
 }
 
-/// R1838000: while they may act, `trade::why_trade_refused`'s reason an own Tradable card cannot Trade.
+/// R1838000: why an own Tradable card cannot Trade, while they may act.
 fn with_trade_reason(
     mut view: CardView,
     state: &GameState,
@@ -699,9 +699,8 @@ fn with_trade_reason(
     view
 }
 
-/// R3777001: cards face-down to the viewer that a listed play, activation or Heroic Power targets, by
-/// `legal_actions`' bare id (R177, R227) and back's zone, as an option names one (R821000); unasked when no
-/// field card is face-down to them.
+/// R3777001: face-down cards a listed play, activation or Heroic Power targets, by bare id (R177, R227) and
+/// back's zone (R821000); skipped when none is face-down to the viewer.
 fn hidden_targets_of(state: &GameState, viewer: PlayerId) -> Option<Vec<HiddenTargetView>> {
     let any_face_down = PLAYER_IDS.iter().any(|&side| {
         slots_of(side, Row::Backrow)
@@ -743,7 +742,7 @@ fn hidden_targets_of(state: &GameState, viewer: PlayerId) -> Option<Vec<HiddenTa
     (!out.is_empty()).then_some(out)
 }
 
-/// R2574000: an own hand card is Tradable (`trade::is_tradable`), in a live game; `true` or absent.
+/// R2574000: an own hand card is Tradable, in a live game; `true` or absent.
 fn with_tradable(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     if state.result.is_none() && crate::trade::is_tradable(state, card) {
         view.tradable = Some(true);
@@ -751,7 +750,7 @@ fn with_tradable(mut view: CardView, state: &GameState, card: &CardInstance) -> 
     view
 }
 
-/// R1838000: the viewer's Trades while their hand holds a Tradable card in a live game.
+/// R1838000: the viewer's Trades while their hand holds a Tradable card, in a live game.
 fn trades_view(state: &GameState, viewer: PlayerId) -> Option<crate::wire::TradesView> {
     let holds = state.result.is_none()
         && state.players[viewer]
@@ -913,7 +912,7 @@ fn unit_view_of(
     })
 }
 
-/// R849000: why an own unit that may act, or a Frozen one (R1174000), cannot attack; gated as
+/// R849000: why an own unit that may act, or is Frozen (R1174000), cannot attack; gated as
 /// `condition_targets_of`.
 fn attack_reason_of(
     state: &GameState,
@@ -928,8 +927,8 @@ fn attack_reason_of(
     why_cannot_declare_in(auras, top).err().map(|error| error.message)
 }
 
-/// R3821000: why an own unit cannot switch now, in `switch_position`'s words; gated by `turn_open_to`, not
-/// `can_act`, so a spent unit says it has acted.
+/// R3821000: why an own unit cannot switch now (`switch_position`'s words), gated by `turn_open_to` so a
+/// spent one says it has acted.
 fn switch_reason_of(
     state: &GameState,
     auras: &AuraTable<'_>,
@@ -945,7 +944,7 @@ fn switch_reason_of(
 }
 
 /// MD-D5, R1121: enemy Units a drag paints yellow, where an `attack_mods` entry applies now, on own attackers
-/// that may act (as R195); tags are public (§10.8).
+/// that may act (R195); tags are public (§10.8).
 fn condition_targets_of(
     state: &GameState,
     auras: &AuraTable<'_>,
@@ -972,8 +971,7 @@ fn condition_targets_of(
     if targets.is_empty() { None } else { Some(targets) }
 }
 
-/// §4.1: a unit may act while an exertion (attack or switch; Deft's two, R49) is unspent; `legal_actions`
-/// says which.
+/// §4.1: a unit may act while an exertion (attack or switch; Deft's two, R49) is unspent.
 fn can_act(state: &GameState, auras: &AuraTable<'_>, card: &CardInstance) -> bool {
     turn_open_to(state, card)
         && (has_exertion_in(auras, card, ExertionKind::Attack)
@@ -988,8 +986,8 @@ fn turn_open_to(state: &GameState, card: &CardInstance) -> bool {
         && state.active == card.controller
 }
 
-/// A public backrow card names owner and controller (R33, #87's swap); a face-down one only `faceDown` and
-/// the cost its controller sees (§10.8, R351).
+/// A public backrow card names owner and controller (R33); a face-down one, `faceDown` and its controller's
+/// cost (§10.8, R351).
 fn backrow_view(
     state: &GameState,
     auras: &AuraTable<'_>,
@@ -1114,9 +1112,8 @@ fn carried_view(
     )
 }
 
-/// R43: Heroic Powers (§8 #98) are public Field Spells (§2's hero panel) following control: a player may hold
-/// several, each once a turn, by `activatePower`'s `instanceId` (§10.2). R1447: a face-down card's is none,
-/// as naming it would reveal it.
+/// R43: Heroic Powers (§8 #98) are public Field Spells (§2's hero panel) following control, each once a turn
+/// by `activatePower`'s `instanceId` (§10.2). R1447: a face-down card has none, as naming it would reveal it.
 fn hero_powers_of(state: &GameState, player: PlayerId) -> Vec<HeroPowerView> {
     let mut powers: Vec<HeroPowerView> = Vec::new();
     for side in PLAYER_IDS {
@@ -1301,9 +1298,8 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
     }
 }
 
-/// R169 (§10.8 omits them): id and caption on both seats, as a face-up play installs each and
-/// `modifierChanged` is public. R48: a *next*-turn one says so, or #77's badge would claim a discount it does
-/// not give.
+/// R169 (§10.8 omits them): id and caption on both seats, as face-up plays install them and `modifierChanged`
+/// is public. R48: a next-turn one says so, lest it claim a discount not yet given.
 fn modifier_views(state: &GameState, player: PlayerId) -> Vec<ModifierView> {
     let mut views: Vec<ModifierView> = state.players[player]
         .mods
@@ -1632,8 +1628,8 @@ fn option_view(state: &GameState, viewer: PlayerId, option: &PromptOption) -> Pe
     match &option.selection {
         Selection::Instance { instance_id } => {
             let card = find_instance(state, instance_id);
-            // R177: an unreadable option (an enemy face-down trap: #49, #50, an Echo repeat's pick) is its id
-            // alone, nothing from its name; B5 E17's look at a hand (Classic #11) is a reveal.
+            // R177: an unreadable option (enemy face-down trap) is its id alone; B5 E17's hand look is a
+            // reveal.
             if let Some(card) = card
                 && is_face_down_to(state, card, viewer)
             {
@@ -1676,8 +1672,7 @@ fn option_view(state: &GameState, viewer: PlayerId, option: &PromptOption) -> Pe
             base
         }
         Selection::Mode { option } => {
-            // R1183005: a code option is its slot and code; its card stays in resume data, which no view
-            // sends.
+            // R1183005: a code option is its slot and code; its card stays in resume data, never sent.
             if option.starts_with(crate::effects::choose::CODE_OPTION_PREFIX) {
                 base.code = Some(true);
                 return base;
@@ -1701,8 +1696,7 @@ fn option_view(state: &GameState, viewer: PlayerId, option: &PromptOption) -> Pe
     }
 }
 
-/// §10.6, R81: the other player sees only that a prompt is open and whose, and a safe picker's count
-/// (R2739000).
+/// §10.6, R81: the other player sees only that a prompt is open, whose, and a safe picker's count (R2739000).
 fn pending_view(state: &GameState, viewer: PlayerId) -> Option<PendingView> {
     let Some(pending) = &state.pending else {
         return mulligan_pending_view(state, viewer);
@@ -1717,8 +1711,8 @@ fn pending_view(state: &GameState, viewer: PlayerId) -> Option<PendingView> {
     Some(prompt_view(state, viewer, pending))
 }
 
-/// R2646000: the asker's definition and face, if the chooser may read it now (R1088's `may_read`); none if no
-/// card asked, it is gone or it changed definition, so the view says nothing the board does not.
+/// R2646000: the asker's definition and face, if the chooser may read it now (R1088); none if no card asked
+/// or it is gone or changed, so the view says nothing the board does not.
 fn prompt_source(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> Option<(String, bool)> {
     let id = pending.resume.instance_id.as_deref()?;
     let card = find_instance(state, id)?;
@@ -1807,8 +1801,7 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
     })
 }
 
-/// R265, R266: in the mulligans, a seat owing one sees its prompt, one that answered only that the other
-/// owes.
+/// R265, R266: in the mulligans, a seat owing one sees its prompt; one that answered, that the other owes.
 fn mulligan_pending_view(state: &GameState, viewer: PlayerId) -> Option<PendingView> {
     if let Some(own) = mulligan_prompt_for(state, viewer) {
         return Some(prompt_view(state, viewer, own));
@@ -1853,7 +1846,7 @@ fn draw_offer_blocked_turns(state: &GameState, viewer: PlayerId) -> Option<i32> 
 
 // Events (§10.10)
 
-/// An event as `redact_event` edits it, its JSON written only on a first change (`field_of` reads before):
+/// An event as `redact_event` edits it, its JSON written only on a first change (`field_of` reads before), as
 /// round-tripping every event was most of a view's cost.
 struct Shown<'e> {
     event: &'e GameEvent,
@@ -2169,9 +2162,9 @@ fn redact_event(
         }
 
         // Id and definition go together; `cardResolved` (§10.5 step 7) is judged where the card is now (R97).
-        // `player` and `permanent` (R61's "still in play", #85's key) are not identity; `radiant` is.
+        // `player` and `permanent` (R61) are not identity; `radiant` is.
         GameEventType::CardResolved => {
-            // R119's `arrivedDuring` (it names face-down traps, #95) and exit mark (R174, R212): bookkeeping.
+            // R119's `arrivedDuring` (it names face-down traps) and exit mark (R174, R212): bookkeeping.
             shown.remove("arrivedDuring");
             shown.remove("exitsFrom");
             // R1180005: the answer names a hand or deck card, and is bookkeeping.
@@ -2183,7 +2176,7 @@ fn redact_event(
             rebuild(shown)
         }
 
-        // R97, R177: `killerId`, a card too, may since have gone unreadable (#31 KY's returns to hand).
+        // R97, R177: `killerId`, a card too, may since have gone unreadable.
         GameEventType::Destroyed => {
             let killer_hidden = nullable_at(&shown, "killerId").is_some_and(|killer| hidden(&killer));
             if hidden(&instance) {
@@ -2229,7 +2222,7 @@ fn redact_event(
         }
 
         // R316: a refused card is judged as below; one never created reads as the card it copies (`copyOf`,
-        // never sent), openly if none (#33's copy of a face-down Trap names no more than it).
+        // never sent), openly if none.
         GameEventType::LibraryOverflow => {
             let copy_of = shown
                 .remove("copyOf")
@@ -2260,9 +2253,9 @@ fn redact_event(
             hide(&mut shown, &["instanceId", "defId"]);
             rebuild(shown)
         }
-        // R2734000 (amending R154, R763): a fired trap is named as the card is: face-up until it leaves the
-        // field (`traps::fire_trap`, `replacements::fire`). `row`, `lane` and `controller` always travel
-        // (§10.10). R4586007: so is the attacker it answered, a back if bounced to a hand.
+        // R2734000 (amending R154, R763): a fired trap is named as the card is, face-up until it leaves the
+        // field. `row`, `lane` and `controller` always travel (§10.10). R4586007: likewise the attacker it
+        // answered, a back if bounced to a hand.
         GameEventType::TrapFired => {
             let attacker_hidden = nullable_at(&shown, "attackerId").is_some_and(|id| hidden(&id));
             if !hidden(&instance) && !attacker_hidden {
@@ -2306,9 +2299,9 @@ fn redact_event(
             other => other.clone(),
         },
 
-        // R177: a Make Radiant in a library (#42's roll, top down) stays unread (§3), as its batch place
-        // would tell where the card lay. A cue on the other's unread card names their hand: a random pick
-        // (#28) takes only base faces (R60), so the real zone would tell one lay there (R33).
+        // R177: a Make Radiant in a library stays unread (§3), as its batch place would tell where the card
+        // lay. One on the other's unread card names their hand: a random pick takes only base faces (R60), so
+        // the real zone would tell one lay there (R33).
         GameEventType::RadiantSet | GameEventType::Deradianted => {
             let zone = shown.get("zone").unwrap_or(Value::Null);
             let in_library = zone.get("z").and_then(Value::as_str) == Some("library");
@@ -2371,7 +2364,7 @@ fn redact_event(
             rebuild(shown)
         }
 
-        // R177: a buff's size is the card's (#89 doubles when radiant): a hidden card's keeps only its type.
+        // R177: a buff's size is the card's, so a hidden card's keeps only its type.
         GameEventType::Buffed => {
             if !hidden(&instance) {
                 return event.clone();
@@ -2412,8 +2405,7 @@ fn redact_event(
             rebuild(shown)
         }
 
-        // R177: the cost is the card's, and in a library would tell the order: unread for good
-        // (`hiddenFrom`).
+        // R177: the cost is the card's, and over a library tells the order: unread for good (`hiddenFrom`).
         GameEventType::CostChanged => {
             let hidden_from = texts_at(&shown, "hiddenFrom");
             shown.remove("hiddenFrom");
@@ -2562,8 +2554,8 @@ fn redact_event(
 
         // docs/classic-sets.md B3, B5
 
-        // B5 E1: an announce shows what `cardPlayed` would; to the other player, a face-down set is just its
-        // zone (R97, R227).
+        // B5 E1: an announce shows what `cardPlayed` would; to the other player a face-down set is its zone
+        // (R97, R227).
         GameEventType::CardAnnounced => {
             let face_down = shown.get("faceDown").as_ref().and_then(Value::as_bool) == Some(true);
             let unread = (face_down && text_at(&shown, "player") != viewer.as_str()) || hidden(&instance);
@@ -2655,8 +2647,7 @@ fn redact_event(
             rebuild(shown)
         }
 
-        // B5 E9: a redirect is between public field cards or heroes; one gone unreadable since is the
-        // sentinel.
+        // B5 E9: a redirect is between public field cards or heroes; one unreadable since is the sentinel.
         GameEventType::Redirected => {
             if hidden(&text_at(&shown, "fromId")) {
                 hide(&mut shown, &["fromId"]);
@@ -2794,11 +2785,10 @@ fn hidden_tuning_change() -> TuningChange {
     }
 }
 
-/// R2652000: the places, in `state.applied` flattened oldest first, of `rolled` batches `viewer` never reads:
-/// a face-down backrow card's, for the other player, unless its `trapFired` follows in that action
-/// (Hearthstone's Secret), judged within that action so no batch enters or leaves a window later. R2783000:
-/// also `hookResolving` markers of cards `viewer` could not read as the hook began (`hiddenFrom`), same
-/// exception.
+/// R2652000: the places (in `state.applied`, oldest first) of `rolled` batches `viewer` never reads: a
+/// face-down backrow card's, for the other player, unless its `trapFired` follows in that action (as a
+/// Secret), judged per action so no batch later enters or leaves a window. R2783000: also `hookResolving`
+/// markers of cards `viewer` could not read as the hook began (`hiddenFrom`), same exception.
 pub(crate) fn withheld_rolls(state: &GameState, viewer: PlayerId) -> IndexSet<usize> {
     let mut withheld = IndexSet::new();
     let mut base = 0;
@@ -2842,10 +2832,9 @@ pub fn viewed_of_newest(state: &GameState, viewer: PlayerId, fresh: usize) -> us
     (total - from) - withheld
 }
 
-/// §10.8's "last N events for animation": the tail of `state.applied` (the only history, §9.3's nonce
-/// dedupe). `VIEW_EVENT_LIMIT` is a FLOOR (SPEC §11 R168): the window holds the whole newest action, which
-/// can emit more (#96's cancel plus the §10.7 AI turn), as events are the client's only §10.3 animation
-/// channel (BUILD M5-T4).
+/// §10.8's "last N events for animation": the tail of `state.applied` (the only history, §9.3).
+/// `VIEW_EVENT_LIMIT` is a floor (SPEC §11 R168): the window holds the whole newest action, which can emit
+/// more (#96 plus the §10.7 AI turn), as events are the client's only §10.3 animation channel (BUILD M5-T4).
 fn recent_events(state: &GameState, viewer: PlayerId) -> Vec<GameEvent> {
     let all: Vec<&GameEvent> = state
         .applied
@@ -2859,8 +2848,7 @@ fn recent_events(state: &GameState, viewer: PlayerId) -> Vec<GameEvent> {
     let newest_from = all.len() - state.applied.last().map_or(0, |entry| entry.events.len());
     // R2783000: `hookResolving` markers take no room in R168's floor; the window keeps those among and just
     // before its first event (a marker precedes its hook's first effect). R3857000: nor do `armorGained`, a
-    // pool's `damageNullified` (R5045000) or an Armor's `armorWorn` (R5183000), so windows hold what they did
-    // before.
+    // pool's `damageNullified` (R5045000) or `armorWorn` (R5183000), so windows hold what they did before.
     let marker = |at: &usize| {
         matches!(
             all[*at],
@@ -2923,15 +2911,14 @@ fn recent_events(state: &GameState, viewer: PlayerId) -> Vec<GameEvent> {
 
 // §10.8
 
-/// A player's window onto a match (SPEC §10.8), sharing nothing mutable with it; no clock
-/// (`view_for_with_clock`).
+/// A player's window onto a match (SPEC §10.8), sharing nothing mutable; no clock (`view_for_with_clock`).
 pub fn view_for(state: &GameState, player_id: PlayerId) -> PlayerView {
     view_for_with_clock(state, player_id, None)
 }
 
 /// `view_for` with the server's turn clock (R79), passed in as the engine reads none; `None` when none runs.
 pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Option<i32>) -> PlayerView {
-    // #892, #5136: one aura table and one Feng Shui judgement for the whole view.
+    // One aura table and one Feng Shui judgement for the whole view.
     let auras = AuraTable::new(state);
     let judging = crate::subsystems::feng_shui::judging(state);
     let mut view = PlayerView {
@@ -2991,10 +2978,9 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
     view
 }
 
-/// R243: the match-made definitions (`state.transient_defs`: a Fuse's, a crafted card's; R77, R102, R179) the
-/// finished view names, which no client catalog has. Read after redaction, so an unreadable card is the
-/// sentinel (R97) and brings none; R2783000: nor does a `hookResolving` marker, its card already shown by its
-/// events and the board.
+/// R243: the match-made definitions (`state.transient_defs`; R77, R102, R179) the finished view names, which
+/// no client catalog has. Read after redaction, so an unreadable card (R97) brings none; R2783000: nor does a
+/// `hookResolving` marker, its card shown by its events and the board.
 fn match_defs_in(state: &GameState, view: &PlayerView) -> IndexMap<String, CardDef> {
     fn visit(value: &Value, state: &GameState, defs: &mut IndexMap<String, CardDef>) {
         match value {

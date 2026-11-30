@@ -1,5 +1,5 @@
-//! Test-only cards for the prompts-and-movement systems (docs/classic-sets.md B5 E13, E16, E17, E18,
-//! E26), each the engine half of a Classic or Classic+ card through the effects library.
+//! Test-only cards for the prompts-and-movement systems (docs/classic-sets.md B5 E13, E16, E17, E18, E26):
+//! Classic and Classic+ cards' engine halves.
 
 use std::sync::LazyLock;
 
@@ -60,12 +60,12 @@ fn exile_chosen() -> Effect {
 
 // E18: the prompt kinds
 
-/// What every fixture hands out when its chain reached the end it should have.
+/// Every fixture's payout at the end of its chain.
 pub fn prize() -> CardDef {
     unit(3101, "prize", 1, 1, json!({}))
 }
 
-/// Classic #8 Pickle: the opponent chooses three times, their own hand pick for "discard".
+/// Classic #8 Pickle: the opponent chooses thrice, their own hand pick for "discard".
 pub fn pickle() -> CardDef {
     def(3102, "pickle", "Spell", json!({ "cost": 1 }))
 }
@@ -175,7 +175,7 @@ fn numberer_script() -> Script {
     }
 }
 
-/// Classic+ #42 KY's Test's answer half: right answer, the prize; wrong, nothing (R465).
+/// Classic+ #42 KY's Test's answer half: right, the prize; wrong, nothing (R465).
 pub fn quiz() -> CardDef {
     def(3105, "quiz", "Spell", json!({ "cost": 1 }))
 }
@@ -203,7 +203,7 @@ fn quiz_script() -> Script {
                     "correct": QUIZ.correct,
                     "data": { "difficulty": "easy" },
                 }))),
-                // The tail runs after the answer, and it reads no key.
+                // The tail runs after the answer, reading no key.
                 heal_self_hero(1),
             ]
         })),
@@ -221,7 +221,7 @@ fn quiz_script() -> Script {
     }
 }
 
-/// Classic+ #62 KY's Papaya's cell half: cells one at a time, a lane each, "done" after the first.
+/// Classic+ #62 KY's Papaya's cell half: one cell at a time, a lane each, "done" after the first.
 pub fn papaya() -> CardDef {
     def(3106, "papaya", "Spell", json!({ "cost": 1 }))
 }
@@ -263,7 +263,7 @@ fn papaya_script() -> Script {
                         "data": { "cells": cells },
                     })))];
                 }
-                // Exile whatever stands on the chosen cells: the engine half of "every card on the curve".
+                // Exile what stands on the chosen cells: "every card on the curve".
                 cells
                     .iter()
                     .filter_map(|cell| {
@@ -290,7 +290,7 @@ fn papaya_script() -> Script {
     }
 }
 
-/// Classic #90 In Too Deep's reward half: asked of its controller whenever the other player draws.
+/// Classic #90 In Too Deep's reward half: asked of its controller when the other player draws.
 pub fn quest() -> CardDef {
     def(3107, "quest", "Field Spell", json!({ "cost": 1 }))
 }
@@ -387,7 +387,7 @@ pub fn acquire_scripts() -> CardScripts {
     }
 }
 
-/// Classic #44 Back from the GY: graveyard Units costing (5) or less together, summoned.
+/// Classic #44 Back from the GY: graveyard Units costing (5) or less in all, summoned.
 pub fn back_from_gy() -> CardDef {
     def(3109, "back-from-gy", "Spell", json!({ "cost": 1 }))
 }
@@ -422,8 +422,8 @@ fn back_script() -> Script {
 
 // E17: the opponent's hand as the options
 
-/// Classic #11 Mind Melt's shape (SPEC §8.6): base, a `pick` of one card of their hand, exiled; Radiant,
-/// a `mode` prompt of the costs in their hand, and every card of the chosen cost exiled.
+/// Classic #11 Mind Melt's shape (SPEC §8.6): base exiles one picked card of their hand; Radiant picks a cost
+/// there (`mode`) and exiles every card of it.
 pub fn mind_melt() -> CardDef {
     def(3110, "mind-melt", "Spell", json!({ "cost": 1 }))
 }
@@ -467,7 +467,7 @@ pub fn mind_melt_scripts() -> CardScripts {
 
 // E16, E2: cards between the players' piles
 
-/// Classic #9 Income Tax: when the opponent draws, they keep one card and give you the rest.
+/// Classic #9 Income Tax: when the opponent draws, they keep one and give you the rest.
 pub fn income_tax() -> CardDef {
     def(3111, "income-tax", "Trap", json!({ "cost": 2 }))
 }
@@ -532,7 +532,7 @@ pub fn fluffy_grip_scripts() -> CardScripts {
     }
 }
 
-/// Classic #58 Common Resources: start of turn, draw the bottom card of their deck.
+/// Classic #58 Common Resources: at start of turn, draw their deck's bottom card.
 pub fn common_resources() -> CardDef {
     def(3113, "common-resources", "Field Spell", json!({ "cost": 2 }))
 }
@@ -544,7 +544,7 @@ fn common_resources_script() -> Script {
     }
 }
 
-/// A card that casts itself on draw and says so: it proves a stolen draw casts for the drawer.
+/// Casts itself on draw, saying so: a stolen draw casts for the drawer.
 pub fn cast_on_draw_marker() -> CardDef {
     def(3114, "cast-marker", "Spell", json!({ "cost": 0 }))
 }
@@ -598,7 +598,7 @@ fn aimer_script() -> Script {
     }
 }
 
-/// A Cry with a mode, and a target that belongs to one mode only (`forModes`, R90).
+/// A Cry with a mode, and a target of one mode only (`forModes`, R90).
 pub fn moder() -> CardDef {
     unit(3117, "moder", 1, 1, json!({ "cost": 1 }))
 }
@@ -626,7 +626,7 @@ fn moder_script() -> Script {
     }
 }
 
-/// A Cry that asks in the middle of its list, so its own tail is parked (R113).
+/// A Cry that asks mid-list, parking its own tail (R113).
 pub fn asker() -> CardDef {
     unit(3118, "asker", 1, 1, json!({ "cost": 1 }))
 }
@@ -659,7 +659,7 @@ fn field_crier_script() -> Script {
     }
 }
 
-/// A Cry whose first declaration is a Tribute (a play's price), then a target (R90, R123).
+/// A Cry declaring a Tribute (a play's price) first, then a target (R90, R123).
 pub fn tribute_crier() -> CardDef {
     unit(3119, "tribute-crier", 3, 3, json!({ "cost": 2 }))
 }
@@ -694,8 +694,8 @@ fn tribute_crier_script() -> Script {
     }
 }
 
-/// Classic #54 Rewind's shape. Base: a Unit of yours on the field, declared with the play. The graveyard
-/// form picks the Unit at resolution instead. Radiant: twice, each run its own.
+/// Classic #54 Rewind's shape: base, a Unit of yours on the field declared with the play (the graveyard form
+/// picks at resolution); Radiant, twice, each run its own.
 pub fn rewind() -> CardDef {
     def(3120, "rewind", "Spell", json!({ "cost": 0 }))
 }
@@ -754,7 +754,7 @@ struct Played<'a> {
     def_id: &'a str,
 }
 
-/// "After you play …": the play's `cardResolved` (§10.5 step 7), once the played card has resolved.
+/// "After you play …": the play's `cardResolved` (§10.5 step 7).
 fn played_event(event: &GameEvent) -> Option<Played<'_>> {
     match event {
         GameEvent::CardResolved {
@@ -775,7 +775,7 @@ fn type_of(ctx: &EffectContext<'_>, def_id: &str) -> CardType {
     catalog::def_of(Some(&*ctx.state), def_id).type_
 }
 
-/// Classic #66 EU Striker: from your hand, after you play a Unit, summon this (its Cry would ping).
+/// Classic #66 EU Striker: from hand, after you play a Unit, summon this (its Cry would ping).
 pub fn striker() -> CardDef {
     unit(3122, "striker", 5, 4, json!({ "cost": 2 }))
 }
@@ -806,7 +806,7 @@ fn striker_script() -> Script {
     }
 }
 
-/// Classic+ #37 Wardrum: from your hand or deck, after you play a Spell, summon this.
+/// Classic+ #37 Wardrum: from hand or deck, after you play a Spell, summon this.
 pub fn wardrum() -> CardDef {
     unit(3123, "wardrum", 5, 5, json!({ "cost": 5 }))
 }
@@ -835,7 +835,7 @@ fn wardrum_script() -> Script {
     }
 }
 
-/// A deck trigger that asks, so its list parks under its id and resumes (R113, `work::script_step_for`).
+/// A deck trigger that asks: its list parks under its id and resumes (R113, `work::script_step_for`).
 pub fn deck_asker() -> CardDef {
     unit(3124, "deck-asker", 1, 1, json!({ "cost": 1 }))
 }
@@ -874,7 +874,7 @@ fn deck_asker_script() -> Script {
     }
 }
 
-/// A deck trigger that answers every play and does nothing: the hidden card that must stay hidden.
+/// A deck trigger answering every play with nothing: a hidden card that must stay hidden.
 pub fn deck_watcher() -> CardDef {
     unit(3125, "deck-watcher", 1, 1, json!({ "cost": 1 }))
 }
@@ -916,7 +916,7 @@ fn recurring_script(radiant: bool) -> Script {
     }
 }
 
-/// A graveyard trigger that answers every play and does nothing: R464's last place in a side's order.
+/// A graveyard trigger answering every play with nothing: R464's last place in a side's order.
 pub fn grave_watcher() -> CardDef {
     unit(3127, "grave-watcher", 1, 1, json!({ "cost": 1 }))
 }
@@ -932,7 +932,7 @@ fn grave_watcher_script() -> Script {
     }
 }
 
-/// Classic #78 Radiant's pick across zones: one Unit of yours on the field, in your hand or in your deck.
+/// Classic #78 Radiant's pick across zones: a Unit of yours on the field, in hand or in deck.
 pub fn cross_pick() -> CardDef {
     def(3128, "cross-pick", "Spell", json!({ "cost": 0 }))
 }
@@ -954,7 +954,7 @@ fn cross_pick_script() -> Script {
     }
 }
 
-/// A Trap that fires when the other player plays a card, and does nothing else.
+/// A Trap that fires when the other player plays a card, doing nothing else.
 pub fn snare() -> CardDef {
     def(3129, "snare", "Trap", json!({ "cost": 1 }))
 }
@@ -970,7 +970,7 @@ fn snare_script() -> Script {
     }
 }
 
-/// Mills the top three of its controller's library: a pile to pick from.
+/// Mills its controller's top three: a pile to pick from.
 pub fn mill() -> CardDef {
     def(3130, "mill", "Spell", json!({ "cost": 0 }))
 }
@@ -1019,7 +1019,7 @@ pub fn grunt() -> CardDef {
 
 // Registration
 
-/// A Quickdraw copy of a fixture, so a replay test's opening hand holds it whatever the shuffle (§2.1, R225).
+/// A Quickdraw copy of a fixture, so a replay test's opening hand holds it (§2.1, R225).
 pub fn quickdraw_of(card: &CardDef) -> CardDef {
     CardDef {
         id: format!("{}-qd", card.id),

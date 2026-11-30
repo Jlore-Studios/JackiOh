@@ -1,15 +1,14 @@
-//! ME-STATS (docs/meditative-set.md M5, SPEC §8.8 row 50): the win-rate table M #50 CN Tech picks from.
+//! ME-STATS (docs/meditative-set.md M5, SPEC §8.8 row 50): the win-rate table CN Tech picks from.
 //!
-//! R3049000: a snapshot of the server's cached card stats (R1367000), handed to `create_game` and fixed in
-//! the state, so every pick and a fold read the same table; `kept_for_game` keeps only the rows a pick can
-//! name. A game handed none reads its fold catalog's frozen table (R1266000), else none, and CN Tech's script
-//! falls back (R2521007). Per card, [[R377]]'s in-deck wins and games.
+//! R3049000: the server's cached card stats (R1367000), fixed in the state at `create_game` so every pick and
+//! a fold read the same table. Without one, the fold catalog's frozen table (R1266000), else none and CN
+//! Tech's script falls back (R2521007). Per card, [[R377]]'s in-deck wins and games.
 //!
-//! The leader ranks highest among cards with `CN_TECH_MIN_GAMES` games or more (ties: more games, then id),
-//! never CN Tech ([[R387]]), Glitch, a token or an uncataloged id; NA Tech's trailer (R1183000) ranks lowest
-//! alike. A snapshot ranks by integer Wilson bounds (R3049001), a table read without one by exact `i64` rate
-//! ([[R1100]]) as its version did, so an older record picks its card again. A pool-holding game (R2201001)
-//! ranks without Legendary and Mythic cards (R2386001).
+//! The leader ranks highest among cards of `CN_TECH_MIN_GAMES` games or more (ties: more games, then id),
+//! never CN Tech ([[R387]]), Glitch, a token or an uncataloged id; NA Tech's trailer (R1183000) the lowest
+//! alike. Snapshots rank by integer Wilson bounds (R3049001), else exact `i64` rate ([[R1100]]) so an older
+//! record picks its card again. A pool-holding game (R2201001) leaves out Legendary and Mythic cards
+//! (R2386001).
 
 use std::cmp::Ordering;
 
@@ -48,8 +47,7 @@ pub struct WinRateRow {
     pub games: i32,
 }
 
-/// A game's snapshot (R3049000), or a version's frozen `crates/cards/patches/win_rates/<version>.json`
-/// (R1329000).
+/// A game's snapshot (R3049000), or a version's frozen `patches/win_rates/<version>.json` (R1329000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -66,10 +64,9 @@ pub struct WinRateTable {
     pub cards: Vec<WinRateRow>,
 }
 
-/// R3049001: the 95% Wilson score interval of `wins` in `games` in millionths (`WIN_RATE_BOUND_SCALE`), ends
-/// rounded down, in integers so no float ranks a card ([[R1100]]). With `z = Z_NUM / Z_DEN`: `(2w + z² ∓
-/// z·√(4w(n − w)/n + z²)) / 2(n + z²)`, scaled by `Z_DEN²`. `None` for no games or wins outside `0..=games`;
-/// fits `u128` for any `i32`.
+/// R3049001: the 95% Wilson interval of `wins` in `games` in millionths (`WIN_RATE_BOUND_SCALE`), floored, in
+/// integers so no float ranks a card ([[R1100]]): `(2w + z² ∓ z·√(4w(n − w)/n + z²)) / 2(n + z²)`, `z = Z_NUM
+/// / Z_DEN`, scaled by `Z_DEN²`. `None` for no games or wins outside `0..=games`; fits `u128` for any `i32`.
 pub fn wilson_bounds(wins: i32, games: i32) -> Option<(u128, u128)> {
     if games <= 0 || wins < 0 || wins > games {
         return None;
@@ -93,25 +90,22 @@ pub fn wilson_bounds(wins: i32, games: i32) -> Option<(u128, u128)> {
 pub enum WinRateRanking {
     /// R3049001: a game's snapshot (R3049000): highest Wilson lower bound leads, lowest upper bound trails.
     Bound,
-    /// [[R1100]], R1183000: a table read with no snapshot (frozen, R1266000, or the testkit's): exact rate,
-    /// as its version ranked.
+    /// [[R1100]], R1183000: a frozen (R1266000) or testkit table: exact rate, as its version ranked.
     Rate,
 }
 
-/// MD-D1: the card `table` ranks highest by `ranking`, `exclude_def_ids` (CN Tech, [[R387]]) left out, among
-/// rows of `CN_TECH_MIN_GAMES` games or more naming deckable cards. Ties: more games, then the smaller id.
+/// MD-D1: the card `table` ranks highest by `ranking`, `exclude_def_ids` (CN Tech, [[R387]]) left out.
 pub fn leader_of(table: &WinRateTable, ranking: WinRateRanking, exclude_def_ids: &[&str]) -> Option<String> {
     ranked_end(table, ranking, exclude_def_ids, RateEnd::Highest)
 }
 
-/// R1183000 (NA Tech): the card `table` ranks lowest; `exclude_def_ids` holds NA Tech ([[R387]]) and the
-/// leader ([[R1100]]), so the ends differ.
+/// R1183000 (NA Tech): the card ranked lowest; `exclude_def_ids` holds NA Tech ([[R387]]) and the leader
+/// ([[R1100]]) so the ends differ.
 pub fn trailer_of(table: &WinRateTable, ranking: WinRateRanking, exclude_def_ids: &[&str]) -> Option<String> {
     ranked_end(table, ranking, exclude_def_ids, RateEnd::Lowest)
 }
 
-/// R3049000: the table `state`'s picks read, and its ranking: the snapshot by Wilson bounds (R3049001), else
-/// the shipped catalog's frozen table (R1266000) by exact rate.
+/// R3049000: `state`'s table: its snapshot by bounds (R3049001), else the frozen one (R1266000) by rate.
 pub fn win_rates_of(state: &GameState) -> (&WinRateTable, WinRateRanking) {
     match &state.win_rates {
         Some(table) => (table, WinRateRanking::Bound),
@@ -131,10 +125,9 @@ pub fn win_rate_trailer(state: &GameState, exclude_def_ids: &[&str]) -> Option<S
     trailer_of(table, ranking, exclude_def_ids)
 }
 
-/// R3049000: what a game keeps of its snapshot: the first `WIN_RATE_SNAPSHOT_ENDS` rows at each end by
-/// bounds, under the catalog and pool hold, sorted by id. A pick passes over at most its card and the leader,
-/// so it reads the same card off these as off the whole; keeping again keeps all, so a fold keeps the same
-/// rows.
+/// R3049000: what a game keeps of its snapshot: the first `WIN_RATE_SNAPSHOT_ENDS` eligible rows at each end
+/// by bounds, sorted by id. A pick skips at most its card and the leader, so it reads the same card off these
+/// as off the whole; keeping again keeps all, so a fold keeps the same rows.
 pub fn kept_for_game(table: &WinRateTable) -> WinRateTable {
     let mut cards: Vec<WinRateRow> = Vec::new();
     for end in [RateEnd::Highest, RateEnd::Lowest] {
@@ -164,7 +157,7 @@ pub fn kept_for_game(table: &WinRateTable) -> WinRateTable {
 }
 
 /// R3538000: a card's winrate of record: the newest per-version row at or before its id's version (a testkit
-/// override's row while set). Under `WIN_RATE_RECORD_MIN_GAMES` games, or no row, is no record.
+/// override's while set); none under `WIN_RATE_RECORD_MIN_GAMES` games.
 pub fn win_rate_of_record(def_id: &str) -> Option<(i32, i32)> {
     #[cfg(feature = "testkit")]
     if let Some(table) = crate::testkit::scenario::win_rates_override() {
@@ -187,8 +180,8 @@ fn scaled(threshold: f64) -> u128 {
     (threshold * WIN_RATE_BOUND_SCALE as f64).round() as u128
 }
 
-/// R3538000: a card's rate as an exact `(numerator, denominator)`: its record, else the 50% default in
-/// millionths (`NO_RECORD_WIN_RATE`), as KPIs reads it; compared crosswise, either form orders truly.
+/// R3538000: a card's rate as an exact `(numerator, denominator)`: its record, else `NO_RECORD_WIN_RATE` (50%
+/// in millionths) as KPIs reads it; compared crosswise, either form orders truly.
 fn rate_of(def_id: &str) -> (u128, u128) {
     match win_rate_of_record(def_id) {
         Some((wins, games)) => (u128::from(wins.unsigned_abs()), u128::from(games.unsigned_abs())),
@@ -196,16 +189,14 @@ fn rate_of(def_id: &str) -> (u128, u128) {
     }
 }
 
-/// R3538007: whether `a`'s rate is strictly below `b`'s, compared crosswise in integers; no record counts as
-/// 50% (R3538000).
+/// R3538007: whether `a`'s rate is strictly below `b`'s, crosswise in integers; no record is 50% (R3538000).
 pub fn lower_win_rate(a: &str, b: &str) -> bool {
     let (a_num, a_den) = rate_of(a);
     let (b_num, b_den) = rate_of(b);
     a_num * b_den < b_num * a_den
 }
 
-/// R3538001: a card's tier of record, R3022000's (`wire::stats::tier_of`) read off the record in integers.
-/// `None` with no record.
+/// R3538001: R3022000's tier (`wire::stats::tier_of`) of a card's record, in integers; `None` without one.
 pub fn tier_of_record(def_id: &str) -> Option<CardTier> {
     let (wins, games) = win_rate_of_record(def_id)?;
     let (w, g) = (u128::from(wins.unsigned_abs()), u128::from(games.unsigned_abs()));
@@ -227,9 +218,8 @@ pub fn tier_of_record(def_id: &str) -> Option<CardTier> {
     }
 }
 
-/// R3049000, R1367000: the table a windowed card report holds (`/api/stats/cards`): each card's in-deck wins
-/// and games over its window, gameless cards out, sorted by id under `report.at`; `live` only with a card and
-/// no development game counted.
+/// R3049000, R1367000: a windowed card report's (`/api/stats/cards`) table: in-deck wins and games per card
+/// with games, sorted by id under `report.at`; `live` only with a card and no development game counted.
 pub fn win_rates_from_report(report: &WindowedReport) -> WinRateTable {
     let live = !report.cards.is_empty()
         && report
@@ -272,8 +262,7 @@ struct Ranked<'a> {
     bounds: Option<(u128, u128)>,
 }
 
-/// A row with at least `CN_TECH_MIN_GAMES` games, not excluded, naming a deckable card a held pool keeps, and
-/// with bounds when ranked by them.
+/// A row of `CN_TECH_MIN_GAMES` games or more, not excluded, naming a deckable card a held pool keeps.
 fn eligible<'a>(
     row: &'a WinRateRow,
     ranking: WinRateRanking,
@@ -294,9 +283,8 @@ fn eligible<'a>(
     Some(Ranked { row, bounds })
 }
 
-/// `a` before `b` at `end`: by bounds (R3049001), the higher lower bound first toward the top and the lower
-/// upper bound toward the bottom, or by exact rate crosswise in `i64` ([[R1100]]); then more games, then the
-/// smaller id.
+/// `a` before `b` at `end`: by bounds (R3049001), higher lower bound toward the top, lower upper bound toward
+/// the bottom, or by exact rate in `i64` ([[R1100]]); then more games, then the smaller id.
 fn rank(a: &Ranked<'_>, b: &Ranked<'_>, end: RateEnd) -> Ordering {
     match (a.bounds, b.bounds) {
         (Some((a_lower, a_upper)), Some((b_lower, b_upper))) => match end {

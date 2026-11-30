@@ -1,9 +1,7 @@
-//! What a replay shows (SPEC §9.2, §9.3, §10.8, R768, #508): a finished game folded once, then any seat's
-//! view at any step, a page at a time.
-//!
-//! `replay::replay_open` checks the log's catalog version and final hash; `replay::replay_page` reads steps
-//! from the `ReplayCheckpoints`. Step k is `view_for(state_k, seat)` after the k-th accepted action (step 0
-//! after `begin_game`) and nothing else (R97).
+//! What a replay shows (SPEC §9.2, §9.3, §10.8, R768): a finished game folded once, then any seat's view at
+//! any step, a page at a time. `replay::replay_open` checks the log's catalog version and final hash;
+//! `replay::replay_page` reads steps from the `ReplayCheckpoints`. Step k is `view_for(state_k, seat)` after
+//! the k-th accepted action and nothing else (R97).
 
 use serde::{Deserialize, Serialize};
 
@@ -17,12 +15,12 @@ string_union! {
     pub enum ReplayRefusal {
         /// A catalog version this build neither is nor carries (R767000).
         EarlierPatch = "earlier_patch",
-        /// The log folds to another final hash than recorded: a rule changed since.
+        /// The log folds to another final hash than recorded: a rule changed.
         RulesChanged = "rules_changed"
     }
 }
 
-/// R768: what a finished game recorded, which its replay is held to.
+/// R768: what a finished game recorded, which its replay must match.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -37,8 +35,8 @@ pub struct ReplayRecord {
     pub final_hash: String,
 }
 
-/// R768: an opened replay's folded log: `states[i]` is step `i * REPLAY_CHECKPOINT_EVERY`, so any step is
-/// at most that many `reduce` calls away. It holds hidden cards: only the server or the practice worker may
+/// R768: an opened replay's folded log; `states[i]` is step `i * REPLAY_CHECKPOINT_EVERY`, so any step is
+/// that many `reduce` calls away at most. It holds hidden cards: only the server or the practice worker may
 /// hold one (CLAUDE.md rule 7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
@@ -48,7 +46,7 @@ pub struct ReplayRecord {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayCheckpoints {
-    /// The accepted actions, in order; a refused one is not here.
+    /// The accepted actions, in order.
     pub accepted: Vec<Action>,
     /// The state every `REPLAY_CHECKPOINT_EVERY` accepted actions, from step 0.
     pub states: Vec<GameState>,
@@ -104,7 +102,7 @@ pub struct ReplayStep {
 pub struct ReplayPage {
     /// The first step asked for.
     pub from: usize,
-    /// In order: at most `REPLAY_PAGE_STEPS`, fewer at the last step or the `reduce` budget.
+    /// At most `REPLAY_PAGE_STEPS`, fewer at the last step or the `reduce` budget.
     pub steps: Vec<ReplayStep>,
     /// The `reduce` calls made, at most `REPLAY_CHECKPOINT_EVERY` (a pure crate keeps no counter).
     pub reduces: usize,

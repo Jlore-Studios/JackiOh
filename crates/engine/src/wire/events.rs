@@ -1,5 +1,5 @@
 //! The event union (SPEC §10.3), one per visible state change, each animated per BUILD M5-T4. Payloads carry
-//! ids and numbers only, so an event list replays exactly (SURFACE §6.4).
+//! only ids and numbers, so an event list replays exactly (SURFACE §6.4).
 
 use serde::{Deserialize, Serialize};
 
@@ -25,8 +25,8 @@ string_union! {
     }
 }
 
-/// R5237005 (FvH #60.1, #60.2): `cardPlayed.fromHand`, the card's hand place at the announce (§10.5): `index`
-/// 0 is leftmost (R3558000), `of` the hand's size, the card included. Public.
+/// R5237005 (FvH #60.1, #60.2): `cardPlayed.fromHand`, its hand place at the announce (§10.5): `index` 0 the
+/// leftmost (R3558000) of `of` cards, it included. Public.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -49,7 +49,7 @@ string_union! {
         Burn = "burn",
         /// R3540000: a Unit's or a hero's Toxic.
         Toxic = "toxic",
-        /// R3548000: a player's Woozy, under its old name so events are as before (R5181000).
+        /// R3548000: a player's Woozy, under its old name (R5181000) so events serialize as before.
         Woozy = "tipsy",
         /// R3548002: the game-wide worth of every Warhero Token.
         Warhero = "warhero",
@@ -115,8 +115,7 @@ string_union! {
 }
 
 string_union! {
-    /// R1366: `controlChanged.how`, §6.3 Steal or R1423's give; absent for a board move (swap, rotation,
-    /// rollback's restore).
+    /// R1366: `controlChanged.how`, §6.3 Steal or R1423's give; absent for a board move.
     pub enum ControlHow {
         Steal = "steal",
         Give = "give",
@@ -180,16 +179,16 @@ string_union! {
 }
 
 string_union! {
-    /// R1843002: what fleeing leaves the other player (`fled.opponent`): a draw, or a loss on
-    /// Stinkyscape #148.1's Radiant face (`fled-decisive`).
+    /// R1843002: what fleeing leaves the other player (`fled.opponent`): a draw, or a loss on Stinkyscape
+    /// #148.1's Radiant face (`fled-decisive`).
     pub enum FleeOpponent {
         Draw = "draw",
         Loss = "loss",
     }
 }
 
-/// R1843000: a vote in a tally (`VoteTally.ballots`, `votedOut.ballots`): the casting card's id and
-/// definition, which a tally counts once.
+/// R1843000: a tally's vote (`VoteTally.ballots`, `votedOut.ballots`), counted once: the card's id and
+/// definition.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -211,8 +210,7 @@ string_union! {
 }
 
 string_union! {
-    /// R2783000: the hook a `hookResolving` marks: Cry (a Spell's effect is one), Death, start or end of
-    /// turn, Whenever or Activate.
+    /// R2783000: the hook a `hookResolving` marks (a Spell's effect is a Cry).
     pub enum HookKind {
         Cry = "cry",
         Death = "death",
@@ -223,8 +221,8 @@ string_union! {
     }
 }
 
-/// R2652001: one coin or die of a `rolled` batch: `faces` every face it drew in order, Lucky and Luck rerolls
-/// after its own (§6.1, R987, R1438); `kept` indexes the one kept.
+/// R2652001: one coin or die of a `rolled` batch: `faces` every face drawn, Lucky and Luck rerolls after the
+/// first (§6.1, R987, R1438); `kept` indexes the kept one.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -253,8 +251,7 @@ impl RollResult {
     }
 }
 
-/// R4707000: the faces, `from` to `to` inclusive, a branching card checks its dice for, so the record keeps
-/// whether each landed there.
+/// R4707000: the faces `from` to `to` a branching card checks its dice for, which the record keeps.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -288,7 +285,7 @@ pub struct GameResult {
 }
 
 /// R1180005 (Meditative+ #17): the hand or deck card (`by`) answering its player's resolved enemy-targeting
-/// Spell, and that enemy (`at`) (§10.5 step 7, `targeted.rs`). On `cardResolved`, never forwarded.
+/// Spell, and that enemy (`at`) (§10.5 step 7); on `cardResolved`, never forwarded.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -309,8 +306,7 @@ pub struct SpellAnswer {
 )]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum GameEvent {
-    /// `formerId` (R227): its id before a play put it face-down in a backrow under a fresh one; hidden with
-    /// the card (R97).
+    /// `formerId` (R227): its id before a play set it face-down under a new one; hidden with the card (R97).
     CardPlayed {
         player: PlayerId,
         instance_id: String,
@@ -322,8 +318,7 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         embiggened: Option<bool>,
-        /// R4672000: the declared choices (R81) in option order; the game record's, read by no rule
-        /// (`as_rules_read`) and never forwarded.
+        /// R4672000: the declared choices (R81) in option order, for the game record only; never forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         modes: Option<Vec<String>>,
@@ -334,37 +329,32 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         from: Option<PlayedFrom>,
-        /// R119: permanents that arrived during this play before §10.5 step 4 announced it, so do not answer
-        /// it (as `cardResolved`'s for step 7). Never forwarded.
+        /// R119: permanents that arrived in this play before §10.5 step 4's announce, so do not answer it;
+        /// never forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         arrived_during: Option<Vec<String>>,
-        /// R174, R212: the field's departures at the announce (the exit mark), from which a later response
-        /// judges the card's stay. Never forwarded.
+        /// R174, R212: the exit mark at the announce, for a later response to judge the card's stay; never
+        /// forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         exits_from: Option<u32>,
-        /// R2179002: cast on draw or from its deck (R3920001), a cast that is no play: no play count or
-        /// trigger answers it. Only ever `Some(true)`.
+        /// R2179002: a cast on draw or from its deck (R3920001), which no play count or trigger answers;
+        /// never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         on_draw: Option<bool>,
-        /// R5237005: the card's `HandPlace`, on a play from hand in a game holding a Felinors vs Humans card
-        /// (`recursion_log::fvh_kept`), so no other game's hash moves; rules read it
-        /// (`query::played_leftmost`). Public.
+        /// R5237005: the card's `HandPlace`, only in a game holding a Felinors vs Humans card so no other
+        /// hash moves; rules read it (`query::played_leftmost`). Public.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         from_hand: Option<HandPlace>,
     },
     /// §10.5 step 7: the card finished resolving, after its Cry and Echo repeats and a Spell's move to
-    /// graveyard or exile; R17's post-resolution traps answer this (Sheepish, step 4). `permanent`: still in
-    /// play (R61).
-    ///
-    /// `costPaid` is `cardPlayed`'s, the mana charged after every modifier (R65), 0 for a cast (R70), and
-    /// `radiant` the face that resolved: by R89 a trigger answering this finds what it needs on the event, as
-    /// the instance may have been reset. #33 copies the played card with its flag (R34, R57), and by step 7
-    /// it may be gone (#41 transforms a Unit at step 4), so `radiant` is its flag at step 7 if it exists,
-    /// else the one it was played with; hidden with the card (R97).
+    /// graveyard or exile; R17's post-resolution traps answer this. `permanent`: still in play (R61).
+    /// `costPaid` is `cardPlayed`'s (R65), 0 for a cast (R70). `radiant` is the face that resolved, on the
+    /// event as the instance may have been reset (R89): its flag at step 7 if the card exists (a copy carries
+    /// it, R34, R57), else the one it was played with; hidden with the card (R97).
     CardResolved {
         player: PlayerId,
         instance_id: String,
@@ -374,24 +364,22 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         radiant: Option<bool>,
-        /// R119: permanents that arrived while this play resolved, by any means; they do not answer it, as
-        /// the card does not answer its own play. Never forwarded.
+        /// R119: permanents that arrived while this play resolved, which do not answer it. Never forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         arrived_during: Option<Vec<String>>,
-        /// R174, R212: the field's departures as step 7 emitted this (the exit mark). A cast's `cardResolved`
-        /// waits for its effect's loop (R70), whose rest can remove the card and Reborn return a new body
-        /// before a response sees it; judged from here, that body is not "it". Never forwarded.
+        /// R174, R212: the exit mark at step 7. A cast's `cardResolved` waits for its effect's loop (R70),
+        /// which can remove the card and Reborn return a new body that, judged from here, is not "it". Never
+        /// forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         exits_from: Option<u32>,
-        /// R1180005: the hand or deck card answering this enemy-targeting Spell, and the enemy; it names a
-        /// hidden card, so is never forwarded.
+        /// R1180005: the hand or deck card answering this enemy-targeting Spell, and the enemy; never
+        /// forwarded (a hidden card).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         answer: Option<SpellAnswer>,
-        /// R2179002: cast on draw or from its deck (R3920001), no play, so a card answering a play passes it
-        /// by. Only ever `Some(true)`.
+        /// R2179002: a cast on draw or from its deck (R3920001), no play; never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         on_draw: Option<bool>,
@@ -418,20 +406,17 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         exits_from: Option<u32>,
-        /// R2089000: as on `addedToHand`, the summoning seat when not `player`, credited by the game record
-        /// (§9.11); read by no rule, never forwarded.
+        /// R2089000: as on `addedToHand`, the summoning seat when not `player`, for the game record (§9.11).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         creator: Option<PlayerId>,
-        /// R2783001: the client's cue, the keyword behind it (Reborn's return, §6.1), as on `damage`; hidden
-        /// with the card (R97).
+        /// R2783001: the client's cue (Reborn's return, §6.1), as on `damage`; hidden with the card (R97).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         via: Option<KeywordKind>,
     },
-    /// §4.4 step 5: `amount` got through. `absorbed` (R1360): what the target's Armor took at step 2 (not the
-    /// hero's divisors or cap, Divine Shield or Indestructible; 0 under Pierce), off the wire at 0 so a hit
-    /// without Armor serializes as before (D14). Public.
+    /// §4.4 step 5: `amount` got through. `absorbed` (R1360): what the target's Armor alone took at step 2 (0
+    /// under Pierce), off the wire at 0 so an Armor-free hit serializes as before (D14). Public.
     Damage {
         source_id: Option<String>,
         target_id: String,
@@ -439,9 +424,8 @@ pub enum GameEvent {
         combat: bool,
         #[serde(default, skip_serializing_if = "is_zero")]
         absorbed: i32,
-        /// R2783001: the keyword behind it, for the client's cue (Cleave's neighbour hit, a Trample excess,
-        /// First Strike's moved strike, Pierce's hit past Armor). Set by the engine, never a card (CLAUDE.md
-        /// rule 5); no rule reads it (`as_rules_read`); hidden with the card (R97).
+        /// R2783001: the keyword behind it (Cleave, Trample, First Strike, Pierce), the client's cue, set by
+        /// the engine, never a card (CLAUDE.md rule 5); hidden with the card (R97).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         via: Option<KeywordKind>,
@@ -453,8 +437,7 @@ pub enum GameEvent {
     Healed {
         target_id: String,
         amount: i32,
-        /// R2783001: the client's cue, the keyword behind it (Lifesteal's heal, §4.4 step 8), as on `damage`;
-        /// hidden with the card (R97).
+        /// R2783001: the cue (Lifesteal's heal, §4.4 step 8), as on `damage`; hidden with the card (R97).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         via: Option<KeywordKind>,
@@ -467,30 +450,28 @@ pub enum GameEvent {
         instance_id: String,
         def_id: String,
         owner: PlayerId,
-        /// Its controller as it died; R172: a stolen unit dies as its controller's though it goes to its
-        /// owner's graveyard.
+        /// Its controller as it died (R172), though a stolen unit goes to its owner's graveyard.
         controller: PlayerId,
         attack: i32,
         max_health: i32,
         killer_id: Option<String>,
-        /// R89: set when the unit died Radiant (C+ #12.8, R409). Only ever `Some(true)`.
+        /// R89: set when the unit died Radiant (C+ #12.8, R409); never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         radiant: Option<bool>,
-        /// R4395001: a Field Spell, Trap or Field Trap that died as a Unit in a unit zone (Animated, R383).
-        /// Only ever `Some(true)`; the trigger loop drops it (`as_rules_read`), so a script reads it off the
-        /// action's `events`.
+        /// R4395001: a Field Spell, Trap or Field Trap that died as an Animated Unit (R383); never `false`.
+        /// The trigger loop drops it, so a script reads the action's `events`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         animated: Option<bool>,
-        /// R4423000: the card's on-field type as it died (`faces::card_type_of`), if not its printed one: a
-        /// Field Trap or Trap for one its Cloaked set (R3777000, R783008), a Unit for an Animated one in a
-        /// unit zone (R383). Rules read it (`query::is_unit_death`); hidden with the card (R97).
+        /// R4423000: the card's on-field type as it died, if not its printed one (a Trap or Field Trap for a
+        /// Cloaked set, R3777000, R783008; a Unit for an Animated one, R383). Rules read it; hidden with the
+        /// card (R97).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         died_as: Option<CardType>,
-        /// R2783001: the client's cue, the keyword behind it (Poisonous, else First Strike when it fell to
-        /// the strike §4.3 moved ahead), as on `damage`; hidden with the card (R97).
+        /// R2783001: the cue (Poisonous, else First Strike for §4.3's moved strike), as on `damage`; hidden
+        /// with the card (R97).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         via: Option<KeywordKind>,
@@ -510,43 +491,41 @@ pub enum GameEvent {
         def_id: String,
         owner: PlayerId,
     },
-    /// §2.4, R4: a card drawn or added to a full hand, burned on its way in; the hand cap's only event, the
-    /// board's "hand full" (R317). An ordinary card's `enteredGraveyard` follows; a unit-token card ceases to
-    /// exist (R11).
+    /// §2.4, R4: a card burned on its way into a full hand, the hand cap's only event (R317); an ordinary
+    /// card's `enteredGraveyard` follows, a unit-token card ceases to exist (R11).
     Burned {
         instance_id: String,
         def_id: String,
         owner: PlayerId,
-        /// R5355000: the burned card is Radiant (S #159), for the "Hand full" notice's face, as on R316's
-        /// `libraryOverflow`; hidden with the card (R97), only ever `Some(true)`.
+        /// R5355000 (S #159): the burned card is Radiant, for the "Hand full" notice, as on R316's
+        /// `libraryOverflow`; hidden with the card (R97), never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         radiant: Option<bool>,
     },
-    /// §2.4, R3, R315: an empty-library draw that fatigues: `count` the owner's fatigue count after, `amount`
-    /// the hit before Armor (`FATIGUE_DAMAGE(count)`); the hero's `damage`, or a `damageAbsorbed`, follows
-    /// (R240, R1362). A draw #75 replaces emits none. Public.
+    /// §2.4, R3, R315: an empty library's draw: `count` the fatigue count after, `amount` the hit before
+    /// Armor; the hero's `damage` or a `damageAbsorbed` follows (R240, R1362). A replaced draw has none.
+    /// Public.
     Fatigue {
         player: PlayerId,
         count: i32,
         amount: i32,
     },
-    /// §2.4, R80, R316: a card a full library refused. `outcome`: `notCreated` for a card being created,
-    /// `graveyard` (its owner's) for an existing card, `ceased` for an existing unit-token card (R11) and for
-    /// one R11 ends on its way into a library with room (R4821000). `player` owns the library; `instanceId`
-    /// and `defId` follow R97.
+    /// §2.4, R80, R316: a card a full library refused: `notCreated` a new card, `graveyard` (its owner's) an
+    /// existing one, `ceased` a unit-token card (R11) or one R11 ends on its way into a library with room
+    /// (R4821000). `player` owns the library; `instanceId` and `defId` follow R97.
     LibraryOverflow {
         player: PlayerId,
         instance_id: String,
         def_id: String,
         outcome: LibraryOverflowOutcome,
-        /// R316: the refused card is Radiant, so the board shows the face it would have had; hidden with the
-        /// card (R97), only ever `Some(true)`.
+        /// R316: the refused card is Radiant, so the board shows that face; hidden with the card (R97),
+        /// never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         radiant: Option<bool>,
-        /// R316: the card a `notCreated` copy copied (#33, #90.1), by which a view judges it, so a face-down
-        /// trap's copy does not name it (R97). Never forwarded.
+        /// R316: the card a `notCreated` copy copied, by which a view judges it so a face-down trap's copy
+        /// does not name it (R97); never forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         copy_of: Option<String>,
@@ -555,14 +534,13 @@ pub enum GameEvent {
         instance_id: String,
         def_id: String,
         owner: PlayerId,
-        /// R3536001: Temporary discarded it (`temporary::discard_temporary_cards`). Only ever `Some(true)`.
+        /// R3536001: Temporary discarded it; never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         by_temporary: Option<bool>,
     },
-    /// `turnDraw` (B5 E4, R457): the draw's number among `player`'s draws this turn, on any turn (a fatigue
-    /// draw counts, a limited one not). Public. Absent in setup (§2.1), hiding which draw a Quickdraw card
-    /// replaced (R225).
+    /// `turnDraw` (B5 E4, R457): the draw's number among `player`'s draws this turn (a fatigue draw counts, a
+    /// limited one not). Public. Absent in setup (§2.1), hiding which draw a Quickdraw card replaced (R225).
     Drawn {
         player: PlayerId,
         instance_id: String,
@@ -570,14 +548,14 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         turn_draw: Option<i32>,
-        /// B5 E33: the draw took the drawer's last library card (Classic #90's quest 9); present, `true`,
-        /// only then. Public, as the library count says as much.
+        /// B5 E33: the draw took the drawer's last library card; never `false`. Public, as the library count
+        /// says as much.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         emptied: Option<bool>,
     },
-    /// `creator` (R2089000): on a Created card, the seat whose card or effect made it, when not `player`, for
-    /// the game record (§9.11); read by no rule (`as_rules_read`), never forwarded.
+    /// `creator` (R2089000): on a Created card, the seat that made it when not `player`, for the game record
+    /// (§9.11); never forwarded.
     AddedToHand {
         player: PlayerId,
         instance_id: String,
@@ -605,15 +583,14 @@ pub enum GameEvent {
         instance_id: String,
         keyword: Keyword,
         /// R46: the unit loses the keyword instead (the Taunt an Indestructible unit's knock-down takes for
-        /// the turn), else no event (§10.3, R91). Absent on a grant; only ever `Some(true)`.
+        /// the turn), else no event (§10.3, R91); absent on a grant, never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         lost: Option<bool>,
     },
-    /// `brittle` is B3.3's count (R385). `placed` (B5 E19): the Plague Counters one placement put on, on a
-    /// placement only, so "whenever Plague Counters are placed" answers it once and no removal. R3540000: for
-    /// `burn` and `toxic`, `instance_id` may be `hero-<player>` and `placed` a gain's amount; a tick's drop
-    /// and a Vanilla's clearing carry none.
+    /// `brittle` is B3.3's count (R385). `placed` (B5 E19): the Plague Counters one placement put on, so
+    /// "whenever Plague Counters are placed" answers it once. R3540000: for `burn` and `toxic`, `instance_id`
+    /// may be `hero-<player>` and `placed` a gain's amount; a tick or a Vanilla's clearing has none.
     CounterChanged {
         instance_id: String,
         counter: CounterKind,
@@ -622,8 +599,8 @@ pub enum GameEvent {
         #[cfg_attr(feature = "ts", ts(optional))]
         placed: Option<i32>,
     },
-    /// R177: `hiddenFrom` is set on a change to a library card, which no player could read (§3), so a view
-    /// keeps it hidden for good; used by the view, never forwarded.
+    /// R177: `hiddenFrom` is set on a change to a library card, which no player could read (§3), so views
+    /// keep it hidden for good; never forwarded.
     CostChanged {
         instance_id: String,
         cost: i32,
@@ -665,9 +642,9 @@ pub enum GameEvent {
         instance_id: String,
         position: Position,
     },
-    /// `formerId` (R227): set when the move put the card face-down under a fresh id (C+ #35, R419), as on
-    /// `summoned`; hidden with the card (R97). `how` (R1366): a steal or give, never a board move; the
-    /// client's (`as_rules_read`). Public: which way, never which card.
+    /// `formerId` (R227): set when the move put the card face-down under a fresh id (C+ #35, R419); hidden
+    /// with the card (R97). `how` (R1366): a steal or give, the client's. Public: which way, never which
+    /// card.
     ControlChanged {
         instance_id: String,
         controller: PlayerId,
@@ -691,23 +668,21 @@ pub enum GameEvent {
         row: Row,
         lane: i32,
     },
-    /// R154: `row` and `lane` name the zone that flipped, for a client to point at without knowing the card.
-    /// `instanceId` and `defId` follow §10.8's redaction (R97) for both seats (R2734000); a face-down trap
-    /// has no instance id in the view, so the opponent's side animates by lane.
+    /// R154: `row` and `lane` name the zone that flipped, for a client to point at without knowing the card;
+    /// `instanceId` and `defId` follow §10.8's redaction (R97) for both seats (R2734000).
     TrapFired {
         instance_id: String,
         def_id: String,
         controller: PlayerId,
         row: Row,
         lane: i32,
-        /// R2657001: a face-up Field Trap firing again: it revealed once, so this is a plain trigger no "when
-        /// one of your Traps reveals" answers. Only ever `Some(true)`, so a first firing hashes as before.
+        /// R2657001: a face-up Field Trap firing again, a plain trigger no "when one of your Traps reveals"
+        /// answers; never `false`, so a first firing hashes as before.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         again: Option<bool>,
-        /// R4586007: the attacker the firing answers (`traps::fire_trap` on an `attackDeclared`), in a game
-        /// holding an Infinite Assault card (`recursion_log::kept`), for a Figment's reveal to copy; absent
-        /// otherwise, so no other game's firing changes.
+        /// R4586007: the attacker the firing answers, for a Figment's reveal to copy; set only in a game
+        /// holding an Infinite Assault card (`recursion_log::kept`), so no other game's firing changes.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         attacker_id: Option<String>,
@@ -716,8 +691,7 @@ pub enum GameEvent {
         attacker_id: String,
         target_id: String,
         forced: bool,
-        /// ME-ATTACKSUMMON (R1202): when a summoned substitute makes it, the card whose attack it replaces
-        /// (Windfast's).
+        /// ME-ATTACKSUMMON (R1202): on a summoned substitute's attack, the card whose attack it replaces.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         instead_of: Option<String>,
@@ -735,7 +709,7 @@ pub enum GameEvent {
     TurnStarted {
         player: PlayerId,
         turn: i32,
-        /// R845 (Meditative #19.1): an extra turn's banner turn; only ever `Some(true)`.
+        /// R845 (Meditative #19.1): an extra turn's banner turn; never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         extra: Option<bool>,
@@ -773,8 +747,8 @@ pub enum GameEvent {
         player: PlayerId,
         accept: bool,
     },
-    /// MD-D29, R1127: `player` emoted, public; only a card that hears emotes answers it. Other emotes stay
-    /// R643's cosmetic relay outside `reduce`.
+    /// MD-D29, R1127: `player` emoted, public; only a card that hears emotes answers it. Other emotes are
+    /// R643's relay outside `reduce`.
     Emoted {
         player: PlayerId,
         emote: EmoteId,
@@ -783,12 +757,12 @@ pub enum GameEvent {
         winner: Winner,
         reason: GameOverReason,
     },
-    // Patch v0.2.0 (docs/classic-sets.md B3, B5): each has BUILD M5-T4 rows in the client's `ANIMATIONS` and
-    // `SOUND_CUES` and follows R97 in `viewFor`.
-    /// B5 E1: a play or cast is paid for and about to move (§10.5 between steps 3 and 4), the window a
-    /// Counter answers. `cardType` is the type it is played as (B2.7); `targets` what it declared, a hero as
-    /// `hero-<player>`. A face-down set shows the other player only its zone (`row`, `lane`), as `cardPlayed`
-    /// would (R97, R227).
+    // B3 and B5 events: each has BUILD M5-T4 rows in the client's `ANIMATIONS` and `SOUND_CUES` and follows
+    // R97 in `viewFor`.
+    /// B5 E1: a play or cast is paid for and about to move (§10.5 steps 3 to 4), the window a Counter
+    /// answers. `cardType` is the type it is played as (B2.7); `targets` what it declared, a hero as
+    /// `hero-<player>`. A face-down set shows the other player only its zone, as `cardPlayed` would (R97,
+    /// R227).
     CardAnnounced {
         player: PlayerId,
         instance_id: String,
@@ -802,7 +776,7 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         lane: Option<i32>,
-        /// Only ever `Some(true)`.
+        /// Never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         face_down: Option<bool>,
@@ -817,8 +791,7 @@ pub enum GameEvent {
     },
     /// B5 E2, E16, R466: a card changed owner moving to the thief's hand from `zone`. A viewer reads it if
     /// they could there (the hand's holder, all for a public pile or face-up zone, a face-down zone's
-    /// controller, none for a library) or can now (R97). `readableFrom` names the former; used by the view,
-    /// never forwarded.
+    /// controller, none for a library) or can now (R97). `readableFrom` names the former; never forwarded.
     Stolen {
         instance_id: String,
         def_id: String,
@@ -848,14 +821,14 @@ pub enum GameEvent {
         ability: String,
     },
     /// B3.1, R383: a backrow card stepped into a unit zone as a Unit. `carried` (R446): a carried Unit
-    /// (Classic+ #33) stepping down as its zone stopped carrying it, still on the field.
+    /// stepping down, still on the field, as its zone stopped carrying it.
     Animated {
         player: PlayerId,
         instance_id: String,
         def_id: String,
         backrow_lane: i32,
         unit_lane: i32,
-        /// Only ever `Some(true)`.
+        /// Never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         carried: Option<bool>,
@@ -878,7 +851,7 @@ pub enum GameEvent {
         zone: ZoneName,
     },
     /// B3.4, R386: one Degrade or Upgrade change. `hiddenFrom` (R177): who could not read the card where it
-    /// changed, kept hidden for good; used by the view, never forwarded.
+    /// changed, kept hidden for good; never forwarded.
     Degraded {
         instance_id: String,
         def_id: String,
@@ -944,12 +917,12 @@ pub enum GameEvent {
         instance_id: String,
         def_id: String,
         effects: Vec<String>,
-        /// R4707000: each rolled effect's place in its card's table; absent for a list done whole. For the
-        /// game record: read by no rule (`as_rules_read`), never forwarded.
+        /// R4707000: each rolled effect's place in its card's table, absent for a list done whole; the
+        /// record's, never forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         indices: Option<Vec<i32>>,
-        /// R4707000: the table's size, set with `indices`; likewise the record's.
+        /// R4707000: the table's size, set with `indices`; the record's too.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         table_size: Option<i32>,
@@ -971,75 +944,73 @@ pub enum GameEvent {
         player: PlayerId,
         by_instance_id: Option<String>,
     },
-    /// R676–R679: `player`'s Glitch did one of four things. Public, names no card: `reset` (the match
-    /// restarts), `swap` (each account takes the other seat; `GameState.seatSwaps`), `boards` (both fields
-    /// became other games' boards) or `void` (no match happened; `gameOver` `voided` follows).
+    /// R676–R679: `player`'s Glitch did one of four things. Public, naming no card: `reset` restarts the
+    /// match, `swap` swaps the accounts' seats (`GameState.seatSwaps`), `boards` gives both fields other
+    /// games' boards, `void` voids the match (`gameOver` `voided` follows).
     Glitched {
         player: PlayerId,
         outcome: GlitchOutcome,
     },
     /// R983: Feng Shui `source_id` judged `player`'s play of `instance_id` at §10.5 step 3: `positive` (made
-    /// Radiant) or `negative` (Brittle 2, the hit once it resolves). Public: only a face-up play is judged
-    /// (R982); a hidden id is redacted.
+    /// Radiant) or `negative` (Brittle 2 once it resolves). Public: only a face-up play is judged (R982).
     FengShui {
         instance_id: String,
         source_id: String,
         player: PlayerId,
         outcome: FengShuiOutcome,
     },
-    /// R437: a card gained or lost a mark (a pending effect aimed at it), in both views (#50's steal:
-    /// `"steal"`); `color` is a client color key.
+    /// R437: a card gained or lost a mark (a pending effect aimed at it), in both views; `color` is a client
+    /// color key.
     Marked {
         instance_id: String,
         mark: String,
         color: String,
         added: bool,
     },
-    /// ME-CN, R1301: a card both players read shows in Chinese from now on (`effects::translate`); one
-    /// someone cannot read is translated silently (R440).
+    /// ME-CN, R1301: a card both players read shows in Chinese from now on; one someone cannot read is
+    /// translated silently (R440).
     Translated {
         instance_id: String,
     },
-    /// R800: a discard guard stopped an effect's discard from `player`'s hand: no card moved, no random
-    /// number drawn; `count` it would have taken. Public.
+    /// R800: a discard guard stopped an effect's discard from `player`'s hand (no card moved, no random
+    /// number drawn), `count` it would have taken. Public.
     DiscardPrevented {
         player: PlayerId,
         count: i32,
     },
     /// MD-D6 (Meditative #53): De-Radiant cleared the flag; the face swaps back, damage, buffs and tuning
-    /// stay (§5.2's exception). Hidden per zone like `radiantSet` (R440).
+    /// stay (§5.2). Hidden per zone like `radiantSet` (R440).
     Deradianted {
         instance_id: String,
         def_id: String,
         zone: Zone,
     },
-    /// MD-D26 (Meditative #69): `player` paid `amount` mana for a play's or activation's price. Public;
-    /// emitted only while a card answers it, so a game without one hashes and replays as before.
+    /// MD-D26 (Meditative #69): `player` paid `amount` mana for a play or activation. Public; emitted only
+    /// while a card answers it, so other games hash as before.
     ManaSpent {
         player: PlayerId,
         amount: i32,
         #[serde(rename = "for")]
         for_: ManaSpentFor,
     },
-    // Patch v0.3.X (docs/meditative-set.md M8, MN05): BUILD M5-T4 rows, redacted as `damage`.
-    /// R1361: a hit the target's Armor took whole at §4.4 step 2, `absorbed` the whole hit after Spell
-    /// Damage: a report, no damage instance (R63's zero rule), so nothing answers it. `damage`'s fields and
-    /// redaction (R97). R1362: an absorbed fatigue draw is one, from no source.
+    // M8, MN05: BUILD M5-T4 rows, redacted as `damage`.
+    /// R1361: a hit the target's Armor took whole at §4.4 step 2, `absorbed` the hit after Spell Damage: a
+    /// report, no damage instance (R63), so nothing answers it; `damage`'s fields and redaction (R97). R1362:
+    /// an absorbed fatigue draw is one, from no source.
     DamageAbsorbed {
         source_id: Option<String>,
         target_id: String,
         absorbed: i32,
         combat: bool,
-        /// R2783001: the client's cue, as on `damage`: the route of the hit Armor took; hidden with the card
-        /// (R97).
+        /// R2783001: the client's cue, as on `damage`, for the hit Armor took; hidden with the card (R97).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         via: Option<KeywordKind>,
     },
-    /// R5045000: a damage pool (`StaticFlags.damage_pool`, R3550004) nullified `amount` of a hit on
-    /// `target_id` at §4.4 step 3b, whole or part; `instance_id` is the pool card (S+ #42, #123), one report
-    /// per pool card in R68's order as the hit lands (R4022000). Nothing answers it (no number in R68's
-    /// order, no hash moves). `source_id`, `target_id` and `combat` are `damage`'s, redacted alike (R97).
+    /// R5045000: a damage pool (R3550004) nullified `amount` of a hit on `target_id` at §4.4 step 3b;
+    /// `instance_id` is the pool card (S+ #42, #123), one report per pool card in R68's order (R4022000).
+    /// Nothing answers it (no number in R68's order). `source_id`, `target_id` and `combat` are `damage`'s,
+    /// redacted alike (R97).
     DamageNullified {
         instance_id: String,
         source_id: Option<String>,
@@ -1047,26 +1018,25 @@ pub enum GameEvent {
         amount: i32,
         combat: bool,
     },
-    /// R3857000: `player`'s hero gained `amount` kept Armor (`effects::gain_hero_armor`), `armor` after
-    /// (`damage::hero_armor_of`, §10.8). Nothing answers it (no number in R68's order). Public.
+    /// R3857000: `player`'s hero gained `amount` kept Armor, `armor` after (§10.8). Nothing answers it (no
+    /// number in R68's order). Public.
     ArmorGained {
         player: PlayerId,
         amount: i32,
         armor: i32,
     },
-    /// R5183000: a hit taking from `player`'s hero's Armor (§4.4 step 2) wore 1 off its own Armor
-    /// (`damage::wear_hero_armor`), `armor` after (§10.8). Nothing answers it (no number in R68's order).
-    /// Public.
+    /// R5183000: a hit on `player`'s hero's Armor (§4.4 step 2) wore 1 off it, `armor` after (§10.8). Nothing
+    /// answers it (no number in R68's order). Public.
     ArmorWorn {
         player: PlayerId,
         armor: i32,
     },
     /// R3925000, §10.3: `player`'s interaction hit `RESOLUTION_EVENT_CAP` events: the rest was dropped and
-    /// card text is off until the next interaction (`loop_cap.rs`). Public.
+    /// card text is off until the next interaction. Public.
     LoopCapped {
         player: PlayerId,
     },
-    // Patch v0.3.X (docs/meditative-set.md M5, MB10's ME-JADE): BUILD M5-T4 rows, sent to both seats as is.
+    // M5, MB10's ME-JADE: BUILD M5-T4 rows, sent to both seats as is.
     /// R961: a player's Jade Counter rose to `value` (`effects::jade`). Public.
     JadeChanged {
         player: PlayerId,
@@ -1078,7 +1048,7 @@ pub enum GameEvent {
         player: PlayerId,
         secret_id: String,
     },
-    /// R864: a secret was revealed by its reward resolving or a Fortify Mind judged against it. Public.
+    /// R864: a secret was revealed by its reward resolving or a Fortify Mind's judging. Public.
     SecretRevealed {
         player: PlayerId,
         secret_id: String,
@@ -1092,13 +1062,13 @@ pub enum GameEvent {
         outcome: PredictOutcome,
     },
     /// R831003: C+ #62's Papaya drew its curve for `player`: the zones it passes, at most one per lane, in
-    /// lane order, before their cards are destroyed (exiled through v0.4.0f, R1704000). Public.
+    /// lane order, before their cards are destroyed (R1704000). Public.
     CurveDrawn {
         player: PlayerId,
         cells: Vec<ZoneRef>,
     },
-    /// R3554005 (S+ #109, #126, #127): `player`'s line, from the source's zone through the lattice cells to
-    /// the tile. Public: board positions only.
+    /// R3554005 (S+ #109, #126, #127): `player`'s line from the source's zone through the lattice to the
+    /// tile; public, board positions only.
     LineDrawn {
         player: PlayerId,
         cells: Vec<ZoneRef>,
@@ -1106,66 +1076,64 @@ pub enum GameEvent {
         #[cfg_attr(feature = "ts", ts(optional))]
         laser: Option<bool>,
     },
-    /// R1183002 (Meditative+ #18): the autopilot plays the rest of `player`'s turn `turn`, its actions as
-    /// their own events. Public.
+    /// R1183002 (Meditative+ #18): the autopilot plays the rest of `player`'s turn `turn`. Public.
     AutopilotEngaged {
         player: PlayerId,
         turn: i32,
     },
-    /// R1839002 (Stinkyscape's Dormant, §6.1): `player`'s Dormant card awakened (countdown out at their
-    /// turn's start, or an effect) and is now a Unit; its "When this awakens" answers this (§6.2). Public.
+    /// R1839002 (Stinkyscape's Dormant, §6.1): `player`'s Dormant card awakened into a Unit; its "When this
+    /// awakens" answers this (§6.2). Public.
     Awakened {
         player: PlayerId,
         instance_id: String,
         def_id: String,
     },
-    /// R3536000, R3536005: `player`'s card evolved (`evolved` mark landed); its Evolve text runs next.
-    /// Public: the card was on the field or in a graveyard its viewer may read.
+    /// R3536000, R3536005: `player`'s card evolved; its Evolve text runs next. Public: the card was on the
+    /// field or in a graveyard its viewer may read.
     Evolved {
         player: PlayerId,
         instance_id: String,
         def_id: String,
     },
-    /// R1838000, R1838001: `player` Traded a Tradable card from hand. Public, names no card: the card in is
-    /// the next `shuffledIn`, the card out the `drawn` after, each hidden per zone (R97), so the other player
-    /// learns only that a trade happened.
+    /// R1838000, R1838001: `player` Traded a Tradable card from hand. Public, naming no card: the card in is
+    /// the next `shuffledIn`, the card out the `drawn` after, each hidden per zone (R97).
     Traded {
         player: PlayerId,
     },
-    // Stinkyscape's Credits (#1840, `resources`) and Marketplace (#1853, `marketplace`). A Resource is a hand
-    // card (R2250000), so its events are a hand's.
+    // Stinkyscape's Credits and Marketplace: a Resource is a hand card (R2250000), so its events are a
+    // hand's.
     /// R1840005: `player`'s Credits are now `value`. Public.
     MarketCreditsChanged {
         player: PlayerId,
         value: i32,
     },
-    /// R1853003: `player` bought a fresh card at the Marketplace for `credits` Credits (public); the
-    /// `addedToHand` next names it, face included (R97).
+    /// R1853003: `player` bought a card at the Marketplace for `credits` Credits (public); the next
+    /// `addedToHand` names it, face included (R97).
     MarketBought {
         player: PlayerId,
         instance_id: String,
         def_id: String,
-        /// The card bought is Radiant (R1853001); hidden with the card (R97), only ever `Some(true)`.
+        /// The card bought is Radiant (R1853001); hidden with the card (R97), never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         radiant: Option<bool>,
         credits: i32,
     },
-    /// R1853003, R1861000: `player` sold a hand card at the Marketplace for `credits` Credits, ending it.
-    /// Public. Nothing emits it now (R4410000).
+    /// R1853003, R1861000: `player` sold a hand card at the Marketplace for `credits` Credits, ending it;
+    /// public. Nothing emits it now (R4410000).
     MarketSold {
         player: PlayerId,
         instance_id: String,
         def_id: String,
-        /// The card sold is Radiant; only ever `Some(true)`.
+        /// The card sold is Radiant; never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         radiant: Option<bool>,
         credits: i32,
     },
-    /// R1852000 (Stinkyscape's Starship, §6.1): `player`'s Starship Piece `piece_id` (of `def_id`) died and a
-    /// copy fused into their Dormant Starship `instance_id`, now of `pieces` pieces. Public, each card judged
-    /// where it is (R97).
+    /// R1852000 (Stinkyscape's Starship, §6.1): `player`'s Starship Piece `piece_id` died and a copy fused
+    /// into their Dormant Starship `instance_id`, now of `pieces` pieces. Public, each card judged where it
+    /// is (R97).
     StarshipFused {
         player: PlayerId,
         instance_id: String,
@@ -1173,9 +1141,9 @@ pub enum GameEvent {
         def_id: String,
         pieces: u32,
     },
-    /// R1852003 (§6.3 Launch): `player` launched Starship `instance_id`, taking the Starship keyword and
-    /// `name`; `pieces` are its definitions, oldest first. Its fused Cries and "When launched" answer this
-    /// (§6.2). Public, judged where it is (R97).
+    /// R1852003 (§6.3 Launch): `player` launched Starship `instance_id` as `name`; `pieces` are its
+    /// definitions, oldest first. Its fused Cries and "When launched" answer this (§6.2). Public, judged
+    /// where it is (R97).
     StarshipLaunched {
         player: PlayerId,
         instance_id: String,
@@ -1184,8 +1152,8 @@ pub enum GameEvent {
         pieces: Vec<String>,
     },
     // #1843: voted out and fled (R1843000–R1843005)
-    /// R1843000: a card voted to remove `player` (`effects::vote_out`): the tally's `votes` now and `needed`
-    /// (`VOTE_TALLY_SIZE`); a vote adding nothing has no event. The card is named as itself (R97).
+    /// R1843000: a card voted to remove `player`: the tally's `votes` now and `needed` (`VOTE_TALLY_SIZE`); a
+    /// vote adding nothing has no event. The card is named as itself (R97).
     VoteCast {
         player: PlayerId,
         instance_id: String,
@@ -1199,22 +1167,21 @@ pub enum GameEvent {
         player: PlayerId,
         ballots: Vec<Ballot>,
     },
-    /// R1843002: `player` escaped the universe at the game-end point (`effects::flee`), leaving the other a
-    /// draw or loss, just before `gameOver`. Public.
+    /// R1843002: `player` fled at the game-end point, leaving the other a draw or loss, just before
+    /// `gameOver`. Public.
     Fled {
         player: PlayerId,
         opponent: FleeOpponent,
     },
     /// R1847001: `player` traveled to `node` (1 to `STARSCAPE_EDGE_TRAVELS`) of their starscape map, gaining
-    /// `reward`. Public.
+    /// `reward`; public.
     StarscapeTravelled {
         player: PlayerId,
         node: i32,
         reward: StarscapeReward,
     },
     /// R1850003: `player`'s permanent `instance_id` is held beneath `holder_id` until that card leaves the
-    /// field (off it, in no pile, back as a summon). Only a face-up card is held; a view judges each card
-    /// where it is, as for `exiled` (R97).
+    /// field. Only a face-up card is held; a view judges each card where it is, as for `exiled` (R97).
     Held {
         player: PlayerId,
         instance_id: String,
@@ -1222,22 +1189,22 @@ pub enum GameEvent {
         holder_id: String,
     },
     // #1855: Anomalies, the board swap (R1855000–R1855003)
-    /// R1855000: `player`'s board is replaced by a preset (`effects::replace_board`): the `exiled` events
-    /// after are their cards going, the `summoned` the preset's coming. Public.
+    /// R1855000: `player`'s board is replaced by a preset: the `exiled` events after are its cards going, the
+    /// `summoned` the preset's coming. Public.
     BoardReplaced {
         player: PlayerId,
         /// R3337000: the laid Stinkyscape Anomaly's code (`"WH"`, `"BF"`, …), set by Anomaly Found! and Call
-        /// to Chaos (Scape Edition); absent otherwise and in older logs. Public.
+        /// to Chaos (Scape Edition). Public.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         anomaly: Option<String>,
     },
     // #2652: coin flips and die rolls (R2652000, R2652001)
     /// R2652001: `player`'s card `instance_id` (`""` once gone; `def_id` names it) flipped coins or rolled
-    /// `sides`-faced dice, a verb call's or hook's in one batch, in draw order. Nothing answers it (no number
-    /// in R68's order). R2652000: one its card made face-down in a backrow reaches only its controller unless
+    /// `sides`-faced dice, one batch per verb call or hook, in draw order. Nothing answers it (no number in
+    /// R68's order). R2652000: one its card made face-down in a backrow reaches only its controller unless
     /// that trap's `trapFired` follows in the same action, else both, the card named as itself (R97).
-    /// `faceDown`: only ever `Some(true)`, never forwarded.
+    /// `faceDown`: never `false` or forwarded.
     Rolled {
         player: PlayerId,
         instance_id: String,
@@ -1248,25 +1215,24 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         face_down: Option<bool>,
-        /// R4707000: the faces a branching card checks its dice for; the game record's, never forwarded (the
-        /// trigger loop never holds a `rolled`).
+        /// R4707000: the faces a branching card checks its dice for; the game record's, never forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         hit: Option<RollHit>,
     },
     // #2783: the event stream says why (R2783000, R2783001)
     /// R2783000: card `source_id` (of `def_id`; for a cardless hook, R127, its owner card, R3182000, `""`
-    /// only where none holds it) begins resolving `hook` for `controller`, just before the hook's effects, a
+    /// only where none holds it) begins resolving `hook` for `controller`, just before its effects, a
     /// fizzling one included; a continuation after a prompt has none. Nothing answers it (no number in R68's
-    /// order, no hash moves). A seat that could not read the card where it stood never gets it; else it is
-    /// named as itself (R97).
+    /// order). A seat that could not read the card where it stood never gets it; else it is named as itself
+    /// (R97).
     HookResolving {
         source_id: String,
         def_id: String,
         controller: PlayerId,
         hook: HookKind,
-        /// R2783000, R177: the seats that could not read the card where it stood as the hook began; used by
-        /// the view, never forwarded.
+        /// R2783000, R177: the seats that could not read the card where it stood as the hook began; never
+        /// forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         hidden_from: Option<Vec<PlayerId>>,
@@ -1278,11 +1244,10 @@ fn is_zero(value: &i32) -> bool {
     *value == 0
 }
 
-/// B3.4, R386: what one Degrade or Upgrade changed: `cost` a `costMod` step; `stats` attack and health moved;
-/// `keyword` one keyword added or removed; `x` a numbered keyword's or X's step (`key` names it); `number` a
-/// declared number's step (`key`: the catalog `params` key); `plague` Plague Counters placed (+) or removed
-/// (−), R1748002. `none`: R440's cue on a card someone may not read that nothing could change, so events over
-/// a hidden pile count applications, never changes.
+/// B3.4, R386: what one Degrade or Upgrade changed: a `cost` (`costMod`) step, `stats`, a `keyword` added or
+/// removed, an `x` step of a numbered keyword or X (`key` names it), a declared `number`'s step (`key`: the
+/// catalog `params` key) or `plague` counters placed (+) or removed (−), R1748002. `none`: R440's cue on an
+/// unreadable card nothing could change, so events over a hidden pile count applications, never changes.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1426,22 +1391,18 @@ string_union! {
     }
 }
 
-/// Every type in the union, for the animation-table test (BUILD M5-T4), kept in step by
-/// `GameEvent::event_type`'s exhaustive match.
+/// Every type in the union, for the animation-table test (BUILD M5-T4), kept in step by `event_type`'s match.
 pub const GAME_EVENT_TYPES: &[GameEventType] = GameEventType::ALL;
 
 impl GameEvent {
-    /// The event as the rules read it, as the trigger loop holds it in `state.dispatch`. It drops the
-    /// client's report fields (§10.10, §10.11) and the game record's (§9.11): `damage`'s `absorbed` (R1360),
-    /// `controlChanged`'s `how` (R1366), `summoned`'s `sourceId` (R1088), `creator` (R2089000),
-    /// `cardPlayed`'s `modes` (R4672000), `chaosRolled`'s `indices` and `tableSize` (R4707000), `via`
-    /// (R2783001; `hookResolving` never reaches the loop, R2783000), `destroyed`'s `animated` (R4395001; a
-    /// script reads the action's `events`) and `burned`'s `radiant` (R5355000), but keeps `destroyed`'s
-    /// `diedAs`, which the rules read (R4423000). A `damageAbsorbed` is the hit of 0 it is to the rules
-    /// (R1361, R63), which nothing answers (R240's absorbed fatigue draw, R1362, is the one reaching the
-    /// loop). Every other event is itself. So every state, a frontier paused on a prompt or a game's end
-    /// included, hashes as before any existed (D14), and a recorded game's replay keeps its final hash
-    /// (R768).
+    /// The event as the rules read it, as the trigger loop holds it in `state.dispatch`: without the client's
+    /// report fields (§10.10, §10.11) and the game record's (§9.11), that is `damage.absorbed` (R1360),
+    /// `controlChanged.how` (R1366), `summoned.sourceId` (R1088), `creator` (R2089000), `cardPlayed.modes`
+    /// (R4672000), `chaosRolled`'s `indices` and `tableSize` (R4707000), `via` (R2783001; `hookResolving`
+    /// never reaches the loop, R2783000), `destroyed.animated` (R4395001) and `burned.radiant` (R5355000),
+    /// but with `destroyed.diedAs` (R4423000). A `damageAbsorbed` is a hit of 0 to the rules (R1361, R63),
+    /// which nothing answers (R240's absorbed fatigue draw, R1362, alone reaches the loop). So every state
+    /// hashes as before (D14) and a recorded replay keeps its final hash (R768).
     pub fn as_rules_read(&self) -> GameEvent {
         match self {
             GameEvent::Damage {
@@ -1563,8 +1524,7 @@ impl GameEvent {
                 hidden_from: hidden_from.clone(),
                 creator: None,
             },
-            // R1088: `sourceId` is the client's, like `how`; it goes with R2089000's `creator` and R2783001's
-            // `via`.
+            // R1088: `sourceId` is the client's; it goes with R2089000's `creator` and R2783001's `via`.
             GameEvent::Summoned {
                 player,
                 instance_id,
@@ -1834,19 +1794,15 @@ mod tests {
             r#"{"type":"gameOver","winner":"draw","reason":"turn-cap"}"#
         );
         assert_eq!(over.event_type().as_str(), "gameOver");
-        // Added since the 66: translated (R1301), discardPrevented (R800), emoted (R1127), fengShui (R983),
-        // jadeChanged (R961), the three secret events (R860, R864), deradianted (R1102), manaSpent (R1109),
-        // curveDrawn (R831003), autopilotEngaged (R1183002), awakened (R1839002), traded (R1838001),
-        // marketCreditsChanged (R1840005), starshipFused (R1852000), starshipLaunched (R1852003), voteCast,
-        // votedOut, fled (R1843000, R1843002), starscapeTravelled (R1847001), held (R1850003), marketBought,
-        // marketSold (R1853003), boardReplaced (R1855000), rolled (R2652001), hookResolving (R2783000),
-        // evolved (R3536005), lineDrawn (R3554005), armorGained (R3857000), loopCapped (R3925000),
-        // damageNullified (R5045000), armorWorn (R5183000); the Resource tray's three went (R2250000).
+        // Added since the 66: R1301, R800, R1127, R983, R961, R860, R864, R1102, R1109, R831003, R1183002,
+        // R1839002, R1838001, R1840005, R1852000, R1852003, R1843000, R1843002, R1847001, R1850003, R1853003,
+        // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000 and R5183000's
+        // events; the Resource tray's three went (R2250000).
         assert_eq!(GAME_EVENT_TYPES.len(), 99);
     }
 
     /// R1360, D14: `absorbed` is on the wire only when Armor took part of the hit, so an Armor-free hit reads
-    /// as before and a line without it reads back as 0.
+    /// as before and a line without it reads 0.
     #[test]
     fn r1360_absorbed_rides_the_damage_event_only_when_armor_took_part() {
         let event = GameEvent::Damage {
@@ -1887,7 +1843,7 @@ mod tests {
         );
         assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), event);
         assert_eq!(event.event_type().as_str(), "damageAbsorbed");
-        // Appended (later: M #39's `jadeChanged`, R961, MB05's secret events, R860–R865).
+        // Appended (later: R961's `jadeChanged`, R860–R865's secret events).
         assert!(GAME_EVENT_TYPES.contains(&GameEventType::DamageAbsorbed));
     }
 
@@ -1960,7 +1916,7 @@ mod tests {
     }
 
     /// R2783000: the marker names its card, definition, hook runner and hook, and the seats it is hidden from
-    /// only when there are any.
+    /// when there are any.
     #[test]
     fn r2783000_hook_resolving_serializes_without_its_bookkeeping() {
         let event = GameEvent::HookResolving {
@@ -2089,9 +2045,9 @@ mod tests {
         assert_eq!(set.as_rules_read(), set);
     }
 
-    /// R4707000: a `chaosRolled` carries its table places and the table's size for the game record, on the
-    /// wire only when set; the rules hold it without them, so no state hash moves. A `rolled` carries its
-    /// checked faces likewise.
+    /// R4707000: a `chaosRolled` carries its table places and size for the game record, on the wire only when
+    /// set; the rules hold it without them, so no state hash moves. A `rolled` likewise carries its checked
+    /// faces.
     #[test]
     fn r4707000_a_chaos_roll_s_places_are_the_record_s_and_the_rules_drop_them() {
         let rolled = |indices: Option<Vec<i32>>, table_size: Option<i32>| GameEvent::ChaosRolled {

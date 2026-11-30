@@ -1,7 +1,6 @@
-//! R923000–R923003: the practice sandbox's tools (issue #923, `sandbox.rs`). A sandbox game alone
-//! takes them, from either seat on either turn, logged and folded like any action; `legal_actions`
-//! never lists one. A spawned card is placed, not played; the numbers stay in their bounds; destroy
-//! runs a card's Death and remove does not.
+//! R923000–R923003: the practice sandbox's tools (issue #923, `sandbox.rs`): a sandbox game's alone, from
+//! either seat on either turn, logged and folded like any action, never in `legal_actions`. A spawned card is
+//! placed, not played; numbers stay in bounds; destroy runs a Death, remove does not.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -15,8 +14,8 @@ const SPELL: &str = "sb-spell";
 const BOSS: &str = "sb-boss";
 const TOKEN: &str = "fx-token-rush";
 
-/// The vanilla units and the Rush token, plus a unit whose Cry draws, one whose Death draws, a Trap,
-/// a Spell and a unit of a set that does not ship.
+/// Vanilla units and the Rush token; units whose Cry or Death draws; a Trap, a Spell, and a unit of an
+/// unshipped set.
 fn setup() {
     let mut defs = vanilla_catalog(2 * DECK_SIZE, 1);
     for def in [
@@ -143,7 +142,7 @@ fn r923000_a_tool_is_refused_outside_a_sandbox_game_and_never_listed() {
 fn r923000_either_seat_uses_a_tool_on_either_turn_and_the_log_folds_with_the_flag() {
     let (mut state, mut log) = started("r923000-fold", true);
     let seed = state.seed.clone();
-    // P2 off its turn, then P1 on its own.
+    // P2 off its turn, then P1 on it.
     apply(
         &mut state,
         &mut log,
@@ -176,13 +175,13 @@ fn r923000_either_seat_uses_a_tool_on_either_turn_and_the_log_folds_with_the_fla
     };
     let folded = fold(&input);
     assert!(folded.errors.is_empty(), "{:?}", folded.errors);
-    // The live state had R82's switch turned off by hand; the fold's did not, which no tool reads.
+    // The live state's R82 switch was turned off by hand, not the fold's; no tool reads it.
     let mut live = state.clone();
     live.players[P1].auto_end_turn = None;
     live.players[P2].auto_end_turn = None;
     assert_eq!(hash_state(&folded.state), hash_state(&live));
 
-    // Folded without the flag, the tools are refused: the flag is setup the replay must carry.
+    // Folded without the flag the tools are refused: the replay must carry it as setup.
     let plain = fold(&ReplayInput {
         sandbox: None,
         ..input
@@ -210,7 +209,7 @@ fn r923001_a_spawned_card_is_placed_not_played() {
     let hand = state.players[P1].hand.len();
     let played = state.counters.played;
 
-    // On the field: summoned, its Cry not run (no draw), sick as any summon, and no play counted.
+    // On the field: summoned, Cry not run (no draw), sick as any summon, no play counted.
     let events = apply(
         &mut state,
         &mut log,
@@ -241,7 +240,7 @@ fn r923001_a_spawned_card_is_placed_not_played() {
     assert!(placed.radiant);
     assert_eq!(placed.summoned_turn, Some(state.turn));
 
-    // A Trap into the backrow is face-down, as a summon leaves one.
+    // A Trap into the backrow lands face-down, as a summon leaves one.
     apply(
         &mut state,
         &mut log,
@@ -270,7 +269,7 @@ fn r923001_a_spawned_card_is_placed_not_played() {
         Some(TOKEN)
     );
 
-    // Into the graveyard, and on top of the library: the next card drawn.
+    // Into the graveyard, and on top of the library: the next draw.
     apply(
         &mut state,
         &mut log,
@@ -497,7 +496,7 @@ fn r923003_destroy_runs_a_card_s_death_and_remove_exiles_it_without_one() {
     );
     assert_eq!(state.players[P2].hand.len(), hand + 1, "no Death ran");
 
-    // Destroy takes a card on the field, remove one anywhere but exile or mid-resolution.
+    // Destroy takes a field card, remove one anywhere but exile or mid-resolution.
     let in_hand = state.players[P1].hand[0].id.clone();
     assert_eq!(
         refused(

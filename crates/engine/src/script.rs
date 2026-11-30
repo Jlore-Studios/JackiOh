@@ -1,6 +1,5 @@
 //! The card-script contract (SPEC §10.9, SURFACE §6.4–§6.6, §7): a card returns `Vec<Effect>`, never touching
-//! state (rule 5). Hooks take `&mut EffectContext` since some draw from `ctx.rng` as they build
-//! (Classic #10, #65, Core #23); read-only hooks take a `Copy` bundle of references.
+//! state (rule 5). Hooks take `&mut EffectContext` as some draw from `ctx.rng`; read-only ones `Copy` refs.
 
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
@@ -19,7 +18,7 @@ use crate::wire::{
 
 // The sink and the context
 
-/// SURFACE §6.5: what every mutator that emits events or draws writes to, plus the per-call facts.
+/// SURFACE §6.5: what every mutator that emits events or draws writes to, and the per-call facts.
 pub struct EngineSink<'a> {
     pub state: &'a mut GameState,
     pub events: &'a mut Vec<GameEvent>,
@@ -28,11 +27,11 @@ pub struct EngineSink<'a> {
     pub converting: u32,
     /// Set while the scorer or the autopilot dry-runs a line.
     pub dry_running: bool,
-    /// Which of the action's events the frontier has taken, shared by every sink over one event list.
+    /// Which of the action's events the frontier took; every sink over one event list shares it.
     pub frontier: crate::triggers::FrontierSlot<'a>,
     /// R117: the owed items behind the one a drain is running.
     pub owed_behind: Option<indexmap::IndexSet<String>>,
-    /// R1884001: cards whose `resolveFirst` would-die replacement is resolving up this call, not asked again.
+    /// R1884001: cards whose `resolveFirst` would-die replacement this call is resolving, not asked again.
     pub dying_replaced_by: Vec<String>,
 }
 
@@ -51,7 +50,7 @@ impl<'a> EngineSink<'a> {
         }
     }
 
-    /// A nested call's sink: frontier shared, flags copied (a `converting` change is undone on return).
+    /// A nested call's sink: frontier shared, flags copied (a `converting` change undone on return).
     pub fn reborrow(&mut self) -> EngineSink<'_> {
         EngineSink {
             state: &mut *self.state,
@@ -66,11 +65,10 @@ impl<'a> EngineSink<'a> {
     }
 }
 
-/// What a running script sees: an `EngineSink`, passed wherever a sink is taken, plus the facts of this run.
+/// What a running script sees: an `EngineSink` plus the facts of this run.
 pub struct EffectContext<'a> {
     pub sink: EngineSink<'a>,
-    /// R136: where this script's events begin in the action's `events`, so another copy or a mid-action trap
-    /// cannot feed a "what did I just do" card.
+    /// R136: where this script's events begin, so no other copy or trap feeds a "what did I just do" card.
     pub events_from: usize,
     /// R174: departures as this run began, kept over a pause to tell old stays from new. Absent: now.
     pub exits_from: Option<u32>,
@@ -78,13 +76,13 @@ pub struct EffectContext<'a> {
     pub chosen_from: Option<u32>,
     /// R174, R212: departures as a queued trigger's event happened, judging its cards from then (R59).
     pub event_stay: Option<EventStay>,
-    /// R136: units this run summoned before a prompt split it, which the resumed `events_from` window misses.
+    /// R136: units this run summoned before a prompt split it, outside the resumed `events_from` window.
     pub summoned: Option<Vec<String>>,
     /// R3563000: catalog cards this run drew from random pools; fresh per context.
     pub draw_tally: crate::catalog::DrawTally,
     /// R98: the card was resolving at the start (§10.5 step 4), so a resume after it left has no self.
     pub self_resolving: Option<bool>,
-    /// Who is resolving this: the controller of `self_`, or the player who cast the card.
+    /// Who is resolving this: `self_`'s controller, or the card's caster.
     pub controller: PlayerId,
     /// The running instance as the context was built (a Death hook's is the card as it died, R89).
     pub self_: Option<CardInstance>,
@@ -106,7 +104,7 @@ pub struct EffectContext<'a> {
 }
 
 impl<'a> EffectContext<'a> {
-    /// A context with every fact of the run at rest, for tests; the engine's is `resolve::make_context`.
+    /// A context at rest, for tests; the engine's is `resolve::make_context`.
     pub fn new(sink: EngineSink<'a>, controller: PlayerId) -> EffectContext<'a> {
         let events_from = sink.events.len();
         #[cfg(feature = "testkit")]
@@ -135,7 +133,7 @@ impl<'a> EffectContext<'a> {
         }
     }
 
-    /// The running card, or once gone its snapshot (R89, R41), never the card R78 reset under the same id.
+    /// The running card, or once gone its snapshot (R89, R41), never the card R78 reset under its id.
     pub fn live_self(&self) -> Option<&CardInstance> {
         let snapshot = self.self_.as_ref()?;
         if self.data.contains_key(crate::prompts::SELF_KEY) {
@@ -145,7 +143,7 @@ impl<'a> EffectContext<'a> {
     }
 }
 
-/// R5432000: the events pushed while the context lived are its card's in the fuzz monitor's run record.
+/// R5432000: events pushed while the context lived are its card's in the fuzz monitor's run record.
 #[cfg(feature = "testkit")]
 impl Drop for EffectContext<'_> {
     fn drop(&mut self) {
@@ -171,20 +169,20 @@ impl<'a> DerefMut for EffectContext<'a> {
 
 // Effects and hooks (SURFACE §6.6)
 
-/// What `Effect::expand` hands each rebuild so the part is the same one: JSON, as it rides a paused step.
+/// What `Effect::expand` hands each rebuild to build the same part: JSON, as it rides a paused step.
 pub type Memo = Option<Value>;
 
 pub type EffectApply = Arc<dyn Fn(&mut EffectContext<'_>) + Send + Sync>;
 
 pub type EffectExpand = Arc<dyn Fn(&mut EffectContext<'_>, &Memo) -> EffectPart + Send + Sync>;
 
-/// One state change from the effects library, built by engine code so a card file composing them stays pure.
+/// One state change from the effects library, built by engine code so a card file using them stays pure.
 #[derive(Clone)]
 pub struct Effect {
     pub kind: &'static str,
     pub apply: EffectApply,
-    /// A composed list's part, built as the list reaches it, so a later fused ingredient reads the board the
-    /// earlier ones left (R77, R102). A prompt pauses there; only that part is rebuilt, from `memo` (R87).
+    /// A composed list's part, built as the list reaches it so a later ingredient reads the board the earlier
+    /// left (R77, R102); a prompt there rebuilds only it, from `memo` (R87).
     pub expand: Option<EffectExpand>,
 }
 
@@ -220,7 +218,7 @@ impl std::fmt::Debug for Effect {
     }
 }
 
-/// What a part of a composed list builds (`Effect.expand`): its effects, and what a rebuild reads.
+/// What a part of a composed list builds (`Effect.expand`): its effects and what a rebuild reads.
 #[derive(Clone, Debug, Default)]
 pub struct EffectPart {
     pub effects: Vec<Effect>,
@@ -234,7 +232,7 @@ pub fn hook(f: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 's
     Arc::new(f)
 }
 
-/// `TriggerDef.when`: R99's condition. `&mut`: Classic+ #74's predicate writes its card as it declines.
+/// `TriggerDef.when`: R99's condition; `&mut` as Classic+ #74's writes its card as it declines.
 pub type TriggerWhen = Arc<dyn Fn(&mut EffectContext<'_>, &GameEvent) -> bool + Send + Sync>;
 
 pub type TriggerRun = Arc<dyn Fn(&mut EffectContext<'_>, &GameEvent) -> Vec<Effect> + Send + Sync>;
@@ -244,13 +242,13 @@ pub type TriggerRun = Arc<dyn Fn(&mut EffectContext<'_>, &GameEvent) -> Vec<Effe
 pub struct TriggerDef {
     pub id: String,
     pub on: Vec<GameEventType>,
-    /// R99: the condition, kept out of `run` so a trap can decline an event unspent (R61); absent, `on` alone
-    /// arms it. A trap's is read at dispatch, others' as the queued entry resolves (R2271000).
+    /// R99: the condition, out of `run` so a trap declines an event unspent (R61); absent, `on` alone arms
+    /// it. Read at dispatch for a trap, else as the queued entry resolves (R2271000).
     pub when: Option<TriggerWhen>,
     pub run: TriggerRun,
     /// R2396000: "Whenever this destroys a Unit" answers a kill (R42) after its card left, as its snapshot.
     pub even_if_gone: bool,
-    /// R3695000: "Float reduces cost": its card costs its owner's Float less. The AI reads it.
+    /// R3695000: "Float reduces cost": its card costs its owner's Float less; the AI reads it.
     pub lowers_cost_on_float: bool,
 }
 
@@ -284,7 +282,7 @@ impl TriggerDef {
         self
     }
 
-    /// R3695000: the same trigger, marked as "Float reduces cost".
+    /// R3695000: the same trigger, marked "Float reduces cost".
     pub fn lowers_cost_on_float(mut self) -> TriggerDef {
         self.lowers_cost_on_float = true;
         self
@@ -330,7 +328,7 @@ pub struct StatMod {
     pub set_attack: Option<i32>,
 }
 
-/// One entry an aura returns: the units it touches (`applies` may borrow the hook's arguments) and its mod.
+/// One entry an aura returns: the units it touches (`applies` may borrow the hook's arguments), its mod.
 pub struct AuraEntry<'a> {
     pub applies: Box<dyn Fn(&CardInstance) -> bool + 'a>,
     pub mod_: StatMod,
@@ -350,7 +348,7 @@ pub struct HandAura {
     pub to: HandSide,
     /// The neighbour becomes Radiant while the lender sits beside it.
     pub radiant: bool,
-    /// What the neighbour's price moves by while the lender sits beside it.
+    /// What the neighbour's price moves by, likewise.
     pub cost: i32,
 }
 
@@ -372,7 +370,7 @@ pub struct AttackMod {
     pub poisonous: bool,
 }
 
-/// `Script.attack_mods`' argument: `HookArgs` with the combat's attacker and defender. A PURE READ.
+/// `Script.attack_mods`' argument: `HookArgs` with the combat's attacker and defender; a PURE READ.
 #[derive(Clone, Copy)]
 pub struct AttackModArgs<'a> {
     pub state: &'a GameState,
@@ -382,7 +380,7 @@ pub struct AttackModArgs<'a> {
     pub defender: &'a CardInstance,
 }
 
-/// MD-D4, R1120: what this card adds to an attacker's strike, read only in a combat against a Unit.
+/// MD-D4, R1120: what this card adds to an attacker's strike, read only in combat with a Unit.
 pub type AttackModHook = Arc<dyn for<'a> Fn(AttackModArgs<'a>) -> AttackMod + Send + Sync>;
 
 pub fn attack_mod_hook(
@@ -421,7 +419,7 @@ pub struct TuneMultiplier {
     pub degrade: Option<i32>,
 }
 
-/// A card's static flags. Data, so a card may write them as an object literal.
+/// A card's static flags, as data a card may write as an object literal.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -435,26 +433,26 @@ pub struct StaticFlags {
     /// R3558006: always starts at the bottom of its owner's deck (§2.1, §6.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starts_at_bottom: Option<bool>,
-    /// R4410000: pays its quote in Credits as it is played or discarded, as a Resource does (R2250001).
+    /// R4410000: pays its quote in Credits as it is played or discarded, like a Resource (R2250001).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pays_credits: Option<bool>,
     /// Replaces an empty-library draw with a Rush Token card (#75).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub infinite_reserves: Option<bool>,
-    /// R3553002: replaces its controller's first draw each turn with a Warhero Token card (S+ #30).
+    /// R3553002: its controller's first draw each turn is a Warhero Token card instead (S+ #30).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub warhero_draws: Option<bool>,
     /// Cannot switch to Defense Position (#65.1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub never_defense: Option<bool>,
-    /// R30: this card's own Echo, so its play resolves this many extra times.
+    /// R30: this card's own Echo: its play resolves this many extra times.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub echo: Option<i32>,
     /// R30, R209: the Echo this permanent's rider gives the next Spell (R767000: older replays keep it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub echo_grant: Option<i32>,
-    /// #38: on the field, its side's cards gain "Combo X: deal X damage to the enemy hero" (one hit, R281). A
-    /// number counts the grants (R102), `true` once; X's multiple is `QUICKSTRIKER_COMBO_MULTIPLE`.
+    /// #38: on the field, its side's cards gain "Combo X: deal X damage to the enemy hero" (one hit, R281);
+    /// X's multiple is `QUICKSTRIKER_COMBO_MULTIPLE`, and a number counts grants (R102), `true` one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quickstriker: Option<FlagOrCount>,
     /// #64: on the field, its controller's first play each turn costing this or less is Radiant (§10.5 step
@@ -464,13 +462,13 @@ pub struct StaticFlags {
     /// Tribute cost in units, Sheep Tokens counting 2 (§6.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute: Option<i32>,
-    /// §3.2, §7: its worth toward a Tribute (Sheep Token: 2); absent, 1. A fusion takes the most (R102).
+    /// §3.2, §7: its worth toward a Tribute (Sheep Token: 2), absent 1; a fusion takes the most (R102).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute_worth: Option<i32>,
     /// R101: only a card that says so may pay its Tribute with the opponent's units (§8 #55).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute_enemies: Option<bool>,
-    /// R360: a play whose Tribute took any opposing unit summons this card for the opponent (§8 #55).
+    /// R360: a play whose Tribute took an opposing unit summons this card for the opponent (§8 #55).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enemy_tribute_hands_over: Option<bool>,
     /// R3837000: every play of this card summons it for the opponent, Tribute or none (§8 #52).
@@ -482,38 +480,37 @@ pub struct StaticFlags {
     /// Anti-oneshot Armor: caps each hit on this player's hero at ANTI_ONESHOT_CAP (§4.4 step 3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anti_oneshot: Option<bool>,
-    /// #84: in a backrow it gives that hero `HERO_ARMOR` Armor, subtracted at §4.4 step 2. R124: sources add,
-    /// so it is a layer and its numbers stay in `config.rs` (BUILD §2); a fused face may hold a count (R102).
+    /// #84: in a backrow, `HERO_ARMOR` Armor for that hero, taken off at §4.4 step 2. R124: sources add, so
+    /// its numbers are a layer's in `config.rs` (BUILD §2); a fused face may hold a count (R102).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hero_armor: Option<FlagOrCount>,
     /// R429: §10.5 step 4 counts each play of this card on its instance, for #31's "times played".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counts_plays: Option<bool>,
-    /// R429, R766: this Spell's own end-of-turn return (§5.1, R155) gives back its earlier returns' climb;
-    /// R766 clears the price in the graveyard, so §10.5 step 7 notes the climb for the return.
+    /// R429, R766: this Spell's own end-of-turn return (§5.1, R155) undoes its earlier returns' climb; as
+    /// R766 clears the price in the graveyard, §10.5 step 7 notes the climb.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub return_keeps_price: Option<bool>,
-    // Static flags by workstream: field (B3.1, E20, E21, E22)
-    /// B5 E21, R446: "A Unit may be played on top of this": the Unit can't attack or be attacked, this card
+    // Static flags: field (B3.1, E20, E21, E22)
+    /// B5 E21, R446: "A Unit may be played on top of this": that Unit can't attack or be attacked, this
     /// acting beneath it. No card prints it; `fusesCarried` builds on it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub carrier: Option<bool>,
-    /// R653 (Classic+ #33): a `carrier` fusing the first Unit stacked on it per stay, none while Immutable
-    /// (R23), once that Unit's play has resolved.
+    /// R653 (Classic+ #33): a `carrier` fuses the first Unit stacked on it per stay once its play resolved,
+    /// none while Immutable (R23).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fuses_carried: Option<bool>,
-    // Static flags by workstream: play pipeline (E1, E2, E5 targeting, E11, E12, E15)
+    // Static flags: play pipeline (E1, E2, E5 targeting, E11, E12, E15)
     /// Classic+ #68: on the field, its side's plays with one of these tags are Radiant (§10.5 step 3, R213).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant_plays_tagged: Option<Vec<Tag>>,
-    /// B5 E14, Classic #57, R399, R545–R547: "This has the text of the last Spell either player played";
-    /// name, cost, type, tags and other flags stay its own.
+    /// B5 E14, Classic #57, R399, R545–R547: "This has the text of the last Spell either player played".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copies_last_spell: Option<bool>,
     /// R3048000, Classic #57: what `copiesLastSpell` copies before any Spell, and the play records (R399).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_fallback: Option<String>,
-    // Static flags by workstream: damage and combat (E5, E6, E8, E35)
+    // Static flags: damage and combat (E5, E6, E8, E35)
     /// B5 E35: no attack may be made on this unit, declared or forced (Classic+ #51 J15 Fighter).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cant_be_attacked: Option<bool>,
@@ -568,7 +565,7 @@ pub struct StaticFlags {
     /// MD-F12, R1281: its controller may play any Unit onto its zone as if it had Stack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack_base: Option<bool>,
-    /// R4665000 (S #9): "Stack this on a permanent anywhere": it lands on top of its declared target's pile,
+    /// R4665000 (S #9): "Stack this on a permanent anywhere": it lands atop its declared target's pile,
     /// either side or row, in that side's control (§3.2 Stack); on a unit zone it is no Unit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stacks_on_target: Option<bool>,
@@ -585,7 +582,7 @@ pub struct StaticFlags {
     /// in adjacent lanes `sweepAdjacent` times, one damage instance each.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sweep_lane: Option<i32>,
-    /// R3554008: the adjacent-lane weight, defaulting to 1.
+    /// R3554008: the adjacent-lane weight, default 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sweep_adjacent: Option<i32>,
     /// R1160 (Meditative #84, ME-TUNEMULT): Buff and Nerf multipliers, read off its running face in any zone.
@@ -594,18 +591,18 @@ pub struct StaticFlags {
     /// R1223 (Meditative #89): while it acts, its controller may spend mana they lack, owing up to this much.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub credit_line: Option<i32>,
-    /// R1223: how many instalments a debt on this credit line is split into (Jlarna: 4).
+    /// R1223: how many instalments a debt on this credit line splits into (Jlarna: 4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub credit_instalments: Option<i32>,
     /// R1225: this face carries the end-of-turn Tribute for an unused credit line; the view and AI read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub credit_lapses: Option<bool>,
     /// MD-B2, R941 (Meditative #26): while it acts face-up atop its pile, no mana comes naturally: a refresh
-    /// sets max mana but current mana to the next-turn rider only.
+    /// sets max mana, current mana only to the next-turn rider.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_natural_mana: Option<bool>,
     /// R4440052 (Classic #28): "You have +N mana per turn": while it acts face-up, each refresh gives its
-    /// controller N more; N is the declared `mana` (R386), else the flag's.
+    /// controller N more; N the declared `mana` (R386), else the flag's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mana_per_turn: Option<i32>,
     // Meditative
@@ -613,53 +610,52 @@ pub struct StaticFlags {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub random_opponent_spell_targets: Option<bool>,
     /// R981–R984, Meditative #40: while it acts, it judges each face-up play at §10.5 step 3 by its element
-    /// against its player's last. Radiant: rewards only its controller, punishes only the opponent.
+    /// against its player's last; Radiant rewards only its controller, punishes only the opponent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feng_shui: Option<bool>,
-    /// R987, Meditative #40: "You have Luck X": its controller's best-of rolls roll X more times; X is the
+    /// R987, Meditative #40: "You have Luck X": its controller's best-of rolls roll X more times; X the
     /// declared `luck`, else this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub luck: Option<i32>,
-    // Meditative+ (issue #1180)
+    // Meditative+ (#1180)
     /// R1180000 (Meditative+ #9): while it acts, its side (with `both`, either) has Spell Damage +X, summed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spell_damage_aura: Option<SpellDamageAura>,
-    /// R1180003 (Meditative+ #7's Radiant): while it acts, heals of its controller's hero and Units are
-    /// `HEAL_MULTIPLIER` times as large; several multiply.
+    /// R1180003 (Meditative+ #7's Radiant): while it acts, heals on its side are `HEAL_MULTIPLIER` times as
+    /// large; several multiply.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub doubles_healing: Option<bool>,
     /// R1180005 (Meditative+ #17): in its owner's hand or deck, it answers their Spells that targeted an
-    /// enemy; the one answering is named on the Spell's `cardResolved` (`answer`).
+    /// enemy, named on the Spell's `cardResolved` (`answer`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answers_targeted_spells: Option<bool>,
-    // Meditative+ (issue #1181)
+    // Meditative+ (#1181)
     /// R1181002 (Meditative+ #22): while it acts, an embiggen card (R1178001) may play Embiggened at its
     /// price, Radiant too for this premium (the declared `premium`, else this); two Gardens apply the least.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embiggen_garden: Option<i32>,
-    // Stinkyscape's mechanic (issue #1839)
-    /// R1839000 (SPEC §6.1): "Dormant": it always enters the field Dormant; it prints a `SlumberText`.
+    // Stinkyscape's mechanic (#1839)
+    /// R1839000 (SPEC §6.1): "Dormant": it always enters the field Dormant, printing a `SlumberText`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slumber: Option<SlumberText>,
-    // Stinkyscape's Starship (issue #1852)
+    // Stinkyscape's Starship (#1852)
     /// R1852000, R1852003: a Starship's hull and its fusions; entering as a Unit starts its memory. Dormant,
-    /// its one ability is the engine's launch, a Stack card played onto it is exiled unresolved (R1852007),
-    /// and awakening launches it.
+    /// its one ability is the engine's launch and a Stack card played onto it is exiled unresolved
+    /// (R1852007); awakening launches it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starship_hull: Option<bool>,
-    /// R3539000 (S+ #80, #155): a hull that can't be launched by hand; only ever `Some(true)`.
+    /// R3539000 (S+ #80, #155): a hull that can't be launched by hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_hand_launch: Option<bool>,
-    /// R3539004 (S+ #157): a Dormant hull fusing in a random Starship Piece (Radiant on a Radiant card) at
-    /// its controller's turn start; only ever `Some(true)`.
+    /// R3539004 (S+ #157): a Dormant hull fuses a random Starship Piece (Radiant if it is) at its turn start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starship_yard: Option<bool>,
-    // Stinkyscape M15 (issue #1849)
+    // Stinkyscape M15 (#1849)
     /// R1849000 (Stinkyscape #74): "Immune to Spell Damage": on the field, a Spell's hit deals it nothing, no
     /// damage instance (§4.4 step 0); Spells may still target it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub immune_to_spell_damage: Option<bool>,
-    /// R4154001 (Stinkyscape+ #121.1): "Immune to Toxic": on the field it gains no Toxic, from any source.
+    /// R4154001 (Stinkyscape+ #121.1): "Immune to Toxic": on the field it gains no Toxic from any source.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub immune_to_toxic: Option<bool>,
     /// R1849002 (Stinkyscape #105): "Anytime something would be Destroyed, it is Exiled instead": the state
@@ -669,8 +665,8 @@ pub struct StaticFlags {
     /// R1849002 (Radiant): the same, for the opponent's permanents only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enemy_destroyed_exiled: Option<bool>,
-    /// R1849003 (Stinkyscape #104): "Any damage this takes is dealt to the enemy hero", as a new instance
-    /// from it after Lifesteal (§4.4 step 8a).
+    /// R1849003 (Stinkyscape #104): "Any damage this takes is dealt to the enemy hero", anew from it after
+    /// Lifesteal (§4.4 step 8a).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reflects_damage: Option<bool>,
     /// R1849003 (Radiant): "… and the attacker": an attacker's strike on this Unit is dealt back to it too.
@@ -686,8 +682,8 @@ pub struct StaticFlags {
     /// R1849006 (Stinkyscape #23): no Unit may go to Defense Position; a state check returns one to Attack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub units_never_defense: Option<bool>,
-    /// R1849009 (Stinkyscape #174, #22): "30% chance to Reveal": the chance a face-down trap fires when its
-    /// triggers admit an event, rolled per firing; a miss leaves it set. The declared `chance`, else this.
+    /// R1849009 (Stinkyscape #174, #22): "30% chance to Reveal": the chance, rolled per firing, a face-down
+    /// trap fires when its triggers admit an event (a miss leaves it set); the declared `chance`, else this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reveal_chance: Option<i32>,
     /// R4586004 (IA #42): while it acts, the opponent's `destroy`, `destroyAll` and `reveal` pass over its
@@ -698,10 +694,10 @@ pub struct StaticFlags {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reveals_opponents_hand: Option<bool>,
     /// R4594001 (IA #218): while it acts, effects cannot destroy its controller's face-down cards (other
-    /// removal still works); read at §4.5 step 1 beside Indestructible.
+    /// removal can), read at §4.5 step 1 beside Indestructible.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_down_indestructible: Option<bool>,
-    // Stinkyscape (issue #1844)
+    // Stinkyscape (#1844)
     /// R1844000 (Stinkyscape #46): while it acts, the autopilot plays the first this-many R456 actions of its
     /// controller's turns; several take the largest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -712,15 +708,15 @@ pub struct StaticFlags {
     /// R1844001 (Stinkyscape #147.2): while it acts, its controller sees the Pareto hint each turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hints_plays: Option<bool>,
-    // Stinkyscape S16 (issue #1869)
+    // Stinkyscape S16 (#1869)
     /// R1869000 (Stinkyscape #16): while no fusion, any Unit may be played onto it as an Equip play (R1086).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lends_equip: Option<bool>,
-    // Stinkyscape+ E2 (issue #3540)
+    // Stinkyscape+ E2 (#3540)
     /// R3540002: "Damage also Burns N": a target surviving its hit gains the declared `burns` in Burn (R386).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub burns_on_damage: Option<i32>,
-    /// R3540002: "Damage also applies Toxic N", as `burns_on_damage`; N is the declared number `toxic`.
+    /// R3540002: "Damage also applies Toxic N", as `burns_on_damage`; N the declared `toxic`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub toxic_on_damage: Option<i32>,
     /// R3548004 (S+ #56): "When awoken: Gain infinite mana": while it acts, its side pays no mana.
@@ -729,28 +725,26 @@ pub struct StaticFlags {
     /// R3540003: "Damage dealt Burns": a hit it deals, past Armor and the caps, becomes Burn instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_burns: Option<bool>,
-    /// R3540003: "Damage dealt is Toxic", as `damage_burns` but Toxic; a card with both burns.
+    /// R3540003: "Damage dealt is Toxic", as `damage_burns`; a card with both burns.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_is_toxic: Option<bool>,
-    /// R4783001: "Damage dealt also Burns": each hit lands, then a surviving target gains that much Burn,
-    /// beside `burns_on_damage`'s N. Only ever `Some(true)`.
+    /// R4783001: "Damage dealt also Burns": each hit lands, then a surviving target gains that much Burn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_also_burns: Option<bool>,
-    /// R5239007 (FvH #112.12's Radiant): "Damage dealt also applies Toxic": `damage_also_burns` with Toxic,
-    /// beside `toxic_on_damage`'s N. Only ever `Some(true)`.
+    /// R5239007 (FvH #112.12's Radiant): "Damage dealt also applies Toxic": `damage_also_burns` with Toxic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_also_toxic: Option<bool>,
     /// R5239006 (FvH #112.1): "Flashback (without its Cry)": a Flashback play runs no Cry (§10.5 step 5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flashback_without_cry: Option<bool>,
-    // Stinkyscape+ E6 (issue #3550)
+    // Stinkyscape+ E6 (#3550)
     /// R3550001: "Can attack N times per turn", read through the declared `attacks`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attacks_per_turn: Option<i32>,
-    /// R3550001: "Can only attack the unit directly across from this", never a hero. Only ever `Some(true)`.
+    /// R3550001: "Can only attack the unit directly across from this", never a hero.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attacks_only_across: Option<bool>,
-    /// R3550002: "Freeze any Unit damaged by this" (§4.4 step 7). Only ever `Some(true)`.
+    /// R3550002: "Freeze any Unit damaged by this" (§4.4 step 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub freezes_damaged: Option<bool>,
     /// R3550004: "The first N damage allies would take per turn is nullified", N the declared `pool`.
@@ -759,20 +753,20 @@ pub struct StaticFlags {
     /// R3550005: "The first N enemy Ranged attacks or Activates per turn are countered", N being `perTurn`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counters_ranged: Option<i32>,
-    /// R3550005: "All enemy Ranged attacks or Activates are countered". Only ever `Some(true)`.
+    /// R3550005: "All enemy Ranged attacks or Activates are countered".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counters_ranged_all: Option<bool>,
     /// R3560001 (S+ #120): "May be played from your graveyard for (N)", any number of times.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub graveyard_price: Option<i32>,
-    /// R3560007 (S+ #121 Toxopid): "Ignores Taunt": no Taunt binds this attacker (§4.2 step 3). Only ever `Some(true)`.
+    /// R3560007 (S+ #121 Toxopid): "Ignores Taunt": no Taunt binds this attacker (§4.2 step 3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignores_taunt: Option<bool>,
-    /// R3556001 (Stinkyscape+ #62, #63): "Spells gain Echo +N": each Spell its side (with `both`, either
-    /// side) plays or casts resolves N more times; N is the declared `spellEcho` (R386).
+    /// R3556001 (Stinkyscape+ #62, #63): "Spells gain Echo +N": each Spell its side (with `both`, either)
+    /// plays or casts resolves N more times; N the declared `spellEcho` (R386).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spell_echo_aura: Option<SpellEchoAura>,
-    // Felinors vs Humans E1 (issue #5236)
+    // Felinors vs Humans E1 (#5236)
     /// R5236030: Endless Evolve: it evolves each time its condition is met, multiplier as ever (R3536003).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endless_evolve: Option<bool>,
@@ -783,7 +777,7 @@ pub struct StaticFlags {
 
 string_union! {
     /// R5237011, R5237012: `log2_utility`'s reach. `All`: every card's Attack, max Health and own cost (never
-    /// X). `Helpful`: only its controller's costs and the enemy's Attack and Health. Several transform once.
+    /// X); `Helpful`: only its controller's costs and the enemy's Attack and Health. Several transform once.
     pub enum Log2Utility {
         All = "all",
         Helpful = "helpful",
@@ -791,7 +785,7 @@ string_union! {
 }
 
 /// R1849004 (Stinkyscape #5): the damage redirect's `cap` a turn per card (the declared `cap`) and
-/// `multiplier`, the times it is dealt (the Radiant face's 2), absent 1.
+/// `multiplier`, the times it is dealt (Radiant: 2), absent 1.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -813,7 +807,7 @@ pub struct SlumberText {
     pub wakes_by: Option<String>,
 }
 
-/// R1180000 (Meditative+ #9): an aura's Spell Damage: `amount` to its controller, and the opponent when
+/// R1180000 (Meditative+ #9): an aura's Spell Damage, `amount` to its controller and the opponent when
 /// `both`; the declared `spellDamage`, moved by Nerfs and Buffs (R386).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -824,7 +818,7 @@ pub struct SpellDamageAura {
     pub both: Option<bool>,
 }
 
-/// R3556001 (Stinkyscape+ #62, #63): an aura's Echo: `amount` more repeats to each Spell its controller (with
+/// R3556001 (Stinkyscape+ #62, #63): an aura's Echo, `amount` more repeats to each Spell its controller (with
 /// `both`, either player) plays or casts; the declared `spellEcho` (R386).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -852,19 +846,19 @@ pub struct ConditionContext<'a> {
     /// The card's controller, not the viewer: R195 asks only of the viewer's cards, R280 of any it may read.
     pub controller: PlayerId,
     pub radiant: bool,
-    /// "hand": as if played now. "field": as the card on the field reads it now.
+    /// "hand": as if played now; "field": as the card on the field reads it now.
     pub zone: ConditionZone,
-    /// `state.active == controller`, so a card file never reads `state.active` itself.
+    /// `state.active == controller`, so a card file never reads `state.active`.
     pub your_turn: bool,
 }
 
 pub type ConditionHook = Arc<dyn for<'a> Fn(ConditionContext<'a>) -> bool + Send + Sync>;
 
 /// R280, §10.9: a card's formula's labeled numbers now, each `label` a substring of its text (§10.10): a PURE
-/// READ on the resolution's function, of only what its controller may read (§9.1), as every viewer sees it.
+/// READ on the resolution's function of only what its controller may read (§9.1), alike for every viewer.
 pub type PreviewHook = Arc<dyn for<'a> Fn(ConditionContext<'a>) -> Vec<PreviewValue> + Send + Sync>;
 
-/// R2321000, §10.8: one count a field card keeps toward what it will do to a Unit, `value` of `goal`.
+/// R2321000, §10.8: one count a field card keeps toward what it will do to a Unit: `value` of `goal`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UnitTally {
     pub instance_id: String,
@@ -872,7 +866,7 @@ pub struct UnitTally {
     pub goal: i32,
 }
 
-/// R2321000: the counts a card keeps on the field's Units (`UnitView.tallies`). A PURE READ of its memory and
+/// R2321000: the counts a card keeps on the field's Units (`UnitView.tallies`): a PURE READ of its memory and
 /// the board, so a count it would forget (R174) is not shown.
 pub type TallyHook = Arc<dyn for<'a> Fn(ConditionContext<'a>) -> Vec<UnitTally> + Send + Sync>;
 
@@ -910,7 +904,7 @@ pub struct SetStat {
 pub type SetStatHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> SetStat + Send + Sync>;
 
 string_union! {
-    /// Whose cards a cost aura reaches, seen from the aura card's controller (TS `costRules.ts`).
+    /// Whose cards a cost aura reaches, relative to the aura card's controller.
     pub enum CostAuraWhose {
         Yours = "yours",
         Opponents = "opponents",
@@ -919,7 +913,7 @@ string_union! {
 }
 
 /// E15: the price rules a card lays while it acts. A `ban: true` rule ("can't play") prices nothing and
-/// refuses a play (never a cast, R70) of a card it reaches priced `minCost` or more (Classic #68 Radiant).
+/// refuses a play (not a cast, R70) of a card it reaches priced `minCost` or more (Classic #68 Radiant).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -931,17 +925,17 @@ pub struct CostAura {
     pub ban: Option<bool>,
 }
 
-/// The argument of `Script.costAura`, as `Script.aura`'s is: a pure read of the board.
+/// `Script.costAura`'s argument, as `Script.aura`'s: a pure read of the board.
 pub type CostAuraArgs<'a> = HookArgs<'a>;
 
 pub type CostAuraHook = Arc<dyn for<'a> Fn(CostAuraArgs<'a>) -> Vec<CostAura> + Send + Sync>;
 
-/// E11, R454: what one card on the field lets its controller play from their own graveyard.
+/// E11, R454: what one card on the field lets its controller play from their graveyard.
 ///
-/// - `units`: Units only (Classic #74); absent, every card type.
+/// - `units`: Units only (Classic #74); absent, any type.
 /// - `minPrice`: the least price after every discount (Classic #28 Radiant: (1), stopping a (0) loop).
-/// - `plague`: plays pay with the granting card's Plague Counters (Classic #74), PLAGUE_TOKEN_MANA each, at
-///   least MIN_PLAGUE_PAYMENT, at most the tokens there and the price, the rest in mana; without it, mana.
+/// - `plague`: pay with the granting card's Plague Counters (Classic #74), PLAGUE_TOKEN_MANA each, at least
+///   MIN_PLAGUE_PAYMENT and at most the tokens there and the price, the rest in mana.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -966,7 +960,7 @@ pub type TargetingDiscardsHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> i32 + Send 
 
 pub type RecordsPlayAsHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> Option<PlayRecord> + Send + Sync>;
 
-/// One guard `Script.heroGuard` returns: a per-hit cap and a divisor applied after Armor.
+/// One guard `Script.heroGuard` returns: a per-hit cap and a divisor after Armor.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -988,7 +982,7 @@ pub type PlagueMultiplierHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> i32 + Send +
 
 pub type EchoXHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> i32 + Send + Sync>;
 
-/// ME-TRIG, R820: how many extra times this card makes its controller's hooks of one kind run.
+/// ME-TRIG, R820: how many extra times this card runs its controller's hooks of one kind.
 pub type TriggerExtraHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> i32 + Send + Sync>;
 
 pub type TributeWhenHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> bool + Send + Sync>;
@@ -1029,15 +1023,15 @@ pub fn play_allowed_hook(
 
 pub type HasHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> bool + Send + Sync>;
 
-/// A card face's hooks and declarations. A hook given no `rng` is a PURE READ, so one reading a declared
-/// number follows its Nerfs and Buffs (B3.4); a list-valued one lets a fusion carry each ingredient's (R102).
+/// A card face's hooks and declarations. A hook given no `rng` is a PURE READ, so a declared number it reads
+/// follows Nerfs and Buffs (B3.4); a list lets a fusion carry each ingredient's (R102).
 #[derive(Clone, Default)]
 pub struct Script {
-    /// Ceaseless Void's computed cost (R55); everything else uses the printed cost.
+    /// A computed cost (Ceaseless Void, R55); absent, the printed cost.
     pub cost: Option<CostHook>,
     pub cry: Option<Hook>,
-    /// R4590000 (IA #134): "When this is revealed", run as its controller once a Unit set face-down by its
-    /// Cloaked has come out and its Cry has run; never on a face-up play.
+    /// R4590000 (IA #134): "When this is revealed": run as its controller once a Unit its Cloaked set
+    /// face-down came out and its Cry ran; never on a face-up play.
     pub revealed: Option<Hook>,
     pub death: Option<Hook>,
     /// After the mulligan, before turn 1: only Heroic Power uses it (§6.2, R43).
@@ -1050,12 +1044,12 @@ pub struct Script {
     pub resume: IndexMap<&'static str, Hook>,
     /// A delayed effect this card scheduled, resolved at its R62 point.
     pub delayed: Option<Hook>,
-    /// §10.4 layer 2: a card that sets its own stats from the board (#92 Felinor Fiender, R39).
+    /// §10.4 layer 2: a card setting its own stats from the board (#92 Felinor Fiender, R39).
     pub set_stat: Option<SetStatHook>,
     pub start_of_turn: Option<Hook>,
     pub end_of_turn: Option<Hook>,
-    /// ME-GRANT (MD-D13): the Death abilities this card grants, by key, so state stays plain data; keys name
-    /// their definition, so a fusion's never collide.
+    /// ME-GRANT (MD-D13): the Death abilities this card grants, by key so state stays plain data; a key names
+    /// its definition, so a fusion's never collide.
     pub grants: IndexMap<&'static str, Hook>,
     pub aura: Option<AuraHook>,
     pub triggers: Vec<TriggerDef>,
@@ -1068,8 +1062,8 @@ pub struct Script {
     /// R831008 (Meditative #98): modes choosable now, asked by `legalActions`, the refusal and a cast.
     pub mode_allowed: Option<ModeAllowedHook>,
     /// R1851000: whether a card needing the board but declaring no target (R703) may be played now, by what
-    /// its player sees (§9.1) on the face the play resolves (R214, R399). For `legalActions` and a set
-    /// Spell's Reveal (R783006), never a cast (R70, R1851001); a fusion holds each ingredient's (R1851002).
+    /// its player sees (§9.1) on the face the play resolves (R214, R399); for `legalActions` and a set
+    /// Spell's Reveal (R783006), not a cast (R70, R1851001). A fusion holds each ingredient's (R1851002).
     pub play_allowed: Option<PlayAllowedHook>,
     /// R865: secret modes: filed as a secret record, off the play's events, blanked in the other seat's view.
     pub secret_modes: bool,
@@ -1077,9 +1071,9 @@ pub struct Script {
     pub secret_option_counts: bool,
     /// R195: the condition `view_for` surfaces as `conditionActive` (§10.8).
     pub condition_met: Option<ConditionHook>,
-    /// R280: the numbers the card's formula comes to now, which `view_for` surfaces as `preview` (§10.8).
+    /// R280: the card's formula's numbers now, which `view_for` shows as `preview` (§10.8).
     pub preview: Option<PreviewHook>,
-    /// R2321000: the counts the card keeps on Units of the field, surfaced on them as `tallies` (§10.8).
+    /// R2321000: the counts the card keeps on the field's Units, shown on them as `tallies` (§10.8).
     pub tallies: Option<TallyHook>,
     /// B3.2, R384: the card's Activate abilities, for the `activate` action while it acts on the field.
     pub activations: Vec<ActivationDecl>,
@@ -1087,7 +1081,7 @@ pub struct Script {
     pub activation_sources: Vec<ActivationSource>,
     /// §10.6: named predicates `TargetFilter.check` points at, for filters data can't say (Classic #32, #48).
     pub target_checks: IndexMap<&'static str, TargetCheck>,
-    // Play pipeline B (E11, E15): hooks, not flags: a Degrade or Upgrade moves a grant, which may read state.
+    // Play pipeline B (E11, E15): hooks, not flags, as a Degrade or Upgrade moves a grant reading state.
     /// E15, R455: the price rules this card lays on cards while it acts (`cost_rules.rs`).
     pub cost_aura: Option<CostAuraHook>,
     /// E11, R454: the permissions this card gives its controller to play cards from their graveyard.
@@ -1099,18 +1093,17 @@ pub struct Script {
     /// B5 E5, Classic #89: "to target this with anything but an attack, a player must also discard N cards",
     /// random at pay time (R682), so a play (§10.5 step 2), activation or prompt answer pays them.
     pub targeting_discards: Option<TargetingDiscardsHook>,
-    /// B5 E4, R451: what this card's play records as the last Spell and its player's last face-up play:
-    /// absent, itself; Classic #57 returns the Spell it copied, or `None`.
+    /// B5 E4, R451: what this card's play records as the last Spell and its player's last face-up play;
+    /// absent, itself (Classic #57: the Spell it copied, or `None`).
     pub records_play_as: Option<RecordsPlayAsHook>,
-    // Script hooks by workstream: activate and turn (E27, E28)
+    // Hooks: activate and turn (E27, E28)
     /// B5 E3, R457: the draw limits this card sets while it acts (Classic #4, #49); the lowest holds.
     pub draw_limit: Option<DrawLimitHook>,
-    /// R800 (Meditative #1): the players, relative to its controller, whose hand it guards from an effect's
-    /// discard off their turn.
+    /// R800 (Meditative #1): whose hand, relative to its controller, it guards from effect discards off-turn.
     pub discard_guard: Option<DiscardGuardHook>,
-    // Script hooks by workstream: damage and combat (E5, E6, E8, E9, E35)
+    // Hooks: damage and combat (E5, E6, E8, E9, E35)
     /// B5 E5, R460: the events this card changes before they happen, as data decided synchronously, never an
-    /// effect list. "targeted" covers every targeting: attack, play, cast, activation and prompt pick.
+    /// effect list; "targeted" is any targeting: attack, play, cast, activation and prompt pick.
     pub replacements: Vec<ReplacementDef>,
     /// B5 E6: what this card does to hits on its controller's hero while it acts: a per-hit cap (the lowest
     /// wins, Classic+ #11) and a divisor after Armor (several multiply, rounded up once, Classic #75).
@@ -1118,25 +1111,24 @@ pub struct Script {
     /// MD-D4, R1120: the combat-only attack modifiers this card lays while it acts.
     pub attack_mods: Option<AttackModHook>,
     /// B5 E35: keywords the card has while a condition holds (Classic #69), read in the layers with its
-    /// printed ones (§10.4). A PURE READ that must never call `unit_view`, or the layers would recurse.
+    /// printed ones (§10.4); a PURE READ that must never call `unit_view`, or the layers recurse.
     pub conditional_keywords: Option<ConditionalKeywordsHook>,
     /// R3778000 (M #65): the declared number an "Aura: Has {number} random combat keywords" follows, drawing
     /// new keywords as a raise resolves, never in the layers; `None` elsewhere and on v0.6.0c's (R767000).
     pub combat_keywords_follow: Option<&'static str>,
-    /// "When this attacks": run before any damage of each attack, a declared one's once its trap window
-    /// closed (before the defender's `allyAttacked`), a forced one's before its combat (R2285000). Parkable
-    /// (R113). An attacker or target gone after it does not fight (R220).
+    /// "When this attacks": run before each attack's damage, a declared one's once its trap window closed
+    /// (before the defender's `allyAttacked`), a forced one's before its combat (R2285000); parkable (R113).
+    /// An attacker or target gone after it does not fight (R220).
     pub when_attacks: Option<Hook>,
-    /// "After this attacks": run once the state check closing each of its combats has run, only while it is
-    /// on the stay it attacked from (R2285001) unless `after_attack_even_if_gone`; never for an attack called
-    /// off before it fought (R44).
+    /// "After this attacks": run after each of its combats' closing state check, only while on the stay it
+    /// attacked from (R2285001) unless `after_attack_even_if_gone`; not for one called off unfought (R44).
     pub after_attack: Option<Hook>,
     /// R2396000 (Core #32): "Whenever this attacks": `after_attack` runs also for an attacker gone in that
     /// combat, as its snapshot, `survived` false.
     pub after_attack_even_if_gone: bool,
-    /// "After this is attacked" (Meditative #49.3): run once the state check closing each combat it was the
-    /// target of has run, also when it died there, on its snapshot (R78, R89). Not for a Cleave splash nor an
-    /// attack on the hero (MD-C26, R1026).
+    /// "After this is attacked" (Meditative #49.3): run after the closing state check of each combat it was
+    /// the target of, on its snapshot if it died there (R78, R89); not for a Cleave splash or an attack on
+    /// the hero (MD-C26, R1026).
     pub after_attacked: Option<Hook>,
     /// R1849001, R3536000: "Evolve: X", run only when an effect evolves it, resumably like `fusedInto`; once
     /// per instance.
@@ -1147,43 +1139,42 @@ pub struct Script {
     pub evolve_extra: Option<TriggerExtraHook>,
     /// R3542000 (S+ #87): a stat line this card's own text gives it while this holds.
     pub stat_line_when: Option<HasHook>,
-    /// R5237004 (FvH #37): while this holds the Unit is summoning sick: only Rush or Charge lets it attack.
+    /// R5237004 (FvH #37): while this holds the Unit is summoning sick; only Rush or Charge lets it attack.
     pub stays_sick: Option<HasHook>,
     /// R1849008 (Stinkyscape #14): "When one of your Units is attacked": run for each card acting on the
-    /// defender's side once a declared attack on its Unit passes §4.2 step 4's trap window, before combat, in
-    /// R68's order; never for an attack on the hero or a forced one (R121).
+    /// defender's side, in R68's order, once a declared attack on its Unit passes §4.2 step 4's trap window,
+    /// before combat; never for one on the hero or a forced one (R121).
     pub ally_attacked: Option<Hook>,
     /// R2199000 (TG #31): "After one of your Units attacks": run for each card acting on the attacker's side,
-    /// it included, in R68's order, once each combat's closing state check has run, after `afterAttack` and
+    /// it included, in R68's order, after each combat's closing state check, `afterAttack` and
     /// `afterAttacked`; not for an attack called off before it fought (R44).
     pub ally_attack: Option<Hook>,
-    // Script hooks by workstream: prompts and generation (E13, E19, E26)
-    /// B5 E19, R471 (Classic #27): what each Plague Counter placement on this is multiplied by, floored at 1;
-    /// a fusion's multiply.
+    // Hooks: prompts and generation (E13, E19, E26)
+    /// B5 E19, R471 (Classic #27): multiplies each Plague Counter placed on this (floor 1); fusions multiply.
     pub plague_multiplier: Option<PlagueMultiplierHook>,
-    /// R802: a computed Echo X (Meditative #5), read once on play (§10.5 step 4) so X stays fixed while it
-    /// resolves. The larger of it and `staticFlags.echo` is the printed Echo.
+    /// R802: a computed Echo X (Meditative #5), read once on play (§10.5 step 4) so X stays fixed; the larger
+    /// of it and `staticFlags.echo` is the printed Echo.
     pub echo_x: Option<EchoXHook>,
     /// R3048002 (Meditative #5): Echo repeats reuse the first resolution's picks (§6.2 Echo, R81), a gone or
     /// unreachable one dropped to fizzle (R76, R90); modes are still asked. A fusion has it if one part does.
     pub echo_keeps_targets: bool,
     /// B5 E26, R464: triggers this card answers in its owner's library (Classic+ #37). Hidden (§9.1), so
-    /// their queue entries take no number (R177) and, within a side, follow the hand's and precede the
-    /// graveyard's in creation order, never library order.
+    /// their queue entries take no number (R177) and within a side go after the hand's, before the
+    /// graveyard's, never in library order.
     pub deck_triggers: Vec<TriggerDef>,
     /// B5 E26: triggers it answers in a graveyard (Classic #47); R153's end-of-turn return is `endOfTurn`'s.
     pub graveyard_triggers: Vec<TriggerDef>,
-    /// B5 E33, R404: the card's quest tree (Classic #90), as data, opened as the card enters.
+    /// B5 E33, R404: the card's quest tree (Classic #90) as data, opened as the card enters.
     pub quests: Option<QuestBook>,
-    /// R1854000: a staged quest's stages, in order (Stinkyscape #7, #112), for a card with no `quests`: one
+    /// R1854000: a staged quest's stages in order (Stinkyscape #7, #112), for a card with no `quests`: one
     /// public stage open at a time, the first on entry.
     pub stages: Vec<QuestStage>,
-    // Script hooks by workstream: Classic #46–#90 (card-specific, cards-classic-b)
-    /// Classic #88, R403: "When …, Tribute this": a condition every state check reads (§4.5), the one right
-    /// after it arrives included; while it holds, the card acting on the field (face-down too) is sacrificed.
+    // Hooks: Classic #46–#90 (card-specific, cards-classic-b)
+    /// Classic #88, R403: "When …, Tribute this": a condition every state check reads (§4.5), the first after
+    /// it arrives included; while it holds, the card acting on the field (face-down too) is sacrificed.
     pub tribute_when: Option<TributeWhenHook>,
-    /// Classic #87, R667: whether its trigger now counters `player`'s play paying `costPaid`. A PURE READ the
-    /// trigger asks too, so they agree; it warns the viewer off a hand card (`counteredOnPlay`, §10.8).
+    /// Classic #87, R667: whether its trigger now counters `player`'s play paying `costPaid`; a PURE READ the
+    /// trigger asks too, so they agree. It warns the viewer off a hand card (`counteredOnPlay`, §10.8).
     pub would_counter: Option<WouldCounterHook>,
     /// Classic #62, R400: "At the start of your opponent's turn": queued right after the active player's
     /// `startOfTurn` at R62's point, so R68's order holds.
@@ -1191,35 +1182,33 @@ pub struct Script {
     // Meditative (R1420)
     /// ME-TRIG, R820, R821 (Meditative #9): N more runs of its side's start/end-of-turn hooks; max holds.
     pub turn_hook_extra: Option<TriggerExtraHook>,
-    /// ME-TRIG, R822, R823 (Meditative #10): N extra runs of its side's Cry and Death; the highest holds.
+    /// ME-TRIG, R822, R823 (Meditative #10): N more runs of its side's Cry and Death; the highest holds.
     pub cry_death_extra: Option<TriggerExtraHook>,
-    /// R4589003 (IA #118): N extra Death runs (no Cry); the highest holds with `cry_death_extra`'s (R820).
+    /// R4589003 (IA #118): N more Death runs (no Cry); the highest holds with `cry_death_extra`'s (R820).
     pub death_extra: Option<TriggerExtraHook>,
-    /// R4589003 (IA #118): extra runs of its controller's Reborns; the highest N holds.
+    /// R4589003 (IA #118): extra runs of its controller's Reborns; the highest holds.
     pub reborn_extra: Option<TriggerExtraHook>,
-    /// R1487000, R767000: its lasting text works while set face-down, as R403's first reading had it. Only a
+    /// R1487000, R767000: its lasting text works while set face-down, as R403's first reading had it; only a
     /// kept script sets it (C #88's v0.3.7b), so its replays fold as they played.
     pub live_face_down: bool,
     // Card-on-card verbs (#1850)
-    /// R1850002: "Exile all …" as a lasting text: while it acts face-up, every state check exiles each field
-    /// card an entry reaches.
+    /// R1850002: lasting "Exile all …": while it acts face-up, state checks exile each field card it reaches.
     pub exile_auras: Vec<ExileAura>,
-    /// R1850005: "When this has N or more keywords, make it Radiant": N, read at every state check against
-    /// its distinct keyword kinds.
+    /// R1850005: "When this has N or more keywords, make it Radiant": N keyword kinds, read each state check.
     pub radiant_at_keywords: Option<i32>,
     // Stinkyscape's trade cards (#1864)
     /// R1864004: the Trades a turn this card gives its controller while it acts; the most holds.
     pub trades_per_turn: Option<TradesPerTurnHook>,
     // Stinkyscape+ E8 (#3558)
-    /// R3558001: what this card lends its hand neighbours while it sits in a hand (`hand_order`).
+    /// R3558001: what this card lends its hand neighbours while in a hand (`hand_order`).
     pub hand_aura: Option<HandAuraHook>,
     /// R3558007: casts this card from its owner's library when it holds at a settled state check.
     pub cast_from_deck_when: Option<HasHook>,
 }
 
 /// R1850002: one exile aura: the field cards it reaches (`scope`, read as an enemy's harm, so Stealth and
-/// Immune keep theirs), the cost they must pass (`cost`, as R66's sweeps read it) and the keyword kinds that
-/// spare one (`not_keywords`, R1852000, R1852003). Never itself or a face-down card.
+/// Immune keep theirs), the cost they must pass (`cost`, read as R66's sweeps) and the keywords that spare
+/// one (`not_keywords`, R1852000, R1852003); never itself or a face-down card.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct ExileAura {
     pub scope: crate::effects::BoardScope,
@@ -1228,7 +1217,7 @@ pub struct ExileAura {
 }
 
 impl Script {
-    /// The effect-list hook a string names, by its field's camelCase name; `None` for any other name.
+    /// The effect-list hook whose field's camelCase name is `name`; `None` for any other.
     pub fn hook_named(&self, name: &str) -> Option<&Hook> {
         match name {
             "cry" => self.cry.as_ref(),
@@ -1303,8 +1292,8 @@ pub struct ActivationCost {
     /// A Tribute cost that may not take the card itself (Classic #21; R683).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute_excludes_self: Option<bool>,
-    /// MD-D9: either player may activate an ability with this cost (Meditative #54), the non-controller in
-    /// their own main phase from their own mana. Absent: the controller alone.
+    /// MD-D9 (Meditative #54): either player may activate it, the non-controller in their own main phase with
+    /// their own mana; absent, the controller alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub either_player: Option<bool>,
     /// R1841000: "has an extra turn cooldown": unusable on its user's next turn after a use.
@@ -1313,15 +1302,14 @@ pub struct ActivationCost {
     /// R3550003: usable once, then not for N of its controller's turns (N sits out N-1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cooldown_turns: Option<i32>,
-    /// The declared number the mana price reads, so a Buffed price reaches the cost (B3.4); data, never JSON.
+    /// The declared number the mana price reads, so a Buffed price reaches the cost (B3.4); data, not JSON.
     #[serde(skip)]
     pub mana_param: Option<&'static str>,
 }
 
-/// B3.2, R384: one Activate ability. "unlimited" `uses` is capped by `ACTIVATE_UNLIMITED_CAP`; the tuning key
+/// B3.2, R384: one Activate ability. "unlimited" `uses` caps at `ACTIVATE_UNLIMITED_CAP`; the tuning key
 /// "Activate" moves a number (B3.4). `targets` and `modes` travel as a play's (R81); `canActivate` is a pure
-/// read. `cost.tribute` counts units (Sheep Token's "worth 2" is a play's, §6.3); `tributeSelf` bypasses
-/// Indestructible.
+/// read. `cost.tribute` counts units, not a play's worth (§6.3); `tributeSelf` bypasses Indestructible.
 #[derive(Clone)]
 pub struct ActivationDecl {
     pub id: String,
@@ -1336,8 +1324,7 @@ pub struct ActivationDecl {
     pub run: Hook,
 }
 
-/// R384: the `Resume.hook` an ability's effect list runs under, so a parked tail comes back to it. Distinct
-/// from every `Script` key.
+/// R384: the `Resume.hook` an ability's list runs under, so a parked tail returns; no `Script` key has it.
 pub const ACTIVATION_HOOK_PREFIX: &str = "activation:";
 
 pub fn activation_hook(id: &str) -> String {
@@ -1374,7 +1361,7 @@ string_union! {
     }
 }
 
-/// B5 E3, R457: one draw limit: `player`'s draws each turn, whoever's turn, relative to the card's controller
+/// B5 E3, R457: one draw limit: `player`'s draws each turn, whoever's, relative to the card's controller
 /// ("enemy" Classic #4, "both" Classic #49).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -1399,7 +1386,7 @@ pub struct TargetCheckArgs<'a> {
     pub selection: &'a Selection,
 }
 
-/// §10.6: a card-specific target predicate (`TargetFilter.check`). A pure read.
+/// §10.6: a card-specific target predicate (`TargetFilter.check`); a pure read.
 pub type TargetCheck = Arc<dyn for<'a> Fn(TargetCheckArgs<'a>) -> bool + Send + Sync>;
 
 pub fn target_check(f: impl for<'a> Fn(TargetCheckArgs<'a>) -> bool + Send + Sync + 'static) -> TargetCheck {
@@ -1419,7 +1406,7 @@ string_union! {
     }
 }
 
-/// A heal's target, by id, so a replaced event is plain JSON (§10.1).
+/// A heal's target by id, so a replaced event is plain JSON (§10.1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -1441,7 +1428,7 @@ pub struct DyingUnit {
     pub instance_id: String,
     pub controller: PlayerId,
     /// R1875006 (Stinkyscape #138): "would die in combat": a hit killed it (R42) and its last hit this action
-    /// was combat damage (§4.3). Only ever `Some(true)`.
+    /// was combat damage (§4.3); only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub combat: Option<bool>,
 }
@@ -1454,7 +1441,7 @@ string_union! {
     }
 }
 
-/// The event a replacement is offered, as plain JSON: the follow-up step reads it back (R113).
+/// The event a replacement is offered, as plain JSON the follow-up step reads back (R113).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "moment", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -1506,7 +1493,7 @@ impl ReplacedEvent {
 
 string_union! {
     /// Where the card must stand to replace: acting on the field, in its controller's hand (Classic #33), or
-    /// anywhere, for an event about itself (Classic #60).
+    /// anywhere for an event about itself (Classic #60).
     pub enum ReplacementWhere {
         Field = "field",
         Hand = "hand",
@@ -1601,24 +1588,24 @@ pub struct ReplacementInstead {
     /// R1704001 (on `lethalHit`): only ever `Some(true)`, the hit is canceled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cancel: Option<bool>,
-    /// R1875006 (on `wouldDie`): only ever `Some(true)`. The card's `then` resolves at once, before any card
+    /// R1875006 (on `wouldDie`): only ever `Some(true)`: the card's `then` resolves at once, before any card
     /// moves, and the state check starts over.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolve_first: Option<bool>,
 }
 
-/// One replacement a card makes. The moment fixes what `instead` may say:
-///  - `lethalHit`: `redirect: "enemyHero"` (E9) moves the hit, as a new instance, through the enemy hero's
-///    Armor and caps; it and `cancel` (Classic #52, R1704001) answer only for its own hero, `redirect:
-///    "self"` (R1204) for its controller's hero and other Units, once each per hit.
-///  - `healed`: `damage: "pierce"` turns a heal on its enemies into Pierce damage from it (E8); `lasting:
+/// One replacement a card makes; the moment fixes what `instead` may say:
+///  - `lethalHit`: `redirect: "enemyHero"` (E9) moves the hit anew through the enemy hero's Armor and caps;
+///    it and `cancel` (Classic #52, R1704001) answer only for its own hero, `redirect: "self"` (R1204) for
+///    its controller's hero and other Units, once each per hit.
+///  - `healed`: `damage: "pierce"` turns a heal on its enemies into its Pierce damage (E8); `lasting:
 ///    "thisTurn"` every later one this turn.
 ///  - `wouldDie`: `flicker: "yours"` (E22) returns its controller's dying units to their zones, reset and
-///    summoning sick, no Death, no Reborn; or `resolveFirst` (#138, R1875006, R460).
+///    summoning sick, no Death or Reborn; or `resolveFirst` (#138, R1875006, R460).
 ///  - `toGraveyard`: `to`, exile or the bottom of the owner's library.
-///  - `targeted`: `interpose: true` summons it from hand to the leftmost open unit zone, summoning sick, and
-///    the attack or pick moves to it; only for its controller's unit the other player targets, narrowed by
-///    `by` (Classic #33, R651).
+///  - `targeted`: `interpose: true` summons it from hand to the leftmost open unit zone, summoning sick, to
+///    take the attack or pick; only for its controller's unit the other player targets, narrowed by `by`
+///    (Classic #33, R651).
 #[derive(Clone)]
 pub struct ReplacementDef {
     pub id: String,
@@ -1641,8 +1628,8 @@ pub type TargetedReplacement = ReplacementDef;
 
 /// What completes a quest:
 ///
-/// - `draws`: draws of yours that took a card, burned or cast on draw included; a stopped draw never
-///   happened, a fatigue draw takes none (R541).
+/// - `draws`: your draws that took a card, burned or cast on draw included; a stopped draw never happened, a
+///   fatigue draw takes none (R541).
 /// - `enemyPermanentsDestroyed`: permanents your opponent controlled as they were destroyed.
 /// - `unspentManaAtTurnEnd`: a turn of yours ended with at least `mana` unspent (goal 1).
 /// - `damageToEnemies`: damage your cards dealt to your opponent's hero and units.
@@ -1653,13 +1640,13 @@ pub type TargetedReplacement = ReplacementDef;
 ///
 /// R1854002, the staged quests' goals (Stinkyscape #7, #112):
 ///
-/// - `unitsMadeRadiant`: Units of yours with `tag` (any when absent) made Radiant, wherever they are.
-/// - `unitsDied`: Units with `tag` (any when absent) that died under your control (R172), judged as they were
-///   on the field (R4423000); `byPrint: true` reads the card where it lies afterwards (R767000).
+/// - `unitsMadeRadiant`: your Units with `tag` (any when absent) made Radiant, wherever they are.
+/// - `unitsDied`: Units with `tag` (any when absent) that died under your control (R172), judged as on the
+///   field (R4423000); `byPrint: true` reads the card where it lies afterwards (R767000).
 /// - `cardsStolen`: enemy cards you stole, into your hand or onto your side.
-/// - `playCosting`: a card of yours played whose cost paid (R56, a cast's 0 included, R70) is `cost`, or the
-///   number the card remembers under `remembered` (goal 1).
-/// - `differentCostsInTurn`: cards of yours played in one turn at `count` different costs paid.
+/// - `playCosting`: your card played paying `cost` (R56, a cast's 0 included, R70), or the number it
+///   remembers under `remembered` (goal 1).
+/// - `differentCostsInTurn`: your cards played in one turn at `count` different costs paid.
 /// - `damageInstance`: one damage instance of at least `amount` your hero took or your side dealt (goal 1).
 /// - `byEffect`: only an effect completes it (R1854001), goal 1.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -1725,7 +1712,7 @@ pub enum QuestGoal {
     ByEffect,
 }
 
-/// One quest: its text as the view shows it, what completes it, and the rewards it offers, in order.
+/// One quest: its text as the view shows it, what completes it, and its rewards in order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1736,7 +1723,7 @@ pub struct QuestDef {
     pub rewards: Vec<String>,
 }
 
-/// One reward: its text, and the quest it opens next (null at the end of a line).
+/// One reward: its text and the quest it opens next (null at a line's end).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1746,7 +1733,7 @@ pub struct QuestRewardDef {
     pub next: Option<String>,
 }
 
-/// A card's quest tree (`Script.quests`): the quest that opens as it enters, every quest, every reward.
+/// A card's quest tree (`Script.quests`): the quest opening as it enters, every quest, every reward.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1756,8 +1743,8 @@ pub struct QuestBook {
     pub rewards: Vec<QuestRewardDef>,
 }
 
-/// R1854000: a staged quest's stage: one goal opens as is, one of several is drawn from the match rng; its
-/// reward is the card's own trigger on its `questCompleted`.
+/// R1854000: a staged quest's stage: its one goal opens as is, or one of several is drawn from the match rng;
+/// its reward is the card's own trigger on its `questCompleted`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub struct QuestStage {
@@ -1783,8 +1770,8 @@ pub struct QuestStageReward {
     pub text: String,
 }
 
-/// R1854000: a staged line's quest book: each stage's goals as quests offering its reward, none naming a next
-/// quest, since the card's reward effects move the line on.
+/// R1854000: a staged line's quest book: each stage's goals as quests offering its reward and naming no next
+/// quest, as the card's reward effects move the line on.
 pub fn staged_book(stages: &[QuestStage]) -> QuestBook {
     QuestBook {
         first: stages

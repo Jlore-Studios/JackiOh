@@ -1,13 +1,12 @@
-//! The turn loop of SPEC §2.2 in R62's order, cleanup, the turn cap and the ways a game ends (§2.5, R79,
-//! R389). Hooks queue in R68's order; the end-of-turn trap window is R100's. A turn starts: refresh → Woozy
-//! decay (R3548000) → Brittle tick (B3.3), Dormant countdowns (R1839001), quests' waits (R1854004), Burn and
-//! Toxic ticks (R3540001) → animate (B3.1) → delayed effects, rest-of-game ones among them (B5 E28, R458) →
-//! start-of-turn triggers → draw. Animated cards go home last in cleanup, after the Warhero growth
-//! (R3548002).
+//! The turn loop of SPEC §2.2 in R62's order, cleanup, the turn cap and game ends (§2.5, R79, R389). Hooks
+//! queue in R68's order; the end-of-turn trap window is R100's. A turn starts: refresh → Woozy decay
+//! (R3548000) → Brittle tick (B3.3), Dormant countdowns (R1839001), quests' waits (R1854004), Burn and Toxic
+//! ticks (R3540001) → animate (B3.1) → delayed effects, rest-of-game ones too (B5 E28, R458) → start-of-turn
+//! triggers → draw. Cleanup sends animated cards home last, after the Warhero growth (R3548002).
 //!
-//! Any part can pause on a question (§9.3, §10.6): the rest of R62's order is parked on `state.work` and the
-//! `run_owed_*` handlers (SURFACE §6.6) pick it up (R113, R117, R122). Each stage settles before the next
-//! (§10.3), so the draw's events (a Cast on draw is a whole play, R58) reach the traps and the trigger queue.
+//! A question can pause any part (§9.3, §10.6): the rest of R62's order parks on `state.work` for the
+//! `run_owed_*` handlers (SURFACE §6.6; R113, R117, R122). Each stage settles before the next (§10.3), so the
+//! draw's events (a Cast on draw is a whole play, R58) reach the traps and the trigger queue.
 
 use indexmap::{IndexMap, IndexSet};
 use serde_json::Value;
@@ -23,7 +22,7 @@ use crate::state::{
 use crate::wire::{GameEvent, GameOverReason, PLAYER_IDS, Phase, PlayerId, Winner, opponent_of};
 use crate::work::engine_resume;
 
-/// R846 (Meditative #19.1): the badge id of a player's owed extra turns, listed while any is owed (R169).
+/// R846: the badge id of owed extra turns, shown while any is owed (R169).
 pub const EXTRA_TURN_MODIFIER_ID: &str = "extraTurns";
 
 fn run_resume_for(sink: &mut EngineSink, resume: &Resume, controller: PlayerId) {
@@ -40,14 +39,13 @@ fn run_resume_for(sink: &mut EngineSink, resume: &Resume, controller: PlayerId) 
 /// The creation mark at which every entry is due: no game's seq reaches `u32::MAX`.
 const DUE_ALL: u32 = u32::MAX;
 
-/// §2.2's two delayed-effect points, in R68's creation order. An entry is dropped before it runs, so it never
-/// fires twice. R126: it is re-entered through `prompts::run_resume`, the one resolver of both a hook and a
-/// step table. R127: an entry whose instance is gone still resolves by its def id (§10.6, R76: #50's steal
-/// after it died); skipping it is the silent loss R113 forbids. A step that opens a prompt stops the run
-/// (§9.3): the entries still due stay in `state.delayed` and the caller parks the rest.
+/// §2.2's two delayed-effect points, in R68's creation order; an entry is dropped before it runs, so never
+/// fires twice. R126: it re-enters through `prompts::run_resume`. R127: one whose instance is gone still
+/// resolves by its def id (§10.6, R76); skipping it is the silent loss R113 forbids. A prompt stops the run
+/// (§9.3), the entries still due staying in `state.delayed` for the caller to park.
 fn run_delayed(sink: &mut EngineSink, phase: Phase, player: PlayerId, due_before: u32) {
-    // R62, R68: only entries that exist as the stage begins are due; `due_before` is that mark, kept across a
-    // pause (R113).
+    // R62, R68: only entries existing as the stage begins are due; `due_before` marks them across a pause
+    // (R113).
     for entry in due_entries(&*sink.state, phase, player, due_before) {
         if crate::work::paused(sink) {
             return;
@@ -89,7 +87,7 @@ fn due_entries(state: &GameState, phase: Phase, player: PlayerId, due_before: u3
             what: Due::Delayed(Box::new(due)),
         })
         .collect();
-    // Rest-of-game effects not yet run this turn, due at its start, or at its end if `atEnd` (R1861002).
+    // Rest-of-game effects not yet run this turn: at its start, or its end if `atEnd` (R1861002).
     let mut recurring: Vec<(u32, String)> = state.players[player]
         .mods
         .iter()
@@ -120,13 +118,12 @@ fn due_entries(state: &GameState, phase: Phase, player: PlayerId, due_before: u3
     entries
 }
 
-/// Run one due entry, or false when it is no longer due. A rest-of-game effect stays, marking the turn it ran
+/// Run one due entry; false once no longer due. A rest-of-game effect stays, marking the turn it ran
 /// (`ranTurn`).
 fn run_due_entry(sink: &mut EngineSink, player: PlayerId, entry: &DueEntry) -> bool {
     match &entry.what {
         Due::Delayed(effect) => {
-            // R174: an earlier entry can end a later one (#50's first steal kills the second's target), so an
-            // entry runs only while `state.delayed` holds it. R1140: as it stands now.
+            // R174: an earlier entry may end a later, so run one only while `state.delayed` holds it (R1140).
             let Some(live) = sink.state.delayed.iter().find(|due| due.id == effect.id).cloned() else {
                 return false;
             };
@@ -169,9 +166,9 @@ fn run_due_entry(sink: &mut EngineSink, player: PlayerId, entry: &DueEntry) -> b
     }
 }
 
-/// §10.3 after one whole delayed effect: traps fire at once, then the state check (R59), repeated while its
-/// events wake traps (§4.5). Other triggers wait behind every delayed effect due (R68). False when a question
-/// paused the stage, or the game ended.
+/// §10.3 after one whole delayed effect: traps, then the state check (R59), while its events wake traps
+/// (§4.5); other triggers wait behind every due delayed effect (R68). False if a question paused the stage or
+/// the game ended.
 fn check_after_delayed(sink: &mut EngineSink) -> bool {
     loop {
         crate::triggers::dispatch_pending(sink);
@@ -189,8 +186,8 @@ fn check_after_delayed(sink: &mut EngineSink) -> bool {
     }
 }
 
-/// The owed `delayed` step: what paused is finished, so its traps and state check come first (§10.3, R59) and
-/// its kills die before the next effect (R174). False as for `check_after_delayed`.
+/// The owed `delayed` step: what paused is done, so its traps and check come first (§10.3, R59) and its kills
+/// die before the next effect (R174). False as `check_after_delayed`.
 fn check_before_delayed(sink: &mut EngineSink) -> bool {
     check_after_delayed(sink)
 }
@@ -205,7 +202,7 @@ fn reset_exertion(sink: &mut EngineSink, player: PlayerId) {
             attacks: None,
         };
     }
-    // R446: and the carried Units, which switch position like any unit.
+    // R446: carried Units too, which switch like any unit.
     for card in side.carried.iter_mut().flatten().flatten() {
         card.exertion = Exertion {
             attacked: false,
@@ -213,7 +210,7 @@ fn reset_exertion(sink: &mut EngineSink, player: PlayerId) {
             attacks: None,
         };
     }
-    // R1081000: and Units standing in its backrow, which attack and switch as any unit.
+    // R1081000: and Units standing in its backrow.
     let standing: Vec<String> = crate::zones::standing_units_of(sink.state, player)
         .into_iter()
         .map(|card| card.id.clone())
@@ -231,7 +228,7 @@ fn reset_exertion(sink: &mut EngineSink, player: PlayerId) {
 
 // Start of turn (§2.2, R62, R113, R117)
 
-/// R113: the `resume.hook` a paused start of turn parks under; no `Script` can hold the name.
+/// R113: a paused start of turn's `resume.hook`; no `Script` can hold the name.
 pub const START_OF_TURN_WORK: &str = "@startOfTurn";
 
 /// Which part of R62's opening is owed: `brittle`/`animate` their stage's settle (§10.3) and all after;
@@ -277,13 +274,13 @@ fn due_before_of(data: &IndexMap<String, Value>) -> u32 {
     }
 }
 
-/// Start a turn (§2.2, R62), stage by stage. A stage that pauses parks the rest (R113, R117, R122), so the
-/// draw never lands inside an open prompt.
+/// Start a turn (§2.2, R62) stage by stage; a pausing stage parks the rest (R113, R117, R122), so the draw
+/// never lands in an open prompt.
 pub fn start_turn(sink: &mut EngineSink, player: PlayerId) {
     begin_turn(sink, player, false);
 }
 
-/// R845 (Meditative #19.1): one turn's start, extra or not; an extra turn is a whole §2.2 turn.
+/// R845: one turn's start, extra or not; an extra turn is a whole §2.2 turn.
 fn begin_turn(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     // R5432000: what a turn's start pushes is the game's, in the fuzz monitor's run record.
     #[cfg(feature = "testkit")]
@@ -297,7 +294,7 @@ fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     sink.state.active = player;
     sink.state.turn += 1;
     sink.state.phase = Phase::Start;
-    // R419, R62: the field as the turn begins, before anything happens (C+ #35).
+    // R419, R62: the field as the turn begins, before anything happens.
     crate::subsystems::board_history::record_board_snapshot(sink.state);
     {
         let side = &mut sink.state.players[player];
@@ -308,8 +305,8 @@ fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
             ..TurnLog::default()
         };
     }
-    // "This turn" is this turn for both players (§6.2 Combo, #38): the other player's cast during it (R40,
-    // R70) counts from zero. `unspentAtEnd` (§2.2 cleanup) stays.
+    // "This turn" is this turn for both players (§6.2 Combo), so the other's casts in it count from zero
+    // (R40, R70); `unspentAtEnd` (§2.2 cleanup) stays.
     {
         let other = &mut sink.state.players[opponent_of(player)];
         other.turn_log = TurnLog {
@@ -358,18 +355,15 @@ fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
         });
     }
 
-    // R3548000: the Woozy decay, after the lost-refresh badge and before the stages below.
+    // R3548000: the Woozy decay, before the stages below.
     crate::woozy::decay_at_turn_start(sink, player);
-    // R62: delayed effects due at this start are those that exist as the turn begins, so the mark is taken
-    // here.
+    // R62: the delayed effects due are those existing as the turn begins, so the mark is taken here.
     let due_before = sink.state.next_seq;
     start_of_turn_brittle(sink, player, due_before);
 }
 
-/// R62, B3.3 (R385): the first stage after the refresh, the Brittle tick; a count reaching 0 crumbles its
-/// card.
+/// R62, B3.3 (R385): the first stage after the refresh: the Brittle tick, a count at 0 crumbling its card.
 fn start_of_turn_brittle(sink: &mut EngineSink, player: PlayerId, due_before: u32) {
-    // The testkit's stand-in, if a test set one.
     #[cfg(feature = "testkit")]
     let double = crate::testkit::seams::brittle_tick_double();
     #[cfg(not(feature = "testkit"))]
@@ -384,17 +378,15 @@ fn start_of_turn_brittle(sink: &mut EngineSink, player: PlayerId, due_before: u3
     crate::starship::yard_at_turn_start(sink, player);
     // R1854004: then quests waiting to hear back count the turn.
     crate::subsystems::quests::hear_back_at_turn_start(sink, player);
-    // R3540001: then the Toxic ticks, settled with the stage (Burn ticks at the end of the turn, R4154000).
+    // R3540001: then Toxic ticks, settled with the stage (Burn at the turn's end, R4154000).
     crate::afflictions::tick_at_turn_start(sink, player);
     // R3554001: then the Black Hole draws `player`'s permanents one lane toward it.
     crate::geometry::pull_at_turn_start(sink, player);
     after_start_stage(sink, player, START_BRITTLE_STEP, due_before);
 }
 
-/// R62, B3.1 (R383): "Animated on your turn" cards step into their unit zones, after the Brittle tick, before
-/// the delayed effects.
+/// R62, B3.1 (R383): "Animated on your turn" cards step into their unit zones, after the Brittle tick.
 fn start_of_turn_animate(sink: &mut EngineSink, player: PlayerId, due_before: u32) {
-    // The testkit's stand-in, if a test set one.
     #[cfg(feature = "testkit")]
     let double = crate::testkit::seams::animate_at_turn_start_double();
     #[cfg(not(feature = "testkit"))]
@@ -406,8 +398,8 @@ fn start_of_turn_animate(sink: &mut EngineSink, player: PlayerId, due_before: u3
     after_start_stage(sink, player, START_ANIMATE_STEP, due_before);
 }
 
-/// §10.3 after a start-of-turn stage: its events resolve, with §4.5's check, before the next stage. A stage
-/// that asked has parked its remainder; this settle and the stages after are owed behind it (R113, R117).
+/// §10.3 after a start-of-turn stage: its events resolve, with §4.5's check, before the next; a stage that
+/// asked parked its remainder, and this settle and later stages are owed behind it (R113, R117).
 fn after_start_stage(sink: &mut EngineSink, player: PlayerId, step: &str, due_before: u32) {
     if sink.state.result.is_some() {
         return;
@@ -436,7 +428,7 @@ fn start_of_turn_delayed(sink: &mut EngineSink, player: PlayerId, due_before: u3
         return;
     }
     if sink.state.pending.is_some() {
-        // The entries still due are in `state.delayed`, so the same step picks them up (R68's order).
+        // The entries still due stay in `state.delayed` for the same step (R68's order).
         owe_start_of_turn(sink, player, START_DELAYED_STEP, Some(due_before));
         return;
     }
@@ -444,8 +436,8 @@ fn start_of_turn_delayed(sink: &mut EngineSink, player: PlayerId, due_before: u3
     start_of_turn_settle(sink, player);
 }
 
-/// §10.3 between R62's delayed effects and triggers (§6.2, R68): what the effects wake resolves first, or a
-/// trigger answering #50's steal would queue behind every start-of-turn hook.
+/// §10.3 between R62's delayed effects and triggers (§6.2, R68): what the effects wake resolves first, not
+/// behind every start-of-turn hook.
 fn start_of_turn_settle(sink: &mut EngineSink, player: PlayerId) {
     crate::triggers::settle(sink, crate::triggers::SettleOptions::default());
     if sink.state.result.is_some() {
@@ -462,7 +454,7 @@ fn start_of_turn_settle(sink: &mut EngineSink, player: PlayerId) {
 /// R62's start-of-turn triggers, from R68's four zones; queued so one that prompts keeps the rest in state.
 fn start_of_turn_triggers(sink: &mut EngineSink, player: PlayerId) {
     let _ = crate::triggers::queue_hooks_in_trigger_order(sink, HookName::StartOfTurn, Some(player));
-    // R68: then the opponent's cards, which answer a turn not theirs (Classic #62).
+    // R68: then the opponent's cards, which answer a turn not theirs.
     let _ = crate::triggers::queue_hooks_in_trigger_order(
         sink,
         HookName::StartOfOpponentTurn,
@@ -473,7 +465,7 @@ fn start_of_turn_triggers(sink: &mut EngineSink, player: PlayerId) {
         return;
     }
     if sink.state.pending.is_some() {
-        // The queue is not empty yet, so what is owed is the queue's remainder and then the draw.
+        // The queue is not empty: owe its rest, then the draw.
         owe_start_of_turn(sink, player, START_TRIGGERS_STEP, None);
         return;
     }
@@ -481,14 +473,12 @@ fn start_of_turn_triggers(sink: &mut EngineSink, player: PlayerId) {
     start_of_turn_draw(sink, player);
 }
 
-/// R62's last stage: the draw, then the main phase. The `settle` is §10.3: §2.4's Cast on draw is a whole
-/// play (R58) whose events must reach the traps (#60); `reduce` settles only after an action. R183: one "draw
-/// N" with the handicap's extra draws, each with its cast-on-draw chain (R58), fatigue (R3) and R158's pause
-/// handling, so a prompt parks the rest ahead of `main` (R113). R3582000: a turn the handicap's `drawEvery`
-/// skips draws none.
+/// R62's last stage: the draw, then main. The `settle` is §10.3's: a Cast on draw (§2.4) is a whole play
+/// (R58) whose events must reach the traps; `reduce` settles only after an action. R183: one "draw N" with
+/// the handicap's extras, each with its cast-on-draw chain (R58), fatigue (R3) and R158's pause handling, so
+/// a prompt parks the rest ahead of `main` (R113). R3582000: a turn `drawEvery` skips draws none.
 fn start_of_turn_draw(sink: &mut EngineSink, player: PlayerId) {
-    // R3582000: a skipped turn draws nothing, no fatigue (R3) or cast on draw (R58); the check and settle
-    // still run.
+    // R3582000: no draw, fatigue (R3) or cast on draw (R58); the check and settle still run.
     let side = &sink.state.players[player];
     let count = if takes_turn_draws(side) {
         DRAWS_PER_TURN + handicap_of(side).extra_draws_per_turn
@@ -505,7 +495,7 @@ fn start_of_turn_draw(sink: &mut EngineSink, player: PlayerId) {
         return;
     }
     if sink.state.pending.is_some() {
-        // A trap or a cast-on-draw card asked something: the turn still owes its own opening.
+        // A trap or cast-on-draw card asked: the turn still owes its opening.
         owe_start_of_turn(sink, player, START_MAIN_STEP, None);
         return;
     }
@@ -513,8 +503,8 @@ fn start_of_turn_draw(sink: &mut EngineSink, player: PlayerId) {
     sink.state.phase = Phase::Main;
 }
 
-/// `work.rs`'s handler for a parked start of turn (R113). The `triggers` step settles the queue itself: work
-/// drains ahead of the trigger queue, so the remainder must finish it rather than jump it.
+/// `work.rs`'s handler for a parked start of turn (R113). The `triggers` step settles the queue itself, as
+/// work drains ahead of it: the remainder must finish the queue, not jump it.
 pub fn run_owed_start_of_turn(sink: &mut EngineSink, item: &WorkItem) {
     let Some(player) = turn_player_of(&item.resume.data) else {
         return;
@@ -561,13 +551,12 @@ pub fn run_owed_start_of_turn(sink: &mut EngineSink, item: &WorkItem) {
     }
 }
 
-/// Cleanup (§2.2) clears §5.1's `returnToHandAtEndOfTurn` (R155): §10.5 step 7 set it and R68's end-of-turn
-/// queue has acted on it, so left set the card would return every later turn (R153). R152: §8 #96's lockout
-/// ends at the end of the turn My Pawn took; `start_turn` is the backstop.
+/// Cleanup (§2.2) clears §5.1's `returnToHandAtEndOfTurn` (R155), which §10.5 step 7 set and R68's
+/// end-of-turn queue acted on; left set, the card would return every later turn (R153). R152: §8 #96's
+/// lockout ends with its turn; `start_turn` is the backstop.
 pub fn clear_return_flags(state: &mut GameState) {
-    // Both turn logs: a Spell cast on the other player's turn is over too (§6.2, R155). A cast on draw is
-    // logged as no play (R2179002), so flagged graveyard cards are cleared too; every one left is this
-    // turn's.
+    // Both turn logs: a Spell cast on the other's turn is over too (§6.2, R155). A cast on draw logs no play
+    // (R2179002), so flagged graveyard cards are cleared too; all left are this turn's.
     for player in PLAYER_IDS {
         let mut ids: IndexSet<String> = state.players[player]
             .turn_log
@@ -615,13 +604,13 @@ fn cleanup(sink: &mut EngineSink, player: PlayerId) {
     sink.state.players[player].ai_turn = false;
     // R1183002: the autopilot played this turn and ends with it.
     sink.state.players[player].autopilot = None;
-    // R1844001: so does the Pareto hint the `pareto_hint` verb showed for it.
+    // R1844001: so does the Pareto hint.
     sink.state.players[player].pareto_hint = None;
     clear_return_flags(sink.state);
     // R637: a Temporary card still in `player`'s hand is discarded now, after every end-of-turn step.
     crate::temporary::discard_temporary_cards(sink, player);
-    // §2.2, B3.1 rule 4 (R383): last, animated cards go back to their backrow zones, so their end-of-turn
-    // text ran while they were Units. A test may stand in for this step.
+    // §2.2, B3.1 rule 4 (R383): last, animated cards go home to the backrow, so their end-of-turn text ran as
+    // Units. A test may stand in.
     #[cfg(feature = "testkit")]
     let double = crate::testkit::seams::return_at_cleanup_double();
     #[cfg(not(feature = "testkit"))]
@@ -634,7 +623,7 @@ fn cleanup(sink: &mut EngineSink, player: PlayerId) {
 
 // End of turn (§2.2, R62, R113, R117)
 
-/// R113: the `resume.hook` a paused end of turn parks under; no `Script` can hold the name.
+/// R113: a paused end of turn's `resume.hook`; no `Script` can hold the name.
 pub const END_OF_TURN_WORK: &str = "@endOfTurn";
 
 /// Which part of R62's order is owed: `triggers` the queue, before `turnEnded`; `window` its settle (§10.3)
@@ -653,15 +642,15 @@ fn turn_player_of(data: &IndexMap<String, Value>) -> Option<PlayerId> {
 }
 
 /// Park the rest of the end of turn (R113) at `state.workCursor`, behind the pausing scope's own remainder,
-/// so R62's order survives. R117: callers owe as they pause, never in advance, so an inner `settle` cannot
-/// take or re-run them (pre-parking fired a Cry twice, §10.5, R1).
+/// keeping R62's order. R117: owe as you pause, never in advance, so an inner `settle` cannot take or re-run
+/// it (§10.5, R1).
 fn owe_end_of_turn(sink: &mut EngineSink, player: PlayerId, step: &str, due_before: Option<u32>) {
     crate::work::owe(sink, boundary_resume(END_OF_TURN_WORK, player, step, due_before));
 }
 
-/// End the active player's turn and start the next, unless the cap ends the game (§2.5, R2). R62's order:
-/// triggers, the trap window, delayed effects, cleanup, the cap; a stage that pauses owes the rest, so
-/// cleanup never closes the log before its last traps.
+/// End the active player's turn and start the next, unless the cap ends the game (§2.5, R2), in R62's order:
+/// triggers, trap window, delayed effects, cleanup, cap. A pausing stage owes the rest, so cleanup never
+/// closes the log before its last traps.
 pub fn end_turn(sink: &mut EngineSink) {
     // R5432000: what a turn's end pushes is the game's, in the fuzz monitor's run record.
     #[cfg(feature = "testkit")]
@@ -682,7 +671,7 @@ fn end_turn_now(sink: &mut EngineSink) {
         return;
     }
     if sink.state.pending.is_some() {
-        // The trigger queue is not empty yet, so what is owed is the whole rest of R62's order.
+        // The queue is not empty: owe the whole rest of R62's order.
         owe_end_of_turn(sink, player, END_TRIGGERS_STEP, None);
         return;
     }
@@ -690,9 +679,8 @@ fn end_turn_now(sink: &mut EngineSink) {
     end_of_turn_after_triggers(sink, player);
 }
 
-/// R62 from `turnEnded` on, which goes out before the window because its traps read it (#18's `unspentMana`,
-/// before cleanup). R100: the window is the one place a `turnEnded` trap fires; other triggers on it queue as
-/// usual.
+/// R62 from `turnEnded` on, sent before the window as its traps read it (`unspentMana`). R100: the window is
+/// the one place a `turnEnded` trap fires; other triggers on it queue as usual.
 fn end_of_turn_after_triggers(sink: &mut EngineSink, player: PlayerId) {
     let ended = GameEvent::TurnEnded {
         player,
@@ -701,8 +689,8 @@ fn end_of_turn_after_triggers(sink: &mut EngineSink, player: PlayerId) {
     };
     sink.events.push(ended.clone());
 
-    // §2.2's trap window: a prompt pauses it (§9.3) with its unreached traps parked; the steps after it park
-    // here, behind them.
+    // §2.2's trap window: a prompt pauses it (§9.3), parking its unreached traps; the later steps park behind
+    // them.
     let _ = crate::traps::run_trap_window(sink, &ended);
     if sink.state.result.is_some() {
         return;
@@ -715,8 +703,8 @@ fn end_of_turn_after_triggers(sink: &mut EngineSink, player: PlayerId) {
     end_of_turn_window_settle(sink, player);
 }
 
-/// §10.3 after the window: what its traps wake resolves now, before R62's delayed effects, not behind the
-/// next turn's hooks; a trigger that finishes the opponent wins now (§4.5 step 2).
+/// §10.3 after the window: what its traps wake resolves before R62's delayed effects, not behind the next
+/// turn's hooks; a trigger finishing the opponent wins now (§4.5 step 2).
 fn end_of_turn_window_settle(sink: &mut EngineSink, player: PlayerId) {
     crate::triggers::settle(sink, crate::triggers::SettleOptions::default());
     if sink.state.result.is_some() {
@@ -738,7 +726,7 @@ fn end_of_turn_after_window(sink: &mut EngineSink, player: PlayerId, due_before:
         return;
     }
     if sink.state.pending.is_some() {
-        // The entries still due are in `state.delayed`, so the same step picks them up (R68's order).
+        // The entries still due stay in `state.delayed` for the same step (R68's order).
         owe_end_of_turn(sink, player, END_DELAYED_STEP, Some(due_before));
         return;
     }
@@ -765,8 +753,8 @@ fn end_of_turn_delayed_settle(sink: &mut EngineSink, player: PlayerId) {
     end_of_turn_cleanup_settle(sink, player);
 }
 
-/// R846 (Meditative #19.1): spend one owed extra turn of the player whose turn ended; true if one was. `None`
-/// at 0 keeps it out of the hash until one is owed.
+/// R846: spend one owed extra turn of the player whose turn ended; true if one was. `None` at 0 keeps it out
+/// of the hash until one is owed.
 fn take_owed_extra_turn(sink: &mut EngineSink, player: PlayerId) -> bool {
     let owed = sink.state.players[player].extra_turns.unwrap_or(0);
     if owed <= 0 {
@@ -797,7 +785,7 @@ fn end_of_turn_cleanup_settle(sink: &mut EngineSink, player: PlayerId) {
     }
 
     // R155: a return Spell cast while cleanup's events were answered was flagged after cleanup; clear it
-    // while this turn's logs still name it, or it returns at its caster's next end of turn.
+    // while this turn's logs name it, or it returns at its caster's next turn end.
     clear_return_flags(sink.state);
 
     if sink.state.turn >= TURN_CAP_PLAYER_TURNS {
@@ -890,8 +878,8 @@ pub fn offer_draw(sink: &mut EngineSink, player: PlayerId) {
     sink.events.push(GameEvent::DrawOffered { player });
 }
 
-/// R36: whether `player` has an unanswered offer from the active opponent this turn; `legal_actions` and the
-/// reducer both ask. R269: an offer lapses as its turn ends, blocking nothing.
+/// R36: has `player` an unanswered offer from the active opponent this turn? `legal_actions` and the reducer
+/// both ask. R269: an offer lapses with its turn, blocking nothing.
 pub fn has_standing_draw_offer(state: &GameState, player: PlayerId) -> bool {
     let offering = opponent_of(player);
     state.active == offering && state.players[offering].draw_offer.offered_turn == Some(state.turn)
@@ -899,7 +887,7 @@ pub fn has_standing_draw_offer(state: &GameState, player: PlayerId) -> bool {
 
 /// R269: the player whose draw offer stands, or `None`; public, so `view_for` shows both seats.
 pub fn standing_draw_offer(state: &GameState) -> Option<PlayerId> {
-    // R216: nothing stands once the game is over, an offer included (a concede, the turn cap).
+    // R216: no offer stands once the game is over.
     if state.result.is_some() {
         return None;
     }

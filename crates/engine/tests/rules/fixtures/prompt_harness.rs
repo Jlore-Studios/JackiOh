@@ -1,6 +1,5 @@
-//! Helpers the prompts-and-movement tests share (docs/classic-sets.md B5 E13, E16–E18, E26). A sink
-//! borrows the state, so `cast_now` and `answer_keys` return its events and write the rng's cursor
-//! back to the state the caller passed in.
+//! Helpers the prompts-and-movement tests share (docs/classic-sets.md B5 E13, E16–E18, E26). A sink borrows
+//! the state, so `cast_now` and `answer_keys` return its events and write the rng's cursor back.
 
 use jackioh_engine::testkit::*;
 
@@ -8,7 +7,7 @@ use super::catalog::vanilla_deck;
 use super::harness::{act_logged, new_game, setup_catalog};
 use super::prompts::register_prompt_fixtures;
 
-/// p1's main phase on turn 3 with 4 mana, the fixtures registered (after `new_game`'s own).
+/// p1's main phase on turn 3 with 4 mana, fixtures registered after `new_game`'s own.
 pub fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     register_prompt_fixtures();
@@ -50,7 +49,7 @@ impl std::ops::Deref for SinkResult {
     }
 }
 
-/// Run a resolving card's Cry the resumable way and settle, as the pipeline does.
+/// Run a resolving card's Cry resumably and settle, as the pipeline does.
 pub fn cast_now(state: &mut GameState, def_id: &str, player: PlayerId, radiant: bool) -> SinkResult {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
@@ -123,7 +122,7 @@ pub fn open_as(state: &GameState, kind: PromptKind, player: PlayerId) -> Pending
     pending
 }
 
-/// §9.3: a paused state survives JSON, and the copy answers exactly as the original does.
+/// §9.3: a paused state survives JSON, and the copy answers as the original does.
 pub fn round_trip(state: &GameState) -> GameState {
     let text = serde_json::to_string(state).expect("a state serializes");
     serde_json::from_str(&text).expect("a state parses back")
@@ -142,8 +141,8 @@ pub struct Replayable {
     pub decks: (Vec<String>, Vec<String>),
 }
 
-/// A replayable game (§9.2, §9.3), p1's first main phase: each deck holds the named Quickdraw cards
-/// (R225), so the opening hands hold them whatever the shuffle, and both mulligans keep everything.
+/// A replayable game (§9.2, §9.3) at p1's first main phase: decks hold the named Quickdraw cards (R225), so
+/// opening hands do, and both mulligans keep all.
 pub fn replayable(seed: &str, p1_cards: &[String], p2_cards: &[String]) -> Replayable {
     setup_catalog();
     register_prompt_fixtures();

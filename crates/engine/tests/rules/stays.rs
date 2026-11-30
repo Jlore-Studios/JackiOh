@@ -144,14 +144,14 @@ mod stays_the_landing_of_a_move_is_that_move_r212 {
 
     #[test]
     fn r212_a_card_sent_toward_a_graveyard_stands_where_the_report_of_its_landing_says() {
-        // The landing report is the discard's own move (B5 E5): `moves_in` names the card, yet it
-        // stands on the stay the discard began, so its graveyard trigger answers the discard (R862).
+        // The landing is the discard's own move (B5 E5): the card stands on the discard's stay, so its
+        // graveyard trigger answers the discard (R862).
         let later = [entered_graveyard("c1"), damage("c2")];
         assert!(moves_in(&later, None).moved.contains("c1"));
         assert!(stands_where_it_landed(&discarded("c1"), &later, "c1", None));
         // A death and its landing read the same way.
         assert!(stands_where_it_landed(&destroyed("c1"), &later, "c1", None));
-        // With no later move at all, it stands there too.
+        // With no later move, too.
         assert!(stands_where_it_landed(
             &discarded("c1"),
             &[damage("c2")],
@@ -162,10 +162,10 @@ mod stays_the_landing_of_a_move_is_that_move_r212 {
 
     #[test]
     fn r212_a_card_moved_again_after_its_landing_or_by_anything_but_a_landing_does_not() {
-        // Back in the hand after the landing: a later stay, which did not see the discard.
+        // Back in hand after the landing: a later stay, blind to the discard.
         let returned = [entered_graveyard("c1"), added_to_hand("c1")];
         assert!(!stands_where_it_landed(&discarded("c1"), &returned, "c1", None));
-        // A Reborn body: the death's first later move is a summon, not a landing.
+        // A Reborn body: the death's next move is a summon, not a landing.
         assert!(!stands_where_it_landed(
             &destroyed("c1"),
             &[summoned("c1")],
@@ -175,7 +175,7 @@ mod stays_the_landing_of_a_move_is_that_move_r212 {
         // Another card's landing is not this card's.
         let theirs = [entered_graveyard("c2"), added_to_hand("c1")];
         assert!(!stands_where_it_landed(&discarded("c1"), &theirs, "c1", None));
-        // An event that sent no card toward a graveyard leaves `moves_in`'s answer as it is.
+        // An event sending no card toward a graveyard changes nothing.
         assert!(!stands_where_it_landed(
             &summoned("c1"),
             &[entered_graveyard("c1")],
@@ -207,20 +207,20 @@ mod stays_a_stack_note_belongs_to_one_removal_r212_s3_2 {
      {
         let mut state = new_game("stays-uncovered", None);
         note_uncovered(&mut state, "c1", Some("c4"));
-        // Still owed: the death that uncovered c4, and anything owed behind it, read as its resume.
+        // Still owed: the death that uncovered c4 and anything behind it, read as its resume.
         assert_eq!(uncovered_by(&state, &destroyed("c1")), vec!["c4".to_string()]);
         assert!(
             moves_in(&[damage("c9"), destroyed("c1")], Some(&state))
                 .moved
                 .contains("c4")
         );
-        // An event that reports no removal of c1 is no report of it.
+        // An event reporting no removal of c1 is no report of it.
         note_reported(&mut state, &damage("c1"));
-        // The loop dispatched the death; the death's other reports still read it while c1 lies where it fell.
+        // The death was dispatched; its other reports read it while c1 lies where it fell.
         note_reported(&mut state, &destroyed("c1"));
         assert_eq!(uncovered_by(&state, &destroyed("c1")), vec!["c4".to_string()]);
 
-        // c1 moves on out of its graveyard: that move is no removal from a pile's top.
+        // c1 leaving its graveyard is no removal from a pile's top.
         note_moved(&mut state, "c1");
         assert_eq!(uncovered_by(&state, &exiled("c1")), Vec::<String>::new());
         assert!(
@@ -236,7 +236,7 @@ mod stays_a_stack_note_belongs_to_one_removal_r212_s3_2 {
         let mut state = new_game("stays-uncovered-moved", None);
         note_uncovered(&mut state, "c1", Some("c4"));
         note_moved(&mut state, "c1");
-        // The death is still owed, and so is everything before it: c4 resumed after all of that.
+        // The death and all before it still owed: c4 resumes after them.
         assert!(
             moves_in(&[damage("c9"), destroyed("c1"), exiled("c1")], Some(&state))
                 .moved
@@ -252,7 +252,7 @@ mod stays_a_stack_note_belongs_to_one_removal_r212_s3_2 {
         let mut state = new_game("stays-uncovered-again", None);
         note_uncovered(&mut state, "c1", Some("c4"));
         note_reported(&mut state, &stolen("c1", PlayerId::P2));
-        // Stolen off the top of its pile, and later killed alone on the thief's side.
+        // Stolen off its pile's top, later killed alone on the thief's side.
         note_uncovered(&mut state, "c1", None);
         assert_eq!(uncovered_by(&state, &destroyed("c1")), Vec::<String>::new());
     }

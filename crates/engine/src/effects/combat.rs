@@ -1,12 +1,9 @@
 //! Forced attack, Cancel an attack and the AI turn as card-script verbs (SPEC §6.3's "Forced attack" and
 //! "Cancel an attack" rows, §4.2, §4.5, §10.7's AI bullet, R44, R53, R84).
 //!
-//! A hook returns `Vec<Effect>` with no `EngineSink` (CLAUDE.md rules 4 and 5), so each verb is a THIN
-//! wrapper over the sink-taking `crate::combat` and `play_out_turn`, re-implementing nothing of R53 or §10.7.
-//! `ctx` derefs to its sink.
-//!
-//! NAMING: card-facing names keep the "d" (`forced_attacks_on`) where `crate::combat` has `force_attacks_on`,
-//! so a card file cannot import the sink one.
+//! A hook has no `EngineSink` (CLAUDE.md rules 4 and 5), so each verb is a thin wrapper over the sink-taking
+//! `crate::combat` and `play_out_turn`, redoing nothing of R53 or §10.7. Card-facing names keep the "d"
+//! (`forced_attacks_on`, not `force_attacks_on`) so a card file cannot import the sink one.
 
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
@@ -52,8 +49,9 @@ impl ForcedSide {
     }
 }
 
-/// Units a forced attack may name, in §4.2's lane order; only a Stack's top card, so one dormant under it
-/// neither attacks nor is hit (§3.2, R13).
+/// Units a forced attack may name, in §4.2's lane order; a Stack's top only, as one under it is dormant
+/// (§3.2,
+/// R13).
 fn attackers_of(ctx: &EffectContext<'_>, side: ForcedSide) -> Vec<CardInstance> {
     if let Some(spec) = side.player_spec() {
         return active_units_of(ctx.state, player_of(ctx, spec))
@@ -80,8 +78,9 @@ pub struct ForcedAttacksOnArgs {
     pub attackers: ForcedSide,
 }
 
-/// §6.3 Forced attack: "every enemy unit attacks this" (#9). The side's active units attack in lane order;
-/// `force_attacks_on` is all of R53. A target resolving to nothing fizzles silently.
+/// §6.3 Forced attack (#9): the side's active units attack in lane order; `force_attacks_on` is all of R53.
+/// No
+/// target: it fizzles.
 pub fn forced_attacks_on(args: ForcedAttacksOnArgs) -> Effect {
     Effect::new("forcedAttacksOn", move |ctx| {
         let Some(target) = resolve_target(ctx, &args.target) else {
@@ -110,11 +109,10 @@ pub struct ForcedAttackerFilter {
     pub random: Option<bool>,
 }
 
-/// #60's "they": the tokens this list just summoned, read from its `summoned` events (pure, replay-stable).
-/// R136: from `ctx.events_from`, so an earlier summon in the action is not this script's.
+/// #60's "they": the tokens this list summoned, read from its `summoned` events (replay-stable) since
+/// `ctx.events_from` (R136).
 fn freshly_summoned(ctx: &EffectContext<'_>) -> IndexSet<String> {
-    // A list resumed after a prompt split gets its head's summons from the continuation
-    // (`prompts::summoned_so_far`, R113).
+    // Resumed after a prompt: the head's summons come from the continuation (R113).
     summoned_so_far(ctx).into_iter().collect()
 }
 
@@ -129,8 +127,7 @@ pub enum ForcedTarget {
 
 fn target_of(ctx: &EffectContext<'_>, target: &ForcedTarget) -> Option<AttackTarget> {
     match target {
-        // R174: aimed at the stay as the run began, so a unit taken off the field earlier is gone, Reborn or
-        // not.
+        // R174: the stay as the run began; a unit removed since is gone, Reborn or not.
         ForcedTarget::Instance { instance_id } => resolve_target(
             ctx,
             &TargetSpec::Instance {
@@ -150,8 +147,8 @@ pub struct ForcedAttacksArgs {
     pub target: ForcedTarget,
 }
 
-/// §6.3 Forced attack with a filtered attacker list (#60): this only picks who is named; `force_attacks_on`
-/// is all of R53. A target already dead is off the field, so nothing attacks.
+/// §6.3 Forced attack with a filtered attacker list (#60); `force_attacks_on` is all of R53. A dead target:
+/// nothing attacks.
 pub fn forced_attacks(args: ForcedAttacksArgs) -> Effect {
     Effect::new("forcedAttacks", move |ctx| {
         let Some(target) = target_of(ctx, &args.target) else {
@@ -175,8 +172,7 @@ pub fn forced_attacks(args: ForcedAttacksArgs) -> Effect {
                     fresh.as_ref().is_none_or(|fresh| fresh.contains(&unit.id))
                 })
                 .collect();
-        // R1849007: one at random among those able to attack the target (not on a carrier or barred, §4.2
-        // step 2); with none, no draw.
+        // R1849007: one at random of those able to attack the target (§4.2 step 2); none, no draw.
         let attackers = if args.attackers.random == Some(true) {
             let able: Vec<CardInstance> = attackers
                 .into_iter()
@@ -209,14 +205,12 @@ pub struct CancelAttackArgs {
     pub destroy_attacker: Option<bool>,
 }
 
-/// §6.3 Cancel an attack and R44: in §4.2 step 4's trap window, mark the open `declaredAttack` canceled (step
-/// 5 skipped) and emit `attackCancelled`; the exertion stays spent. Outside a window, or with no `self` for
-/// `byInstanceId`, it fizzles, so a later trap cannot cancel a fought combat. R121: a forced attack opens no
-/// window, so is never canceled (by rule).
+/// §6.3 Cancel an attack, R44: in §4.2 step 4's window, mark the open `declaredAttack` canceled (step 5
+/// skipped) and emit `attackCancelled`; the exertion stays spent. Outside a window, or with no `self` for
+/// `byInstanceId`, it fizzles, so a fought combat stays fought. R121: a forced attack opens no window.
 ///
-/// `destroyAttacker` (R283, Radiant #96) destroys the attacker on its declaring stay (R174): an
-/// Indestructible one falls at the next check (R46), a Reborn one returns; only where the cancel happens, so
-/// a fused #96 destroys nothing twice (R102).
+/// `destroyAttacker` (R283, Radiant #96) destroys the attacker on its declaring stay (R174; an Indestructible
+/// one at the next check, R46), only where the cancel happens, so a fused #96 destroys nothing twice (R102).
 pub fn cancel_attack(args: CancelAttackArgs) -> Effect {
     Effect::new("cancelAttack", move |ctx| {
         let Some(by_instance_id) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
@@ -260,17 +254,15 @@ pub struct RedirectAttackArgs {
     pub copy_destroyed: Option<bool>,
 }
 
-/// §6.3 Redirect, attack half (MD-D19, R1122): in §4.2 step 4's trap window, re-aim the open `declaredAttack`
-/// at another unit (§4.3 may fight allies); the Spell half is `targeting_point.rs`'s. Outside a window or
-/// once canceled it fizzles.
+/// §6.3 Redirect, attack half (MD-D19, R1122): in §4.2 step 4's window, re-aim the open `declaredAttack`
+/// (allies allowed, §4.3); fizzles outside one or once canceled. The Spell half is `targeting_point.rs`'s.
 pub fn redirect_attack(args: RedirectAttackArgs) -> Effect {
     Effect::new("redirectAttack", move |ctx| {
         redirect_open_attack(ctx, &args.to, args.copy_destroyed);
     })
 }
 
-/// `redirect_attack`'s body, shared with summons taking the open attack (R4591005); `by_instance_id` is for
-/// the event.
+/// `redirect_attack`'s body, shared with summons taking the open attack (R4591005).
 pub(crate) fn redirect_open_attack(ctx: &mut EffectContext<'_>, to: &str, copy_destroyed: Option<bool>) {
     let Some(by_instance_id) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
         return;
@@ -308,21 +300,19 @@ pub struct AiPlaysOutTurnArgs {
     pub settle_first: Option<bool>,
 }
 
-/// R44, R84: "an AI plays the rest of their turn with random legal actions" (#96). Sets `ai_turn`, R44's
-/// lockout (cleared at that turn's end, R152), and hands the turn to `play_out_turn`, whose uniform draw over
-/// `legal_actions` minus `AI_SKIPPED_ACTIONS` IS §10.7's policy. It adopts a fresh state into the sink, so no
-/// later effect may hold an earlier `CardInstance`: #96's list ends here.
+/// R44, R84 (#96): sets `ai_turn`, R44's lockout (cleared at turn end, R152), and hands the turn to
+/// `play_out_turn`, whose uniform draw over `legal_actions` minus `AI_SKIPPED_ACTIONS` is §10.7's policy. It
+/// adopts a fresh state into the sink, so #96's list ends here.
 ///
-/// `settleFirst` (R283, R59; Radiant #96) settles the board before the AI's first action: `destroy` only
-/// marks (§6.3), and the check would otherwise run inside the playout's first `reduce`, after the AI chose
-/// from a stale board (a #89 in hand eating it first; R212). Off by default.
+/// `settleFirst` (R283, R59; Radiant #96) settles the board first: `destroy` only marks (§6.3), so the AI
+/// would otherwise choose from a stale board (R212). Off by default.
 ///
-/// Cross-module calls are direct (SURFACE §6.6); §9.3 and CLAUDE.md rule 4 still ban async inside `reduce`.
+/// Calls are direct (SURFACE §6.6); §9.3 and CLAUDE.md rule 4 ban async inside `reduce`.
 pub fn ai_plays_out_turn(args: AiPlaysOutTurnArgs) -> Effect {
     Effect::new("aiPlaysOutTurn", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        // "The rest of their turn": with none running there is nothing to hand over; a #96 fused onto a #96
-        // would else lock the other player's turn (R102, R152).
+        // Not their turn: nothing to hand over, and a fused #96 would lock the other player's turn (R102,
+        // R152).
         if ctx.state.active != player || ctx.state.result.is_some() {
             return;
         }
@@ -337,9 +327,9 @@ pub fn ai_plays_out_turn(args: AiPlaysOutTurnArgs) -> Effect {
     })
 }
 
-/// R1183002 (Meditative+ #18): "the AI plays the rest of your turn": engage the caster's autopilot, on their
-/// own turn only; `reduce` plays it by the §10.7 scorer once this action settles (`reduce::end_due_turns`),
-/// so this list finishes first.
+/// R1183002 (Meditative+ #18): engage the caster's autopilot, on their own turn only; `reduce` plays it by
+/// the
+/// §10.7 scorer once this action settles, so this list finishes first.
 pub fn autopilot() -> Effect {
     Effect::new("autopilot", move |ctx| {
         let player = ctx.controller;
@@ -347,8 +337,7 @@ pub fn autopilot() -> Effect {
     })
 }
 
-/// R1844001 (Stinkyscape #147): show the caster the Pareto hint (`PlayerState.pareto_hint`) for the rest of
-/// their own turn; on the opponent's, nothing.
+/// R1844001 (Stinkyscape #147): show the caster the Pareto hint for the rest of their own turn only.
 pub fn pareto_hint() -> Effect {
     Effect::new("paretoHint", move |ctx| {
         if ctx.sink.state.result.is_some() || ctx.sink.state.active != ctx.controller {
@@ -359,9 +348,8 @@ pub fn pareto_hint() -> Effect {
     })
 }
 
-/// R283: settle the list's work before the AI acts, as the loop does between actions (§10.3, §4.5, R59):
-/// state check, trap answers, woken triggers. Only triggers woken here run; the action's queued ones wait for
-/// its loop (R117). Stops at a question or a result.
+/// R283: settle before the AI acts, as the loop does between actions (§10.3, §4.5, R59). Only triggers woken
+/// here run; queued ones wait for the loop (R117). Stops at a question or a result.
 fn settle_before_playout(ctx: &mut EffectContext<'_>) {
     // Same sink; its frontier is the loop's count.
     let settle: &mut SettleSink<'_> = &mut ctx.sink;
@@ -399,8 +387,6 @@ fn settle_before_playout(ctx: &mut EffectContext<'_>) {
     panic!("the board before the AI turn did not settle in {SETTLE_PASS_CAP} passes (R283)");
 }
 
-// B5 E35: forced attacks on "a random enemy" and on the unit's own hero
-
 /// `forced_attack_random`'s arguments; `among` is `combat::force_attacks_random`'s type.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -413,9 +399,8 @@ pub struct ForcedAttackRandomArgs {
     pub times: Option<i32>,
 }
 
-/// B5 E35: "it attacks a random enemy (Unit)" (Classic #78, Classic+ #19.2): a forced attack (R53), each
-/// target drawn (match rng) from those it may attack as that attack begins; `times` attacks, each its own
-/// combat.
+/// B5 E35 (Classic #78, Classic+ #19.2): `times` forced attacks (R53), each its own combat on a random enemy
+/// drawn (match rng) as it begins.
 pub fn forced_attack_random(args: ForcedAttackRandomArgs) -> Effect {
     Effect::new("forcedAttackRandom", move |ctx| {
         let Some(attacker) = instance_of(ctx, &args.attacker) else {
@@ -464,14 +449,15 @@ pub fn forced_attack_own_hero(args: ForcedAttackOwnHeroArgs) -> Effect {
 pub struct ForcedAttackArgs {
     pub attacker: TargetSpec,
     pub target: TargetSpec,
-    /// R5238012: the target may be an ally (R173 waived, as in R1848005's melee), never itself; absent, an
-    /// ally target passes silently (R173).
+    /// R5238012: the target may be an ally (R173 waived, as in R1848005), never itself; absent, an ally
+    /// target
+    /// passes (R173).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allies: Option<bool>,
 }
 
-/// R3550000 (Stinkyscape+ #72, #73): attack a summoned enemy Unit at once, a forced attack (R53): no
-/// exertion, no Can't attack, no window. Nothing if a side has left the field (R174).
+/// R3550000 (Stinkyscape+ #72, #73): a forced attack (R53) on a summoned enemy Unit: no exertion, no Can't
+/// attack, no window. Nothing if a side left the field (R174).
 pub fn forced_attack(args: ForcedAttackArgs) -> Effect {
     Effect::new("forcedAttack", move |ctx| {
         let Some(attacker) = instance_of(ctx, &args.attacker) else {
@@ -510,9 +496,8 @@ pub struct MeleeArgs {
     pub max_attacks: Option<i32>,
 }
 
-/// R1848005 (Stinkyscape #120): "All units attack each other until only one survives": forced attacks between
-/// random pairs, allies included, each its own combat and check, until one or no Unit is left, none can
-/// attack, or `max_attacks` are made.
+/// R1848005 (Stinkyscape #120): forced attacks between random pairs, allies included, each its own combat and
+/// check, until at most one Unit is left, none can attack, or `max_attacks` are made.
 pub fn melee(args: MeleeArgs) -> Effect {
     Effect::new("melee", move |ctx| {
         let attacks = args
