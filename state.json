@@ -20899,6 +20899,13 @@
     "5476": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T00:31:41Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "Hard line 3 (design across crates) is the nearest, but the cross-app agreement is one socket frame at one call site with its tests, and the change is ~12 files with no engine/AI/migration, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
