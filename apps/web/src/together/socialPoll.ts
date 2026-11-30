@@ -19,7 +19,9 @@
 // takes over as for any drop (paused while hidden, R3205000); it opens again when the tab shows.
 // R4039000: the read also counts the notification feed's unread rows (`notificationsUnread`), and the socket's
 // `notification` push, a row the server just wrote, goes to `onNotificationPush`'s listeners (R4039001: the
-// inbox's Recent section, the toast and the desktop notification).
+// inbox's Recent section, the toast and the desktop notification). A `notificationGone` push (R5535000), a
+// friend request or daily challenge its sender took back, goes to `onNotificationGonePush`'s listeners: the
+// toast drops it.
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -32,7 +34,14 @@ import { getSocial, type Challenge, type PlayerRef, type SocialRead } from "../n
 import { HIDDEN_QUIET_MS, SOCIAL_POLL_MS } from "./config.ts";
 import { followingChallenge } from "./follow.ts";
 import { isRefusedSession, unreadCountsOf } from "./session.ts";
-import { openSocialSocket, socialSocketFactory, type LobbyFormat, type SocialPush, type SocialSocket } from "./socialSocket.ts";
+import {
+  openSocialSocket,
+  socialSocketFactory,
+  type LobbyFormat,
+  type NotificationGoneKind,
+  type SocialPush,
+  type SocialSocket,
+} from "./socialSocket.ts";
 import { isQueueMode } from "../net/api.ts";
 
 export type SocialReads = {
@@ -87,6 +96,7 @@ const lobbyListeners = new Set<(code: string) => void>();
 const lobbyInviteListeners = new Set<(invite: LobbyInvite) => void>();
 const lobbyInviteGoneListeners = new Set<(code: string) => void>();
 const notificationListeners = new Set<(notification: FeedNotification) => void>();
+const notificationGoneListeners = new Set<(kind: NotificationGoneKind, subject: string) => void>();
 
 /** R3730005: a friend's invite into their private lobby, as the `lobbyInvite` frame carries it. */
 export type LobbyInvite = { code: string; format: LobbyFormat; from: PlayerRef };
@@ -199,6 +209,9 @@ function onPush(push: SocialPush): void {
       return;
     case "notification":
       for (const listener of [...notificationListeners]) listener(push.notification);
+      return;
+    case "notificationGone":
+      for (const listener of [...notificationGoneListeners]) listener(push.notificationKind, push.subject);
       return;
   }
 }
@@ -323,6 +336,14 @@ export function onNotificationPush(listener: (notification: FeedNotification) =>
   notificationListeners.add(listener);
   return () => {
     notificationListeners.delete(listener);
+  };
+}
+
+/** R5535000: calls `listener` with the kind and subject of each friend request or daily challenge its sender took back; returns its unsubscribe. */
+export function onNotificationGonePush(listener: (kind: NotificationGoneKind, subject: string) => void): () => void {
+  notificationGoneListeners.add(listener);
+  return () => {
+    notificationGoneListeners.delete(listener);
   };
 }
 

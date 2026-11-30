@@ -30,7 +30,7 @@ use crate::config::MAX_FRIENDS;
 use crate::db::store::{ChallengeState, DailyInviteState, FriendRequestRow, Profile, StoreError, Tx};
 use crate::notifications::store::NotificationKind;
 use crate::notifications::{Notice, mark_subject, notify};
-use crate::social::live::{nudge_friends, push_social};
+use crate::social::live::{nudge_friends, push_social, send_notification_gone};
 use crate::social::presence::{Standing, Status, standings};
 use crate::social::watch::{revoke_between, revoke_blocked};
 use crate::social::{PlayerRef, created, iso, no_content, not_found, param, profiles_by_id, refused};
@@ -392,9 +392,8 @@ async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -
     tx.friends_request_delete(&request.id).await?;
     tx.commit().await?;
     nudge_friends(app, &[&request.from_profile, &request.to_profile]);
-    // R4233000: a decline answers the request, marking its row read. A sender's cancel marks
-    // nothing.
     if request.to_profile == me {
+        // R4233000: a decline answers the request, marking its row read.
         mark_subject(
             app,
             &me,
@@ -403,6 +402,16 @@ async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -
             Some(&request.from_profile),
         )
         .await;
+    } else {
+        // R5535000: a sender's cancel marks nothing, but the row no longer counts: the recipient's
+        // tabs drop its toast, then hear the count without it.
+        send_notification_gone(
+            app,
+            &request.to_profile,
+            NotificationKind::FriendRequest,
+            &request.id,
+        );
+        push_social(app, &[&request.to_profile]).await;
     }
     Ok(no_content())
 }
