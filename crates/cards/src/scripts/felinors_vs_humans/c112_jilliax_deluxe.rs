@@ -1,9 +1,9 @@
 //! FvH #112 Jilliax Deluxe (SPEC §8.14 row 112, FV2 #112; §6.3 Discover and Fuse, R77, R348, R352, R387,
-//! R469, R5239005, R5262001, R5262002): (X) Unit, Mythic, 0/1 → 0/1, of the held Felinors vs Humans set.
-//!   Base:    "Cry: Discover one of the four dearest (X) Cost or less Modules, then another. Fuse both into
-//!            this."
-//!   Radiant: "Cry: Discover one of the four dearest Radiant (X) Cost or less Modules, then another. Fuse
-//!            both into this."
+//! R469, R5239005, R5262001, R5262002, R5482005, R5482006): (X) Unit, Mythic, 0/1 → 0/1.
+//!   Base:    "X can be 0. / Cry: Discover a Module of (X) Cost or less, then another, each from the four
+//!            dearest. Equip both into this."
+//!   Radiant: "X can be 0. / Cry: Discover a Radiant Module of (X) Cost or less, then another, each from the
+//!            four dearest. Equip both into this."
 //!
 //! R5262001: two chained Discovers (C+ #30 Felinor Fuser's shape, R352) over the thirteen module tokens
 //! #112.1 to #112.13 printed at X or less, `order: dearest` (R5239005): the four dearest, a tie at the cut
@@ -17,6 +17,12 @@
 //! summons copies of the whole fused card, one (Radiant two), no Cry (R1). R5262002: the fused card costs
 //! R77's min(X + the modules' costs, 4) and is no X card, so a Radiant Recursion Module's Flashback replay
 //! runs this Cry with X 0.
+//!
+//! Issue #5482 (Felinors vs Humans Balance Changes II) reworded it, the Equip its words now name being the
+//! same fusion, and: R5482005, "X can be 0": `StaticFlags.x_can_be_zero` lowers its least X to 0 from R348's
+//! 1, so it is played with no mana and offers the two (0) Modules; R5482006, the face prints the fused card as
+//! a unit holding gear does, named Jilliax Deluxe with its Modules listed under Equipped (`jackioh-shared`'s
+//! `equipped_of`). Before the issue its X was at least 1 (`script_before_5482`, kept, R767000).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
@@ -152,6 +158,18 @@ fn fuse_picks(ctx: &EffectContext<'_>, radiant: bool, picks: &[String]) -> Vec<E
 
 fn jilliax(radiant: bool) -> Script {
     Script {
+        // R5482005: "X can be 0".
+        static_flags: Some(StaticFlags {
+            x_can_be_zero: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..jilliax_before_5482(radiant)
+    }
+}
+
+/// The card before issue #5482: its X at least 1 (R348).
+fn jilliax_before_5482(radiant: bool) -> Script {
+    Script {
         cry: Some(hook(move |ctx| {
             // R5262002: the X this play paid; a fused card is no X card, so its replay's X is 0.
             let x = ctx.x;
@@ -196,7 +214,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #112 Jilliax Deluxe — SPEC §8.14 row 112, R5239005, R5262001, R5262002.
+/// R767000: through issue #5482 its X was at least 1 (R348); `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5482() -> CardScripts {
+    CardScripts {
+        base: jilliax_before_5482(false),
+        radiant: jilliax_before_5482(true),
+    }
+}
+
+// FvH #112 Jilliax Deluxe — SPEC §8.14 row 112, R5239005, R5262001, R5262002, R5482005.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -491,6 +517,69 @@ mod tests {
                 modules_at_card(&s, &back),
                 set_of(&[RECURSION, HAYWIRE, DURABILITY])
             );
+        }
+    }
+
+    /// R5482005: p1 holds Jilliax on `radiant`'s face and `mana` mana.
+    fn holding(radiant: bool, mana: i32) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": "jilliax-x0",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "library": filler(6),
+                "mana": mana,
+            },
+            "p2": { "hand": [FILLER], "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    /// The X values p1 may choose for the Jilliax in hand.
+    fn x_values(s: &Scenario) -> Vec<i32> {
+        let jilliax = must(
+            s.hand(P1).into_iter().find(|card| card.def_id == ID),
+            "Jilliax in hand",
+        );
+        jackioh_engine::play_choices::legal_x_values(s.state(), P1, &jilliax)
+    }
+
+    mod x_can_be_0 {
+        use super::*;
+
+        #[test]
+        fn r5482005_with_no_mana_it_is_played_for_x_0_and_fuses_the_two_0_modules() {
+            for radiant in [false, true] {
+                let mut s = holding(radiant, 0);
+                assert_eq!(x_values(&s), vec![0], "radiant {radiant}");
+                assert!(s.can_play(ID), "radiant {radiant}: an X of 0 is offered with no mana");
+                s.play(ID, json!({ "zone": 1, "x": 0 }));
+                assert_eq!(
+                    sorted(s.prompt_modes()),
+                    set_of(&[RECURSION, DURABILITY]),
+                    "radiant {radiant}: the (0) Modules"
+                );
+                s.answer(json!(RECURSION));
+                s.answer(json!(DURABILITY));
+                assert!(s.state().pending.is_none(), "radiant {radiant}: both picks made");
+                assert_eq!(modules_at(&s, 1), set_of(&[RECURSION, DURABILITY]), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r5482005_its_x_runs_from_0_to_its_players_mana() {
+            assert_eq!(x_values(&holding(false, 3)), vec![0, 1, 2, 3]);
+        }
+
+        #[test]
+        fn r767000_r348_the_script_kept_from_before_issue_5482_asks_an_x_of_1_at_least() {
+            crate::under_kept(ID, super::super::script_before_5482(), || {
+                assert!(x_values(&holding(false, 0)).is_empty(), "no X with no mana");
+                assert!(!holding(false, 0).can_play(ID), "no play with no mana");
+                assert_eq!(x_values(&holding(false, 3)), vec![1, 2, 3]);
+            });
         }
     }
 }

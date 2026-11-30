@@ -127,6 +127,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("answersTargetedSpells", ELSEWHERE),
     // R5239006: FvH #112.1 Recursion Module's graveyard play by Flashback, which runs no Cry.
     ("flashbackWithoutCry", ELSEWHERE),
+    // R5482005: FvH #112 Jilliax Deluxe's "X can be 0", read as it is played from a hand.
+    ("xCanBeZero", KEYWORD),
 ];
 
 /// Cards whose script sets a standing hook while no line of the face starts "Aura:".

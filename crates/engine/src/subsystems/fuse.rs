@@ -1218,6 +1218,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 spell_echo_aura: summed_spell_echo_aura(defined.iter().map(|f| f.spell_echo_aura)),
                 // R5236030: a fusion an Endless Evolve card is in evolves endlessly too.
                 endless_evolve: flags(|f| f.endless_evolve),
+                // R5482005: an ingredient's "X can be 0" rides the fusion, which R5262002 makes no X card.
+                x_can_be_zero: flags(|f| f.x_can_be_zero),
             })
         }
     }

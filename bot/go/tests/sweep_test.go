@@ -87,6 +87,7 @@ func TestSweep_ACommandNobodyAnsweredIsAnsweredByTheSweep(t *testing.T) {
 func TestSweep_ABareApproveVoteIsAnsweredByTheSweep(t *testing.T) {
 	// #929: a vote is no command, so the sweep read past it and nobody ever answered it.
 	w := newSweepBase(t)
+	w.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	w.gh.AddIssue(6, fakes.Issue{Title: "A suggestion", Labels: []string{config.LabelSuggestion}})
 	sweepComment(w.gh, 6, "approve", fakes.Operator, "", sweepAnHourAgo)
 	notes := sweep.Sweep(w.ctx)
@@ -98,6 +99,7 @@ func TestSweep_ABareApproveVoteIsAnsweredByTheSweep(t *testing.T) {
 
 func TestSweep_ABareRejectVoteIsAnsweredByTheSweep(t *testing.T) {
 	w := newSweepBase(t)
+	w.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	w.gh.AddIssue(6, fakes.Issue{Title: "A suggestion", Labels: []string{config.LabelSuggestion}})
 	sweepComment(w.gh, 6, "reject", fakes.Operator, "", sweepAnHourAgo)
 	notes := sweep.Sweep(w.ctx)
@@ -142,6 +144,7 @@ func TestSweep_APersonsVoteFromSquishysAccountIsAnsweredByTheSweep(t *testing.T)
 	// #961, #3508: "Approve" typed as squishy-squooby carries no marker of Squishy's, so it is a
 	// person's vote, and the sweep answers the ones the event dropped.
 	w := newSweepBase(t)
+	w.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	w.ctx.Trust = trust.TrustParse(sweepTrust + "squishy-squooby 3 id:334289562\n")
 	w.gh.AddIssue(6, fakes.Issue{Title: "A suggestion", Labels: []string{config.LabelSuggestion}})
 	sweepComment(w.gh, 6, "Approve", sweepSquishy, "MEMBER", sweepAnHourAgo)
