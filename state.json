@@ -18163,15 +18163,6 @@
       "failures": 0,
       "feedback_since": "2026-11-30T04:20:33Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-11-30T04:56:02Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "## State\n\nCI revision for PR #5388 (bot/issue-5357, head 27850b3f58 = branch + merge of main a604c4bcd9).\nThe CI failure (web unit 4/8: `src/patches/github.test.ts:309`, `PatchNotes.test.tsx:510`,\nv0.7.0/release mismatch) is NOT this branch's doing: both files pass locally on the merged\nhead (2 files, 59 tests, all pass). The failure is main-side data drift \u2014 CI ran the head\nbefore the merge, while the merged main (a604c4bcd9 \"patches ship: v0.7.0n; patches cut:\nv0.7.1 (#5494)\") moved the release history the tests pin. The branch's GIGA change is\nintact (KEYWORD_VISUALS.GIGA.onField false, priority 37) and marker-free. No edits made.\n\n## Log\n\n- Ran the two CI-failing files locally on the merged head: 2 files, 59 tests, all pass.\n- Ran `cargo jackioh spec check`: ok (2938 rulings, 6984 proofs, 85584 citations, 40544 links).\n- Verified `KEYWORD_VISUALS.GIGA.onField` is false, priority 37 untouched; grep for merge markers across all 9 branch files prints nothing.\n- `git status` clean. Changed nothing.\n",
-        "provider": "muse",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a GIGA unit on the field no longer draws its GIGA keyword mark\", \"ci_local\": \"passed\"} -->\n- ## CI revision: no branch change needed, failing check passes locally\n- **The CI failure is not this branch's doing.** `web (unit 4/8)` failed on `src/patches/github.test.ts:309` (expected releases `v0.1.0\u2026v0.7.0`, got up to `v0.6.0`) and `src/patches/PatchNotes.test.tsx:510` (extra `v0.7.0` line id). Neither file is touched by this branch. The mismatch is main-side re\u2026\n- **How I tested on the merged head (`27850b3f58`), changing nothing:**\n- - `pnpm --dir apps/web test src/patches/github.test.ts src/patches/PatchNotes.test.tsx` \u2014 2 files, 59 tests, all pass.\n- - `cargo jackioh spec check` \u2014 ok (2938 rulings, 6984 proofs, 85584 citations in 5385 files, 40544 links).\n- - Branch intact: `KEYWORD_VISUALS.GIGA.onField` is `false`, priority stays 37; grep for merge markers across all branch files prints nothing; `git status` clean.\n- Per the revision instructions I changed no files, so there is no new commit; the harness can rerun CI on this head. Remaining gates (typecheck, eslint, clippy, cargo tests, full web/e2e suites) are left to CI on the pull request.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5388 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5388/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 5357,
       "kind": "review",
