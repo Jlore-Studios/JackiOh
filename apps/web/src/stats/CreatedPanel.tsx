@@ -11,7 +11,7 @@
 
 import { useId, type ReactElement, type ReactNode } from "react";
 import { t, useLocale } from "../i18n/i18n.ts";
-import type { PublicCreatedStat, PublicStatsTiers } from "../net/api.ts";
+import type { PublicCreatedStat, PublicIterationSortKey, PublicStatsTiers } from "../net/api.ts";
 import { ADJUSTED_RANGE_DIGITS } from "./config.ts";
 import { RangeText, TierFitText } from "./RangeText.tsx";
 import { TableScroll } from "./TableScroll.tsx";
@@ -27,7 +27,7 @@ const PERCENT = 100;
  * R5037000: Win rate and Play rate are the Running and Versions views' (`RUNNING_SORT_COLUMNS`); the Created tables
  * lack them (`CREATED_SORT_COLUMNS`).
  */
-export type CreatedColumn = "name" | "games" | "tier" | "adjustedWinRate" | "decisiveness" | "winRate" | "playRate" | "date";
+export type CreatedColumn = "name" | "games" | "tier" | "adjustedWinRate" | "decisiveness" | "winRate" | "playRate" | "date" | "iteration";
 
 /** R4083000: the columns the Created tables sort by, in the deck table's order: the Tokens tab's sort select. */
 export const CREATED_SORT_COLUMNS: readonly CreatedColumn[] = ["name", "games", "tier", "adjustedWinRate", "decisiveness"];
@@ -50,12 +50,13 @@ export function createdSortOf(col: string, dir: "asc" | "desc"): CreatedSort {
  * What a row sorts by: a Created card's, and R4678001 a Running row's, its Decisiveness among them (R5036000). R5033000:
  * a Running row also holds `firstShipped`, the position the server sent for its first version; a Created row has none.
  * R5037000: a Running row has a Win rate and a Play rate, which a Created card lacks and a server deployed before
- * them leaves out.
+ * them leaves out. R5479000: it also has the server's iteration sort key; a Created row has none.
  */
 export type SortedRow = TierFitCard &
   Pick<PublicCreatedStat, "id" | "name" | "games" | "adjustedWinRate" | "decisiveness"> & {
     winRate?: number | null | undefined;
     playRate?: number | null | undefined;
+    iterationSort?: PublicIterationSortKey | null;
   } & { firstShipped?: number | null };
 
 /** R4082000: a card's adjusted win rate as the row shows it, null below the floor or from an older server. */
@@ -91,7 +92,8 @@ function figureOf(card: SortedRow, col: CreatedColumn): number | null {
  * either way, and rows that tie in the server's order. R4082000: by tier, S first descending, then by Adjusted;
  * R4083000: within a tier by tier fit first (R3184001), a card with none after, as the deck table sorts.
  * R5033000: by Date, the position of a row's first version in the shipped history (newest first descending), a
- * row with none (a server deployed before it) after those with one, either way.
+ * row with none (a server deployed before it) after those with one, either way. R5479000: Iteration compares the
+ * server's tuple by number, then letter count, then lowercase ASCII letters; a missing key stays last either way.
  */
 export function sortCreated<Row extends SortedRow>(
   created: readonly Row[],
@@ -111,6 +113,14 @@ export function sortCreated<Row extends SortedRow>(
       if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
       return (x - y) * flip;
     }
+    if (col === "iteration") {
+      const x = a.iterationSort ?? null;
+      const y = b.iterationSort ?? null;
+      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+      if (x[0] !== y[0]) return (x[0] - y[0]) * flip;
+      if (x[1] !== y[1]) return (x[1] - y[1]) * flip;
+      return (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0) * flip;
+    }
     if (col === "tier") {
       const x = tierRank(a.hasEnoughGames ? a.tier : null);
       const y = tierRank(b.hasEnoughGames ? b.tier : null);
@@ -126,12 +136,12 @@ export function sortCreated<Row extends SortedRow>(
   });
 }
 
-/** R3184002: the sort a header's press asks for: its column descending (a name ascending), or the same flipped. */
+/** R3184002, R5479000: a new Name or Iteration sort starts ascending; every other column starts descending. */
 export function pressedSort(sort: CreatedSort, col: CreatedColumn): CreatedSort {
-  return sort.col === col ? { col, dir: sort.dir === "asc" ? "desc" : "asc" } : { col, dir: col === "name" ? "asc" : "desc" };
+  return sort.col === col ? { col, dir: sort.dir === "asc" ? "desc" : "asc" } : { col, dir: col === "name" || col === "iteration" ? "asc" : "desc" };
 }
 
-/** R3184002: a sortable header: the first press sorts descending (a name ascending), the next flips it. */
+/** R3184002, R5479000: a sortable header; Name and Iteration start ascending, the rest descending. */
 export function SortHeader({
   col,
   label,

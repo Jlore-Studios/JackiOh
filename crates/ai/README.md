@@ -328,6 +328,14 @@ side's `mana.max`, the seat's own card by card without the infinite-mana cards i
 Dormant turns left, `slumber_waiting_share` with no countdown (R2380000's shares). A decision reads the freed
 crystals once on its probe world (`Prices::infinite_freed`), so no line's own plays move them and keeping a card in
 hand earns nothing; outside a decision the term reads the state it scores. `GREEDY_EVAL` keeps 0.
+A Radiant mark or a `costMod` a line writes on a card of the seat's own library (core #42 Selective Breeding's
+rolls, core #28's picks, FvH #114 Kethspiracy's Radiant discount) counts for it in `material`
+(`library_marks_worth`, R5455000): each library card that has a `knownAs` record and differs from it by a Radiant
+face the record does not show or a nonzero `costMod` adds `hand_card_value` of the card less `hand_card_value` of
+the same card on the record's face with no `costMod`, times `library_marks` in `AI_EVAL` (0.5), since a deck card
+may never be drawn. Only the seat's own recorded cards are read, never the enemy's library, and a decision's root
+reads 0, since `redact` rebuilds each own library card from its record (R2691000): only a searched line's own
+plays write a mark. `GREEDY_EVAL` keeps 0.
 A card beneath one of the seat's own Stack piles counts `AI_EVAL.dormant_share`, a half, of its
 `unit_worth` (`dormant_worth`, R3695001), so the Drone Battleship counts its two lower layers; the
 enemy's count `dormant_card` each, and `GREEDY_EVAL` keeps 0.

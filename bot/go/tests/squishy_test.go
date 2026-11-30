@@ -295,6 +295,7 @@ func TestSquishy_APersonWorkingAsSquishysAccountIsAnswered(t *testing.T) {
 	// sessions post as that account too, their handoffs among it (#3508).
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh)
+	ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	gh.AddIssue(14, fakes.Issue{Labels: []string{config.LabelSuggestion}})
 	squishyComment(ctx, gh, 14, "Approve", squishyUser)
 	assertIn(t, config.LabelBuild, gh.LabelNames(14))

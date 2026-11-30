@@ -1,22 +1,28 @@
 //! Stinkyscape #55 Repeater v4 (SPEC §8.10 row 55). Unit 0/3 → 0/6, Weapon, cost 3, Epic.
 //!   Base:    "Starship Piece
-//!            Activate 3: Deal {damage} damage to an enemy Unit, with Pierce." — damage 2
-//!   Radiant: the same text — damage 4
+//!            Activate 4: Deal {damage} damage to an enemy Unit, with Pierce." — damage 1 (2 until issue
+//!            #5482)
+//!   Radiant: the same text — damage 2 (4 until issue #5482)
 //!
 //! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it
 //! fuses into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one
 //! (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship (R1852000).
 //! R1862000: the Activate's target is a declared enemy Unit (R81), never a hero (#2521). Pierce is
-//! `ignoreArmor` (R346). Activate 3 is three uses a turn (R384, R1857003), each hit its own state check.
-//! The number is the declared `damage` (R386), read through `param`.
+//! `ignoreArmor` (R346). Activate 4 is four uses a turn (R384, R1857003), each hit its own state check:
+//! issue #5482 (Felinors vs Humans Balance Changes II, R5482007) raised it from Activate 3, whose three
+//! `script_before_5482` keeps for the replays before it (R767000), and cut the damage to 1 (Radiant 2), card
+//! data. The number is the declared `damage` (R386), read through `param`.
 
 use jackioh_engine::effects::{DamageEffectArgs, DamageFlagArgs, TargetSpec, damage};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-055";
 
-/// Activate 3 (R1857003): three uses a turn.
-const USES: i32 = 3;
+/// Activate 4 (R1857003): four uses a turn (issue #5482, R5482007).
+const USES: i32 = 4;
+
+/// R767000: Activate 3 (R1857003): the three uses a turn it had after v0.5.11 through issue #5482.
+const USES_BEFORE_5482: i32 = 3;
 
 /// R767000: Activate 6 (R1857003): the six uses a turn it had through v0.5.11.
 const USES_V0_5_11: i32 = 6;
@@ -33,11 +39,11 @@ fn shot(ctx: &EffectContext<'_>) -> Vec<Effect> {
     })]
 }
 
-fn repeater() -> ActivationDecl {
+fn repeater(uses: i32) -> ActivationDecl {
     ActivationDecl {
         id: "repeater".into(),
         label: "Deal damage to an enemy Unit, with Pierce".into(),
-        uses: ActivationUses::Count(USES),
+        uses: ActivationUses::Count(uses),
         cost: None,
         // "an enemy Unit": enemy Units only, never a hero.
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
@@ -48,13 +54,24 @@ fn repeater() -> ActivationDecl {
     }
 }
 
-pub fn script() -> CardScripts {
+/// Both faces' scripts, the Activate's `uses` a turn.
+fn scripts(uses: i32) -> CardScripts {
     let base = Script {
-        activations: vec![repeater()],
+        activations: vec![repeater(uses)],
         ..Script::default()
     };
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    scripts(USES)
+}
+
+/// R767000: after v0.5.11 through issue #5482 its Activate had `USES_BEFORE_5482` uses a turn;
+/// `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5482() -> CardScripts {
+    scripts(USES_BEFORE_5482)
 }
 
 /// R767000: the chosen enemy's hit, through Armor, as v0.5.11 ran it: the enemy hero a target too,
@@ -107,9 +124,9 @@ mod tests {
     use super::*;
     use crate::stinkyscape_family as fam;
 
-    /// The printed `damage`, and the Radiant face's.
-    const DAMAGE: i32 = 2;
-    const RADIANT_DAMAGE: i32 = 4;
+    /// The printed `damage`, and the Radiant face's (2 and 4 until issue #5482).
+    const DAMAGE: i32 = 1;
+    const RADIANT_DAMAGE: i32 = 2;
 
     mod base {
         use super::*;
@@ -127,6 +144,20 @@ mod tests {
         #[test]
         fn r1857003_n_uses_a_turn_the_last_lands_and_the_next_is_refused() {
             fam::rep_uses_a_turn(ID, "s055", false, USES, DAMAGE);
+        }
+
+        /// R5482007: since issue #5482 it is Activate 4, four uses a turn, each for 1 (Radiant 2).
+        #[test]
+        fn r5482007_activate_4_is_four_uses_a_turn_of_1_damage_each() {
+            fam::rep_uses_a_turn(ID, "s055-r5482007", false, 4, 1);
+        }
+
+        /// R767000: after v0.5.11 through issue #5482 it had three uses a turn.
+        #[test]
+        fn r767000_r5482007_the_script_kept_from_before_issue_5482_has_three_uses_a_turn() {
+            crate::under_kept(ID, script_before_5482(), || {
+                fam::rep_uses_a_turn(ID, "s055-before-5482", false, USES_BEFORE_5482, DAMAGE);
+            });
         }
 
         #[test]

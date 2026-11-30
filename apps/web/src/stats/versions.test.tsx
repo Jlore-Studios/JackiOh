@@ -39,6 +39,7 @@ function playVersion(card: string, name: string, first: string, last: string, li
     live,
     patches: 1,
     iteration: "v1",
+    iterationSort: [1, 0, ""],
     games: 0,
     adjustedWinRate: null,
     adjustedLow: null,
@@ -69,8 +70,18 @@ const VERSIONS = {
   versions: [
     playVersion(CARD, "Ember Pup", "v0.1.0", "v0.1.4", false, figures(900, 0.61, "S")),
     // R5035000: each renamed and recosted, so each a new number.
-    playVersion(CARD, "Spark Pup", "v0.1.5", "v0.1.9", false, { ...figures(300, 0.52, "B"), patches: 2, iteration: "v2" }),
-    playVersion(CARD, "Spark Pup", "v0.2.0", "v0.2.0", true, { ...figures(140, 0.512, "B"), patches: 3, iteration: "v3" }),
+    playVersion(CARD, "Spark Pup", "v0.1.5", "v0.1.9", false, {
+      ...figures(300, 0.52, "B"),
+      patches: 2,
+      iteration: "v2",
+      iterationSort: [2, 0, ""],
+    }),
+    playVersion(CARD, "Spark Pup", "v0.2.0", "v0.2.0", true, {
+      ...figures(140, 0.512, "B"),
+      patches: 3,
+      iteration: "v3",
+      iterationSort: [3, 0, ""],
+    }),
     playVersion("core-003", "Aqua Warden", "v0.2.0", "v0.2.0", true, figures(60, 0.455, "F")),
     // A card the Cards tab does not list: none of its versions is a row.
     playVersion("core-099", "Unlisted", "v0.0.1", "v0.0.1", false, figures(50, 0.5, "C")),
@@ -95,12 +106,12 @@ const CARDS = {
 };
 
 /** Answers the cards, the play versions and, for a version the browser's history lacks, the server's catalog. */
-function serve(catalogs: Record<string, Snapshot> = {}): void {
+function serve(catalogs: Record<string, Snapshot> = {}, versions: unknown = VERSIONS): void {
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL) => {
       const url = new URL(String(input), window.location.origin);
-      if (url.pathname === "/api/stats/versions") return Promise.resolve(json(VERSIONS));
+      if (url.pathname === "/api/stats/versions") return Promise.resolve(json(versions));
       if (url.pathname === "/api/stats/cards") return Promise.resolve(json(CARDS));
       const version = /^\/api\/catalog\/(.+)$/u.exec(url.pathname)?.[1];
       const defs = version === undefined ? undefined : catalogs[decodeURIComponent(version)];
@@ -271,6 +282,47 @@ describe("R4680000 the Experimental tab's Versions view", () => {
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
     const grid = await screen.findByTestId(statsTestid.versionsGrid, undefined, SLOW);
     expect(iterations(grid)).toEqual(["v1", "v2"]);
+  });
+
+  it("R5479000 Versions sorts Iteration by number then spreadsheet letters in both directions", async () => {
+    const keyed = (first: string, iteration: string | undefined, iterationSort: [number, number, string] | undefined) =>
+      playVersion(CARD, "Spark Pup", first, first, false, { iteration, iterationSort });
+    const response = {
+      ...VERSIONS,
+      versions: [
+        keyed("v0.1.4", "v1aa", [1, 2, "aa"]),
+        keyed("v0.1.6", "v10", [10, 0, ""]),
+        keyed("v0.1.2", "v1b", [1, 1, "b"]),
+        keyed("v0.1.7", undefined, undefined),
+        keyed("v0.1.5", "v2", [2, 0, ""]),
+        keyed("v0.1.3", "v1z", [1, 1, "z"]),
+        keyed("v0.1.1", "v1", [1, 0, ""]),
+      ],
+    };
+    at("/stats?tab=experimental&experimental=versions");
+    serve({}, response);
+    renderStats();
+    let table = await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW);
+    const iterations = (root: HTMLElement): (string | null)[] =>
+      within(root)
+        .getAllByTestId(statsTestid.versionsIteration)
+        .map((cell) => cell.textContent);
+    const header = (): HTMLElement => within(table).getByRole("columnheader", { name: /^Iteration/ });
+
+    fireEvent.click(header());
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("iteration");
+    expect(header()).toHaveAttribute("aria-sort", "ascending");
+    expect(iterations(table)).toEqual(["v1", "v1b", "v1z", "v1aa", "v2", "v10", "—"]);
+
+    fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.versionsGrid, undefined, SLOW);
+    expect(iterations(grid)).toEqual(["v1", "v1b", "v1z", "v1aa", "v2", "v10", "—"]);
+
+    fireEvent.click(screen.getByTestId(statsTestid.viewTable));
+    table = await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW);
+    fireEvent.click(header());
+    expect(header()).toHaveAttribute("aria-sort", "descending");
+    expect(iterations(table)).toEqual(["v10", "v2", "v1aa", "v1z", "v1b", "v1", "—"]);
   });
 
   it("R4680000 the rows load only the catalogs of the rows on screen, and a version the browser's history lacks from GET /api/catalog/:version", async () => {

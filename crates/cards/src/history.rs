@@ -135,7 +135,8 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
 /// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
 /// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000), #5382 (R5382001 to
-/// R5382014), #5414 (R5414000), #5431 (R4594005) and #5475 (R5475000).
+/// R5382014), #5414 (R5414000), #5431 (R4594005), #5475 (R5475000) and #5482 (R5482000 to
+/// R5482007).
 /// A card patch before them kept none, and a game it alters is refused by its final hash.
 /// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
 /// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
@@ -1961,6 +1962,43 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::felinors_vs_humans::c151_logic_bomb::ID,
         "fragment:summoned-copied-and-reborn-logic-bombs-count-down",
         crate::scripts::felinors_vs_humans::c151_logic_bomb::script_kept_5475,
+    ),
+    // #5482 (R5482000 to R5482007): Felinors vs Humans Balance Changes II's script changes, kept until the
+    // fragment that ships them does (R4779000).
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5482,
+    ),
+    (
+        crate::scripts::classic_plus::c054_book_of_books::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::classic_plus::c054_book_of_books::script_before_5482,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_5482,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c078_slashed_dream_cries_in_red::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::stinkyscape_plus::c078_slashed_dream_cries_in_red::script_before_5482,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::script_before_5482,
+    ),
+    (
+        crate::scripts::stinkyscape::c055_repeater_v4::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::stinkyscape::c055_repeater_v4::script_before_5482,
+    ),
+    (
+        crate::scripts::stinkyscape::c059_repeater_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::stinkyscape::c059_repeater_v5::script_before_5482,
     ),
 ];
 

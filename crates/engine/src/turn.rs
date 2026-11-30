@@ -304,6 +304,15 @@ pub fn start_turn(sink: &mut EngineSink, player: PlayerId) {
 /// R845 (Meditative #19.1): one turn's start, extra or not. An extra turn is a whole §2.2 turn —
 /// the count grows, the refresh runs (lost or not), and every stage after it follows.
 fn begin_turn(sink: &mut EngineSink, player: PlayerId, extra: bool) {
+    // R5432000: what a turn's start pushes is the game's, in the fuzz monitor's run record.
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    begin_turn_now(sink, player, extra);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Turn);
+}
+
+fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     sink.state.active = player;
     sink.state.turn += 1;
     sink.state.phase = Phase::Start;
@@ -697,6 +706,15 @@ fn owe_end_of_turn(sink: &mut EngineSink, player: PlayerId, step: &str, due_befo
 /// cleanup, the turn cap. Each stage stops at a pause and owes the rest to `state.work`, so no delayed
 /// effect resolves inside an unfinished window and cleanup never closes the log before its last traps.
 pub fn end_turn(sink: &mut EngineSink) {
+    // R5432000: what a turn's end pushes is the game's, in the fuzz monitor's run record.
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    end_turn_now(sink);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Turn);
+}
+
+fn end_turn_now(sink: &mut EngineSink) {
     let player = sink.state.active;
     sink.state.phase = Phase::End;
 
