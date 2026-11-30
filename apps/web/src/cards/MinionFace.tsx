@@ -1,4 +1,4 @@
-// The board minion (docs/polish/6-cards.md, Surface B "MinionFace DOM"): art up to the frame, cost, name plate,
+// The board minion (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B "MinionFace DOM"): art up to the frame, cost, name plate,
 // attack, health, keyword chips, Divine Shield bubble, Taunt frame. The board's tests and e2e read
 // `.stats`, `.stat-attack[data-attack]`, `.stat-health[data-health][data-max-health]` (text "health/max",
 // BUILD M5-T1), `.stat-armor[data-armor]`, `.keywords .keyword[data-keyword][data-n][title]`, `.shield-icon`.

@@ -1,4 +1,4 @@
-// The gear that opens the settings dialog (docs/polish/7-mobile-ux.md S8, B23), mounted at the end of
+// The gear that opens the settings dialog (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S8, B23), mounted at the end of
 // the board's control bar (`game`) or of `BackLink`'s nav and the landing's corner (`nav`): always a
 // screen's top-right control. The panel is portalled to <body> to sit above the board's own stacking
 // contexts. The icon is drawn: U+2699 in the system font read as a dot at this size (integration QA).

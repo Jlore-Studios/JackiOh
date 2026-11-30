@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md S2: the effects layer's constants, whose values the design fixes
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md S2: the effects layer's constants, whose values the design fixes
 // ("values binding"): every bound in the doc, and the settings panel's speed steps and intensity
 // scale, is stated in these names, so a silent change to one is a contract change.
 

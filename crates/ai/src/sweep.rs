@@ -1,4 +1,4 @@
-//! The shadow-ban sweep (R186, R390, docs/polish/3-ai.md B25, docs/classic-sets.md B4.4, SURFACE §12):
+//! The shadow-ban sweep (R186, R390, https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B25, docs/classic-sets.md B4.4, SURFACE §12):
 //! forces cards into AI decks against greedy baselines across tiers (AI_SWEEP.tiers) to identify failures.
 //!
 //! Evaluates cards across two tiers (Easy, Hard) and two passes (R390) for flags (`neverPlayed`, `selfHarm`,

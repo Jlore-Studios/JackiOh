@@ -57,7 +57,7 @@
 //
 // The spell verbs' effects (#5190), for the card parts (#5187) to pick a Spell, Field Spell, Trap or
 // Field Trap's wind-up, release and tail from. Each is named for what it sounds like; the cards per
-// verb and set are in docs/polish/2-sound.md, "Spell verbs".
+// verb and set are in https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Spell verbs".
 //   verb        wind-up     release          tail          (damage: one row per element, <element>Wind/Release/Tail)
 //   destroy     dreadWind   shatterRelease   hushTail
 //   heal        calmWind    healRelease      sparkleTail

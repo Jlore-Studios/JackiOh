@@ -1,4 +1,4 @@
-//! Candidate moves and the search's contract (docs/polish/3-ai.md B14, B15).
+//! Candidate moves and the search's contract (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B14, B15).
 //!
 //! B14: `candidateActions` is `legalActions` minus the four action types the AI never searches
 //! (R84's concede, offerDraw and answerDraw, and the mulligan), with plays that differ only in their

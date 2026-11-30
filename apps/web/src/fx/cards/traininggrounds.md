@@ -1,6 +1,6 @@
 # Training Grounds' card animations (#2799)
 
-Training Grounds' pass over its animation table, `traininggrounds.json5` (`docs/polish/9-card-animations.md`,
+Training Grounds' pass over its animation table, `traininggrounds.json5` (`https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`,
 "A set's pass"): one row per Training Grounds card, its token included, in catalog order.
 `traininggrounds.test.ts` holds every row's name, type, entry and scale to the catalog and the table, and
 the table to the pass's floor.

@@ -1,4 +1,4 @@
-// The detail view (docs/polish/6-cards.md, B29; its meta line's lines of code, E36), on the real
+// The detail view (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B29; its meta line's lines of code, E36), on the real
 // catalog. Its close paths and focus return are B25, in inspect.test.tsx.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";

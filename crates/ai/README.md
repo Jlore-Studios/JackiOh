@@ -3,7 +3,7 @@
 The computer opponent of practice games (spec §9.9). It plays one seat of an ordinary engine game:
 it reads a state, returns one `ActionBody`, and the caller reduces it. It also plays the AI team of a
 Duos game, both seats, on the server (§13.7, [Duos](#duos-137) below). The design is
-`docs/polish/3-ai.md`; this file is the contract the WASM module, the tools and the training lanes
+`https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md`; this file is the contract the WASM module, the tools and the training lanes
 rely on.
 
 ## Purity

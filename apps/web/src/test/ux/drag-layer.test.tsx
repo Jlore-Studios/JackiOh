@@ -1,4 +1,4 @@
-// Polish task 7, B36 to B39 and B42 (docs/polish/7-mobile-ux.md, Surface S9 and S10): pointer-driven drag through `<Game/>`.
+// Polish task 7, B36 to B39 and B42 (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, Surface S9 and S10): pointer-driven drag through `<Game/>`.
 // jsdom's `elementsFromPoint` is stubbed; presses target elements and moves/releases target `window`.
 // S9 must not need `isPrimary` or `pointerType`; expected bodies from `legal` are compared with click-click.
 

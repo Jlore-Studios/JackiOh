@@ -1,4 +1,4 @@
-// Audio as the integration branch wires it into Game (docs/polish/reference.md, "audio x cards"): the
+// Audio as the integration branch wires it into Game (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md, "audio x cards"): the
 // board's `CatalogContext` reaches the sound director (a card behind the sentinel keeps plain sounds, R203), and a voice line holding the channel marks the
 // board `data-speaking`, the attribute practice's pacing holds the AI on (SPEC §9.9). R3332002: a
 // Legendary's or Mythic's sting is its own intro (every one in the catalog has one), played whole or cut

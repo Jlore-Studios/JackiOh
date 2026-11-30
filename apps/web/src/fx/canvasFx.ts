@@ -1,5 +1,5 @@
 /**
- * Shaped canvas effects (docs/polish/1-animations.md, S5; B31): projectiles, death cracks, shock rings and
+ * Shaped canvas effects (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S5; B31): projectiles, death cracks, shock rings and
  * flash blooms, each ending exactly when its time is up, so nothing outlives the runner's tail (R200). Glow
  * is layered strokes and gradients under `lighter` blending, never `shadowBlur`; randomness is `FxRng`'s.
  */

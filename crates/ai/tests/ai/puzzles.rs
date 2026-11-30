@@ -1,4 +1,4 @@
-//! Hand-built puzzles P1–P14 (docs/polish/3-ai.md B17–B19) and P15–P17 for The Coin (SPEC §2.1, §7,
+//! Hand-built puzzles P1–P14 (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B17–B19) and P15–P17 for The Coin (SPEC §2.1, §7,
 //! R244, R245). Each puzzle sets up a position and asserts expected plays over one turn of `play_ai_turn`.
 
 use jackioh_ai::*;

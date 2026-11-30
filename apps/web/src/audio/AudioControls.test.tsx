@@ -1,4 +1,4 @@
-// The audio panel (SPEC §10.11 "Settings"; R631, its music controls; docs/polish/2-sound.md, B30 and B54) at the
+// The audio panel (SPEC §10.11 "Settings"; R631, its music controls; https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, B30 and B54) at the
 // edges ui.test.tsx and music-ui.test.tsx leave open: its class, its three titled groups, the labels and the
 // background switch's hint, which sliders answer with a sound, a station the picker does not offer, and its
 // tables as a page load builds them.

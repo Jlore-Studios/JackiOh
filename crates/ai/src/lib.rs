@@ -1,4 +1,4 @@
-//! `jackioh_ai`: the practice opponent (SPEC §9.9, docs/polish/3-ai.md; SURFACE §9). Pure and seeded
+//! `jackioh_ai`: the practice opponent (SPEC §9.9, https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md; SURFACE §9). Pure and seeded
 //! like the engine (CLAUDE.md rule 4, SURFACE §3): every exported name below is unique across the
 //! crate, because this root re-exports every module whole.
 //!

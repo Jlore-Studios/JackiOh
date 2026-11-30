@@ -1,4 +1,4 @@
-// Card sound data access (docs/polish/2-sound.md, "voiceData.ts"; R655, #4130).
+// Card sound data access (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "voiceData.ts"; R655, #4130).
 //
 // Pure lookup helpers for card audio tables. Tables load lazily in `soundTables.ts` through
 // `soundTablesLoader.ts`.
