@@ -19198,21 +19198,21 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "crates/server/src/api/stats.rs"
+            "docs/implicit-states.md"
           ],
-          "from": "2982829f90d9db646ca06e74fc1af37a85af25cf",
-          "main": "6028d8174915fa6f42c2e5c938de944699731e98"
+          "from": "b0f27fd410b320146b1f3e209589cdbe5a6d84e4",
+          "main": "30391e500941a9d8dda1f415c417b0e648fa66cc"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "46331237122",
+            "run": "46339747489",
             "tier": "strong"
           }
         ],
-        "sha": "b0f27fd410b320146b1f3e209589cdbe5a6d84e4",
+        "sha": "4960d414bfcb2050f8cbe46a6fcd348fc6769966",
         "tiers": {
           "claude": "strong"
         }
