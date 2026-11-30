@@ -1,6 +1,6 @@
-//! R1846000 and R1846001 (#1846, Stinkyscape's card metrics): the BUSTED and complicated pools
-//! `crates/cards/build.rs` compiles in from every script's code lines, and `everySet` (Stinkyscape #109's).
-//! Fixtures only (the engine does not depend on crates/cards); the real lists are proved in
+//! R1846000 and R1846001 (issue #1846, Stinkyscape's card metrics): the BUSTED and complicated pools, which
+//! `crates/cards/build.rs` compiles from every script's code lines; `everySet` (Stinkyscape #109's). Fixtures
+//! only (CLAUDE.md: the engine does not depend on crates/cards); the real lists are proved in
 //! `crates/cards/tests/cross/card_metrics.rs`.
 
 use jackioh_engine::testkit::*;
@@ -72,7 +72,7 @@ fn pool(args: Value) -> Vec<String> {
 
 #[test]
 fn r1846000_the_thresholds_are_the_designers_numbers() {
-    // "Over 100 lines" is BUSTED, "over 60" complicated: a card on the number is neither.
+    // "Over 100 lines" is BUSTED and "over 60 lines" complicated: a card on the number is neither.
     assert_eq!(BUSTED_CODE_LINES, 100);
     assert_eq!(COMPLICATED_CODE_LINES, 60);
 }
@@ -90,7 +90,7 @@ fn r1846000_a_card_over_a_threshold_is_in_its_list_and_one_on_it_is_not() {
     assert!(!is_complicated("core-004"), "on the threshold is not over it");
     assert!(!is_busted("core-005") && !is_complicated("core-005"));
     assert_eq!(code_lines_of("core-003"), Some(COMPLICATED_CODE_LINES + 1));
-    // A definition the metrics do not list (fused, crafted, a fixture) has no count.
+    // A definition the metrics do not list (a fused or crafted one, a fixture) has no count.
     assert_eq!(code_lines_of("t-1:core-001+core-002"), None);
     assert!(!is_busted("t-1:core-001+core-002"));
     clear_overrides();
@@ -99,8 +99,8 @@ fn r1846000_a_card_over_a_threshold_is_in_its_list_and_one_on_it_is_not() {
 #[test]
 fn r1846000_the_query_draws_the_busted_and_complicated_pools_from_the_sets_that_ship() {
     setup();
-    // A pool naming no set draws from the sets that ship (R380, R1420), so single-player sets are out, and a
-    // token joins only a pool that takes tokens (§5.1).
+    // A pool naming no set draws from the sets that ship (R380, R1420), so the single-player sets are out,
+    // and a token joins only a pool that takes tokens (§5.1).
     assert_eq!(pool(json!({ "busted": true })), vec!["core-001"]);
     assert_eq!(
         pool(json!({ "busted": true, "withTokens": true })),
@@ -110,6 +110,7 @@ fn r1846000_the_query_draws_the_busted_and_complicated_pools_from_the_sets_that_
         pool(json!({ "complicated": true })),
         vec!["core-001", "core-002", "core-003"]
     );
+    // `false` forbids them, as `embiggen` and `tribute` do.
     assert_eq!(
         pool(json!({ "busted": false })),
         vec!["core-002", "core-003", "core-004", "core-005"]
@@ -118,8 +119,9 @@ fn r1846000_the_query_draws_the_busted_and_complicated_pools_from_the_sets_that_
         pool(json!({ "complicated": false })),
         vec!["core-004", "core-005"]
     );
+    // Unasked, they filter nothing.
     assert_eq!(pool(json!({})).len(), 5);
-    // A pool naming a set keeps to it, shipped or not.
+    // A pool that names a set keeps to it, shipped or not.
     assert_eq!(pool(json!({ "busted": true, "set": "Boss" })), vec!["boss-001"]);
     clear_overrides();
 }
@@ -132,7 +134,7 @@ fn r1846001_every_set_adds_the_single_player_sets() {
         [SetName::Boss, SetName::BossX, SetName::InfiniteAssault]
     );
     assert!(SINGLE_PLAYER_SETS.iter().all(|set| !set_ships(*set)));
-    // "Every BUSTED card the catalog holds, the single-player sets' included": the shipped sets, then Boss
+    // "Every BUSTED card the catalog holds, the single-player sets' included": the sets that ship, then Boss
     // and Boss-X, in `query`'s order.
     assert_eq!(
         pool(json!({ "busted": true, "everySet": true })),
@@ -151,10 +153,12 @@ fn r1846001_every_set_adds_the_single_player_sets() {
             "infiniteassault-001"
         ]
     );
+    // `false` is the default: the sets that ship.
     assert_eq!(
         pool(json!({ "busted": true, "everySet": false })),
         pool(json!({ "busted": true }))
     );
+    // A pool that names its set or its cards keeps to them.
     assert_eq!(
         pool(json!({ "busted": true, "everySet": true, "set": "Core" })),
         vec!["core-001"]
@@ -163,6 +167,7 @@ fn r1846001_every_set_adds_the_single_player_sets() {
         pool(json!({ "everySet": true, "defId": ["boss-001"] })),
         vec!["boss-001"]
     );
+    // Tokens keep §5.1's rule.
     assert_eq!(
         pool(json!({ "busted": true, "everySet": true, "withTokens": true })),
         vec![
@@ -180,8 +185,8 @@ fn r1846001_every_set_adds_the_single_player_sets() {
 }
 
 /// R4577000: the release turns the Infinite Assault's row to `SinglePlayer` (#4597), so no set is held for
-/// single-player and its cards join the `everySet` pools; a pool naming no set keeps to the shipped sets, one
-/// naming the set or its cards keeps to them.
+/// single-player and its cards join the `everySet` pools, while a pool naming no set keeps to the sets that
+/// ship and one naming the set or its cards keeps to them.
 #[test]
 fn r4577000_a_released_single_player_set_joins_every_set_pool() {
     setup();
@@ -200,8 +205,8 @@ fn r4577000_a_released_single_player_set_joins_every_set_pool() {
     clear_overrides();
 }
 
-/// R2173000: a fold under a shipped version that kept its own lists reads them, not the build's; under one
-/// that kept none it reads the build's (here the testkit's).
+/// R2173000: a fold under a shipped version that kept its own lists reads them, not the build's, and one that
+/// kept none reads the build's (here the testkit's).
 mod r2173000_a_fold_reads_its_versions_own_lists {
     use super::*;
 

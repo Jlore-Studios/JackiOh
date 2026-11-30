@@ -1,6 +1,7 @@
-//! `drawWhile` (Classic #46 "draw until"): one draw at a time while a condition holds, read again before each
-//! draw, ending at the first draw that adds no card to the hand (fatigue, a burn at the hand cap, a cast on
-//! draw, a draw limit; §2.4, R58, B5 E3) or that leaves a question open.
+//! `drawWhile` (Classic #46 Divine Favor's "draw until"): one draw at a time while
+//! a condition holds, read again before each draw, ending at the first draw that adds no card to the
+//! hand — fatigue, a burn at the hand cap, a cast on draw, a draw a draw limit stops (§2.4, R58, B5 E3)
+//! — or that leaves a question open.
 
 use jackioh_engine::effects::{DrawWhileArgs, damage, draw_while};
 use std::sync::Arc;
@@ -94,11 +95,13 @@ fn setup(seed: &str) -> GameState {
     state
 }
 
+/// Draw while p1's hand holds fewer than `mark` cards.
 fn below(mark: usize) -> impl Fn(&EffectContext<'_>) -> bool + Send + Sync + 'static {
     move |c: &EffectContext<'_>| c.state.players[PlayerId::P1].hand.len() < mark
 }
 
-/// Run `drawWhile` for p1 while `more` holds; the sink's rng starts at the state's cursor, not written back.
+/// Run `drawWhile` for p1 while `more` holds; returns the sink's events. The sink's rng starts at
+/// the state's cursor and is not written back.
 fn draw_to(
     state: &mut GameState,
     more: impl Fn(&EffectContext<'_>) -> bool + Send + Sync + 'static,

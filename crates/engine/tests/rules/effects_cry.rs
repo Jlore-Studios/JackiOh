@@ -1,7 +1,7 @@
-//! Trigger a Cry (docs/classic-sets.md B5 E13, R467; Classic #54): a Unit's Cry run again, on the field or
-//! out of a graveyard, for the triggering card's controller, who makes its choices (R70). Declared choices
-//! (R81) are asked as prompts, as a triggered Cry has no play to carry them, and a Cry that asks parks its
-//! own tail ahead of what the triggering list still owes (R113).
+//! Trigger a Cry (docs/classic-sets.md B5 E13, R467; Classic #54 Rewind): a Unit's Cry run again, on
+//! the field or out of a graveyard, for the triggering card's controller, who makes its choices (R70).
+//! A Cry's declared choices (R81) are asked as prompts, because a triggered Cry has no play to carry
+//! them, and a Cry that asks parks its own tail ahead of what the triggering list still owes (R113).
 
 use jackioh_engine::effects::{has_triggerable_cry, trigger_cry};
 use jackioh_engine::testkit::*;
@@ -89,7 +89,7 @@ mod e13_trigger_a_cry {
         let mut state = board("cry-enemy");
         let theirs = put(&mut state, &crier().id, slot(P2, Units, 1), json!({}));
         rewind_on(&mut state, &theirs, P1, true);
-        // Radiant: twice; "the enemy hero" is the triggering controller's enemy both times.
+        // Radiant: twice. "The enemy hero" is the triggering controller's enemy both times.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 4);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
         assert_eq!(live(&state, &theirs).buffs, AttackHealth { attack: 2, health: 2 });
@@ -130,6 +130,7 @@ mod e13_trigger_a_cry {
             json_of(&view_for(&state, P2).pending),
             json!({ "forYou": false, "pendingFor": "p1" })
         );
+        // Rewind's heal waits behind the Cry.
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH);
 
         let mut copy = round_trip(&state);
@@ -152,7 +153,7 @@ mod e13_trigger_a_cry {
         let second = open_as(&state, PromptKind::Target, P1);
         assert_eq!(second.resume.hook, TRIGGER_CRY_HOOK);
         answer_keys(&mut state, &["hero:p2"]);
-        // The first run's 3 damage killed the unit it chose; the second chose the hero.
+        // The first run's 3 damage killed the unit it chose; the second run chose the hero.
         assert_eq!(live(&state, &other).zone.z(), ZoneName::Graveyard);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 3);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
@@ -219,7 +220,7 @@ mod e13_trigger_a_cry {
             .collect();
         assert_eq!(json_of(&selections), json!([{ "pick": "hero", "player": "p2" }]));
         answer_keys(&mut state, &["hero:p2"]);
-        // The empty slot reads as "nothing tributed": 5, and the unit is untouched.
+        // The empty slot is what the script reads as "nothing tributed": 5, and the unit is untouched.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 5);
         let lane_two = state.players.p1.units[1]
             .as_ref()
@@ -243,6 +244,7 @@ mod e13_trigger_a_cry {
         );
         answer_keys(&mut state, &["hero:p2"]);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
+        // The triggering list goes on.
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
     }
 
@@ -336,8 +338,8 @@ mod e13_trigger_a_cry {
     }
 }
 
-// R1873003 (Stinkyscape #6): a face-up Field Spell on the field has its Cry triggered where it stands, as
-// itself; out of a graveyard only a Unit's is.
+// R1873003 (Stinkyscape #6 Tylannt): a face-up Field Spell on the field has its Cry triggered where it
+// stands, as itself; out of a graveyard only a Unit's is.
 mod r1873003_a_field_spell_on_the_field {
     use super::*;
     use jackioh_engine::Row::Backrow;
@@ -380,11 +382,12 @@ mod r1873003_a_field_spell_on_the_field {
     }
 }
 
-// R1869001 (Stinkyscape #71): `trigger_cry` with `random` asks the controller nothing; each choice is drawn
-// from the match rng, as R1855001's are.
+// R1869001 (Stinkyscape #71 A'Zoth): `trigger_cry` with `random` asks the controller nothing; each of
+// their choices is drawn from the match rng, as R1855001's are.
 mod r1869001_a_random_trigger {
     use super::*;
 
+    /// `trigger_cry` with `random` on `card` for p1, its rng cursor written back.
     fn random_trigger(state: &mut GameState, card: &CardInstance) -> Vec<String> {
         let mut sink = Bench::new(state);
         {

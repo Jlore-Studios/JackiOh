@@ -1,8 +1,8 @@
-//! ME-ALLURE (Meditative #39.5; docs/meditative-set.md M5, Group C): "Allure every enemy Unit" marks each one
-//! `allure` (pink, R437); at the Allurer's next start each marked Unit still the opponent's is stolen in lane
-//! order (R15), summoning sick (R171), or, with no open zone, destroyed as every steal with no room destroys
-//! a card: Death and Reborn apply, nothing prevents it, Indestructible included (R963, R4205000, MD-C4;
-//! fixtures/jade.rs).
+//! ME-ALLURE (Meditative #39.5 Jade Beauty; docs/meditative-set.md M5, Group C's systems): "Allure
+//! every enemy Unit" marks each one `allure` (pink, R437); at the Allurer's next start each marked Unit
+//! still the opponent's is stolen in lane order (R15), summoning sick (R171), or, with no open zone,
+//! destroyed as every steal with no room destroys a card: Death and Reborn apply, and nothing prevents it,
+//! Indestructible included (R963, R4205000, MD-C4; fixtures/jade.rs).
 
 use jackioh_engine::effects::delay::DELAYED_ALLURE_HOOK;
 use jackioh_engine::effects::destroy::{DestroyArgs, destroy};
@@ -41,7 +41,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Puts `def_id` in `player`'s hand and plays it, `extra` merged into the action.
+/// Put `def_id` in `player`'s hand and play it, `extra` merged into the action.
 fn play(state: &mut GameState, player: PlayerId, def_id: &str, extra: Value) -> ReduceResult {
     let card = in_hand(state, def_id, player, 1)
         .into_iter()
@@ -145,7 +145,7 @@ fn r963_steals_each_marked_unit_in_lane_order_at_the_allurers_next_start_summoni
     for id in [&near.id, &far.id] {
         let card = find_instance(&mine, id).expect("the stolen Unit");
         assert_eq!(card.controller, P1);
-        // R171: it entered its new side this turn, so it is summoning sick.
+        // R171: it entered its new side this turn, so it is summoning sick there.
         assert_eq!(card.summoned_turn, Some(mine.turn));
     }
     let stolen: Vec<Value> = events_of_type(&events, GameEventType::ControlChanged)
@@ -202,8 +202,8 @@ fn r963_a_marked_unit_that_left_the_field_is_not_taken() {
     let mut state = playing("left");
     let victim = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
     allure(&mut state, P1);
-    // Destroyed meanwhile through the real path (R174): §4.5's state check collects the mark and drops the
-    // waiting entry with the stay, so the next start takes nothing.
+    // Destroyed meanwhile through the real path (R174): §4.5's state check collects the mark and
+    // drops the waiting entry with the stay, so the next start takes nothing.
     let spell = {
         let mut card = new_instance(&mut state, "fx-mana-well", P2, Zone::Resolving { player: P2 });
         card.radiant = false;
@@ -252,7 +252,7 @@ fn r963_it_lands_after_the_allurer_left() {
     let mut state = playing("allurer-gone");
     let victim = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
     let cast = allure(&mut state, P1).state;
-    // R76: the Allure is a Spell, gone to the graveyard with its resolution, yet its entries wait.
+    // R76: the Allure is a Spell, gone to the graveyard with its resolution — yet its entries wait.
     assert!(
         cast.players[P1]
             .graveyard
@@ -298,7 +298,7 @@ fn r963_one_already_yours_is_neither_stolen_nor_destroyed() {
     assert!(find_instance(&mine, &victim.id).is_none_or(|card| card.zone.z() != ZoneName::Field));
 }
 
-/// One `steal` by id at `victim_id`, run as P1 into a full row so it cannot land; returns its events.
+/// One `steal` by id at `victim_id`, run as P1 into a full row, so it cannot land; its events.
 fn run_full_row_steal(state: &mut GameState, victim_id: &str) -> Vec<GameEvent> {
     use jackioh_engine::effects::steal::{StealTarget, steal};
     let spell = {
@@ -325,8 +325,8 @@ fn run_full_row_steal(state: &mut GameState, victim_id: &str) -> Vec<GameEvent> 
         })
         .apply)(&mut ctx);
         drop(ctx);
-        // `steal` only marks a card it has no room for (R4205000; §6.3 Destroy is a mark, §4.5's state check
-        // collects it): settle before reading the events.
+        // `steal` only marks a card it has no room for (R4205000; §6.3 Destroy is a mark, §4.5's state
+        // check collects it), so settle before reading the events.
         state_check(&mut sink);
     }
     state.rng_cursor = rng.cursor();
@@ -357,6 +357,7 @@ fn r963_r4205000_a_plain_steal_with_no_room_destroys() {
     assert_eq!(top_id(&state, P2, 1), None);
 }
 
+/// Apply `effect` for `controller` with no card running it, then settle.
 fn apply_settled(state: &mut GameState, controller: PlayerId, effect: Effect) -> Vec<GameEvent> {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);

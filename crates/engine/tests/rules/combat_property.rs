@@ -1,6 +1,6 @@
-//! The M2 gate (BUILD.md): 1,000 random combats never produce negative health, leave a dead unit on the field
-//! (R69 aside) or damage an Indestructible target; R46 is proved beside it. Case `i` draws from
-//! `m2-combat-<i>` alone (§10.7, §9.3), via `declareAttack` if §4.2 allows, else `forceAttack` (R53).
+//! The M2 gate (BUILD.md): 1,000 random combats never produce negative health, leave a dead unit on the
+//! field (R69 aside) or damage an Indestructible target; R46 is proved beside it. Case `i` draws from
+//! `m2-combat-<i>` alone (§10.7, §9.3), via `declareAttack` if §4.2 allows it, else `forceAttack` (R53).
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -40,7 +40,7 @@ fn bodies() -> Vec<CardDef> {
     ]
 }
 
-/// R21's pool plus §6.1's for a unit in combat: Indestructible, a bigger Armor, "Can't attack".
+/// R21's pool plus what §6.1 adds for a unit in combat: Indestructible, a bigger Armor, "Can't attack".
 fn grants() -> Vec<Keyword> {
     vec![
         Keyword::Taunt,
@@ -96,7 +96,7 @@ fn grants_for(rng: &mut Rng) -> Vec<Keyword> {
     picked
 }
 
-/// Every unit the board holds, cards dormant under a Stack included (§3.2).
+/// Every unit the board holds, the cards dormant under a Stack included (§3.2).
 fn units_on_field(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     let mut found: Vec<String> = active_units_of(state, player)
         .iter()
@@ -132,8 +132,8 @@ fn dress(state: &mut GameState, unit_id: &str, rng: &mut Rng) {
             .buffs
             .health -= view.max_health;
     } else if rng.chance(0.5) && view.max_health > 1 {
-        // Earlier damage, past max health on purpose: R69's second sentence is reachable no other way, as
-        // §4.4 step 4 stops an Indestructible unit taking damage; others are collected (§4.5).
+        // Earlier damage, past max health on purpose: R69's second sentence is reachable no other way,
+        // as §4.4 step 4 stops an Indestructible unit taking damage; others are collected (§4.5).
         let earlier = rng.int(view.max_health + 3);
         find_instance_mut(state, unit_id).expect("dressed unit").damage = earlier;
     }
@@ -235,7 +235,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
         tally.hero_targets += 1;
     }
 
-    // Indestructible at the start: nothing changes it mid-combat, so §4.4 step 4 asks of this set.
+    // Indestructible at the start: nothing here changes it mid-combat, so §4.4 step 4 asks of this set.
     let indestructible_ids: IndexSet<String> = [P1, P2]
         .into_iter()
         .flat_map(|player| units_on_field(&state, player))
@@ -254,7 +254,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
             force_attack(&mut sink, &attacker, &target);
             tally.forced += 1;
         }
-        // The gate's "and the state check": idempotent, so running again must find nothing.
+        // The gate's "and the state check": idempotent, so running it again must find nothing to do.
         state_check(&mut sink);
     }
 
@@ -271,8 +271,8 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
         });
     };
 
-    // Invariant 1: a hero below 0 is how a hero dies (§4.5 step 2), so no live game holds one; no instance
-    // carries negative damage, which every health is computed from (§10.4 layer 6).
+    // Invariant 1: a hero below 0 is how a hero dies (§4.5 step 2), so no live game holds one; and no
+    // instance carries negative damage, which every health is computed from (§10.4 layer 6).
     for player in [P1, P2] {
         let side = &state.players[player];
         if state.result.is_none() && side.hero.health <= 0 {
@@ -297,6 +297,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
                 );
             }
         }
+        // A unit left on the field below 0 health is R69's exception and nothing else.
         for unit in units_on_field(&state, player) {
             let view = unit_view(&state, &unit);
             if view.health >= 0 {
@@ -370,7 +371,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
                 ),
             );
         }
-        // R63's zero rule: a hit reduced to 0 emits nothing, so no event carries 0 or less.
+        // R63's zero rule: a hit reduced to 0 emits nothing at all, so no event carries 0 or less.
         if *amount <= 0 {
             fail(
                 "damage event with a non-positive amount",
@@ -379,6 +380,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
         }
     }
 
+    // The attacker and the defender are never in two zones at once.
     for unit in [&attacker, &defender] {
         let now = find_instance(&state, &unit.id)
             .cloned()
@@ -412,6 +414,7 @@ mod m2_gate_1_000_random_combats_build_m2_s4_3_s4_4_s4_5 {
         let mut violations: Vec<Violation> = Vec::new();
         for index in 0..COMBATS {
             violations.extend(run_one_combat(index, &mut tally));
+            // Each failure names its seed; stop at a handful so the report stays readable.
             if violations.len() >= 5 {
                 break;
             }
@@ -443,6 +446,7 @@ mod m2_gate_1_000_random_combats_build_m2_s4_3_s4_4_s4_5 {
         assert!(tally.forced < COMBATS);
         assert!(tally.radiant_sides > COMBATS / 4);
 
+        // And both halves of R69 happened, so invariant 2's exception is not a dead branch.
         assert!(tally.r69_survivors > 0);
         assert!(tally.r69_collected > 0);
     }
@@ -545,8 +549,8 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
             json!([{ "type": "positionSwitched", "instanceId": unit.id, "position": "ATK" }])
         );
 
-        // R347: next turn it is still Indestructible, so the granted Taunt stays off; stripped of it (a
-        // Vanilla), the stamp no longer names this turn and the grant is back (§10.4).
+        // R347: next turn it is still Indestructible, so the granted Taunt stays off; stripped of its
+        // Indestructible (a Vanilla), the stamp no longer names this turn and the grant is back (§10.4).
         state.turn += 1;
         assert!(
             !unit_view(&state, &live(&state, &unit.id))

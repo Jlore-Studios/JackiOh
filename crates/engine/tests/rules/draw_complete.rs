@@ -1,8 +1,8 @@
-//! The draw-complete point of a cast-on-draw draw (SPEC §2.4, R58, R70; Classic #9's shape).
+//! The draw-complete point of a cast-on-draw draw (SPEC §2.4, R58, R70; Classic #9 Income Tax's shape).
 //!
 //! R58: the draw completes once its cast-on-draw card's cast resolves. The cast's windows (its announce,
-//! R448, and step 4) offer the traps every event so far, so the draw holds its `drawn` back until the cast's
-//! pipeline is done, across a question the cast asks too.
+//! R448, and step 4) offer the traps every event so far, so the draw holds its `drawn` back until the
+//! cast's pipeline is done, across a question the cast asks too.
 
 use jackioh_engine::draw::draw;
 use jackioh_engine::effects::damage;
@@ -26,21 +26,22 @@ fn def(name: &str, type_: &str, index: i32) -> CardDef {
     }))
 }
 
+/// A cast-on-draw Spell whose Cry hits the enemy hero for 1.
 fn bolt() -> CardDef {
     def("bolt", "Spell", 5601)
 }
 
-/// A cast-on-draw Spell with a target, so its cast asks its caster (R70, R81).
+/// A cast-on-draw Spell that declares a target, so its cast asks its caster (R70, R81).
 fn aimed() -> CardDef {
     def("aimed", "Spell", 5602)
 }
 
-/// p2's trap on the opponent's draws (Classic #9's moment): hits the drawer's hero for 2.
+/// p2's trap on the opponent's draws (Classic #9's moment): it hits the drawing player's hero for 2.
 fn tax_trap() -> CardDef {
     def("tax", "Trap", 5603)
 }
 
-/// p2's Field Spell with an ordinary trigger on the opponent's draws: hits that hero for 3.
+/// p2's Field Spell with an ordinary trigger on the opponent's draws: it hits that hero for 3.
 fn watcher() -> CardDef {
     def("watcher", "Field Spell", 5604)
 }
@@ -197,7 +198,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
             |event| matches!(event, GameEvent::Damage { target_id, .. } if target_id == "hero-p1"),
         );
         assert!(hit > resolved);
-        // The draw repeats once the cast resolves (R58), so the watcher answers both draws.
+        // The draw repeats once the cast has resolved (R58), so the watcher answers both draws.
         assert_eq!(
             events
                 .iter()

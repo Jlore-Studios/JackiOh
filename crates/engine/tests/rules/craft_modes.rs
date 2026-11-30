@@ -1,6 +1,8 @@
-//! ME-CRAFT's two Meditative+ modes (#1182) through `fixtures/craft.rs`: the potion frame of M+ #16 and #16.1
-//! (R1182000, R1182001; a Spell with no stats, R1563008), Scratch Pad's canvas (R1182002), #1563's offer
-//! (R1563007) and retired Armor verb (R1563009).
+//! ME-CRAFT's two Meditative+ modes (issue #1182), through the fixture Spells of
+//! `fixtures/craft.rs`: the potion frame of M+ #16 Jazakus and M+ #16.1 Jazakus Prime
+//! (`pm-potion-crafter`, `pm-huge-potion-crafter`; R1182000, R1182001; a Spell with no stats,
+//! R1563008) and Scratch Pad's from-scratch canvas (`pm-scratch-crafter`, R1182002), and
+//! #1563's offer (R1563007) and retired Armor verb (R1563009).
 
 use jackioh_engine::subsystems::craft::{
     compile_crafted_def, compile_crafted_scripts, craft_id, craft_potion_presets, craft_presets,
@@ -27,7 +29,7 @@ fn potion(frame: &str, cost: i32, effects: Value) -> Value {
     })
 }
 
-/// A Potion dealing 4 to the enemy hero: 4 points, its whole budget.
+/// A Potion that deals 4 to the enemy hero: 4 points, a Potion's whole budget.
 fn dealing_four() -> Value {
     potion("potion", 1, json!([{ "verb": "damageEnemyHero", "n": 4 }]))
 }
@@ -39,7 +41,7 @@ fn crafting(seed: &str, def_id: &str, radiant: bool) -> GameState {
     state
 }
 
-/// R1563007: the craft offer widened to every block.
+/// R1563007: the open craft prompt's offer widened to every block, for a test about something else.
 fn any_block(mut state: GameState) -> GameState {
     if let Some(pending) = state.pending.as_mut() {
         pending.craft_offer = Some(whole_palette());
@@ -58,6 +60,7 @@ fn presets(state: &GameState) -> Vec<CraftRecipe> {
         .collect()
 }
 
+/// The open craft prompt answered with `recipe` through `reduce`, as the editor sends it.
 fn answered(state: &GameState, recipe: Value) -> ReduceResult {
     let pending = must(state.pending.clone(), "a craft prompt");
     reduce(
@@ -80,7 +83,7 @@ fn crafted(state: &GameState) -> CardInstance {
     .clone()
 }
 
-/// Refused with `reason`, state unchanged, prompt still open.
+/// Refused with `reason`, the state unchanged and the craft prompt still open.
 fn refused(state: &GameState, recipe: Value, reason: &str) {
     let result = answered(state, recipe.clone());
     let error = must(result.error, &format!("a refusal of {recipe}"));
@@ -135,7 +138,7 @@ fn r1182000_r1563007_r1563008_a_potion_crafter_opens_a_potion_prompt_at_cost_1_w
                 "{recipe:?}"
             );
         }
-        // The holder's view carries the mode and offer; the opponent's, only that a prompt is open.
+        // The holder's view carries the mode and the offer; the opponent's, only that a prompt is open.
         match view_for(&state, P1).pending {
             Some(PendingView::ForYou(view)) => {
                 assert_eq!(view.craft_mode, Some(CraftMode::Potion));
@@ -170,7 +173,7 @@ fn r1182000_r1563008_a_crafted_potion_is_a_meditative_plus_spell_tagged_potion_c
     let recipe: CraftRecipe = json_as(dealing_four());
     assert_eq!(card.def_id, craft_id(&recipe));
     assert_eq!(def, compile_crafted_def(&recipe));
-    // Frame, When cast, verb: 3 + 2 + 1.
+    // The frame, the When cast and its verb: 3 + 2 + 1.
     assert_eq!(def.loc, Some(6));
     let scripts = compile_crafted_scripts(&recipe);
     assert!(scripts.base.cry.is_some(), "a Spell resolves its When cast");
@@ -212,7 +215,7 @@ fn r1563008_an_aimed_potion_declares_its_target_with_the_cast() {
 #[test]
 fn r1182000_r1563008_a_recipe_outside_the_potion_frame_is_refused_and_the_prompt_stays_open() {
     let state = any_block(crafting("potion-refused", "pm-potion-crafter", false));
-    // #17's recipe, no frame.
+    // Meditative #17's recipe, with no frame.
     let unframed = json!({
         "cost": 1, "type": "Unit", "adjective": "Pure", "noun": "Closure",
         "attack": 3, "health": 4, "keywords": [], "echo": 0, "hats": [],
@@ -283,6 +286,7 @@ fn r1563007_a_block_the_offer_lacks_is_refused() {
     assert_eq!(result.error, None, "an offered verb crafts");
 }
 
+/// Whether a verb takes a number, read off the price table.
 fn verb_takes_n(verb: CraftVerb) -> bool {
     CRAFT_VERB_PRICES
         .iter()
@@ -425,7 +429,7 @@ fn r1182000_r1563008_a_crafted_potion_survives_a_json_round_trip_and_casts_the_s
 
 #[test]
 fn r1182000_an_unframed_recipe_and_a_free_prompt_serialize_as_before() {
-    // D9: #17's recipes, digests and prompts carry no new field.
+    // D9: Meditative #17's recipes, digests and prompts carry no new field.
     let mut state = crafting("free-shape", "pm-crafter", false);
     assert_eq!(answer_keys(&mut state, &["mode:2"]).error, None);
     let text = serde_json::to_string(&state.pending).expect("the prompt serializes");
@@ -451,7 +455,7 @@ fn r1182001_r1563008_a_huge_potion_costs_3_with_five_times_a_potions_points() {
         assert_eq!(recipe.cost, 3);
     }
     let state = any_block(state);
-    // Deals 10 (10), draws 3 (9), heals 1 (1): 20, the whole budget.
+    // A Spell that deals 10 (10) and draws 3 (9) and heals 1 (1): 20, the whole budget.
     let full = potion(
         "hugePotion",
         3,
@@ -495,7 +499,7 @@ fn r1182002_from_scratch_is_the_free_crafters_chain_with_its_flag() {
     assert_eq!(pending.craft_mode, Some(CraftMode::Scratch));
     // R1563007: from scratch draws no offer, and codes from the whole palette.
     assert_eq!(pending.craft_offer, None);
-    // The engine still rolls #17's four presets from the match rng (R881).
+    // The engine still rolls Meditative #17's four presets, from the match rng (R881).
     let mut rng = Rng::new(&seed, cursor);
     assert_eq!(
         presets(&state),
@@ -534,7 +538,7 @@ fn r1182002_a_card_from_scratch_is_the_card_the_free_crafter_makes_of_that_recip
 
 #[test]
 fn r880_r1182002_from_scratch_the_largest_stats_the_budget_buys_craft_and_the_cap_refuses_past_them() {
-    // #4827: the stat cap is one over the largest budget, so it refuses no budget-bought Unit.
+    // #4827: the stat cap is one over the largest budget, so it refuses no Unit a budget buys.
     let budget = craft_points_budget(CRAFT_MAX_COST);
     assert_eq!(CRAFT_MAX_STAT, budget + 1);
     let mut state = crafting("scratch-stat-cap", "pm-scratch-crafter", false);
@@ -598,24 +602,24 @@ fn r883_r1182002_r1563007_a_granted_keyword_the_block_table_does_not_price_is_re
         })
     };
     let granting = |keyword: &str| json!([{ "hat": "cry", "effects": [{ "verb": "grantKeyword", "keyword": keyword }] }]);
-    // Control: Indestructible on the card's own keyword line is no craft block.
+    // The control: Indestructible on the card's own keyword line is no craft block.
     refused(
         &state,
         unit(1, 1, json!([{ "kind": "Indestructible" }]), json!([])),
         "Indestructible is not a craft block",
     );
-    // #4827: a 1/2 spends the whole budget of 2, and its Cry's granted Indestructible adds 0 points.
+    // #4827: a 1/2 spends the whole budget of 2, and its Cry granted Indestructible on top, at 0 points.
     refused(
         &state,
         unit(1, 2, json!([]), granting("Indestructible")),
         "Indestructible is not a craft block",
     );
-    // A priced keyword still grants: a 0/1's 0 points and Taunt's 2.
+    // A keyword the table prices still grants: a 0/1's 0 points and Taunt's 2.
     let taunt = unit(0, 1, json!([]), granting("Taunt"));
     assert_eq!(answered(&state, taunt.clone()).error, None);
 
-    // Every unpriced kind, from scratch and under an offer holding it: the validator does not lean on the
-    // offer (R1563007), and the kind prices past every budget.
+    // Every kind the table does not price, from scratch and under an offer that holds it: the
+    // validator does not lean on the offer (R1563007), and the kind prices past every budget.
     let mut everything = whole_palette();
     everything.keywords = KeywordKind::ALL.to_vec();
     let unpriced: Vec<KeywordKind> = KeywordKind::ALL
@@ -687,7 +691,7 @@ fn r3043000_one_point_over_meditative_17s_budget_is_refused_there_and_crafted_fr
             &format!("over the budget of {whole}"),
         );
     }
-    // R1563008 still holds: a Potion has fewer points than #17 at its cost.
+    // R1563008 still holds: a Potion has fewer points than Meditative #17 at the Potion's cost.
     assert!(
         points_budget(
             Some(CraftFrame::Potion),
@@ -726,8 +730,8 @@ fn r1182002_the_random_policy_and_a_timeout_answer_from_scratch_with_a_preset() 
 fn r1563008_r1563009_a_potion_crafted_before_1563_still_compiles_as_it_did() {
     use jackioh_engine::subsystems::craft::{compile_crafted_def, compile_crafted_scripts};
 
-    // A Unit Potion whose Activate gains Armor: no prompt takes it, but an older game's recipe still builds
-    // it.
+    // A Unit Potion whose Activate gains Armor: no prompt takes it, but an older game's recipe
+    // still builds the card it built.
     let old: CraftRecipe = json_as(json!({
         "cost": 1, "type": "Unit", "adjective": "Pure", "noun": "Closure",
         "attack": 2, "health": 2, "keywords": [], "echo": 0,

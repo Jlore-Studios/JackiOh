@@ -1,6 +1,6 @@
-//! The buff and grantKeyword effects (BUILD M3-T1): layer 4 of §10.4, under the auras of layer 5, plus §6.1's
-//! keyword set, Armor summing across sources, and R21's random keyword pool. The all-keyword fixture unit is
-//! defined and registered here (BUILD §0).
+//! The buff and grantKeyword effects (BUILD M3-T1): layer 4 of §10.4, under the auras of layer 5,
+//! plus §6.1's keyword set, Armor summing across sources, and R21's random keyword pool.
+//! The all-keyword fixture unit this file needs is defined and registered here (BUILD §0).
 
 use jackioh_engine::effects::{
     buff, buff_all_units, grant_keyword, grant_random_keywords, random_pool_keywords,
@@ -12,7 +12,7 @@ use crate::rules::fixtures::harness::{Bench, events_of_type, live, live_mut, new
 
 /// A unit holding every keyword in R21's pool, so the pool can run dry.
 fn pool_keywords() -> Value {
-    // R781005: the combat keyword pool as the engine holds it, never restated here.
+    // R781005: the combat keyword pool as the engine holds it, so the fixture never restates it.
     serde_json::to_value(random_pool_keywords()).expect("keywords serialize")
 }
 
@@ -49,7 +49,7 @@ fn view(state: &GameState, id: &str) -> UnitView {
     unit_view(state, &live(state, id))
 }
 
-/// Applies one effect as the engine does (§10.9).
+/// Apply one effect the way the engine does (§10.9).
 fn run(
     bench: &mut Bench,
     state: &mut GameState,
@@ -201,7 +201,7 @@ mod buff_s10_4_layer_4_m3_t1 {
         assert_eq!(view(&state, &unit.id).attack, 4);
         assert_eq!(live(&state, &unit.id).buffs.attack, 3);
 
-        // §10.4: attack floors at 0 in the aura layer; the buff below it is still on the instance.
+        // §10.4: attack floors at 0 in the aura layer, and the buff below it is still on the instance.
         let weakling = put(
             &mut state,
             &zero_attack.id,
@@ -399,7 +399,7 @@ mod grant_keyword_s6_1_s10_4_m3_t1 {
             json!([{ "type": "keywordGranted", "instanceId": unit.id, "keyword": { "kind": "Taunt" } }])
         );
 
-        // Keywords are a set (§10.4): one kind is not stored twice.
+        // Keywords are a set (§10.4): the same kind is not stored twice.
         let me = Some(live(&state, &unit.id));
         run(
             &mut b,
@@ -441,7 +441,7 @@ mod grant_keyword_s6_1_s10_4_m3_t1 {
         );
         assert_eq!(view(&state, &unit.id).armor, 3);
 
-        // Armor carries a number, so a second grant stacks rather than folding into the first.
+        // Armor carries a number, so a second grant stacks instead of being folded into the first.
         let me = Some(live(&state, &unit.id));
         run(
             &mut b,
@@ -605,7 +605,7 @@ mod r21_random_keywords_m3_t1 {
             assert!(has_keyword(&shown, keyword.kind()));
         }
 
-        // Same seed, same draws: the effect only touches ctx.rng (§9.3).
+        // Same seed, same draws: the effect only ever touches ctx.rng (§9.3).
         let mut replay = game("random-kw");
         let same = put(
             &mut replay,
@@ -643,7 +643,7 @@ mod r21_random_keywords_m3_t1 {
             .position = Some(Position::Def);
         let mut b = Bench::new(&state);
 
-        // Every draw the 14-entry pool has room for but Taunt, nothing else (R781005, R1025000, R1615000).
+        // Every draw the 14-entry pool has room for but Taunt, nothing it has (R781005, R1025000, R1615000).
         let me = Some(live(&state, &unit.id));
         let count = RANDOM_KEYWORD_POOL.len() - 1;
         run(
@@ -740,8 +740,9 @@ mod r21_random_keywords_m3_t1 {
         );
         let mut b = Bench::new(&state);
 
-        // Its printed Indestructible is no pool entry, and still keeps Taunt out (R347). The roll is its own
-        // text's: an Indestructible Unit is Immutable (R4353000), which turns away another card's (R5113000).
+        // Its printed Indestructible is no pool entry, and still keeps Taunt out (R347). The roll is its
+        // own text's: an Indestructible Unit is Immutable (R4353000), which turns away another card's
+        // (R5113000).
         run(
             &mut b,
             &mut state,
@@ -792,8 +793,8 @@ mod r3778000_combat_keywords_follow_their_number {
 
     use crate::rules::fixtures::harness::{apply_now, both};
 
-    /// R3778000: "Aura: Has {keywords} random combat keywords", 3 on the base face and 6 on the Radiant one,
-    /// following its number with no arrival draw, so a test draws its first list by hand.
+    /// R3778000: "Aura: Has {keywords} random combat keywords", 3 on the base face and 6 on the
+    /// Radiant one, following its number with no arrival draw, so a test draws its first list by hand.
     const AURA: &str = "bf-aura-keywords";
 
     fn aura() -> CardDef {
@@ -847,7 +848,7 @@ mod r3778000_combat_keywords_follow_their_number {
         )
     }
 
-    /// The arrival's top-up (`top_up_combat_keywords`) for the card's number as it stands.
+    /// The arrival's top-up (`top_up_combat_keywords`), for the card's number as it stands.
     fn top_up(b: &mut Bench, state: &mut GameState, id: &str) {
         let me = live(state, id);
         let count = number(state, id);
@@ -860,6 +861,7 @@ mod r3778000_combat_keywords_follow_their_number {
         );
     }
 
+    /// The keywords the card acts with.
     fn shown(state: &GameState, id: &str) -> Vec<KeywordKind> {
         keywords_of(state, &live(state, id))
             .iter()
@@ -867,6 +869,7 @@ mod r3778000_combat_keywords_follow_their_number {
             .collect()
     }
 
+    /// The card's list, in draw order.
     fn kept(state: &GameState, id: &str) -> Vec<KeywordKind> {
         drawn_combat_keywords(&live(state, id), None)
             .iter()
@@ -999,7 +1002,7 @@ mod r3778000_combat_keywords_follow_their_number {
 
         apply_now(&mut state, set_radiant(json_as(on(&other))));
         assert_eq!(state.rng_cursor, cursor, "a card with no such Aura draws nothing");
-        // R68: the event's dispatch numbers it; that is all a change takes.
+        // R68: the event's dispatch numbers it, and that is all a change takes.
         let per_change = state.next_seq - seq;
 
         apply_now(&mut state, set_radiant(json_as(on(&id))));

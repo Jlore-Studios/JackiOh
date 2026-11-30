@@ -1,6 +1,6 @@
-//! C+ #73 Call to Chaos's table, rolled by Core #95's subsystem (R28, R87, R423, R436), on fixture pools: the
-//! ten entries, the Radiant's three in list order, the recursion counting casts of either edition and
-//! resolving into nothing at the cap, and fused deck cards through JSON (R179, R468).
+//! C+ #73 Call to Chaos (Classic+ Edition)'s table, rolled by Core #95's subsystem (R28, R87, R423, R436), on
+//! fixture pools: the ten entries, the Radiant's three in list order, the recursion counting casts of either
+//! edition and resolving into nothing at the cap, and fused deck cards through JSON (R179, R468).
 
 use jackioh_engine::subsystems::call_to_chaos::{
     CHAOS_CHAIN_KEY, CallToChaosArgs, ChaosEffectDef, call_to_chaos, cast_random_call_to_chaos,
@@ -133,6 +133,7 @@ fn field_of(events: &[GameEvent], kind: GameEventType, field: &str) -> Vec<Value
         .collect()
 }
 
+/// The index of `kind`, -1 when absent.
 fn index_of(types: &[GameEventType], kind: GameEventType) -> i64 {
     types
         .iter()
@@ -543,7 +544,7 @@ mod r423_c_plus_73s_table {
         let events = run(&mut state, call_to_chaos(plus_table()), Some(me.clone()));
         let roll = roll_chaos_effects(&mut Rng::new(&seed, 0), true, Some(CHAOS_PLUS_EFFECTS));
         let expected = labels_of(&roll);
-        // R4707000: each rolled entry's place in the table, and its size, for the game record.
+        // R4707000: each rolled entry's place in the table, and the table's size, for the game record.
         let indices: Vec<usize> = roll
             .iter()
             .filter_map(|rolled| {

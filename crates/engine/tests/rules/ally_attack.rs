@@ -1,7 +1,7 @@
 //! "After one of your Units attacks" (`Script.allyAttack`, R2199000): run for each card on the attacker's
-//! side after the state check closing each of its combats (§4.2 step 5; forced, R53), after `afterAttack` and
-//! `afterAttacked` in R68's order; never for an attack called off (R44) nor for the other side. Training
-//! Grounds #31 uses it.
+//! side once the state check closing each combat has run (§4.2 step 5; a forced one's, R53), after
+//! `afterAttack` and `afterAttacked` in R68's order; never for an attack called off (R44), nor for the other
+//! side. Training Grounds #31 Level Up! uses it.
 
 use jackioh_engine::combat::ALLY_ATTACK_WORK;
 use jackioh_engine::effects::forced_attacks_on;
@@ -211,8 +211,8 @@ mod r2199000_ally_attack {
     }
 }
 
-/// R3951000: the hook is told whether its combat destroyed a Unit of the attacker's opponent with the
-/// attacker the killer (R42).
+/// R3951000: the hook is told whether its combat destroyed a Unit of the attacker's opponent, the attacker
+/// the killer (R42).
 mod r3951000_destroyed_enemy {
     use super::*;
 

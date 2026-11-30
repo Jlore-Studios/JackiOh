@@ -1,6 +1,6 @@
-//! R1714000 (#1714): the concealed copy a dry run plays on (R222) and the autopilot's tries play on
-//! (R1183003) keeps no record its viewer may not read, so two states differing only in that give the same
-//! copy and scores.
+//! R1714000 (issue #1714): the concealed copy a dry run plays on (R222) and the autopilot's tries
+//! play on (R1183003) keeps no record its viewer may not read, so two states that differ only in what
+//! the viewer may not read give the same copy and the same scores.
 
 use jackioh_engine::effects::{answered_correctly, choose_answer, damage, guess_secret};
 use jackioh_engine::subsystems::autopilot;
@@ -202,7 +202,7 @@ mod r1714000_a_dry_runs_concealed_copy {
             .expect("the snapshot holds the trap");
         assert_eq!(real.def_id, SNARE);
 
-        // The other seat reads its own secret and last board, not p1's.
+        // The other seat reads its own secret and its own last board, and not p1's.
         let theirs = concealed_copy(&state, P2);
         assert_eq!(choice_of(&theirs, "secret-theirs"), Some(SecretChoice::Attack));
         assert_eq!(choice_of(&theirs, "secret-mine"), None);
@@ -286,7 +286,7 @@ mod r1714000_a_dry_runs_concealed_copy {
             .find(|action| action.action_type() == ActionType::Answer)
             .expect("an answer is listed");
         assert_eq!(autopilot::choose(&state, P1), Some(first.clone()));
-        // Nor does the real state's key move the choice.
+        // Nor does the key the real state holds move the choice.
         let mut other = state.clone();
         other
             .pending

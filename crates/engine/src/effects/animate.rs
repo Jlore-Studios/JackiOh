@@ -1,7 +1,5 @@
-//! Animate (docs/classic-sets.md B3.1, R383, R445): the verb an Animated Trap's or Field Trap's effect
-//! list ends with — "Then summon this as a Unit in Defense Position" (Classic #5 Tesla), "Summon this as
-//! a Unit" (Classic #38 Jackiestan Auctioneer). The move itself is `animated::animate_card`; this is the
-//! thin Effect a card script composes (CLAUDE.md rule 5).
+//! Animate (docs/classic-sets.md B3.1, R383, R445): the verb ending an Animated Trap's list (Classic #5,
+//! #38), the Effect over `animated::animate_card` (CLAUDE.md rule 5).
 
 use serde::{Deserialize, Serialize};
 
@@ -13,20 +11,17 @@ use crate::state::Position;
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AnimateArgs {
-    /// B3.1 rule 2: Attack Position unless the text says otherwise (Tesla: "DEF").
+    /// B3.1 rule 2: Attack unless the text says otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<Position>,
-    /// The card to animate; the card running the script by default.
+    /// The card to animate; the script's own by default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<TargetSpec>,
 }
 
-/// B3.1 rules 2 and 4: move the card from its backrow zone into its controller's unit zone in that lane,
-/// else the leftmost open one, as a Unit — face-up, summoning sick, without leaving the field. A card
-/// that is a Unit already stays where it is, in the position it has; with no open unit zone it stays in
-/// the backrow (and a Trap stays there face-up, `traps::consume_trap`). Not a summon (R445): it emits
-/// `animated`, never `summoned`. R2280000: a card becomes a Unit only with Animated and stats, so a
-/// card without Animated, or with no stats (`animated::step_into_units`), stays where it is.
+/// B3.1 rules 2 and 4: move the card from its backrow zone to its lane's unit zone, else the leftmost open
+/// one, as a face-up, summoning-sick Unit, never leaving the field. A Unit stays put; with no open zone it
+/// stays (a Trap face-up). Not a summon (R445). R2280000: needs Animated and stats.
 pub fn animate(args: AnimateArgs) -> Effect {
     Effect::new("animate", move |ctx| {
         let this = TargetSpec::SelfCard;

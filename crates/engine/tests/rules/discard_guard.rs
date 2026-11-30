@@ -1,9 +1,10 @@
-//! R800: the discard guard (`Script.discard_guard`, Meditative #1's Aura, "You can't be forced to discard
-//! cards during your opponent's turn").
+//! R800: the discard guard (`Script.discard_guard`, Meditative #1 Disruptive Disruptor's Aura, "You
+//! can't be forced to discard cards during your opponent's turn").
 //!
-//! While it is not the guarded player's turn, every discard an effect makes from their hand moves no card,
-//! draws no random number (R129) and is reported by one public `discardPrevented`; a discard paid as a price
-//! never asks. The fixture is registered here (`dg-`, 720), so no shared one grows for it (BUILD §0).
+//! While it is not the guarded player's turn, every discard an effect makes from their hand moves no
+//! card, draws no random number (R129) and is reported by one public `discardPrevented`; a discard
+//! paid as a price never asks. The fixture is registered here, prefixed `dg-` and indexed 720, so no
+//! shared fixture grows for it (BUILD §0).
 
 use jackioh_engine::draw::discard_guarded;
 use jackioh_engine::effects::{
@@ -49,7 +50,7 @@ fn game() -> GameState {
     state
 }
 
-/// One engine call on a sink over the state, its rng from the state's cursor; returns the events.
+/// One engine call on a sink over the state, its rng from the state's cursor, and the events it made.
 fn on_sink(state: &mut GameState, call: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -153,7 +154,7 @@ fn r800_a_random_discard_asking_more_than_the_hand_reports_what_it_could_have_ta
         }]
     );
 
-    // An empty hand loses nothing either way: nothing reported.
+    // An empty hand loses nothing either way, so nothing is reported.
     state.players.p1.hand.clear();
     let empty = run_effect(
         &mut state,

@@ -1,11 +1,11 @@
 //! The two committed logs, folded with the real cards: the oracle the engine is held to (README V4).
 //!
-//! The hotseat game must fold to `golden::HOTSEAT_HASH`, as `cargo jackioh golden check` also checks (#1641);
-//! a log from before the Equip rename still folds (R781000); neither game moves whatever the card metrics'
-//! lists hold (R1846003).
+//! The hotseat game must fold to `golden::HOTSEAT_HASH`, which `cargo jackioh golden check` checks too
+//! (#1641); a log from before the Equip rename still folds (R781000); neither moves with the card metrics'
+//! lists (R1846003).
 //!
 //! A change is held to its base build by `golden record` on the head and `golden check --file` on the base
-//! build (`classify --parent-bin`), nothing committed (#2578).
+//! (#2578).
 
 use std::collections::BTreeSet;
 
@@ -21,10 +21,10 @@ use jackioh_engine::{
 
 // The recorded hotseat game: spec 01 asserts the browser's hash equals a fold of this log, folded here with
 // the real `reduce`, catalog and scripts (`jackioh-cards` is a dev-dependency, §2: unregistered, every Cry
-// fizzles). The log is committed (`e2e/artifacts/` is gitignored), so the fold always runs. `HOTSEAT_HASH` is
-// a literal: a fold compared with a fold would move together.
+// fizzles). Committed (`e2e/artifacts/` is gitignored). `HOTSEAT_HASH` is a literal: a fold compared with a
+// fold would move together.
 
-/// The recording as `e2e/support/tasks/replay.ts` writes it.
+/// The recording, as `e2e/support/tasks/replay.ts` writes it: `{ seed, decks, log }`.
 #[derive(Deserialize)]
 struct Recording {
     seed: String,
@@ -32,17 +32,17 @@ struct Recording {
     log: Vec<Action>,
 }
 
-/// The committed recording, compiled in (§3: `include_str!`).
+/// The committed recording, compiled into the testkit (§3: data reaches a pure crate by `include_str!`).
 const COMMITTED: &str = HOTSEAT;
 const COMMITTED_PATH: &str = "crates/engine/tests/golden/01-hotseat-full-game.json";
 
-/// Cypress's copy: gitignored, present only after a local `pnpm test:e2e`.
+/// Where Cypress leaves its copy. Gitignored, so it is present only after a local `pnpm test:e2e`.
 const RECORDED: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../e2e/artifacts/01-hotseat-full-game.json"
 );
 
-/// What the recorded game ends in: a second anchor besides the hash.
+/// What the recorded game ends in — a second anchor, so the hash is not the only witness.
 const EXPECTED_RESULT: GameResult = GameResult {
     winner: Winner::P1,
     reason: GameOverReason::HeroDeath,
@@ -63,6 +63,7 @@ fn recording() -> Recording {
     read(COMMITTED_PATH, COMMITTED)
 }
 
+/// `fold({ seed, decks, log })`, the three fields the recording carries and nothing else.
 fn fold_recording(seed: &str, decks: &(Vec<String>, Vec<String>), log: &[Action]) -> FoldResult {
     let input: FoldArgs = serde_json::from_value(json!({ "seed": seed, "decks": decks, "log": log }))
         .expect("{ seed, decks, log } is a fold's input");
@@ -74,17 +75,17 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
 
     #[test]
     fn folds_the_browsers_own_seed_decks_log_to_the_recorded_final_state_hash() {
-        // As the web client registers them before its first `reduce`.
+        // The catalog and card scripts, as the web client registers them before its first `reduce`.
         register_all();
         let recording = recording();
 
-        // Every action is legal against a fold from scratch and the fold hashes to `HOTSEAT_HASH`; a
-        // rejection would give a shorter game's hash.
+        // Every recorded action is legal against a fold from scratch, and it hashes to `HOTSEAT_HASH`; a
+        // rejection would make a shorter game's hash.
         assert_eq!(check_hotseat(), Ok(HOTSEAT_HASH.to_string()));
 
         let replayed = fold_recording(&recording.seed, &recording.decks, &recording.log);
 
-        // Anchors saying what the hash IS, so a diff reads as a rules change.
+        // Anchors saying what that hash IS, so a future diff reads as a rules change, not a bare number.
         assert_eq!(replayed.state.result, Some(EXPECTED_RESULT));
         assert_eq!(replayed.state.phase, Phase::Over);
         assert!(replayed.state.players.p2.hero.health <= 0);
@@ -93,7 +94,7 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
 
     #[test]
     fn is_a_fold_of_the_whole_log_one_action_fewer_is_a_different_hash() {
-        // If `fold` ignored the log, or the hash the state, these two would agree.
+        // If `fold` ignored the log, or the hash ignored the state, these two would agree.
         register_all();
         let recording = recording();
         let short = fold_recording(
@@ -132,7 +133,7 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
         let recording = recording();
         assert_eq!(recording.seed, "01-hotseat");
         assert_eq!(recording.log.len(), EXPECTED_ACTIONS);
-        // The typed log lacks the nonce and seat: read them from the JSON.
+        // The typed log cannot lack a nonce or a seat, so read the recording's own JSON for them.
         let raw: Value = serde_json::from_str(COMMITTED).expect("the recording is JSON");
         for action in raw["log"].as_array().expect("the recording has a log") {
             assert!(
@@ -144,7 +145,7 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
                 "every action names its seat: {action}"
             );
         }
-        // Recorded before #1705: each deck held EARLIER_DECK_SIZE cards and folds as made (R1705003).
+        // Recorded before #1705, so each deck held EARLIER_DECK_SIZE cards and folds as made (R1705003).
         let size = EARLIER_DECK_SIZE as usize;
         for deck in [&recording.decks.0, &recording.decks.1] {
             assert_eq!(deck.len(), size);
@@ -179,10 +180,10 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
     }
 }
 
-// R781000: Magnetic is now Equip. A log from before the rename spells the play's flag `magnetic` (golden seed
-// 43, R1156000, a Sentient Cat Ears played onto a Unit at step 7) and reads as `equip`: the old and the
-// renamed log fold to one state. Player 1 opens on three cards (R2368000), so the log holds its first nine
-// actions, and under #2521's catalog p2 sends its whole hand back.
+// R781000: Magnetic is now Equip. A log from before the rename spells the flag `magnetic` (golden seed 43's
+// log, R1156000, Sentient Cat Ears onto a Unit at step 7) and reads as `equip`: old and renamed log fold to
+// one state. Since Player 1 opens on three cards (R2368000) the log holds its first nine actions, and under
+// #2521's catalog p2 sends its whole hand back.
 const PRE_EQUIP_LOG: &str = include_str!("golden/pre-equip-log.json");
 
 mod r781000_a_log_recorded_before_the_equip_rename_still_folds {
@@ -226,10 +227,9 @@ mod r781000_a_log_recorded_before_the_equip_rename_still_folds {
     }
 }
 
-/// R1846003, R2173000: card metrics stay the build's under a fold, and a game that plays no reader
+/// R1846003, R2173000: the card metrics stay the build's under a fold, and a game playing neither reader
 /// (Stinkyscape #109, #111, the only cards asking for a BUSTED or complicated pool, R1846001) folds to one
-/// hash whatever the lists hold: every card in both, or none, on this thread's override. The committed logs
-/// deal no reader.
+/// hash whatever the lists hold. The two logs make none.
 mod r1846003_the_card_metrics_reach_only_the_games_that_play_a_reader {
     use super::*;
     use jackioh_engine::testkit::golden::hashed_state_text;

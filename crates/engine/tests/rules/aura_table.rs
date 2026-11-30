@@ -1,5 +1,5 @@
-//! #892: `layers::AuraTable` asks each aura source's hook once a sweep, and a unit read through it equals the
-//! one `layers::unit_view` reads alone (§10.4 layer 5): same sources, same order (each side's acting units by
+//! #892: `layers::AuraTable` asks each aura source's hook once a sweep, and a unit read through it is the
+//! unit `layers::unit_view` reads alone (§10.4 layer 5): the same sources in the same order (acting units by
 //! lane, carried Units, then backrow by lane), Vanilla (§6.1, §6.3), Stack (§3.2, R13) and carried Units
 //! (R446) included. `legal_actions` and `view_for` each build one table.
 

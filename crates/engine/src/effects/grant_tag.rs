@@ -1,6 +1,5 @@
-//! Granted tags (docs/meditative-set.md; MD-B15, R923): Meditative #35 gives a permanent the CN tag. It
-//! joins the instance's `granted_tags`, which every instance-level tag read (`query::tags_of`) sees and
-//! catalog pools, reading definitions, do not. No event: the view lists the tags a card gained.
+//! Granted tags (docs/meditative-set.md; MD-B15, R923; Meditative #35's CN tag): `granted_tags`, read by
+//! `query::tags_of`, not by catalog pools. No event.
 
 use serde::{Deserialize, Serialize};
 
@@ -9,7 +8,7 @@ use crate::script::Effect;
 use crate::state::find_instance_mut;
 use crate::wire::{Tag, ZoneName};
 
-/// Which card gains the tag: one named card (a spec or an id a script captured), like `translate`'s.
+/// Which card gains the tag (as in `translate`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -21,11 +20,10 @@ pub struct GrantTagArgs {
     pub tag: Tag,
 }
 
-/// MD-B15, R923: give the named card `tag`, once: a card that carries it, or has ceased to exist (R11,
-/// R86), is left alone.
+/// MD-B15, R923: give the named card `tag` once, unless it has it or is gone (R11, R86).
 pub fn grant_tag(args: GrantTagArgs) -> Effect {
     Effect::new("grantTag", move |ctx| {
-        // R174: a card named by id is aimed at the stay it had when the run began.
+        // R174: an id names the stay it had when the run began.
         let card = if let Some(instance_id) = &args.instance_id {
             instance_on_its_stay(ctx, instance_id)
         } else {

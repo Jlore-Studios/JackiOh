@@ -1,6 +1,5 @@
-//! Draw: takes the top card, with cast-on-draw, fatigue, the hand cap and R58's chain cap (§2.4),
-//! and the named-card form a script computes for itself (#30 Archivist, #94 Genn's Greed). The
-//! engine's draw is `crate::draw::draw`; this module's `draw` is the effect verb.
+//! Draw: the top card (cast-on-draw, fatigue, hand cap, R58's chain cap; §2.4) or a named one (#30, #94). The
+//! engine's draw is `crate::draw::draw`.
 
 use serde::{Deserialize, Serialize};
 
@@ -36,20 +35,18 @@ pub struct DrawFromLibraryArgs {
     pub def_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// R1061: once the drawn card is in its holder's hand it is made Radiant; one the hand cap burned or cast on draw stays as it was.
+    /// R1061: made Radiant once in hand; a burned or cast-on-draw card is not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R3555002: once the drawn card is in its holder's hand it is given these keywords, as R1878003's
-    /// rider gives them, and keeps them onto the field; one the hand cap burned or cast on draw gets none.
+    /// R3555002: once in hand it gets these keywords as R1878003's rider does, kept onto the field; a burned
+    /// or cast-on-draw card gets none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keywords: Option<Vec<crate::wire::Keyword>>,
 }
 
-/// §6.3 Draw of a card a script has NAMED rather than the top of the library. Not `addToHand`, which
-/// makes a second copy: it shares `crate::draw`'s pipeline, so the card leaves the library,
-/// `state.counters.drawn` moves (R55), `drawn` fires, the hand cap burns (§2.4, R4) and a cast-on-draw
-/// card casts (R58). `defId` takes the first of that definition from the top; a spec matching nothing
-/// fizzles; several cards are several of these, each its own draw (R135).
+/// §6.3 Draw of a card a script NAMED: not `addToHand`'s copy but `crate::draw`'s pipeline (R55's counter,
+/// `drawn`, the hand cap §2.4, R4, cast on draw R58). `defId` takes the first match from the top; none
+/// fizzles; each card is its own draw (R135).
 pub fn draw_from_library(args: DrawFromLibraryArgs) -> Effect {
     Effect::new("drawFromLibrary", move |ctx| {
         if args.instance_id.is_none() && args.def_id.is_none() {
@@ -67,7 +64,7 @@ pub fn draw_from_library(args: DrawFromLibraryArgs) -> Effect {
         let Some(at) = at else {
             return;
         };
-        // B5 E3, R457: a draw past the player's limit this turn does not happen, and leaves the card.
+        // B5 E3, R457: a draw past this turn's limit does not happen.
         if draw_blocked(ctx, player) {
             return;
         }
@@ -84,9 +81,8 @@ pub fn draw_from_library(args: DrawFromLibraryArgs) -> Effect {
         {
             crate::effects::radiant::make_radiant(ctx, &drawn);
         }
-        // R3555002: given in the hand as R1878003 gives them (a burned card gets none) and with no
-        // event, as R1438 and R1878003 do it. R5113000: how the draw brings the card, so an Immutable
-        // one takes them too.
+        // R3555002: as R1878003 gives them, with no event (R1438, R1878003). R5113000: an Immutable card
+        // takes them too.
         if let Some(keywords) = args.keywords.clone()
             && let Some(live) = crate::state::find_instance_mut(ctx.state, &drawn_id)
         {

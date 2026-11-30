@@ -1,6 +1,6 @@
-//! The random legal-action policy of SPEC §10.7 (BUILD M3-T7, R44): seed determinism, a choice always one
-//! `legalActions` offered, the end-of-turn rule, uniform prompt answers, a terminating playout. The endless
-//! fixture card lives here (BUILD §0).
+//! The random legal-action policy of SPEC §10.7 (BUILD M3-T7, R44): determinism from the seed, a choice
+//! always one `legalActions` offered, the end-of-turn rule, uniform prompt answers, a terminating playout.
+//! The endless fixture card lives here (BUILD §0).
 
 use jackioh_engine::effects::choose_mode;
 use jackioh_engine::subsystems::ai_policy::{
@@ -13,8 +13,8 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 use crate::rules::fixtures::combat::{big_body, plain};
 use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put, slot};
 
-/// Answering its prompt re-opens it, so the policy is never offered an `endTurn`: it proves the playout
-/// guard, nothing else in the engine loops forever.
+/// No Core counterpart: answering its prompt re-opens it, so no `endTurn` is offered. It proves the playout
+/// guard.
 fn endless_question() -> CardDef {
     json_as(json!({
         "id": "ai-endless-question",
@@ -54,7 +54,7 @@ fn endless_scripts() -> CardScripts {
     }
 }
 
-/// p1's main phase on turn 4, so nothing placed with `put` is summoning sick (§4.1).
+/// p1's main phase on turn 4, so nothing `put` is summoning sick (§4.1).
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -80,7 +80,7 @@ fn busy_board(seed: &str) -> GameState {
     state
 }
 
-/// A resume nothing can service: answering the prompt just clears it (§10.6).
+/// A resume nothing can service: answering the prompt then just clears it (§10.6).
 fn inert_resume() -> Resume {
     Resume {
         def_id: "ai-no-script".into(),
@@ -127,7 +127,7 @@ fn sequence(state: &GameState, seed: &str, steps: usize) -> Vec<Option<ActionBod
     (0..steps).map(|_| choose_action(state, P1, &mut rng)).collect()
 }
 
-/// The sink's own state (moved in place), the events it collected and the playout's result.
+/// The sink's state, its collected events and the playout's result.
 fn playout(seed: &str) -> (GameState, Vec<GameEvent>, PlayoutResult) {
     let mut original = busy_board(seed);
     let mut events: Vec<GameEvent> = Vec::new();
@@ -155,7 +155,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
             choose_action(&state, P1, &mut Rng::new("policy", 0))
         );
         assert_eq!(sequence(&state, "policy", 12), sequence(&state, "policy", 12));
-        // A different seed walks a different sequence, so the seed is really what decides.
+        // A different seed walks a different sequence: the seed decides.
         assert_ne!(
             sequence(&state, "other-policy", 12),
             sequence(&state, "policy", 12)
@@ -341,7 +341,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
 
         let result = play_out_turn(&mut sink, P1, PolicyOptions::default());
 
-        // Each answer re-opens the prompt, so no `endTurn` is ever offered: only the guard stops it.
+        // Each answer re-opens the prompt, so no `endTurn` is offered: only the guard stops it.
         assert_eq!(
             result.actions.first().map(|action| action.action_type()),
             Some(ActionType::Play)

@@ -1,6 +1,6 @@
-//! Stinkyscape's "AI at the wheel" (#1844, of #1836): the autopilot aura (R1844000), Pareto hint (R1844001)
-//! and helpful cast (R1844002), through `fixtures::ai_wheel`. No card reaches them yet (Stinkyscape #46, #47,
-//! #147, #147.2 come with the set).
+//! Stinkyscape's "the AI at the wheel" (issue #1844, part of #1836): the autopilot aura (R1844000), the
+//! Pareto hint (R1844001) and the helpful cast (R1844002), each through `fixtures::ai_wheel`. No card reaches
+//! them yet (Stinkyscape #46, #47, #147, #147.2 come with the set).
 
 use jackioh_engine::effects::{HelpfulCastArgs, autopilot, helpful_cast, pareto_hint};
 use jackioh_engine::subsystems::autopilot::{AuraReach, aura_reach, due};
@@ -21,7 +21,7 @@ fn filler(count: usize) -> Value {
     json!(vec![FILLER; count])
 }
 
-/// `effects` applied for p1 as a card's list is, then settled (`effects_cast.rs`'s `run`, no running card).
+/// `effects` applied for p1 as a card's list is, then settled (`effects_cast.rs`'s `run`).
 fn run(state: &mut GameState, effects: Vec<Effect>) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -58,7 +58,7 @@ fn engaged(events: &[GameEvent], player: PlayerId) -> bool {
 mod r1844000_the_autopilot_aura {
     use super::*;
 
-    /// p1 to act on turn 9 with `aura` in the backrow; p2 with a card to play, so their turn won't end.
+    /// p1 to act on turn 9 with `aura` in the backrow; p2 holds a card to play, so their turn won't end.
     fn piloted(seed: &str, aura: &str, hand: Value, library: Value) -> Scenario {
         register_ai_wheel();
         scenario(json!({

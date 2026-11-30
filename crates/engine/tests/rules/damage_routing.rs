@@ -1,6 +1,6 @@
-//! Damage routing (#3554, R3554005–R3554009): line damage, chain lightning, damage chains, Fuse's
-//! lane-weighted attack and summoning onto an occupied zone, on `fixtures/board_geometry.rs`'s fixtures, with
-//! no card yet.
+//! Damage routing (issue #3554, R3554005–R3554009): line damage, chain lightning, damage
+//! chains, Fuse's lane-weighted attack and summoning onto an occupied zone, proved on the fixtures
+//! of `fixtures/board_geometry.rs`, with no card yet.
 
 use jackioh_engine::effects;
 use jackioh_engine::subsystems::ai_policy::policy_actions;
@@ -11,7 +11,8 @@ use jackioh_engine::view_for::view_for;
 use super::fixtures::board_geometry::*;
 use super::fixtures::harness::{live, run_effect, run_with_targets, slot};
 
-/// p1's main phase with `p1` and `p2` as given, plain cards to draw, no turn that ends by itself.
+/// p1's main phase with `p1` and `p2` as given, plain cards to draw, and no turn that ends by
+/// itself, so each test ends every turn it means to.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_geometry_fixtures();
     let mut p1 = p1;
@@ -36,16 +37,19 @@ fn backrow_card(def: &str, lane: i32) -> Value {
     json!({ "def": def, "lane": lane, "row": "backrow" })
 }
 
+/// The id of the unit at `player`'s lane.
 fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
     s.unit(player, lane)
         .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
         .id
 }
 
+/// The damage on the card `id` now.
 fn damage_on(state: &GameState, id: &str) -> i32 {
     find_instance(state, id).map_or(0, |card| card.damage)
 }
 
+/// The damage the `Damage` events dealt to `id`, in order.
 fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
     events
         .iter()
@@ -58,7 +62,7 @@ fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
         .collect()
 }
 
-/// Where a card sits now, as "p2 units 5".
+/// Where a card sits now, as "p2 units 5", for readable assertions.
 fn where_is(state: &GameState, id: &str) -> String {
     match find_instance(state, id).map(|found| &found.zone) {
         None => "gone".to_string(),
@@ -67,8 +71,8 @@ fn where_is(state: &GameState, id: &str) -> String {
     }
 }
 
-/// Answers the open tile Discover with cell (x, y) from the caster's seat: the offer is the match rng's, so
-/// the wanted cell replaces the first one offered.
+/// Answer the open tile Discover with the cell (x, y) from the caster's seat: the offer is the
+/// match rng's, so the wanted cell is put in the offer in place of the first cell offered.
 fn pick_tile(s: &mut Scenario, x: i32, y: i32) {
     let wanted = format!("{x},{y}");
     let state = s.state_mut();
@@ -128,7 +132,7 @@ mod r3554005_line_damage {
             json!({ "field": [field_unit(BULWARK, 3), field_unit(PLAIN, 2)] }),
         );
         s.play(LANCER, json!({ "zone": 1 }));
-        // Straight at the enemy Units at lane 3: only that cell is on the line.
+        // Straight ahead at the enemy Units at lane 3: only that cell is on the line.
         pick_tile(&mut s, 2, 2);
         assert_eq!(damage_on(s.state(), &id_at(&s, P2, 3)), 3);
         assert_eq!(damage_on(s.state(), &id_at(&s, P2, 2)), 0);
@@ -274,7 +278,7 @@ mod r3554007_damage_chains {
         );
         chain(&mut s, "enemy", "shared");
         let (armored, plain) = (id_at(&s, P2, 1), id_at(&s, P2, 2));
-        // 5 past Armor 2 is 3 dealt, and 3 echoed.
+        // 5 past Armor 2 is 3 dealt — and 3 echoed.
         let events = hit(&mut s, &armored, 5);
         assert_eq!(dealt_to(&events, &armored), vec![3]);
         assert_eq!(dealt_to(&events, &plain), vec![3]);
@@ -306,6 +310,7 @@ mod r3554007_damage_chains {
             json!({}),
         );
         chain(&mut s, "self", "split");
+        // A later summon is in no chain.
         run_effect(
             s.state_mut(),
             effects::summon(json_as(json!({ "defId": PLAIN, "lane": 4 }))),
@@ -338,6 +343,7 @@ mod r3554007_damage_chains {
             "field": [field_unit(BULWARK, 1), field_unit(IMMUNE, 2), field_unit(BULWARK, 3)],
         });
         let p1 = json!({ "hand": ["stand-in (0) Spell"] });
+        // The hit as the Spell in p1's hand deals it.
         let spell_hit = |s: &mut Scenario, id: &str, amount: i32| {
             let spell = s.state().players[P1].hand[0].clone();
             let effect = effects::damage(json_as(json!({
@@ -351,8 +357,8 @@ mod r3554007_damage_chains {
             chain(&mut s, "enemy", kind);
             let ids = [id_at(&s, P2, 1), id_at(&s, P2, 2), id_at(&s, P2, 3)];
             spell_hit(&mut s, &ids[0], 6);
-            // Shared: the 6 echoes onto the other plain member. Split: the 6 is divided between the two plain
-            // members only.
+            // Shared: the 6 echoes onto the other plain member. Split: the 6 is divided between the two
+            // plain members only.
             let each = if kind == "shared" { 6 } else { 3 };
             assert_eq!(damage_on(s.state(), &ids[0]), each, "{kind}");
             assert_eq!(damage_on(s.state(), &ids[2]), each, "{kind}");
@@ -493,7 +499,7 @@ mod r3554009_occupied_summon {
             }))),
             P1,
         );
-        // The pile below was exiled, the Crater stands on its zone, and Locked it.
+        // The pile below was exiled, the Crater stands on its zone, andLocked it.
         assert_eq!(where_is(s.state(), &below), "exile");
         let crater = s.unit(P1, 2).expect("the crater").id.clone();
         assert_eq!(live(s.state(), &crater).def_id, CRATER);

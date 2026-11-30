@@ -1,6 +1,6 @@
-//! R667: the counter warning a hand card's view carries (`counter_warning.rs`, `view_for`), on fixture
-//! scripts; Classic #87's own test proves the real card again. Fixtures are prefixed `cw-` and indexed above
-//! 1480 (BUILD §0).
+//! R667: the counter warning a hand card's view carries (`counter_warning.rs`, `view_for`), driven with
+//! fixture scripts; Classic #87 Plague Chalice's own test proves the real card again. Fixtures are
+//! prefixed `cw-` and indexed above 1480 so they cannot collide (BUILD §0).
 
 use jackioh_engine::testkit::*;
 
@@ -27,7 +27,7 @@ fn counter_field() -> CardDef {
     def("counter-field", "Field Spell", 1, 1481)
 }
 
-/// The same counter as a Trap, which answers through `traps.rs` and warns of nothing.
+/// The same counter as a Trap, which answers through `traps.rs` and so warns of nothing.
 fn counter_trap() -> CardDef {
     def("counter-trap", "Trap", 1, 1482)
 }
@@ -91,7 +91,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Past the mulligans, p1's main phase, each hand holding a (2) and a (1) Spell.
+/// Past the mulligans, in p1's main phase, each hand holding a (2) and a (1) Spell.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|c| c.id.clone()).collect();
@@ -148,7 +148,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
 
         assert_eq!(warned(&view_for(&state, PlayerId::P1)), vec![two().id]);
         assert_eq!(warned(&view_for(&state, PlayerId::P2)), vec![two().id]);
-        // Never `false`: a card it would not counter carries no key.
+        // Never `false`: a card it would not counter carries no key at all.
         let HandView::Cards(hand) = view_for(&state, PlayerId::P1).you.hand else {
             panic!("p1 reads its own hand");
         };
@@ -189,7 +189,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
         in_hand(&mut held, &counter_field().id, PlayerId::P2, 1);
         assert_eq!(warned(&view_for(&held, PlayerId::P1)), Vec::<String>::new());
 
-        // A Trap answers through `traps.rs`, not the trigger dispatch; face-down is unreadable (R97).
+        // A Trap answers through `traps.rs`, not the trigger dispatch, and face-down is unreadable (R97).
         let mut trapped = playing("r658-trap");
         put(
             &mut trapped,

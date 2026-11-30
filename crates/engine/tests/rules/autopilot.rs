@@ -1,7 +1,7 @@
-//! The autopilot (`subsystems/autopilot.rs`; Meditative+ #18, #1183, docs/meditative-plus-set.md MP5): "the
-//! AI plays the rest of your turn", on its caster's own turn only, driven by `reduce` (R1183002), each action
-//! `choose`'s pure pick of state and player (R1183003), via `fixtures::outside_data` (#2273). Stinkyscape's
-//! autopilot aura (R1844000) is in `ai_wheel.rs`.
+//! The autopilot (`subsystems/autopilot.rs`; Meditative+ #18 Cognitive Offloading, issue #1183,
+//! docs/meditative-plus-set.md MP5): "the AI plays the rest of your turn", engaged on its caster's own turn
+//! and driven by `reduce` (R1183002), each action `choose`'s pure pick (R1183003), through
+//! `fixtures::outside_data` (#2273). Stinkyscape's autopilot aura (R1844000) is `ai_wheel.rs`'s.
 
 use jackioh_engine::config::AUTOPILOT_MAX_ACTIONS;
 use jackioh_engine::effects::autopilot;
@@ -22,7 +22,7 @@ mod r1183002_the_autopilot {
     use super::*;
 
     /// p1 to act on turn 9 with `hand` and a ready 2/2 in lane 1; p2 with an empty board and a card to play,
-    /// so their turn does not end itself.
+    /// so their turn does not end by itself.
     fn board(seed: &str, hand: Value) -> Scenario {
         register_outside_data();
         scenario(json!({

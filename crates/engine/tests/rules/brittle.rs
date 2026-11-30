@@ -1,5 +1,5 @@
-//! Brittle X (docs/classic-sets.md B3.3; R385, R438, R440, R441, R638): the count, its start and its tick (on
-//! the field only), a crumble, a Vanilla, the views, and a crumble whose Death pauses the settle (R113).
+//! Brittle X (docs/classic-sets.md B3.3; R385, R438, R440, R441, R638): the count, its start and tick (on the
+//! field only), a crumble, a Vanilla, the views, and a crumble whose Death pauses the settle (R113).
 
 use serde::Serialize;
 
@@ -61,7 +61,7 @@ fn at(turn: i32, active: PlayerId) -> GameState {
     state
 }
 
-/// Run the tick for `player` at `turn`, as the start of their turn does, then settle.
+/// Run the tick for `player` at `turn`, as the start of their turn does, and settle after it.
 fn tick_at(state: &mut GameState, turn: i32, player: PlayerId) -> Vec<GameEvent> {
     state.turn = turn;
     state.active = player;
@@ -73,7 +73,8 @@ fn tick_at(state: &mut GameState, turn: i32, player: PlayerId) -> Vec<GameEvent>
     sink.events.clone()
 }
 
-/// Give `card` a count of `count` as if on `turn`; `card` is the live card in `state` or one not placed yet.
+/// Give `card` a count of `count` as if on `turn`. `card` is the caller's copy: the live card when it stands
+/// in `state` (both written), or one not placed yet.
 fn given(state: &mut GameState, card: &mut CardInstance, count: i32, turn: i32) {
     let now = state.turn;
     state.turn = turn;
@@ -123,6 +124,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         );
         assert_eq!(live(&state, &trap.id).brittle, None);
         let trap = live(&state, &trap.id);
+        // The count starts when the card reveals.
         (reveal(Default::default()).apply)(&mut make_context(
             &mut sink_for(&mut state),
             Some(&trap),
@@ -131,7 +133,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         assert_eq!(live(&state, &trap.id).brittle, Some(counter(3, 4, true)));
     }
 
-    /// R687: a plain Trap set face-down starts no count either (B3.3 rule 1); it starts as it reveals.
+    /// R687: a plain Trap set face-down starts no count either (B3.3 rule 1); its count starts as it reveals.
     #[test]
     fn r687_a_plain_trap_set_face_down_starts_no_count_until_it_reveals() {
         let mut state = at(4, P1);
@@ -187,7 +189,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         assert_eq!(BRITTLE_FIRST_TICK_TURNS, 2);
         let mut state = at(5, P1);
         let mut mine = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        // Given on p1's turn 5: lives through 5 and p2's 6, ticks at 7, crumbles at 9.
+        // Given on p1's turn 5: lives through the rest of 5 and p2's 6, ticks at 7, crumbles at 9.
         given(&mut state, &mut mine, 2, 5);
         tick_at(&mut state, 5, P1);
         assert_eq!(count_of(&state, &mine.id), Some(2));
@@ -202,7 +204,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         let mut state = at(6, P2);
         let mut mine = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
         given(&mut state, &mut mine, 2, 6);
-        // p1's turn 7 is one player-turn later: no tick yet; turn 9 is the first.
+        // p1's turn 7 is only one player-turn later: no tick yet. Turn 9 is the first.
         tick_at(&mut state, 7, P1);
         assert_eq!(count_of(&state, &mine.id), Some(2));
         tick_at(&mut state, 9, P1);
@@ -501,7 +503,7 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
     }
 
     /// B3.3 rule 1: a Flicker re-enters the field, so a count its crumble spent starts afresh from the
-    /// printed Brittle (C #14's Radiant face saves a crumbling Unit).
+    /// printed Brittle (C #14's Radiant face saving a crumbling Unit).
     #[test]
     fn r441_a_flickered_card_whose_count_is_spent_starts_its_printed_brittle_afresh() {
         let mut state = at(7, P1);
@@ -523,8 +525,8 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
         assert_eq!(zone_of(&state, &unit.id), ZoneName::Graveyard);
     }
 
-    /// A running count keeps its number but its cycle restarts at the Flicker, as on any arrival: its first
-    /// tick waits a whole round.
+    /// A running count keeps its number, its turn cycle restarting at the Flicker as on any arrival from off
+    /// the field: its first tick waits a whole round.
     #[test]
     fn r441_a_flickered_card_keeps_a_running_count_and_its_cycle_restarts() {
         let mut state = at(7, P1);
@@ -704,8 +706,9 @@ fn body() -> String {
     "fx-2".to_string()
 }
 
-/// R3996100 (M #56): a fill with Brittle gives every card it summons the count, and the body Reborn returns
-/// has it again, a crumble's spent count (R441) included; a count given otherwise is not renewed.
+/// R3996100 (M #56 House Party, "They have Brittle 1, and so do their Reborn copies"): a fill with Brittle
+/// gives every card it summons the count, and the body Reborn returns has it again, a crumble's spent count
+/// (R441) included; a count given otherwise is not renewed.
 mod r3996100_a_fill_with_brittle_renews_it_on_the_reborn_copies {
     use super::*;
     use crate::rules::fixtures::harness::Bench;
@@ -772,9 +775,9 @@ mod r3996100_a_fill_with_brittle_renews_it_on_the_reborn_copies {
     }
 }
 
-/// R4817000, §5.2: a face swapped in place (Make Radiant, De-Radiant) re-reads the Brittle its new face
-/// prints: a count the printed Brittle started goes when the new face prints none, a field card with no count
-/// starts the new face's; a count that stays keeps its number and cycle (B3.3 rule 5).
+/// R4817000, §5.2: a face swapped where the card stands (Make Radiant, De-Radiant) re-reads the Brittle its
+/// new face prints: a count the printed Brittle started goes when the new face prints none, a field card with
+/// no count starts the new face's; a count that stays keeps its number and cycle (B3.3 rule 5).
 mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
     use super::*;
 
@@ -899,7 +902,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
     }
 
     /// The mirror: De-Radiant puts the base face back, so its Brittle starts, and a count only the Radiant
-    /// face's Brittle started goes.
+    /// face's started goes.
     #[test]
     fn r4817000_de_radiant_starts_the_base_faces_brittle_and_ends_the_radiant_faces_count() {
         let mut state = at(7, P1);
@@ -927,8 +930,8 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         assert_eq!(zone_of(&state, &sack.id), ZoneName::Field);
     }
 
-    /// B3.3 rule 5: a Brittle printed on both faces is not started again; its count keeps number and cycle
-    /// (Core #89's Brittle 1 against 3), a Vanilla's switched-off one included.
+    /// B3.3 rule 5: a Brittle printed on both faces is not started again; its count keeps its number and
+    /// cycle (Core #89 Corpse Eater's Brittle 1 against 3), a Vanilla's switched-off one included.
     #[test]
     fn r4817000_a_count_in_force_keeps_its_number_and_cycle_across_both_swaps() {
         let mut state = at(5, P1);

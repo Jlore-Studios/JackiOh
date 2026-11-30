@@ -1,6 +1,6 @@
 //! Backrow piles and carriers (docs/classic-sets.md B5 E21; R446, R447): a backrow card with Stack tops an
-//! occupied backrow zone, only the top acting; a carrier (Classic+ #33) holds one Unit played on it, and one
-//! fusing its Unit (R653) takes one a stay.
+//! occupied backrow zone, only the top acting; a carrier (Classic+ #33 Ivory Tower) holds one Unit played on
+//! top of it, one that fuses its Unit (R653) takes one a stay.
 
 use serde::Serialize;
 
@@ -82,7 +82,7 @@ fn json_round_trip(state: &GameState) -> GameState {
     serde_json::from_value(json_of(state)).expect("a state survives JSON")
 }
 
-/// Stack a new card of `top_def` onto the zone `under` stands in, as a Stack play or summon would (B5 E21).
+/// Stack a new card of `top_def` onto the zone `under` stands in, as a Stack play would (B5 E21).
 fn stack_onto(state: &mut GameState, top_def: &str, under: &CardInstance) -> CardInstance {
     let Zone::Field { player, lane, .. } = live(state, &under.id).zone.clone() else {
         panic!("not on the field")
@@ -565,9 +565,9 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         assert!(refused.error.is_some());
     }
 
-    /// R4524003: a carried Unit uses no Activate (R446): the reducer refuses one before looking for the
-    /// ability, as the listing, walking each zone's own card, offers none. Fuzz handicapped seed 1186: a
-    /// carried Dormant Starship hull's launch was accepted yet never listed.
+    /// R4524003: a carried Unit uses no Activate (R446): the reducer refuses one before it looks for the
+    /// ability, as the listing offers none. Fuzz handicapped seed 1186 had a Dormant Starship hull carried,
+    /// its launch accepted and never listed.
     #[test]
     fn r4524003_a_carried_unit_uses_no_ability_the_reducer_refuses_one_and_the_listing_offers_none() {
         let TowerGame { state, rider, .. } = tower_game("carrier-activate");
@@ -853,7 +853,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
             stacked_onto(&live(&next, &holder.id)).map(|id| id.to_string()),
             Some(rider.clone())
         );
-        // The Unit goes (here: destroyed where it stands); the carrier stays and takes no other.
+        // The Unit goes (here: destroyed where it stands); the carrier stays, and takes no other.
         let mut sink = sink_for(&mut next);
         (destroy_all(json_as(json!({ "side": "self", "rows": ["units"] }))).apply)(&mut make_context(
             &mut sink,

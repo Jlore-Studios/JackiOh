@@ -1,10 +1,10 @@
-//! #2727: in a hand a Buff and a Nerf move a card's Cloaked and Crater in opposite directions. R2727000: a
-//! Buff's keyword row may add Cloaked, last, to a Unit, Spell or Field Spell in a hand lacking it of its own;
-//! a Nerf's there takes off a Cloaked the card has of its own, never a lent one. R2727001: a Buff's row in a
-//! hand may also take off a Crater the card has of its own, from any type.
+//! Issue #2727: in a hand a Buff and a Nerf move a card's Cloaked and Crater in opposite directions.
+//! R2727000: a Buff's keyword row may add Cloaked, last, to a Unit, a Spell or a Field Spell in a hand that
+//! lacks it, and a Nerf's takes off a Cloaked the card has of its own, never a lent one. R2727001: a Buff's
+//! row in a hand may also take off a Crater the card has of its own, from a card of any type.
 //!
-//! The Cloaked and Crater cards are `fixtures/keywords_783.rs`'; this file's `fx-` defs are from 27270 (BUILD
-//! §0).
+//! The Cloaked and Crater cards are `fixtures/keywords_783.rs`'; this file's `fx-` defs are indexed from
+//! 27270 (BUILD §0).
 
 use jackioh_engine::alt_play::is_cloaked;
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, tune_once};
@@ -195,7 +195,7 @@ fn own_kinds(state: &GameState, id: &str) -> Vec<KeywordKind> {
         .collect()
 }
 
-/// Whether the card's tuning adds a keyword of this kind.
+/// Whether the card's tuning adds a keyword of this kind (a Buff's or a Nerf's addition).
 fn tuning_adds(state: &GameState, id: &str, kind: KeywordKind) -> bool {
     live(state, id)
         .tuning
@@ -343,7 +343,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
         let mut state = playing("r2727000-order");
         let card = in_hand(&mut state, &free_spell().id, P1);
         // At (0) with no stats, numbers or keywords the keyword row is all a Buff can change: one row, no row
-        // draw (R129), then one draw over its items, Flashback and Cloaked in that order (R442).
+        // draw (R129), then one draw over Flashback and Cloaked in that order (R442).
         assert_eq!(
             applicable_changes(&state, &card, TuneDirection::Upgrade),
             vec![TuneRow::Keyword]

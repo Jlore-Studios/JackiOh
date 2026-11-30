@@ -1,6 +1,6 @@
-//! Copy the last Spell's text (docs/classic-sets.md B5 E14; Classic #57; SPEC §8.6 row 57, R399, R545–R547),
-//! on fixtures: the copy is fixed as the play begins, records the Spell it copied (never itself) and is never
-//! named in the opponent's view of the hand.
+//! Copy the last Spell's text (docs/classic-sets.md B5 E14; Classic #57 Echo; SPEC §8.6 row 57, R399,
+//! R545–R547), on fixture cards: the copy is fixed as the play begins, records the Spell it copied
+//! (never itself) and is never named in the opponent's view of the hand.
 
 use jackioh_engine::draw::draw;
 use jackioh_engine::query::last_spell_played;
@@ -159,6 +159,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             field_of_plays(&plays_in(&state, P1, &bolt.id), "targets")
         );
         assert!(plays_in(&state, P1, &echo.id).len() > 1);
+        // A play the copied text refuses is refused, by the same rule.
         let refused = attempt(&state, P1, json!({ "type": "play", "instanceId": echo.id }));
         assert!(error_of(&refused).contains("target"));
         let health = state.players.p2.hero.health;
@@ -259,6 +260,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
         .state;
         assert_eq!(state.players.p1.mana.current, 3);
         let echo = hand(&mut state, P1, &CT.echo.id, false);
+        // 3 mana: the copier costs 1, so X is 1 or 2.
         assert_eq!(
             field_of_plays(&plays_in(&state, P1, &echo.id), "x"),
             vec![json!(1), json!(2)]
@@ -363,9 +365,9 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
         );
     }
 
-    /// The last Spell can be a fused card (Classic+ #73, keeping its cost, R470), sent where no player sees
-    /// it: its definition stays in `transient_defs`, so the copier still reads its X; without it `def_of`
-    /// panics (`crates/ai/tests/ai/redact_play_records.rs`).
+    /// The last Spell can be a fused card (Classic+ #73, keeping its cost, R470) since sent where no
+    /// player sees it: its definition stays in `transient_defs`, so the copier still reads its X; a
+    /// state without it panics `def_of` (`crates/ai/tests/ai/redact_play_records.rs`).
     #[test]
     fn r545_r399_a_fused_x_cost_last_spell_back_in_its_deck_keeps_its_definition_and_the_copier_chooses_its_x()
      {
@@ -550,8 +552,8 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             json_of(last_spell_played(&state)),
             json!({ "defId": CT.ping.id, "radiant": false })
         );
-        // A caster play leaves its ping as the last Spell, so set a record of one that cast nothing; then a
-        // Radiant copier copies it.
+        // A caster play leaves its ping as the last Spell, so set the record one that cast nothing
+        // would leave; then a Radiant copier copies it.
         state.last_spell = Some(PlayRecord {
             def_id: CT.caster.id.clone(),
             radiant: false,
@@ -560,7 +562,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
         let ReduceResult {
             state: after, events, ..
         } = act_as(&state, P1, json!({ "type": "play", "instanceId": echo.id }));
-        // Each resolution casts a ping (1) then deals 5: twice, though the ping is last after the first.
+        // Each resolution casts a ping (1) and then deals 5: twice, though the ping is last after the first.
         assert_eq!(hero_hits(&events, P2), vec![1, 5, 1, 5]);
         assert_eq!(
             json_of(last_spell_played(&after)),
@@ -823,6 +825,7 @@ mod r3048000_a_copier_naming_a_fallback_has_its_text_before_any_spell {
             json!({ "defId": CT.ping.id, "radiant": false })
         );
         let events = act_as(&state, P1, json!({ "type": "play", "instanceId": echo.id })).events;
+        // The Radiant `ct-ping` would hit for 3.
         assert_eq!(hero_hits(&events, P2), vec![PING_BASE]);
     }
 

@@ -1,5 +1,5 @@
-// Anomalies, the board swap and the Scanning Probes (#1855): `replace_board` (R1855000–R1855002) and
-// `scan_for_anomaly` (R1855003), through `fixtures/anomalies.rs`: Stinkyscape's Anomaly Found!, its ten
+// Anomalies, the board swap and the Scanning Probes (issue #1855): `replace_board` (R1855000, R1855001,
+// R1855002) and `scan_for_anomaly` (R1855003), through `fixtures/anomalies.rs`: Anomaly Found!, its ten
 // boards and the Probes (S20, R1879001, R1879002).
 
 use jackioh_engine::effects::{AnomalyScan, anomaly_chances, anomaly_scan_of};
@@ -29,7 +29,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
 }
 
-/// The last step's `summoned` events, as (definition, row, lane).
+/// The `summoned` events of the last step, as (definition, row, lane).
 fn summoned(events: &[GameEvent]) -> Vec<(String, Row, i32)> {
     events
         .iter()
@@ -42,7 +42,7 @@ fn summoned(events: &[GameEvent]) -> Vec<(String, Row, i32)> {
         .collect()
 }
 
-/// The last step's `damage` events, as (source, amount).
+/// The `damage` events of the last step, as (source, amount).
 fn damage_dealt(events: &[GameEvent]) -> Vec<(Option<String>, i32)> {
     events
         .iter()
@@ -737,12 +737,12 @@ mod r1879002_a_stacked_preset_entry_tops_the_card_laid_before_it {
     }
 }
 
-/// R3337000: a replacement laying an Anomaly names its code on `boardReplaced`, read by both seats; any other
-/// names none, and an older log's event, naming none, folds as written.
+/// R3337000: a replacement laying an Anomaly names its code on `boardReplaced`, which both seats read; any
+/// other names none.
 mod r3337000_board_replaced_names_its_anomaly {
     use super::*;
 
-    /// The `boardReplaced` events in `events`.
+    /// The `boardReplaced` events `events` holds.
     fn replaced(events: &[GameEvent]) -> Vec<GameEvent> {
         events
             .iter()

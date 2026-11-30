@@ -1,8 +1,8 @@
-//! Meditative #95 Call to Chaos's table (`subsystems/call_to_chaos_meditative.rs`), rolled by Core #95's
-//! subsystem (R28, R87, R423, R436), on fixture pools: the third edition in the pool (R1240, R1420), the
-//! rest-of-game entry and its cap (R1241), the hand fusion and `add_to_hand { copyOf }` (R1242), the
-//! Acclaimed pool (R1243), Bounce then Nerf (R1244), `shuffle_into { memory }` through JSON (R1246), the
-//! Radiant's three entries in list order and the three tuned numbers (R3135001).
+//! Meditative #95 Call to Chaos (Meditative Edition)'s table (`subsystems/call_to_chaos_meditative.rs`),
+//! rolled by Core #95's subsystem (R28, R87, R423, R436), on fixture pools: the third edition in the pool
+//! (R1240, R1420), the rest-of-game entry and cap (R1241), the hand fusion and `add_to_hand { copyOf }`
+//! (R1242), the Acclaimed pool (R1243), Bounce then Nerf (R1244), `shuffle_into { memory }` through JSON
+//! (R1246), the Radiant's three entries in list order and three tuned numbers (R3135001).
 
 use jackioh_engine::catalog::query;
 use jackioh_engine::effects::add_to_hand::{AddToHandArgs, add_to_hand};
@@ -39,8 +39,8 @@ fn scripts(cry: Hook) -> CardScripts {
     }
 }
 
-/// The three editions' cries: this table on MED, and what C+ #73's and Core #95's stand-ins do when cast by
-/// the recursion (nothing, unless a test says so).
+/// The three editions' cries: this edition's table on MED, and what C+ #73's and Core #95's stand-ins do when
+/// cast by the recursion (nothing unless a test says so).
 fn register(med_cry: Option<Hook>, other_cry: Option<Hook>) {
     register_catalog(chaos_med_catalog(chaos_plus_catalog(
         registered_catalog().clone(),
@@ -154,6 +154,7 @@ fn strings_of(values: &[Value]) -> Vec<String> {
         .collect()
 }
 
+/// -1 when absent.
 fn index_of(types: &[GameEventType], kind: GameEventType) -> i64 {
     types
         .iter()
@@ -168,7 +169,7 @@ fn sorted(mut ids: Vec<String>) -> Vec<String> {
     ids
 }
 
-/// The Call to Chaos pool as a pool naming no set reads it (R28, R380).
+/// The Call to Chaos pool as a pool that names no set reads it (R28, R380).
 fn chaos_pool() -> Vec<String> {
     sorted(
         query(&json_as(json!({ "tags": ["Call to Chaos"] })))
@@ -243,7 +244,7 @@ mod r1240_meditative_95s_table {
     }
 
     /// R4285005, R767000: the table through v0.6.7k keeps entries 1 to 3 at (0) and entry 4 at 4 and 4, the
-    /// same ten entries in order; v0.6.6h keeps those (0) prices too.
+    /// same ten entries in order; the v0.6.6h table keeps those (0) prices too.
     #[test]
     fn r4285005_the_v0_6_7k_table_keeps_the_old_prices_and_armor() {
         use jackioh_engine::config::{
@@ -378,7 +379,7 @@ mod r1240_meditative_95s_table {
         let events = run(&mut state, call_to_chaos(med_table()), Some(me.clone()));
         let roll = roll_chaos_effects(&mut Rng::new(&seed, 0), true, Some(CHAOS_MED_EFFECTS));
         let expected = labels_of(&roll);
-        // R4707000: each rolled entry's place in the table, and its size, for the game record.
+        // R4707000: each rolled entry's place in the table, and the table's size, for the game record.
         let indices: Vec<usize> = roll
             .iter()
             .filter_map(|rolled| {
@@ -399,7 +400,7 @@ mod r1240_meditative_95s_table {
 mod r1241_the_rest_of_game_entry {
     use super::*;
 
-    /// p1's rest-of-game effects as `(hook, instance, label)`.
+    /// p1's rest-of-game effects, as `(hook, instance, label)`.
     fn held(state: &GameState) -> Vec<(String, Option<String>, String)> {
         state
             .players
@@ -429,6 +430,7 @@ mod r1241_the_rest_of_game_entry {
         );
         assert_eq!(eternal_effects_held(&state, P1), 1);
         assert_eq!(eternal_effects_held(&state, P2), 0);
+        // R169: the badge both players read.
         assert!(
             json_of(view_for(&state, P2))["opponent"]["modifiers"]
                 .as_array()
@@ -465,6 +467,7 @@ mod r1241_the_rest_of_game_entry {
             data: IndexMap::new(),
         };
         assert!(script_step_for(&Script::default(), &resume).is_some());
+        // Any other `@` hook a script does not hold stays unanswered.
         let other = Resume {
             hook: "@elsewhere".to_string(),
             ..resume
@@ -493,6 +496,7 @@ mod r1241_the_rest_of_game_entry {
         state.players.p1.auto_end_turn = Some(false);
         state.players.p2.auto_end_turn = Some(false);
         let caster = state.active;
+        // The entry resolves on the caster's turn: nothing is cast yet.
         let mut events: Vec<GameEvent> = Vec::new();
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         {
@@ -545,6 +549,7 @@ mod r1242_the_hand_fusion {
         );
         let result = fused["resultInstanceId"].as_str().unwrap_or_default().to_string();
         let hand = state.players.p1.hand.clone();
+        // The Immutable card, the fusion and its one copy.
         assert_eq!(hand.len(), 3);
         assert_eq!(hand[0].id, kept[0].id);
         assert_eq!(hand[1].id, result);
@@ -560,7 +565,7 @@ mod r1242_the_hand_fusion {
                 CHAOS_MED_COST
             );
         }
-        // The Immutable card stays at its own cost (R23); the ingredients ceased to exist.
+        // The Immutable card stays, at its own cost (R23); the ingredients ceased to exist.
         assert_eq!(effective_cost(&state, &hand[0], CostOptions::default()), 1);
         assert!(find_instance(&state, &first[0].id).is_none());
         assert!(find_instance(&state, &spell[0].id).is_none());
@@ -654,8 +659,10 @@ mod r1242_the_hand_fusion {
         assert_eq!(made.stats_override, before.stats_override);
         assert_eq!(made.armor_override, before.armor_override);
         assert_eq!(made.tuning, before.tuning);
+        // The price is the copy's own rider, not the source's.
         assert_eq!(made.cost_mod, 0);
         assert_eq!(made.cost_override, Some(CHAOS_MED_COST));
+        // A copy of a card on the field leaves it there; a copy of no card is nothing.
         let unit = put(&mut state, "fx-5", slot(P1, Row::Units, 2), json!({}));
         run(
             &mut state,
@@ -780,6 +787,7 @@ mod the_other_entries {
             sorted(ids_of(&state.players.p2.hand)),
             sorted(vec![unit.id.clone(), face_down.id.clone()])
         );
+        // R11: the token ceased to exist, so it is no card to Nerf.
         assert!(find_instance(&state, &token.id).is_none());
         assert_eq!(live(&state, &mine.id).zone.z(), ZoneName::Field);
         let nerfed = strings_of(&field_of(&events, GameEventType::Degraded, "instanceId"));
@@ -826,6 +834,7 @@ mod the_other_entries {
         let round: GameState = serde_json::from_value(json_of(&state)).unwrap();
         assert_eq!(round, state);
         assert_eq!(hash_state(&round), hash_state(&state));
+        // Without it, a card shuffled in remembers nothing.
         run(
             &mut state,
             shuffle_into(json_as(json!({ "defId": "fx-6", "count": 1 }))),
@@ -848,8 +857,8 @@ mod r874000_the_fusion_cap {
     use super::*;
     use jackioh_engine::subsystems::fuse::fused_card_count;
 
-    /// Fuse p1's hand `times` times from two plain cards: each fusion takes the last card and its copy
-    /// (R1242, R3135001), so it holds 2, 4, 8, 16, 32.
+    /// Fuse p1's hand `times` times from two plain cards: each fusion takes the last one and its copy (R1242,
+    /// R3135001), so it holds 2, 4, 8, 16, 32 cards.
     fn fused_again(seed: &str, times: usize) -> GameState {
         let mut state = game(seed, None, None);
         in_hand(&mut state, "fx-1", P1, 1);
@@ -888,7 +897,7 @@ mod r874000_the_fusion_cap {
 
     #[test]
     fn r874000_r3135001_a_fusion_of_exactly_the_cap_is_made_and_one_card_more_is_not() {
-        // Five fusions leave two cards of 32 each; one of them and 32 plain cards make 64.
+        // Five fusions leave two cards of 32 each; one of them and thirty-two plain cards make 64.
         for (extra, made) in [(FUSED_CARDS_CAP - 32, true), (FUSED_CARDS_CAP - 32 + 1, false)] {
             let mut state = fused_again(&format!("fuse-edge-{extra}"), 5);
             state.players.p1.hand.truncate(1);

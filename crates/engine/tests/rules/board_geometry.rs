@@ -1,5 +1,5 @@
-//! Board geometry (#3554, R3554000–R3554004): the Black Hole, the slashed board and the halves they leave, on
-//! `fixtures/board_geometry.rs`, no card yet.
+//! Board geometry (issue #3554, R3554000–R3554004): the Black Hole, the slashed board and the halves they
+//! leave, proved on `fixtures/board_geometry.rs`, with no card yet.
 
 use jackioh_engine::effects;
 use jackioh_engine::geometry::BlackHole;
@@ -13,8 +13,8 @@ use jackioh_engine::testkit::*;
 use super::fixtures::board_geometry::*;
 use super::fixtures::harness::{live, put, run_effect, run_on_sink as run, slot};
 
-/// p1's main phase with `p1` and `p2` as given, plain cards to draw, no turn ending itself: each test ends
-/// every turn it means to.
+/// p1's main phase with `p1` and `p2` as given, plain cards to draw and no turn ending by itself, so each
+/// test ends every turn it means to.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_geometry_fixtures();
     let mut p1 = p1;
@@ -71,12 +71,12 @@ fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
         .collect()
 }
 
-/// The damage on card `id` now.
+/// The damage on the card `id` now.
 fn damage_on(state: &GameState, id: &str) -> i32 {
     find_instance(state, id).map_or(0, |card| card.damage)
 }
 
-/// Where a card sits, as "p2 units 5", for readable assertions.
+/// Where a card sits now, as "p2 units 5", for readable assertions.
 fn where_is(state: &GameState, id: &str) -> String {
     match find_instance(state, id).map(|found| &found.zone) {
         None => "gone".to_string(),
@@ -374,8 +374,8 @@ mod r3554001_pull {
         );
     }
 
-    /// R4524000: a Stack card may top a Dormant one (R1839003) and the hole passes that pile by: neither card
-    /// steps or goes, while the lane on the hole's other side is swallowed.
+    /// R4524000: a Stack card may top a Dormant one (R1839003), and the hole passes that whole pile by:
+    /// neither card steps or goes, while the lane on its other side is swallowed.
     #[test]
     fn r4524000_pull_passes_a_pile_holding_a_dormant_card_by() {
         let mut s = board(
@@ -510,7 +510,7 @@ mod r3554002_slash {
     }
 
     /// R4221001: a Stack card, which may enter an occupied zone (§6.1), is offered no zone the slash voided
-    /// either, the void taking nothing (`zones::accepts_stack_card`, as `place_on_field`).
+    /// either, since the void takes nothing (`zones::accepts_stack_card`).
     #[test]
     fn r4221001_a_stack_card_is_offered_no_zone_the_slash_voided() {
         let mut s = board("r4221001-stack", json!({ "hand": [SLASH, PLAIN] }), json!({}));
@@ -628,8 +628,8 @@ mod r3554002_slash {
 mod r3554003_halves {
     use super::*;
 
-    /// Force `attacker` onto unit `target`: the damage events emitted (none across the slash, which a forced
-    /// attack passes silently).
+    /// Force `attacker` onto the unit `target`: the damage events emitted (none across the slash, which a
+    /// forced attack passes in silence).
     fn force(state: &mut GameState, attacker: &str, target: &str) -> Vec<GameEvent> {
         let attacker = live(state, attacker);
         let target = AttackTarget::Unit {

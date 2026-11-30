@@ -1,7 +1,8 @@
 //! What Armor takes off a hit, reported (docs/meditative-set.md M8, MN05; SPEC §4.4, §6.1's Armor and Pierce
 //! rows, §10.3, §10.8). R1360: the `damage` event carries the Armor's part, `absorbed`, off the wire at 0
 //! (D14). R1361: a hit the Armor takes whole is reported by `damageAbsorbed`, and R63's zero rule still holds
-//! for every rule that reads damage (quests in `quests.rs`, fatigue, R1362, in the cards' `turn_stages.rs`).
+//! for every reader of damage (quest half in `quests.rs`, fatigue half, R1362, in the cards'
+//! `turn_stages.rs`).
 
 use jackioh_engine::effects::{heal, plague};
 use jackioh_engine::testkit::*;
@@ -136,7 +137,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
         ); // caps it at 4 (5 until #2657)
         state.players.p1.hero.armor = 1;
         let (dealt, events) = hit_alone(&mut state, None, Aim::Hero(P1), 12, None);
-        // 12 − 1 Armor = 11, halved and rounded up = 6, capped at 4: the Armor took 1 of it.
+        // 12 − 1 Armor = 11, halved and rounded up = 6, capped at 4: the Armor took 1.
         assert_eq!(dealt, 4);
         assert_eq!(
             wire(&events_of_type(&json_events(&events), GameEventType::Damage)),
@@ -214,7 +215,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
         assert!(events_of_type(&typed, GameEventType::DamageAbsorbed).is_empty());
         assert_eq!(state.players.p2.hero.health, 5);
 
-        // R1361: when the hero it lands on has the Armor to take it whole, that hero reports it.
+        // R1361: when the hero it lands on has Armor to take it whole, that hero reports it.
         let mut state = playing("r1361-redirect");
         put(&mut state, &gambit.id, slot(P2, Row::Backrow, 1), json!({}));
         state.players.p2.hero.health = 5;
@@ -242,7 +243,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
         state.players.p2.hero.armor = 2;
         let attacking = Some(json!({ "attacking": true }));
         let (dealt, events) = hit_alone(&mut state, Some(&source.id), Aim::Unit(&target.id), 10, attacking);
-        // 10 − 1 = 9 onto 3 health: 3 dealt and 6 trample on, of which p2's Armor takes 2 (R63).
+        // 10 − 1 = 9 onto 3 health: 3 dealt and 6 trample on, p2's Armor taking 2 (R63).
         assert_eq!(dealt, 3);
         assert_eq!(
             events,
@@ -346,8 +347,8 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
         assert!(events.is_empty());
     }
 
-    /// A Unit gaining a Plague Counter whenever hit (Fed Fauci's shape, §4.4 step 6) and a Trap healing its
-    /// hero 5 when that Unit is hit, both listening for the report too.
+    /// A Unit gaining a Plague Counter when hit (Fed Fauci's shape, §4.4 step 6) and a Trap healing its hero
+    /// 5 when that Unit is hit, each listening for the report as well.
     fn register_listeners() -> (CardDef, CardDef) {
         let unit: CardDef = json_as(json!({
             "id": "ab-listener",
@@ -549,7 +550,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
     }
 }
 
-/// What the reports cost the state: nothing a rule reads, and no number in R68's order (D14, R768).
+/// What the reports cost the state: nothing a rule reads, no number in R68's order (D14, R768).
 mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
     use super::*;
 

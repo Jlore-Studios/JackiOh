@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::burn_toxic::*;
 
-/// p1's turn 9, main phase; each side's setup as given, plain cards to draw, no turn that ends by itself
+/// p1's turn 9, main phase; each side's setup as given, plain cards to draw and no turn ending by itself
 /// (R345), so each test ends every turn it means to.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_burn_toxic_fixtures();
@@ -32,7 +32,7 @@ fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
         .id
 }
 
-/// A setup entry for a Unit already carrying counters.
+/// A setup entry for a Unit that already carries counters.
 fn with(def: &str, counters: Value) -> Value {
     json!({ "def": def, "counters": counters })
 }
@@ -52,7 +52,7 @@ fn toxic(s: &Scenario, id: &str) -> i32 {
     query::toxic_on(s.card(id))
 }
 
-/// The damage events of a step as (target, amount, via), in order.
+/// The damage events of a step, as (target, amount, via) in the order they happened.
 fn hits(events: &[GameEvent]) -> Vec<(String, i32, Option<KeywordKind>)> {
     events
         .iter()
@@ -89,7 +89,7 @@ mod r3540000_counters {
 
     /// R3540000: a count goes on only for an amount above 0, in a game still going, on a Unit that acts in a
     /// unit zone (or stands in the backrow). A Dormant Unit in its unit zone does not act (R1839000), nor
-    /// does a finished game's Unit; an amount of 0 too: each is 0, nothing set, nothing reported.
+    /// does a finished game's Unit, nor an amount of 0: each is 0, nothing set or reported.
     #[test]
     fn r3540000_a_count_goes_on_only_for_an_amount_above_0_on_an_acting_unit_in_a_game_still_going() {
         let s = board("r3540000-afflict", json!({}), json!({ "field": [PLAIN, PLAIN] }));
@@ -118,6 +118,7 @@ mod r3540000_counters {
         assert_eq!(afflicted(&mut over, &on_unit, BT_BURN), (0, 0));
         assert_eq!(burn_of(&over, &unit), 0);
 
+        // The acting Unit, in the game still going, takes it.
         assert_eq!(afflicted(&mut state, &on_unit, BT_BURN), (BT_BURN, 1));
         assert_eq!(burn_of(&state, &unit), BT_BURN);
     }
@@ -227,7 +228,7 @@ mod r3540001_tick {
         let armored = id_at(&s, P2, 1);
         let own = id_at(&s, P1, 1);
 
-        // p1's turn ends: p2's turn starts, only p2's counters tick.
+        // p1's turn ends: p2's turn starts, and only p2's counters tick.
         s.end_turn();
         assert_eq!(
             hits(s.last_events()),
@@ -360,6 +361,7 @@ mod r4154000_burn_at_turn_end {
                 ))
         );
 
+        // Gone: the next turn's end ticks nothing.
         s.end_turn();
         assert!(hits(s.last_events()).is_empty());
         assert_eq!(s.card(&armored).damage, 6);
@@ -396,7 +398,7 @@ mod r4154000_burn_at_turn_end {
         let shielded = id_at(&s, P2, 1);
         s.end_turn();
         assert_eq!(s.card(&shielded).divine_shield_spent, Some(true));
-        // The Burn's hit at p1's turn end was the shield's; p2's turn-start Toxic then landed.
+        // The Burn's hit at p1's turn end was the shield's; p2's turn start's Toxic then landed.
         assert_eq!(
             hits(s.last_events()),
             vec![(shielded.clone(), 2, Some(KeywordKind::Toxic))]
@@ -445,7 +447,7 @@ mod r4154000_burn_at_turn_end {
     }
 }
 
-/// R4154001: a Unit Immune to Toxic takes none, by verb, rider or conversion, and still takes Burn.
+/// R4154001: a Unit Immune to Toxic takes none, by a verb, a rider or a conversion, and still takes Burn.
 mod r4154001_immune_to_toxic {
     use super::*;
 
@@ -493,7 +495,7 @@ mod r3540002_riders {
     fn r3540002_no_rider_on_a_hero_the_hit_leaves_at_0() {
         let mut s = board("r3540002-hero-0", json!({ "field": [MACE] }), json!({}));
         let mace = id_at(&s, P1, 1);
-        // The Mace's hit takes the hero to exactly 0, so its Burn does not follow.
+        // The Mace's hit takes the hero to exactly 0: no life left, so its Burn does not follow.
         let attack = unit_view(s.state(), s.card(&mace)).attack;
         s.state_mut().players[P2].hero.health = attack;
         s.attack(&mace, "hero");
@@ -757,8 +759,8 @@ mod r5229000_the_rider_read {
     use super::*;
     use jackioh_engine::afflictions::Riders;
 
-    /// R5229000: `riders_of` reads the riders a source's hits carry (R3540002, R4783001), and `Riders::after`
-    /// what one hit adds to a target it left standing, as `ride_damage` does.
+    /// R5229000: `riders_of` reads the riders a source's hits carry (R3540002, R4783001), `Riders::after`
+    /// what one hit adds to a target it left standing.
     #[test]
     fn r5229000_riders_of_reads_what_a_hit_adds_to_a_survivor() {
         let s = board(
@@ -793,6 +795,7 @@ mod r5229000_the_rider_read {
             assert_eq!(riders.after(0), (0, 0), "a hit that dealt nothing adds nothing");
         }
 
+        // What the read says a hit adds is what the hit adds.
         let mut s = board(
             "r5229000-armored",
             json!({ "field": [MAGMA] }),

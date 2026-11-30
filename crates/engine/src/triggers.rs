@@ -675,8 +675,8 @@ const ROUNDS_LEFT_KEY: &str = "roundsLeft";
 
 /// R824 (Meditative #12): "trigger your End of turn effects" `rounds` times, now: each round queues
 /// `player`'s end-of-turn hooks as §2.2's step would (R68's order, R821's multiplier), nothing else of the
-/// turn's end (R62). Each round's entry queues the next as it pops, so it reads the board the one before
-/// left; waiting for the queue to empty would hang a forced attack's playout.
+/// turn's end (R62). Each round's entry in R68's queue queues the next as it pops, so it reads the board
+/// the one before left; waiting for the queue to empty would hang a forced attack's playout.
 pub fn queue_turn_hook_rounds(sink: &mut EngineSink<'_>, player: PlayerId, rounds: i32) {
     if rounds <= 0 {
         return;

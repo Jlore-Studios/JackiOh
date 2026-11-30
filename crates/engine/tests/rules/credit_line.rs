@@ -1,5 +1,6 @@
-//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana up to the limit through
-//! the one affordability function, the repayment schedule with forgiveness (R1224), the shared line.
+//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana up to the
+//! limit through the one affordability function, the repayment schedule with forgiveness (R1224),
+//! and the shared line.
 
 use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
 use jackioh_engine::testkit::*;
@@ -142,7 +143,7 @@ mod r1223_borrowing {
         );
         assert_eq!(after.players.p1.mana.current, 0);
         assert_eq!(after.players.p1.owed_instalments, Some(vec![1]));
-        // An X may come out of borrowed mana: 0 current + 3 of credit left.
+        // And an X may be chosen out of borrowed mana: 0 current + 3 of credit left.
         assert!(why_x_refused(&after, PlayerId::P1, 3, None).is_ok());
         assert!(why_x_refused(&after, PlayerId::P1, 4, None).is_err());
     }
@@ -176,6 +177,7 @@ mod r1224_repayment {
         let owed = pay_on(&mut state, PlayerId::P1, 3);
         assert_eq!(owed, 3);
         assert_eq!(state.players.p1.owed_instalments, Some(vec![1, 1, 1]));
+        // The next refresh takes the first instalment off what it gives.
         refresh_for(&mut state, PlayerId::P1, 4);
         assert_eq!(state.players.p1.mana.current, 3);
         assert_eq!(state.players.p1.owed_instalments, Some(vec![1, 1]));
@@ -192,7 +194,7 @@ mod r1224_repayment {
             json!({}),
         );
         state.players.p1.owed_instalments = Some(vec![3, 1, 1, 1]);
-        // A refresh giving nothing forgives the instalment: mana stays 0, the rest is dropped.
+        // A refresh that gives nothing forgives the instalment: mana stays 0 and the rest is dropped.
         refresh_for(&mut state, PlayerId::P1, 0);
         assert_eq!(state.players.p1.mana.current, 0);
         assert_eq!(state.players.p1.owed_instalments, Some(vec![1, 1, 1]));
@@ -232,7 +234,7 @@ mod r1224_repayment {
             slot(PlayerId::P1, Row::Backrow, 1),
             json!({}),
         );
-        // P1 still borrows the same way, repaid from P1's own refreshes.
+        // P2 to act; P1 still borrows the same way, repaid from P1's own refreshes.
         state.active = PlayerId::P2;
         state.players.p1.mana.current = 1;
         assert_eq!(pay_on(&mut state, PlayerId::P1, 3), 2);
@@ -272,6 +274,7 @@ mod r1224_repayment {
             assert_eq!(credit.owed, vec![1, 1]);
             assert_eq!(credit.used, Some(true), "still shown once the line is used");
         }
+        // The next refresh locks the first instalment's crystal.
         refresh_for(&mut state, PlayerId::P1, 4);
         let credit = view_for(&state, PlayerId::P1).you.credit.expect("a line acts");
         assert_eq!(credit.locked, Some(1));
@@ -294,11 +297,12 @@ mod r1224_repayment {
         find_instance(state, id).is_some_and(|card| matches!(card.zone, Zone::Field { .. }))
     }
 
+    /// `pay_mana` straight on the state, as the pay steps call it.
     fn pay_on(state: &mut GameState, player: PlayerId, amount: i32) -> i32 {
         pay_mana(state, player, amount)
     }
 
-    /// A refresh giving `given` mana, as `refresh_mana` does past the max math.
+    /// A refresh that gives `given` mana, as `refresh_mana` does past the max math.
     fn refresh_for(state: &mut GameState, player: PlayerId, given: i32) {
         let side = &mut state.players[player];
         side.mana.current = given;

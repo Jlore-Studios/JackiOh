@@ -1,8 +1,8 @@
-//! "After this attacks" (`Script.afterAttack`): the attacker's hook, run after the state check closing each
-//! of its combats, declared (§4.2 step 5) or forced (R53), and only for an attacker still on the field on the
-//! stay it attacked from (R2285001); never for an attack called off before it fought (R44). Classic+ #73.1
-//! uses it. "Whenever this attacks" (`afterAttackEvenIfGone`) runs the same hook at the same point even for
-//! an attacker that died or left, as the snapshot it fought with, once (R2396000): Core #32 (R426).
+//! "After this attacks" (`Script.afterAttack`): the attacker's hook, run once the state check closing each
+//! combat has run, declared (§4.2 step 5) or forced (R53), and only for an attacker still on the stay it
+//! attacked from: one that died there runs nothing (R2285001); never for an attack called off (R44). Classic+
+//! #73.1 Classic Golem uses it. "Whenever this attacks" (`afterAttackEvenIfGone`) runs for an attacker that
+//! died or left too, as the snapshot it fought with, once (R2396000): Core #32 Prem Panther (R426).
 
 use jackioh_engine::effects::forced_attacks_on;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -261,7 +261,7 @@ mod script_after_attack {
         assert_eq!(notes(&paused), vec!["death:ask"]);
         assert_eq!(owed_work(&paused, Some(AFTER_ATTACK_WORK)).len(), 1);
         let resumed = answer(&round_trip(&paused)).state;
-        // The Death finishes, then the hook, with the kill the check made and its attacker alive.
+        // The Death finishes, then the hook — with the kill the check made, and its attacker alive.
         assert_eq!(
             notes(&resumed),
             vec![
@@ -413,8 +413,7 @@ mod r2396000_whenever_this_attacks {
         game.play(input(json!({
             "type": "attack", "attackerId": fused.id, "targetId": blocker.id, "playerId": "p1"
         })));
-        // The fused card died: its "Whenever" part ran, as the snapshot it fought with; its "After" part did
-        // nothing.
+        // The fused card died: its "Whenever" part ran, as the snapshot, and its "After" part did nothing.
         assert!(
             game.state()
                 .players

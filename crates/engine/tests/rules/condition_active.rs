@@ -67,7 +67,7 @@ fn glow_field_trap() -> CardDef {
 fn glow_field_spell() -> CardDef {
     def("glow-field-spell", "Field Spell", 1955, json!({}))
 }
-/// A hooked Stack unit, to top a pile.
+/// A hooked Stack unit, to sit on top of a pile.
 fn glow_stack() -> CardDef {
     unit_def(
         "glow-stack",
@@ -91,11 +91,11 @@ fn quiet_unit() -> CardDef {
 fn unscripted_unit() -> CardDef {
     unit_def("unscripted-unit", 1959, json!({}))
 }
-/// A transient def with no script: only in `state.transientDefs`, never in a registry.
+/// A transient def with no script: it lives in `state.transientDefs` only, never in a registry.
 fn transient_unit() -> CardDef {
     unit_def("transient-unit", 1960, json!({}))
 }
-/// Two hooked units with independent hooks, for R196's fusions.
+/// Two hooked units whose hooks answer independently, for R196's fusions.
 fn glow_a() -> CardDef {
     unit_def("glow-a", 1961, json!({}))
 }
@@ -127,7 +127,7 @@ enum Which {
     B,
 }
 
-/// One question a hook was asked: its `ConditionContext`'s values, the state by address.
+/// One question a hook was asked: its `ConditionContext`'s values, the borrowed state by address.
 #[derive(Clone, Debug)]
 struct Asked {
     which: Which,
@@ -140,7 +140,7 @@ struct Asked {
     your_turn: bool,
 }
 
-/// The four hooks of one test: what each answers and was asked since its last clear.
+/// The four hooks of one test: what each answers and what each was asked since its last clear.
 struct Hooks {
     base_answer: Arc<AtomicBool>,
     radiant_answer: Arc<AtomicBool>,
@@ -314,8 +314,8 @@ fn has_key<T: serde::Serialize>(card: &T, key: &str) -> bool {
     json_of(card).get(key).is_some()
 }
 
-/// The flag as the view carries it: absent is `false`, a present key must hold exactly `true`, as R195 makes
-/// the key absent rather than `false`.
+/// The flag as the view carries it: absent is `false`, and a present key must hold exactly `true`,
+/// as R195 makes the key absent rather than `false`.
 fn glows<T: serde::Serialize>(card: Option<&T>) -> bool {
     let Some(card) = card else {
         panic!("no card at that place in the view");
@@ -407,7 +407,7 @@ mod r195_condition_active_in_the_viewer_s_hand_b1 {
 
         assert!(!has_key(&card, "conditionActive"));
         assert!(!view_json_mentions(&view, "conditionActive"));
-        // It was asked and said no: the absence is the hook's answer, not a skipped question.
+        // It was asked, and said no: the absence is the hook's answer, not a skipped question.
         assert!(!hooks.asked_about(&spell.id).is_empty());
     }
 
@@ -712,6 +712,7 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
         assert!(glows(with_prompt.you.units[0].as_ref()));
         assert!(glows(with_prompt.you.backrow[0].as_ref()));
 
+        // The end-of-turn window: not the main phase, and the field is still asked.
         state.phase = Phase::End;
         let at_end = view_for(&state, P1);
         assert!(glows(at_end.you.units[0].as_ref()));
@@ -768,6 +769,7 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
         {
             assert!(!has_key(card, "conditionActive"), "{}", card.instance_id);
         }
+        // Not vacuous: all three piles really traveled.
         assert!(
             view.you
                 .graveyard
@@ -882,6 +884,7 @@ mod r195_condition_active_is_the_viewer_s_alone_b4 {
         find_instance_mut(&mut state, &fired_field_trap.id)
             .expect("in the backrow")
             .face_up = Some(true);
+        // p2's own hooked unit, so p2's view has something to ask about.
         let their_unit = put(&mut state, &glow_unit().id, slot(P2, Row::Units, 2), json!({}));
 
         let mine = view_for(&state, P1);
@@ -1051,7 +1054,7 @@ mod r196_a_fusion_s_condition_met_is_its_ingredients_hooks_or_ed {
         let (mut state, hooks) = game("r196-context");
         let fused = craft(&mut state, &[glow_a().id, glow_b().id]);
 
-        // Both answer `false`: neither lights the card, and the or-ed hook still asks both.
+        // Both answer `false`: neither lights the card, and the or-ed hook still asks both ingredients.
         hooks.answer(Which::A, false);
         hooks.answer(Which::B, false);
         assert!(!condition_active(
@@ -1118,6 +1121,7 @@ mod r196_a_fusion_s_condition_met_is_its_ingredients_hooks_or_ed {
                 .iter()
                 .any(|ctx| ctx.zone == ConditionZone::Field && ctx.self_.id == target.id)
         );
+        // Still the controller's alone (R195).
         assert!(!glows(view_for(&state, P2).opponent.units[1].as_ref()));
 
         hooks.answer(Which::B, false);

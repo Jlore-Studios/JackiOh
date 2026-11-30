@@ -1,10 +1,9 @@
-//! R2521003 (#2521): `runActivation` with `spendUse` (S #26's "Activate your Universities", each "Activated
-//! at most once each turn") runs another card's ability only if unused this turn, counted as its own Activate
-//! counts it (B3.2 rules 1, 3, 9), then spends every use it has. It is still no activation of that card (no
-//! `activated` event) and R1876000's refusal of its own use is not read. Without `spendUse` nothing changes
-//! (R1876001).
+//! R2521003 (issue #2521): `runActivation` with `spendUse` (S #26 ZolarKeth's "Activate your Universities")
+//! runs another card's ability only when unused this turn, counted as its own Activate counts it (B3.2 rules
+//! 1, 3 and 9), then spends every use. It is no activation of the card's (no `activated` event) and
+//! R1876000's refusal is not read. Without `spendUse` nothing changes (R1876001).
 //!
-//! Fixtures: this file's `fx-` defs from 25220 (BUILD §0).
+//! Fixtures are this file's own: `fx-` defs indexed from 25220 (BUILD §0).
 
 use jackioh_engine::effects::{ActivationOfArgs, gain_mana, refuse_own_activate, run_activation};
 use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
@@ -115,7 +114,7 @@ fn board(seed: &str, field: Value) -> Scenario {
     s
 }
 
-/// The effect as a card's list would run it for p1, then the settle; its events.
+/// The effect as a card's list would run it, p1 its controller, then the settle; its events.
 fn apply(s: &mut Scenario, effect: Effect) -> Vec<GameEvent> {
     let state = s.state_mut();
     let mut events: Vec<GameEvent> = Vec::new();
@@ -239,7 +238,7 @@ mod r2521003_run_activation_spends_a_use {
         let academy = s.unit_at(P1, 4).id;
         let before = mana(&s);
         s.activate(first.as_str(), json!({}));
-        // The school's one use, and the academy's once, its two uses spent.
+        // The school's one use, and the academy once, its two uses spent.
         assert_eq!(mana(&s), before + 2 * GAIN);
         s.activate(second.as_str(), json!({}));
         // Each was Activated this turn, so the second dean runs neither.

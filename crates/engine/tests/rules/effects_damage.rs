@@ -1,6 +1,6 @@
-//! The `damage` effect itself (BUILD M3-T1; SPEC §6.3, §4.4, R85): what the factory a card script writes
-//! declares, hands the pipeline and emits, and what it does when its target is not there. `damage.rs` covers
-//! the ten pipeline steps of `deal_damage`.
+//! The `damage` effect itself (BUILD M3-T1; SPEC §6.3, §4.4, R85): what the factory a card script
+//! writes declares, hands the pipeline and emits, and what it does when its target is not there.
+//! `damage.rs` covers the ten pipeline steps of `deal_damage`.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::testkit::*;
@@ -13,6 +13,7 @@ use super::fixtures::combat::{armored, plain, shielded};
 use super::fixtures::harness::{Bench, events_of_type, new_game, put, slot};
 use crate::rules::fixtures::harness::{json_of, live};
 
+/// A Spell, so a damage effect can run with the resolving card as its source.
 fn bolt_def() -> CardDef {
     json_as(json!({
         "id": "ed-bolt",
@@ -41,8 +42,8 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// `make_context` reborrows its sink and the context outlives this function, so the sink is leaked (as
-/// `fixtures::harness::sink_for` leaks its rng and events).
+/// `make_context` reborrows its sink, and the context outlives this function, so the sink is leaked
+/// for the test's length (as `fixtures::harness::sink_for` leaks its rng and events).
 fn ctx_for<'a>(
     sink: EngineSink<'a>,
     self_: Option<&CardInstance>,
@@ -69,7 +70,7 @@ fn run(ctx: &mut EffectContext<'_>, effects: Vec<Effect>) {
     }
 }
 
-/// A Spell mid-resolution: the source its own damage carries (§10.5 step 4).
+/// A Spell mid-resolution: the source a Spell's own damage carries (§10.5 step 4).
 fn resolving_bolt(state: &mut GameState) -> CardInstance {
     let card = new_instance(state, "ed-bolt", P1, Zone::Resolving { player: P1 });
     state.players.p1.resolving.push(card.clone());
@@ -305,7 +306,7 @@ mod the_damage_effect_s6_3_s4_4_r85_m3_t1 {
             assert_eq!(events_of_type(negated.events, GameEventType::Healed).len(), 0);
         }
 
-        // With no instance as source the damage still lands, but no hero heals.
+        // With no instance to be the source the damage still lands, but no hero heals.
         let mut sink = Bench::new(&state);
         let mut sourceless = ctx_for(sink.sink(&mut state), None, None);
         run(
@@ -368,7 +369,7 @@ mod the_damage_effect_s6_3_s4_4_r85_m3_t1 {
             );
             seen.push(mode.events.clone());
         }
-        // And "itself" while no instance is resolving.
+        // And "itself" while no instance is resolving (a Spell's own script).
         {
             let mut sink = Bench::new(&state);
             let mut no_self = ctx_for(sink.sink(&mut state), None, None);

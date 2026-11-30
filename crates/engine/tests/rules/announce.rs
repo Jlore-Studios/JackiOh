@@ -1,6 +1,6 @@
 //! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): §10.5 gains a step between 3 and
-//! 4, where the paid-for card waits in its player's resolving zone while Counters answer it, traps first.
-//! Fixtures have the shapes of Classic #4, #10, #17, #72, #87 and AI Refusal.
+//! 4, where the paid-for card waits in its resolving zone while Counters answer it, traps first. Fixtures
+//! have the shapes of Classic #4, #10, #17, #72, #87 and AI Refusal.
 
 use jackioh_engine::announce::open_announces;
 use jackioh_engine::testkit::*;
@@ -12,7 +12,7 @@ use crate::rules::fixtures::harness::{
 };
 use crate::rules::fixtures::play_pipeline_a::{PA, register_play_a, with_play_a};
 
-/// A game in p1's first main phase, both mulligans kept, with this file's fixtures registered.
+/// A game in p1's first main phase, mulligans kept, with this file's fixtures registered.
 fn game(seed: &str) -> GameState {
     let mut ready = begin_game(&with_play_a(new_game(seed, None))).state;
     for player in [PlayerId::P1, PlayerId::P2] {
@@ -208,7 +208,7 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
         assert!(ids(&after.players.p1.graveyard).contains(&crier.id));
         assert_eq!(after.players.p1.resolving, Vec::<CardInstance>::new());
         assert_eq!(after.players.p1.mana.current, mana - 1);
-        // §10.5 step 4 never ran, so no count moved: the turn log, the game counter, E4's records.
+        // §10.5 step 4 never ran, so no count moved: turn log, game counter, E4's records.
         assert_eq!(after.players.p1.turn_log.cards_played, 0);
         assert_eq!(after.players.p1.turn_log.played_ids, Vec::<String>::new());
         assert_eq!(after.players.p1.turn_log.played_by_type, None);

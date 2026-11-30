@@ -1,7 +1,7 @@
-//! §4.5 step 3's Death for a backrow card (docs/classic-sets.md A5, Classic+ #61, #12.8): a Field Spell, Trap
-//! or Field Trap printing Death fires it going from its backrow zone to a graveyard, destroyed or sacrificed,
-//! in R68's order beside its side's units; never on a bounce or an exile (§6.2), though one dying into exile
-//! fires it (R4207000).
+//! §4.5 step 3's Death for a backrow card (docs/classic-sets.md A5, Classic+ #61 Bauble Bubble, #12.8
+//! Frostspatula destroyed in the backrow): a Field Spell, Trap or Field Trap printing Death fires it going
+//! from its backrow zone to a graveyard, destroyed or sacrificed as a Unit's does, in R68's order beside its
+//! side's units; never on a bounce or an exile (§6.2), though one that dies into exile fires it (R4207000).
 
 use serde::Serialize;
 
@@ -14,7 +14,7 @@ use crate::rules::fixtures::damage_combat::{
 };
 use crate::rules::fixtures::harness::{by, events_of_type, in_hand, input, live_mut, put, sink_for, slot};
 
-/// Each event's `instanceId`, from the events' JSON.
+/// Each event's `instanceId`, read off the events' JSON.
 fn instance_ids(events: impl Serialize) -> Vec<String> {
     let json = serde_json::to_value(events).expect("events serialize");
     json.as_array()

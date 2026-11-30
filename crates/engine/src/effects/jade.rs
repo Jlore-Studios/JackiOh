@@ -1,8 +1,7 @@
-//! ME-JADE (Meditative #39.2 Jade, #39.4 Red Jade, #39.5 Jade Beauty; docs/meditative-set.md M5):
-//! each player's public Jade Counter, which only rises, so each crossing of `JADE_BEAUTY_AT` (summon a
-//! Jade Beauty, R64, no Cry) and `JADE_ASCEND_AT` (make every Jade Beauty its player controls Radiant,
-//! or summon a Radiant one) happens once a game, in that order (MD-C3, R962). A full row summons
-//! nothing, and that threshold is spent all the same. `PlayerState.jade` starts absent (D14).
+//! ME-JADE (Meditative #39.2, #39.4, #39.5; docs/meditative-set.md M5): a public Jade Counter that only
+//! rises, so `JADE_BEAUTY_AT` (summon a Jade Beauty, R64, no Cry) then `JADE_ASCEND_AT` (Beauties made
+//! Radiant, or a Radiant one summoned) each fire once a game (MD-C3, R962), even into a full row.
+//! `PlayerState.jade` starts absent (D14).
 
 use serde::{Deserialize, Serialize};
 
@@ -14,8 +13,7 @@ use crate::script::Effect;
 use crate::wire::{GameEvent, Row};
 use crate::zones::{card_at, slots_of, standing_units_of};
 
-/// `addJade`'s argument: how much the counter rises by, and whose (default the controller's own,
-/// which is what a resolving Jade or Red Jade adds to, MD-C2).
+/// `addJade`'s argument (whose: default the controller, MD-C2).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -25,8 +23,7 @@ pub struct AddJadeArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R961, R962, MD-C2, MD-C3: raise a player's Jade Counter by `amount` (a public `jadeChanged`); an add
-/// of 0 or less changes nothing.
+/// R961, R962, MD-C2, MD-C3: raise a Jade Counter (public `jadeChanged`); 0 or less does nothing.
 pub fn add_jade(args: AddJadeArgs) -> Effect {
     Effect::new("addJade", move |ctx| {
         if args.amount <= 0 {
@@ -49,7 +46,7 @@ pub fn add_jade(args: AddJadeArgs) -> Effect {
             (beauty.apply)(ctx);
         }
         if before < JADE_ASCEND_AT && JADE_ASCEND_AT <= after {
-            // R1081000: a Jade Beauty standing in the backrow is one of them, after the unit row's.
+            // R1081000: a backrow Jade Beauty counts too, after the unit row's.
             let beauties: Vec<String> = slots_of(player, Row::Units)
                 .into_iter()
                 .filter_map(|slot| card_at(ctx.sink.state, slot).cloned())

@@ -1,7 +1,7 @@
-//! "After this is attacked" (`Script.afterAttacked`): the defender's hook, run after the state check closing
-//! each combat it was the target of (§4.2 step 5; forced, R53), also when it died there, on the snapshot it
-//! fought with (R78, R89); never for a Cleave splash or an attack on the hero. The attacker's hook runs
-//! first. Meditative #49.3 (MD-C26, R1026) uses it.
+//! "After this is attacked" (`Script.afterAttacked`): the defender's hook, run once the state check closing
+//! each combat it was the target of has run (§4.2 step 5; a forced one's, R53), also when it died there, on
+//! the snapshot it fought with (R78, R89); never for a Cleave splash nor an attack on the hero. The
+//! attacker's hook runs first. Meditative #49.3 AI Girlfriend (MD-C26, R1026) uses it.
 
 use jackioh_engine::combat::{AFTER_ATTACK_WORK, AFTER_ATTACKED_WORK, ALLY_ATTACK_WORK};
 use jackioh_engine::effects::forced_attacks_on;
@@ -216,7 +216,7 @@ mod script_after_attacked {
             slot(P2, Row::Units, 2),
             Default::default(),
         );
-        // Beside the target: the Cleave kills it, and its Death asks in the check closing the combat.
+        // Beside the target: the Cleave kills it, and its Death asks in the check that closes the combat.
         let doomed = put(
             &mut state,
             &death_asker.id,

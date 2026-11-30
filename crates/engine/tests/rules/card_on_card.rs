@@ -1,7 +1,7 @@
-//! The card-on-card verbs (#1850, R1850000–R1850005) via `fixtures/card_on_card.rs`: Duo and Squad, exile
+//! The card-on-card verbs (#1850, R1850000–R1850005) through `fixtures/card_on_card.rs`: Duo and Squad, exile
 //! auras, holding a permanent beneath a card until it leaves, a beneficial Spell cast for yourself instead,
-//! and Radiant on reaching N keywords. Copying a Unit's text (R1850000) is in `unit_text.rs`, Crater on a
-//! Field Spell (R1850006) in `crater.rs`.
+//! and Radiant on reaching N keywords. Copying a Unit's text (R1850000) is in `unit_text.rs` (#2273), Crater
+//! on a Field Spell (R1850006) in `crater.rs`.
 
 use jackioh_engine::reduce::{legal_actions, reduce};
 use jackioh_engine::testkit::*;
@@ -16,7 +16,7 @@ use super::fixtures::card_on_card::{apply, at, destroy, instance, on_field, pass
 use super::fixtures::combat::stacker;
 use super::fixtures::harness::{act_ok, events_of_type, in_hand, json_of, put, sink_for, slot};
 
-/// The board settled with nothing applied: a state check.
+/// The board settled with nothing applied: a state check, as after any effect.
 fn check(state: &mut GameState) -> Vec<GameEvent> {
     apply(
         state,
@@ -26,7 +26,7 @@ fn check(state: &mut GameState) -> Vec<GameEvent> {
     )
 }
 
-/// R1839000: make the card `id` Dormant until an effect awakens it, or awaken it.
+/// R1839000: make the card on the field `id` Dormant until an effect awakens it, or awaken it.
 fn set_dormant(state: &mut GameState, id: &str, dormant: bool) {
     let live = find_instance_mut(state, id).expect("on the field");
     live.slumber = dormant.then_some(Slumber { turns: None });
@@ -267,6 +267,7 @@ mod r1850002_exile_auras {
             false,
             json!({ "zone": { "row": "units", "lane": 1 } }),
         );
+        // Its Cry resolves, then the state check after it exiles it.
         assert_eq!(played.state.players.p2.hero.health, before - 1);
         assert!(top(&played.state, P1, 1).is_none());
         let damage_at = played
@@ -298,6 +299,7 @@ mod r1850002_exile_auras {
         put(&mut state, &tag_exiler().id, slot(P1, Row::Units, 2), json!({}));
         let events = check(&mut state);
         assert_eq!(exiled(&events), vec![other.id.clone(), dear.id.clone()]);
+        // Its scope is the Units: a Field Spell is no Unit.
         for id in [&mine.id, &theirs.id, &field.id] {
             assert!(on_field(&state, id));
         }
@@ -355,14 +357,15 @@ mod r1850002_exile_auras {
         let source = put(&mut state, &cheap_exiler().id, slot(P1, Row::Units, 2), json!({}));
         set_dormant(&mut state, &source.id, true);
         assert!(exiled(&check(&mut state)).is_empty());
+        // Awake, its aura passes the Dormant card by, as every walk of the board does.
         set_dormant(&mut state, &source.id, false);
         assert_eq!(exiled(&check(&mut state)), vec![theirs.id.clone()]);
         assert!(on_field(&state, &asleep.id));
     }
 
-    /// R1850002: a source exiles every card it reaches before the walk moves on: the cheap exiler's two cards
-    /// go, then the tag exiler, reaching no Human, takes the cheap exiler (#3836: a walk exiling one card a
-    /// source and leaving the rest to the next pass lived).
+    /// R1850002: a source exiles every card it reaches before the walk comes to the next: the cheap exiler's
+    /// two cards go, then the tag exiler, which reaches no Human, takes the cheap exiler (#3836: a walk
+    /// exiling one card a source and leaving the rest to the next pass lived).
     #[test]
     fn r1850002_a_source_exiles_all_it_reaches_before_the_walk_comes_to_the_next() {
         let mut state = playing("walk");
@@ -461,6 +464,7 @@ mod r1850003_hold_beneath {
 
     #[test]
     fn r1850003_a_new_holder_summons_it_for_its_controller() {
+        // Base: the Sack is the enemy's, and so is what comes out of it.
         let mut state = playing("sack");
         let held = put(&mut state, &dear().id, slot(P2, Row::Units, 2), json!({}));
         let played = play(
@@ -489,6 +493,7 @@ mod r1850003_hold_beneath {
         let events = destroy(&mut state, &bag.id);
         assert_eq!(summoned(&events), vec![(held.id.clone(), P2)]);
 
+        // Radiant: the Sack is yours, and so is what comes out of it; its owner stays.
         let mut state = playing("sack-radiant");
         let held = put(&mut state, &dear().id, slot(P2, Row::Units, 2), json!({}));
         let played = play(
@@ -519,7 +524,7 @@ mod r1850003_hold_beneath {
         );
         let mut state = played.state;
         let bag = top(&state, P2, 1).expect("the Sack in p2's first zone");
-        // A Stack card tops the Sack: beneath it, the Sack is still on the field (§3.2), so it holds.
+        // A Stack card tops the Sack: beneath it the Sack is still on the field (§3.2), so it holds.
         let mut cover = new_instance(&mut state, &stacker.id, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
@@ -560,7 +565,7 @@ mod r1850003_hold_beneath {
         assert_eq!(state.held, None);
     }
 
-    /// The `held` events of `events` as `viewer` reads them.
+    /// The `held` events of the window `events`, as `viewer` reads them.
     fn held_seen(state: &GameState, events: Vec<GameEvent>, viewer: PlayerId) -> Vec<Value> {
         let mut state = state.clone();
         state.applied = vec![AppliedAction {
@@ -620,7 +625,7 @@ mod r1850003_hold_beneath {
 
     #[test]
     fn r1850003_a_held_card_reads_to_both_seats_held_and_released() {
-        // I6: a held card is in no pile, yet it went face-up, so `held` naming it hides nothing from a seat.
+        // I6: a held card is in no pile, yet went face-up, so `held` naming it hides nothing from a seat.
         let mut state = playing("held-i6");
         let held = put(&mut state, &crier().id, slot(P2, Row::Units, 2), json!({}));
         let played = play(&state, P1, &ticket().id, false, at("backrow", 1, &held.id));
@@ -642,8 +647,8 @@ mod r1850003_hold_beneath {
 
     #[test]
     fn r1850003_a_held_cards_hidden_nerfs_ride_it_and_no_seats_copy_holds_them() {
-        // R1845000: a hidden Nerf rides its card beneath a holder too, and a seat's copy (the dry run's, the
-        // AI's redaction) drops it there.
+        // R1845000: a hidden Nerf rides its card beneath a holder too, and a seat's copy (dry run, AI
+        // redaction) drops it there.
         const HIDDEN_NERFS: i32 = 2;
         let counts = |state: &GameState| -> Vec<Option<i32>> {
             state
@@ -687,6 +692,7 @@ mod r1850003_hold_beneath {
         assert_eq!(top(&state, P2, 1).map(|card| card.id), Some(held.id.clone()));
         assert_eq!(state.held, None);
 
+        // Its holder's leaving later summons nothing: the card stays where it went since.
         destroy(&mut state, &held.id);
         assert!(summoned(&destroy(&mut state, &holder)).is_empty());
         assert!(state.players.p2.graveyard.iter().any(|card| card.id == held.id));
@@ -711,7 +717,7 @@ mod r1850003_hold_beneath {
         assert!(on_field(&state, &trap.id));
     }
 
-    /// R1850003: a holder that found no zone to land in holds nothing, so the state check gives the card
+    /// R1850003: a holder that found no zone to land in holds nothing, so the same state check gives the card
     /// back: here for the Sack's controller, whose zones are full, so it is exiled (#3836: a holder had to
     /// have left the field as well as be off it).
     #[test]
@@ -742,7 +748,7 @@ mod r1850003_hold_beneath {
     }
 
     /// R1850003: a card comes back by the standing rule, no seat's effect, so its summon names no creator
-    /// (R2089000's record), though it comes back for the seat not on turn (#3836).
+    /// (R2089000's record), though it returns for the seat not on turn (#3836).
     #[test]
     fn r1850003_a_card_back_for_the_seat_not_on_turn_names_no_creator() {
         let mut state = playing("creator");
@@ -1046,6 +1052,7 @@ mod r1850004_cast_for_yourself {
         let played = boost_on(&state, &mine.id);
         assert_eq!(events_of_type(&played.events, GameEventType::TrapFired).len(), 1);
         assert_eq!(events_of_type(&played.events, GameEventType::Countered).len(), 1);
+        // The caster is the Trap's owner, offered their own side alone.
         let pending = played.state.pending.clone().expect("the cast's target prompt");
         assert_eq!(pending.player_id, P2);
         let offered: Vec<Selection> = pending
@@ -1162,7 +1169,7 @@ mod r1850004_cast_for_yourself {
         let mine = put(&mut state, &cheap().id, slot(P1, Row::Units, 1), json!({}));
         let played = boost_on(&state, &mine.id);
         assert_eq!(events_of_type(&played.events, GameEventType::TrapFired).len(), 1);
-        // p2 has no Unit: the declaration is passed and the Spell resolves into nothing.
+        // p2 has no Unit: the declaration is passed, and the Spell resolves into nothing.
         assert_eq!(played.state.pending, None);
         assert_eq!(
             find_instance(&played.state, &mine.id)
@@ -1200,6 +1207,7 @@ mod r1850005_radiant_at_n_keywords {
         let mut state = playing("rod");
         let card = put(&mut state, &rod().id, slot(P1, Row::Units, 1), json!({}));
         assert!(events_of_type(&check(&mut state), GameEventType::RadiantSet).is_empty());
+        // A kind it has already counts once.
         grant(&mut state, &card.id, json!({ "kind": "Taunt" }));
         assert!(!find_instance(&state, &card.id).expect("the rod").radiant);
         let events = grant(&mut state, &card.id, json!({ "kind": "Divine Shield" }));
