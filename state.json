@@ -46494,6 +46494,14 @@
         "title": "Patch: an emote the practice AI queued is dropped with its game, so it never pops up in the next game or plays over the menus",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-30T10:02:25Z",
+        "number": 5534,
+        "reason": "The gap is real: the card-specific screens it cites read 0 to 6 decided deals (crates/ai/src/config.rs:1042-1090) and R5224002 shipped unscreened (:301). But the suggestion never mentions the forced-card tool that already exists: `cargo jackioh stats --force <id>` plus `stats compare` (R1284000; crates/ai/src/dev_run.rs:122, docs/issues-and-patches.md:440-447) already gives a paired win read acros",
+        "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -47396,6 +47404,13 @@
         "number": 5416,
         "reason": "The deck half is a confirmed bug worth building alone: R1857001 says the Dormant Starship is in no deck and `deckable` (`catalog.rs:1192`) refuses it, but the validator's L3 checks only Token and set (`validator.rs:359-375`) and `poolFrom` offers it; the pack and collection half is an economy call, because \u00a714.3 defines a pack's pool as every non-token card, R2943000/R2944000 treat the Starship as",
         "title": "Patch: no pack, deck or collection count holds the Dormant Starship, the hull only a Starship Piece's death makes",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-11-30T10:02:25Z",
+        "number": 5534,
+        "reason": "The gap is real: the card-specific screens it cites read 0 to 6 decided deals (crates/ai/src/config.rs:1042-1090) and R5224002 shipped unscreened (:301). But the suggestion never mentions the forced-card tool that already exists: `cargo jackioh stats --force <id>` plus `stats compare` (R1284000; crates/ai/src/dev_run.rs:122, docs/issues-and-patches.md:440-447) already gives a paired win read acros",
+        "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
         "why": "rejected by the judge"
       }
     ],
