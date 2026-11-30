@@ -22210,20 +22210,14 @@
     "what": "review #5492 on muse"
   },
   "last_sweep": {
-    "at": "2026-11-30T06:59:22Z",
+    "at": "2026-11-30T07:12:44Z",
     "notes": [
-      "#5470 is held for `claude-7` until 01:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "delivered review #5495 on claude-4 (run 46369464603): reviewed",
-      "delivered review #5498 on claude-1 (run 46364064847): built",
-      "delivered build #5491 on claude-3 (run 46354380334): built",
-      "started review #5509 on claude-3 (run 46370772885)",
-      "started build #5470 on claude-7 (run 46370862504)",
-      "started review #5498 on muse (run 46370953949)",
-      "started plan #5508 on muse (run 46371041324)",
-      "started build #5497 on claude-4 (run 46371133032)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "#5508: typed it Task"
+      "delivered plan #5508 on muse (run 46371041324): planned",
+      "delivered review #5498 on muse (run 46370953949): reviewed",
+      "delivered review #5492 on claude-6 (run 46342485075): built",
+      "started build #5508 on muse (run 46372462539)",
+      "started review #5492 on muse (run 46372557059)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22929,7 +22923,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T06:59:22Z",
+  "loop_tick": "2026-11-30T07:12:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
