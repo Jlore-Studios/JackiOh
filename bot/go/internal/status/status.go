@@ -29,14 +29,13 @@ import (
 var Doing = map[string]string{"plan": "planning", "build": "building", "revise": "revising",
 	"review": "reviewing"}
 
-// LiveDoing is what a run is doing to an item, by its kind of run (`config.LiveRuns`), which the
-// claim keeps in the item's record (`live`) beside its live label.
+// LiveDoing is what a run is doing to an item, by its kind of run (`config.LiveRuns`).
 var LiveDoing = map[string]string{"planning": "planning", "splitting": "splitting", "building": "building",
 	"revising": "revising", "fixing-ci": "fixing CI on", "resolving": "resolving the conflicts of",
 	"reviewing": "reviewing", "reconciling": "reconciling"}
 
-// DoingOf is what the run holding an item does to it, from its record: its live run's verb, else
-// its kind's (a planning run's for a plan), else "working on".
+// DoingOf is what the run holding an item does to it: its live run's verb, else its kind's, else
+// "working on".
 func DoingOf(record *pyjson.Object) string {
 	if does, ok := LiveDoing[py.OrStr(record.Get("live"), "")]; ok {
 		return does
@@ -51,8 +50,7 @@ func DoingOf(record *pyjson.Object) string {
 	return "working on"
 }
 
-// The lanes (`held`, `live`) are dict[int, str] in the Python: item number (0 for a survey) ->
-// provider id. They are *pyjson.Object here, keyed by the number in decimal, in the Python's order.
+// The lanes (`held`, `live`) are *pyjson.Object keyed by item number (0 for a survey) in decimal.
 
 func laneNumber(key string) int { n, _ := strconv.Atoi(key); return n }
 
@@ -78,7 +76,6 @@ func numbers(items []*pyjson.Object) string {
 	return strings.Join(shown, ", ")
 }
 
-// usageArg is a reading as the `usage` argument: a None reading stays None.
 func usageArg(usage *pyjson.Object) any {
 	if usage == nil {
 		return nil
@@ -86,7 +83,6 @@ func usageArg(usage *pyjson.Object) any {
 	return usage
 }
 
-// capOf is caps.get(window): the cap, and false for None.
 func capOf(caps *pyjson.Object, window string) (float64, bool) {
 	v := caps.Get(window)
 	if v == nil {
@@ -96,9 +92,9 @@ func capOf(caps *pyjson.Object, window string) (float64, bool) {
 	return f, true
 }
 
-// CapText is the cap on a usage window now: "cap 90%" or "no cap", and for a subscription whose
-// cap changes with its hours (`off_hours`) the other one too: "cap 50% now, 70% in its hours".
-// With its reading, a cap its last hour or its late week raised says so (`caps_at`).
+// CapText is the cap on a usage window now: "cap 90%" or "no cap", and for a subscription whose cap
+// changes with its hours (`off_hours`) the other one too. With its reading, a cap its last hour or
+// its late week raised says so (`caps_at`).
 func CapText(ctx *hctx.Context, provider *providers.Provider, window string, usage any /* = None */) string {
 	cfg := ctx.Cfg
 	now := ctx.Now()
@@ -137,7 +133,6 @@ func CapText(ctx *hctx.Context, provider *providers.Provider, window string, usa
 	return fmt.Sprintf("%s now, ", text) + inHours + " in its hours"
 }
 
-// windowSpan is providers.WINDOWS[window].
 func windowSpan(window string) time.Duration {
 	span, ok := providers.Windows[window]
 	if !ok {
@@ -146,9 +141,9 @@ func windowSpan(window string) time.Duration {
 	return span
 }
 
-// WindowNotes is what a reader needs beside a usage window's reading: its cap now (`cap_text`),
-// the line a build, a revision or a plan must start under (`start_headroom`), the minutes it has
-// spent of a budget, and when the window resets (`when` writes the time: "in 3h 10m" by default).
+// WindowNotes is what a reader needs beside a usage window's reading: its cap now, the line a
+// build, a revision or a plan must start under (`start_headroom`), the minutes spent of a budget,
+// and when the window resets.
 func WindowNotes(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.Object, window string, when func(time.Time) string /* = None */) []string {
 	now := ctx.Now()
 	if when == nil {
@@ -235,26 +230,23 @@ func usageText(provider *providers.Provider, entry *pyjson.Object, ctx *hctx.Con
 	return "no reading yet"
 }
 
-// Record is status._record: the state record of a lane: an item's, or a suggestion survey's
-// (a lane of 0 or less, `plan.IsSurveyLane`, #4026). A missing record reads as an empty one.
+// Record is the state record of a lane: an item's, or a suggestion survey's (a lane of 0 or less,
+// `plan.IsSurveyLane`, #4026). A missing record reads as an empty one.
 func Record(state *pyjson.Object, number int) *pyjson.Object {
 	if plan.IsSurveyLane(number) {
 		return plan.SurveyRecord(state, number)
 	}
-	// A record that is there but not an object reads as empty too; the Python's `.get` on it
-	// raised AttributeError.
+	// A record that is there but not an object reads as empty too.
 	if record, ok := state.Obj("items").Get(strconv.Itoa(number)).(*pyjson.Object); ok {
 		return record
 	}
 	return pyjson.New()
 }
 
-// RecordOf is status.record_of (= _record).
 var RecordOf = Record
 
-// LanesNow is the lanes the state file says are held (item number, or a survey's lane of 0 or
-// less, -> provider),
-// and those of them whose run GitHub has not seen end.
+// LanesNow is the lanes the state file says are held (item number, or a survey's lane of 0 or less,
+// -> provider), and those of them whose run GitHub has not seen end.
 func LanesNow(ctx *hctx.Context, state *pyjson.Object) (*pyjson.Object, *pyjson.Object) {
 	held := pyjson.New()
 	for _, issue := range plan.WorkingThreads(ctx) { // closed ones too: a run goes on until it ends
@@ -268,8 +260,8 @@ func LanesNow(ctx *hctx.Context, state *pyjson.Object) (*pyjson.Object, *pyjson.
 	return held, LiveLanes(ctx, state, held)
 }
 
-// LiveLanes is `held` without the runs GitHub says have ended (the next plan requeues their items).
-// A run GitHub cannot read counts as still going, as it does for the plan (`plan.read_lanes`).
+// LiveLanes is `held` without the runs GitHub says have ended. A run GitHub cannot read counts as
+// still going (`plan.read_lanes`).
 func LiveLanes(ctx *hctx.Context, state *pyjson.Object, held *pyjson.Object) *pyjson.Object {
 	live := pyjson.New()
 	for _, key := range held.Keys() {
@@ -402,8 +394,8 @@ func ProviderLines(ctx *hctx.Context, state *pyjson.Object, held *pyjson.Object)
 	var lines []string
 	for _, provider := range cfg.Pool.Ordered() {
 		entry := providers.PeekRecord(state, provider.ID)
-		// An idle subscription waits for a build, a revision or a plan, which start only
-		// `start_headroom` under each cap (`plan._usable`).
+		// An idle subscription waits for a build, a revision or a plan, which start only `start_headroom`
+		// under each cap (`plan._usable`).
 		reason := providers.StartReason(provider, state, ctx.Now(), cfg.Timezone, cfg.Secrets)
 		var nowDoing string
 		if number, ok := busy[provider.ID]; ok {
@@ -412,8 +404,7 @@ func ProviderLines(ctx *hctx.Context, state *pyjson.Object, held *pyjson.Object)
 				nowDoing = fmt.Sprintf("**working on #%d**", number)
 			}
 		} else if reason == "" {
-			// Nothing holds it back; whether the queue has work for it is the planner's
-			// (the status issue's Queue says which item it takes next, if any).
+			// Nothing holds it back; whether the queue has work for it is the planner's.
 			nowDoing = "idle, nothing holds it back"
 		} else {
 			nowDoing = reason

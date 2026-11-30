@@ -4,18 +4,17 @@
 //
 // The bot may not change `bot/`, `.harness/`, `.squishy/` or `.github/` (the path guard puts such a
 // change back, and deliver refuses to push one), holds no secret it was not given, and has no
-// dashboard: GitHub's settings and secrets, Supabase and Cloudflare are a person's.
-// No run can finish an item that needs one of those, and asking the same question run after run
-// spends a run each time (#760 spent two). So the bot hands it over: its own labels come off
-// (`LETS_GO`: `bot:blocked`, the queue and the stages), it unassigns itself and assigns the people
-// (`triage.HUMANS`, as `human` does), labels it `human required` and names them in a comment that
-// says what a person must do (`ask`). It archives its work on the item (#3009, `queue.Archive`):
-// it forgets the item's queue, holds, lanes, decision, merge and session, its open pull request
-// goes back to a draft with auto-merge off, and the comment, on the item and on that pull request,
-// says where the work is (its branch, pull request and head). The item is then people's, as one
-// labelled `human` is (`queue.is_human`): an item is `human` or `human required` (people's) or
-// carries the bot's labels (the bot's), never both. A person who did only their part takes the
-// label off and queues the rest; one who builds it all closes it.
+// dashboard: GitHub's settings and secrets, Supabase and Cloudflare are a person's. No run can
+// finish an item that needs one of those, and asking the same question run after run spends a run
+// each time (#760 spent two). So the bot hands it over: its own labels come off (`LETS_GO`), it
+// unassigns itself and assigns the people (`triage.HUMANS`, as `human` does), labels it `human
+// required` and names them in a comment that says what a person must do (`ask`). It archives its
+// work on the item (#3009, `queue.Archive`): it forgets the item's queue, holds, lanes, decision,
+// merge and session, its open pull request goes back to a draft with auto-merge off, and the
+// comment says where the work is (its branch, pull request and head). The item is then people's,
+// as one labelled `human` is (`queue.is_human`): `human` or `human required` (people's) or the
+// bot's labels (the bot's), never both. A person who did only their part takes the label off and
+// queues the rest; one who builds it all closes it.
 //
 // What says an item needs a person:
 //
@@ -38,10 +37,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/triage"
 )
 
-// LetsGo are the labels that say the bot has an item, which come off when it hands the item
-// over: the queue's state labels (`bot:blocked` among them), the Needs plan stage, a hold for its
-// owner (`bot:waiting`, #2748) and the modes. What says what a thread is (`bot:pr`,
-// `bot:pr-open`, `bot:planned`) stays.
+// LetsGo are the labels that say the bot has an item, which come off when it hands the item over:
+// the queue's state labels (`bot:blocked` among them), the Needs plan stage, a hold for its owner
+// (`bot:waiting`, #2748) and the modes. What says what a thread is (`bot:pr`, `bot:pr-open`,
+// `bot:planned`) stays.
 var LetsGo = letsGo()
 
 func letsGo() map[string]bool {
@@ -55,32 +54,27 @@ func letsGo() map[string]bool {
 	return out
 }
 
-// said is _SAID, `(?im)^[\s>*_]*human required[*_]*\s*:[*_]*\s*(.*)$`: a planner's own word that
-// only a person can do the task: `**Human required:** <what>`.
+// said is `(?im)^[\s>*_]*human required[*_]*\s*:[*_]*\s*(.*)$`: a planner's own word that only a
+// person can do the task: `**Human required:** <what>`.
 var said = regexp.MustCompile(`(?im)^[` + py.SpaceClass + `>*_]*human required[*_]*` + py.ReS + `*:[*_]*` +
 	py.ReS + `*(.*)$`)
 
-// goal is _GOAL, `(?im)^\s*(?:#+\s*)?(?:\d+\.\s*)?\**\s*goal\b`: the plan's **Goal** heading: the
-// planner's line goes before it (`bot/prompts/plan.md`). Only its start is read, so its `\b`
-// (Unicode in Python, which RE2 has not) is written as the end of the text or a character after
-// "goal" that is not a word character.
+// goal is the plan's **Goal** heading: the planner's line goes before it (`bot/prompts/plan.md`).
+// Only its start is read, so its `\b` (Unicode in Python, which RE2 has not) is written as the end
+// of the text or a character after "goal" that is not a word character.
 var goal = regexp.MustCompile(`(?im)^` + py.ReS + `*(?:#+` + py.ReS + `*)?(?:\p{Nd}+\.` + py.ReS +
 	`*)?\**` + py.ReS + `*goal(?:$|` + py.ReNotW + `)`)
 
-// headLines is how many lines open a plan with no **Goal** heading, where the planner's line may
-// stand.
+// headLines is how many lines open a plan with no **Goal** heading, where the line may stand.
 const headLines = 5
 
-// nobody is what a planner writes on the line when no person is needed after all.
 var nobody = map[string]bool{"no": true, "none": true, "n/a": true, "na": true, "nothing": true,
 	"false": true, "not needed": true, "not required": true, "-": true}
 
-// aside is where the planner's first words on the line stop and an aside begins: "none. One
-// plan, one pull request" (#3352) says nobody is needed as plainly as "none" alone, so the
-// line's words are read up to the first of these as well as whole.
+// aside is where the planner's first words on the line stop and an aside begins: "none. One plan,
+// one pull request" (#3352) says nobody is needed as plainly as "none" alone.
 var aside = regexp.MustCompile(`[.;(]| [-–—] `)
 
-// saysNobody is whether the line's words, or its words up to an aside, are one of `nobody`.
 func saysNobody(words string) bool {
 	plain := strings.ToLower(strings.Trim(words, " .*_"))
 	if nobody[plain] {
@@ -93,12 +87,10 @@ func saysNobody(words string) bool {
 }
 
 // PlanNeeds is what a person must do before the bot can build any of `plan`, or "" when the bot
-// can.
-//
-// The planner's `**Human required:**` line before **Goal** says it in its own words; a plan
+// can. The planner's `**Human required:**` line before **Goal** says it in its own words; a plan
 // whose **Files to touch** table lists only paths in `forbidden` says it by itself. A plan that
-// needs a person for one part only plans the rest and names that part under **Open
-// questions**, and is built.
+// needs a person for one part only plans the rest and names that part under **Open questions**,
+// and is built.
 func PlanNeeds(plan string, forbidden []string) string {
 	text := plan
 	var head string
@@ -137,7 +129,6 @@ func PlanNeeds(plan string, forbidden []string) string {
 	return ""
 }
 
-// People is the people a `human required` item is handed to, as mentions.
 func People() string {
 	mentions := []string{}
 	for _, login := range triage.Humans {
@@ -147,10 +138,9 @@ func People() string {
 }
 
 // Ask is the summary that hands an item to a person (#793; #3009, section 2): it names them, says
-// why the bot stopped (what it cannot do, `what`, with `kept`, a note of what it did first), exactly
-// what a person must do or check (`question`), where its work is (`where`: its branch, its pull
-// request and their head), what it did (its labels off, the people assigned, its work archived) and
-// how to give the item back (`again`: how to queue it again, a build by default).
+// why the bot stopped (`what`, with `kept`, a note of what it did first), exactly what a person
+// must do or check (`question`), where its work is (`where`), what it did (its labels off, the
+// people assigned, its work archived) and how to give the item back (`again`).
 func Ask(question string, botLogin string, what string /* = "build this" */, kept string /* = "" */, where string /* = "" */, again string /* = "" */) string {
 	if again == "" {
 		again = fmt.Sprintf("`%s build` (or `@%s <notes>`) queues it", config.Slash, botLogin)

@@ -2,13 +2,14 @@
 //
 // A split (#60): an issue broken into sub-issues, each small enough for one run.
 //
-// Squishy's `split` and `split-bot` modes run one model session that reads the issue and the code and
-// answers with the tree as data, in a `<!-- split: {...} -->` header (`work.Worker._split`). The model
-// writes no issue itself: the deliver job, which holds the token and runs no model, checks the tree
-// here and creates the sub-issues (`deliver.Deliverer._split_out`): GitHub sub-issues of the parent,
-// with GitHub's own "blocked by" links between them, each queued for whoever builds it (Squishy for
-// `split`, the night bot for `split-bot`). Each one's plan goes into its description as the
-// **Plan** section (`issueplan.py`), which both bots build from without planning again.
+// Squishy's `split` and `split-bot` modes run one model session that reads the issue and the code
+// and answers with the tree as data, in a `<!-- split: {...} -->` header (`work.Worker._split`).
+// The model writes no issue itself: the deliver job, which holds the token and runs no model,
+// checks the tree here and creates the sub-issues (`deliver.Deliverer._split_out`): GitHub
+// sub-issues of the parent, with GitHub's own "blocked by" links between them, each queued for
+// whoever builds it (Squishy for `split`, the night bot for `split-bot`). Each one's plan goes into
+// its description as the **Plan** section (`issueplan.py`), which both bots build from without
+// planning again.
 //
 // The same session closes a tree out: when every sub-issue has closed, the parent is split again
 // with its sub-issues listed, and the answer is `"done": true` when the parent's end state holds on
@@ -16,9 +17,9 @@
 //
 // Both bots' `fullsend` mode (#505) splits the same way, into parts that own their files
 // (`FULLSEND_NOTES`), but each part lands on the parent's own branch (`onto`) instead of `main`,
-// with no pull request, checks or review of its own (`work.Worker._part`, `deliver.Deliverer.
-// _land_part`); once every part has closed, the parent's reconcile builds that branch into one pull
-// request into `main` (`prompts/reconcile.md`).
+// with no pull request, checks or review of its own (`work.Worker._part`,
+// `deliver.Deliverer._land_part`); once every part has closed, the parent's reconcile builds that
+// branch into one pull request into `main` (`prompts/reconcile.md`).
 package split
 
 import (
@@ -33,25 +34,20 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
 
-// MaxIssues is the most sub-issues one split may open: a tree bigger than this is a project to
-// split in stages.
+// MaxIssues is the most sub-issues one split may open: a bigger tree is a project to split in stages.
 var MaxIssues int = 20
 
-// TitleChars = 200
 var TitleChars int = 200
 
-// BodyChars = 20_000
 var BodyChars int = 20000
 
-// PlanChars = 30_000
 var PlanChars int = 30000
 
 var keyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
 
 // FullsendNotes is what a fullsend split is told beyond a split's rules (#505,
 // `prompts/split.md`'s `$fullsend`): the parts land on one branch and are reconciled there, as
-// `.claude/skills/fullsend/` shatters a build into slices (its Phase 1). `{branch}` is filled
-// with str.format.
+// `.claude/skills/fullsend/` shatters a build into slices. `{branch}` is filled with str.format.
 var FullsendNotes string = "## This is a fullsend split\n" +
 	"\n" +
 	"A person asked for this issue to be built with **fullsend** (`.claude/skills/fullsend/SKILL.md`),\n" +
@@ -71,8 +67,8 @@ var FullsendNotes string = "## This is a fullsend split\n" +
 	"  parts, and every fix that makes the checks pass, are the reconcile's: a part that only fixes the\n" +
 	"  others would wait for all of them.\n"
 
-// PartNote is what a part's builder reads first (#505, `work.Worker._first_prompt`). `{parent}`
-// and `{onto}` are filled with str.format.
+// PartNote is what a part's builder reads first (#505); `{parent}` and `{onto}` are filled with
+// str.format.
 var PartNote string = "This is part of fullsend tree #{parent}. Your change lands on `{onto}`, which holds " +
 	"the parts built before yours, not on `main`, and the harness runs no checks and no " +
 	"review on it. Change only the files your plan names. A check that is red because " +
@@ -94,8 +90,7 @@ type SubIssue struct {
 	Difficulty string
 	Labels     []string
 	// BlockedBy are the keys of the sub-issues of this split that must close first, and
-	// BlockedByIssues the numbers of issues already open that must (a close-out may build on
-	// what is there).
+	// BlockedByIssues the numbers of issues already open that must.
 	BlockedBy       []string
 	BlockedByIssues []int
 }
@@ -153,17 +148,17 @@ func ints(raw []any) []int {
 
 // Difficulties is parse's and from_dict's default `difficulties`: every difficulty a split may
 // name, the retired `easy` among them (#2748), which its reader takes as `config.AsDifficulty`
-// does (medium). The split prompt asks for `medium` or `hard`.
+// does (medium).
 var Difficulties = []string{"easy", "medium", "hard"}
 
-// Parse is the tree a split session answered with. Problems say what is wrong with it; a tree
-// with any is not used, so a half-read answer never opens half a project.
+// Parse is the tree a split session answered with. Problems say what is wrong with it; a tree with
+// any is not used, so a half-read answer never opens half a project.
 func Parse(text string, difficulties []string /* = ("easy", "medium", "hard") */) *Tree {
 	return FromDict(raw(text), difficulties)
 }
 
-// FromDict is a tree from its JSON: the model's answer, or the work job's result, which the
-// deliver job checks again rather than trust.
+// FromDict is a tree from its JSON: the model's answer, or the work job's result, which the deliver
+// job checks again rather than trust.
 func FromDict(raw any, difficulties []string /* = ("easy", "medium", "hard") */) *Tree {
 	obj, ok := raw.(*pyjson.Object)
 	if !ok || obj == nil {
@@ -300,9 +295,9 @@ func cycle(issues []*SubIssue) bool {
 	return false
 }
 
-// Ordered is the sub-issues with every one after those it waits for (the tree has no cycle), in
-// the model's order otherwise: issues are numbered in the order they are opened, so the queue's
-// oldest-first order follows the dependencies.
+// Ordered is the sub-issues with every one after those it waits for, in the model's order
+// otherwise: issues are numbered in the order they are opened, so the queue's oldest-first order
+// follows the dependencies.
 func Ordered(issues []*SubIssue) []*SubIssue {
 	placed := []*SubIssue{}
 	done := map[string]bool{}
@@ -352,14 +347,12 @@ func Body(issue *SubIssue, parent int, who string, waits []int, onto string /* =
 	return fmt.Sprintf("%s%s%s\n\nPart of #%d, split by %s.", issue.Body, blocked, lands, parent, who)
 }
 
-// Made is one sub-issue a split opened and its number: the Python's `(SubIssue, int)` pair.
 type Made struct {
 	Issue  *SubIssue
 	Number int
 }
 
-// Checklist is the comment on the parent after a split: the tree, in build order, and how it goes
-// on.
+// Checklist is the comment on the parent after a split: the tree, in build order, and how it goes on.
 func Checklist(parent int, made []Made, builder string, summary string, link string, onto string /* = "" */) string {
 	lines := []string{fmt.Sprintf("Split #%d into %d sub-issue(s) (%s), queued for %s in "+
 		"this order; each waits for the ones it is blocked by:", parent, len(made), link, builder), ""}
@@ -394,7 +387,6 @@ func Checklist(parent int, made []Made, builder string, summary string, link str
 	return strings.Join(lines, "\n")
 }
 
-// decimal is int() of a run of Unicode decimal digits.
 func decimal(s string) int {
 	n := 0
 	for _, r := range s {
@@ -403,8 +395,7 @@ func decimal(s string) int {
 	return n
 }
 
-// decimalValue is the digit a Unicode decimal digit (category Nd) stands for: every Nd range
-// runs in whole sets of ten from a zero.
+// decimalValue is the digit a Unicode decimal digit (category Nd) stands for.
 func decimalValue(r rune) int {
 	for _, rg := range unicode.Nd.R16 {
 		if lo, hi := rune(rg.Lo), rune(rg.Hi); r >= lo && r <= hi {
