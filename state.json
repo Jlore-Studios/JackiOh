@@ -17685,9 +17685,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-11-30T04:12:35Z",
-      "owner_why": "its approval shipped `dc38bf515f83`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "muse",
+      "owner_since": "2026-11-30T04:20:33Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-11-28T22:31:09Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
@@ -18201,11 +18201,11 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "46345613727",
+      "run_id": "pending:c2abddb9-1796012405",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "ci",
-      "started_at": "2026-11-30T03:12:36Z",
+      "started_at": "2026-11-30T04:20:33Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -21991,9 +21991,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T04:19:53Z",
+    "at": "2026-11-30T04:20:33Z",
     "url": "",
-    "what": "build #5470 on claude-7"
+    "what": "revise #5388 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T04:04:30Z",
