@@ -27,7 +27,6 @@ func quote(s, safe string) string {
 	return b.String()
 }
 
-// quotePlus is urllib.parse.quote_plus(s, safe): quote, with a space as "+".
 func quotePlus(s, safe string) string {
 	if !strings.Contains(s, " ") {
 		return quote(s, safe)
