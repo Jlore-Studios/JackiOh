@@ -10,7 +10,7 @@ import { CATALOG as CORE_CATALOG } from "@jackioh/cards";
 import { SHIPPED_SETS, setShips } from "@jackioh/shared";
 import { CHINESE, CHINESE_TERMS } from "../../cards/chinese.ts";
 import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
-import { GLITCH_DEF_ID } from "@jackioh/engine/config";
+import { GLITCH_DEF_ID, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 
 import {
   ALMANAC_CHIP_TAGS,
@@ -741,8 +741,9 @@ describe("the set chips (R380: one format, every set)", () => {
   it("a set chip keeps that set's cards and nothing else, and two chips keep both sets", () => {
     const pool = (sets: readonly SetName[]): readonly string[] =>
       visiblePool(REAL, null, { ...DEFAULT_FILTER, ownedOnly: false, sets: new Set<SetName>(sets) }, DEFAULT_SORT);
+    // R5497000: a card only a rule makes (the Dormant Starship, of Stinkyscape) is no more deckable than a Token.
     const deckableIn = (sets: readonly SetName[]): number =>
-      Object.values(CORE_CATALOG).filter((def) => !def.token && sets.includes(def.set)).length;
+      Object.values(CORE_CATALOG).filter((def) => !def.token && !RULE_MADE_DEF_IDS.includes(def.id) && sets.includes(def.set)).length;
     const classic = pool(["Classic"]);
     expect(classic).toHaveLength(deckableIn(["Classic"]));
     expect(new Set(classic.map(setOf))).toEqual(new Set(["Classic"]));
@@ -854,8 +855,11 @@ describe("the almanac's pool (R630)", () => {
     const all = almanacPool(REAL, DEFAULT_FILTER, DEFAULT_SORT);
     expect([...all].sort()).toEqual(SHOWN.map((d) => d.id).filter((id) => id !== GLITCH_DEF_ID).sort());
     const deckable = visiblePool(REAL, null, DEFAULT_FILTER, DEFAULT_SORT);
-    // R5131000: no deck holds an Infinite Assault card (R1846001), so the almanac shows them all beyond the pool.
-    expect(all.length - deckable.length).toBe(SHOWN.filter((d) => (d.token || !setShips(d.set)) && d.id !== GLITCH_DEF_ID).length);
+    // R5131000: no deck holds an Infinite Assault card (R1846001), so the almanac shows them all beyond the pool,
+    // and R5497000: nor the Dormant Starship, which only a rule makes.
+    expect(all.length - deckable.length).toBe(
+      SHOWN.filter((d) => (d.token || !setShips(d.set) || RULE_MADE_DEF_IDS.includes(d.id)) && d.id !== GLITCH_DEF_ID).length,
+    );
   });
 
   it("R1420 shows no card of a set that has not shipped, on the almanac's shelf or in the deck builder's pool", () => {

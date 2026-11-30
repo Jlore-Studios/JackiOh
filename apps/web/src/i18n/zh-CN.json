@@ -2321,6 +2321,7 @@
   "{deck} has {count} card; every deck needs exactly {size}.": "{deck}有{count}张牌；每套卡组需要正好{size}张。",
   "{deck} has {count} cards; every deck needs exactly {size}.": "{deck}有{count}张牌；每套卡组需要正好{size}张。",
   "{deck} cannot contain {card}: Token cards are never deckable.": "{deck}不能包含{card}：衍生物牌永远不能放入卡组。",
+  "{deck} cannot contain {card}: only a rule makes it, and no deck holds it.": "{deck}不能包含{card}：只有规则能生成这张牌，任何卡组都不能放入它。",
   "{deck} cannot contain {card}: the {set} set has not shipped yet.": "{deck}不能包含{card}：{set}系列尚未发布。",
   "{deck} has {count} copies of {card}; at most {max} copy of a card is allowed per deck.": "{deck}有{count}张{card}；每套卡组中同一张牌最多只能有{max}张。",
   "{deck} has {count} copies of {card}; at most {max} copies of a card is allowed per deck.": "{deck}有{count}张{card}；每套卡组中同一张牌最多只能有{max}张。",

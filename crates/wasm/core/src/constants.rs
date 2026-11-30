@@ -151,6 +151,9 @@ pub fn constants() -> Result<String, String> {
     // R1420, R3114000: the sets that ship, read from the set table, which `engineConfig.ts` holds
     // beside the config constants.
     put(&mut all, "SHIPPED_SETS", &jackioh_engine::SHIPPED_SETS)?;
+    // R674, R1857001, R5497000: the cards only a rule makes, which `engineConfig.ts` holds beside the
+    // config constants.
+    put(&mut all, "RULE_MADE_DEF_IDS", &jackioh_engine::RULE_MADE_DEF_IDS)?;
     shared_constants!(put_shared(all;));
     to_json(&Value::Object(all))
 }

@@ -6,7 +6,7 @@
  *
  *  D1 — a name of 1 to `name_max_length` characters once trimmed, with no control characters;
  *  D2 — at most `DECK_SIZE` cards;
- *  D3 — every card a deckable card of the catalog (it exists and is not a Token);
+ *  D3 — every card a deckable card of the catalog (it exists, is not a Token and is not a card only a rule makes, R5497000);
  *  D4 — at most `MAX_COPIES` copies of a card;
  *  D5 — `portrait` is `null` or a known portrait id (R641).
  */
