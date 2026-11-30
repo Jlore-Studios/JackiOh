@@ -1,11 +1,10 @@
 package deliver
 
 // A question a person answers and the bot carries out (#2986, sections 2 and 3; #3009, section 1;
-// the owner's decisions of 2026-11-04; `queue/decision.go` has the record, `plan/decision.go` the
-// answer and the go-ahead). A question goes on `bot:blocked` with `needs decision` beside it and
-// assigns `decision_assignees`; its comment explains the problem, numbers the options with their
-// trade-offs, names the one it suggests and says how to answer and when it goes ahead. A hand-over
-// (`NeedsPerson`) is no question: it never gets the label.
+// `queue/decision.go` has the record, `plan/decision.go` the answer and the go-ahead). A question goes on
+// `bot:blocked` with `needs decision` beside it and assigns `decision_assignees`; its comment explains the
+// problem, numbers the options with their trade-offs, names the one it suggests and says how to answer and
+// when it goes ahead.
 
 import (
 	"fmt"
@@ -22,8 +21,6 @@ import (
 	statemod "github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
 )
 
-// needsDecision puts `needs decision` on `number`, with its colour and description first (a label
-// GitHub makes as it is put on is grey and bare).
 func (x *Deliverer) needsDecision(number int) {
 	x.try(func() {
 		spec := pyjson.List(py.Item(config.Labels, config.LabelNeedsDecision))
@@ -34,11 +31,10 @@ func (x *Deliverer) needsDecision(number int) {
 	}
 }
 
-// askDecision stops `number` on its question (`lead`, then what it kept, then the problem, the
-// numbered options with their trade-offs, the one it suggests and why, and how to answer, #3009):
-// `bot:blocked` and `needs decision` go on, `decision_assignees` are assigned, and the record keeps
-// the question and what was asked (`queue.DecisionKey`), with the people it assigned. `kind` is what
-// goes ahead on the default: `build` or `revise`.
+// askDecision stops `number` on its question (`lead`, then what it kept, then the problem, the numbered
+// options, the one it suggests and why, and how to answer, #3009): `bot:blocked` and `needs decision` go on,
+// `decision_assignees` are assigned, and the record keeps the question and what was asked
+// (`queue.DecisionKey`), with the people it assigned.
 func (x *Deliverer) askDecision(number int, kind, lead, kept, question string) {
 	queue.SetStateLabel(x.Ctx, number, x.Labels(number), config.LabelBlocked)
 	x.needsDecision(number)
@@ -73,8 +69,6 @@ func (x *Deliverer) askDecision(number int, kind, lead, kept, question string) {
 	x.GH.CreateComment(number, lead+kept+"\n\n"+x.decisionMd(decision))
 }
 
-// assignDecision assigns `decision_assignees` to `number` (#3009), those not assigned already, and
-// returns them: the stop unassigns only those, so a person who was assigned already stays.
 func (x *Deliverer) assignDecision(number int) []any {
 	have := map[string]bool{}
 	for _, a := range py.Each(x.GH.GetIssue(number).Get("assignees")) {
@@ -97,8 +91,6 @@ func (x *Deliverer) assignDecision(number int) []any {
 	return pyjson.ListOf(add)
 }
 
-// decisionMd is a question comment after its lead (#3009): the problem (an older report's question),
-// the numbered options with their trade-offs, the one it suggests and why, and how to answer.
 func (x *Deliverer) decisionMd(decision *pyjson.Object) string {
 	var lines []string
 	problem := strings.TrimSpace(py.OrStr(decision.Get("problem"), ""))
@@ -152,9 +144,9 @@ func (x *Deliverer) decisionMd(decision *pyjson.Object) string {
 	return strings.Join(append(lines, answer), "\n")
 }
 
-// howToAnswer is how a person answers the question (#3300), in the form `plan.reply` reads: a plain
-// comment from their own account, since one that names the bot is a command (`commands.Parse`,
-// `NamesTheBot`) and a bot's is never read. A command still works, as an ordinary run.
+// howToAnswer is how a person answers the question (#3300), in the form `plan.reply` reads: a plain comment
+// from their own account, since one that names the bot is a command (`commands.Parse`, `NamesTheBot`) and a
+// bot's is never read. A command still works, as an ordinary run.
 func (x *Deliverer) howToAnswer(decision *pyjson.Object, numbered bool) string {
 	verb, run := "revise", "revision"
 	if decision.Str("kind") == "build" {
@@ -171,10 +163,8 @@ func (x *Deliverer) howToAnswer(decision *pyjson.Object, numbered bool) string {
 		strings.TrimLeft(x.Cfg.BotLogin, "@"), config.Slash, config.Slash, verb, run)
 }
 
-// oneLine is `text` on one line, its whitespace collapsed.
 func oneLine(text string) string { return strings.Join(strings.Fields(text), " ") }
 
-// sentence is `text` on one line, ending with a full stop.
 func sentence(text string) string {
 	text = oneLine(text)
 	if text == "" || strings.HasSuffix(text, ".") || strings.HasSuffix(text, "!") || strings.HasSuffix(text, "?") {
@@ -183,15 +173,11 @@ func sentence(text string) string {
 	return text + "."
 }
 
-// onDefault is the go-ahead this run builds (`plan`'s `on_default`, #2986), or nil: nobody answered
-// its question in time, so it builds the default.
 func (x *Deliverer) onDefault() *pyjson.Object {
 	found, _ := x.Plan.Get("on_default").(*pyjson.Object)
 	return found
 }
 
-// resumed is the stop this run took up again (`plan`'s `on_default`, or `on_answer`: a trusted
-// person's reply, #3009), or nil.
 func (x *Deliverer) resumed() *pyjson.Object {
 	if found := x.onDefault(); found != nil {
 		return found
@@ -200,7 +186,6 @@ func (x *Deliverer) resumed() *pyjson.Object {
 	return found
 }
 
-// defaultMd is the pull request's and the comment's words for a run that went ahead on its default.
 func (x *Deliverer) defaultMd(number int) string {
 	decision := x.onDefault()
 	if decision == nil {
@@ -230,10 +215,9 @@ func (x *Deliverer) defaultMd(number int) string {
 	return text
 }
 
-// closeDecision drops the stop this run took up again (its default's go-ahead, or a person's
-// answer) once its run is delivered (anything but a run that goes back in the queue to go on: an
-// infrastructure fault, a cut-off run or a failure), unless the delivery asked a new question, which
-// keeps its own.
+// closeDecision drops the stop this run took up again once its run is delivered (anything but a run that goes
+// back in the queue to go on: an infrastructure fault, a cut-off run or a failure), unless the delivery asked
+// a new question, which keeps its own.
 func (x *Deliverer) closeDecision(number int, status string) {
 	decision := x.resumed()
 	if decision == nil || status == "infra" || status == "interrupted" || status == "failed" {

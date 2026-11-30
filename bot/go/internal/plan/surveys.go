@@ -9,12 +9,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// The suggestion surveys running now (#4026). Several run at once, each on its own spare lane and
-// its own area of the repository (`suggestions.areas`). Each one's record is
-// `suggest.running[<slot>]` (its `provider`, `run_id`, `area`, `count`, `last_run` and
-// `taken_asks`), and it holds lane -slot, so a survey's lane never meets an item's. A claim from
-// before #4026, the one survey `suggest.provider` and `suggest.run_id` held, is lane 0 until it
-// ends.
+// The suggestion surveys running now (#4026). Several run at once, each on its own spare lane and area of the
+// repository (`suggestions.areas`). Each one's record is `suggest.running[<slot>]` (`provider`, `run_id`,
+// `area`, `count`, `last_run`, `taken_asks`), and it holds lane -slot, so a survey's lane never meets an
+// item's.
 
 // Survey is one running survey: its lane and its record.
 type Survey struct {
@@ -22,10 +20,8 @@ type Survey struct {
 	Record *pyjson.Object
 }
 
-// IsSurveyLane is whether lane `number` is a survey's rather than an item's.
 func IsSurveyLane(number int) bool { return number <= 0 }
 
-// Surveys is the surveys the state file says are running: lane 0's first, then by slot.
 func Surveys(state *pyjson.Object) []Survey {
 	suggest := state.Obj("suggest")
 	var found []Survey
@@ -46,8 +42,8 @@ func Surveys(state *pyjson.Object) []Survey {
 	return found
 }
 
-// SurveyRecord is the record of the survey on lane `number`: `suggest` itself for lane 0, and an
-// empty record when no survey runs there.
+// SurveyRecord is the record of the survey on lane `number`: `suggest` itself for lane 0, and an empty record
+// when no survey runs there.
 func SurveyRecord(state *pyjson.Object, number int) *pyjson.Object {
 	suggest := state.Obj("suggest")
 	if number == 0 {
@@ -62,14 +58,12 @@ func SurveyRecord(state *pyjson.Object, number int) *pyjson.Object {
 	return pyjson.New()
 }
 
-// SurveyLaneOf is the lane of the survey `planned` claimed: its `slot`'s, or 0 for a plan from
-// before #4026, which carries none.
+// SurveyLaneOf is the lane of the survey `planned` claimed: its `slot`'s, or 0 for a plan from before #4026.
 func SurveyLaneOf(planned *pyjson.Object) int {
 	return -planned.Int("slot")
 }
 
-// EndSurvey takes the survey on lane `number` off `s` (inside a state update) and returns its
-// record, which still holds its asks.
+// EndSurvey takes the survey on lane `number` off `s` (inside a state update) and returns its record.
 func EndSurvey(s *pyjson.Object, number int) *pyjson.Object {
 	suggest := pyjson.Obj(s.SetDefault("suggest", pyjson.New()))
 	if number == 0 {
@@ -86,7 +80,6 @@ func EndSurvey(s *pyjson.Object, number int) *pyjson.Object {
 	return record
 }
 
-// SurveyAsks is the asks (`/harness suggest` comments) a survey's record took when it was claimed.
 func SurveyAsks(record *pyjson.Object) []string {
 	var keys []string
 	for _, k := range py.Each(record.Get("taken_asks")) {
@@ -95,8 +88,8 @@ func SurveyAsks(record *pyjson.Object) []string {
 	return keys
 }
 
-// reservedSuggestions is how many suggestions the running surveys may still open: each one's
-// `count`. A survey from before #4026 was given all the room there was, so it keeps all of it.
+// reservedSuggestions is how many suggestions the running surveys may still open: each one's `count`. A survey
+// from before #4026 keeps all the room.
 func reservedSuggestions(cfg *config.Config, surveys []Survey) int {
 	total := 0
 	for _, s := range surveys {
@@ -109,13 +102,10 @@ func reservedSuggestions(cfg *config.Config, surveys []Survey) int {
 	return total
 }
 
-// MaxSurveys is how many surveys may run at once: one an area, or one when there are none.
 func MaxSurveys(cfg *config.Config) int {
 	return max(1, len(cfg.SuggestionAreas))
 }
 
-// freeAreas is the areas no running survey holds, in turn: those after `suggest.last_area` first,
-// so each gets surveyed in its turn.
 func freeAreas(cfg *config.Config, state *pyjson.Object, surveys []Survey) []config.SuggestionArea {
 	held := map[string]bool{}
 	for _, s := range surveys {
@@ -138,7 +128,6 @@ func freeAreas(cfg *config.Config, state *pyjson.Object, surveys []Survey) []con
 	return free
 }
 
-// freeSlot is the lowest slot no running survey holds.
 func freeSlot(surveys []Survey) int {
 	slot := 1
 	for slices.ContainsFunc(surveys, func(s Survey) bool { return s.Lane == -slot }) {

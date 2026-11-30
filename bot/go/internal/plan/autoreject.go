@@ -1,13 +1,10 @@
 package plan
 
-// Suggestions the judge rejects (#5483). No suggestion waits for a person's vote: the judge's word
-// is final. One it would approve is queued as it opens (`AutoApprove`); one it rejects is closed as
-// it opens (`CloseRejected`), with a comment that gives the judge's reason and with that reason in
-// the log of suggestions that came to nothing, which every survey reads, so a narrower change the
-// judge named can come back as a suggestion of its own. So is one later surveys still could not
-// judge after `RejudgeTries` tries (#5290). Its decision is `auto-rejected`
-// (`declined.AutoRejected`), which the judge counts as no person's. `AutoReject`, in the sweep,
-// closes the suggestions still open from before, whose word left them to a person.
+// Suggestions the judge rejects (#5483). No suggestion waits for a person's vote: the judge's word is final.
+// One it would approve is queued as it opens (`AutoApprove`); one it rejects is closed as it opens
+// (`CloseRejected`), with a comment that gives the judge's reason and with that reason in the log of
+// suggestions that came to nothing, which every survey reads. Its decision is `auto-rejected`
+// (`declined.AutoRejected`), no person's.
 
 import (
 	"fmt"
@@ -25,14 +22,14 @@ import (
 // Rejects is how the judge's word that rejects a suggestion begins, after `JudgeLine`.
 const Rejects = "rejects it"
 
-// leftToAPerson is how the judge's word began before #5483, when it left a suggestion to a person.
+// leftToAPerson is how the judge's word began before #5483.
 const leftToAPerson = "leaves it to a person"
 
 // couldNotAnswer is how the judge's comment begins when later surveys could not judge it (#5290).
 const couldNotAnswer = "could not answer"
 
-// CloseRejected closes suggestion `number` as not planned on the judge's word: a comment with `why`,
-// the issue closed, and the decision logged as `auto-rejected` with `why` as its reason.
+// CloseRejected closes suggestion `number` as not planned on the judge's word: a comment with `why`, the issue
+// closed, and the decision logged as `auto-rejected` with `why` as its reason.
 func CloseRejected(ctx *hctx.Context, number int, title string, why string) {
 	reason := strings.TrimRight(strings.TrimSpace(why), ".")
 	said := ""
@@ -50,7 +47,6 @@ func CloseRejected(ctx *hctx.Context, number int, title string, why string) {
 	}, fmt.Sprintf("suggestion #%d rejected by the judge", number))
 }
 
-// judgeWord is the rest of the line after `JudgeLine` in `text`, if it has one.
 func judgeWord(text string) (string, bool) {
 	at := strings.Index(text, JudgeLine)
 	if at < 0 {
@@ -63,8 +59,6 @@ func judgeWord(text string) (string, bool) {
 	return rest, true
 }
 
-// waitingWord is the reason in a judge's word from before #5483 that left a suggestion to a person
-// (its footer's, else the bot's later judge comment, #5290), and whether it has one.
 func waitingWord(ctx *hctx.Context, issue *pyjson.Object) (string, bool) {
 	line, found := judgeWord(issue.Str("body"))
 	if !found {
@@ -84,8 +78,8 @@ func waitingWord(ctx *hctx.Context, issue *pyjson.Object) (string, bool) {
 	return strings.TrimSpace(line), true
 }
 
-// AutoReject closes the suggestions still open from before #5483 whose judge's word left them to a
-// person: no suggestion waits for a person's vote now. Returns what it did.
+// AutoReject closes the suggestions still open from before #5483 whose judge's word left them to a person.
+// Returns what it did.
 func AutoReject(ctx *hctx.Context) []string {
 	if !config.Identity.Suggestions || !ctx.Cfg.AutoApprove.Enabled {
 		return nil

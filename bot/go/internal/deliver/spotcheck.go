@@ -22,14 +22,13 @@ var (
 	FindingChars     = 1500
 )
 
-// SpotCheck is the end of an after-merge spot-check (#2748, section 5; `spotcheck`): a review run
-// of a pull request that has merged. It blocks nothing and reverts nothing. An approval (or a
-// verdict with no blocking finding) records `clean`; blocking findings open one follow-up issue,
-// queued to build at the merged change's difficulty (`followUp`), with a comment on the pull request that
-// links it, and record `findings`. A run that was cut off, or could not work, puts the check back
-// in the queue; one that failed spends a try, and the `max_failures`th records it `failed`.
+// SpotCheck is the end of an after-merge spot-check (#2748, section 5; `spotcheck`): a review run of a pull
+// request that has merged. An approval (or a verdict with no blocking finding) records `clean`; blocking
+// findings open one follow-up issue, queued to build at the merged change's difficulty (`followUp`), with a
+// comment on the pull request that links it, and record `findings`. A run that was cut off, or could not work,
+// puts the check back in the queue; one that failed spends a try, and the `max_failures`th records it
+// `failed`.
 func (x *Deliverer) SpotCheck(number int, status string) {
-	// The run is over: the closed pull request loses its live label.
 	x.try(func() { queue.SetStateLabel(x.Ctx, number, x.Labels(number), "") })
 	if spotcheck.Find(x.Ctx.Store.Load(), number) == nil {
 		x.log(fmt.Sprintf("#%d: no spot-check of it is open any more", number))
@@ -91,12 +90,10 @@ func (x *Deliverer) SpotCheck(number int, status string) {
 	x.log(fmt.Sprintf("#%d: the spot-check found %d blocking problem(s): opened #%d", number, len(findings), follow))
 }
 
-// followUp opens the follow-up issue of a spot-check of pull request `number` that found
-// `findings`: `spotcheck.Title`, its body the findings with their evidence, labelled `bot:build`
-// and the merged change's difficulty (`spotcheck.FollowUpDifficulty`, recorded as the bot's own
-// rating, so a planner may raise a medium one) and
-// recorded as `spot_check_of`, so its own pull request is never spot-checked. Its number, or 0
-// and why not.
+// followUp opens the follow-up issue of a spot-check of pull request `number` that found `findings`:
+// `spotcheck.Title`, its body the findings with their evidence, labelled `bot:build` and the merged change's
+// difficulty (`spotcheck.FollowUpDifficulty`, recorded as the bot's own rating, so a planner may raise a
+// medium one) and recorded as `spot_check_of`, so its own pull request is never spot-checked.
 func (x *Deliverer) followUp(number int, findings []*pyjson.Object) (int, string) {
 	entry := spotcheck.Find(x.Ctx.Store.Load(), number)
 	if entry == nil {
@@ -174,7 +171,6 @@ func (x *Deliverer) followUp(number int, findings []*pyjson.Object) (int, string
 	return follow, ""
 }
 
-// spotChecker is who reviewed the merged change: the run's review seat.
 func (x *Deliverer) spotChecker() string {
 	if x.ReviewSeat != nil {
 		return x.ReviewSeat.Describe()

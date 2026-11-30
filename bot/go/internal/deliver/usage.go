@@ -8,12 +8,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/usage"
 )
 
-// The usage history (#2749, `internal/usage`): a delivery hands the status loop its run's readings
-// and its run's row through the state file's spool (`usage.Spool`), which the loop pushes to the
-// usage branch at its next flush. A delivery never pushes the branch itself, wherever it runs.
+// The usage history (#2749, `internal/usage`): a delivery hands the status loop its run's readings and its
+// run's row through the state file's spool (`usage.Spool`), which the loop pushes to the usage branch at its
+// next flush. A delivery never pushes the branch itself.
 
-// usageReadings is the run's readings as rows of the history, its subscription's and its run's;
-// none without `usage_history`, or for a result from before it.
 func (x *Deliverer) usageReadings() []usage.Row {
 	if !x.Cfg.RecordsUsage() {
 		return nil
@@ -25,7 +23,6 @@ func (x *Deliverer) usageReadings() []usage.Row {
 	return rows
 }
 
-// usageModels is the models the run's seats ran, each once.
 func (x *Deliverer) usageModels() []string {
 	var models []string
 	for _, s := range []*providers.Seat{x.BuildSeat, x.ReviewSeat} {
@@ -36,9 +33,8 @@ func (x *Deliverer) usageModels() []string {
 	return uniqStrings(models)
 }
 
-// recordRun spools the run's own row for the usage history: what its journal section says, as
-// numbers, with its readings at its start and end. A record, never a gate: a failure is logged,
-// and the delivery stands.
+// recordRun spools the run's own row for the usage history: what its journal section says, as numbers, with
+// its readings at its start and end. A record, never a gate: a failure is logged, and the delivery stands.
 func (x *Deliverer) recordRun() {
 	if !x.Cfg.RecordsUsage() {
 		return

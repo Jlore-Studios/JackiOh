@@ -1,16 +1,14 @@
 package deliver
 
-// The own review run (#2748, the owner's decision of 2026-11-02; `own_review_run`).
+// The own review run (#2748, 2026-11-02; `own_review_run`).
 //
-// A build or revision that changes code hands its lane to its own review run: it pushes the change
-// and opens the pull request (a draft, which CI runs on, so CI starts while the review runs), and
-// `handOn` reserves the lane for a second run on the same subscription (`own_review` on the pull
-// request's record, for `own_review_reserve_minutes`), puts `bot:reviewing` on it, and the run is
-// started at once as the next one is (`Chain_`, or the status loop's tick). That run reviews the
-// change, fixes what it finds and approves it (`work.Worker.OwnReview`); `OwnReview` delivers it:
-// its approval at the item's tier ships the head (G's rule, `reviewrule`), so it marks the pull
-// request ready and turns auto-merge on, and its subscription is the merge owner. Its verdict rounds
-// running out sends a medium item to its final audit and a hard one to the strike path.
+// A build or revision that changes code hands its lane to its own review run: it pushes the change and opens
+// the pull request (a draft, which CI runs on), and `handOn` reserves the lane for a second run on the same
+// subscription (`own_review` on the pull request's record, for `own_review_reserve_minutes`), puts
+// `bot:reviewing` on it, and the run is started at once as the next one is (`Chain_`, or the status loop's
+// tick). That run reviews the change, fixes what it finds and approves it (`work.Worker.OwnReview`);
+// `OwnReview` delivers it: its approval at the item's tier ships the head (`reviewrule`), so it marks the pull
+// request ready and turns auto-merge on, and its subscription is the merge owner.
 
 import (
 	"fmt"
@@ -25,26 +23,22 @@ import (
 	statemod "github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
 )
 
-// OwnReviewTailChars is how much of each red check's output the reservation keeps for the own
-// review run's first round (a green check's none).
+// OwnReviewTailChars is how much of each red check's output the reservation keeps for the own review run's
+// first round (a green check's none).
 var OwnReviewTailChars = 2000
 
-// chained is: this build or revision hands its lane to the change's own review run: the plan said
-// so (`plan.Chains`), and the work job built and checked it for that (`review_next`).
 func (x *Deliverer) chained() bool {
 	return x.Cfg.OwnReviewRun && x.Plan.Truthy("own_review_next") &&
 		pyjson.Equal(x.Result.Get("review_next"), "own")
 }
 
-// ownReviewDelivery is: this run is a change's own review run.
 func (x *Deliverer) ownReviewDelivery() bool {
 	return x.Plan.Get("action") == "review" && x.Plan.Truthy("own_review")
 }
 
-// handOn reserves pull request `pr`'s own review run on this run's subscription (#2748): `head` is
-// the commit this run built, whose votes name it as its builder; auto-merge stays off; the record's
-// `own_review` holds the subscription, until when its lane is reserved, the head and the checks
-// this run ran on it; and `bot:reviewing` goes on. Returns the line for the comment.
+// handOn reserves pull request `pr`'s own review run on this run's subscription (#2748): `head` is the commit
+// this run built; auto-merge stays off; the record's `own_review` holds the subscription, until when its lane
+// is reserved, the head and the checks this run ran on it; and `bot:reviewing` goes on.
 func (x *Deliverer) handOn(pr int, head string) string {
 	x.voteReset(pr, head, x.Provider.Family, x.Provider.ID)
 	x.holdAutoMerge(pr)
@@ -62,14 +56,11 @@ func (x *Deliverer) handOn(pr int, head string) string {
 	}
 	kind := py.OrStr(x.Plan.Get("action"), "build")
 	source := "build"
-	// Its verdict rounds go on from this run's (#725): a build's on its issue's record, a revision's
-	// on its pull request's, as each counted them when it reviewed itself.
 	roundsOn := py.MustInt(x.Plan.Get("number"))
 	if kind == "revise" {
 		source = py.OrStr(x.Plan.Get("source"), "request")
 	}
 	rounds, roundTier := x.rounds()
-	// The model that built the head reviews it and fixes what it finds (#2903): one model, one lane.
 	model := x.headModel()
 	reservation := pyjson.New("provider", x.Provider.ID, "model", model, "since", clock.ISO(now),
 		"until", clock.ISO(until), "head", head, "from_run", x.Cfg.RunID, "kind", kind, "source", source,
@@ -89,7 +80,6 @@ func (x *Deliverer) handOn(pr int, head string) string {
 		"until %s.", x.Provider.ID, config.LabelOwnReview, reviewer, x.CyclesCap(), planmod.Clock(x.Ctx, until))
 }
 
-// checksSaid is what a build or revision that hands its lane on says of its checks.
 func (x *Deliverer) checksSaid() string {
 	var red []string
 	for _, g := range objList(x.Result.Get("gates")) {
@@ -104,16 +94,13 @@ func (x *Deliverer) checksSaid() string {
 		"fixes as a finding.", ticked(red))
 }
 
-// keepOwnWork pushes what an own review run made that did not finish (its fixes so far) onto the
-// pull request's branch, auto-merge off, so its next own review run starts from it.
 func (x *Deliverer) keepOwnWork() (bool, string) {
 	return x.publish(false)
 }
 
-// ownReviewAgain puts the pull request's own review back to waiting for its subscription (its run
-// ended without a verdict it could deliver): its lane takes it up again as its own work, held for it
-// a while or handed off to a final audit as owned work is (`plan.Owning`). One that is no longer
-// labelled for it (blocked, stepped up) is dropped.
+// ownReviewAgain puts the pull request's own review back to waiting for its subscription (its run ended
+// without a verdict it could deliver): its lane takes it up again as its own work, held for it a while or
+// handed off to a final audit (`plan.Owning`). One no longer labelled for it is dropped.
 func (x *Deliverer) ownReviewAgain(number int) {
 	labelled := x.Labels(number)[config.LabelOwnReview]
 	x.Ctx.Store.Update(func(s *pyjson.Object) any {
@@ -127,7 +114,6 @@ func (x *Deliverer) ownReviewAgain(number int) {
 	}, fmt.Sprintf("own review #%d again", number))
 }
 
-// dropOwnReview ends the pull request's own review: delivered, stopped or blocked.
 func (x *Deliverer) dropOwnReview(number int) {
 	x.Ctx.Store.Update(func(s *pyjson.Object) any {
 		statemod.Item(s, number).Pop(queue.OwnReviewKey)
@@ -135,9 +121,6 @@ func (x *Deliverer) dropOwnReview(number int) {
 	}, fmt.Sprintf("own review #%d done", number))
 }
 
-// ownRounds records the verdict rounds an own review run used (#725) where its build counted them
-// (`rounds_on`: a build's issue, a revision's pull request), and, while it waits for another own
-// review run, on its reservation too.
 func (x *Deliverer) ownRounds(number int, reserved *pyjson.Object, again bool) {
 	rounds, roundTier := x.rounds()
 	target := py.MustInt(py.Or(reserved.Get("rounds_on"), number))
@@ -152,10 +135,9 @@ func (x *Deliverer) ownRounds(number int, reserved *pyjson.Object, again bool) {
 	}
 }
 
-// cutOffAgain counts an own review run cut off before any verdict of its (a pause, a cap, a dying
-// job): after `max_failures` of those in a row its review goes to its final audit instead, rather
-// than go round its lane for ever. A run that reached a verdict starts the count again. True when it
-// was handed off.
+// cutOffAgain counts an own review run cut off before any verdict of its (a pause, a cap, a dying job): after
+// `max_failures` of those in a row its review goes to its final audit instead, rather than go round its lane
+// for ever.
 func (x *Deliverer) cutOffAgain(number int, reserved *pyjson.Object) bool {
 	before := py.MustInt(py.Or(reserved.Get("rounds_used"), 0))
 	rounds, _ := x.rounds()
@@ -178,7 +160,7 @@ func (x *Deliverer) cutOffAgain(number int, reserved *pyjson.Object) bool {
 	return true
 }
 
-// OwnReview delivers a change's own review run (#2748, 2026-11-02) on bot pull request `number`.
+// OwnReview delivers a change's own review run (#2748) on bot pull request `number`.
 func (x *Deliverer) OwnReview(number int, status string) {
 	record := x.Record(number)
 	reserved := queue.OwnReviewOf(record)
@@ -259,8 +241,8 @@ func (x *Deliverer) OwnReview(number int, status string) {
 	if pushed {
 		head = py.OrStr(x.Result.Get("head"), "")
 	} else if now := x.branchHead(number); now != "" && head != "" && now != head {
-		// Someone pushed while it reviewed: that review was of a head the branch no longer has, so it
-		// counts for nothing, and the head nobody reviewed goes to its final audit.
+		// Someone pushed while it reviewed: that review was of a head the branch no longer has, so it counts for
+		// nothing, and the head nobody reviewed goes to its final audit.
 		x.dropOwnReview(number)
 		queue.SetStateLabel(x.Ctx, number, x.Labels(number), "")
 		x.markReady(number, false)
@@ -297,8 +279,8 @@ func (x *Deliverer) OwnReview(number int, status string) {
 			ahead = x.ahead(number, head)
 		}
 		if len(ahead) > 0 {
-			// Its final check found a pull request ahead of it that it conflicts with (#2948): it
-			// waits its turn, approved, a draft, with its clearance on record for its resolution.
+			// Its final check found a pull request ahead of it that it conflicts with (#2948): it waits its turn,
+			// approved, a draft, with its clearance on record for its resolution.
 			x.approved(number, head, false, true, pushed, nil)
 			x.holdAutoMerge(number)
 			note := x.waitTurn(number, head, ahead)
@@ -315,10 +297,9 @@ func (x *Deliverer) OwnReview(number int, status string) {
 				"waits for it."
 		} else if !pushed && reserved.Str("source") == "ci" && record.Truthy("ci_run_id") &&
 			!record.Truthy("ci_on_head") {
-			// A CI fix of the merge queue's build that changed nothing, which its review agreed
-			// with: CI runs its failed jobs again. One of the head's own CI read that CI itself
-			// (`ciRed`), and its build ran it again already when its failing check passed locally
-			// (#2948, `localPass`).
+			// A CI fix of the merge queue's build that changed nothing, which its review agreed with: CI runs its
+			// failed jobs again. One of the head's own CI read that CI itself (`ciRed`), and its build ran it again
+			// already when its failing check passed locally (#2948, `localPass`).
 			x.rerunCI(number)
 			note += " Nothing needed changing, so I asked CI to run the failed jobs again."
 		}
@@ -326,8 +307,6 @@ func (x *Deliverer) OwnReview(number int, status string) {
 			"adversarially and approved it on round %d of %d.%s%s %s", x.link(), who,
 			x.ReviewSeat.Describe(), rounds, x.CyclesCap(), fixed, final, note))
 	case "built":
-		// A medium item's verdict rounds ran out (#725): its final audit judges the kept work, on
-		// another subscription first (2026-11-02).
 		queue.SetStateLabel(x.Ctx, number, x.Labels(number), "")
 		x.markReady(number, false)
 		note := x.awaitReview(number, head, !waiting)
@@ -353,9 +332,8 @@ func (x *Deliverer) OwnReview(number int, status string) {
 	}
 }
 
-// markReady marks a draft pull request ready for review: an approval, or a final audit, can turn
-// auto-merge on only on one that is not a draft. A pull request a revision is still asked of stays
-// as it is (`waiting`).
+// markReady marks a draft pull request ready for review: an approval, or a final audit, can turn auto-merge on
+// only on one that is not a draft. A pull request a revision is still asked of stays as it is (`waiting`).
 func (x *Deliverer) markReady(number int, waiting bool) {
 	if waiting {
 		return

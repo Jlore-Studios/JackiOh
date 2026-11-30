@@ -6,18 +6,13 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// SpoolKey is the state file's spool (`_bot-state:state.json`): the rows a delivery hands the
-// status loop, each a CSV line under its kind's name (`{"readings": […], "runs": […]}`), until
-// the loop has pushed them to the branch and takes them out (`Unspool`). Deliver writes the state
-// file anyway, so a run's readings ride on its usage write (`providers.NoteUsage`) and only its
-// run row costs a write of its own; the loop reads the spool from the state it reads every tick,
-// so a delivery never pushes the branch, wherever it runs (inside the loop, `controller.Deliver`,
-// or in a night run's deliver job).
+// SpoolKey is the state file's spool (`_bot-state:state.json`): the rows a delivery hands the status loop,
+// each a CSV line under its kind's name, until the loop has pushed them to the branch and takes them out
+// (`Unspool`).
 var SpoolKey = "usage_spool"
 
-// SpoolMax is the most lines the spool keeps of each kind; past it the oldest go. The loop drains
-// it every 30 minutes, so this is days of runs' readings: only a loop that stopped for that long
-// loses any.
+// SpoolMax is the most lines the spool keeps of each kind; past it the oldest go. The loop drains it every 30
+// minutes, so this is days of readings: only a loop that stopped for that long loses any.
 var SpoolMax = 2000
 
 // Spool adds `rows` (readings and runs) to the state file's spool, each as its line.
@@ -41,15 +36,14 @@ func Spool(state *pyjson.Object, rows ...Row) {
 	}
 }
 
-// Spooled is one row the spool holds, with its line as the spool keeps it (what `Unspool` takes).
 type Spooled struct {
 	Kind *Kind
 	Line string
 	Row  Row
 }
 
-// SpoolOf is every row the state file's spool holds, readings first, each in the order it came.
-// A line that is not CSV is skipped.
+// SpoolOf is every row the state file's spool holds, readings first, in the order it came. A line that is not
+// CSV is skipped.
 func SpoolOf(state *pyjson.Object) []Spooled {
 	spool, _ := state.Get(SpoolKey).(*pyjson.Object)
 	var out []Spooled
@@ -68,8 +62,8 @@ func SpoolOf(state *pyjson.Object) []Spooled {
 	return out
 }
 
-// Unspool takes `taken` (lines the loop pushed, by kind name) out of the state file's spool, each
-// once: a line spooled again since, or one it never took, stays.
+// Unspool takes `taken` (lines the loop pushed, by kind name) out of the state file's spool, each once: a line
+// spooled again since, or one it never took, stays.
 func Unspool(state *pyjson.Object, taken map[string][]string) {
 	spool, ok := state.Get(SpoolKey).(*pyjson.Object)
 	if !ok || spool == nil {
