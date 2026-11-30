@@ -22160,7 +22160,7 @@
     "what": "build #5500 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-11-30T06:37:14Z",
+    "at": "2026-11-30T06:43:52Z",
     "notes": [
       "#5470 is held for `claude-7` until 01:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
     ],
@@ -22868,7 +22868,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T06:37:14Z",
+  "loop_tick": "2026-11-30T06:43:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
