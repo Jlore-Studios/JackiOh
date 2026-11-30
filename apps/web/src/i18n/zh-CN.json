@@ -4268,6 +4268,7 @@
   "Tilt with my phone": "随手机倾斜",
   "Cards tilt as you tilt your phone, in the card view. Your phone asks once to allow it. Off: drag the card instead.": "在卡牌视图中，卡牌随手机的倾斜而倾斜。手机会询问一次是否允许。关闭后改为拖动卡牌。",
   "Current patch {patch}": "当前版本 {patch}",
+  "Last updated {hours} hours ago": "{hours} 小时前更新",
   "Collecting data": "正在收集数据",
   "{games} games": "{games} 局",
   "Data for patch {patch} is still being collected at this time.": "版本 {patch} 的数据目前仍在收集中。",

@@ -1800,6 +1800,9 @@ pub struct StatsLoading {
     /// How long the last load that finished took, which the page shows as the time to expect; none
     /// before a load has finished since the server started.
     pub expected_ms: Option<i64>,
+    /// R5481000: how long ago the kept snapshot finished loading, in ms; none before a load has finished since
+    /// the server started.
+    pub loaded_ago_ms: Option<i64>,
 }
 
 /// SPEC §11 R4965000: how the kept snapshot files the card totals (R3067000), by the records' patches
@@ -2246,6 +2249,8 @@ impl KeptReports {
 
     /// R5186000: what the kept snapshot's load is doing at `now`.
     pub fn loading(&self, now: i64) -> StatsLoading {
+        // R5481000: taken before the load's lock, so two locks are never held at once.
+        let loaded_ago_ms = self.loaded_at().map(|at| (now - at).max(0));
         let state = lock(&self.load);
         let loading = state.running > 0;
         StatsLoading {
@@ -2258,7 +2263,21 @@ impl KeptReports {
                 0
             },
             expected_ms: state.last_ms,
+            loaded_ago_ms,
         }
+    }
+
+    /// R5481000: when the kept snapshot finished loading: the cell every read takes first, else the folding
+    /// one's; none while neither holds one. It never waits on a load.
+    fn loaded_at(&self) -> Option<i64> {
+        lock(&self.totals).as_ref().and_then(|cells| {
+            cells
+                .kept
+                .cell
+                .get()
+                .or_else(|| cells.folded.as_ref().and_then(|folded| folded.cell.get()))
+                .map(|snapshot| snapshot.loaded_at)
+        })
     }
 
     /// R3067000: the cell of every patch's totals, and whether it folds the older play versions in

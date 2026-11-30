@@ -55,8 +55,8 @@ const FIGURE_LINES = [/First player wins/, /Median .* turns/, /reach fatigue/];
 /** `GET /api/stats/loading`'s answer (R5186000): a load on its second step, or none under way. */
 function loadingAnswer(loading: boolean): StatsLoading {
   return loading
-    ? { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null }
-    : { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null };
+    ? { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null }
+    : { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: null };
 }
 
 /**

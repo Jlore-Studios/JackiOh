@@ -2152,6 +2152,8 @@ export type StatsLoading = {
   elapsedMs: number;
   /** How long the last load took, in ms; null before one has finished since the server started. */
   expectedMs: number | null;
+  /** R5481000: how long ago the server finished loading the statistics it keeps, in ms; null before a load has finished since it started. */
+  loadedAgoMs: number | null;
 };
 
 /** R5186000: what the server's load of the card statistics is doing; it never waits on the load. */

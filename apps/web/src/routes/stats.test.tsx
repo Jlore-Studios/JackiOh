@@ -1715,7 +1715,7 @@ describe("R1966000 the Sets tab", () => {
       vi.fn((input: RequestInfo | URL) => {
         const url = new URL(String(input), window.location.origin);
         if (loading && url.pathname === "/api/stats/loading") {
-          const load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null };
+          const load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
           return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
         }
         if (url.pathname.startsWith("/api/stats/cards/")) {
@@ -1885,7 +1885,7 @@ describe("R1966000 the Sets tab", () => {
         const url = new URL(String(input), window.location.origin);
         if (url.pathname === "/api/stats/loading") {
           loadingReads += 1;
-          const load: StatsLoading = { loading: true, step: 3, steps: 3, elapsedMs: 50_000, expectedMs: null };
+          const load: StatsLoading = { loading: true, step: 3, steps: 3, elapsedMs: 50_000, expectedMs: null, loadedAgoMs: null };
           return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
         }
         if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
@@ -1906,7 +1906,8 @@ describe("R1966000 the Sets tab", () => {
     const table = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
     expect(within(table).queryByText("+2.3%")).toBeNull();
     expect(screen.queryByText("The set statistics didn't load.")).toBeNull();
-    expect(loadingReads).toBe(1);
+    // R5481000: the header's last-updated chip asks the same route while the load runs, so at least one ask is the read's.
+    expect(loadingReads).toBeGreaterThanOrEqual(1);
 
     await act(async () => {
       if (finish === undefined) throw new Error("The repeated previous-patch read has not started");
@@ -2334,7 +2335,11 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     const tokens = (): (string | null)[] =>
       vi
         .mocked(fetch)
-        .mock.calls.filter(([input]) => new URL(String(input), window.location.origin).pathname.startsWith("/api/stats/"))
+        .mock.calls.filter(([input]) => {
+          const { pathname } = new URL(String(input), window.location.origin);
+          // R5186000, R5481000: the loading route is public, so the header's chip asks it without a token.
+          return pathname.startsWith("/api/stats/") && pathname !== "/api/stats/loading";
+        })
         .map(([, init]) => new Headers(init?.headers).get("authorization"));
     serveReader();
     render(<StatsRoute />);
@@ -2384,6 +2389,36 @@ describe("R3324001 the current patch", () => {
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(screen.getByTestId(statsTestid.currentPatch)).toHaveTextContent(`Current patch ${CATALOG_VERSION}`);
+  });
+});
+
+describe("R5481000 the last-updated chip", () => {
+  it("R5481000 /stats' header shows the chip right of the current patch", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/loading") {
+          const answer: StatsLoading = {
+            loading: false,
+            step: 0,
+            steps: 3,
+            elapsedMs: 0,
+            expectedMs: 62_000,
+            loadedAgoMs: 8_784_000,
+          };
+          return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+        }
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify(MOCK_CARD_STATS_PROVISIONAL), { status: 200 }));
+      }),
+    );
+    render(<StatsRoute />);
+    const chip = await screen.findByTestId(statsTestid.lastUpdated, undefined, SLOW);
+    expect(chip).toHaveTextContent("Last updated 2.4 hours ago");
+    expect(screen.getByRole("banner")).toContainElement(chip);
+    const current = screen.getByTestId(statsTestid.currentPatch);
+    expect(current.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
@@ -4501,6 +4536,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
             steps: 3,
             elapsedMs: loading ? 40_000 : 0,
             expectedMs: null,
+            loadedAgoMs: null,
           };
           return Promise.resolve(json(body));
         }

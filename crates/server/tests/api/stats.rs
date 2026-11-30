@@ -1238,6 +1238,37 @@ mod r5274000_fetch_live {
         assert_eq!(live["totalGames"], json!(2));
     }
 
+    /// R5481000: the loading route sends how long ago the kept snapshot finished loading: none before the
+    /// first load, the age after one, and about zero again once a dev account's Fetch live has let the
+    /// snapshot go and a read has loaded another.
+    #[tokio::test(start_paused = true)]
+    async fn r5481000_the_loading_route_sends_how_long_ago_the_snapshot_loaded() {
+        /// Ninety minutes, inside the six hours the figures are kept.
+        const AGE_MS: u64 = 5_400_000;
+        let (app, dev) = app_with_an_active_dev().await;
+        let (status, headers, body) = get_public(&app, "/api/stats/loading").await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(cache_control(&headers), Some("no-store"));
+        assert_eq!(body["loadedAgoMs"], json!(null), "{body}");
+
+        let (status, _, _) = get_public(&app, "/api/stats/cards").await;
+        assert_eq!(status, 200);
+        let (_, _, body) = get_public(&app, "/api/stats/loading").await;
+        assert_eq!(body["loadedAgoMs"], json!(0), "{body}");
+
+        tokio::time::advance(std::time::Duration::from_millis(AGE_MS)).await;
+        let (_, _, body) = get_public(&app, "/api/stats/loading").await;
+        assert_eq!(body["loadedAgoMs"], json!(AGE_MS), "{body}");
+
+        let (status, _, body) = request(&app, "POST", "/api/dev/stats-refresh", Some(&dev), None).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["loadedAgoMs"], json!(null), "{body}");
+        let (status, _, _) = get_public(&app, "/api/stats/cards").await;
+        assert_eq!(status, 200);
+        let (_, _, body) = get_public(&app, "/api/stats/loading").await;
+        assert_eq!(body["loadedAgoMs"], json!(0), "{body}");
+    }
+
     /// R5364000: Fetch live drops the answers kept in the database too, so neither this server nor the next to
     /// boot answers them again; the load the next read waits for keeps its own.
     #[tokio::test(start_paused = true)]
@@ -5885,12 +5916,13 @@ mod r5186000_load_progress {
         assert_eq!(cache_control(&headers), Some("no-store"));
         assert_eq!(
             body,
-            json!({ "loading": false, "step": 0, "steps": 3, "elapsedMs": 0, "expectedMs": null })
+            json!({ "loading": false, "step": 0, "steps": 3, "elapsedMs": 0, "expectedMs": null, "loadedAgoMs": null })
         );
         let (status, _, _) = get_public(&app, "/api/stats/cards?mode=all").await;
         assert_eq!(status, 200);
         let (_, _, body) = get_public(&app, "/api/stats/loading").await;
         assert_eq!(body["loading"], json!(false), "{body}");
+        assert!(body["loadedAgoMs"].as_i64().is_some_and(|ms| ms >= 0), "{body}");
         assert!(body["expectedMs"].as_i64().is_some_and(|ms| ms >= 0), "{body}");
     }
 

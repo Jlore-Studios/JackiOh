@@ -34,9 +34,9 @@ function setting(name: string): string {
  * holds the server's camelCase names, so the check cannot be tested against a field the server never sends.
  */
 const PROBE: Record<"idle" | "true" | "done", StatsLoading> = {
-  idle: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null },
-  true: { loading: true, step: 2, steps: 3, elapsedMs: 4000, expectedMs: null },
-  done: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: 180_000 },
+  idle: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: null },
+  true: { loading: true, step: 2, steps: 3, elapsedMs: 4000, expectedMs: null, loadedAgoMs: null },
+  done: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: 180_000, loadedAgoMs: null },
 };
 
 describe("the card statistics' check (#5174)", () => {

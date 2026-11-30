@@ -15,10 +15,10 @@ import {
 import { askAgain, clockOf, loadShare, loadWords, StatsLoadProgress } from "./LoadProgress.tsx";
 
 /** Halfway through the time to expect, on the card totals. */
-const HALFWAY: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 31_000, expectedMs: 62_000 };
+const HALFWAY: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 31_000, expectedMs: 62_000, loadedAgoMs: null };
 
 /** No load under way, the last one having taken a minute and two seconds. */
-const AT_REST: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: 62_000 };
+const AT_REST: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: 62_000, loadedAgoMs: null };
 
 /** How long a test waits on the bar before it calls it stuck. */
 const SLOW = { timeout: 10_000 } as const;

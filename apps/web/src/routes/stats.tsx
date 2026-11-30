@@ -89,6 +89,7 @@ import { CREATED_SORT_COLUMNS, CreatedPanel, createdSortOf, type CreatedSort } f
 import { GamesPanel } from "../stats/GamesPanel.tsx";
 import { HallPanel } from "../stats/HallPanel.tsx";
 import { FetchLive } from "../stats/FetchLive.tsx";
+import { LastUpdated } from "../stats/LastUpdated.tsx";
 import { askAgain, StatsLoadProgress } from "../stats/LoadProgress.tsx";
 import { FindPatchIcon, PatchSearch, olderPatchesLine } from "../stats/PatchSearch.tsx";
 import {
@@ -1717,6 +1718,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             <span className="stats-current-patch" data-testid={statsTestid.currentPatch}>
               {t("Current patch {patch}", { patch: currentVersion(patchList) })}
             </span>
+            {/* R5481000: how long ago the server loaded the figures */}
+            <LastUpdated />
             <CardTextButton shown={cardText.shown} onToggle={cardText.toggle} />
             <FetchLive />
           </BackLink>

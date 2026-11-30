@@ -8,8 +8,8 @@ import type { StatsLoading } from "../../net/api.ts";
 import type { SortKey } from "./filters.ts";
 import { useCardWinRates } from "./useCardWinRates.ts";
 
-const AT_REST: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null };
-const LOADING: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null };
+const AT_REST: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: null };
+const LOADING: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
 
 const OK = (): Promise<Response> =>
   Promise.resolve(new Response(JSON.stringify({ cards: [{ id: "x-04", winRate: 0.7, hasEnoughGames: true }] }), { status: 200 }));
