@@ -34,7 +34,6 @@ const (
 	resolveBless  = "printf 'blessed\\n' > " + resolveGolden
 )
 
-// resolveNone stands for Python's None in a file map: the file is deleted.
 const resolveNone = "\x00None"
 
 func resolveTakeIndex() *config.Resolver {
@@ -45,12 +44,10 @@ func resolveRunGolden() *config.Resolver {
 	return &config.Resolver{Path: resolveGolden, Run: resolveBless, TimeoutMinutes: 1}
 }
 
-// resolveRun is Resolver(path, run=command), with its default ten minutes.
 func resolveRun(path, command string) *config.Resolver {
 	return &config.Resolver{Path: path, Run: command, TimeoutMinutes: 10}
 }
 
-// resolveBaseNames is BASE's order.
 var resolveBaseNames = []string{"README.md", resolveGame, resolveIndex, resolveGolden}
 
 func resolveBase() map[string]string {
@@ -60,9 +57,9 @@ func resolveBase() map[string]string {
 
 func resolveLotsOfTime() float64 { return 3600.0 }
 
-// resolveConflicted is conflicted: a clone of a repository whose `feature` branch and `main` both
-// changed from BASE, with `main` merged into `feature` and the merge left open. A resolveNone
-// deletes the file.
+// resolveConflicted is a clone of a repository whose `feature` branch and `main` both changed
+// from BASE, with `main` merged into `feature` and the merge left open. A resolveNone deletes
+// the file.
 func resolveConflicted(root string, branch, main map[string]string) *git.Git {
 	work := filepath.Join(root, "repo")
 	if err := os.MkdirAll(work, 0o777); err != nil {
@@ -123,7 +120,6 @@ type resolveOpts struct {
 	Base           string
 }
 
-// resolveRunResolve is ResolveTests.run_resolve; nil resolvers are (TAKE_INDEX, RUN_GOLDEN).
 func resolveRunResolve(repo *git.Git, resolvers []*config.Resolver, opts ...resolveOpts) ([]string, []*resolve.Resolution) {
 	if resolvers == nil {
 		resolvers = []*config.Resolver{resolveTakeIndex(), resolveRunGolden()}
@@ -160,8 +156,6 @@ func resolvePathsOK(done []*resolve.Resolution) []any {
 	}
 	return out
 }
-
-// ---------------------------------------------------------------------------- ResolveTests
 
 func TestResolve_TakeMainTakesMainsVersionAndStagesIt(t *testing.T) {
 	root := crossMkdtemp(t)
@@ -263,7 +257,6 @@ func TestResolve_ACommandThatLeavesAMarkerResolvesNothing(t *testing.T) {
 	assertEqual(t, resolveBytes(t, filepath.Join(repo.Cwd, resolveGolden)), before)
 }
 
-// resolveStopped is the test's Stopped exception.
 type resolveStopped struct{ msg string }
 
 func (e *resolveStopped) Error() string { return e.msg }
@@ -379,8 +372,6 @@ func TestResolve_TheSummarySaysWhatWasDoneAndWhatIsLeft(t *testing.T) {
 	assertIn(t, "2 file(s) left for the builder", line)
 }
 
-// ---------------------------------------------------------------------------- ConfigTests
-
 func resolveParse(resolvers any) []*config.Resolver {
 	return testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("resolvers", resolvers)}).Resolvers
 }
@@ -448,8 +439,6 @@ func TestResolve_AResolverNamesOneFileAndOneWay(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------- WorkerTests
-
 var resolveDone = `<!-- bot: {"status": "done", "title": "PR"} -->` + "\n## What changed\nResolved."
 var resolveApprove = `<!-- review: {"verdict": "approve", "findings": []} -->` + "\nRead the merge; fine."
 var resolveChanges = `<!-- review: {"verdict": "changes", "findings": [{"severity": "blocking", ` +
@@ -462,9 +451,9 @@ func resolveGates() []any {
 	}
 }
 
-// resolveWorld is WorkerTests' setUp: a conflict revision whose every conflict the harness settles
-// spends no builder session: its checks and its reviewer judge the merge. Anything else reaches
-// the builder, told what the harness already did.
+// resolveWorld is a conflict revision whose every conflict the harness settles: it spends no
+// builder session, and its checks and reviewer judge the merge. Anything else reaches the
+// builder, told what the harness already did.
 type resolveWorld struct {
 	t      *testing.T
 	root   string
@@ -491,7 +480,6 @@ func (w *resolveWorld) diverge(branch, main map[string]string) string {
 	return start
 }
 
-// plan is WorkerTests.plan(feedback, **extra); "" feedback is the default, no new comments.
 func (w *resolveWorld) plan(feedback string, extra ...any) *pyjson.Object {
 	if feedback == "" {
 		feedback = prompts.Data(threads.NoFeedback, "Feedback on #30")
@@ -540,7 +528,6 @@ func TestResolve_AConflictOnlyInResolverFilesSpendsNoBuilderSession(t *testing.T
 	for _, g := range pyjson.Objs(dig(t, result, "cycles", 0, "gates")) {
 		assertTrue(t, pyjson.Truthy(dig(t, g, "ok")))
 	}
-	// The take resolvers go first, then the command once nothing else is conflicted.
 	got := []any{}
 	for _, r := range pyjson.Objs(dig(t, result, "resolved")) {
 		got = append(got, []any{dig(t, r, "path"), dig(t, r, "ok")})
@@ -583,9 +570,9 @@ func TestResolve_EveryReviewerHearsTheHarnessResolvedByARule(t *testing.T) {
 	assertIn(t, "`"+resolveIndex+"`: took `main`'s version", crossStr(t, step, "outcome"))
 }
 
-// `main` changed only the traces, and blessing the merged tree gives the branch's own: the merged
-// tree is the branch's, yet the merge commit must still name `main`, or the pull request would
-// conflict for ever.
+// `main` changed only the traces, and blessing the merged tree gives the branch's own: the
+// merged tree is the branch's, yet the merge commit must still name `main`, or the pull request
+// would conflict for ever.
 func TestResolve_AMergeWhoseTreeIsTheBranchsStillRecordsMain(t *testing.T) {
 	w := newResolveWorld(t)
 	w.diverge(map[string]string{resolveGolden: "game branch\n"}, map[string]string{resolveGolden: "game main\n"})
@@ -624,7 +611,7 @@ func TestResolve_TheReviewStillJudgesTheHarnessMergeAndSendsFindingsToTheBuilder
 }
 
 // The traces the harness blessed are the merged tree's: a fix pass that then changes what they
-// record must bless them again, not leave them.
+// record must bless them again.
 func TestResolve_AFixAfterARegeneratedFileIsToldToRunItsCommandAgain(t *testing.T) {
 	w := newResolveWorld(t)
 	w.diverge(map[string]string{resolveGolden: "game 1 branch\n", resolveGame: "rules v2\n"},
@@ -640,11 +627,10 @@ func TestResolve_AFixAfterARegeneratedFileIsToldToRunItsCommandAgain(t *testing.
 }
 
 // A harness merge the checks turn red is not approved, whatever its reviewer says: the red goes
-// back as a finding, as on any round.
+// back as a finding.
 func TestResolve_RedChecksOnTheHarnessMergeAreNotApproved(t *testing.T) {
 	w := newResolveWorld(t)
 	w.diverge(map[string]string{resolveIndex: "| R2 |\n", resolveGame: "rules v2\n"}, map[string]string{resolveIndex: "| R3 |\n"})
-	// Red on the merged head only: `main` never had v2, so the red is this change's.
 	red := pyjson.New("name", "no v2", "run", "! grep -q v2 "+resolveGame, "timeout_minutes", 1)
 	cfg := testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("gates", []any{red},
 		"install", pyjson.New("run", "true", "timeout_minutes", 1), "max_review_cycles", 1,
@@ -673,7 +659,6 @@ func TestResolve_NewFeedbackStillGoesToTheBuilderToldWhatTheHarnessDid(t *testin
 	prompt := r.Calls[0].Prompt
 	assertIn(t, "The harness resolved these conflicts itself", prompt)
 	assertIn(t, "- `"+resolveIndex+"`: took `main`'s version", prompt)
-	// Never "clean": the merge is still open, staged, for the harness to commit.
 	assertNotIn(t, "was clean", prompt)
 	assertIn(t, "the harness resolved every one (below). The merge is staged, not committed", prompt)
 }
@@ -753,7 +738,6 @@ func TestResolve_WithoutResolversTheBuilderGetsEveryConflictAsBefore(t *testing.
 	assertIn(t, "<<<<<<<", seen["index"])
 	assertNotIn(t, "resolved", result)
 	assertNotIn(t, "The harness resolved", r.Calls[0].Prompt)
-	// The standing guidance is true with no resolvers too: the builder takes `main`'s index.
 	assertIn(t, "`spec/INDEX.md` or the end of `spec/11-rulings.md`", r.Calls[0].Prompt)
 	assertIn(t, "takes\n  `main`'s side", r.Calls[0].Prompt)
 }

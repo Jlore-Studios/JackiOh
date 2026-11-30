@@ -1,7 +1,7 @@
-// The status loop's planner (`controller.py`, #1455): with `controller` on, bot-status's loop plans
-// the work and starts each night run with its plan, so the run skips its gate and plan jobs; and it
-// delivers each such run once it ends (#1537), so the run skips its deliver job too.
-// (bot/tests/test_controller.py)
+// The status loop's planner (`controller.py`, #1455): with `controller` on, bot-status's loop
+// plans the work and starts each night run with its plan, so the run skips its gate and plan
+// jobs; it delivers each such run once it ends (#1537), so the run skips its deliver job too
+// (bot/tests/test_controller.py).
 package tests
 
 import (
@@ -40,10 +40,8 @@ import (
 
 var controllerStatus = ".github/workflows/bot-status.yml"
 
-// controllerNightYML is the repository's .github/workflows/bot-night.yml.
 var controllerNightYML = filepath.Join(testsupport.Root, ".github", "workflows", "bot-night.yml")
 
-// controllerLoopCtx is loop_ctx(gh, at=DAY, loop=True).
 func controllerLoopCtx(gh *fakes.FakeGitHub, loop bool, at ...time.Time) *hctx.Context {
 	when := testsupport.Day
 	if len(at) > 0 {
@@ -100,8 +98,6 @@ func controllerFetch(t *testing.T, ctx *hctx.Context, ref string) *pyjson.Object
 	return planned
 }
 
-// ---------------------------------------------------------------------------- StartTests
-
 func TestController_TheLoopClaimsWritesThePlanAndStartsTheRunWithIt(t *testing.T) {
 	c := fakes.NewFakeGitHub()
 	c.AddIssue(3, fakes.Issue{Labels: []string{config.LabelBuild}})
@@ -126,7 +122,6 @@ func TestController_TheLoopClaimsWritesThePlanAndStartsTheRunWithIt(t *testing.T
 	record := ctx.Store.Load().Obj("items").Obj("3")
 	assertEqual(t, []any{record.Get("run_id"), record.Get("provider")}, []any{"5002", "muse"})
 	assertIn(t, config.LabelBuilding, c.LabelNames(3)) // its run's live label (#2748)
-	// The lock is the loop's only while it plans.
 	assertEqual(t, ctx.Store.Load().Get("planning"), nil)
 }
 
@@ -141,7 +136,7 @@ func TestController_ItPlansAgainUntilNothingMoreCanStart(t *testing.T) {
 	started := controllerStarted(notes)
 	// Muse has four lanes of its own (one runner on the night box, three on the Muse box), and
 	// fills gpt's and agy's on the night box while they are off (`fill_in`): six at most; the
-	// seventh item waits (by day no Claude account works).
+	// seventh item waits.
 	assertEqual(t, len(started), 6, notes)
 	assertTrue(t, strings.HasPrefix(notes[len(notes)-1], "nothing more to start"), notes)
 	// Each plan run is the loop's: none of them started another run as a plan job's `fill_lanes`
@@ -162,12 +157,10 @@ func TestController_ARunNotListedYetKeepsItsClaimPendingUntilFound(t *testing.T)
 	assertIn(t, "started build #3 on muse (its run is not listed yet)", notes)
 	runID := pyjson.Str(ctx.Store.Load().Obj("items").Obj("3").Get("run_id"))
 	assertTrue(t, strings.HasPrefix(runID, plan.Pending), runID)
-	// Pending holds the lane for a while, then counts as dead.
 	assertEqual(t, plan.RunStatus(ctx, runID), "alive")
 	later := testsupport.MakeCtx(c, testsupport.Ctx{At: testsupport.Day.Add(plan.PendingGrace + time.Minute),
 		Cfg: ctx.Cfg})
 	assertEqual(t, plan.RunStatus(later, runID), "dead")
-	// Once GitHub lists it, the next tick puts its id on the claim.
 	ref := runID[len(plan.Pending):]
 	c.Runs.Set("6001", pyjson.New("id", 6001, "status", "in_progress",
 		"display_title", fmt.Sprintf("bot-night %s on night-vm-muse", ref)))
@@ -198,7 +191,6 @@ func TestController_AnotherPlannerHoldingTheLockWaitsTheLoopATick(t *testing.T) 
 	notes := controller.Start(ctx, noSleep)
 	assertEqual(t, notes, []string{"another planner holds the planning lock: the next tick plans"})
 	assertEqual(t, c.Dispatches, []fakes.Dispatch{})
-	// A lock older than its TTL was left by a planner that died.
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		s.Set("planning", pyjson.New("owner", "run 42",
 			"at", clock.ISO(testsupport.Day.Add(-plan.LockTtl-time.Second))))
@@ -207,8 +199,6 @@ func TestController_AnotherPlannerHoldingTheLockWaitsTheLoopATick(t *testing.T) 
 	controllerListing(c)
 	assertTrue(t, controllerAny(controller.Start(ctx, noSleep), "started"))
 }
-
-// ---------------------------------------------------------------------------- LockTests
 
 func TestController_TheLoopRenewsTheLockBeforeEachStart(t *testing.T) {
 	c := fakes.NewFakeGitHub()
@@ -227,12 +217,9 @@ func TestController_TheLoopRenewsTheLockBeforeEachStart(t *testing.T) {
 		}
 		controller.Start(ctx, noSleep)
 	}()
-	// Once to start, then again before every later start (two runs, then the last plan).
 	assertEqual(t, taken, []string{"loop 777", "loop 777", "loop 777"})
 	assertEqual(t, ctx.Store.Load().Get("planning"), nil)
 }
-
-// ---------------------------------------------------------------------------- CheckTests
 
 func controllerPlanned(changes ...any) *pyjson.Object {
 	return pyjson.New("provider", "claude-3", "runs_on", "ubuntu-latest", "cli", "claude",
@@ -251,7 +238,6 @@ func controllerGiven(changes ...string) map[string]string {
 func TestController_TheDispatchMustNameTheSubscriptionsOwnRunnerCLIAndSecret(t *testing.T) {
 	ctx := controllerLoopCtx(fakes.NewFakeGitHub(), true)
 	assertEqual(t, controller.Check(ctx, controllerPlanned(), controllerGiven()), []string{})
-	// Another subscription's secret, or the bot's own token, never reaches a model job.
 	for _, bad := range [][2]string{{"secret", "CLAUDE_CODE_OAUTH_TOKEN"}, {"secret", "BOT_GITHUB_TOKEN"},
 		{"runs_on", "night-vm-gpt"}, {"cli", "codex"}, {"shared", "true"}} {
 		assertTrue(t, len(controller.Check(ctx, controllerPlanned(), controllerGiven(bad[0], bad[1]))) > 0, bad)
@@ -296,8 +282,6 @@ func TestController_PlanFetchStopsTheJobOnAMismatch(t *testing.T) {
 	restore()
 }
 
-// ---------------------------------------------------------------------------- PruneTests
-
 func TestController_PlanFilesOlderThanAWeekGo(t *testing.T) {
 	c := fakes.NewFakeGitHub()
 	ctx := controllerLoopCtx(c, true)
@@ -309,7 +293,6 @@ func TestController_PlanFilesOlderThanAWeekGo(t *testing.T) {
 	}
 	c.PutFile("plans/notes.txt", "x", config.StateBranch, "", "other")
 	assertEqual(t, controller.Prune(ctx), []string{"pruned 1 plan file(s) older than 7 days"})
-	// get_file's text is None for a missing file: the Go client says so with an empty sha.
 	_, sha := c.GetFile(fmt.Sprintf("plans/%s.json", old), config.StateBranch)
 	assertEqual(t, sha, "")
 	_, sha = c.GetFile(fmt.Sprintf("plans/%s.json", young), config.StateBranch)
@@ -318,13 +301,10 @@ func TestController_PlanFilesOlderThanAWeekGo(t *testing.T) {
 	assertNotEqual(t, sha, "")
 }
 
-// ---------------------------------------------------------------------------- WhileTheLoopGoesTests
+// Only the loop plans while it goes: every other path that used to start a run leaves the work
+// to it, and bot-night's gate defers to it.
 
-// Only the loop plans while it goes: every other path that used to start a run leaves the work to
-// it, and bot-night's gate defers to it.
-
-// controllerAlive is WhileTheLoopGoesTests.alive: bot-status's loop is running (and ticking, with
-// a context).
+// controllerAlive is bot-status's loop running (and ticking, with a context).
 func controllerAlive(c *fakes.FakeGitHub, ctx *hctx.Context) {
 	c.Runs.Set("900", pyjson.New("id", 900, "status", "in_progress", "path", controllerStatus))
 	if ctx != nil {
@@ -342,7 +322,6 @@ func TestController_ALoopWhoseTicksStoppedCountsAsGone(t *testing.T) {
 	assertTrue(t, plan.LoopAlive(ctx))
 	later := testsupport.MakeCtx(c, testsupport.Ctx{At: testsupport.Day.Add(plan.LoopStale + time.Minute), Cfg: ctx.Cfg})
 	assertFalse(t, plan.LoopAlive(later))
-	// Without `controller` nothing defers to a loop.
 	off := *ctx.Cfg
 	off.Controller = false
 	assertFalse(t, plan.LoopAlive(testsupport.MakeCtx(c, testsupport.Ctx{At: testsupport.Day, Cfg: &off})))
@@ -367,7 +346,6 @@ func TestController_AnotherSweepStartsNoRun(t *testing.T) {
 	controllerAlive(c, ctx)
 	assertEqual(t, sweep.NightRun(ctx, testsupport.Day), []string{})
 	assertEqual(t, c.Dispatches, []fakes.Dispatch{})
-	// With no loop going it starts a plain run, as before.
 	c.Runs.Delete("900")
 	assertEqual(t, len(sweep.NightRun(ctx, testsupport.Day)), 1)
 	_, given := c.Dispatches[0].Inputs["plan_ref"]
@@ -415,7 +393,6 @@ func TestController_APlanJobWaitsForTheLockThenPlansNothing(t *testing.T) {
 	patch(t, &cli.LockTries, 1)
 	patch(t, &cli.Output, func(pairs *pyjson.Object) {})
 	patch(t, &cli.Summary, func(text string) {})
-	// (The Python also replaced Path.write_text, so the plan went nowhere: it goes to /dev/null.)
 	out, restore := capture(t, &cli.Stdout)
 	cli.CmdPlan(ctx.Cfg, args)
 	restore()
@@ -434,8 +411,8 @@ func TestController_DeliveryLeavesTheNextRunToTheLoop(t *testing.T) {
 	assertEqual(t, c.Dispatches, []fakes.Dispatch{})
 }
 
-// controllerZipped is `folder` as GitHub hands back an upload of it: a zip of its files, by
-// relative path, then `extra` (name, data, ...).
+// controllerZipped is `folder` as GitHub hands back an upload of it: a zip of its files, then
+// `extra` (name, data, ...).
 func controllerZipped(t *testing.T, folder string, extra ...string) []byte {
 	t.Helper()
 	var buffer bytes.Buffer
@@ -491,13 +468,11 @@ func controllerEnded(c *fakes.FakeGitHub, runID string, at time.Time) {
 	c.Runs.Obj(runID).Update(pyjson.New("status", "completed", "conclusion", "success", "updated_at", clock.ISO(at)))
 }
 
-// ---------------------------------------------------------------------------- DeliveryTests
+// The loop delivers the runs it started (#1537): bot-night gives them no deliver job, which
+// waited 7 to 25 minutes for a hosted runner to run for under a minute.
 
-// The loop delivers the runs it started (#1537): bot-night gives them no deliver job, which waited
-// 7 to 25 minutes for a hosted runner to run for under a minute.
-
-// controllerStartedBuild is DeliveryTests.started: a build of #12 the loop started at night, its
-// model job done: (harness, ctx, run id).
+// controllerStartedBuild is a build of #12 the loop started at night, its model job done:
+// (harness, ctx, run id).
 func controllerStartedBuild(t *testing.T) (*flowHarness, *hctx.Context, string) {
 	t.Helper()
 	h := newFlowHarness(t, flowHarnessOpts{Overrides: pyjson.New("controller", true)})
@@ -528,14 +503,13 @@ func controllerStartedBuild(t *testing.T) (*flowHarness, *hctx.Context, string) 
 
 func TestController_TheLoopDeliversARunItStartedWithinATickOfItsWorkEnding(t *testing.T) {
 	h, ctx, runID := controllerStartedBuild(t)
-	// Until it is delivered the run holds its lane and housekeeping leaves its item alone.
 	assertEqual(t, plan.RunStatus(ctx, runID), "alive")
 	assertNotIn(t, "requeued #12 from a dead run", plan.Housekeeping(ctx, ctx.Store.Load()))
 	scratch := filepath.Join(h.root, "scratch")
 	notes := controller.Deliver(ctx, scratch)
 	assertEqual(t, notes, []string{fmt.Sprintf("delivered build #12 on claude-1 (run %s): approved", runID)})
-	// The same delivery the run's own deliver job made: the branch and an auto-merging pull
-	// request (2026-11-02, #2748: claude-1's own run's approval ships it).
+	// The same delivery the run's own deliver job made: the branch and an auto-merging pull request
+	// (#2748: claude-1's own run's approval ships it).
 	result := switchResult(t, filepath.Join(h.root, "out"))
 	assertEqual(t, h.originSHA("bot/issue-12"), result.Get("head"))
 	pulls := h.gh.ListPulls("open", "bot/issue-12", 200)
@@ -548,7 +522,6 @@ func TestController_TheLoopDeliversARunItStartedWithinATickOfItsWorkEnding(t *te
 	assertIn(t, config.LabelMerging, h.gh.LabelNames(number))
 	record := ctx.Store.Load().Obj(plan.Deliveries).Obj(runID)
 	assertEqual(t, []any{record.Get("done"), record.Get("tries"), record.Get("status")}, []any{true, 1, "approved"})
-	// Delivered once only; the scratch clone is gone; the run is over.
 	assertEqual(t, controller.Deliver(ctx, scratch), []string{})
 	left, err := os.ReadDir(scratch)
 	if err != nil {
@@ -556,7 +529,6 @@ func TestController_TheLoopDeliversARunItStartedWithinATickOfItsWorkEnding(t *te
 	}
 	assertEqual(t, len(left), 0)
 	assertEqual(t, plan.RunStatus(ctx, runID), "dead")
-	// The loop plans the next run itself, so the delivery started none.
 	assertEqual(t, len(h.gh.Dispatches), 1)
 }
 
@@ -574,13 +546,12 @@ func TestController_ARunWhoseModelJobLeftNoUploadIsDeliveredAsOneWithNoResult(t 
 		}
 	}
 	assertEqual(t, len(said), 1, said)
-	// Its link names the night run, not the loop's.
 	assertIn(t, fmt.Sprintf("actions/runs/%s)", runID), said[0])
 	assertNotIn(t, "actions/runs/777", said[0])
 }
 
-// controllerFailing is DeliveryTests.failing: a run the loop started for #3, ended, whose plan
-// file is missing: every try fails.
+// controllerFailing is a run the loop started for #3, ended, whose plan file is missing: every
+// try fails.
 func controllerFailing() (*fakes.FakeGitHub, *hctx.Context) {
 	c := fakes.NewFakeGitHub()
 	c.AddIssue(3, fakes.Issue{Labels: []string{config.LabelWorking}})
@@ -597,14 +568,12 @@ func controllerFailing() (*fakes.FakeGitHub, *hctx.Context) {
 func TestController_AFailingDeliveryIsTriedEachTickThenLeftToHousekeeping(t *testing.T) {
 	c, ctx := controllerFailing()
 	for _, attempt := range []int{1, 2} {
-		// Path(self.id()).parent / "unused": the id is one dotted name, so its parent is ".".
 		notes := controller.Deliver(ctx, "unused")
 		assertEqual(t, len(notes), 1, notes)
 		note := notes[0]
 		assertTrue(t, strings.HasPrefix(note, fmt.Sprintf("could not deliver run 5002, try %d of 3 "+
 			"(ValueError: no plan", attempt)), note)
 		assertTrue(t, strings.HasSuffix(note, fmt.Sprintf("it is tried again next tick (%d more)", 3-attempt)), note)
-		// Meanwhile the item is not requeued.
 		assertEqual(t, plan.RunStatus(ctx, "5002"), "alive")
 	}
 	notes := controller.Deliver(ctx, "")
@@ -622,7 +591,6 @@ func TestController_ARunTheLoopNeverDeliveredIsHousekeepingsAfterTheWindow(t *te
 	later := testsupport.MakeCtx(c, testsupport.Ctx{At: testsupport.Day.Add(plan.DeliverWithin), Cfg: ctx.Cfg})
 	assertEqual(t, plan.RunStatus(later, "5002"), "dead")
 	assertEqual(t, controller.Deliver(later, ""), []string{})
-	// A run nobody started with a plan never waits for the loop.
 	c.Runs.Set("5003", pyjson.New("id", 5003, "status", "completed", "updated_at", clock.ISO(testsupport.Day),
 		"display_title", "bot-night"))
 	assertEqual(t, plan.RunStatus(ctx, "5003"), "dead")
@@ -671,7 +639,6 @@ func TestController_TheLoopsSweepDeliversBeforeItPlans(t *testing.T) {
 		sweep.Sweep(ctx)
 	}()
 	assertEqual(t, order, []string{"deliver", "plan"})
-	// Any other sweep leaves the delivering to the loop.
 	cfg := *ctx.Cfg
 	cfg.ControllerLoop = false
 	other := testsupport.MakeCtx(c, testsupport.Ctx{At: testsupport.Day, Cfg: &cfg})
@@ -694,11 +661,8 @@ func TestController_BotNightGivesARunTheLoopStartedNoDeliverJob(t *testing.T) {
 	}
 	job := text[at:]
 	assertIn(t, "if: ${{ always() && !inputs.plan_ref && contains(", job)
-	// The model job's upload keeps the name the loop downloads.
 	assertIn(t, fmt.Sprintf("name: %s\n", controller.WorkArtifact), text[:at])
 }
-
-// ---------------------------------------------------------------------------- DownloadTests
 
 func TestController_AnArtifactIsFetchedFromItsRedirectWithoutTheToken(t *testing.T) {
 	client := gh.NewGitHub("jgoetzmann/JackiOh", "secret-token", false, nil, nil, "")
@@ -718,7 +682,6 @@ func TestController_AnArtifactIsFetchedFromItsRedirectWithoutTheToken(t *testing
 	assertEqual(t, string(client.DownloadArtifact(7)), "zip bytes")
 	assertTrue(t, strings.HasSuffix(asked[0].URL, "/repos/jgoetzmann/JackiOh/actions/artifacts/7/zip"), asked[0].URL)
 	assertEqual(t, asked[0].Header.Get("Authorization"), "Bearer secret-token")
-	// The storage URL is a plain string: no header, so no token, goes with it.
 	assertEqual(t, asked[1].URL, "https://blob.example/work.zip")
 	assertEqual(t, len(asked[1].Header), 0)
 }

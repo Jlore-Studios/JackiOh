@@ -1,6 +1,5 @@
-// Events: comment commands, labels, assignment, reviews, CI results, closed pull requests.
-//
-// bot/tests/test_events.py. It also holds the small helpers the seven files ported with it
+// Events: comment commands, labels, assignment, reviews, CI results, closed pull requests
+// (bot/tests/test_events.py). It also holds the small helpers the seven files ported with it
 // (events, sweep, rating, rebuild, suspend, hardening, human) share.
 package tests
 
@@ -22,9 +21,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// ---------------------------------------------------------------------------- shared helpers
-
-// eventsUpdateState is `ctx.store.update(lambda s: s.update(**fields))`.
 func eventsUpdateState(ctx *hctx.Context, kv ...any) {
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		s.Update(pyjson.New(kv...))
@@ -32,7 +28,6 @@ func eventsUpdateState(ctx *hctx.Context, kv ...any) {
 	}, "state")
 }
 
-// eventsLabels is a thread's `labels` field: [{"name": n} for n in names].
 func eventsLabels(names ...string) []any {
 	out := []any{}
 	for _, n := range names {
@@ -41,8 +36,6 @@ func eventsLabels(names ...string) []any {
 	return out
 }
 
-// ---------------------------------------------------------------------------- test_events.py
-
 const eventsTrust = "jgoetzmann 3 id:95732896\nhelper 2\nreader 1\n"
 
 var (
@@ -50,7 +43,6 @@ var (
 	eventsReader = pyjson.New("login", "reader", "id", 8)
 )
 
-// eventsCommentOpts is comment_event's keyword arguments; a zero field is the default.
 type eventsCommentOpts struct {
 	User        *pyjson.Object // = OPERATOR
 	Association string         // = "OWNER"
@@ -78,7 +70,6 @@ func eventsCommentEvent(number int, body string, opts ...eventsCommentOpts) *pyj
 		"comment", pyjson.New("id", 501, "body", body, "user", user, "author_association", association))
 }
 
-// eventsComments is CommentTests' world.
 type eventsComments struct {
 	t   *testing.T
 	gh  *fakes.FakeGitHub
@@ -161,7 +152,6 @@ func TestEvents_StrangersAreIgnoredSilently(t *testing.T) {
 	assertIn(t, "not on the trust list", out[0])
 	assertEqual(t, w.gh.BotComments(5), []string{})
 	assertFalse(t, dig(t, w.ctx.Store.Load(), "halted"))
-	// A listed name without an id needs GitHub's word too.
 	w.send("/harness build", eventsCommentOpts{User: eventsHelper, Association: "CONTRIBUTOR"})
 	assertEqual(t, w.gh.LabelNames(5), setOf())
 }
@@ -234,7 +224,6 @@ func TestEvents_StopTakesItOutAndTellsARunningJob(t *testing.T) {
 	w := newEventsComments(t)
 	w.gh.Threads.Item(5).Set("labels", eventsLabels(config.LabelWorking))
 	w.send("/harness stop")
-	// The run still holds it until it stops, so a new request waits for that run.
 	assertEqual(t, w.gh.LabelNames(5), setOf(config.LabelWorking))
 	assertTrue(t, dig(t, w.items(), "5", "stop_requested"))
 	assertIn(t, "next checkpoint", w.reply())
@@ -364,7 +353,6 @@ func TestEvents_APersonCanAskForChangesOnTheirOwnPullRequest(t *testing.T) {
 	assertEqual(t, w.gh.LabelNames(9), setOf(config.LabelRevise))
 }
 
-// eventsLabelWorld is LabelAndAssignTests' world.
 func eventsLabelWorld(t *testing.T) (*fakes.FakeGitHub, *hctx.Context) {
 	gh := fakes.NewFakeGitHub()
 	gh.AddIssue(5, fakes.Issue{Labels: []string{config.LabelBuild}})
@@ -415,7 +403,6 @@ func TestEvents_TheReviseLabelOnAPullRequest(t *testing.T) {
 	assertEqual(t, dig(t, ctx.Store.Load(), "items", "9", "source"), "request")
 }
 
-// eventsReviewWorld is ReviewAndCiTests' world.
 type eventsReviewWorld struct {
 	gh   *fakes.FakeGitHub
 	pull *pyjson.Object
@@ -430,11 +417,9 @@ func newEventsReviewWorld() *eventsReviewWorld {
 	return &eventsReviewWorld{gh: gh, pull: pull, ctx: ctx}
 }
 
-// ci is ReviewAndCiTests.ci(attempt=1, sha="s1").
 func (w *eventsReviewWorld) ci(attempt int, sha string) []string {
 	run := pyjson.New("name", "CI", "conclusion", "failure", "head_branch", "bot/issue-5", "head_sha", sha,
 		"id", 99, "run_attempt", attempt, "html_url", "u", "pull_requests", []any{pyjson.New("number", 9)})
-	// The bot pushed the branch, so GitHub names it as the sender of the CI run.
 	return events.Handle(w.ctx, "workflow_run",
 		pyjson.New("action", "completed", "sender", fakes.Bot, "workflow_run", run))
 }
@@ -465,7 +450,6 @@ func TestEvents_ActionsCallsUseTheJobsOwnToken(t *testing.T) {
 	w := newEventsReviewWorld()
 	actions := fakes.NewFakeGitHub()
 	w.ctx.ActionsGH = actions
-	// The early stop's cancel of a red CI run goes through the job's token (#2948).
 	run := pyjson.New("id", 99, "name", "CI", "event", "pull_request", "status", "in_progress",
 		"head_branch", "bot/issue-5", "head_sha", "s1", "run_attempt", 1, "pull_requests", []any{pyjson.New("number", 9)})
 	jobs := []*pyjson.Object{pyjson.New("id", 1, "name", "rust (test engine)", "status", "completed",
@@ -523,7 +507,6 @@ func TestEvents_AMergedBotPRClearsTheIssue(t *testing.T) {
 	w := newEventsReviewWorld()
 	pull := w.gh.GetPull(9)
 	pull.Set("merged", true)
-	// Auto-merge is credited to whoever turned it on: the bot.
 	events.Handle(w.ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Bot,
 		"pull_request", pull))
 	assertEqual(t, w.gh.LabelNames(5), setOf())
@@ -568,7 +551,6 @@ type eventsQueueWorld struct {
 	ctx *hctx.Context
 }
 
-// eventsQueue is MergeQueueTests.QUEUE.
 var eventsQueue = map[string]string{"actor": "github-merge-queue", "type": "Bot", "reason": "CONFLICT"}
 
 func newEventsQueueWorld() *eventsQueueWorld {
@@ -582,15 +564,13 @@ func newEventsQueueWorld() *eventsQueueWorld {
 	return &eventsQueueWorld{gh: gh, ctx: ctx}
 }
 
-// eventsQueueJob is a job of the merge queue's build, run 77.
 func eventsQueueJob(name, conclusion string) *pyjson.Object {
 	return pyjson.New("id", 7700+len(name), "name", name, "status", "completed", "conclusion", conclusion)
 }
 
-// queueCI is queue_ci(branch="gh-readonly-queue/main/pr-9-abc", conclusion="cancelled").
 func (w *eventsQueueWorld) queueCI(branch, conclusion string) []string {
-	// A merge group's run names no pull request; its branch does. It ends cancelled once a
-	// required check failed (ci.yml's `queue-cancel-*`).
+	// A merge group's run names no pull request; its branch does. It ends cancelled once a required
+	// check failed (ci.yml's `queue-cancel-*`).
 	run := pyjson.New("name", "CI", "conclusion", conclusion, "head_branch", branch, "head_sha", "mg",
 		"id", 77, "html_url", "q", "pull_requests", []any{}, "event", "merge_group")
 	return events.Handle(w.ctx, "workflow_run",
@@ -639,10 +619,9 @@ func TestEvents_OneStillQueuedAHeldOneOrAnUnclearedHeadIsLeftAlone(t *testing.T)
 	assertEqual(t, w.gh.Reruns, []any{})
 }
 
-// A queue build cancelled with no job failed says nothing about its pull request: the queue built
-// it again after a pull request ahead of it left (ci.yml's `queue-supersede` cancelled the older
-// build), or a person stopped it. No CI fix; one the queue took out goes back in from the
-// housekeeping pass.
+// A queue build cancelled with no job failed says nothing about its pull request: the queue
+// built it again after a pull request ahead of it left (ci.yml's `queue-supersede`), or a person
+// stopped it. No CI fix; one the queue took out goes back in from the housekeeping pass.
 func TestEvents_AQueueBuildCancelledWithNoJobFailedGetsNoCIFix(t *testing.T) {
 	w := newEventsQueueWorld()
 	w.gh.Jobs["77"] = []*pyjson.Object{eventsQueueJob("rust (test engine)", "success"), eventsQueueJob("web", "cancelled")}
@@ -653,7 +632,6 @@ func TestEvents_AQueueBuildCancelledWithNoJobFailedGetsNoCIFix(t *testing.T) {
 	assertNotIn(t, "source", dig(t, w.ctx.Store.Load(), "items", "9"))
 	w.gh.QueueRemovals["PR_9"] = eventsCopyMap(eventsQueue)
 	assertIn(t, "#9: back in the merge queue (taken out: CONFLICT)", w.housekeeping())
-	// A failed or timed-out job in a cancelled build counts, and so does a failed run.
 	w2 := newEventsQueueWorld()
 	w2.gh.Jobs["77"] = []*pyjson.Object{eventsQueueJob("db", "timed_out"), eventsQueueJob("web", "cancelled")}
 	assertEqual(t, w2.queueCI(eventsQueueBranch, "cancelled"), []string{"#9: queued a CI fix"})
@@ -693,8 +671,6 @@ func TestEvents_ARevisionOrAStopTakesAQueuedPullRequestOut(t *testing.T) {
 	}
 }
 
-// StatusTests: `/harness status` says which subscriptions are running, on what, and for how long.
-
 func TestEvents_WhichSubscriptionsAreRunningNow(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	for _, number := range []int{37, 49, 50} {
@@ -726,7 +702,6 @@ func TestEvents_WhichSubscriptionsAreRunningNow(t *testing.T) {
 			"[run](" + runs + "/102).",
 		"  - `agy` (agy, `gemini-3.8-flash-high`): a suggestion survey, just started, [run](" + runs + "/103).",
 	}, "\n"), text)
-	// A run that ended holds nothing, and its subscription says why it is or is not free.
 	assertNotIn(t, "`gpt` (codex", strings.SplitN(text, "- Subscriptions", 2)[0])
 	assertIn(t, "  - `claude-1` (claude: `opus` strong, `sonnet` medium; 21:00–07:00 "+
 		"America/Chicago): "+
