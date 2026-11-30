@@ -33,7 +33,7 @@ use jackioh_shared::host::{
     ActionAnswer, ActionBy, DecideRequest, DuelEvent, DuelHost, DuelOutput, DuelSetup, GreetingPart,
     HostNote, LetGo, RecordRequest, SeatMessage,
 };
-use jackioh_shared::series::{SeriesRow, project_series};
+use jackioh_shared::series::{SeriesRow, project_series_when};
 use serde::Serialize;
 
 use crate::actor::checkpoint::{CheckpointBody, checkpoint_row};
@@ -1260,9 +1260,10 @@ impl MatchActor {
     }
 
     /// R3213000, R336: tells each of `homes` with an open socket its own view of `series`
-    /// (`project_series`, what its `GET /api/matches/:id/series` answers). A row older than one already
+    /// (`project_series_when`, what its `GET /api/matches/:id/series` answers); `joinable` is the profiles whose
+    /// in-match flag names the game the series names, the only ones it is named to (R5417000). A row older than one already
     /// sent is dropped, so a slow read never takes a seat back.
-    pub fn push_series(&self, series: &SeriesRow, homes: &[PlayerId]) {
+    pub fn push_series(&self, series: &SeriesRow, homes: &[PlayerId], joinable: &[String]) {
         let mut core = self.lock();
         if core.host.is_voided()
             || core.host.is_stopped()
@@ -1278,7 +1279,8 @@ impl MatchActor {
             } else {
                 &self.shared.seats.1
             };
-            if let Some(view) = project_series(series, &seat.profile_id, now) {
+            let open = joinable.contains(&seat.profile_id);
+            if let Some(view) = project_series_when(series, &seat.profile_id, now, open) {
                 let frame = PostGameFrame::Series {
                     v: POST_GAME_FRAME_VERSION,
                     series: view,
@@ -1297,8 +1299,9 @@ impl MatchActor {
         tokio::spawn(async move {
             match one_tx!(deps.db, |t| t.series_with_game(&match_id).await?) {
                 Ok(Some(series)) => {
+                    let open = crate::api::series::joinable(&deps, &series).await;
                     if let Some(shared) = actor.upgrade() {
-                        MatchActor { shared }.push_series(&series, &[home]);
+                        MatchActor { shared }.push_series(&series, &[home], &open);
                     }
                 }
                 Ok(None) => {}

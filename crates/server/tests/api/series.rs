@@ -1301,7 +1301,10 @@ mod a_failed_seat_flag_write {
 // R3213000 — a series game's open sockets are told the series as it moves on
 
 mod r3213000_series_frames {
+    use jackioh_server::api::series::ensure_series_game;
+
     use super::*;
+    use crate::support::store::{fail_on, stop_failing};
 
     /// Game 1 under way, Alice's and Bob's sockets open on it, each greeting's series frame read and
     /// forgotten.
@@ -1395,5 +1398,218 @@ mod r3213000_series_frames {
         assert_eq!(to_bob[0]["series"]["you"]["pick"], json!(null));
         assert_hides_alice(&to_bob[0]);
         assert!(!to_bob[0].to_string().contains("\"pick\":1"), "{}", to_bob[0]);
+    }
+
+    #[tokio::test]
+    async fn r5417000_the_frame_pushed_to_an_earlier_game_names_the_next_one_only_once_it_can_be_joined() {
+        let h = harness_at_1000().await;
+        let (alice, bob) = game_one_held(&h).await;
+        finish_game(&h, BOB, None).await;
+        flush().await;
+        alice.clear();
+        bob.clear();
+
+        // The second pick completes both, and the game's start fails: no flag names it.
+        fail_on(&h.app, "matches.create", "boom").await;
+        assert_eq!(pick(&h, h.tokens.alice, json!(1)).await.0, 200);
+        flush().await;
+        alice.clear();
+        bob.clear();
+        assert_eq!(pick(&h, h.tokens.bob, json!(1)).await.0, 200);
+        flush().await;
+        for socket in [&alice, &bob] {
+            let frames = socket.of_type("series");
+            assert!(!frames.is_empty());
+            for frame in frames {
+                assert_eq!(frame["series"]["status"], "playing", "{frame}");
+                assert!(frame["series"]["currentMatchId"].is_null(), "{frame}");
+            }
+            socket.clear();
+        }
+
+        // The start lands (the sweeper's own call): each socket is told the game's id.
+        stop_failing(&h.app).await;
+        let series = store!(h.app, |t| t.series_get(SERIES_ID)).expect("the series");
+        let next = series.next_match_id.clone();
+        ensure_series_game(&h.app, &series)
+            .await
+            .expect("the game starts");
+        flush().await;
+        assert_eq!(in_match(&h).await, json!([next, next]));
+        for socket in [&alice, &bob] {
+            let frames = socket.of_type("series");
+            assert!(
+                frames
+                    .iter()
+                    .any(|frame| frame["series"]["currentMatchId"] == json!(next)),
+                "{frames:?}"
+            );
+        }
+    }
+}
+
+// R5417000 — a Conquest game's id reaches its players once both can join it
+
+mod r5417000_a_conquest_games_id_reaches_its_players_once_both_can_join_it {
+    use std::sync::atomic::AtomicBool;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    use jackioh_server::api::series::ensure_series_game;
+    use jackioh_server::app::all_started;
+
+    use super::*;
+    use crate::support::store::{LoadSample, fail_on, sample_at_first_load, stop_failing, stop_sampling};
+
+    /// How long a test waits on a step that comes at once when the code is right.
+    const STUCK: Duration = Duration::from_secs(20);
+
+    async fn me(h: &Harness, token: &str) -> Value {
+        request(h, "GET", "/api/auth/me", token, None).await.1
+    }
+
+    /// Both players' `GET /api/series/:id` answers.
+    async fn reads(h: &Harness) -> [Value; 2] {
+        let (alice, bob) = (
+            get_series(h, h.tokens.alice).await,
+            get_series(h, h.tokens.bob).await,
+        );
+        assert_eq!((alice.0, bob.0), (200, 200));
+        [alice.1, bob.1]
+    }
+
+    async fn attaches(h: &Harness) {
+        for who in [ALICE, BOB] {
+            h.app
+                .matches
+                .attach(&h.app, FIRST_MATCH, who, create_fake_socket().socket())
+                .await
+                .unwrap_or_else(|error| panic!("{who} attaches: {error:?}"));
+        }
+    }
+
+    #[tokio::test]
+    async fn r5417000_a_game_that_failed_to_start_is_named_to_nobody_until_it_starts() {
+        let h = harness_at_1000().await;
+        fail_on(&h.app, "matches.create", "boom").await;
+        let answer = pick_both(&h, [0, 0]).await;
+        assert_eq!(answer["status"], "playing");
+        assert!(answer["currentMatchId"].is_null(), "{answer}");
+        for read in reads(&h).await {
+            assert_eq!(read["status"], "playing");
+            assert!(read["currentMatchId"].is_null(), "{read}");
+        }
+
+        stop_failing(&h.app).await;
+        let series = store!(h.app, |t| t.series_get(SERIES_ID)).expect("the series");
+        ensure_series_game(&h.app, &series)
+            .await
+            .expect("the game starts");
+        for read in reads(&h).await {
+            assert_eq!(read["currentMatchId"], FIRST_MATCH);
+        }
+        assert_eq!(in_match(&h).await, json!([FIRST_MATCH, FIRST_MATCH]));
+        attaches(&h).await;
+    }
+
+    #[tokio::test]
+    async fn r5417000_a_start_on_a_server_whose_statistics_are_loading_holds_no_seat_and_names_no_game() {
+        let h = harness_at_1000().await;
+        let sample = sample_at_first_load(&h.app, &[ALICE, BOB]).await;
+        let answer = pick_both(&h, [0, 0]).await;
+        stop_sampling(&h.app).await;
+        assert_eq!(
+            *sample.lock().expect("the sample"),
+            Some(LoadSample {
+                open_tickets: 0,
+                flagged: 0,
+                seated: 0,
+                claimed_rooms: 0
+            })
+        );
+        assert_eq!(answer["currentMatchId"], FIRST_MATCH);
+        assert_eq!(in_match(&h).await, json!([FIRST_MATCH, FIRST_MATCH]));
+    }
+
+    /// Alice's pick is in and Bob's is cut off while its start is held at the first `seats.fence` (the
+    /// flags' write, after `matches.start`), which fails when `fail` once the hold lets go.
+    async fn cut_off_after_the_match_started(h: &Harness, fail: bool) {
+        assert_eq!(pick(h, h.tokens.alice, json!(0)).await.0, 200);
+        let (entered_tx, entered) = mpsc::channel::<()>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = StdMutex::new(release_rx);
+        let held = AtomicBool::new(false);
+        fake_ref(&h.app).lock().await.on_call =
+            Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
+                if called == "seats.fence" && !held.swap(true, Ordering::SeqCst) {
+                    entered_tx.send(()).ok();
+                    release_rx
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
+                        .recv_timeout(STUCK)
+                        .ok();
+                    if fail {
+                        return Err(StoreError::Other("the database hiccuped".to_string()));
+                    }
+                }
+                Ok(())
+            }));
+        let (app, token) = (Arc::clone(&h.app), h.tokens.bob);
+        let request = tokio::spawn(async move {
+            call(
+                &app,
+                "POST",
+                &format!("/api/series/{SERIES_ID}/pick"),
+                Some(token),
+                json!({ "slot": 0 }),
+            )
+            .await
+        });
+        entered.recv_timeout(STUCK).expect("the start reached the flags");
+        request.abort();
+        assert!(request.await.is_err(), "the request was not cut off");
+        release.send(()).expect("the start waits on the test");
+        tokio::time::timeout(STUCK, all_started(&h.app))
+            .await
+            .expect("the start ran to its end");
+        fake_ref(&h.app).lock().await.on_call = None;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5417000_a_second_pick_cut_off_after_the_match_started_still_flags_both_seats() {
+        let h = harness_at_1000().await;
+        cut_off_after_the_match_started(&h, false).await;
+        assert_eq!(in_match(&h).await, json!([FIRST_MATCH, FIRST_MATCH]));
+        assert!(h.app.matches.has(FIRST_MATCH));
+        for read in reads(&h).await {
+            assert_eq!(read["currentMatchId"], FIRST_MATCH);
+        }
+        for token in [h.tokens.alice, h.tokens.bob] {
+            assert_eq!(me(&h, token).await["currentMatchId"], FIRST_MATCH);
+        }
+        attaches(&h).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5417000_a_second_pick_cut_off_whose_flags_then_fail_leaves_the_game_for_the_sweeper() {
+        let h = harness_at_1000().await;
+        cut_off_after_the_match_started(&h, true).await;
+        assert!(!h.app.matches.has(FIRST_MATCH));
+        assert_eq!(match_row(&h.app, FIRST_MATCH).await, Value::Null);
+        assert_eq!(in_match(&h).await, json!([null, null]));
+        assert_eq!(row(&h).await["status"], "playing");
+        let alice = get_series(&h, h.tokens.alice).await.1;
+        assert!(alice["currentMatchId"].is_null(), "{alice}");
+
+        // The sweeper's own call.
+        let series = store!(h.app, |t| t.series_get(SERIES_ID)).expect("the series");
+        ensure_series_game(&h.app, &series)
+            .await
+            .expect("the game starts");
+        assert!(h.app.matches.has(FIRST_MATCH));
+        assert_eq!(in_match(&h).await, json!([FIRST_MATCH, FIRST_MATCH]));
+        for read in reads(&h).await {
+            assert_eq!(read["currentMatchId"], FIRST_MATCH);
+        }
     }
 }
