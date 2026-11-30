@@ -830,7 +830,7 @@ func TestWorkflows_GatherPlaysTheNewestMainWithoutAPause(t *testing.T) {
 	play := workflowsScript(t, job, workflowsGatherPlay)
 	assertIn(t, `deadline=$(( $(date +%s) + HOURS * 3600 ))`, play)
 	assertIn(t, `timeout "$(( deadline - $(date +%s) ))" target/release/jackioh stats`, play)
-	assertIn(t, `wait "$play" || status=$?`, play)
+	assertIn(t, `--out "$dir" > /dev/null || status=$?`, play)
 	assertIn(t, `[ "$status" -ne 0 ] && [ "$status" -ne 124 ]`, play)
 	next := workflowsJob(t, text, "next")
 	assertIn(t, "if: ${{ !cancelled() && vars.GATHER_ON_PATCH == 'true' }}", next)
@@ -853,23 +853,23 @@ func TestWorkflows_TheGatherLaneHoldsFiveOfGithubsRunners(t *testing.T) {
 	assertNotIn(t, "inputs.runner", text)
 }
 
-const workflowsGatherPlay = "play and file, a batch at a time (cargo jackioh stats --series gather, stats-import --totals-only)"
+// workflowsGatherPlay is the name of gather.yml's step that plays the games.
+const workflowsGatherPlay = "play (cargo jackioh stats --series gather)"
 
-// gather.yml files its games into the card statistics as it plays them, GATHER_FILE_GAMES to a
-// file that `stats --out-every` writes once every one of its games has finished (#5175), each
-// file one a database claims once, through training/file-records.sh, so a rerun folds no game
-// twice. The loop files each file as it appears and again once the games stop.
-func TestWorkflows_GatherFilesItsGamesAsItPlays(t *testing.T) {
-	assertTrue(t, isFile(filepath.Join(config.RepoRoot, "training", "file-records.sh")))
+// gather.yml plays its games and keeps them, GATHER_FILE_GAMES to a file that `stats --out-every` writes
+// once every one of its games has finished (#5175). It files nothing itself (R5363000): gather-production.yml
+// files each finished day once a version, through training/file-day.sh, a batch a database claims once, so a
+// rerun folds no game twice.
+func TestWorkflows_GatherPlaysAndKeepsItsGames(t *testing.T) {
+	assertTrue(t, isFile(filepath.Join(config.RepoRoot, "training", "file-day.sh")))
 	gather := workflowsRead(t, "gather.yml")
 	assertTrue(t, regexp.MustCompile(`(?m)^  GATHER_FILE_GAMES: "\d+"$`).MatchString(gather), "GATHER_FILE_GAMES")
+	assertTrue(t, regexp.MustCompile(`(?m)^  GATHER_FILING: "daily"$`).MatchString(gather), "GATHER_FILING")
 	play := workflowsScript(t, workflowsJob(t, gather, "gather"), workflowsGatherPlay)
 	assertIn(t, `--from "$from" --games "$slice" --out-every "$GATHER_FILE_GAMES" --out "$dir"`, play)
-	assertIn(t, `for file in "$dir"/*.jsonl; do`, play)
-	assertIn(t, `sh training/file-records.sh target/release/jackioh-server "$file"`, play)
-	assertTrue(t, strings.Count(play, "\n          file_new\n") == 1, "file_new once after the games stop")
-	assertTrue(t, regexp.MustCompile(`(?m)^  GATHER_POLL_SECONDS: "\d+"$`).MatchString(gather), "GATHER_POLL_SECONDS")
-	assertNotIn(t, "stats-import", play)
+	assertNotIn(t, "stats-import", gather)
+	assertNotIn(t, "file-records.sh", gather)
+	assertIn(t, `sh training/file-day.sh target/release/jackioh-server "$day"`, workflowsRead(t, "gather-production.yml"))
 }
 
 var (
