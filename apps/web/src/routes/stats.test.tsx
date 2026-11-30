@@ -1304,7 +1304,7 @@ describe("card statistics requests", () => {
       vi.fn((input: RequestInfo | URL) => {
         const url = new URL(String(input), window.location.origin);
         if (url.pathname === "/api/stats/loading") {
-          const load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null };
+          const load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
           return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
         }
         if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
