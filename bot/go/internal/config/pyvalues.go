@@ -7,11 +7,9 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// The Python built-ins `parse` applies to the committed JSON (`dict()`, `tuple(str(x) ...)`,
-// `raw[key]`; int() and iteration are py's), with the exceptions they raise. Where the Python
-// catches one (`except (KeyError, TypeError, ValueError)`) the Go checks the error; where it does
-// not, the error is raised as it was (herr.Raise of a *py.Error), which ends the command as an
-// uncaught exception did.
+// The Python built-ins `parse` applies to the committed JSON, with the exceptions they raise.
+// Where the Python catches one the Go checks the error; where it does not, the error is raised
+// (herr.Raise of a *py.Error), which ends the command as an uncaught exception did.
 
 func typeError(format string, args ...any) error {
 	return &py.Error{Type: "TypeError", Msg: fmt.Sprintf(format, args...)}
@@ -21,7 +19,6 @@ func valueError(format string, args ...any) error {
 	return &py.Error{Type: "ValueError", Msg: fmt.Sprintf(format, args...)}
 }
 
-// strs is tuple(str(x) for x in v).
 func strs(v any) ([]string, error) {
 	items, err := py.Iter(v)
 	if err != nil {
@@ -34,7 +31,6 @@ func strs(v any) ([]string, error) {
 	return out, nil
 }
 
-// mustStrs is strs where the Python lets the exception go.
 func mustStrs(v any) []string {
 	out, err := strs(v)
 	if err != nil {
@@ -43,8 +39,7 @@ func mustStrs(v any) []string {
 	return out
 }
 
-// pyDict is dict(v): a copy of a dict, or a dict from a sequence of pairs. The keys are kept as
-// str(key), which is all `parse` reads them as.
+// pyDict is dict(v): a copy of a dict, or a dict from pairs; keys are kept as str(key).
 func pyDict(v any) (*pyjson.Object, error) {
 	if o, ok := v.(*pyjson.Object); ok {
 		return o.Copy(), nil
@@ -74,7 +69,6 @@ func pyDict(v any) (*pyjson.Object, error) {
 	return out, nil
 }
 
-// mustDict is dict(v) where the Python lets the exception go.
 func mustDict(v any) *pyjson.Object {
 	o, err := pyDict(v)
 	if err != nil {
@@ -83,7 +77,6 @@ func mustDict(v any) *pyjson.Object {
 	return o
 }
 
-// subscript is v[key] with a str key.
 func subscript(v any, key string) (any, error) {
 	switch x := v.(type) {
 	case *pyjson.Object:
