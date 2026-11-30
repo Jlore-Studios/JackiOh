@@ -21518,17 +21518,18 @@
       "merge_owner": "muse",
       "merged": true,
       "pending_request": false,
-      "provider": "muse",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-11-30T05:45:01Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "46361895495",
-      "runs_on": "night-vm-muse",
+      "run_id": "pending:115369ff-1796021506",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check": true,
       "spot_check_n": 695,
-      "started_at": "2026-11-30T05:47:03Z",
+      "started_at": "2026-11-30T06:52:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -22165,9 +22166,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T06:07:26Z",
+    "at": "2026-11-30T06:52:15Z",
     "url": "",
-    "what": "build #5500 on claude-1"
+    "what": "spot-check #5495 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-30T06:43:52Z",
@@ -45226,7 +45227,15 @@
         "n": 695,
         "pr": 5495,
         "queued_at": "2026-11-30T06:46:06Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:115369ff-1796021506",
         "sha": "501dd72d434e17c98d39f201355358713456b518",
+        "started_at": "2026-11-30T06:52:15Z",
         "status": "queued",
         "title": "Patch: archive finished reports and audits out of the tree",
         "tries": 0
