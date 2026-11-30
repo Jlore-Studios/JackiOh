@@ -20,7 +20,6 @@ func raised(fn func()) (err error) {
 	return nil
 }
 
-// caseValue is a case's input: a JSON value, or ["float", "nan" | "inf" | "-inf"].
 func caseValue(c []any) any {
 	if c[0] == "float" {
 		return map[string]float64{"nan": math.NaN(), "inf": math.Inf(1), "-inf": math.Inf(-1)}[c[1].(string)]
@@ -28,8 +27,6 @@ func caseValue(c []any) any {
 	return c[1]
 }
 
-// outcome is what a call answered as Python's helper wrote it: ["ok", value] (a float as its
-// repr) or [exception class, str(exception)].
 func outcome(v any, err error) []any {
 	if err != nil {
 		var e *Error

@@ -187,7 +187,6 @@ func Fnmatch(name, pattern string) bool {
 	return re.MatchString(name)
 }
 
-// fnmatchTranslate is fnmatch.translate.
 func fnmatchTranslate(pat string) string {
 	var b strings.Builder
 	b.WriteString(`(?s)^`)

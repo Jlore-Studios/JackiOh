@@ -1,48 +1,38 @@
-// Package dashboard is bot/harness/dashboard.py.
+// Package dashboard is bot/harness/dashboard.py: the pinned status issue (#148), which the
+// `bot-status` loop rewrites every two minutes with what the night bot is doing and has done, on a
+// clock of its own: the sweep, its deliveries, the statistics count and the runner gate each run on
+// a goroutine of their own (#3675), so none holds the issue up.
 //
-// The pinned status issue (#148): one issue, pinned to the top of the issue list, that the
-// `bot-status` loop rewrites every two minutes with what the night bot is doing and what it has
-// done, on a clock of its own: the sweep, its deliveries, the statistics count and the runner gate
-// each run on a goroutine of their own (#3675), so none of them holds the issue up.
+// It opens with its date, a bar chart of how far the gather lane has played on GitHub's runners
+// (`progress`), a headline (what runs, what waits and on what, which subscriptions can start work),
+// the excess compute (`ExcessSection`, #3659: spare lanes, so whether people should open more
+// issues, and of which difficulty), then the same facts as `/harness status` (`status.py`): what
+// each lane is doing and a timeline of the runs going now; every subscription as a box with what it
+// is doing or why not, and its usage; every subscription's lanes, held and open, Squishy's too
+// (`lanes_table`); the queue, each item with the tier its difficulty needs and what it waits for
+// (`waiting.py`, the planner's own rules on the lanes held now); usage as bars and charts against
+// the caps; the last runs; the statistics (`stats.py`: the last six hours, day, week and all time,
+// counted every 10 minutes and kept between, with which set's cards win most, `cardsets.py`, read
+// from production once a day); and the full status text folded underneath (left out first when the
+// issue would pass GitHub's limit, `fit`). Times are clock times, which stay true between rewrites;
+// hovering one shows how long the run had been going when the issue was written. Editing an issue's
+// body notifies nobody, so the rewrites stay quiet. The issue's number is kept in the state file;
+// when it is missing or the issue was closed, an open issue with the title and the marker, opened
+// by the bot or someone on the trust list, is adopted, or a new one is opened and pinned.
 //
-// It opens with its date, then a bar chart of how far the gather lane has played on GitHub's
-// runners (each of its parts by its hours: `progress`),
-// then a headline (what runs, what waits and on what, which subscriptions can
-// start work), then the excess compute (`ExcessSection`, #3659: the lanes spare, so whether people
-// should open more issues, and of which difficulty), then draws the same facts as `/harness status`
-// (`status.py`) for a glance: what each
-// lane is doing and a timeline of the runs going now; every subscription
-// as a box with what it is doing or why it
-// is not, and its usage, always; every subscription's lanes, held and open, Squishy's too, with the
-// totals and the limits on them (`lanes_table`); the queue, each item with the tier its difficulty needs and what it
-// waits for (`waiting.py`, the planner's own rules on the lanes held now: never "free" for a
-// subscription the planner would give no work, never "starts next" for an item it would not start);
-// each subscription's usage as bars and charts against its caps; the last runs; the statistics
-// (`stats.py`: the last six hours, day, week and all time, counted every 10 minutes and kept in the
-// issue between counts, with which set's cards win most, `cardsets.py`, read from production once a
-// day); and the full status text folded underneath (left out first when the issue would
-// pass GitHub's limit, `fit`: `/harness status` gives it). Times are clock times, which
-// stay true between rewrites; hovering one shows how long it had been running when the issue was
-// written. Editing an issue's body notifies nobody, so the rewrites stay quiet. The issue's number
-// is kept in the state file; when it is missing or the issue was closed, an open issue with the
-// title and the marker, opened by the bot or someone on the trust list, is adopted, or a new one is
-// opened and pinned.
+// Every runner has a section too, low in the issue (`runners_section`): each job a runner holds,
+// the step it is on and what it is for, and the jobs queued for one, as boxes and as a table, with
+// the gather workflow's state (`read_runners`). Between rewrites the loop redraws that section and
+// the progress chart every minute (`refresh_runners`). What each runner and workflow is for changes
+// only with the pool or the workflows, so it is a comment on the issue (`explain`).
 //
-// Every runner has a section too, low in the issue (`runners_section`): each job a runner holds now,
-// the step it is on and what it is for, and the jobs queued for one, as boxes the way the
-// subscriptions are drawn and as a table, each folding away, with the gather workflow's state
-// (`read_runners`). Between rewrites the loop redraws that section and the progress chart alone
-// every minute (`refresh_runners`). What each runner and each workflow is for changes only with the
-// pool or the workflows, so it is a comment on the issue (`explain`), which the section links.
+// Squishy (#60) has a section of its own, apart from the night bot's: Squishy's own process draws
+// it (`section`), the night bot's status loop runs that process each tick and puts the section in
+// (`update`'s `extra`), so each bot's facts come from its own state and labels. Its record goes in
+// the statistics, folded (`stats.bot_section`).
 //
-// Squishy (#60) has a section of its own in the same issue, apart from the night bot's: what it is
-// working on, its account, its queue and its trees. Squishy's own process draws it (`section`), and
-// the night bot's status loop runs that process each tick and puts the section in (`update`'s
-// `extra`), so each bot's facts come from its own state and labels. Its record goes in the
-// statistics, folded, drawn the same way (`stats.bot_section`).
-//
-// The live lanes (`dict[int, str]` in the Python, item number to provider id) are a
-// *pyjson.Object keyed by the item's number in decimal, in the order the Python's dict holds them.
+// The live lanes (`dict[int, str]` in the Python, item number to provider id) are a *pyjson.Object
+// keyed by the item's number in decimal, in the Python dict's order.
 package dashboard
 
 import (
@@ -68,29 +58,24 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
 )
 
-// Title is TITLE.
 var Title = "Night bot status"
 
-// Marker is MARKER.
 var Marker = "<!-- jackioh-bot:dashboard -->"
 
-// Labels is LABELS: the status issue's labels, `tracking` among them (#2748), which keeps every
-// queue path off it; `update` puts any it lacks on the issue it finds.
+// Labels are the status issue's labels, `tracking` among them (#2748), which keeps every queue
+// path off it; `update` puts any it lacks on the issue it finds.
 var Labels = []string{"night bot", config.LabelTracking}
 
 // EveryMinutes is how often the `bot-status` loop rewrites the issue (`REWRITE_EVERY_SECONDS` in
-// bot-status.yml, #3675; its sweep keeps `EVERY_SECONDS`, on a goroutine of its own).
+// bot-status.yml, #3675).
 var EveryMinutes = 2
 
-// MaxBody is MAX_BODY: GitHub refuses an issue body over 65,536 characters; the issue keeps under
-// this (`fit`). A variable the tests replace.
+// MaxBody: GitHub refuses an issue body over 65,536 characters; the issue keeps under this
+// (`fit`). A variable the tests replace.
 var MaxBody = 65_000
 
-// defaultRoom is `runners_section`'s default `room`: MAX_BODY as it was when the Python defined
-// the function, so a test that patches MAX_BODY leaves it as it was, as it does in the Python.
 var defaultRoom = MaxBody
 
-// How much of each list the issue shows.
 var (
 	QueueRows = 15
 	RunRows   = 8
@@ -98,15 +83,12 @@ var (
 	BoxCells  = 5
 )
 
-// Result is RESULT.
 var Result = map[string]string{"success": "✅", "failure": "❌", "cancelled": "⏹️", "skipped": "⏭️",
 	"timed_out": "⌛", "startup_failure": "❌"}
 
-// ShownSteps is how the statistics block shrinks when the issue would pass `MAX_BODY`: fewer
-// merged pull requests listed.
+// ShownSteps is how the statistics block shrinks when the issue would pass `MAX_BODY`.
 var ShownSteps = []int{stats.MergesShown, py.FloorDiv(stats.MergesShown, 2), 10, 0}
 
-// Local is _local: `at` in the bot's time zone.
 func Local(ctx *hctx.Context, at time.Time) time.Time {
 	if at.IsZero() {
 		panic(noneAttr("astimezone"))
@@ -114,7 +96,6 @@ func Local(ctx *hctx.Context, at time.Time) time.Time {
 	return at.In(clock.Zone(ctx.Cfg.Timezone))
 }
 
-// clockText is _clock: `20:27` today (Central time), `Fri 18:47` on another day.
 func clockText(ctx *hctx.Context, at time.Time) string {
 	local, today := Local(ctx, at), Local(ctx, ctx.Now())
 	ly, lm, ld := local.Date()
@@ -125,8 +106,8 @@ func clockText(ctx *hctx.Context, at time.Time) string {
 	return local.Format("Mon 15:04")
 }
 
-// hover is _hover: `text` that shows `title` when hovered: a link with a title when there is
-// somewhere to go, otherwise a span (GitHub keeps `title` on both, and strips `<abbr>`).
+// hover is `text` that shows `title` when hovered: a link when there is somewhere to go, else a
+// span (GitHub keeps `title` on both, and strips `<abbr>`).
 func hover(text, title, url string) string {
 	if url != "" {
 		return "[" + text + "](" + url + ` "` + strings.ReplaceAll(title, `"`, "'") + `")`
@@ -134,7 +115,6 @@ func hover(text, title, url string) string {
 	return `<span title="` + htmlEscape(title) + `">` + text + "</span>"
 }
 
-// runningFor is _running_for: how long a run had been going when this rewrite was written.
 func runningFor(ctx *hctx.Context, since time.Time) string {
 	written := clockText(ctx, ctx.Now())
 	elapsed := clock.HumanDelta(ctx.Now().Sub(since))
@@ -144,7 +124,6 @@ func runningFor(ctx *hctx.Context, since time.Time) string {
 	return "running " + elapsed + " when this was written at " + written
 }
 
-// runURL is _run_url.
 func runURL(ctx *hctx.Context, runID any) string {
 	if !pyjson.Truthy(runID) || strings.HasPrefix(py.Str(runID), "pending:") {
 		return "" // the status loop started it and has not found its run yet (#1455)
@@ -152,7 +131,6 @@ func runURL(ctx *hctx.Context, runID any) string {
 	return ctx.Cfg.ServerURL + "/" + ctx.Cfg.Repo + "/actions/runs/" + py.Str(runID)
 }
 
-// Cell is _cell: text for a table cell: one line, no pipes, clipped.
 func Cell(text any, limit int /* = 70 */) string {
 	flat := strings.ReplaceAll(strings.Join(strings.Fields(py.OrStr(text, "")), " "), "|", `\|`)
 	if py.Len(flat) <= limit {
@@ -161,7 +139,6 @@ func Cell(text any, limit int /* = 70 */) string {
 	return py.SliceTo(flat, limit-1) + "…"
 }
 
-// Bar is bar: `▰▰▰▱▱▱▱▱▱▱ 30%`, or a dash with no reading (nil).
 func Bar(fraction *float64, cells int /* = BAR_CELLS */) string {
 	if fraction == nil {
 		return "—"
@@ -177,13 +154,11 @@ func Bar(fraction *float64, cells int /* = BAR_CELLS */) string {
 	return strings.Repeat("▰", full) + strings.Repeat("▱", max(0, cells-full)) + " " + py.Percent(f, 0)
 }
 
-// barOf is bar(fraction, cells) with a reading.
 func barOf(fraction float64, cells int) string { return Bar(&fraction, cells) }
 
-// windowReading is _window_reading: a usage window as (used now, when it reset since the reading,
-// what the reading said, and whether there is one). Used now is the reading, 0 once the window has
-// reset since it (as the planner counts it), or none with no reading; a reading from before the
-// subscription's plan changed counts as none.
+// windowReading is a usage window as (used now, when it reset since the reading, what the reading
+// said, whether there is one). Used now is 0 once the window has reset since the reading, or none
+// with no reading or one from before the plan changed.
 func windowReading(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.Object,
 	window string) (used float64, reset time.Time, read float64, ok bool) {
 	usage := providers.CurrentUsage(provider, entry)
@@ -202,8 +177,6 @@ func windowReading(ctx *hctx.Context, provider *providers.Provider, entry *pyjso
 	return read, time.Time{}, read, true
 }
 
-// doing is _doing: what a held lane is doing: its verb (`building`), the item (`#37`, or
-// `survey`), and since when.
 func doing(state *pyjson.Object, number int) (string, string, time.Time) {
 	record := status.Record(state, number)
 	if plan.IsSurveyLane(number) {
@@ -212,14 +185,11 @@ func doing(state *pyjson.Object, number int) (string, string, time.Time) {
 	return status.DoingOf(record), "#" + strconv.Itoa(number), clock.ParseISOValue(record.Get("started_at"))
 }
 
-// lane is one live lane: the item's number (0 or less for a suggestion survey, #4026) and its
-// provider's id.
 type lane struct {
 	number   int
 	provider string
 }
 
-// lanesIn is live.items().
 func lanesIn(live *pyjson.Object) []lane {
 	var out []lane
 	live.Items(func(key string, v any) bool {
@@ -230,7 +200,6 @@ func lanesIn(live *pyjson.Object) []lane {
 	return out
 }
 
-// byStart is _by_start: the live lanes, the longest-running first.
 func byStart(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object) []lane {
 	lanes := lanesIn(live)
 	started := make(map[int]time.Time, len(lanes))
@@ -251,10 +220,6 @@ func byStart(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object) []lan
 	return lanes
 }
 
-// ------------------------------------------------------------------ what is running now
-
-// RunningTable is running_table: what each lane is doing now. The start time links to the run
-// doing it; hovering it shows how long the run had been going when the issue was written.
 func RunningTable(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	issues []*pyjson.Object) []string {
 	if live.Len() == 0 {
@@ -304,7 +269,6 @@ func RunningTable(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 		"|---|---|---|---|---|"}, rows...)
 }
 
-// tick is _tick: a tick interval that puts a handful of labels on the time axis.
 func tick(span time.Duration) string {
 	for _, t := range []struct {
 		limit time.Duration
@@ -317,18 +281,16 @@ func tick(span time.Duration) string {
 	return "2hour"
 }
 
-// TimelineStyle is TIMELINE_STYLE: the timeline's bars carry their own colours, as the boxes do
-// (`BOX_STYLES`): dark blue on light blue in a bar. A bar too short for its name draws it beside the
-// bar, on the page itself (Mermaid draws every section's band at a fifth of its colour), so that text
-// is GitHub's muted grey, which reads on its light page and its dark one alike (4.5:1 and 3.9:1).
-// Bars are plain tasks, not `active` ones: Mermaid gives an active bar's name one colour inside the
-// bar and beside it, and GitHub's dark theme made it dark, unreadable beside a short bar.
+// TimelineStyle: the bars carry their own colours, as the boxes do (`BOX_STYLES`). A bar too short
+// for its name draws it beside the bar, on the page itself, in GitHub's muted grey, which reads on
+// its light page and its dark one alike. Bars are plain tasks, not `active` ones: Mermaid gives an
+// active bar's name one colour inside and beside it, and GitHub's dark theme made it unreadable.
 var TimelineStyle = `%%{init: {"themeVariables": {"taskBkgColor": "#ddf4ff", "taskBorderColor": ` +
 	`"#54aeff", "taskTextColor": "#0a3069", "taskTextOutsideColor": "#6e7781"}}}%%`
 
-// Timeline is timeline: a Mermaid timeline of the runs going now: GitHub's runners, then the
-// machine, the longest-running first, each bar named by its subscription, what it does and for how
-// long. (A gantt chart reads `#` as a comment, so items are named without it.)
+// Timeline is a Mermaid timeline of the runs going now: GitHub's runners, then the machine, the
+// longest-running first, each bar named by its subscription, what it does and for how long (a
+// gantt chart reads `#` as a comment, so items are named without it).
 func Timeline(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object) []string {
 	if live.Len() == 0 {
 		return []string{"Nothing is running right now."}
@@ -380,8 +342,6 @@ func Timeline(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object) []st
 	return append(lines, "```")
 }
 
-// BoxStyles is BOX_STYLES: the boxes' colours: they carry their own text colour, so they read in
-// GitHub's light and dark themes alike.
 var BoxStyles = []string{
 	"    classDef busy fill:#1f883d,stroke:#116329,color:#ffffff",
 	"    classDef next fill:#0969da,stroke:#0550ae,color:#ffffff",
@@ -394,8 +354,7 @@ var BoxStyles = []string{
 
 var styleUse = regexp.MustCompile(`:::(\w+)`)
 
-// Styles is styles: the `classDef`s of `BOX_STYLES` and `extra` that `lines` use (`:::name`): a
-// chart declaring the rest only spends the issue's room (`MAX_BODY`).
+// Styles is the `classDef`s of `BOX_STYLES` and `extra` that `lines` use (the rest only spend room).
 func Styles(lines []string, extra []string /* = () */) []string {
 	used := map[string]bool{}
 	for _, m := range styleUse.FindAllStringSubmatch(strings.Join(lines, "\n"), -1) {
@@ -410,19 +369,15 @@ func Styles(lines []string, extra []string /* = () */) []string {
 	return out
 }
 
-// Style is STYLE: each kind of `waiting.Now` as a box style.
 var Style = map[string]string{"busy": "busy", "next": "next", "idle": "idle", "reviews": "paused",
 	"full": "paused", "capped": "paused", "closed": "closed", "broken": "broken", "off": "off"}
 
-// Legend is LEGEND.
 var Legend = "🟢 working · ▶️ takes queued work at the next run · ⚪ idle: it may start work, and " +
 	"nothing queued is for it · ⏸️ at or near a usage cap (when it can start a build or a " +
 	"plan again), or no lane free where it runs · 🌙 outside its hours · ⛔ backing off " +
 	"after a run that could not work (a login or the CLI) · ⚫ off or suspended. Usage is " +
 	"the last reading (5h: the 5-hour session, 7d: the week), against its cap now."
 
-// miniUsage is _mini_usage: a box's usage lines: `5h ▰▰▱▱▱ 42% · cap 40%`, one per window with a
-// reading or a cap.
 func miniUsage(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.Object) []string {
 	caps := provider.CapsAt(ctx.Now(), ctx.Cfg.Timezone, providers.CurrentUsage(provider, entry),
 		time.Time{})
@@ -461,7 +416,6 @@ func miniUsage(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.Ob
 	return lines
 }
 
-// nowFor is now[provider_id] of a `dict[str, waiting.Now]`, whose KeyError goes up.
 func nowFor(now *pyjson.Object, providerID string) *waiting.Now {
 	v, ok := now.Lookup(providerID)
 	if !ok {
@@ -476,7 +430,6 @@ func nowFor(now *pyjson.Object, providerID string) *waiting.Now {
 	panic(fmt.Errorf("dashboard: %T is not a waiting.Now", v))
 }
 
-// box is _box: one subscription's box: its name, what it is doing or why not, and its usage.
 func box(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, now *waiting.Now,
 	runs []int, name string) string {
 	runLine := func(number int) string {
@@ -513,22 +466,20 @@ func box(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, 
 	return "        " + name + `["` + text + `"]:::` + style
 }
 
-// TrainingLanes is TRAINING_LANES: the AI's training lanes on the training box that keep a pull
-// request open from `ai/<lane>` (training/README.md, #1272). None since 2026-10-25: #682's audit
-// stopped `improve` and `unban` (#1677), and `gather` left the box and plays on GitHub's runners now
-// (gather.yml, training/gather.md), where the runners section draws it, so no training box is
-// drawn. A lane named here again shows its draft. A variable the tests replace.
+// TrainingLanes are the AI's training lanes on the training box that keep a pull request open from
+// `ai/<lane>` (training/README.md, #1272). None since 2026-10-25: `improve` and `unban` stopped
+// (#1677) and `gather` plays on GitHub's runners (gather.yml), so no training box is drawn. A
+// variable the tests replace.
 var TrainingLanes = []string{}
 
-// TrainingStale is TRAINING_STALE: a training lane's draft unchanged for longer than a session
-// (`training/loop.sh`'s TRAIN_SESSION_SECONDS, five hours; each session pushes to it as it starts)
-// says the lane stopped.
+// TrainingStale: a training lane's draft unchanged for longer than a session
+// (`training/loop.sh`'s TRAIN_SESSION_SECONDS, five hours) says the lane stopped.
 var TrainingStale = 6 * time.Hour
 
-// TrainingBoxes is training_boxes: the training box's lanes as a subgraph, read from their pull
-// requests: a draft is a Muse session at work (or an idle unban lane, which its title says), one
-// ready for review is a promotion waiting on CI, and none is a lane between sessions or stopped.
-// [] with no lane in `TRAINING_LANES`, or when the pull requests cannot be read.
+// TrainingBoxes is the training box's lanes as a subgraph, read from their pull requests: a draft
+// is a Muse session at work (or an idle unban lane), one ready for review a promotion waiting on
+// CI, none a lane between sessions or stopped. [] with no lane in `TRAINING_LANES`, or when the
+// pull requests cannot be read.
 func TrainingBoxes(ctx *hctx.Context) []string {
 	if len(TrainingLanes) == 0 {
 		return nil
@@ -576,7 +527,6 @@ func TrainingBoxes(ctx *hctx.Context) []string {
 	return append(lines, "    end")
 }
 
-// chain is `" ~~~ ".join(f"{prefix}{i}" for i in range(n))`: a row of invisible links.
 func chain(prefix string, n int) string {
 	nodes := make([]string, n)
 	for i := range nodes {
@@ -585,9 +535,8 @@ func chain(prefix string, n int) string {
 	return strings.Join(nodes, " ~~~ ")
 }
 
-// LanesBoxes is lanes_boxes: every subscription as a box: GitHub's runners (the Claude accounts),
-// then the night box's (each with the runs it has there), each saying what it is doing, or why it
-// is not, and its usage.
+// LanesBoxes is every subscription as a box: GitHub's runners (the Claude accounts), then the
+// night box's, each saying what it is doing or why not, and its usage.
 func LanesBoxes(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	now *pyjson.Object /* = None */) []string {
 	pool := ctx.Cfg.Pool
@@ -647,9 +596,8 @@ func LanesBoxes(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 		}
 		lines = append(lines, "    end")
 	}
-	// A pool that never runs on the machine (Squishy's, #60) draws no machine box, and no
-	// training box: the AI's training lanes run outside the harness, on a box of their own, so
-	// their boxes come from their pull requests (`training_boxes`).
+	// A pool that never runs on the machine (Squishy's, #60) draws no machine box and no training box:
+	// the training lanes run outside the harness, so their boxes come from their pull requests.
 	if len(machine) > 0 && pool.MachineParallel != 0 {
 		lines = append(lines, fmt.Sprintf(`    subgraph machine["The night box: %d of %d slots in use"]`,
 			onMachine, pool.MachineParallel), "        direction LR")

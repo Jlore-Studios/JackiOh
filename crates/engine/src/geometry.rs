@@ -123,6 +123,15 @@ pub fn is_void(state: &GameState, slot: ZoneSlot) -> bool {
     state.slashed_lane.is_some_and(|lane| slot.lane == lane)
 }
 
+/// R5482004: whether a Radiant S+ #78 marked `player` (`GameState.both_halves`), so each Spell of theirs that
+/// a slashed board would cast on one half is cast on both. Reads an `Option` only.
+pub fn casts_on_both_halves(state: &GameState, player: PlayerId) -> bool {
+    state
+        .both_halves
+        .as_ref()
+        .is_some_and(|marked| marked.contains(&player))
+}
+
 /// R3554003: which half of a slashed board `lane` is on: `None` on an unslashed board and on the
 /// slash lane itself, `Left` below the slash and `Right` above it.
 pub fn half_of_lane(state: &GameState, lane: i32) -> Option<Half> {

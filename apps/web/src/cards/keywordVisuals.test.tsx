@@ -621,7 +621,7 @@ describe("#2437 temporaryLeft: the count a card's Temporary keywords give it", (
 });
 
 describe("R2577000 a unit on the field draws only the keywords that can still act there", () => {
-  it("R2577000 Equip, Tradable, Cloaked, Crater, Flashback, Stack, Temporary, Flexible, Woozy, Evolve, Burn and Toxic are the kinds off the field", () => {
+  it("R2577000 R5357000 Equip, Tradable, Cloaked, Crater, Flashback, Stack, Temporary, GIGA, Flexible, Woozy, Evolve, Burn and Toxic are the kinds off the field", () => {
     expect([...OFF_FIELD_KINDS].sort()).toEqual([
       "Burn",
       "Cloaked",
@@ -630,13 +630,14 @@ describe("R2577000 a unit on the field draws only the keywords that can still ac
       "Evolve",
       "Flashback",
       "Flexible",
+      "GIGA",
       "Stack",
       "Temporary",
       "Toxic",
       "Tradable",
       "Woozy",
     ]);
-    for (const kind of ["Starship Piece", "Starship", "Can't Defend", "Charge", "Rush", "Brittle", "GIGA", "Frenzy", "Evasive"] as const) expect(KEYWORD_VISUALS[kind].onField, kind).toBe(true);
+    for (const kind of ["Starship Piece", "Starship", "Can't Defend", "Charge", "Rush", "Brittle", "Frenzy", "Evasive"] as const) expect(KEYWORD_VISUALS[kind].onField, kind).toBe(true);
   });
 
   for (const kind of OFF_FIELD_KINDS) {
@@ -696,17 +697,17 @@ describe("R2577000 a unit on the field draws only the keywords that can still ac
 
 describe("R3572000 the Stinkyscape+ keyword kinds", () => {
   it("R3572000 the new kinds draw on the field only where they act", () => {
-    // GIGA fills four zones, Frenzy strikes again after a kill, Evasive slips an attack: each acts on the field.
-    for (const kind of ["GIGA", "Frenzy", "Evasive"] as const) {
+    // Frenzy strikes again after a kill, Evasive slips an attack: each acts on the field (GIGA's frame shows it already, R5357000).
+    for (const kind of ["Frenzy", "Evasive"] as const) {
       expect(KEYWORD_VISUALS[kind].onField, kind).toBe(true);
       const cf = renderUnit({ keywords: [keywordOf(kind)] });
       expect(treatments(cf).map((el) => el.getAttribute("data-keyword-fx")), kind).toEqual([kind]);
       expect(fxOf(cf, kind)?.getAttribute("data-kw-layer")).toBe("glyph");
       expect(cf.querySelector(`.keywords > [data-keyword="${kind}"]`)?.hasAttribute("data-chip"), `${kind}'s chip`).toBe(false);
     }
-    // Flexible and Woozy act as a card is played; Evolve, Burn and Toxic are no printed keyword (R3535002, R3540000): their
-    // badge stays, hidden, and nothing is drawn or counted in the "+n".
-    for (const kind of ["Flexible", "Woozy", "Evolve", "Burn", "Toxic"] as const) {
+    // GIGA's four-zone frame shows it already (R5357000); Flexible and Woozy act as a card is played; Evolve, Burn and Toxic
+    // are no printed keyword (R3535002, R3540000): their badge stays, hidden, and nothing is drawn or counted in the "+n".
+    for (const kind of ["GIGA", "Flexible", "Woozy", "Evolve", "Burn", "Toxic"] as const) {
       expect(KEYWORD_VISUALS[kind].onField, kind).toBe(false);
       const cf = renderUnit({ keywords: [keywordOf(kind)] });
       expect(treatments(cf), kind).toHaveLength(0);
@@ -714,13 +715,45 @@ describe("R3572000 the Stinkyscape+ keyword kinds", () => {
       expect(cf.querySelector(`.keywords > [data-keyword="${kind}"]`)?.getAttribute("data-chip"), kind).toBe("hidden");
       expect(cf.querySelector(".cf-kw-more"), kind).toBeNull();
     }
-    // Beside live keywords the dead ones take no slot, and a plan lists only the three that act.
+    // Beside live keywords the dead ones take no slot, and a plan lists only the two that act.
     const all = (["GIGA", "Flexible", "Frenzy", "Evasive", "Woozy", "Evolve", "Burn", "Toxic"] as const).map((kind) => keywordOf(kind));
-    expect(keywordFxPlan({ keywords: all, canAct: true, armor: 0 }).map((entry) => entry.kind)).toEqual(["GIGA", "Frenzy"]);
-    expect(treatedKinds({ keywords: all, canAct: true, armor: 0 })).toEqual(["GIGA", "Frenzy", "Evasive"]);
-    expect(keywordChips(all, 0).shown.map((keyword) => keyword.kind)).toEqual(["GIGA", "Frenzy", "Evasive"]);
+    expect(keywordFxPlan({ keywords: all, canAct: true, armor: 0 }).map((entry) => entry.kind)).toEqual(["Frenzy", "Evasive"]);
+    expect(treatedKinds({ keywords: all, canAct: true, armor: 0 })).toEqual(["Frenzy", "Evasive"]);
+    expect(keywordChips(all, 0).shown.map((keyword) => keyword.kind)).toEqual(["Frenzy", "Evasive"]);
     // The marks: two letters each, unique across the whole wire.
     const marks = ALL_KINDS.map((kind) => KEYWORD_MARK[kind]);
     expect(new Set(marks).size).toBe(marks.length);
+  });
+});
+
+describe("R5357000 a GIGA unit's frame already shows GIGA, so the board draws no GIGA mark", () => {
+  it("R5357000 a GIGA unit on the board draws no GIGA treatment and no GIGA chip, its badge kept hidden in the DOM", () => {
+    expect(KEYWORD_VISUALS.GIGA.onField).toBe(false);
+    for (const defId of [DEF_ID, FULL_ART_DEF_ID]) {
+      const cf = renderUnit({ keywords: [keywordOf("GIGA")] }, defId);
+      expect(treatments(cf)).toHaveLength(0);
+      expect(fxOf(cf, "GIGA")).toBeNull();
+      expect(cf.querySelector(".kw-fx, .kw-glyphs")).toBeNull();
+      expect(cf.querySelector('.keywords > [data-keyword="GIGA"]')?.getAttribute("data-chip")).toBe("hidden");
+      expect(cf.querySelectorAll(".keywords > [data-keyword]:not([data-chip='hidden'])")).toHaveLength(0);
+      expect(cf.querySelector(".cf-kw-more")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("R5357000 GIGA takes no glyph slot, loop or chip place from the keywords beside it", () => {
+    const beside: Keyword[] = [{ kind: "GIGA" }, { kind: "Frenzy" }, { kind: "Evasive" }];
+    const plan = keywordFxPlan({ keywords: beside, canAct: true, armor: 0 });
+    expect(plan.map((entry) => [entry.kind, entry.motion])).toEqual([
+      ["Frenzy", "on"],
+      ["Evasive", "on"],
+    ]);
+    expect(treatedKinds({ keywords: beside, canAct: true, armor: 0 })).toEqual(["Frenzy", "Evasive"]);
+    const chips: Keyword[] = [{ kind: "GIGA" }, { kind: "Poisonous" }, { kind: "Lifesteal" }, { kind: "Windfury" }];
+    expect(keywordChips(chips, 0)).toEqual({ shown: [{ kind: "Poisonous" }, { kind: "Lifesteal" }, { kind: "Windfury" }], folded: [] });
+    const cf = renderUnit({ keywords: chips });
+    expect(cf.querySelector(".cf-kw-more")).toBeNull();
+    expect(cf.querySelectorAll(".keywords > [data-keyword]")).toHaveLength(chips.length);
+    expect(cf.querySelector('.keywords > [data-keyword="GIGA"]')?.getAttribute("data-chip")).toBe("hidden");
   });
 });

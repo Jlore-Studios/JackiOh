@@ -341,16 +341,17 @@ export const KEYWORD_VISUALS: Readonly<Record<KeywordKind, KeywordVisual>> = {
     numbered: false,
     onField: true,
   },
-  // R3572000: the Stinkyscape+ kinds (#3535). GIGA, Frenzy and Evasive act on the field; the rest act before it
-  // (Flexible, Woozy: where and how a card is played) or are no printed keyword at all (R3535002's Evolve, R3540000's
-  // Burn and Toxic counters), so they keep their chip in the hover and inspect lists and draw nothing on the board.
+  // R3572000, R5357000: the Stinkyscape+ kinds (#3535). Frenzy and Evasive act on the field; GIGA's four-zone frame
+  // already shows it (R5357000); the rest act before it (Flexible, Woozy: where and how a card is played) or are no
+  // printed keyword at all (R3535002's Evolve, R3540000's Burn and Toxic counters), so they keep their chip in the
+  // hover and inspect lists and draw nothing on the board.
   GIGA: {
     layer: "glyph",
     priority: 37,
     shape: "four zones under one frame",
     motion: { keyframes: "kw-giga-pulse", when: "always" },
     numbered: false,
-    onField: true,
+    onField: false,
   },
   Flexible: {
     layer: "glyph",

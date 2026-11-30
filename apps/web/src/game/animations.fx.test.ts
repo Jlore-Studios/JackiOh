@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md, behaviors B1 to B5: the animation table's `fx` column, the runner's
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, behaviors B1 to B5: the animation table's `fx` column, the runner's
 // lifecycle signals, and the viewer's effects-speed and reduce settings (R201).
 //
 // `animations.test.ts` is B3's real proof. Settings are injected through the queue's `settings` option, never

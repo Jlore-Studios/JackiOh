@@ -916,7 +916,7 @@ mod hero_ineligible_attacks {
         let sick = fresh(&ready, "core-032");
         assert_eq!(ready_gap(&sick, AI), 7.0);
         assert_eq!(ready_gap_by_legal_actions(&sick, AI), 7.0);
-        // R3937000: next turn the smallest attacker that destroys Tommy Tempo (a 3/3 since issue #4154) alone,
+        // R3937000: next turn the smallest attacker that destroys Tommy Tempo (a 2/2 since issue #5482) alone,
         // Tempo Timmy's 3, breaks it first and Prem Panther's 5 goes face.
         assert_eq!(face_threat(&sick, AI), 5);
     }
@@ -1031,62 +1031,5 @@ mod lane_placements {
     #[test]
     fn r4806000_outside_the_gauntlet_the_solver_finds_the_lethal_in_the_second_lane_a_play_is_tried_in() {
         finds_the_lethal_in_the_second_lane(&gauntlet_board(), 4, 5);
-    }
-}
-
-#[test]
-#[ignore = "daily: TEMP tmp5344 diagnostic"]
-fn tmp5344_diag() {
-    use super::support::*;
-    fn walk(a: &serde_json::Value, b: &serde_json::Value, path: String, out: &mut Vec<String>) {
-        match (a, b) {
-            (serde_json::Value::Object(x), serde_json::Value::Object(y)) => {
-                for (k, v) in x {
-                    walk(v, y.get(k).unwrap_or(&serde_json::Value::Null), format!("{path}.{k}"), out);
-                }
-                for (k, v) in y {
-                    if !x.contains_key(k) {
-                        walk(&serde_json::Value::Null, v, format!("{path}.{k}"), out);
-                    }
-                }
-            }
-            (serde_json::Value::Array(x), serde_json::Value::Array(y)) if x.len() == y.len() => {
-                for (i, (v, w)) in x.iter().zip(y).enumerate() {
-                    walk(v, w, format!("{path}[{i}]"), out);
-                }
-            }
-            _ if a != b => out.push(format!("{path}: {} | {}", a.to_string().chars().take(300).collect::<String>(), b.to_string().chars().take(300).collect::<String>())),
-            _ => {}
-        }
-    }
-    register_cards();
-    for k in 1..=8 {
-        for state in random_policy_states(&format!("signature-{k}"), 2, 600) {
-            let Some(seat) = seat_to_act(&state) else { continue };
-            let counter = create_node_counter(1_000_000, None);
-            let mut groups: IndexMap<String, Vec<(ActionBody, GameState)>> = IndexMap::new();
-            for action in candidate_actions(&state, seat, Prices::NONE) {
-                let Some(Ok(child)) = simulate(&state, seat, &action, &counter, Prices::NONE) else { continue };
-                if line_status(&child, seat, state.turn) != LineStatus::Open { continue; }
-                groups.entry(search_signature(&child, seat)).or_default().push((action, child));
-            }
-            for children in groups.values() {
-                let (fa, first) = &children[0];
-                for (oa, other) in &children[1..] {
-                    if evaluate(first, seat, NextSwing::Enemy, &AI_EVAL) != evaluate(other, seat, NextSwing::Enemy, &AI_EVAL)
-                        || moves_but_lanes(first, seat) != moves_but_lanes(other, seat)
-                    {
-                        eprintln!("TMP5344 k={k} turn {} {seat}\n A {}\n B {}", state.turn, action_key(fa), action_key(oa));
-                        let mut out = Vec::new();
-                        walk(&serde_json::to_value(first).unwrap(), &serde_json::to_value(other).unwrap(), String::new(), &mut out);
-                        for line in out.iter().filter(|l| !l.contains("eventLog") && !l.contains(".log")).take(80) {
-                            eprintln!("TMP5344 {line}");
-                        }
-                        eprintln!("TMP5344 eval {} {}", evaluate(first, seat, NextSwing::Enemy, &AI_EVAL), evaluate(other, seat, NextSwing::Enemy, &AI_EVAL));
-                        panic!("found");
-                    }
-                }
-            }
-        }
     }
 }

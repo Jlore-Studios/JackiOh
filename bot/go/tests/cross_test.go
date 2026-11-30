@@ -2,13 +2,13 @@ package tests
 
 // test_cross.py: several subscriptions end to end: the review rule (#2748: one medium or strong
 // approval for a medium item, one strong approval for a hard one, from any subscription, the
-// builder's own lane's included since 2026-11-02), review runs, `difficulty:hard`, handoff and the
-// vault, through plan, work and deliver against a real repository and the fake GitHub.
+// builder's own lane's included), review runs, `difficulty:hard`, handoff and the vault, through
+// plan, work and deliver against a real repository and the fake GitHub.
 //
 // It also holds test_cross.py's ALL, timed_builder, next_run, MEDIUM and
 // ReviewRuleTests.build_on_medium, which other files import (crossAll, crossTimedBuilder,
-// crossNextRun, crossMedium, crossBuildOnMedium, crossBuildForAudit), and small helpers that test_fullsend.py,
-// test_resolve.py, test_review_fixes.py and test_plan_draft.py's ports share.
+// crossNextRun, crossMedium, crossBuildOnMedium, crossBuildForAudit), and small helpers that
+// other ports share.
 
 import (
 	"fmt"
@@ -33,9 +33,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// ---------------------------------------------------------------------------- the file's helpers
-
-// crossAnd is `a & b` of two sets.
 func crossAnd(a, b map[string]bool) map[string]bool {
 	out := map[string]bool{}
 	for k := range a {
@@ -46,7 +43,6 @@ func crossAnd(a, b map[string]bool) map[string]bool {
 	return out
 }
 
-// crossObj is crossKey's object.
 func crossObj(t *testing.T, v any, keys ...any) *pyjson.Object {
 	t.Helper()
 	found := dig(t, v, keys...)
@@ -57,7 +53,6 @@ func crossObj(t *testing.T, v any, keys ...any) *pyjson.Object {
 	return o
 }
 
-// crossStr is crossKey's string.
 func crossStr(t *testing.T, v any, keys ...any) string {
 	t.Helper()
 	found := dig(t, v, keys...)
@@ -68,7 +63,6 @@ func crossStr(t *testing.T, v any, keys ...any) string {
 	return s
 }
 
-// crossInt is int(v[...]).
 func crossInt(t *testing.T, v any, keys ...any) int {
 	t.Helper()
 	found := dig(t, v, keys...)
@@ -79,7 +73,6 @@ func crossInt(t *testing.T, v any, keys ...any) int {
 	return n
 }
 
-// crossMkdtemp is tempfile.mkdtemp().
 func crossMkdtemp(t *testing.T) string {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "tmp")
@@ -90,7 +83,6 @@ func crossMkdtemp(t *testing.T) string {
 	return dir
 }
 
-// crossPut is `target.parent.mkdir(parents=True, exist_ok=True); target.write_text(text)`.
 func crossPut(target, text string) {
 	if err := os.MkdirAll(filepath.Dir(target), 0o777); err != nil {
 		panic(err)
@@ -100,7 +92,6 @@ func crossPut(target, text string) {
 	}
 }
 
-// crossModels is [c.model for c in runner.calls].
 func crossModels(r *runner.FakeRunner) []string {
 	out := []string{}
 	for _, c := range r.Calls {
@@ -109,7 +100,6 @@ func crossModels(r *runner.FakeRunner) []string {
 	return out
 }
 
-// crossCount is list.count(x).
 func crossCount(xs []string, x string) int {
 	n := 0
 	for _, s := range xs {
@@ -120,12 +110,10 @@ func crossCount(xs []string, x string) int {
 	return n
 }
 
-// crossAnswer is a handler that answers `text`: `lambda r: RunResult(True, text)`.
 func crossAnswer(text string) runner.Handler {
 	return func(*runner.RunRequest) *runner.RunResult { return runner.NewRunResult(true, text) }
 }
 
-// crossGitOK is git(...) in a `try: ... except AssertionError:`: false when git failed.
 func crossGitOK(cwd string, args ...string) (string, bool) {
 	var out string
 	if _, failed := herr.Catch[*fakes.PyError](func() { out = fakes.Git(cwd, args...) }); failed {
@@ -134,9 +122,6 @@ func crossGitOK(cwd string, args ...string) (string, bool) {
 	return out, true
 }
 
-// ---------------------------------------------------------------------------- test_cross.py's
-
-// crossPullOf is int(h.gh.list_pulls(head=branch)[0]["number"]).
 func crossPullOf(t *testing.T, gh *fakes.FakeGitHub, branch string) int {
 	t.Helper()
 	pulls := gh.ListPulls("open", branch, 200)
@@ -146,16 +131,13 @@ func crossPullOf(t *testing.T, gh *fakes.FakeGitHub, branch string) int {
 	return crossInt(t, pulls[0], "number")
 }
 
-// crossItems is ctx.store.load()["items"].
 func crossItems(t *testing.T, ctx *hctx.Context) *pyjson.Object {
 	t.Helper()
 	return crossObj(t, ctx.Store.Load(), "items")
 }
 
-// crossAll is ALL: every subscription's secret set.
 var crossAll = map[string]string{"HARNESS_SECRETS_SET": strings.Join(providers.SecretNames, " ")}
 
-// crossTimedBuilder is timed_builder(edits, minutes): the builder, its call ten minutes long.
 func crossTimedBuilder(edits map[string]string, minutes ...float64) runner.Handler {
 	m := 10.0
 	if len(minutes) > 0 {
@@ -169,8 +151,7 @@ func crossTimedBuilder(edits map[string]string, minutes ...float64) runner.Handl
 	}
 }
 
-// crossNextRun is next_run: the next night is another workflow run: its votes count apart from
-// the last one's.
+// crossNextRun is next_run: the next night is another workflow run, so its votes count apart.
 func crossNextRun(h *flowHarness, runID string) {
 	cfg := *h.cfg
 	cfg.RunID = runID
@@ -178,17 +159,13 @@ func crossNextRun(h *flowHarness, runID string) {
 	h.ctx.Cfg = &cfg
 }
 
-// crossMedium is MEDIUM: each medium subscription's model and family, for the tests that build
-// on one of them.
+// crossMedium is MEDIUM: each medium subscription's model and family.
 var crossMedium = map[string][2]string{"muse": {"muse-spark-1.3-contributor", "muse"},
 	"agy": {"gemini-3.8-flash-high", "gemini"}}
 
-// ---------------------------------------------------------------------------- ReviewRuleTests
-
-// crossBuildOnMedium is ReviewRuleTests.build_on_medium: by day the Claude accounts are closed:
-// Muse, first of the medium models (#317 part 9), or `provider` when it is the only one, plans,
-// builds and reviews it in one run, and its own approval, a medium vote from the subscription that
-// built it, ships it (2026-11-02, #2748).
+// crossBuildOnMedium is ReviewRuleTests.build_on_medium: by day the Claude accounts are closed,
+// so Muse (#317 part 9), or `provider` when it is the only one, plans, builds and reviews in one
+// run, and its own approval, a medium vote from the subscription that built it, ships it (#2748).
 func crossBuildOnMedium(t *testing.T, h *flowHarness, provider string, edits map[string]string) (int, *pyjson.Object) {
 	t.Helper()
 	if provider == "" {
@@ -211,10 +188,9 @@ func crossBuildOnMedium(t *testing.T, h *flowHarness, provider string, edits map
 	return pr, result
 }
 
-// crossBuildForAudit is crossBuildOnMedium's run with an in-run reviewer that never approves:
-// Muse (or `provider`) builds it, its own reviewer asks for changes in each of the lane's rounds
-// (2 in these tests), and the kept work opens a pull request that waits for its final audit
-// (#725, #2748), with no approval on its head.
+// crossBuildForAudit is crossBuildOnMedium's run with an in-run reviewer that never approves: it
+// asks for changes in each of the lane's rounds (2 here), and the kept work opens a pull request
+// that waits for its final audit (#725, #2748), with no approval on its head.
 func crossBuildForAudit(t *testing.T, h *flowHarness, provider string) (int, *pyjson.Object) {
 	t.Helper()
 	if provider == "" {
@@ -233,9 +209,9 @@ func crossBuildForAudit(t *testing.T, h *flowHarness, provider string) (int, *py
 }
 
 // Muse builds a medium item and its own run's reviewer, a fresh adversarial session on Muse's
-// lane, approves it: that ships it at the end of the run (2026-11-02, #2748), with no review run.
-// Its votes and its clearance say Muse both built it and approved it, so the statistics and the
-// spot-check can tell it from a head another subscription approved.
+// lane, approves it: that ships it at the end of the run (#2748), with no review run. Its votes
+// and clearance say Muse both built and approved it, so the statistics and the spot-check can
+// tell it from a head another subscription approved.
 func TestCross_AMediumItemShipsOnItsOwnLanesReview(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
 	pr, result := crossBuildOnMedium(t, h, "", nil)
@@ -253,7 +229,6 @@ func TestCross_AMediumItemShipsOnItsOwnLanesReview(t *testing.T) {
 	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr), "merge_owner"), "muse")
 	assertIn(t, "Auto-merge is on", lastOf(t, h.gh.BotComments(12)))
 	assertEqual(t, dig(t, h.ctx.Store.Load(), "providers", "muse", "spent", -1, "minutes"), 10.0)
-	// No review run is queued for it: the next run finds nothing to do.
 	crossNextRun(h, "778")
 	planned, _ := h.night(workFake(map[string]runner.Handler{"review": workReviewer(workApprove)}))
 	assertEqual(t, planned.Get("action"), "none")
@@ -286,9 +261,8 @@ func TestCross_AMediumItemsFinalAuditGoesToAnotherSubscriptionFirst(t *testing.T
 	assertEqual(t, []any{cleared.Get("built_by"), dig(t, cleared, "approver", "provider")}, []any{"muse", "agy"})
 }
 
-// agy alone is set up: its own reviewer never approves in the run, so the head waits for its final
-// audit, and with no other subscription set up its own lane gives it (2026-11-02, #2748): a fresh
-// review run on agy, whose approval ships it.
+// agy alone is set up: its own reviewer never approves in the run, so with no other subscription
+// its own lane gives the final audit (#2748): a fresh review run on agy, whose approval ships it.
 func TestCross_WithNoOtherSubscriptionSetUpItsOwnLaneGivesTheFinalAudit(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": ""},
 		Machine: []string{"agy"}, At: testsupport.Day})
@@ -314,8 +288,8 @@ func TestCross_ADeliverJobRunAgainDoesNotCountItsReviewTwice(t *testing.T) {
 	assertTrue(t, d.RuleMet(votes, "medium")) // agy built it, and its own lane's approval ships it (2026-11-02)
 }
 
-// An item still labelled `difficulty:easy` (retired in #2748) is a medium one: Muse builds it from
-// the plan in its description, and its own run's medium approval ships it (2026-11-02).
+// An item still labelled `difficulty:easy` (retired in #2748) is medium: Muse builds it from the
+// plan in its description, and its own run's medium approval ships it.
 func TestCross_AnItemStillLabelledEasyShipsAsAMediumOne(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": ""},
 		Machine: []string{"lite", "muse", "agy"}, At: testsupport.Day})
@@ -338,7 +312,7 @@ func TestCross_AnItemStillLabelledEasyShipsAsAMediumOne(t *testing.T) {
 }
 
 // Only claude-3 is set up: it plans, builds and reviews the item, and its own strong review ships
-// it (2026-11-02, #2748), with no review run.
+// it (#2748), with no review run.
 func TestCross_TheBuildersOwnStrongReviewShipsIt(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_3"}})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
@@ -346,7 +320,6 @@ func TestCross_TheBuildersOwnStrongReviewShipsIt(t *testing.T) {
 		"review": workReviewer(workApprove)})
 	planned, result := h.night(r)
 	assertEqual(t, []any{planned.Get("provider"), result.Get("status")}, []any{"claude-3", "approved"})
-	// Sonnet, medium, builds the (unrated, so medium) item; Opus plans and reviews it.
 	got := [][2]string{}
 	for _, c := range r.Calls {
 		got = append(got, [2]string{c.Role, c.Model})
@@ -361,8 +334,8 @@ func TestCross_TheBuildersOwnStrongReviewShipsIt(t *testing.T) {
 		[]any{"claude-3", "claude-3", "claude-3", "strong"})
 }
 
-// A medium item's review run takes a medium seat on another subscription first (#2748), agy, even
-// with a strong one free.
+// A medium item's review run takes a medium seat on another subscription first (#2748), agy,
+// even with a strong one free.
 func TestCross_AReviewRunOfAMediumItemTakesAMediumSeatFirst(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
 	pr, _ := crossBuildForAudit(t, h, "")
@@ -374,8 +347,8 @@ func TestCross_AReviewRunOfAMediumItemTakesAMediumSeatFirst(t *testing.T) {
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge) // one medium approval is enough
 }
 
-// Usage pauses never reach a verdict, so they never spend one (#725): two rejections, then a
-// pause, then one more rejection uses up the lane's 3 rounds across the two runs.
+// Usage pauses never reach a verdict, so they never spend one (#725): two rejections, a pause,
+// then one more rejection use up the lane's 3 rounds across the two runs.
 func TestCross_APauseDoesNotSpendAVerdictRound(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day,
 		Overrides: pyjson.New("max_review_cycles", 3)})
@@ -394,8 +367,8 @@ func TestCross_APauseDoesNotSpendAVerdictRound(t *testing.T) {
 	assertEqual(t, []any{planned.Get("provider"), result.Get("status")}, []any{"muse", "interrupted"})
 	record := crossObj(t, h.ctx.Store.Load(), "items", "12")
 	assertEqual(t, []any{dig(t, record, "verdict_rounds"), dig(t, record, "round_tier")}, []any{2, "medium"})
-	// One round left in the lane: the pause parked Muse, so agy (same tier) picks it up
-	// and one more rejection ends the lane phase.
+	// One round left in the lane: the pause parked Muse, so agy (same tier) picks it up and one more
+	// rejection ends the lane phase.
 	r := workFake(map[string]runner.Handler{"build": workBuilder(map[string]string{"src/game.txt": "v2\n"}),
 		"fix":    workBuilder(map[string]string{"src/game.txt": "v3\n"}),
 		"review": workReviewer(workChanges("No."))})
@@ -410,8 +383,8 @@ func TestCross_APauseDoesNotSpendAVerdictRound(t *testing.T) {
 }
 
 // A Strong audit's rejection is answered at its own tier (#725): the auditor, claude-3, owns the
-// fix (#2748) and makes it with Opus in its own run, and its own reviewer's approval ships the fix
-// (2026-11-02), with no second review run.
+// fix (#2748) with Opus in its own run, and its own reviewer's approval ships it, with no second
+// review run.
 func TestCross_AStrongAuditsFixShipsOnItsOwnRunsApproval(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
 	h.committedHours() // claude-3 works all day: a strong model is free too
@@ -446,8 +419,8 @@ func TestCross_FindingsSendItBackAndItStopsAfterThree(t *testing.T) {
 	// agy's audit asked for changes, so agy owns the fix and revises it itself (#2748), though Muse,
 	// which built the head, comes first in the medium tier's order.
 	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", "12", "owner"), "agy")
-	// Two failed revisions are strikes two and three (each failed for the item's own sake),
-	// so the third steps it up instead of blocking it for a person.
+	// Two failed revisions are strikes two and three (each failed for the item's own sake), so the
+	// third steps it up instead of blocking it for a person.
 	seen := map[string]string{}
 
 	broken := func(request *runner.RunRequest) *runner.RunResult {
@@ -463,8 +436,8 @@ func TestCross_FindingsSendItBackAndItStopsAfterThree(t *testing.T) {
 			[]any{"revise", "agy", "failed"})
 	}
 	assertIn(t, "It skips the replay check.", seen["prompt"])
-	// Three strikes (#317 parts 4 and 8): instead of blocking it for a
-	// person, the bot raises the issue a step and builds it again from main.
+	// Three strikes (#317 parts 4 and 8): instead of blocking it for a person, the bot raises the
+	// issue a step and builds it again from main.
 	assertEqual(t, h.gh.Threads.Item(pr).Get("state"), "closed")
 	assertIn(t, "difficulty:hard", h.gh.LabelNames(12))
 	assertIn(t, config.LabelBuild, h.gh.LabelNames(12))
@@ -482,7 +455,6 @@ func TestCross_AReviewOfAHeadThatMovedDoesNotCount(t *testing.T) {
 	h.committedHours() // claude-3 works all day: a strong model is free too
 	pr, _ := crossBuildForAudit(t, h, "")
 	moved := func(request *runner.RunRequest) *runner.RunResult {
-		// Someone pushes to the branch while the reviewer reads it.
 		fakes.PushBranch(h.origin, h.root, "bot/issue-12", map[string]string{"src/game.txt": "someone else\n"}, "bot/issue-12")
 		return workReviewer(workApprove)(request)
 	}
@@ -492,7 +464,6 @@ func TestCross_AReviewOfAHeadThatMovedDoesNotCount(t *testing.T) {
 	assertIn(t, "does not count", lastOf(t, h.gh.BotComments(pr)))
 }
 
-// A hard item is planned, built and reviewed in its run by Opus alone.
 func TestCross_AHardItemIsPlannedAndBuiltByOpus(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:hard"}})
@@ -511,11 +482,10 @@ func TestCross_AHardItemIsPlannedAndBuiltByOpus(t *testing.T) {
 	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr), "difficulty"), "hard")
 }
 
-// A hard item ships on its own lane's Opus review (2026-11-02, #2748): claude-3 builds it with
-// Opus and its own run's reviewer, Opus on the same account in a fresh adversarial session,
-// approves it, which ships it at the end of that run with no review run. A medium seat's approval
-// of a hard item still ships nothing: the head waits for a strong one, which its own lane's Opus
-// may give when no other account's is free.
+// A hard item ships on its own lane's Opus review (#2748): claude-3 builds it and its own run's
+// reviewer, Opus on the same account in a fresh adversarial session, approves it, which ships it
+// at the end of that run with no review run. A medium seat's approval of a hard item ships
+// nothing: the head waits for a strong one, which its own lane's Opus may give.
 func TestCross_AHardItemShipsOnItsOwnLanesOpusReview(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:hard"}})
@@ -548,8 +518,6 @@ func TestCross_AHardItemShipsOnItsOwnLanesOpusReview(t *testing.T) {
 	assertTrue(t, d.RuleMet(medium, "medium"))
 }
 
-// ---------------------------------------------------------------------------- HandoffTests
-
 func TestCross_TheNextAgentGetsTheNotesAndTheBranch(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
@@ -569,10 +537,9 @@ func TestCross_TheNextAgentGetsTheNotesAndTheBranch(t *testing.T) {
 	assertIn(t, "next: the Coin", crossStr(t, record, "handoff", "notes"))
 	assertEqual(t, dig(t, record, "handoff", "provider"), "muse")
 	assertTrue(t, pyjson.Truthy(dig(t, record, "planned_at"))) // planned in that run: not planned again
-	// The notes never reach the branch.
 	assertNotIn(t, work.NotesFile, fakes.Git(h.origin, "ls-tree", "-r", "--name-only", crossStr(t, result, "head")))
-	// Muse is parked until its reset, so the lane's tier order picks agy (#725: the
-	// owner keeps it only when it can build it). The next run is agy, told what happened.
+	// Muse is parked until its reset, so the lane's tier order picks agy (#725: the owner keeps it
+	// only when it can build it). The next run is agy, told what happened.
 	second := workFake(map[string]runner.Handler{"build": workBuilder(map[string]string{"src/game.txt": "whole\n"}),
 		"review": workReviewer(workApprove)})
 	planned, result = h.night(second)
@@ -583,8 +550,6 @@ func TestCross_TheNextAgentGetsTheNotesAndTheBranch(t *testing.T) {
 	assertIn(t, "next: the Coin", prompt)
 	assertNotIn(t, "handoff", crossObj(t, h.ctx.Store.Load(), "items", "12"))
 }
-
-// ---------------------------------------------------------------------------- VaultDeliveryTests
 
 func TestCross_DeliverKeepsASealedLoginAndRefusesAnythingElse(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
@@ -602,15 +567,12 @@ func TestCross_DeliverKeepsASealedLoginAndRefusesAnythingElse(t *testing.T) {
 	deliver.NewDeliverer(h.ctx, planned, out, h.deliverRepo, "", nil, "").Run()
 	text, _ := h.gh.GetFile("vault/muse.enc", "_bot-state")
 	assertEqual(t, strings.TrimSpace(text), sealed)
-	// The next plan hands it to the model job, which alone can open it.
 	planned = plan.Make(h.ctx, false, nil, "auto", nil)
 	assertEqual(t, strings.TrimSpace(crossStr(t, planned, "vault")), sealed)
 	writeText(t, filepath.Join(out, "vault.enc"), "not a vault")
 	log := dig(t, deliver.NewDeliverer(h.ctx, planned, out, h.deliverRepo, "", nil, "").Run(), "log")
 	assertIn(t, "ignored a vault that is not sealed", log)
 }
-
-// ---------------------------------------------------------------------------- ConflictCarryTests
 
 // crossResolve is resolve(extra): a builder that resolves the conflict `main` left in
 // src/game.txt, and writes `extra`.
@@ -639,8 +601,8 @@ func crossConflicted(h *flowHarness, pr int, main map[string]string) {
 	h.gh.Threads.Item(pr).Set("mergeable_state", "dirty")
 }
 
-// crossClearedPR is ConflictCarryTests.cleared_pr: Muse builds and approves it by day, which meets
-// the rule (2026-11-02, #2748: its own lane's approval ships it), and then `main` conflicts with it.
+// crossClearedPR is ConflictCarryTests.cleared_pr: Muse builds and approves it by day, which
+// meets the rule (#2748), and then `main` conflicts with it.
 func crossClearedPR(t *testing.T, h *flowHarness, edits, main map[string]string) (int, string) {
 	t.Helper()
 	pr, built := crossBuildOnMedium(t, h, "", edits)
@@ -668,7 +630,6 @@ func TestCross_AConflictTheHarnessResolvesCarriesWithNoBuilder(t *testing.T) {
 	assertEqual(t, workRoles(r), []string{"review"})
 	assertIn(t, "the harness resolved `spec/INDEX.md` itself (took `main`'s version)", r.Calls[0].Prompt)
 	assertEqual(t, dig(t, result, "cycles", 0, "builder", "role"), "merge")
-	// Delivered: auto-merge back on at the merged head, the clearance carried over it.
 	assertEqual(t, h.gh.AutoMergeHeads[fmt.Sprintf("PR_%d", pr)], result.Get("head"))
 	record := crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr))
 	carried := crossObj(t, record, "votes", "carried")
@@ -696,7 +657,6 @@ func TestCross_AConflictOnAClearedChangeShipsOnItsOwnReview(t *testing.T) {
 	assertIn(t, "Resolve the conflicts and change nothing else", r.Calls[0].Prompt)
 	assertIn(t, "yours is the only review of the resolution", r.Calls[1].Prompt)
 	assertIn(t, "resolved the conflicts in `src/game.txt`", r.Calls[1].Prompt)
-	// No review run: auto-merge is back on, pinned to the resolved head, and says so (#2748).
 	assertEqual(t, h.gh.LabelNames(pr), setOf(config.LabelPR, config.LabelMerging, "difficulty:medium"))
 	assertEqual(t, h.gh.AutoMergeHeads[fmt.Sprintf("PR_%d", pr)], result.Get("head"))
 	record := crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr))
@@ -708,7 +668,6 @@ func TestCross_AConflictOnAClearedChangeShipsOnItsOwnReview(t *testing.T) {
 	carried := crossObj(t, record, "votes", "carried")
 	assertEqual(t, []any{dig(t, carried, "from"), dig(t, carried, "conflicts")},
 		[]any{clearedSHA, []any{"src/game.txt"}})
-	// The resolved head is cleared in turn, so the next conflict carries again.
 	assertEqual(t, []any{dig(t, record, "cleared", "sha"), dig(t, record, "cleared", "carried_from")},
 		[]any{result.Get("head"), clearedSHA})
 	assertEqual(t, []any{dig(t, record, "cleared", "by"), dig(t, record, "cleared", "resolved_by")},
@@ -720,8 +679,8 @@ func TestCross_AConflictOnAClearedChangeShipsOnItsOwnReview(t *testing.T) {
 		comment)
 }
 
-// A resolution that changes more than the conflicts carries nothing: it goes back under the rule,
-// which its own run's reviewer meets for a medium item (2026-11-02, #2748), so it is cleared afresh.
+// A resolution that changes more than the conflicts carries nothing: it goes under the rule
+// again, which its own run's reviewer meets for a medium item (#2748).
 func TestCross_AResolutionThatChangesMoreCarriesNothing(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
 	pr, clearedSHA := crossClearedPR(t, h, nil, nil)
@@ -742,13 +701,11 @@ func TestCross_AResolutionThatChangesMoreCarriesNothing(t *testing.T) {
 func TestCross_ABranchThatMovedAfterTheReviewsDoesNotCarry(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
 	pr, _ := crossClearedPR(t, h, nil, nil)
-	// Someone pushed to the branch after the reviews cleared it; nobody reviewed that.
 	fakes.PushBranch(h.origin, h.root, "bot/issue-12", map[string]string{"src/other.txt": "unreviewed\n"}, "bot/issue-12")
 	r := workFake(map[string]runner.Handler{"revise": crossResolve(nil), "review": workReviewer(workApprove)})
 	_, result := h.night(r)
 	assertNotIn(t, "change nothing else", r.Calls[0].Prompt)
 	assertNotIn(t, "yours is the only review", r.Calls[1].Prompt)
-	// No carry, but the revision's own reviewer approved its head, which meets the rule (2026-11-02).
 	assertNotIn(t, "carried", crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr), "votes"))
 	assertEqual(t, h.gh.AutoMergeHeads[fmt.Sprintf("PR_%d", pr)], result.Get("head"))
 	assertIn(t, "but that does not carry over: the branch had moved on from the commit they cleared",
@@ -756,8 +713,7 @@ func TestCross_ABranchThatMovedAfterTheReviewsDoesNotCarry(t *testing.T) {
 }
 
 // Its builder's own reviewer never approved it: the change was never cleared, so its resolution
-// carries nothing and goes under the rule like any revision, which its own reviewer's approval
-// meets (2026-11-02, #2748).
+// carries nothing and goes under the rule like any revision (#2748).
 func TestCross_AChangeShortOfTheRuleHasNothingToCarry(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
 	pr, _ := crossBuildForAudit(t, h, "")
@@ -776,8 +732,7 @@ func TestCross_AChangeShortOfTheRuleHasNothingToCarry(t *testing.T) {
 
 // A conflict goes only to a builder with a reviewer in its own run (#317 part 2): the weak one
 // once committed conflict markers in SPEC §11 again and again (#203, #214, #287), and since #2748
-// it takes no revision at all. agy takes the conflict, cleared or not, and its own reviewer can
-// carry a clearance.
+// it takes no revision at all. agy takes the conflict, cleared or not.
 func TestCross_AConflictRevisionGoesToABuilderThatReviewsInItsOwnRun(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day, Cfg: testsupport.MakeConfig(testsupport.Config{

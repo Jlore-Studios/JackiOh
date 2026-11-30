@@ -1,7 +1,6 @@
 package events
 
-// The helpers events.py's calls are written with: a user's trust level, and the set operations
-// it writes with `in` and `&`.
+// The helpers events.py's calls are written with: a user's trust level, and set operations.
 
 import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
@@ -10,7 +9,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// userID is a user's `id` as trust.level takes it: None when absent.
 func userID(v any) *int {
 	if v == nil {
 		return nil
@@ -19,7 +17,6 @@ func userID(v any) *int {
 	return &n
 }
 
-// level is `ctx.trust.level(login, user_id, association)`.
 func trustLevel(t *trust.Trust, login string, id any, association any) int {
 	assoc := ""
 	if association != nil {
@@ -28,7 +25,6 @@ func trustLevel(t *trust.Trust, login string, id any, association any) int {
 	return t.Level(login, userID(id), assoc)
 }
 
-// intersects is `bool(a & b)` for two sets of labels.
 func intersects(names map[string]bool, others ...string) bool {
 	for _, o := range others {
 		if names[o] {
@@ -38,7 +34,6 @@ func intersects(names map[string]bool, others ...string) bool {
 	return false
 }
 
-// modeLabel is `MODE_LABELS.get(name)`, and whether `name in MODE_LABELS`.
 func modeLabel(name string) (string, bool) {
 	v, ok := config.ModeLabels.Lookup(name)
 	return pyjson.Str(v), ok

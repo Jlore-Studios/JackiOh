@@ -118,6 +118,19 @@ pub fn chosen_slash_lane(ctx: &EffectContext<'_>) -> Option<i32> {
         .find(|lane| SLASH_LANES.contains(lane))
 }
 
+/// R5482004 (S+ #78's Radiant face, "Your cards are duplicated across both sides"): mark the controller, for
+/// the rest of the game, so each Spell of theirs that a slashed board would cast on one half is cast on
+/// both, the Left first (`play_steps::cast_half_chosen`). A second mark changes nothing.
+pub fn duplicate_across_halves() -> Effect {
+    Effect::new("duplicateAcrossHalves", move |ctx| {
+        let player = ctx.controller;
+        let marked = ctx.state.both_halves.get_or_insert_with(Vec::new);
+        if !marked.contains(&player) {
+            marked.push(player);
+        }
+    })
+}
+
 /// R3554005 (#109 Lancer, #126 Vela, #127 Corvus): the rules a line runs under.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LineRules {

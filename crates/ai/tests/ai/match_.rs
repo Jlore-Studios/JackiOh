@@ -1,4 +1,4 @@
-//! The match harness and baselines (docs/polish/3-ai.md B26, B27).
+//! The match harness and baselines (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B26, B27).
 //!
 //! B26: `play_match` is deterministic and log folds to hash (R180). B27: `random_action` (§10.7),
 //! `greedy_action` takes candidate with best one-ply evaluation.

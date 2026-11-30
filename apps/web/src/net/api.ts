@@ -1967,6 +1967,9 @@ export function getCardDrillDown(cardId: string, options: CardDrillDownOptions =
   });
 }
 
+/** R5479000: a play iteration's sortable number, spreadsheet-letter count and lowercase ASCII letters. */
+export type PublicIterationSortKey = readonly [number: number, letterCount: number, letters: string];
+
 /**
  * R4675001: one play version's figures (R4675000), the runs of shipped versions over which its card plays the
  * same, read against a field of every play version's.
@@ -1987,6 +1990,8 @@ export type PublicPlayVersion = {
   firstShipped?: number | null;
   /** R5035000: its iteration's label, "v1", "v1b", "v2", the server's count over its card's history; absent from a server deployed before it. */
   iteration?: string;
+  /** R5479000: the server-built key for sorting `iteration`; absent from a server deployed before it. */
+  iterationSort?: PublicIterationSortKey;
   games: number;
   adjustedWinRate: number | null;
   adjustedLow: number | null;
@@ -2152,6 +2157,8 @@ export type StatsLoading = {
   elapsedMs: number;
   /** How long the last load took, in ms; null before one has finished since the server started. */
   expectedMs: number | null;
+  /** R5481000: how long ago the server finished loading the statistics it keeps, in ms; null before a load has finished since it started. */
+  loadedAgoMs: number | null;
 };
 
 /** R5186000: what the server's load of the card statistics is doing; it never waits on the load. */

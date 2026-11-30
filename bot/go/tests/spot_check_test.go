@@ -1,10 +1,10 @@
 // The after-merge spot-check (#2748, section 5): every 5th medium or hard bot pull request that
-// merges (`spot_check_every`, a counter in the state file; no fullsend reconcile or follow-up) gets
-// a review run by a strong model on a subscription other than its builder's (and its approver's
-// when another is free), of the change as it merged: the independent measure of an item's own
-// lane's approval, which ships it (2026-11-02). It blocks nothing: an approval records `clean`, and
-// blocking findings open one follow-up issue, whose own pull request is never sampled. Every check
-// is recorded.
+// merges (`spot_check_every`, a counter in the state file; no fullsend reconcile or follow-up)
+// gets a review run by a strong model on a subscription other than its builder's (and its
+// approver's when another is free), of the change as it merged: the independent measure of an
+// item's own lane's approval. It blocks nothing: an approval records `clean`, and blocking
+// findings open one follow-up issue, whose own pull request is never sampled. Every check is
+// recorded.
 package tests
 
 import (
@@ -49,7 +49,6 @@ func spotCheckClose(gh *fakes.FakeGitHub, ctx *hctx.Context, n int, merged bool,
 		"pull_request", pull))
 }
 
-// spotCheckCount is the state file's spot-check count, and the pull requests of its checks.
 func spotCheckCount(t *testing.T, ctx *hctx.Context) (int, []int) {
 	t.Helper()
 	s := ctx.Store.Load()
@@ -69,10 +68,9 @@ func TestSpotCheck_TheNightBotSamplesOneInFiveAndSquishyNone(t *testing.T) {
 	assertFalse(t, off.SpotChecks())
 }
 
-// The counter: every 5th medium or hard bot pull request merged into `main` is queued, once (both
-// ship on their own lane's approval since 2026-11-02); a fullsend tree's reconcile, a follow-up
-// issue's own (by its record or its body's marker), one closed unmerged and one merged elsewhere are
-// not counted.
+// The counter: every 5th medium or hard bot pull request merged into `main` is queued, once; a
+// fullsend tree's reconcile, a follow-up issue's own (by its record or its body's marker), one
+// closed unmerged and one merged elsewhere are not counted.
 func TestSpotCheck_EveryFifthMediumOrHardMergeIsQueuedButNoReconcileOrFollowUp(t *testing.T) {
 	gh, ctx := newFlowPlanWorld()
 	for n := 1; n <= 3; n++ {
@@ -114,7 +112,6 @@ func TestSpotCheck_EveryFifthMediumOrHardMergeIsQueuedButNoReconcileOrFollowUp(t
 		"builder", pyjson.New("provider", "muse", "family", "muse"),
 		"approver", pyjson.New("provider", "agy", "family", "gemini", "model", "gemini-3.8-flash-high", "tier", "medium"),
 		"status", "queued", "queued_at", "2026-09-30T03:00:00Z", "tries", 0))
-	// It is a review run in the queue, on a strong seat, of a pull request closed by its merge.
 	var found *queue.Candidate
 	for _, c := range queue.Candidates(ctx, ctx.Store.Load(), nil, nil) {
 		if c.Number == 209 {
@@ -126,7 +123,6 @@ func TestSpotCheck_EveryFifthMediumOrHardMergeIsQueuedButNoReconcileOrFollowUp(t
 	}
 	assertEqual(t, []any{found.Kind, found.SpotCheck, found.BuiltBy, found.ApprovedBy, found.ReviewTiers},
 		[]any{"review", true, "muse", "agy", []string{"strong"}})
-	// The tenth merge is the next, a hard one this time, its own lane's Opus approval on record.
 	for n := 11; n <= 14; n++ {
 		spotCheckClose(gh, ctx, n, true)
 	}
@@ -141,7 +137,6 @@ func TestSpotCheck_EveryFifthMediumOrHardMergeIsQueuedButNoReconcileOrFollowUp(t
 	hard := spotcheck.Checks(ctx.Store.Load())[1]
 	assertEqual(t, []any{hard.Get("difficulty"), hard.Get("builder"), dig(t, hard, "approver", "provider")},
 		[]any{"hard", pyjson.New("provider", "claude-3", "family", "claude"), "claude-3"})
-	// Off, nothing is counted.
 	gh2, ctx2 := newFlowPlanWorld()
 	ctx2.Cfg = testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("spot_check_every", 0)})
 	for n := 1; n <= 5; n++ {
@@ -151,8 +146,8 @@ func TestSpotCheck_EveryFifthMediumOrHardMergeIsQueuedButNoReconcileOrFollowUp(t
 	assertEqual(t, []any{count, prs}, []any{0, []int{}})
 }
 
-// A follow-up issue is queued at the merged change's difficulty: a hard merge's findings are a hard
-// item's, a medium one's (or one with none on record) a medium item's.
+// A follow-up issue is queued at the merged change's difficulty: a hard merge's findings are a
+// hard item's, a medium one's (or one with none on record) a medium item's.
 func TestSpotCheck_AFollowUpTakesTheMergedChangesDifficulty(t *testing.T) {
 	assertEqual(t, spotcheck.FollowUpDifficulty(pyjson.New("difficulty", "hard")), "hard")
 	assertEqual(t, spotcheck.FollowUpDifficulty(pyjson.New("difficulty", "medium")), "medium")
@@ -160,10 +155,9 @@ func TestSpotCheck_AFollowUpTakesTheMergedChangesDifficulty(t *testing.T) {
 	assertEqual(t, spotcheck.Difficulties, []string{"medium", "hard"})
 }
 
-// spotCheckMerged is the harness's medium item built by Muse and approved by agy's final audit
-// (Muse's own reviewer did not approve it), merged into `main` as the fifth merge, so it is queued
-// for a spot-check, which Opus takes up at night. Returns the pull request and the commit that
-// merged it.
+// spotCheckMerged is the harness's medium item built by Muse and approved by agy's final audit,
+// merged into `main` as the fifth merge, so it is queued for a spot-check, which Opus takes up
+// at night. Returns the pull request and the commit that merged it.
 func spotCheckMerged(t *testing.T, h *flowHarness) (int, string) {
 	t.Helper()
 	pr, _ := crossBuildForAudit(t, h, "")
@@ -171,7 +165,6 @@ func spotCheckMerged(t *testing.T, h *flowHarness) (int, string) {
 	planned, review := h.night(workFake(map[string]runner.Handler{"review": workReviewer(workApprove)}))
 	assertEqual(t, []any{planned.Get("provider"), review.Get("verdict")}, []any{"agy", "approve"})
 	head := crossStr(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr), "cleared", "sha")
-	// GitHub squash-merges it into `main`.
 	sha := fakes.PushBranch(h.origin, h.root, "main", map[string]string{"src/game.txt": "rules v2\n"})
 	pull := h.gh.Threads.Item(pr)
 	pull.Obj("head").Set("sha", head)
@@ -185,7 +178,6 @@ func spotCheckMerged(t *testing.T, h *flowHarness) (int, string) {
 	return pr, sha
 }
 
-// spotCheckEntry is the one spot-check on record.
 func spotCheckEntry(t *testing.T, h *flowHarness) *pyjson.Object {
 	t.Helper()
 	checks := spotcheck.Checks(h.ctx.Store.Load())
@@ -193,9 +185,9 @@ func spotCheckEntry(t *testing.T, h *flowHarness) *pyjson.Object {
 	return checks[0]
 }
 
-// The check is a review run on Opus, on neither the builder's subscription nor the approver's, of
-// the commit that merged the pull request against its parent, with its own prompt. An approval is
-// recorded `clean`, with who built, approved and reviewed it, and opens nothing.
+// The check is a review run on Opus, on neither the builder's subscription nor the approver's,
+// of the commit that merged the pull request against its parent, with its own prompt. An
+// approval is recorded `clean`, with who built, approved and reviewed it, and opens nothing.
 func TestSpotCheck_AMergedChangeIsReviewedByOpusAndRecordedClean(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
 	pr, sha := spotCheckMerged(t, h)
@@ -222,7 +214,6 @@ func TestSpotCheck_AMergedChangeIsReviewedByOpusAndRecordedClean(t *testing.T) {
 		"model", "gemini-3.8-flash-high", "tier", "medium"))
 	assertEqual(t, entry.Get("reviewer"), pyjson.New("provider", reviewer, "family", "claude", "model", "opus",
 		"tier", "strong"))
-	// It blocked nothing and said nothing; the run's live label is off, and nothing is queued.
 	assertEqual(t, len(h.gh.BotComments(pr)), comments)
 	assertFalse(t, config.IsLive(h.gh.LabelNames(pr)))
 	assertEqual(t, len(spotcheck.Pending(h.ctx.Store.Load())), 0)
@@ -231,7 +222,7 @@ func TestSpotCheck_AMergedChangeIsReviewedByOpusAndRecordedClean(t *testing.T) {
 
 // The same check, with the worker's probe the real one `work` gives it (`cli.MakeProbe`), which
 // `h.night` leaves out: the probe stopped every spot-check at its first step because its pull
-// request was closed, by its merge, so all 12 on record failed (#3133).
+// request was closed by its merge, so all 12 on record failed (#3133).
 func TestSpotCheck_TheRealProbeLetsTheReviewOfAClosedMergedPullRequestRun(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
 	pr, sha := spotCheckMerged(t, h)
@@ -256,8 +247,8 @@ func TestSpotCheck_TheRealProbeLetsTheReviewOfAClosedMergedPullRequestRun(t *tes
 }
 
 // Blocking findings open one follow-up issue, queued to build at `difficulty:medium`, with a
-// comment on the pull request that links it, and are recorded `findings`. The follow-up's own pull
-// request is never sampled, even as the count's tenth.
+// comment on the pull request that links it, and are recorded `findings`. The follow-up's own
+// pull request is never sampled, even as the count's tenth.
 func TestSpotCheck_FindingsOpenOneFollowUpIssueThatIsNeverSampledItself(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
 	pr, sha := spotCheckMerged(t, h)
@@ -282,7 +273,6 @@ func TestSpotCheck_FindingsOpenOneFollowUpIssueThatIsNeverSampledItself(t *testi
 	assertIn(t, fmt.Sprintf("found 1 blocking problem(s) in this change as it merged. It blocks nothing and "+
 		"reverts nothing: #%d follows them up, queued to build at `difficulty:medium`.", follow), said)
 	assertIn(t, "The new rule never reaches the replay hash.", said)
-	// The follow-up is queued as the bot's own medium rating, so a planner may raise it.
 	record := crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(follow))
 	assertEqual(t, []any{record.Get("spot_check_of"), dig(t, record, "difficulty_by", "difficulty")}, []any{pr, "medium"})
 	assertEqual(t, queue.RatingSource(h.gh.LabelNames(follow), record), "bot")
@@ -296,7 +286,6 @@ func TestSpotCheck_FindingsOpenOneFollowUpIssueThatIsNeverSampledItself(t *testi
 		t.Fatal("the follow-up is not queued")
 	}
 	assertEqual(t, []any{queued.Kind, queued.Difficulty, queued.Rated}, []any{"build", "medium", true})
-	// Its own pull request merges as the tenth medium merge: never sampled, never counted.
 	flowUpdate(h.ctx, func(s *pyjson.Object) { spotcheck.Record(s).Set("count", 9) })
 	h.gh.AddPull(90, fmt.Sprintf("bot/issue-%d", follow), fakes.Pull{Body: fmt.Sprintf("Closes #%d", follow),
 		Labels: []string{config.LabelPR, "difficulty:medium"}})
@@ -308,9 +297,9 @@ func TestSpotCheck_FindingsOpenOneFollowUpIssueThatIsNeverSampledItself(t *testi
 	assertEqual(t, []any{count, prs}, []any{9, []int{pr}})
 }
 
-// spotCheckWorld is the night, every Claude account set up and no machine: a bot pull request #20
-// waiting for its final audit, a spot-check of #30 (merged; claude-3 built it, claude-7 approved
-// it) and a build #13 of higher priority, planned.
+// spotCheckWorld is the night, every Claude account set up and no machine: a bot pull request
+// #20 waiting for its final audit, a spot-check of #30 (merged; claude-3 built it, claude-7
+// approved it) and a build #13 of higher priority, planned.
 func spotCheckWorld(t *testing.T) (*fakes.FakeGitHub, *hctx.Context) {
 	t.Helper()
 	gh := fakes.NewFakeGitHub()
@@ -332,9 +321,9 @@ func spotCheckWorld(t *testing.T) (*fakes.FakeGitHub, *hctx.Context) {
 	return gh, ctx
 }
 
-// A spot-check goes after every other review run, since it unblocks nothing, and before the builds,
-// whatever their priority; its reviewer is strong, and neither its builder's subscription nor,
-// while another is free, its approver's.
+// A spot-check goes after every other review run, since it unblocks nothing, and before the
+// builds, whatever their priority; its reviewer is strong, and neither its builder's
+// subscription nor, while another is free, its approver's.
 func TestSpotCheck_ItGoesAfterTheOtherReviewRunsOnAStrongSeatOfAnotherSubscription(t *testing.T) {
 	_, ctx := spotCheckWorld(t)
 	first := flowMake(ctx)
@@ -347,7 +336,6 @@ func TestSpotCheck_ItGoesAfterTheOtherReviewRunsOnAStrongSeatOfAnotherSubscripti
 	assertTrue(t, spotcheck.Running(ctx.Store.Load(), 30), "the check is not running")
 	third := flowMake(ctx)
 	assertEqual(t, []any{third.Get("action"), third.Get("number")}, []any{"build", 13})
-	// The approver reviews it only when no other strong seat is free; the builder never does.
 	pool := ctx.Cfg.Pool
 	c := queue.NewCandidate(30, "review", "", false, "")
 	c.SpotCheck, c.BuiltBy, c.ApprovedBy, c.ReviewTiers = true, "claude-3", "claude-7", []string{"strong"}
@@ -365,7 +353,6 @@ func TestSpotCheck_ItGoesAfterTheOtherReviewRunsOnAStrongSeatOfAnotherSubscripti
 	assertTrue(t, plan.ReviewSeat(pool, offered("claude-3", "muse"), c, nil) == nil, "a seat for the builder")
 }
 
-// A spot-check whose run dies goes back in the queue, a try spent; the third is recorded failed.
 func TestSpotCheck_ARunThatDiesGoesAgainAndIsRecordedFailedAfterThree(t *testing.T) {
 	gh, ctx := spotCheckWorld(t)
 	gh.Threads.Item(20).Set("state", "closed") // only the spot-check is queued

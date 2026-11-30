@@ -1,4 +1,4 @@
-//! docs/polish/5-sign-in.md B14: concurrent redemptions against both stores (SPEC §9.4 step 3, step 6).
+//! https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md B14: concurrent redemptions against both stores (SPEC §9.4 step 3, step 6).
 //! Proves activation atomicity, single-winner races, IP bounds, and rollback isolation.
 
 use std::future::Future;

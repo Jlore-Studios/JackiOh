@@ -1,11 +1,11 @@
 package tests
 
-// The own review run (#2748, the owner's decision of 2026-11-02; `own_review_run`): a build or a
-// revision builds and runs the checks, opens or pushes its pull request (a draft, which CI runs
-// on), and hands its lane to a second run on the same subscription, which reviews the change in
-// fresh adversarial sessions, fixes what they find, reads its CI, approves it, marks it ready and
-// turns auto-merge on. Through plan, work and deliver against a real repository and the fake
-// GitHub, with the committed `own_review_run` (`flowHarnessOpts.Chain`).
+// The own review run (#2748; `own_review_run`): a build or a revision builds and runs the checks,
+// opens or pushes its pull request (a draft, which CI runs on), and hands its lane to a second
+// run on the same subscription, which reviews the change in fresh adversarial sessions, fixes
+// what they find, reads its CI, approves it, marks it ready and turns auto-merge on. Through
+// plan, work and deliver against a real repository and the fake GitHub, with the committed
+// `own_review_run` (`flowHarnessOpts.Chain`).
 
 import (
 	"fmt"
@@ -29,7 +29,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// ownReviewHarness is a flow harness with the committed chain, by day: Muse and agy and Codex on
+// ownReviewHarness is a flow harness with the committed chain, by day: Muse, agy and Codex on
 // the machine, every Claude account's secret set but off its hours.
 func ownReviewHarness(t *testing.T, machine []string, overrides ...*pyjson.Object) *flowHarness {
 	t.Helper()
@@ -43,9 +43,9 @@ func ownReviewHarness(t *testing.T, machine []string, overrides ...*pyjson.Objec
 	return newFlowHarness(t, o)
 }
 
-// ownReviewBuild is night 1 of the chain: `provider` (Muse by default) plans and builds issue 12,
-// runs the checks and reviews nothing; its deliver opens a draft pull request carrying
-// `bot:reviewing`, reserves its lane for its own review run, and starts the next run at once.
+// ownReviewBuild is night 1 of the chain: `provider` (Muse by default) plans and builds issue
+// 12 and reviews nothing; its deliver opens a draft pull request carrying `bot:reviewing`,
+// reserves its lane for its own review run, and starts the next run at once.
 func ownReviewBuild(t *testing.T, h *flowHarness, provider string, labels ...string) (int, *pyjson.Object) {
 	t.Helper()
 	if provider == "" {
@@ -71,8 +71,8 @@ func ownReviewBuild(t *testing.T, h *flowHarness, provider string, labels ...str
 }
 
 // ownReviewLaneState is what a test of its reserved lane prints when it fails (#3031: these two
-// failed once on `main`'s CI and never again, and the assertion alone did not say why): the pull
-// request's and its issue's records, the labels on both, and the lanes as `plan.ReadLanes` read them.
+// failed once on `main`'s CI and never again): the pull request's and its issue's records, the
+// labels on both, and the lanes as `plan.ReadLanes` read them.
 func ownReviewLaneState(h *flowHarness, pr int, lanes *plan.Lanes) string {
 	items := h.ctx.Store.Load().Obj("items")
 	return fmt.Sprintf("\nnow %s\n#%d record: %s\n#%d labels: %v\n#12 record: %s\n#12 labels: %v\nlanes: %s",
@@ -80,11 +80,11 @@ func ownReviewLaneState(h *flowHarness, pr int, lanes *plan.Lanes) string {
 		pyjson.Dumps(items.Obj("12")), h.gh.LabelNames(12), lanes.Describe())
 }
 
-// Muse builds a medium item, and its deliver opens the pull request as a draft, so CI starts, and
-// hands Muse's lane to its own review run: the next run is Muse's own review, a fresh adversarial
-// session of Muse's reviewer, which approves it; its deliver records the votes (Muse built it,
-// Muse approved it, which ships a medium item), marks the pull request ready and turns auto-merge
-// on, with `bot:merging`, and Muse owns the merge.
+// Muse builds a medium item, and its deliver opens the pull request as a draft, so CI starts,
+// and hands Muse's lane to its own review run: a fresh adversarial session of Muse's reviewer
+// approves it; its deliver records the votes (Muse built it and approved it, which ships a
+// medium item), marks the pull request ready and turns auto-merge on, with `bot:merging`, and
+// Muse owns the merge.
 func TestOwnReview_ABuildHandsItsLaneToItsOwnReviewWhichApprovesAndTurnsAutoMergeOn(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, built := ownReviewBuild(t, h, "")
@@ -105,13 +105,11 @@ func TestOwnReview_ABuildHandsItsLaneToItsOwnReviewWhichApprovesAndTurnsAutoMerg
 	assertEqual(t, []any{dig(t, record, "votes", "built_by"), dig(t, record, "cleared", "approver", "provider"),
 		record.Get("merge_owner")}, []any{"muse", "muse", "muse"})
 	assertIn(t, "Auto-merge is on", lastOf(t, h.gh.BotComments(pr)))
-	// Nothing more is queued for it.
 	crossNextRun(h, "779")
 	planned, _ = h.night(workFake(map[string]runner.Handler{"review": workReviewer(workApprove)}))
 	assertEqual(t, planned.Get("action"), "none")
 }
 
-// ownReviewCalls is the roles a run's calls ran in, and the model of each.
 func ownReviewCalls(r *runner.FakeRunner) [][2]string {
 	got := [][2]string{}
 	for _, c := range r.Calls {
@@ -120,7 +118,6 @@ func ownReviewCalls(r *runner.FakeRunner) [][2]string {
 	return got
 }
 
-// ownReviewPrompt is the prompt of the run's first call in `role`.
 func ownReviewPrompt(t *testing.T, r *runner.FakeRunner, role string) string {
 	t.Helper()
 	for _, c := range r.Calls {
@@ -133,8 +130,8 @@ func ownReviewPrompt(t *testing.T, r *runner.FakeRunner, role string) string {
 }
 
 // The own review finds a blocking problem: its builder fixes it in the same run, the checks run
-// again, and a fresh review session approves the fix, which is pushed and ships (Muse built the
-// new head too, so its votes name Muse; the rounds count across the review's rounds).
+// again, and a fresh review session approves the fix, which is pushed and ships (the rounds
+// count across the review's rounds).
 func TestOwnReview_ItFindsProblemsFixesThemInTheSameRunAndApproves(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, built := ownReviewBuild(t, h, "")
@@ -152,7 +149,6 @@ func TestOwnReview_ItFindsProblemsFixesThemInTheSameRunAndApproves(t *testing.T)
 	record := crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr))
 	assertEqual(t, []any{dig(t, record, "votes", "sha"), dig(t, record, "votes", "built_by"),
 		record.Get("merge_owner")}, []any{head, "muse", "muse"})
-	// Its rounds count where its build's did: on the issue, as a build's own review always did.
 	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", "12", "verdict_rounds"), 2)
 	assertNotIn(t, "verdict_rounds", record)
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge)
@@ -162,9 +158,10 @@ func TestOwnReview_ItFindsProblemsFixesThemInTheSameRunAndApproves(t *testing.T)
 	assertIn(t, "pushed `"+head[:12]+"`", said)
 }
 
-// A required check red in CI on the head its build pushed is a finding of the own review run, which
-// fixes it in the same run with the red job's log, though the reviewer approved: only the jobs a
-// required check gathers count, and the gathering job (`web`) gives way to the one that failed.
+// A required check red in CI on the head its build pushed is a finding of the own review run,
+// which fixes it in the same run with the red job's log, though the reviewer approved: only the
+// jobs a required check gathers count, and the gathering job (`web`) gives way to the one that
+// failed.
 func TestOwnReview_ARedCICheckItReadsIsFixedInTheSameRun(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, built := ownReviewBuild(t, h, "")
@@ -194,8 +191,8 @@ func TestOwnReview_ARedCICheckItReadsIsFixedInTheSameRun(t *testing.T) {
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge)
 }
 
-// The lane its build reserved is its own review run's alone: another queued item does not take it
-// meanwhile, while the reservation lasts (`own_review_reserve_minutes`); the own review run does.
+// The lane its build reserved is its own review run's alone while the reservation lasts
+// (`own_review_reserve_minutes`): another queued item does not take it.
 func TestOwnReview_TheReservedLaneIsNotTakenByAnotherItem(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": ""},
 		Machine: []string{"agy"}, At: testsupport.Day, Chain: true})
@@ -214,9 +211,9 @@ func TestOwnReview_TheReservedLaneIsNotTakenByAnotherItem(t *testing.T) {
 	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr), queue.OwnReviewKey, "claimed"), true)
 }
 
-// The reservation runs out (no own review run took it up in `own_review_reserve_minutes`): the lane
-// is free again, and the subscription's next run goes on with its own review, its own work, before
-// the other queued item.
+// The reservation runs out (no own review run took it up in `own_review_reserve_minutes`): the
+// lane is free again, and the subscription's next run goes on with its own review before the
+// other queued item.
 func TestOwnReview_AReservationThatRunsOutStillLeavesItsOwnReviewFirst(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": ""},
 		Machine: []string{"agy"}, At: testsupport.Day, Chain: true})
@@ -247,8 +244,8 @@ func TestOwnReview_ADeadOwnReviewRunGoesBackToItsLane(t *testing.T) {
 	assertNotIn(t, config.LabelCross, h.gh.LabelNames(pr))
 }
 
-// `/harness stop` on a pull request waiting for its own review run takes it out of the queue: its
-// reservation and `bot:reviewing` go, and no run takes it up.
+// `/harness stop` on a pull request waiting for its own review run takes it out of the queue:
+// its reservation and `bot:reviewing` go, and no run takes it up.
 func TestOwnReview_AStopDropsTheReservation(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := ownReviewBuild(t, h, "")
@@ -259,8 +256,8 @@ func TestOwnReview_AStopDropsTheReservation(t *testing.T) {
 }
 
 // The build leaves its subscription at its 5-hour cap: its own review run cannot start, so the
-// hold applies, as the item's owner's (`bot:waiting`, its comment, no lane kept meanwhile); when the
-// hold (`hold_minutes`) runs out before the subscription can start, its review is handed off to its
+// hold applies (`bot:waiting`, its comment, no lane kept meanwhile); when the hold
+// (`hold_minutes`) runs out before the subscription can start, its review is handed off to its
 // final audit on another subscription (Muse), whose approval ships it.
 func TestOwnReview_ACapAfterTheBuildHoldsItsOwnReviewThenHandsItToAFinalAudit(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Machine: []string{"muse"}, Chain: true})
@@ -270,7 +267,6 @@ func TestOwnReview_ACapAfterTheBuildHoldsItsOwnReviewThenHandsItToAFinalAudit(t 
 		"build": workBuilder(map[string]string{"src/game.txt": "rules v2\n"})}))
 	assertEqual(t, []any{planned.Get("provider"), built.Get("review_next")}, []any{"claude-1", "own"})
 	pr := crossPullOf(t, h.gh, "bot/issue-12")
-	// The build took claude-1 to its cap; the session resets in 50 minutes.
 	ownershipReading(h.ctx, "claude-1", 0.99, 50, 0.2, 5000)
 	crossNextRun(h, "778")
 	held := flowMake(h.ctx)
@@ -282,7 +278,6 @@ func TestOwnReview_ACapAfterTheBuildHoldsItsOwnReviewThenHandsItToAFinalAudit(t 
 	assertIn(t, "**Its own review is held for `claude-1`**", said)
 	assertIn(t, "it goes to its final audit on another subscription instead", said)
 	assertFalse(t, plan.ReadLanes(h.ctx, h.ctx.Store.Load()).Reserved[pr]) // a capped lane keeps no slot
-	// The hold runs out and claude-1 still cannot start: its final audit goes to Muse.
 	hold := h.cfg.HoldMinutes
 	testsupport.ClockOf(h.ctx).At = testsupport.Night.Add(time.Duration(hold+1) * time.Minute)
 	ownershipReading(h.ctx, "claude-1", 0.99, hold+90, 0.2, 5000)
@@ -296,8 +291,8 @@ func TestOwnReview_ACapAfterTheBuildHoldsItsOwnReviewThenHandsItToAFinalAudit(t 
 	assertNotIn(t, queue.OwnReviewKey, crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr)))
 }
 
-// A hard item's chain is Opus on the same Claude account: claude-3 plans and builds it on Opus,
-// and its own review run, Opus on claude-3 in a fresh session, approves it, which ships it.
+// A hard item's chain is Opus on the same Claude account: claude-3 plans and builds it, and its
+// own review run, Opus in a fresh session, approves it, which ships it.
 func TestOwnReview_AHardItemsChainIsOpusOnTheSameAccount(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_3"},
 		Chain: true})
@@ -321,7 +316,7 @@ func TestOwnReview_AHardItemsChainIsOpusOnTheSameAccount(t *testing.T) {
 }
 
 // The own review's verdict rounds run out without an approval: a medium item goes to its final
-// audit (another subscription first, the pull request marked ready for it), whose approval ships it.
+// audit (another subscription first), whose approval ships it.
 func TestOwnReview_AMediumItemWhoseRoundsRunOutGoesToItsFinalAudit(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := ownReviewBuild(t, h, "")
@@ -343,8 +338,8 @@ func TestOwnReview_AMediumItemWhoseRoundsRunOutGoesToItsFinalAudit(t *testing.T)
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge)
 }
 
-// A hard item's own review rounds running out are a strike, as G left it: the pull request is
-// blocked and will not merge by itself.
+// A hard item's own review rounds running out are a strike: the pull request is blocked and will
+// not merge by itself.
 func TestOwnReview_AHardItemWhoseRoundsRunOutIsStruck(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_3"},
 		Chain: true})
@@ -364,8 +359,8 @@ func TestOwnReview_AHardItemWhoseRoundsRunOutIsStruck(t *testing.T) {
 	assertEqual(t, len(pyjson.List(dig(t, h.ctx.Store.Load(), "items", "12", "strike_log"))), 1)
 }
 
-// A revision a person asks for chains as a build does: its run pushes the revision (auto-merge off)
-// and hands its lane to its own review run, which approves it and turns auto-merge on again.
+// A revision a person asks for chains as a build does: its run pushes the revision (auto-merge
+// off) and hands its lane to its own review run, which approves it and turns auto-merge on.
 func TestOwnReview_ARevisionAPersonAskedForChainsItsOwnReviewToo(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := ownReviewBuild(t, h, "")
@@ -390,10 +385,9 @@ func TestOwnReview_ARevisionAPersonAskedForChainsItsOwnReviewToo(t *testing.T) {
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge)
 }
 
-// A conflict on a cleared change keeps its rule: its own run's reviewer reviews the resolution in
-// the run, so the clearance can carry, and no own review run follows. A fullsend part chains
-// nothing either (no review per part), and a person's pull request neither (its reviewer must be
-// in its run).
+// A conflict on a cleared change keeps its rule: its own run's reviewer reviews the resolution
+// in the run, so the clearance can carry, and no own review run follows. A fullsend part chains
+// nothing either, and a person's pull request neither (its reviewer must be in its run).
 func TestOwnReview_AConflictCarryAPartAndAPersonsPullRequestDoNotChain(t *testing.T) {
 	cfg := testsupport.MakeConfig(testsupport.Config{Machine: testsupport.Machine})
 	assertTrue(t, cfg.OwnReviewRun)
@@ -433,11 +427,10 @@ func TestOwnReview_FullsendPartsDoNotChain(t *testing.T) {
 	assertEqual(t, len(queue.OwnReviewsWaiting(world.ctx.Store.Load())), 0)
 }
 
-// After the merge queue takes a change out, its CI fix goes back to the lane whose own review run
-// approved it (the merge owner, the same subscription that built it), ahead of Muse, which is free,
-// and that run resumes the Claude session its own review run kept: the own review's last fix
-// pass's, which F keeps for the item's next run on the same subscription. The CI fix chains its
-// own review run in turn.
+// After the merge queue takes a change out, its CI fix goes back to the lane whose own review
+// run approved it (the merge owner), ahead of Muse, which is free, and that run resumes the
+// Claude session its own review run kept: the last fix pass's, which F keeps for the item's next
+// run on the same subscription. The CI fix chains its own review run in turn.
 func TestOwnReview_AMergeQueueFailureComesBackToTheSameLaneAndResumesItsOwnReviewsSession(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Machine: []string{"muse"}, Chain: true})
 	w := &sessionsWorld{t: t, h: h}
@@ -462,7 +455,6 @@ func TestOwnReview_AMergeQueueFailureComesBackToTheSameLaneAndResumesItsOwnRevie
 		map[string]string{"src/game.txt": "rules v2\n"})}), s, "9001")
 	assertEqual(t, []any{planned.Get("provider"), built.Get("review_next")}, []any{"claude-1", "own"})
 	pr := crossPullOf(t, h.gh, "bot/issue-12")
-	// The build's own session goes on on the pull request, where its next runs are.
 	assertEqual(t, w.record(pr).Get("id"), sessionsID)
 	assertEqual(t, w.record(12).Len(), 0)
 	s = w.keeper("claude-1", sessionsSecret)
@@ -472,12 +464,10 @@ func TestOwnReview_AMergeQueueFailureComesBackToTheSameLaneAndResumesItsOwnRevie
 			map[string]string{"src/game.txt": "rules v2, with the replay check\n"})}})
 	reviewed, approved := night(r, s, "9002")
 	assertEqual(t, []any{reviewed.Get("own_review"), approved.Get("status")}, []any{true, "approved"})
-	// The own review run's session, its fix pass's, is kept on the pull request for its next run.
 	assertEqual(t, []any{w.record(pr).Get("id"), w.record(pr).Get("provider"), w.record(pr).Get("action")},
 		[]any{fixSession, "claude-1", "review"})
 	head := crossStr(t, approved, "head")
 	h.gh.Threads.Item(pr).Obj("head").Set("sha", head) // as GitHub has it
-	// The merge queue takes it out: CI failed on `main` with it on top.
 	notes := events.OnQueueCI(h.ctx, pyjson.New("id", 950, "head_branch",
 		fmt.Sprintf("gh-readonly-queue/main/pr-%d-%s", pr, head), "conclusion", "failure",
 		"html_url", "https://github.com/jgoetzmann/JackiOh/actions/runs/950"))
@@ -503,8 +493,8 @@ func TestOwnReview_AMergeQueueFailureComesBackToTheSameLaneAndResumesItsOwnRevie
 }
 
 // With the status loop planning the runs (`controller`), the tick that delivers a build is the
-// tick that starts its own review run: the loop delivers run 1 (which starts nothing itself) and
-// plans at once, and the lane its build reserved goes to that run, on the same subscription.
+// tick that starts its own review run: the loop delivers run 1 and plans at once, and the lane
+// its build reserved goes to that run.
 func TestOwnReview_TheLoopStartsItsOwnReviewRunInTheTickThatDeliversItsBuild(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Overrides: pyjson.New("controller", true), Chain: true})
 	cfg := *h.cfg
@@ -524,7 +514,6 @@ func TestOwnReview_TheLoopStartsItsOwnReviewRunInTheTickThatDeliversItsBuild(t *
 	h.gh.Artifacts[runID] = []*pyjson.Object{pyjson.New("id", 1, "name", "work", "expired", false)}
 	h.gh.ArtifactZips[1] = controllerZipped(t, out)
 	controllerEnded(h.gh, runID, testsupport.Night)
-	// One tick: deliver, then plan.
 	assertEqual(t, controller.Deliver(ctx, filepath.Join(h.root, "scratch")),
 		[]string{fmt.Sprintf("delivered build #12 on claude-1 (run %s): built", runID)})
 	assertEqual(t, len(h.gh.Dispatches), 1) // the delivery started nothing: the loop plans
@@ -534,14 +523,14 @@ func TestOwnReview_TheLoopStartsItsOwnReviewRunInTheTickThatDeliversItsBuild(t *
 	assertEqual(t, len(again), 1, notes)
 	assertIn(t, fmt.Sprintf("started review #%d on claude-1", pr), again[0])
 	review := controllerFetch(t, ctx, h.gh.Dispatches[len(h.gh.Dispatches)-1].Inputs["plan_ref"])
-	// Sonnet built the medium item, so Sonnet fixes what the review finds (#2903), and Opus, the account's
-	// strongest seat, reviews it, in the same lane and a fresh session of its own.
+	// Sonnet built the medium item, so Sonnet fixes what the review finds (#2903), and Opus, the
+	// account's strongest seat, reviews it, in the same lane and a fresh session of its own.
 	assertEqual(t, []any{review.Get("own_review"), review.Get("provider"), dig(t, review, "seats", "review", "model"),
 		dig(t, review, "seats", "build", "model")}, []any{true, "claude-1", "opus", "sonnet"})
 }
 
-// A person's `/harness handoff` releases a waiting own review from its lane: it goes to its final
-// audit, on another subscription first, and its pull request is marked ready for that.
+// A person's `/harness handoff` releases a waiting own review from its lane: it goes to its
+// final audit, on another subscription first.
 func TestOwnReview_AHandoffSendsAWaitingOwnReviewToItsFinalAudit(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := ownReviewBuild(t, h, "")
@@ -556,8 +545,8 @@ func TestOwnReview_AHandoffSendsAWaitingOwnReviewToItsFinalAudit(t *testing.T) {
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge)
 }
 
-// A revision asked for before its own review run starts goes first: the reservation gives way to
-// it, and the revision chains an own review run of its own.
+// A revision asked for before its own review run starts goes first: the reservation gives way
+// to it, and the revision chains an own review run of its own.
 func TestOwnReview_ARevisionAskedForBeforeItStartsGoesFirst(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := ownReviewBuild(t, h, "")
@@ -572,8 +561,8 @@ func TestOwnReview_ARevisionAskedForBeforeItStartsGoesFirst(t *testing.T) {
 	assertIn(t, config.LabelOwnReview, h.gh.LabelNames(pr))
 }
 
-// An own review run cut off at its usage limit after a fix keeps its fixes on the branch and goes
-// back to its lane: the next run there goes on from them, and the rounds it spent count.
+// An own review run cut off at its usage limit after a fix keeps its fixes on the branch and
+// goes back to its lane: the next run there goes on from them, and the rounds it spent count.
 func TestOwnReview_APausedOwnReviewGoesOnFromItsFixesOnItsLane(t *testing.T) {
 	h := ownReviewHarness(t, nil, pyjson.New("max_review_cycles", 3))
 	pr, built := ownReviewBuild(t, h, "")
@@ -600,10 +589,10 @@ func TestOwnReview_APausedOwnReviewGoesOnFromItsFixesOnItsLane(t *testing.T) {
 	assertIn(t, "approved it on round 2 of 3", lastOf(t, h.gh.BotComments(pr)))
 }
 
-// A build that hands its lane on still runs the repository's checks and fixes the ones it turned
-// red (up to `work.CheckFixRounds` passes), as a build always did, but reviews nothing; one still
-// red after them is handed on as it stands, and its own review run's first round judges those
-// checks rather than run them again, red included, so it cannot approve before a fix.
+// A build that hands its lane on still runs the repository's checks and fixes the ones it
+// turned red (up to `work.CheckFixRounds` passes) but reviews nothing; one still red after them
+// is handed on as it stands, and its own review run's first round judges those checks rather
+// than run them again, so it cannot approve before a fix.
 func TestOwnReview_TheBuildFixesTheChecksItTurnedRedAndReviewsNothing(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	h.gh.AddIssue(12, fakes.Issue{Title: "Make the rules v2", Labels: []string{config.LabelBuild}})

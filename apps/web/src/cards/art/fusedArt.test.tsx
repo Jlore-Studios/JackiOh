@@ -15,7 +15,7 @@ import { baseView, emptySide, fusedDef, unit } from "../../test/fixtures.ts";
 import { DORMANT_STARSHIP_ID } from "../fused.ts";
 import { CardDefsProvider } from "../refContext.tsx";
 import { CardArt, type CardArtProps } from "./CardArt.tsx";
-import { artSubjectOf, fullScreenArtId, MINER_IDS } from "./fusedArt.ts";
+import { artSubjectOf, fullScreenArtId, JILLIAX_MODULE_IDS, MINER_IDS } from "./fusedArt.ts";
 import { type ArtManifest } from "./manifest.ts";
 import { starshipArtOf } from "./starshipHulls.ts";
 import { starshipArtUri } from "./svg.ts";
@@ -170,6 +170,15 @@ describe("R3045000: a fused Miner keeps its host's art", () => {
       .sort();
     expect([...MINER_IDS].sort()).toEqual(named);
     expect(named).toHaveLength(5);
+  });
+
+  it("R5482006 the Modules are the cards Jilliax Deluxe refers to, and a Jilliax holding two draws its own art", () => {
+    const jilliax = def("felinorsvshumans-112");
+    expect([...JILLIAX_MODULE_IDS].sort()).toEqual([...(jilliax.refs ?? [])].sort());
+    const armed = fusedDef([def("felinorsvshumans-112-2"), def("felinorsvshumans-112-11"), jilliax], 1);
+    const defs = defsWith(armed);
+    const subject = artSubjectOf({ defId: armed.id, name: armed.name, tags: armed.tags }, (id) => defs[id]);
+    expect(subject.defId).toBe(jilliax.id);
   });
 });
 

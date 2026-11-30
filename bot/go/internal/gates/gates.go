@@ -20,13 +20,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// TailChars is TAIL_CHARS.
 var TailChars int = 6000
 
 // TimedOut is the exit code `run_gate` gives a gate that ran out of time (as `timeout(1)` does).
 var TimedOut int = 124
 
-// GateResult is gates.GateResult.
 type GateResult struct {
 	Name        string
 	Run         string
@@ -34,20 +32,19 @@ type GateResult struct {
 	ExitCode    int
 	Seconds     float64
 	Tail        string
-	PreExisting bool   // default: False
-	Skipped     string // default: ""
+	PreExisting bool
+	Skipped     string
 	// Inconclusive: it ran out of time, so it says nothing either way (`mark_inconclusive`).
-	Inconclusive bool // default: False
+	Inconclusive bool
 }
 
-// ToDict is gates.GateResult.to_dict (dataclasses.asdict).
 func (x *GateResult) ToDict() *pyjson.Object {
 	return pyjson.New("name", x.Name, "run", x.Run, "ok", x.OK, "exit_code", x.ExitCode,
 		"seconds", x.Seconds, "tail", x.Tail, "pre_existing", x.PreExisting, "skipped", x.Skipped,
 		"inconclusive", x.Inconclusive)
 }
 
-// RunGate is gates.run_gate; a variable so the tests can replace it. A nil timeoutS is None.
+// RunGate is gates.run_gate; a variable so the tests can replace it.
 var RunGate = runGate
 
 func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int /* = None */) *GateResult {
@@ -66,7 +63,6 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 		}
 		code = proc.code
 	} else {
-		// The output read before the timeout, as bytes: subprocess decodes none of it.
 		output = py.DecodeReplace(proc.stdout) + "\n" + py.DecodeReplace(proc.stderr) + fmt.Sprintf("\n(timed out after %ds)", limit)
 		code = TimedOut
 	}
@@ -81,7 +77,6 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 }
 
 // RunAll is every gate in order. A gate with no time left is recorded as skipped, never as passed.
-// A nil secondsLeft is None.
 func RunAll(gates []*config.Gate, cwd string, env map[string]string, secondsLeft func() float64 /* = None */) []*GateResult {
 	results := []*GateResult{}
 	for _, gate := range gates {
@@ -102,7 +97,7 @@ func RunAll(gates []*config.Gate, cwd string, env map[string]string, secondsLeft
 }
 
 // MarkInconclusive marks the gates in `gate_names` that ran out of time as inconclusive. Only the
-// gates: an install that times out still fails, since nothing after it can run.
+// gates: an install that times out still fails.
 func MarkInconclusive(results []*GateResult, gateNames map[string]bool) {
 	for _, result := range results {
 		if gateNames[result.Name] && result.ExitCode == TimedOut && result.Skipped == "" {
@@ -121,7 +116,6 @@ func Green(results []*GateResult) bool {
 	return true
 }
 
-// Table is gates.table.
 func Table(results []*GateResult) string {
 	if len(results) == 0 {
 		return "_No gates ran._"

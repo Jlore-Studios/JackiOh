@@ -231,6 +231,8 @@ export const PRACTICE_RESUME_BANNER = "practice-resume-banner";
 export const PRACTICE_RESUME = "practice-resume";
 export const LIVE_GAME_BANNER = "live-game-banner";
 export const LIVE_GAME_REJOIN = "live-game-rejoin";
+export const LIVE_GAME_ABANDON = "live-game-abandon";
+export const LIVE_GAME_ABANDON_CONFIRM = "live-game-abandon-confirm";
 
 // Tutorial selectors mirror `apps/web/src/tutorial/testids.ts` (SPEC §9.10); lessons reuse the practice contract.
 

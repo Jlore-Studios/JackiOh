@@ -27,7 +27,9 @@ use super::support::{AI, act, decision_prices_at, register_cards, scenario};
 
 const WIDE_LETHAL: &str = include_str!("../fixtures/pinned-wide-lethal.json");
 /// Turn 12 of the mirror game `audit:ai-vs-greedy:26`, p2 to move: a play, three Activates of it on the
-/// Taunt that walls p2's one attacker, and that attacker's hit.
+/// Taunt that walls p2's one attacker, and that attacker's hit. The card played was S #55 Repeater v4, whose
+/// three hits of 2 felled the 5-Health Taunt; since issue #5482 (R5482007) v4 hits for 1 and v5 three times
+/// for 2, so the fixture's Repeater v4 is a Repeater v5, the line and its price within p2's 4 mana as dealt.
 const AUDIT_MIRROR_26_T12: &str = include_str!("../fixtures/pinned-audit-mirror-26-t12.json");
 /// Turn 12 of `audit:hard-vs-easy:8`, p2 to move: ten actions, the gap at 1 until the last.
 const AUDIT_HVE_8_T12: &str = include_str!("../fixtures/pinned-audit-hve-8-t12.json");

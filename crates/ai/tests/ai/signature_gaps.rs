@@ -297,3 +297,62 @@ fn r5344001_with_no_giga_card_in_hand_the_two_placements_stay_lane_variants() {
     assert_eq!(search_signature(&a, AI), search_signature(&b, AI));
     assert_eq!(lane_free_signature(&a, AI), lane_free_signature(&b, AI));
 }
+
+const NURSE_CLEAVER: &str = "classic-073";
+
+/// p1 holds Mr. Vanilla beside a Mr. Vanilla in Defense Position in lane 5 (a Taunt), against `foe` hitting
+/// for 6 with Trample granted, so a splash's excess reaches p1's hero (R4805000); then Mr. Vanilla into lane
+/// 3 or into lane 4, beside the Taunt: the same Units in the same order either way, which `search_signature`
+/// lists with no lane.
+fn beside_the_taunt(foe: &str) -> (GameState, GameState) {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "r5344008-cleave",
+        "p1": {
+            "hand": [VANILLA],
+            "field": [{ "def": VANILLA, "position": "DEF", "lane": 5 }],
+            "library": LIBRARY,
+            "mana": 10,
+        },
+        "p2": {
+            "field": [{ "def": foe, "lane": 3, "statsOverride": { "attack": 6, "health": 6 } }],
+            "hand": [VANILLA],
+            "library": LIBRARY,
+        },
+    }));
+    let foe = s.unit_at(PlayerId::P2, 3).id;
+    s.card_mut(&foe).granted_keywords.push(Keyword::Trample);
+    let root = s.state().clone();
+    (
+        step(&root, &in_lane(&root, VANILLA, 3), 1),
+        step(&root, &in_lane(&root, VANILLA, 4), 2),
+    )
+}
+
+/// R5344008 (issue #5344): against a Cleave unit, a Unit beside the Taunt it must attack takes its splash,
+/// whose Trample excess reaches the hero, so the two placements score apart and `search_signature` signs
+/// them apart. They stay lane variants (#1797): the lane-free signature still reads them as one.
+#[test]
+fn r5344008_against_a_cleave_unit_two_placements_beside_and_apart_from_its_target_sign_apart() {
+    let (apart, beside) = beside_the_taunt(NURSE_CLEAVER);
+    assert_ne!(
+        evaluate(&apart, AI, NextSwing::Enemy, &AI_EVAL),
+        evaluate(&beside, AI, NextSwing::Enemy, &AI_EVAL),
+        "the splash meets lane 4 and not lane 3"
+    );
+    assert_ne!(search_signature(&apart, AI), search_signature(&beside, AI));
+    assert_eq!(lane_free_signature(&apart, AI), lane_free_signature(&beside, AI));
+}
+
+/// R5344008: against a unit with no Cleave the same two placements are lane variants, as before.
+#[test]
+fn r5344008_against_no_cleave_unit_the_two_placements_stay_lane_variants() {
+    let (apart, beside) = beside_the_taunt(VANILLA);
+    assert_ne!(unit_lanes(&apart), unit_lanes(&beside), "two placements");
+    assert_eq!(
+        evaluate(&apart, AI, NextSwing::Enemy, &AI_EVAL),
+        evaluate(&beside, AI, NextSwing::Enemy, &AI_EVAL)
+    );
+    assert_eq!(search_signature(&apart, AI), search_signature(&beside, AI));
+    assert_eq!(lane_free_signature(&apart, AI), lane_free_signature(&beside, AI));
+}

@@ -1,6 +1,6 @@
 //! A Vanilla copy has no text at all, and R46's knock-down reports only a real switch (SPEC §6.3
 //! Vanilla, §6.2, R46, R49, R91, R115). Found by the polish-4 edge-case hunt
-//! (docs/polish/4-edge-cases.md, lens L3).
+//! (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lens L3).
 //! #61 Prejudiced Postdoc summons a Vanilla copy (R57, R23). §6.3's Vanilla "clears printed keywords
 //! and scripts", and R115 says so of every hook, so the copy keeps none of the card's text: not Deft
 //! Duelist's second exertion, not Spikey Pillow's "cannot be in Defense Position", not Fed Fauci's

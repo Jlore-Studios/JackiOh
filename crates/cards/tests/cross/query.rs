@@ -1082,6 +1082,8 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "classicplus-016",
             "classicplus-025",
             "classicplus-053",
+            // R5482001: C+ #54 Book of Books, Lucky 1 on its Radiant face since issue #5482.
+            "classicplus-054",
             "classicplus-065",
             "classicplus-066",
             "meditative-036",
@@ -1216,13 +1218,12 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "stinkyscapeplus-115",
     ];
     /// The Felinors vs Humans release (#5222): its printed 1/1 Units, #112.1 Recursion Module among them
-    /// after its card, in the catalog order.
+    /// after its card, in the catalog order; #84 𓃠 left them as a 3/1 in issue #5482 (R5482008).
     const FELINORS_VS_HUMANS_ONE_ONES: &[&str] = &[
         "felinorsvshumans-011",
         "felinorsvshumans-035",
         "felinorsvshumans-047",
         "felinorsvshumans-076",
-        "felinorsvshumans-084",
         "felinorsvshumans-097",
         "felinorsvshumans-101",
         "felinorsvshumans-112-1",

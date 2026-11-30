@@ -11,6 +11,7 @@
 // address. A drop reopens on the match socket's backoff and a woken page probes a quiet socket (R1441);
 // a 4401 reopens at once with a renewed token (R1115000), and a refusal waits for another token.
 // CLAUDE.md rule 7: nothing here is a rule, and the server sends a tab only what it may read.
+// R5476000: a `lobbyInviteGone` frame drops a held lobby invite whose lobby closed or started.
 
 import {
   REFUSAL_CLOSE_CODES,
@@ -50,6 +51,8 @@ export type SocialPush =
   | { kind: "lobby"; code: string }
   /** R3730005: a friend invites the tab's account into their lobby, a toast nothing keeps. */
   | { kind: "lobbyInvite"; code: string; format: LobbyFormat; from: PlayerRef }
+  /** R5476000: the lobby `code` closed or started, so the held invite for it is gone. */
+  | { kind: "lobbyInviteGone"; code: string }
   /** R4039000: a row the server just wrote to the account's notification feed. */
   | { kind: "notification"; notification: FeedNotification };
 
@@ -95,6 +98,8 @@ export function parseSocialPush(data: unknown): SocialPush | null {
       if (typeof from.profileId !== "string" || typeof from.username !== "string") return null;
       return { kind: "lobbyInvite", code, format, from: { profileId: from.profileId, username: from.username } };
     }
+    case "lobbyInviteGone":
+      return typeof parsed.code === "string" ? { kind: "lobbyInviteGone", code: parsed.code } : null;
     case "notification":
       return isFeedNotification(parsed.notification) ? { kind: "notification", notification: parsed.notification } : null;
     default:

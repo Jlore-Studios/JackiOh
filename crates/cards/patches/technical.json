@@ -1617,5 +1617,10 @@
   {"version":"v0.6.16","commit":"42d989d840dbd1eeb536cd1aba49aa30e8ec4c76","pr":5299,"title":"patches log: b01f8a7..551fc4c","kind":"app"},
   {"version":"v0.6.16","commit":"85d009a5d0428b477008b26f3477a0ed647e2488","pr":5292,"title":"voice lines at volume 0 no longer hold the practice AI, dip the music or download in the background, and effects at volume 0 dip no music","kind":"app"},
   {"version":"v0.6.16","commit":"69a4ed25f3d4d7e4ec70464463adfede98b77c5c","pr":5301,"title":"patches cut: v0.6.16","kind":"app"},
-  {"version":"v0.6.16","commit":"f5826243b0c72797a397e851dd714edc08e9f5e0","pr":5303,"title":"write the card data JSON one record per line, about 260k fewer lines","kind":"app"}
+  {"version":"v0.6.16","commit":"f5826243b0c72797a397e851dd714edc08e9f5e0","pr":5303,"title":"write the card data JSON one record per line, about 260k fewer lines","kind":"app"},
+  {"version":"v0.6.16","commit":"11514b5a6655ded55feb05f593c8bb7551194154","pr":5304,"title":"classify leaves out only a file's test items, not everything after the first one, so a change to the cards crate's registry and shared card helpers asks for its patch note again","kind":"internal"},
+  {"version":"v0.6.16","commit":"80b97c74b5e04a9454320910b54fda990ceff8de","pr":5326,"title":"bot: build pass 1 for #5308","kind":"internal"},
+  {"version":"v0.6.16","commit":"69aeca9e0b231f6bd3fde778b6a983ac437e704c","pr":5327,"title":"bot: build pass 1 for #5297","kind":"internal"},
+  {"version":"v0.6.16","commit":"f8e69022909a59c4728f6857c2d5c7d5419c4ec8","pr":5331,"title":"bot: build pass 1 for #5285","kind":"app"},
+  {"version":"v0.6.16","commit":"b48a9b7a2cdb09b6b5c447bb915da5a19f8f17de","pr":5328,"title":"the server runs on standard-1, and the deploys' statistics check reads the server's camelCase","kind":"internal"}
 ]

@@ -10,6 +10,7 @@
 use std::str::FromStr;
 
 use indexmap::IndexMap;
+use jackioh_engine::catalog::fused_head_len;
 use jackioh_engine::wire::{CardDef, KeywordKind, Tag};
 
 use crate::config::keyword_line_rank;
@@ -17,16 +18,6 @@ use crate::config::keyword_line_rank;
 /// The Dormant Starship's catalog id (Stinkyscape, R1852000); `tests/face.rs` holds both to the catalog's.
 pub const DORMANT_STARSHIP_ID: &str = "stinkyscape-t-dormant-starship";
 pub const DORMANT_STARSHIP_NAME: &str = "Dormant Starship";
-
-/// The head of a fused id, `t-<digits>:` (`catalog.rs` `fused_head_len`, R179).
-fn fused_head_len(id: &str) -> Option<usize> {
-    let rest = id.strip_prefix("t-")?;
-    let digits = rest.chars().take_while(char::is_ascii_digit).count();
-    if digits == 0 || rest.as_bytes().get(digits) != Some(&b':') {
-        return None;
-    }
-    Some("t-".len() + digits + ":".len())
-}
 
 /// R468: a fused id past the cap spells a digest of its ingredients after its head, not their ids.
 const DIGEST_MARK: char = '#';
@@ -188,6 +179,24 @@ pub const MINER_IDS: [&str; 5] = [
     "stinkyscape-066",
 ];
 
+/// R5482006: FvH #112 Jilliax Deluxe's thirteen Modules, #112.1 to #112.13, gear that prints no Weapon tag: its
+/// Cry Equips two into it. `tests/face.rs` holds the list to the cards the catalog's Jilliax Deluxe refers to.
+pub const JILLIAX_MODULE_IDS: [&str; 13] = [
+    "felinorsvshumans-112-1",
+    "felinorsvshumans-112-2",
+    "felinorsvshumans-112-3",
+    "felinorsvshumans-112-4",
+    "felinorsvshumans-112-5",
+    "felinorsvshumans-112-6",
+    "felinorsvshumans-112-7",
+    "felinorsvshumans-112-8",
+    "felinorsvshumans-112-9",
+    "felinorsvshumans-112-10",
+    "felinorsvshumans-112-11",
+    "felinorsvshumans-112-12",
+    "felinorsvshumans-112-13",
+];
+
 /// R5050000: a unit holding gear, a Miner or a Weapon, Equipped into it (§6.1 Equip, R1841002): the card it was
 /// equipped into, and the gear, oldest first, each with R469's mark.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -196,9 +205,12 @@ pub struct Equipped {
     pub gear: Vec<FusedLeaf>,
 }
 
-/// R3045000, R5050000: whether the catalog card `id` (its definition `def`, where found) is gear.
+/// R3045000, R5050000, R5482006: whether the catalog card `id` (its definition `def`, where found) is gear: a
+/// Miner, a Weapon, or one of Jilliax Deluxe's Modules.
 pub fn is_gear(id: &str, def: Option<&CardDef>) -> bool {
-    MINER_IDS.contains(&id) || def.is_some_and(|def| def.tags.contains(&Tag::Weapon))
+    MINER_IDS.contains(&id)
+        || JILLIAX_MODULE_IDS.contains(&id)
+        || def.is_some_and(|def| def.tags.contains(&Tag::Weapon))
 }
 
 /// R5050000: `def` as a unit holding gear: a fusion whose leaves are gear but one, its host, the card the gear

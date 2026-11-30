@@ -1,6 +1,6 @@
 //! Stinkyscape #59 Repeater v5 (SPEC §8.10 row 59). Unit 0/4 → 0/8, Weapon, cost 4, Legendary.
 //!   Base:    "Starship Piece
-//!            Activate 4: Deal {damage} damage to an enemy Unit, with Pierce." — damage 2 (3 until issue
+//!            Activate 3: Deal {damage} damage to an enemy Unit, with Pierce." — damage 2 (3 until issue
 //!            #4353)
 //!   Radiant: the same text — damage 4 (6 until issue #4353)
 //!
@@ -11,15 +11,21 @@
 //! `ignoreArmor` (R346). Activate 4 is four uses a turn (R384, R1857003), each hit its own state check;
 //! issue #4154 cut it from four to three, which `script_v0_6_6h` keeps for the replays of v0.6.6h and
 //! before (R767000), and issue #4353 put it back to four, its three kept by `script_v0_6_8b` for the
-//! replays from v0.6.6i through v0.6.8d. The number is the declared `damage` (R386), read through `param`.
+//! replays from v0.6.6i through v0.6.8d. Issue #5482 (Felinors vs Humans Balance Changes II, R5482007) cut
+//! it to Activate 3 again, three uses a turn, its four kept by `script_before_5482` for the replays from
+//! v0.6.8e through the issue. The number is the declared `damage` (R386), read through `param`.
 
 use jackioh_engine::effects::{DamageEffectArgs, DamageFlagArgs, TargetSpec, damage};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-059";
 
-/// Activate 4 (R1857003): four uses a turn (issue #4353).
-const USES: i32 = 4;
+/// Activate 3 (R1857003): three uses a turn (issue #5482, R5482007).
+const USES: i32 = 3;
+
+/// R767000: Activate 4 (R1857003): the four uses a turn it had from v0.6.8e (issue #4353) through issue
+/// #5482.
+const USES_BEFORE_5482: i32 = 4;
 
 /// R767000: Activate 3 (R1857003): the three uses a turn it had after v0.6.6h through v0.6.8d (issue
 /// #4154).
@@ -70,6 +76,12 @@ fn scripts(uses: i32) -> CardScripts {
 
 pub fn script() -> CardScripts {
     scripts(USES)
+}
+
+/// R767000: from v0.6.8e through issue #5482 its Activate had `USES_BEFORE_5482` uses a turn;
+/// `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5482() -> CardScripts {
+    scripts(USES_BEFORE_5482)
 }
 
 /// R767000: after v0.6.6h through v0.6.8d its Activate had `USES_V0_6_8B` uses a turn; `KEPT_SCRIPTS`
@@ -128,7 +140,7 @@ pub fn script_v0_5_11() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #59 Repeater v5 — SPEC §8.10 row 59, BUILD M12 row S 59.
+// Stinkyscape #59 Repeater v5 — SPEC §8.10 row 59, BUILD M12 row S 59 (R5482007).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,6 +182,20 @@ mod tests {
         fn r767000_the_script_kept_for_v0_6_6h_has_four_uses_a_turn() {
             crate::under_kept(ID, script_v0_6_6h(), || {
                 fam::rep_uses_a_turn(ID, "s059-v0-6-6e", false, USES_V0_6_6H, DAMAGE);
+            });
+        }
+
+        /// R5482007: since issue #5482 it is Activate 3, three uses a turn.
+        #[test]
+        fn r5482007_activate_3_is_three_uses_a_turn() {
+            fam::rep_uses_a_turn(ID, "s059-r5482007", false, 3, DAMAGE);
+        }
+
+        /// R767000: from v0.6.8e through issue #5482 it had four uses a turn.
+        #[test]
+        fn r767000_r5482007_the_script_kept_from_before_issue_5482_has_four_uses_a_turn() {
+            crate::under_kept(ID, script_before_5482(), || {
+                fam::rep_uses_a_turn(ID, "s059-before-5482", false, USES_BEFORE_5482, DAMAGE);
             });
         }
 

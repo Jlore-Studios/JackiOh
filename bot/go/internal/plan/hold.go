@@ -2,30 +2,23 @@ package plan
 
 // The owner, and the bounded hold (#2748, section 1).
 //
-// An item's owner is the subscription that planned it, or took it up last: a claim records it on
-// the item's record (`owner`, `owner_since`, `owner_why`; a bot pull request's on its issue's,
-// `queue.OwnerItem`), and a record from before owners were kept reads its `planned_by_id`
-// (`queue.OwnerOf`). A final audit that asks for changes makes the auditor's subscription the
-// owner of its fix, and the last approver owns the merge, so a CI fix goes to it (`Own`; #2748,
-// section 4). A build, a continuation and a revision go to the owner first (`BuilderSeat`); a
-// review run never does, and a fullsend part keeps its own routing. When the owner cannot take
-// its item now:
+// An item's owner is the subscription that planned it, or took it up last: a claim records it on the item's
+// record (`owner`, `owner_since`, `owner_why`; a bot pull request's on its issue's, `queue.OwnerItem`; a
+// record from before owners reads its `planned_by_id`, `queue.OwnerOf`). A final audit that asks for changes
+// makes the auditor's subscription the owner of its fix, and the last approver owns the merge (`Own`; #2748,
+// section 4). A build, a continuation and a revision go to the owner first (`BuilderSeat`); a review run never
+// does, and a fullsend part keeps its own routing. When the owner cannot take its item now:
 //
-//   - its 5-hour window alone keeps it (`providers.FiveHourWait`: over or within `start_headroom`
-//     of its 5-hour cap in force, or refused on that window) and it can start again within
-//     `hold_minutes` of when the hold began (its reset, or its session's last hour where
-//     `last_hour` lifts the cap, whichever comes first): the item is held (`Owning`). No other
-//     subscription takes it, it carries `bot:waiting`, and one comment of the bot's on its thread
-//     says for whom, until when and why, and how to release it (`/harness handoff …`);
-//   - anything else (a weekly cap or refusal, its hours, a suspension, switched off, its lanes all
-//     busy, a start further off, a subscription in `hold_exempt`, an item queued with `--force`,
-//     which is to start now): it is handed off at once, and whoever takes it owns it from then on
-//     (`Claim`).
+//   - its 5-hour window alone keeps it (`providers.FiveHourWait`) and it can start again within
+//     `hold_minutes` of when the hold began: the item is held (`Owning`). No other subscription takes it, it
+//     carries `bot:waiting`, and one comment of the bot's says for whom, until when and why, and how to
+//     release it (`/harness handoff …`);
+//   - anything else (a weekly cap or refusal, its hours, a suspension, its lanes all busy, a start further off,
+//     a subscription in `hold_exempt`, an item queued with `--force`): it is handed off at once, and whoever
+//     takes it owns it from then on (`Claim`).
 //
-// The planner and the sweep keep the holds (`SyncHolds`): one lifts as soon as its owner can start,
-// and the owner takes it at its next run, ahead of new work (`Pairs`); one whose owner cannot start
-// by its end, or whose owner's state stops holding it, is released to anyone. A person releases
-// one, or any item, at any time (`Handoff`).
+// The planner and the sweep keep the holds (`SyncHolds`): one lifts as soon as its owner can start, and the
+// owner takes it next (`Pairs`); one whose owner cannot start by its end is released to anyone.
 
 import (
 	"fmt"
@@ -48,18 +41,16 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/triage"
 )
 
-// HandoffTo is what `/harness handoff` takes after the verb: nothing (release it to anyone), a
-// difficulty to set as the person's label, or `human`.
+// HandoffTo is what `/harness handoff` takes after the verb: nothing (release to anyone), a difficulty to set
+// as the person's label, or `human`.
 var HandoffTo = []string{"medium", "hard", "human"}
 
 // Hold is an item kept for its owner.
 type Hold struct {
 	Owner string
-	// Since is when the hold began, and Ends `hold_minutes` after it: if the owner still cannot
-	// start by then, the item goes to anyone.
+	// Since is when the hold began, and Ends `hold_minutes` after it.
 	Since time.Time
 	Ends  time.Time
-	// Until is when the owner can start again (`providers.FiveHourWait`).
 	Until time.Time
 	// Why is what keeps the owner now (its `providers.Refusal`).
 	Why string
@@ -67,28 +58,21 @@ type Hold struct {
 
 // Ownership is a queued item's owner, now.
 type Ownership struct {
-	// Owner is "" when it has none, and for a review run or a fullsend part, which go by rules of
-	// their own.
 	Owner string
 	// Free: the owner may take it now.
 	Free bool
 	// Hold: it waits for its owner.
 	Hold *Hold
-	// Gone is why it leaves its owner now: it is handed off at once ("" while it stays).
 	Gone string
 }
 
-// Owning is who owns `c` and whether it waits for them: free, held, or handed off at once (the
-// package's rules above). It changes nothing.
+// Owning is who owns `c` and whether it waits for them: free, held, or handed off at once. It changes nothing.
 func Owning(ctx *hctx.Context, state *pyjson.Object, c *queue.Candidate, lanes *Lanes, force bool, quietOK string) *Ownership {
 	cfg := ctx.Cfg
 	if c.Owner == "" || (c.Kind == "review" && !c.OwnReview) || (c.Kind == "build" && c.Part && !c.SentBack) {
 		return &Ownership{} // a part its reconcile sent back is its builder's, as owned work is
 	}
 	if Reserves(c) {
-		// Its own review run (#2748, 2026-11-02) takes the lane its build reserved for it, a build
-		// the lane its planning run kept for it (#2903), and a turn's conflict revision the lane kept
-		// for it once its turn came (#2948).
 		lanes = lanes.Without(c.Number)
 	}
 	own := &Ownership{Owner: c.Owner}
@@ -122,9 +106,8 @@ func Owning(ctx *hctx.Context, state *pyjson.Object, c *queue.Candidate, lanes *
 			own.Free = true
 			return own
 		}
-		// Its caps let it start, but its 5-hour window cannot hold the run (#5337): it waits
-		// until its owner's window can, near the reset, rather than go to a subscription that would
-		// start it afresh, its session lost.
+		// Its caps let it start, but its 5-hour window cannot hold the run (#5337): it waits until its owner's
+		// window can, near the reset, rather than go to a subscription that would start it afresh, its session lost.
 		own.Gone = fmt.Sprintf("`%s`: %s", provider.ID, unfit)
 		if !cfg.HoldsFor(provider.ID) {
 			return own // an owner no item waits for
@@ -174,15 +157,12 @@ func Owning(ctx *hctx.Context, state *pyjson.Object, c *queue.Candidate, lanes *
 	return own
 }
 
-// cannotTake is why `provider` could not take `c` even when free, or "": no role for it, a
-// `build_last` subscription (claude-2), which builds after every other and so keeps nothing, no
-// seat of the tier it needs (its difficulty's, or, for the auditor that owns its fix, the tier of
-// the audit it answers), or no reviewer of its own for a revision that needs one in its run.
+// cannotTake is why `provider` could not take `c` even when free, or "": no role for it, a `build_last`
+// subscription (claude-2), no seat of the tier it needs (for the auditor that owns its fix, the audit's tier),
+// or no reviewer of its own for a revision that needs one in its run.
 func cannotTake(pool *providers.Pool, provider *providers.Provider, c *queue.Candidate) string {
 	floor := config.MinTier[config.AsDifficulty(c.Difficulty)]
 	if c.OwnReview {
-		// Its own review run: the lane that built it reviews it and fixes what it finds, so it needs
-		// both roles and a seat at the item's tier; `build_last` keeps it too, as it built it.
 		for _, role := range []string{"review", "revise"} {
 			if !slices.Contains(provider.Roles, role) {
 				return fmt.Sprintf("its builder `%s` takes no %s", provider.ID, role)
@@ -212,8 +192,6 @@ func cannotTake(pool *providers.Pool, provider *providers.Provider, c *queue.Can
 	return ""
 }
 
-// busyNow is why `provider` has no room for a run now, its usage, hours and quiet check aside
-// (`Usable`'s lane checks), or "": a subscription whose lanes are all taken is not waited for.
 func busyNow(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, lanes *Lanes, role string) string {
 	cfg := ctx.Cfg
 	switch {
@@ -229,7 +207,6 @@ func busyNow(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provid
 	return ""
 }
 
-// shortWhy is a refusal without the reset it names, which the hold gives as its own time.
 func shortWhy(why string) string {
 	for _, tail := range []string{"; it resets at ", "; its limit resets at "} {
 		if head, _, found := strings.Cut(why, tail); found {
@@ -252,8 +229,8 @@ func Clock(ctx *hctx.Context, at time.Time) string {
 	return local.Format("Mon 15:04")
 }
 
-// HoldLine is a held item's line in the status issue, `status` and the queue's waiting: "held for
-// `claude-3` until 22:40 (5-hour usage is 97%, at or over its 70% cap)".
+// HoldLine is a held item's line in the status issue, `status` and the queue's waiting: "held for `claude-3`
+// until 22:40 (5-hour usage is 97%, at or over its 70% cap)".
 func HoldLine(ctx *hctx.Context, h *Hold) string {
 	return fmt.Sprintf("held for `%s` until %s (%s)", h.Owner, Clock(ctx, h.Until), h.Why)
 }
@@ -270,9 +247,8 @@ func RecordedHold(record *pyjson.Object) *Hold {
 		Why: kept.Str("why")}
 }
 
-// Holds is the queued items held for their owners now, by number: each one `Owning` holds, and
-// each still labelled `bot:waiting` whose owner cannot start yet, as its record last said (until
-// the next plan or sweep releases it, `SyncHolds`).
+// Holds is the queued items held for their owners now, by number: each one `Owning` holds, and each still
+// labelled `bot:waiting` whose owner cannot start yet, as its record last said.
 func Holds(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes *Lanes, force bool, quietOK string) map[int]*Hold {
 	held := map[int]*Hold{}
 	for _, c := range q {
@@ -302,10 +278,9 @@ func HeldNote(ctx *hctx.Context, held map[int]*Hold) string {
 	return strings.Join(parts, "; ")
 }
 
-// SyncHolds keeps the holds on the queue (`Owning`), as the planner and the sweep find them: a
-// held item carries `bot:waiting`, its record's `hold` and one comment of the bot's saying so; a
-// hold whose owner can start now is lifted (the owner takes it next, `Pairs`); one that ran out,
-// or whose owner can no longer be waited for, is released to anyone. Returns what it did.
+// SyncHolds keeps the holds on the queue (`Owning`): a held item carries `bot:waiting`, its record's `hold`
+// and one comment of the bot's; a hold whose owner can start now is lifted; one that ran out, or whose owner
+// can no longer be waited for, is released to anyone. Returns what it did.
 func SyncHolds(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force bool, quietOK string) []string {
 	notes := []string{}
 	if !ctx.Cfg.Holds() && !anyHold(state) && len(queue.OwnReviewsWaiting(state)) == 0 {
@@ -329,8 +304,6 @@ func SyncHolds(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force bool
 			case own.Hold != nil:
 				note = holdOn(ctx, c, own.Hold, kept, active)
 			case c.OwnReview && !own.Free:
-				// Its own review run cannot start, and nothing holds it for its lane: it goes to its
-				// final audit on another subscription instead (#2748, 2026-11-02).
 				why := own.Gone
 				if why == "" {
 					why = fmt.Sprintf("its builder `%s` cannot take it", c.Owner)
@@ -349,7 +322,6 @@ func SyncHolds(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force bool
 	return notes
 }
 
-// anyHold is: some item's record holds a hold (one a config that holds no more must still lift).
 func anyHold(state *pyjson.Object) bool {
 	items := state.Obj("items")
 	for _, key := range items.Keys() {
@@ -360,8 +332,6 @@ func anyHold(state *pyjson.Object) bool {
 	return false
 }
 
-// holdOn puts and keeps `c` on hold for its owner: `bot:waiting`, its record's `hold`, and its one
-// comment, written when the hold begins and rewritten when it changes.
 func holdOn(ctx *hctx.Context, c *queue.Candidate, h *Hold, kept *pyjson.Object, active bool) string {
 	number := c.Number
 	queue.SetWaiting(ctx, number, map[string]bool{config.LabelWaiting: c.Waiting}, true)
@@ -379,7 +349,6 @@ func holdOn(ctx *hctx.Context, c *queue.Candidate, h *Hold, kept *pyjson.Object,
 	return fmt.Sprintf("#%d is %s", number, HoldLine(ctx, h))
 }
 
-// holdOff ends `c`'s hold: lifted for an owner that can start now, else released to anyone.
 func holdOff(ctx *hctx.Context, c *queue.Candidate, own *Ownership) string {
 	number := c.Number
 	queue.SetWaiting(ctx, number, map[string]bool{config.LabelWaiting: c.Waiting}, false)
@@ -414,7 +383,6 @@ func holdOff(ctx *hctx.Context, c *queue.Candidate, own *Ownership) string {
 	return fmt.Sprintf("#%d is released to anyone: %s", number, why)
 }
 
-// heldText is the hold's comment: for whom, until when and why, and the commands that release it.
 func heldText(ctx *hctx.Context, c *queue.Candidate, h *Hold) string {
 	slash := config.Slash
 	now := ctx.Now()
@@ -445,8 +413,6 @@ func heldText(ctx *hctx.Context, c *queue.Candidate, h *Hold) string {
 		config.LabelHuman)
 }
 
-// writeHoldComment writes the thread's one hold comment (its record's `waiting_comment`): edits
-// it, or, with `create` (a hold beginning), makes it when there is none yet or it is gone.
 func writeHoldComment(ctx *hctx.Context, number int, body string, create bool) {
 	id := py.MustInt(py.Or(recordOf(ctx.Store.Load(), strconv.Itoa(number)).Get("waiting_comment"), 0))
 	if id != 0 {
@@ -466,9 +432,9 @@ func writeHoldComment(ctx *hctx.Context, number int, body string, create bool) {
 	}
 }
 
-// Release clears the owner of thread `number`'s item (`queue.OwnerItem`) and any hold on the
-// thread, any lane its planner kept for its build (#2903), and any lane kept for its turn (#2948):
-// whoever takes it up next owns it (`Claim`). `why` goes on record as `owner_why`.
+// Release clears the owner of thread `number`'s item (`queue.OwnerItem`) and any hold, any lane its planner
+// kept for its build (#2903), and any lane kept for its turn (#2948): whoever takes it up next owns it
+// (`Claim`). `why` goes on record as `owner_why`.
 func Release(s *pyjson.Object, number int, why string, at time.Time) {
 	hstate.Item(s, queue.OwnerItem(s, number)).Update(pyjson.New("owner", "",
 		"owner_since", clock.ISO(at), "owner_why", py.SliceTo(why, 300)))
@@ -477,18 +443,16 @@ func Release(s *pyjson.Object, number int, why string, at time.Time) {
 	hstate.Item(s, number).Pop(queue.TurnKey)
 }
 
-// Reserves is: `c` takes a lane kept for it: its own review run's (#2748), the build its planning run
-// kept a lane for (#2903), or the conflict revision of a pull request whose turn came (#2948).
+// Reserves is: `c` takes a lane kept for it: its own review run's (#2748), the build its planning run kept a
+// lane for (#2903), or the conflict revision of a pull request whose turn came (#2948).
 func Reserves(c *queue.Candidate) bool {
 	return c.OwnReview || (c.Kind == "build" && c.BuildNext) || (c.Kind == "revise" && c.TurnNext)
 }
 
-// Own makes `providerID` the owner of thread `number`'s item (`queue.OwnerItem`), with `why`, and
-// ends any hold on the thread: an auditor whose final audit asked for changes owns the fix
-// (`deliver.SecondReview`), and the last approver owns the merge, so a red check or the merge
-// queue's failure comes back to it (`events.fixCI`; #2748, section 4). Its revision then goes to
-// it first, as its own work (`Pairs`), held for it a while (`Owning`) or handed off as any
-// owner's.
+// Own makes `providerID` the owner of thread `number`'s item (`queue.OwnerItem`), with `why`, and ends any
+// hold: an auditor whose final audit asked for changes owns the fix (`deliver.SecondReview`), and the last
+// approver owns the merge, so a red check or the merge queue's failure comes back to it (`events.fixCI`;
+// #2748, section 4).
 func Own(s *pyjson.Object, number int, providerID string, why string, at time.Time) {
 	hstate.Item(s, queue.OwnerItem(s, number)).Update(pyjson.New("owner", providerID,
 		"owner_since", clock.ISO(at), "owner_why", py.SliceTo(why, 300)))
@@ -496,8 +460,6 @@ func Own(s *pyjson.Object, number int, providerID string, why string, at time.Ti
 	hstate.Item(s, number).Pop(queue.BuildNextKey)
 }
 
-// takeOver records `providerID`, whose run takes thread `number` up, as its item's owner, unless
-// it is already: with why, from the assignment's `OwnerWhy` when the item changed hands.
 func takeOver(s *pyjson.Object, number int, providerID string, assignment *Assignment, at time.Time) {
 	key := queue.OwnerItem(s, number)
 	record := recordOf(s, strconv.Itoa(key))
@@ -524,13 +486,11 @@ func takeOver(s *pyjson.Object, number int, providerID string, assignment *Assig
 		"owner_why", py.SliceTo(why, 300)))
 }
 
-// Handoff is `/harness handoff [medium|hard|human]` on thread `number` (#2748, section 1), from a
-// person of level 2: the item leaves its owner and any hold, and the next subscription that takes
-// it owns it; with `medium` or `hard`, at that difficulty, the person's label; with `human`, to
-// people, as a person's `human` label does (`triage.HandToPeople`). On a bot pull request it is
-// its issue's item that changes hands (`queue.OwnerItem`). A run holding the thread keeps it: the
-// handoff waits on its record (`handoff_requested`) and deliver applies it when that run delivers
-// (`DeliverHandoff`). Returns the reply.
+// Handoff is `/harness handoff [medium|hard|human]` on thread `number` (#2748, section 1), from a person of
+// level 2: the item leaves its owner and any hold, and the next subscription that takes it owns it; with
+// `medium` or `hard`, at that difficulty, the person's label; with `human`, to people (`triage.HandToPeople`).
+// A run holding the thread keeps it: the handoff waits on its record (`handoff_requested`) and deliver applies
+// it when that run delivers (`DeliverHandoff`). Returns the reply.
 func Handoff(ctx *hctx.Context, number int, by string, args string) string {
 	words := py.Split(py.Lower(args))
 	to := ""

@@ -20,7 +20,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// MaxFindings = 20
 var MaxFindings int = 20
 
 var (
@@ -28,7 +27,6 @@ var (
 	headers   = map[string]*regexp.Regexp{}
 )
 
-// headerPattern is `<!--\s*TAG\s*:\s*`, compiled once a tag.
 func headerPattern(tag string) *regexp.Regexp {
 	headersMu.Lock()
 	defer headersMu.Unlock()
@@ -41,7 +39,6 @@ func headerPattern(tag string) *regexp.Regexp {
 	return re
 }
 
-// Header is `(parsed JSON or None, the text after the header)`.
 func Header(text string, tag string) (any, string) {
 	source := text
 	match := headerPattern(tag).FindStringIndex(source)
@@ -63,13 +60,13 @@ func Header(text string, tag string) (any, string) {
 	return value, py.Strip(rest)
 }
 
-// Ratings are the difficulties a planner may rate an item (`config.DIFFICULTIES`): medium or hard
-// since #2748. A retired one (`easy`) is read as what it became (`config.as_difficulty`).
+// Ratings are the difficulties a planner may rate an item (`config.DIFFICULTIES`); a retired one
+// (`easy`) is read as what it became (`config.as_difficulty`).
 var Ratings = config.Difficulties
 
 // Rating is a planner's rating, `{"difficulty", "why"}`, from the `<!-- bot: ... -->` line its
-// answer starts with (#317 part 8), and the plan without it. Only a line at the very start counts:
-// a plan may quote such a line further down. A nil map is None.
+// answer starts with (#317 part 8), and the plan without it. Only a line at the very start counts,
+// as a plan may quote such a line further down.
 func Rating(text string) (map[string]string, string) {
 	source := py.Strip(text)
 	if !strings.HasPrefix(source, "<!--") {
@@ -92,17 +89,16 @@ func Rating(text string) (map[string]string, string) {
 }
 
 // SendBack is one part a fullsend reconcile sends back to the subscription that built it (#2748,
-// section 2): the part's issue number and what is wrong with it, for its rebuild's prompt.
+// section 2): its issue number and what is wrong with it.
 type SendBack struct {
 	Part     int
 	Findings string
 }
 
-// SendBackChars is how much of one part's findings is kept.
 var SendBackChars int = 4000
 
-// sendBacks is a reconcile's `"send_back"` list, `[{"part": 41, "findings": "…"}, …]`: each part
-// once (its first entry), a number or `#41`, with findings, at most `MaxFindings` of them.
+// sendBacks is a reconcile's `"send_back"` list: each part once (its first entry), a number or
+// `#41`, with findings, at most `MaxFindings` of them.
 func sendBacks(raw any) []SendBack {
 	out := []SendBack{}
 	entries, ok := raw.([]any)
@@ -130,36 +126,33 @@ func sendBacks(raw any) []SendBack {
 }
 
 // BuildReport is verdicts.BuildReport. Status is "done", "blocked", "send_back" (a fullsend
-// reconcile sending parts back, with at least one in `SendBack`) or "unknown".
+// reconcile sending parts back) or "unknown".
 type BuildReport struct {
 	Status   string
 	Title    string
 	Question string
 	Body     string
-	// NextModel is the model the builder asks this run's next pass to run on (`"next_model"`),
-	// lowercased: a lane with two models switches to it (`work.Worker._switch`). "" stays.
-	NextModel string // default: ""
-	// HumanRequired: a blocked builder says only a person can do it (`"human_required": true`,
-	// #793): a change to a path the bot may not touch, a secret, a dashboard or an account
-	// (`human.py`).
-	HumanRequired bool // default: False
-	// SendBack: the parts a fullsend reconcile sends back to their builders (`"send_back"`, with
-	// the status `send_back`, #2748); empty for any other answer.
-	SendBack []SendBack // default: ()
-	// CILocal: a CI fix's builder ran the failing check locally and says how it went
-	// (`"ci_local"`: `passed`, lowercased; #2948), "" when it said nothing.
-	CILocal string // default: ""
+	// NextModel is the model the builder asks this run's next pass to run on, lowercased
+	// (`work.Worker._switch`).
+	NextModel string
+	// HumanRequired: a blocked builder says only a person can do it (#793): a change to a path the bot
+	// may not touch, a secret, a dashboard or an account (`human.py`).
+	HumanRequired bool
+	// SendBack: the parts a fullsend reconcile sends back to their builders (#2748).
+	SendBack []SendBack
+	// CILocal: a CI fix's builder ran the failing check locally and says how it went (`passed`,
+	// lowercased; #2948).
+	CILocal string
 	// Problem, Options, Default and Why: a question's problem as the builder would explain it in a
-	// chat (`"problem"`, #3009), its options (`"options"`, each one's change and trade-off), the one
-	// it suggests (`"suggestion"`, its number in `Options` from 1, read as `"default"` too, #2986),
-	// which goes ahead if nobody answers in time, and why (`"why"`). A report from before #3009 gives
-	// each option as its text and the default's trade-off as `"gives_up"`. Default is 0, and the
-	// question has no default, when it names none of the options, and always for a `human_required`
+	// chat (#3009), its options (each one's change and trade-off), the one it suggests (its number in
+	// `Options` from 1, read as `"default"` too, #2986), which goes ahead if nobody answers in time,
+	// and why. A report from before #3009 gives each option as its text and the default's trade-off as
+	// `"gives_up"`. Default is 0 when it names none of the options, and always for a `human_required`
 	// stop, which is no question.
-	Problem string   // default: ""
-	Options []Option // default: ()
-	Default int      // default: 0
-	Why     string   // default: ""
+	Problem string
+	Options []Option
+	Default int
+	Why     string
 }
 
 // Option is one of a question's options: what it changes, and what it gives up or risks.
@@ -169,7 +162,7 @@ type Option struct {
 }
 
 // MaxOptions is how many of a question's options are kept, OptionChars how much of each option's
-// change, trade-off and the suggestion's why, and ProblemChars how much of its problem.
+// text, and ProblemChars how much of its problem.
 var (
 	MaxOptions   = 6
 	OptionChars  = 1000
@@ -178,8 +171,8 @@ var (
 
 // options is a blocked report's `"options"`, its suggestion and why: each option's change and
 // trade-off stripped (an option given as text is its change), the empty ones left out, at most
-// `MaxOptions`; the suggestion's number (`"suggestion"`, else `"default"`) when it names one of them
-// (a whole number, or its text), else 0. An older report's `"gives_up"` is its default's trade-off.
+// `MaxOptions`; the suggestion's number when it names one of them, else 0. An older report's
+// `"gives_up"` is its default's trade-off.
 func options(found *pyjson.Object) ([]Option, int, string) {
 	out := []Option{}
 	listed, _ := found.Get("options").([]any)
@@ -213,7 +206,6 @@ func options(found *pyjson.Object) ([]Option, int, string) {
 	return out, chosen, py.SliceTo(py.Strip(py.OrStr(found.Get("why"), "")), OptionChars)
 }
 
-// BuildReport_ is verdicts.build_report.
 func BuildReport_(text string) *BuildReport {
 	value, rest := Header(text, "bot")
 	found, ok := value.(*pyjson.Object)
@@ -241,7 +233,6 @@ func BuildReport_(text string) *BuildReport {
 	return report
 }
 
-// Finding is verdicts.Finding.
 type Finding struct {
 	Severity string
 	Where    string
@@ -265,11 +256,11 @@ func (x *Finding) Markdown() string {
 type Review struct {
 	Readable    bool
 	Verdict     string
-	Findings    []*Finding // default: field(default_factory=list)
-	Body        string     // default: ""
-	ReviewedSHA string     // default: ""
-	// Error: the reviewer's call failed (`RunResult.error`), so there was no answer to read.
-	Error string // default: ""
+	Findings    []*Finding
+	Body        string
+	ReviewedSHA string
+	// Error: the reviewer's call failed (`RunResult.error`): no answer to read.
+	Error string
 }
 
 func (x *Review) Blocking() []*Finding {
@@ -292,8 +283,8 @@ func (x *Review) Notes() []*Finding {
 	return found
 }
 
-// Approved is no blocking finding in a readable review. A `changes` verdict that names nothing
-// blocking has nothing for a builder to fix, so it counts as approval too.
+// Approved is no blocking finding in a readable review; a `changes` verdict that names nothing
+// blocking counts as approval too.
 func (x *Review) Approved() bool {
 	return x.Readable && len(x.Blocking()) == 0
 }
@@ -319,7 +310,6 @@ func (x *Review) WhyUnreadable() string {
 	return "the reviewer's answer could not be read twice in a row"
 }
 
-// Review_ is verdicts.review.
 func Review_(text string) *Review {
 	value, rest := Header(text, "review")
 	found, ok := value.(*pyjson.Object)
@@ -351,15 +341,12 @@ func Review_(text string) *Review {
 	return &Review{Readable: true, Verdict: verdict, Findings: findings, Body: rest}
 }
 
-// Suggestion is verdicts.Suggestion.
 type Suggestion struct {
 	Title string
 	Body  string
-	// Kind is its class id (`prompts/suggest.md`, #1409), or "" when the survey named none.
-	Kind string // default: ""
+	Kind  string
 }
 
-// Suggestions is verdicts.suggestions.
 func Suggestions(text string, limit int) []*Suggestion {
 	value, _ := Header(text, "suggestions")
 	entries, ok := value.([]any)
@@ -388,7 +375,6 @@ func Suggestions(text string, limit int) []*Suggestion {
 	return found
 }
 
-// orNil is `v or []`'s falsy case: a falsy value reads as an empty list.
 func orNil(v any) any {
 	if !pyjson.Truthy(v) {
 		return []any{}
@@ -396,8 +382,8 @@ func orNil(v any) any {
 	return v
 }
 
-// Judgement is the judge's word on one suggestion (`prompts/judge.md`): `N`, its number in the
-// list it read (from 1), and whether it would approve it.
+// Judgement is the judge's word on one suggestion (`prompts/judge.md`): `N`, its number in the list
+// it read (from 1), and whether it would approve it.
 type Judgement struct {
 	N       int
 	Approve bool
@@ -405,9 +391,8 @@ type Judgement struct {
 }
 
 // Judgements reads the judge's `<!-- judgements: [...] -->` header: each entry's `n` and a
-// `verdict` of "approve"; any other verdict, or none, leaves that suggestion to a person. An entry
-// whose `n` is not a whole number from 1 to `count` is skipped, and the first word on a number
-// stands.
+// `verdict` of "approve"; any other verdict ("reject", #5483) rejects it. An entry whose `n` is not
+// a whole number from 1 to `count` is skipped.
 func Judgements(text string, count int) map[int]*Judgement {
 	value, _ := Header(text, "judgements")
 	entries, ok := value.([]any)

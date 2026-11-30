@@ -14,17 +14,12 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// ---------------------------------------------------------------------- the state of each one
-
-// LegacyProvider is LEGACY_PROVIDER: the first Claude account inherits the readings the state
-// file kept before there were several subscriptions (`usage`, `rate_limited_until` at the top
-// level).
+// LegacyProvider: the first Claude account inherits the readings the state file kept before there
+// were several subscriptions (`usage`, `rate_limited_until` at the top level).
 var LegacyProvider string = "claude-1"
 
-// SpentKeep is SPENT_KEEP: how many past runs' minutes a provider keeps, for `*_minutes` budgets.
 var SpentKeep int = 200
 
-// Record is the state file's record for one provider, created empty when missing.
 func Record(state *pyjson.Object, providerID string) *pyjson.Object {
 	providers := pyjson.Obj(state.SetDefault("providers", pyjson.New()))
 	entry := pyjson.Obj(providers.SetDefault(providerID, pyjson.New()))
@@ -37,7 +32,6 @@ func Record(state *pyjson.Object, providerID string) *pyjson.Object {
 	return entry
 }
 
-// PeekRecord is `record` without creating anything.
 func PeekRecord(state *pyjson.Object, providerID string) *pyjson.Object {
 	entry := state.Obj("providers").Obj(providerID).Copy()
 	if providerID == LegacyProvider {
@@ -47,8 +41,8 @@ func PeekRecord(state *pyjson.Object, providerID string) *pyjson.Object {
 	return entry
 }
 
-// Suspension is the `/harness suspend` holding this provider (`by`, `at`, `reason`), or None. Only
-// `/harness resume <id>` lifts it: neither `--force` nor a bare `/harness start` does.
+// Suspension is the `/harness suspend` holding this provider, or None. Only `/harness resume <id>`
+// lifts it: neither `--force` nor a bare `/harness start` does.
 func Suspension(state *pyjson.Object, providerID string) *pyjson.Object {
 	if held := PeekRecord(state, providerID).Obj("suspended"); held != nil {
 		return held.Copy()
@@ -70,8 +64,8 @@ func NoteUsage(state *pyjson.Object, providerID string, usage *pyjson.Object, re
 		if resets.IsZero() && strings.HasPrefix(resetAt, "+PT") {
 			resets = at.Add(Duration(resetAt))
 			if resetAt == DefaultPark {
-				// The refusal named no reset: a window the last reading had nearly full is the
-				// likely cause, so wait for it (gpt's week at 89% was retried every hour).
+				// The refusal named no reset: a window the last reading had nearly full is the likely cause, so
+				// wait for it (gpt's week at 89% was retried every hour).
 				held := NearFullReset(entry.Get("usage"), at)
 				if !held.IsZero() && held.After(resets) {
 					resets = held
@@ -104,12 +98,9 @@ func NoteUsage(state *pyjson.Object, providerID string, usage *pyjson.Object, re
 	}
 }
 
-// NearFull is NEAR_FULL: a window at least this full in the last reading is taken to be why a
-// refusal came.
 var NearFull float64 = 0.85
 
-// NearFullReset is when the latest-resetting window that the reading had nearly full resets, if
-// any (the zero time when none).
+// NearFullReset is when the latest-resetting window the reading had nearly full resets (zero when none).
 func NearFullReset(usage any, at time.Time) time.Time {
 	obj, ok := mapping(usage)
 	if !ok {
@@ -132,7 +123,7 @@ func NearFullReset(usage any, at time.Time) time.Time {
 	return found
 }
 
-// NoteInfra is: a run on this provider could not work: leave it alone for its backoff
+// NoteInfra: a run on this provider could not work: leave it alone for its backoff
 // (`infra_backoff`). Returns the failures in a row. `escalate` False (a failure that was not the
 // provider's, such as an install that fails on untouched main) keeps the streak where it was.
 func NoteInfra(state *pyjson.Object, providerID string, reason string, at time.Time, escalate bool /* = True */) int {
@@ -160,8 +151,8 @@ func NoteInfra(state *pyjson.Object, providerID string, reason string, at time.T
 	return streak
 }
 
-// ClearInfra is: a run on this provider got a model call through: its failure streak is over.
-// Returns the issue `deliver` opened about it, if any, to close.
+// ClearInfra: a run got a model call through: the failure streak is over. Returns the issue
+// `deliver` opened about it, if any, to close.
 func ClearInfra(state *pyjson.Object, providerID string) *int {
 	entry := state.Obj("providers").Obj(providerID)
 	if entry == nil {
@@ -180,7 +171,6 @@ func ClearInfra(state *pyjson.Object, providerID string) *int {
 	return &n
 }
 
-// streakOf is _streak.
 func streakOf(infra *pyjson.Object) int {
 	if infra.Len() == 0 {
 		return 0
@@ -195,18 +185,14 @@ func streakOf(infra *pyjson.Object) int {
 	return n
 }
 
-// InfraBackoff is how long a provider is left alone after its last failure, by the failures in a
-// row.
+// InfraBackoff is how long a provider is left alone after its last failure, by the failures in a row.
 func InfraBackoff(infra *pyjson.Object) time.Duration {
 	return InfraBackoffs[min(max(streakOf(infra), 1), len(InfraBackoffs))-1]
 }
 
-// durationPattern is _duration's `\+?PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?`, with Python's Unicode
-// `\d`.
 var durationPattern = regexp.MustCompile(`\A\+?PT(?:(\p{Nd}+)H)?(?:(\p{Nd}+)M)?(?:(\p{Nd}+)S)?\z`)
 
-// Duration is _duration: `+PT90M`, `+PT2H`, `+PT1H30M`: how long a relative refusal lasts (30
-// minutes if unread).
+// Duration is `+PT90M`, `+PT2H`, `+PT1H30M`: how long a relative refusal lasts (30 minutes if unread).
 func Duration(text string) time.Duration {
 	match := durationPattern.FindStringSubmatch(strings.ToUpper(strings.TrimSpace(text)))
 	if match == nil || (match[1] == "" && match[2] == "" && match[3] == "") {
@@ -217,11 +203,10 @@ func Duration(text string) time.Duration {
 		time.Duration(seconds)*time.Second
 }
 
-// Refusal is why this provider's usage says to start nothing now, or None (""). With the bot's
-// time zone, outside its window its `off_hours` caps hold too, and its late week's and its last
-// hour's (`Provider.caps_at`, which takes `last_hour`). `starting` (a build, a revision or a plan
-// about to start) leaves `start_headroom` under each cap; a run going on stops at the cap
-// itself, or `HardCapMargin` under it where that is its hard cap (`hard_cap`).
+// Refusal is why this provider's usage says to start nothing now, or None (""). Outside its window
+// its `off_hours` caps hold too, and its late week's and last hour's (`Provider.caps_at`).
+// `starting` (a build, revision or plan about to start) leaves `start_headroom` under each cap; a
+// run going on stops at the cap, or `HardCapMargin` under its hard cap (`hard_cap`).
 func Refusal(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string /* = None */, starting bool /* = False */, lastHour time.Time /* = None */) string {
 	until := clock.ParseISOValue(entry.Get("refused_until"))
 	if !until.IsZero() && until.After(at) {
@@ -285,16 +270,14 @@ func Refusal(provider *Provider, entry *pyjson.Object, at time.Time, zoneName st
 	return ""
 }
 
-// BalanceStep is BALANCE_STEP: the load balancer's step (`room`, `plan.balance`): two
-// subscriptions whose room rounds to the same step count as level, and the one holding fewer
-// runs, then the usage order, goes first. A reading is only as fresh as its subscription's last
-// run, so a closer split means nothing.
+// BalanceStep is the load balancer's step (`room`, `plan.balance`): two subscriptions whose room
+// rounds to the same step count as level, and the one holding fewer runs, then the usage order,
+// goes first. A reading is only as fresh as the last run, so a closer split means nothing.
 var BalanceStep float64 = 0.1
 
-// Room is how much of its allowance this provider has free now, from 0 to 1: its tightest window,
-// each the share of its cap (1 where it has none) its last reading leaves free, and of its
-// minute budgets. As in `refusal`, a window that has reset since the reading is all free, and
-// a refusal not yet over leaves nothing.
+// Room is how much of its allowance this provider has free now, 0 to 1: its tightest window (the
+// share of its cap its last reading leaves free, and its minute budgets). As in `refusal`, a
+// window that has reset since the reading is all free, and a refusal not yet over leaves nothing.
 func Room(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string /* = None */) float64 {
 	until := clock.ParseISOValue(entry.Get("refused_until"))
 	if !until.IsZero() && until.After(at) {
@@ -341,16 +324,14 @@ func Room(provider *Provider, entry *pyjson.Object, at time.Time, zoneName strin
 	return least
 }
 
-// StartUnder is the usage a build, a revision or a plan must be under to start, under `cap`.
 func StartUnder(provider *Provider, window string, cap_ float64) float64 {
 	return pyMax(0.0, cap_-py.MustFloat(provider.Limits.Headroom.GetOr(window, 0.0)))
 }
 
-// LastHourOf is when its 5-hour session resets, if `usage` finds `provider` in that session's last hour
-// (`last_hour`, or its late week's): the reset at most `LAST_HOUR` away, and the reading no
-// further over the 5-hour cap that holds now than `LAST_HOUR_SLACK`, so nobody but the bot
-// spent the session (a cap of 50% read at 50%). None (the zero time) otherwise: then the cap
-// holds as ever.
+// LastHourOf is when its 5-hour session resets, if `usage` finds `provider` in that session's last
+// hour (`last_hour`, or its late week's): the reset at most `LAST_HOUR` away, and the reading no
+// further over the 5-hour cap in force than `LAST_HOUR_SLACK`, so nobody but the bot spent the
+// session. None (zero) otherwise: the cap holds as ever.
 func LastHourOf(provider *Provider, usage any, at time.Time, zoneName string) time.Time {
 	obj, ok := mapping(usage)
 	if !provider.TakesLastHours() || !ok {
@@ -374,8 +355,8 @@ func LastHourOf(provider *Provider, usage any, at time.Time, zoneName string) ti
 	return resets
 }
 
-// LateWeekHolds is whether `provider`'s late week (`late_week`) raises its caps at `at`: its start has
-// passed, and the week its reading names resets after `at` and at most `LATE_WEEK_SPAN` after
+// LateWeekHolds is whether `provider`'s late week (`late_week`) raises its caps at `at`: its start
+// has passed, and the week its reading names resets after `at` and at most `LATE_WEEK_SPAN` after
 // that start.
 func LateWeekHolds(provider *Provider, usage any, at time.Time, zoneName string) bool {
 	late := provider.LateWeek
@@ -392,10 +373,9 @@ func LateWeekHolds(provider *Provider, usage any, at time.Time, zoneName string)
 }
 
 // FreesAt is when a subscription whose usage stops a build or a plan starting now
-// (`refusal(..., starting=True)`) may start one again, with nothing more spent: the first of
-// its refusal's end, its readings' resets, its session's last hour, its late week's start and
-// its window's opening that clears it. None (the zero time) when none of those does (a minute
-// budget, say).
+// (`refusal(..., starting=True)`) may start one again, with nothing more spent: the first of its
+// refusal's end, its readings' resets, its session's last hour, its late week's start and its
+// window's opening that clears it. Zero when none does (a minute budget, say).
 func FreesAt(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string) time.Time {
 	var times []time.Time
 	add := func(t time.Time) {
@@ -444,7 +424,6 @@ func FreesAt(provider *Provider, entry *pyjson.Object, at time.Time, zoneName st
 	return time.Time{}
 }
 
-// MinutesSpent is minutes_spent.
 func MinutesSpent(entry *pyjson.Object, since time.Time) float64 {
 	total := 0.0
 	var spent any = []any{}
@@ -464,14 +443,13 @@ func MinutesSpent(entry *pyjson.Object, since time.Time) float64 {
 	return total
 }
 
-// Secrets is which provider secrets the workflow has. `known` is False outside a workflow (an
-// operator running the harness by hand), where nothing can be told and nothing is ruled out.
+// Secrets is which provider secrets the workflow has. `known` is False outside a workflow, where
+// nothing can be told and nothing is ruled out.
 type Secrets struct {
 	Present map[string]bool
 	Known   bool
 }
 
-// SecretsOf is Secrets.of.
 func SecretsOf(env map[string]string) *Secrets {
 	if set, ok := env["HARNESS_SECRETS_SET"]; ok {
 		present := map[string]bool{}
@@ -489,7 +467,6 @@ func SecretsOf(env map[string]string) *Secrets {
 	return &Secrets{Present: present, Known: false}
 }
 
-// Has is has: true or false, or nil (None) when nothing can be told.
 func (x *Secrets) Has(name string) *bool {
 	yes, no := true, false
 	if x.Present[name] {
@@ -501,12 +478,12 @@ func (x *Secrets) Has(name string) *bool {
 	return nil
 }
 
-// SecretsNoteEvery is SECRETS_NOTE_EVERY: how often a plan job rewrites its record of which
-// secrets its workflow has when the list has not changed (`secrets_record`).
+// SecretsNoteEvery is how often a plan job rewrites its record of which secrets its workflow has
+// when the list has not changed (`secrets_record`).
 var SecretsNoteEvery = 30 * time.Minute
 
-// SecretsRecord is the `state["secrets"]` record a plan job writes: which secrets its workflow has, and
-// when. None outside a workflow, or when the record there says the same and is recent.
+// SecretsRecord is the `state["secrets"]` record a plan job writes: which secrets its workflow
+// has, and when. None outside a workflow, or when the record says the same and is recent.
 func SecretsRecord(secrets *Secrets, state *pyjson.Object, now time.Time) *pyjson.Object {
 	if !secrets.Known {
 		return nil
@@ -520,10 +497,10 @@ func SecretsRecord(secrets *Secrets, state *pyjson.Object, now time.Time) *pyjso
 	return pyjson.New("set", pyjson.ListOf(names), "at", clock.ISO(now))
 }
 
-// NewerSecrets is which secrets to go by: the newest plan job's record (`secrets_record`) when it is newer
-// than `since`, when this process's own list was fixed (or `since` is unknown); else its own.
-// GitHub fixes a run's secrets when the run is created, so a long run, or one queued for hours,
-// would otherwise miss a secret added since. The zero `since` is None.
+// NewerSecrets is which secrets to go by: the newest plan job's record (`secrets_record`) when it
+// is newer than `since` (when this process's own list was fixed; zero is None), else its own.
+// GitHub fixes a run's secrets when the run is created, so a long or hours-queued run would
+// otherwise miss a secret added since.
 func NewerSecrets(secrets *Secrets, state *pyjson.Object, since time.Time) *Secrets {
 	record := state.Obj("secrets")
 	at := clock.ParseISOValue(record.Get("at"))
@@ -538,7 +515,6 @@ func NewerSecrets(secrets *Secrets, state *pyjson.Object, since time.Time) *Secr
 	return &Secrets{Present: present, Known: true}
 }
 
-// offHours is _off_hours: each share is a float64, or nil for a null (which the Python keeps).
 func offHours(raw any, where string) *pyjson.Object {
 	if noneOrEmpty(raw) {
 		return pyjson.New()
@@ -562,7 +538,6 @@ func offHours(raw any, where string) *pyjson.Object {
 	return shares
 }
 
-// lanes is _lanes.
 func lanes(raw any, where string) int {
 	n, err := py.Int(raw)
 	if err != nil {
@@ -574,7 +549,6 @@ func lanes(raw any, where string) int {
 	return n
 }
 
-// offFrom is _off_from: a date at midnight UTC, or the zero time for None.
 func offFrom(raw any, where string) time.Time {
 	if raw == nil || raw == "" {
 		return time.Time{}
@@ -586,7 +560,6 @@ func offFrom(raw any, where string) time.Time {
 	return day
 }
 
-// usageSince is _usage_since: the zero time for None.
 func usageSince(raw any, where string) time.Time {
 	if raw == nil || raw == "" {
 		return time.Time{}
@@ -598,9 +571,9 @@ func usageSince(raw any, where string) time.Time {
 	return when
 }
 
-// CurrentUsage is `entry`'s last usage reading, or {} when there is none or it was taken before the
-// subscription's plan changed (`usage_since`), so the old plan's usage holds nothing back. It is
-// never nil.
+// CurrentUsage is `entry`'s last usage reading, or {} (never nil) when there is none or it was
+// taken before the subscription's plan changed (`usage_since`), so the old plan's usage holds
+// nothing back.
 func CurrentUsage(provider *Provider, entry *pyjson.Object) *pyjson.Object {
 	usage, ok := mapping(entry.Get("usage"))
 	if !ok {
@@ -613,7 +586,6 @@ func CurrentUsage(provider *Provider, entry *pyjson.Object) *pyjson.Object {
 	return usage
 }
 
-// SwitchedOffByDate is whether `provider`'s `off_from` day has come, in the bot's time zone.
 func SwitchedOffByDate(provider *Provider, at time.Time, zoneName string) bool {
 	if provider.OffFrom.IsZero() {
 		return false
@@ -622,8 +594,6 @@ func SwitchedOffByDate(provider *Provider, at time.Time, zoneName string) bool {
 	return !time.Date(year, month, day, 0, 0, 0, 0, time.UTC).Before(provider.OffFrom)
 }
 
-// Availability is why `provider` may not start a run now, or None ("") when it may. Busy-ness is
-// the caller's.
 func Availability(provider *Provider, state *pyjson.Object, at time.Time, zoneName string, secrets *Secrets, forced bool /* = False */, starting bool /* = False */) string {
 	if !provider.Enabled {
 		return "switched off in providers.json"
@@ -673,9 +643,8 @@ func Availability(provider *Provider, state *pyjson.Object, at time.Time, zoneNa
 }
 
 // UsageFreesAt is when `provider`'s usage lets it start a build or a plan again, if `reason` (its
-// `availability(..., starting=True)`) is its usage and nothing else: not its hours, its login
-// or a suspension, which no reset lifts. "" stands for None in `reason`, the zero time in the
-// result.
+// `availability(..., starting=True)`) is its usage and nothing else: not its hours, login or a
+// suspension, which no reset lifts.
 func UsageFreesAt(provider *Provider, state *pyjson.Object, at time.Time, zoneName string, reason string) time.Time {
 	entry := PeekRecord(state, provider.ID)
 	if reason == "" || reason != Refusal(provider, entry, at, zoneName, true, time.Time{}) {
@@ -684,10 +653,9 @@ func UsageFreesAt(provider *Provider, state *pyjson.Object, at time.Time, zoneNa
 	return FreesAt(provider, entry, at, zoneName)
 }
 
-// StartReason is why `provider` may not start a build, a revision or a plan now, or None ("")
-// when it may: what an idle subscription waits for, and what `plan` holds it to
-// (`start_headroom` under each cap). One its usage holds says whether it still takes reviews,
-// which go up to the cap, and when it may start one again.
+// StartReason is why `provider` may not start a build, revision or plan now, or None ("") when it
+// may: what an idle subscription waits for, held to `start_headroom` under each cap. One its usage
+// holds says whether it still takes reviews, which go up to the cap, and when it may start one again.
 func StartReason(provider *Provider, state *pyjson.Object, at time.Time, zoneName string, secrets *Secrets) string {
 	reason := Availability(provider, state, at, zoneName, secrets, false, true)
 	entry := PeekRecord(state, provider.ID)

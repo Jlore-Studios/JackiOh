@@ -1796,6 +1796,38 @@ fn r5050000_a_starship_gear_alone_and_two_hosts_list_no_gear() {
     assert_eq!(face.name, hosts.name);
 }
 
+/// R5482006: Jilliax Deluxe holding two Modules prints as a unit holding gear does: named for itself, the two
+/// Modules listed under Equipped, on either face; and the Modules are the cards its catalog entry refers to.
+#[test]
+fn r5482006_jilliax_deluxe_lists_its_modules_as_equipped() {
+    const JILLIAX: &str = "felinorsvshumans-112";
+    const DURABILITY: &str = "felinorsvshumans-112-2";
+    const PERFECT: &str = "felinorsvshumans-112-11";
+    let jilliax = catalog_def(JILLIAX);
+    let mut refs: Vec<String> = jilliax.refs.clone().unwrap_or_default();
+    refs.sort();
+    let mut modules: Vec<String> = jackioh_shared::face::fused::JILLIAX_MODULE_IDS
+        .iter()
+        .map(|id| (*id).to_string())
+        .collect();
+    modules.sort();
+    assert_eq!(
+        modules, refs,
+        "the Modules are the cards Jilliax Deluxe refers to"
+    );
+    let def = fused(9, &[&catalog_def(DURABILITY), &catalog_def(PERFECT), &jilliax]);
+    for radiant in [false, true] {
+        let face = face_of_def(&def, radiant, Locale::En, json!({ "inPlay": {} }));
+        assert_eq!(face.name, "Jilliax Deluxe", "radiant {radiant}");
+        let gear = face.equipped.expect("its Modules listed");
+        assert_eq!(gear.host, JILLIAX);
+        let mut listed: Vec<&str> = gear.list.iter().map(|piece| piece.def_id.as_str()).collect();
+        listed.sort_unstable();
+        assert_eq!(listed, vec![PERFECT, DURABILITY], "radiant {radiant}");
+        assert!(gear.term.is_some(), "the Equip term heads the list");
+    }
+}
+
 /// R5050000, R1301: a Chinese face names a unit holding gear for its host in Chinese, and prints its host's text.
 #[test]
 fn r5050000_a_chinese_face_names_the_host_in_chinese() {

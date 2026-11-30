@@ -1,4 +1,4 @@
-// The mix bus (docs/polish/2-sound.md, "engine.ts"; B4, B51): the graph every cue plays through.
+// The mix bus (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "engine.ts"; B4, B51): the graph every cue plays through.
 //
 //   per-cue gain ─▶ (lane pan) ─▶ sfx bus ─▶ sfx duck ──┬───────────────┐
 //   persona gain ─▶ voice bus ──────────────────────────┼───────────────┤

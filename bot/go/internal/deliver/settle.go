@@ -2,17 +2,16 @@ package deliver
 
 // Run 2's final check, delivered (#2948, section 2; `work/settle.go` runs it).
 //
-// The work job test-merged the approved draft with `main` (merging and resolving `main` when it
-// conflicted, which its reviewer then approved) and after each open pull request that overlaps it,
-// and read its CI again. Here, with the state file:
+// The work job test-merged the approved draft with `main` (merging and resolving `main` when it conflicted,
+// which its reviewer then approved) and after each open pull request that overlaps it, and read its CI again.
 //
 //   - a red CI it fixed in the run counts toward `max_failures` as a CI fix does (`countCIFix`);
-//   - the pull requests ahead of it (`ahead`) are those of its test-merges that conflicted, approved
-//     before it at the head they have (`cleared`), conflict-free with `main`, open, and not waiting
-//     for a person with their CI green. With one, it waits its turn (`waitTurn`): still a draft,
-//     approved (its votes and clearance recorded, auto-merge off), `bot:waiting-turn`, and
-//     `waiting_turn` on its record for `plan.SyncTurns`, at most `hold_minutes`. With none, it goes
-//     ready and auto-merge turns on, `main` unmerged when it merged cleanly.
+//   - the pull requests ahead of it (`ahead`) are those of its test-merges that conflicted, approved before it
+//     at the head they have (`cleared`), conflict-free with `main`, open, and not waiting for a person with
+//     their CI green. With one, it waits its turn (`waitTurn`): still a draft, approved (its votes and
+//     clearance recorded, auto-merge off), `bot:waiting-turn`, and `waiting_turn` on its record for
+//     `plan.SyncTurns`, at most `hold_minutes`. With none, it goes ready and auto-merge turns on, `main`
+//     unmerged when it merged cleanly.
 //
 // When the work job could not read the open pull requests, deliver test-merges them itself.
 
@@ -34,12 +33,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/stepup"
 )
 
-// settled is the run's final check (its result's `settle`), or nil when it made none.
 func (x *Deliverer) settled() *pyjson.Object { return x.Result.Obj("settle") }
 
-// countCIFix counts a red CI the final check fixed in the run toward `max_failures` (the record's
-// `ci_fixes`), and makes the head it pushed the CI fix's (`ci_fixed_head`: CI red on it again is a
-// strike, `events.fixCI`).
+// countCIFix counts a red CI the final check fixed in the run toward `max_failures` (the record's `ci_fixes`),
+// and makes the head it pushed the CI fix's (`ci_fixed_head`: CI red on it again is a strike, `events.fixCI`).
 func (x *Deliverer) countCIFix(number int, head string, pushed bool) {
 	if !x.settled().Obj("ci").Truthy("fixed") {
 		return
@@ -51,8 +48,6 @@ func (x *Deliverer) countCIFix(number int, head string, pushed bool) {
 	x.remember(number, fields)
 }
 
-// ahead is the pull requests ahead of `number` (at `head`) that it conflicts with once they land
-// (the package's rules above), in its test-merges' order.
 func (x *Deliverer) ahead(number int, head string) []int {
 	found := x.settled()
 	if found == nil {
@@ -64,7 +59,6 @@ func (x *Deliverer) ahead(number int, head string) []int {
 			pulls = append(pulls, settle.FromDict(entry))
 		}
 	} else {
-		// The work job could not read them: test-merge them here, with the write token's client.
 		x.fetch(x.Cfg.DefaultBranch, false)
 		if exc := herr.Try(func() {
 			pulls, _ = settle.Pulls(x.Repo, x.GH, number, head, x.Cfg.DefaultBranch,
@@ -104,8 +98,8 @@ func (x *Deliverer) ahead(number int, head string) []int {
 }
 
 // waitTurn keeps approved draft `number` (at `head`) waiting its turn behind `ahead`: its record's
-// `waiting_turn` (the subscription and the model that approved it, since when, until when at most,
-// the pull requests it waits behind, the head) and `bot:waiting-turn`. Returns the comment's line.
+// `waiting_turn` (the subscription and model that approved it, since when, until when at most, the pull
+// requests it waits behind, the head) and `bot:waiting-turn`. Returns the comment's line.
 func (x *Deliverer) waitTurn(number int, head string, ahead []int) string {
 	now := x.Ctx.Now()
 	ends := now.Add(time.Duration(x.Cfg.HoldMinutes) * time.Minute)
@@ -130,8 +124,6 @@ func (x *Deliverer) waitTurn(number int, head string, ahead []int) string {
 		config.LabelWaitingTurn, x.Provider.ID, model, planmod.Clock(x.Ctx, ends), x.Cfg.HoldMinutes)
 }
 
-// settleSaid is what the approval's comment says of the final check's merge of `main` and its CI
-// fix, "" when it made neither.
 func (x *Deliverer) settleSaid() string {
 	found := x.settled()
 	var said []string

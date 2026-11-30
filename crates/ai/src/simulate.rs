@@ -1,4 +1,4 @@
-//! Simulation through the real reducer (docs/polish/3-ai.md, SPEC §9.9). Every engine `reduce`
+//! Simulation through the real reducer (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md, SPEC §9.9). Every engine `reduce`
 //! costs one node of the decision's counter, ensuring deterministic search budgets.
 //!
 //! Node counters use interior mutability (`&dyn NodeCounter`, `types.rs`). Engine panics are
@@ -10,10 +10,11 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, CardInstance, GameEvent, GameState,
-    KY_COMPETITION_MAX, NONCE_HISTORY, PLAYER_IDS, Phase, PlayerId, PromptKind, ReduceResult, Rng, Row,
-    Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of, card_at, enters_giga, find_instance,
-    home_of, is_open, is_sick, legal_actions, max_mana_for, opponent_of, owed_mana_of, reduce_unpiloted,
-    row_size, self_def_ids, slot_of, stop_answer, subsystems, unit_view, units_on_field_of,
+    KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, PLAYER_IDS, Phase, PlayerId, PromptKind, ReduceResult,
+    Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of, card_at, enters_giga,
+    find_instance, has_keyword, home_of, is_open, is_sick, legal_actions, max_mana_for, opponent_of,
+    owed_mana_of, reduce_unpiloted, row_size, self_def_ids, slot_of, stop_answer, subsystems, unit_view,
+    units_on_field_of,
 };
 use serde_json::Value;
 
@@ -1136,21 +1137,32 @@ pub fn lane_free_signature(state: &GameState, seat: PlayerId) -> String {
 fn side_zones(state: &GameState, player: PlayerId) -> String {
     [Row::Units, Row::Backrow]
         .into_iter()
-        .map(|row| {
-            (1..=row_size(row))
-                .map(|lane| {
-                    let slot = ZoneSlot { player, row, lane };
-                    match card_at(state, slot) {
-                        Some(card) => card.id.clone(),
-                        None if is_open(state, slot) => "-".to_string(),
-                        None => "x".to_string(),
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join(",")
-        })
+        .map(|row| row_zones(state, player, row))
         .collect::<Vec<_>>()
         .join("/")
+}
+
+/// One row of `side_zones`.
+fn row_zones(state: &GameState, player: PlayerId, row: Row) -> String {
+    (1..=row_size(row))
+        .map(|lane| {
+            let slot = ZoneSlot { player, row, lane };
+            match card_at(state, slot) {
+                Some(card) => card.id.clone(),
+                None if is_open(state, slot) => "-".to_string(),
+                None => "x".to_string(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// R5344008: whether any active Unit of `player` has Cleave, whose splash meets the Units beside the one
+/// it attacks (§6.1), so where the other side's Units stand is part of what it threatens.
+fn fields_a_cleave(state: &GameState, player: PlayerId) -> bool {
+    active_units_of(state, player)
+        .into_iter()
+        .any(|unit| has_keyword(&unit_view(state, unit).keywords, KeywordKind::Cleave))
 }
 
 /// The two signatures' one body; `lane_free` is R4132000's.
@@ -1213,6 +1225,13 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
             units.sort();
         }
         parts.extend(units);
+        // R5344008: while the other side fields a Cleave unit, its splash meets this side's Units beside
+        // the one it attacks, so which of them stand side by side is part of the position (the Units above
+        // list no lane); said only then, so every other signature stays as it was. The lane-free signature
+        // leaves it out: such placements stay lane variants, which the reply tells apart (#1797).
+        if !lane_free && fields_a_cleave(state, opponent_of(player)) {
+            parts.push(format!("c{}", row_zones(state, player, Row::Units)));
+        }
         // R1839000: a Dormant card is no active unit, yet it fills its zone and counts down: it is part of
         // the position, said only when there is one, so every other signature stays as it was.
         for unit in units_on_field_of(state, player) {

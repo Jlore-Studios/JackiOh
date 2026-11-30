@@ -1,4 +1,4 @@
-// Polish task 7, B34 and B35 (docs/polish/7-mobile-ux.md, Surface S9): the pure drag model; the DOM half
+// Polish task 7, B34 and B35 (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, Surface S9): the pure drag model; the DOM half
 // is drag-layer.test.tsx. `planDrag` and `resolveDrop` only narrow the `legalActions` they are handed,
 // through the `actions.ts` reducer click-click uses, so every expected action below is a body the
 // engine listed. `resolveDrop`'s `DragPlan`s are written out by hand from S9's fields rather than built

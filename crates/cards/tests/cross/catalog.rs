@@ -2364,8 +2364,8 @@ const CLASSIC_PLUS: &[SpecRow] = &[
         T::Unit,
         &[G::Human],
         R::Common,
-        st(3, 3),
-        st(6, 6),
+        st(2, 2),
+        st(4, 4),
     ),
     row(
         "27",
@@ -8281,7 +8281,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row(
         "73",
         "Ripple",
-        c(3),
+        c(4),
         T::Unit,
         &[G::Mindustrial],
         R::Epic,
@@ -8787,8 +8787,8 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         T::Unit,
         &[G::Mindustrial, G::AutomaDelta],
         R::Epic,
-        st(3, 12),
-        st(6, 24),
+        st(3, 9),
+        st(6, 18),
     ),
     row(
         "123",
@@ -12231,7 +12231,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "18",
         "Villa-D Moneybags",
-        c(3),
+        c(4),
         T::Unit,
         &[G::Human],
         R::Epic,
@@ -13037,8 +13037,8 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Felinor],
         R::Common,
-        st(1, 1),
-        st(2, 2),
+        st(3, 1),
+        st(6, 2),
     ),
     row(
         "85",

@@ -32,17 +32,14 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// sessionsID is the session Claude Code names in the scripted calls.
 const sessionsID = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
 
-// sessionsSecret is claude-1's secret in these tests: its vault key comes from it.
 const sessionsSecret = "claude-one-secret-0123456789"
 
 // sessionsToken is a token a tool printed during the first run, which the kept session must not
 // hold.
 var sessionsToken = "ghp_" + strings.Repeat("s", 36)
 
-// sessionsFirstLine is what the first run's session holds.
 var sessionsFirstLine = `{"type":"user","session_id":"` + sessionsID + `","message":"the first run read ` +
 	`src/game.txt and printed ` + sessionsToken + `"}`
 
@@ -70,8 +67,7 @@ func (w *sessionsWorld) keeper(provider, secret string) *work.Sessions {
 		func(record *pyjson.Object) (string, error) { return sessions.Fetch(w.h.gh, record) })
 }
 
-// sessionsZip is a directory's files as a zip, named from the directory, as upload-artifact
-// packs `$RUNNER_TEMP/out`.
+// sessionsZip is a directory's files as a zip, as upload-artifact packs `$RUNNER_TEMP/out`.
 func sessionsZip(t *testing.T, dir string, extra map[string]string) []byte {
 	t.Helper()
 	var buf bytes.Buffer
@@ -109,7 +105,6 @@ func sessionsZip(t *testing.T, dir string, extra map[string]string) []byte {
 	return buf.Bytes()
 }
 
-// upload is the work job's upload step: `data` as run `runID`'s `work` artifact.
 func (w *sessionsWorld) upload(runID string, data []byte) int {
 	id := 500 + len(w.h.gh.ArtifactZips)
 	w.h.gh.Artifacts[runID] = append(w.h.gh.Artifacts[runID], pyjson.New("id", id, "name", "work",
@@ -119,8 +114,7 @@ func (w *sessionsWorld) upload(runID string, data []byte) int {
 }
 
 // night plans a run, works it with `s`, uploads its output as the run's `work` artifact and
-// delivers it, as a night run's three jobs do. Returns the plan, the run's result and its output
-// directory.
+// delivers it, as a night run's three jobs do.
 func (w *sessionsWorld) night(r *runner.FakeRunner, s *work.Sessions) (*pyjson.Object, *pyjson.Object, string) {
 	w.t.Helper()
 	w.nights++
@@ -137,14 +131,13 @@ func (w *sessionsWorld) night(r *runner.FakeRunner, s *work.Sessions) (*pyjson.O
 	return planned, loadJSON(w.t, filepath.Join(out, "result.json")), out
 }
 
-// committed is whatever the state branch holds under `sessions/`: always nothing now.
 func (w *sessionsWorld) committed() [][2]string {
 	return w.h.gh.ListDir(sessions.LegacyDir, config.StateBranch)
 }
 
 // first is the item's first run: its builder writes half the change and its notes in session
 // `sessionsID`, and its reviewer is cut off at the usage limit, so the run pauses with its work
-// and its session kept. The clock then moves past the limit's reset.
+// and session kept. The clock then moves past the limit's reset.
 func (w *sessionsWorld) first(secret string) (*pyjson.Object, string) {
 	s := w.keeper("claude-1", secret)
 	r := workFake(map[string]any{
@@ -157,12 +150,10 @@ func (w *sessionsWorld) first(secret string) (*pyjson.Object, string) {
 	return result, out
 }
 
-// record is #`number`'s `session` record in the state file.
 func (w *sessionsWorld) record(number int) *pyjson.Object {
 	return w.h.ctx.Store.Load().Obj("items").Obj(fmt.Sprint(number)).Obj("session")
 }
 
-// journal is #12's journal on the journal branch.
 func (w *sessionsWorld) journal() string {
 	text, _ := w.h.gh.GetFile(journal.PathFor(12), journal.Branch)
 	return text
@@ -186,7 +177,7 @@ func sessionsAppend(s *work.Sessions, cwd, id, line string) {
 }
 
 // sessionsBuilder is a Claude builder in session `id`: it writes `edits`, adds `line` to the
-// session's file and reports the build done, in that session.
+// session's file and reports the build done.
 func sessionsBuilder(s *work.Sessions, id, line string, edits map[string]string) runner.Handler {
 	return func(request *runner.RunRequest) *runner.RunResult {
 		sessionsAppend(s, request.Cwd, id, line)
@@ -196,7 +187,6 @@ func sessionsBuilder(s *work.Sessions, id, line string, edits map[string]string)
 	}
 }
 
-// sessionsLimited is a call refused at the usage limit, which resets half an hour after NIGHT.
 func sessionsLimited(request *runner.RunRequest) *runner.RunResult {
 	result := runner.NewRunResult(false, "")
 	result.ExitCode, result.Error = 1, "You've hit your limit"
@@ -204,7 +194,6 @@ func sessionsLimited(request *runner.RunRequest) *runner.RunResult {
 	return result
 }
 
-// sessionsBuilds is the run's builder calls.
 func sessionsBuilds(r *runner.FakeRunner) []*runner.RunRequest {
 	var found []*runner.RunRequest
 	for _, call := range r.Calls {
@@ -220,8 +209,8 @@ func TestSessions_AKeptSessionResumesOnTheSameSubscription(t *testing.T) {
 	result, out := w.first(sessionsSecret)
 	kept := crossObj(t, result, "session", "kept")
 	assertEqual(t, []any{kept.Get("id"), kept.Get("kind")}, []any{sessionsID, "build"})
-	// Kept sealed, never readable, in the run's `work` artifact; the state holds only a pointer
-	// to it, and nothing session-sized is committed to the state branch.
+	// Kept sealed, never readable, in the run's `work` artifact; the state holds only a pointer to
+	// it, and nothing session-sized is committed to the state branch.
 	text := readText(t, filepath.Join(out, sessions.OutFile))
 	assertTrue(t, vault.LooksSealedBlob(text, sessions.MaxBytes))
 	assertNotIn(t, "the first run read", text)
@@ -235,8 +224,8 @@ func TestSessions_AKeptSessionResumesOnTheSameSubscription(t *testing.T) {
 	assertIn(t, "interrupted", record.Str("ended"))
 	assertEqual(t, len(w.committed()), 0)
 
-	// The next run there, on a fresh runner, restores it where Claude Code files it and goes on
-	// in it, told only what it lacks.
+	// The next run there, on a fresh runner, restores it where Claude Code files it and goes on in
+	// it, told only what it lacks.
 	s := w.keeper("claude-1", sessionsSecret)
 	restored := ""
 	build := func(request *runner.RunRequest) *runner.RunResult {
@@ -265,7 +254,6 @@ func TestSessions_AKeptSessionResumesOnTheSameSubscription(t *testing.T) {
 	assertEqual(t, []any{call.Get("role"), call.Get("ok")}, []any{"build", true})
 	assertTrue(t, call.Has("minutes"))
 	assertIn(t, "Session: resumed `0f1e2d3c`, kept by the run on `claude-1`", w.journal())
-	// The approved build hands the work on to its pull request: the pointer goes.
 	assertEqual(t, w.record(12).Len(), 0)
 	assertIn(t, "no run of #12 goes on from it", w.journal())
 	assertEqual(t, len(w.committed()), 0)
@@ -274,7 +262,6 @@ func TestSessions_AKeptSessionResumesOnTheSameSubscription(t *testing.T) {
 func TestSessions_AnExpiredArtifactFallsBackToTheHandoff(t *testing.T) {
 	w := newSessionsWorld(t)
 	w.first(sessionsSecret)
-	// Past its retention GitHub answers the artifact's download with 410 Gone.
 	w.h.gh.Patch.DownloadArtifact = func(id any) []byte {
 		panic(&herr.GitHubError{Msg: "GET /actions/artifacts/" + fmt.Sprint(id) + "/zip: HTTP 410", Status: 410})
 	}
@@ -293,7 +280,6 @@ func TestSessions_AnExpiredArtifactFallsBackToTheHandoff(t *testing.T) {
 	assertIn(t, "it could not be had: run 9001's `work` artifact is gone (HTTP 410)", session.Str("fallback"))
 	assertIn(t, "since the kept one could not be resumed: it could not be had: run 9001's `work` "+
 		"artifact is gone (HTTP 410)", w.journal())
-	// So does a pointer from before deliver named the artifact, once the run's listing has none.
 	w.h.gh.Patch.DownloadArtifact = nil
 	w.h.gh.Artifacts["9001"][0].Set("expired", true)
 	_, err := sessions.Fetch(w.h.gh, pyjson.New("run", "9001"))
@@ -336,7 +322,6 @@ func TestSessions_ACutOffPlannerGoesOnInItsSessionAndItsBuilderStartsFresh(t *te
 	assertEqual(t, plans[0].Resume, sessionsID)
 	assertIn(t, "You were planning this and were cut off", plans[0].Prompt)
 	assertNotIn(t, "## An unfinished plan from an earlier run", plans[0].Prompt)
-	// The builder is a session of its own, as ever; the planner's resume stays on record.
 	assertEqual(t, sessionsBuilds(r)[0].Resume, "")
 	assertEqual(t, result.Get("status"), "approved")
 	session := crossObj(t, result, "session")
@@ -346,8 +331,8 @@ func TestSessions_ACutOffPlannerGoesOnInItsSessionAndItsBuilderStartsFresh(t *te
 
 func TestSessions_AnotherSubscriptionStartsFreshAndDropsTheOneKept(t *testing.T) {
 	w := newSessionsWorld(t)
-	// The item's last run, on claude-3, kept its session (sealed under claude-3's secret) and
-	// handed its work on.
+	// The item's last run, on claude-3, kept its session (sealed under claude-3's secret) and handed
+	// its work on.
 	other := t.TempDir()
 	project := sessions.Project("/elsewhere/item-12")
 	sessionsAppend(&work.Sessions{ConfigDir: other}, "/elsewhere/item-12", sessionsID, sessionsFirstLine)
@@ -376,7 +361,6 @@ func TestSessions_AnotherSubscriptionStartsFreshAndDropsTheOneKept(t *testing.T)
 	assertEqual(t, session.Get("resumed"), false)
 	assertFalse(t, session.Has("tried"))
 	assertIn(t, "the one kept is `claude-3`'s, and this run is on `claude-1`", session.Str("fallback"))
-	// The work changed hands: claude-3's pointer is dropped, and claude-1's own kept instead.
 	assertEqual(t, []any{w.record(12).Get("provider"), w.record(12).Get("id"), w.record(12).Get("run")},
 		[]any{"claude-1", "1a2b3c4d-0000-1111-2222-333344445555", "9001"})
 	assertIn(t, "Session: fresh: the one kept is `claude-3`'s", w.journal())
@@ -386,7 +370,6 @@ func TestSessions_AnotherSubscriptionStartsFreshAndDropsTheOneKept(t *testing.T)
 func TestSessions_ASessionThatWillNotOpenFallsBackToTheHandoff(t *testing.T) {
 	w := newSessionsWorld(t)
 	w.first(sessionsSecret)
-	// A fresh login was pasted into claude-1's secret since: the old session no longer opens.
 	s := w.keeper("claude-1", "a-fresh-login-pasted-in-0123")
 	r := workFake(map[string]any{"build": workBuilder(map[string]string{"src/game.txt": "whole\n"}),
 		"review": workReviewer(workApprove)})
@@ -427,7 +410,6 @@ func TestSessions_AResumeTheCLIRefusesGoesOnInAFreshSession(t *testing.T) {
 	assertEqual(t, []any{session.Get("resumed"), session.Get("tried")}, []any{false, true})
 	assertIn(t, "the CLI could not resume it: No conversation found", session.Str("fallback"))
 	assertEqual(t, crossObj(t, session, "call").Get("ok"), false)
-	// Both calls are steps of their own: the attempt, and the fresh session that went on.
 	var calls []*pyjson.Object
 	for _, step := range pyjson.Objs(result.Get("steps")) {
 		if step.Get("step") == "call" && step.Get("role") == "build" {
@@ -463,11 +445,9 @@ func TestSessions_TheSwitchTurnsItOff(t *testing.T) {
 	fetch := func(*pyjson.Object) (string, error) { return "", nil }
 	assertTrue(t, work.NewSessions(on, on.Pool.Get("claude-1"), "s", "/config", fetch) != nil)
 	assertTrue(t, work.NewSessions(off, off.Pool.Get("claude-1"), "s", "/config", fetch) == nil)
-	// Only Claude resumes for now.
 	assertTrue(t, work.NewSessions(on, on.Pool.Get("muse"), "s", "/config", fetch) == nil)
 	assertTrue(t, work.NewSessions(on, on.Pool.Get("claude-1"), "", "/config", fetch) == nil)
 
-	// A run without them keeps nothing and resumes nothing, whatever its plan names.
 	w := newWorkWorld(t)
 	planned := workBuildPlan()
 	planned.Set("session", pyjson.New("id", sessionsID, "provider", "claude-3", "model", "opus", "kind", "build"))
@@ -494,12 +474,11 @@ func TestSessions_AClosedItemsSessionsAreDropped(t *testing.T) {
 			state.Item(s, n).Set("session", pointer.Copy())
 		}
 	})
-	// Files an earlier draft would have left on the state branch: no run reads them.
 	for _, name := range []string{"5-claude-1.bin", "6-claude-1.bin"} {
 		gh.PutFile(sessions.LegacyDir+"/"+name, "b1:sealed\n", config.StateBranch, "", "seed")
 	}
-	// The state file's daily prune clears a closed item's pointer, leaves an open one's, and
-	// deletes every session file on the state branch.
+	// The state file's daily prune clears a closed item's pointer, leaves an open one's, and deletes
+	// every session file on the state branch.
 	notes := plan.Prune(ctx, ctx.Store.Load())
 	assertIn(t, "dropped #5's kept session: #5 is closed", notes)
 	assertIn(t, "deleted `sessions/6-claude-1.bin` from the state branch: a kept session lives in its "+
@@ -509,7 +488,6 @@ func TestSessions_AClosedItemsSessionsAreDropped(t *testing.T) {
 	assertFalse(t, items.Obj("5").Has("session"))
 	assertTrue(t, items.Obj("6").Has("session"))
 
-	// A bot pull request that merges drops its own and its issue's at once.
 	gh.AddPull(40, "bot/issue-6", fakes.Pull{Labels: []string{config.LabelPR}, Body: "Closes #6"})
 	flowUpdateItem(ctx, 40, pyjson.New("session", pointer.Copy()))
 	pull := gh.GetPull(40).Copy()
@@ -600,7 +578,6 @@ func TestSessions_ASessionIsPackedRedactedAndOnlyItsOwnFilesComeBack(t *testing.
 		"kept beside it [REDACTED]")
 	assertFalse(t, exists(filepath.Join(to, "projects", moved, sessionsID, "subagents")))
 	assertEqual(t, sessions.Find(to, sessionsID), moved)
-	// Another secret, another session's id, a login's vault: none of them opens.
 	assertTrue(t, sessions.Restore(sealed, "another-secret-0123456789", t.TempDir(), moved, sessionsID) != nil)
 	assertTrue(t, sessions.Restore(sealed, sessionsSecret, t.TempDir(), moved, "1a2b3c4d-0000-1111-2222-333344445555") != nil)
 	login, err := vault.Seal(pyjson.New("provider", "claude-1", "files", pyjson.New()), sessionsSecret)
@@ -615,14 +592,12 @@ func TestSessions_ASessionIsPackedRedactedAndOnlyItsOwnFilesComeBack(t *testing.
 }
 
 // A held item (#2748, section 1) resumes its session on its owner once the owner can start
-// again: no other subscription took it meanwhile, so the session the cut-off run kept is still
-// that subscription's.
+// again: no other subscription took it meanwhile.
 func TestSessions_AHeldItemResumesItsSessionOnItsOwnerAfterTheReset(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Machine: []string{"muse"}})
 	h.gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild)})
 	flowUpdateItem(h.ctx, 12, pyjson.New("owner", "claude-1", "owner_why", "it planned it"))
 	w := &sessionsWorld{t: t, h: h}
-	// claude-1's run is cut off by a refusal on its 5-hour window, which ends half an hour on.
 	s := w.keeper("claude-1", sessionsSecret)
 	r := workFake(map[string]any{
 		"build": sessionsBuilder(s, sessionsID, sessionsFirstLine,
@@ -631,11 +606,9 @@ func TestSessions_AHeldItemResumesItsSessionOnItsOwnerAfterTheReset(t *testing.T
 	_, first, _ := w.night(r, s)
 	assertEqual(t, first.Get("status"), "interrupted")
 	assertEqual(t, w.record(12).Get("provider"), "claude-1")
-	// Ten minutes on, Muse is free, but the item waits for its owner.
 	testsupport.ClockOf(h.ctx).At = testsupport.Night.Add(10 * time.Minute)
 	assertEqual(t, plan.Make(h.ctx, false, nil, "auto", nil).Get("action"), "none")
 	assertIn(t, config.LabelWaiting, h.gh.LabelNames(12))
-	// Past the reset its owner takes it up, in its own session.
 	testsupport.ClockOf(h.ctx).At = testsupport.Night.Add(31 * time.Minute)
 	s = w.keeper("claude-1", sessionsSecret)
 	r = workFake(map[string]any{"build": sessionsBuilder(s, sessionsID, `{"type":"user","message":"the second run"}`,

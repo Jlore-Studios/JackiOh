@@ -6,25 +6,21 @@
 //   - `what_it_does(title)` is a title without its prefix, the old ones included (`Patch v0.3.X`,
 //     `Patch v0.3.Y`, `vX.Y.0`, `Night bot`, `CI`, `Architecture`) and the new, with the `(part n of
 //     m)` a part carries after its prefix kept apart.
-//
 //   - `new_title(title, version)` is the title in the new form: `Patch: …`, or `Patch v<version>: …`
 //     for a shipped card change, its part kept.
-//
-//   - `harness titles shipped --before <sha> --after <sha>` (`patches-ship.yml`, once a
-//     promotion merges, #1370) retitles each patch the push shipped: the pull request whose commit
-//     added its fragment and the issues that pull request closes become `Patch v<version>: …`, and each
-//     gets a comment naming the version. A version is read from `patches.json` at the two commits,
+//   - `harness titles shipped --before <sha> --after <sha>` (`patches-ship.yml`, once a promotion
+//     merges, #1370) retitles each patch the push shipped: the pull request whose commit added its
+//     fragment and the issues that pull request closes become `Patch v<version>: …`, and each gets
+//     a comment naming the version. A version is read from `patches.json` at the two commits,
 //     never parsed (R105).
 //
 // Nothing fires on a title edit (triage runs on `opened` and `labeled`; `bot-commands` and
-// `squishy-commands` on `labeled` and `assigned`), and an edit made with the workflow's token starts
-// no workflow at all. (The one-time `retcon` of every thread, #1372, ran and was removed; git
-// history has it.)
+// `squishy-commands` on `labeled` and `assigned`), and an edit made with the workflow's token
+// starts no workflow at all.
 //
 // The patterns are Python's `re` patterns with Python's classes spelled out, since Go's are ASCII:
-// `\d` is any script's decimal digit (\p{Nd}), `\s` Python's whitespace (`py.ReS`), and `\b`, which
-// RE2 has no Unicode form of, a check of the neighbouring character against Python's `\w`
-// (letters, digits, `_`).
+// `\d` is \p{Nd}, `\s` is Python's whitespace (`py.ReS`), and `\b` is a check of the neighbouring
+// character against Python's `\w`, as RE2 has no Unicode form of it.
 package titles
 
 import (
@@ -45,21 +41,18 @@ var prefix = regexp.MustCompile(
 		`(?P<part> \(part \p{Nd}+ of \p{Nd}+\))?: (?P<rest>.*)$`)
 
 // closes is "Closes #12", "Fixes #12, #14": the issues a pull request's body says it closes.
-// Python's leading `\b` is `wordStart`.
 var closes = regexp.MustCompile(`(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)` + py.ReS + `+#(\p{Nd}+)`)
 
-// squash and merge: a squash commit's subject ends with its pull request's number; a merge
-// commit says it.
+// squash and merge: a squash commit's subject ends with its pull request's number.
 var (
 	squash = regexp.MustCompile(`\(#(\p{Nd}+)\)` + py.ReS + `*$`)
 	merge  = regexp.MustCompile(`^Merge pull request #(\p{Nd}+)(?:$|` + py.ReNotW + `)`)
 )
 
-// PatchesJSON is where the shipped patches are listed.
 var PatchesJSON = "crates/cards/patches/patches.json"
 
-// WhatItDoes is `(part, rest)`: the ` (part n of m)` right after the prefix ("" for none) and the
-// title without its prefix. A title with no prefix is all rest.
+// WhatItDoes is `(part, rest)`: the ` (part n of m)` right after the prefix and the title without
+// its prefix. A title with no prefix is all rest.
 func WhatItDoes(title string) (string, string) {
 	text := strings.Join(py.Split(title), " ")
 	m := prefix.FindStringSubmatch(text)
@@ -69,8 +62,7 @@ func WhatItDoes(title string) (string, string) {
 	return m[prefix.SubexpIndex("part")], py.Strip(m[prefix.SubexpIndex("rest")])
 }
 
-// NewTitle is the title in the new form: `Patch: …`, or `Patch v<version>: …` for a shipped card
-// change.
+// NewTitle is the title in the new form: `Patch: …`, or `Patch v<version>: …` for a shipped change.
 func NewTitle(title string, version string /* = "" */) string {
 	part, rest := WhatItDoes(title)
 	named := ""
@@ -80,7 +72,6 @@ func NewTitle(title string, version string /* = "" */) string {
 	return "Patch" + named + part + ": " + rest
 }
 
-// PullOf is the pull request a commit on main landed, from its subject, or 0.
 func PullOf(subject string) int {
 	if m := squash.FindStringSubmatch(subject); m != nil {
 		return py.MustInt(m[1])
@@ -91,7 +82,6 @@ func PullOf(subject string) int {
 	return 0
 }
 
-// ClosedBy is the issues a pull request's body closes, in order, each once.
 func ClosedBy(body string) []int {
 	seen := []int{}
 	for _, n := range findAllAtWordStart(closes, body) {
@@ -103,9 +93,6 @@ func ClosedBy(body string) []int {
 	return seen
 }
 
-// findAllAtWordStart is `re.findall(r"\b<pattern>", text)` for a pattern that starts with a
-// letter and has one group: Go finds the leftmost match, and one that does not start a word is
-// tried again one character on, as Python's scan does.
 func findAllAtWordStart(re *regexp.Regexp, text string) []string {
 	var found []string
 	for at := 0; at <= len(text); {
@@ -137,9 +124,8 @@ func containsInt(xs []int, n int) bool {
 	return false
 }
 
-// Shipped is the patches `after` appends to `before`, in ship order. A push that renames or drops
-// a version `before` lists (the version retcon, #1371) shipped nothing: it retitles no thread and
-// comments on none.
+// Shipped is the patches `after` appends to `before`, in ship order. A push that renames or drops a
+// version `before` lists (#1371) shipped nothing.
 func Shipped(before []*pyjson.Object, after []*pyjson.Object) []*pyjson.Object {
 	head := after
 	if len(head) > len(before) {
@@ -156,12 +142,8 @@ func Shipped(before []*pyjson.Object, after []*pyjson.Object) []*pyjson.Object {
 	return append([]*pyjson.Object{}, after[len(before):]...)
 }
 
-// runGit is `_git`: `subprocess.run(["git", *args], check=True, capture_output=True,
-// text=True).stdout`, raising CalledProcessError on a non-zero exit. A variable so the tests can
-// replace it.
 var runGit = gitOutput
 
-// patchesAt is `_patches_at`: patches.json at `rev`, or none when git or the JSON fails.
 func patchesAt(rev string) []*pyjson.Object {
 	var text string
 	if _, failed := herr.Catch[*calledProcessError](func() { text = runGit("show", rev+":"+PatchesJSON) }); failed {
@@ -174,7 +156,6 @@ func patchesAt(rev string) []*pyjson.Object {
 	return patchList(v)
 }
 
-// patchList is patches.json's list as objects (Python reads each entry with `.get`).
 func patchList(v any) []*pyjson.Object {
 	list := pyjson.List(v)
 	out := make([]*pyjson.Object, len(list))
@@ -184,7 +165,6 @@ func patchList(v any) []*pyjson.Object {
 	return out
 }
 
-// subjectOfCommit is the default `subject_of`: a commit's subject.
 func subjectOfCommit(sha string) string {
 	return py.Strip(runGit("log", "-1", "--format=%s", sha))
 }
@@ -195,9 +175,8 @@ type thread struct {
 	isPull bool
 }
 
-// RetitleShipped retitles, for each shipped patch, the pull request that added its fragment and
-// the issues it closes, and comments the version on each. What it did, one line per thread.
-// `subjectOf` nil is the commit's subject from git.
+// RetitleShipped retitles, for each shipped patch, the pull request that added its fragment and the
+// issues it closes, and comments the version on each. `subjectOf` nil is the commit's subject.
 func RetitleShipped(gh gh.Client, entries []*pyjson.Object, subjectOf func(sha string) string /* = None */) []string {
 	if subjectOf == nil {
 		subjectOf = subjectOfCommit
@@ -242,8 +221,6 @@ func RetitleShipped(gh gh.Client, entries []*pyjson.Object, subjectOf func(sha s
 	return done
 }
 
-// comment comments on a thread, unlocking a locked one for the comment and locking it again: the
-// workflow's token cannot comment on a locked thread (`lock-conversations.yml`).
 func comment(gh gh.Client, number int, locked bool, body string) {
 	if !locked {
 		gh.CreateComment(number, body)
@@ -253,8 +230,6 @@ func comment(gh gh.Client, number int, locked bool, body string) {
 	defer gh.Lock(number)
 	gh.CreateComment(number, body)
 }
-
-// ------------------------------------------------------------------ Python's str and int
 
 func lastRune(s string) rune {
 	rs := []rune(s)

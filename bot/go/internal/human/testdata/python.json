@@ -1,49 +1,16 @@
 {
- "plan_needs": [
-  [
-   "**Human required:** set the secret FOO.\n\n## Goal\nx",
-   "set the secret FOO."
+  "plan_needs": [
+    ["**Human required:** set the secret FOO.\n\n## Goal\nx","set the secret FOO."],
+    ["Human required: none\n\n## Goal\nx",""],
+    ["> _Human required_: \n\n## Goal\n","Its planner says only a person can do it."],
+    ["## Goal\nHuman required: do it",""],
+    ["a\nb\nc\nd\nHuman required: fifth line","fifth line"],
+    ["a\nb\nc\nd\ne\nHuman required: sixth line",""],
+    ["**Human Required:**   N/A.  \n## Goal",""],
+    ["human required:\n  spans   lines\n## Goal","spans lines"],
+    ["",""],
+    ["Human required: x\n\n## Goals\nmore\n### Goal","x"]
   ],
-  [
-   "Human required: none\n\n## Goal\nx",
-   ""
-  ],
-  [
-   "> _Human required_: \n\n## Goal\n",
-   "Its planner says only a person can do it."
-  ],
-  [
-   "## Goal\nHuman required: do it",
-   ""
-  ],
-  [
-   "a\nb\nc\nd\nHuman required: fifth line",
-   "fifth line"
-  ],
-  [
-   "a\nb\nc\nd\ne\nHuman required: sixth line",
-   ""
-  ],
-  [
-   "**Human Required:**   N/A.  \n## Goal",
-   ""
-  ],
-  [
-   "human required:\n  spans   lines\n## Goal",
-   "spans lines"
-  ],
-  [
-   "",
-   ""
-  ],
-  [
-   "Human required: x\n\n## Goals\nmore\n### Goal",
-   "x"
-  ]
- ],
- "people": "@MaxGoetzmann @jgoetzmann",
- "ask": [
-  "@MaxGoetzmann @jgoetzmann this needs a person: I cannot build this myself, so I stopped.\n\n**What a person must do or check:** Set it up.\n\n**Where my work is:** nowhere: no branch or pull request of mine holds any of it.\n\n**What I did:** it is yours now. I took my labels off, unassigned myself, assigned you and labelled it `human required`, and I archived my work on it: I forgot its queue, holds, lanes, session and merge, so no sweep, CI fix, conflict revision or turn of mine takes it up again, and I do not touch it while that label is on.\n\nTo give it back to me once a person has done their part, take the label off: then `/harness build` (or `@jgoetzmann-bot <notes>`) queues it, and I start again from the issue and its branch's history. If you build it all yourselves, close it.",
-  "@MaxGoetzmann @jgoetzmann this needs a person: I cannot merge this myself, so I stopped. I kept the branch.\n\n**What a person must do or check:** It needs something only a person can do.\n\n**Where my work is:** branch `b`, at `abc`\n\n**What I did:** it is yours now. I took my labels off, unassigned myself, assigned you and labelled it `human required`, and I archived my work on it: I forgot its queue, holds, lanes, session and merge, so no sweep, CI fix, conflict revision or turn of mine takes it up again, and I do not touch it while that label is on.\n\nTo give it back to me once a person has done their part, take the label off: then ask again, and I start again from the issue and its branch's history. If you build it all yourselves, close it."
- ]
+  "people": "@MaxGoetzmann @jgoetzmann",
+  "ask": ["@MaxGoetzmann @jgoetzmann this needs a person: I cannot build this myself, so I stopped.\n\n**What a person must do or check:** Set it up.\n\n**Where my work is:** nowhere: no branch or pull request of mine holds any of it.\n\n**What I did:** it is yours now. I took my labels off, unassigned myself, assigned you and labelled it `human required`, and I archived my work on it: I forgot its queue, holds, lanes, session and merge, so no sweep, CI fix, conflict revision or turn of mine takes it up again, and I do not touch it while that label is on.\n\nTo give it back to me once a person has done their part, take the label off: then `/harness build` (or `@jgoetzmann-bot <notes>`) queues it, and I start again from the issue and its branch's history. If you build it all yourselves, close it.","@MaxGoetzmann @jgoetzmann this needs a person: I cannot merge this myself, so I stopped. I kept the branch.\n\n**What a person must do or check:** It needs something only a person can do.\n\n**Where my work is:** branch `b`, at `abc`\n\n**What I did:** it is yours now. I took my labels off, unassigned myself, assigned you and labelled it `human required`, and I archived my work on it: I forgot its queue, holds, lanes, session and merge, so no sweep, CI fix, conflict revision or turn of mine takes it up again, and I do not touch it while that label is on.\n\nTo give it back to me once a person has done their part, take the label off: then ask again, and I start again from the issue and its branch's history. If you build it all yourselves, close it."]
 }

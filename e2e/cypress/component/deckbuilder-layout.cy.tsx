@@ -116,6 +116,15 @@ function mountWorkshop(decks: readonly (readonly string[])[], names: readonly st
 
 const POOL_ITEMS = `${ts(CARD_POOL)} .db-item`;
 const POOL_TEXTS = `${ts(CARD_POOL)} .card-text`;
+/** #5447: the pool draws its first 48 cards (`POOL_FIRST_CARDS`) at once and the rest in a background render (PoolGrid's
+    StagedPool, #2266), which outran Cypress's 4 s default on a slow runner once the deckable pool reached 997 cards with
+    Felinors vs Humans (v0.7.0): the daily run found 48. So the wait for the whole pool has a time of its own. */
+const POOL_MOUNT_TIMEOUT_MS = 30_000;
+
+/** Every deckable card is in the pool, the background render done. */
+function poolMounted(): void {
+  cy.get(POOL_ITEMS, { timeout: POOL_MOUNT_TIMEOUT_MS }).should("have.length", DECKABLE.length);
+}
 /** The row stops one walk command takes, inside its 60 s timeout whatever the pool's size (#4079: one walk of every
     row reached 60 s at 799 cards; #2226). */
 const ROWS_PER_WALK = 40;
@@ -126,7 +135,7 @@ function fitted(text: HTMLElement): boolean {
 
 /** #263: off-screen faces fit only after nearing the screen; visit each grid row before checking. */
 function fitEveryPoolCard(): void {
-  cy.get(POOL_ITEMS).should("have.length", DECKABLE.length);
+  poolMounted();
   cy.document().then((doc) => {
     const view = doc.defaultView;
     if (view === null) return;
@@ -184,7 +193,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
       cy.get(ts(DECK_EDITOR)).should("have.attr", "data-deck", DECK_IDS[0]);
       cy.get(ts(DB_FILTERS)).should("be.visible");
       cy.get(ts(DB_SIDEBAR)).should("be.visible");
-      cy.get(POOL_ITEMS).should("have.length", DECKABLE.length);
+      poolMounted();
 
       cy.document().should((doc) => {
         const builder = doc.querySelector(ts(WORKSHOP));
@@ -258,7 +267,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
 
   it("B39 at 1280x720 the pool's own bottom edge is on screen and the page itself does not scroll", () => {
     cy.viewport(1280, 720);
-    cy.get(POOL_ITEMS).should("have.length", DECKABLE.length);
+    poolMounted();
     cy.document().should((doc) => {
       const pool = doc.querySelector(ts(CARD_POOL));
       expect(pool, "the pool").to.not.eq(null);
@@ -271,7 +280,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
 
   it("the pool shows two whole rows of cards at 1280x720", () => {
     cy.viewport(1280, 720);
-    cy.get(POOL_ITEMS).should("have.length", DECKABLE.length);
+    poolMounted();
     cy.document().should((doc) => {
       const pool = doc.querySelector(ts(CARD_POOL));
       expect(pool, "the pool").to.not.eq(null);
@@ -313,7 +322,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
 
   it("#263 a pool card off the screen is fitted when it nears the screen, not before", () => {
     cy.viewport(1280, 720);
-    cy.get(POOL_ITEMS).should("have.length", DECKABLE.length);
+    poolMounted();
     cy.get(POOL_ITEMS).first().find(".card-text").should(($text) => {
       expect(fitted($text[0] as HTMLElement), "the first card's text is fitted").to.eq(true);
     });
@@ -368,7 +377,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
       // An empty deck produces the L2 verdict (0 of DECK_SIZE cards).
       mountWorkshop([[]]);
       cy.get(`${ts(DB_SIDEBAR)} ${ts(DECK_VERDICT)} ${ts(LOADOUT_ERRORS)}`).should("have.attr", "data-count", "1");
-      cy.get(POOL_ITEMS).should("have.length", DECKABLE.length);
+      poolMounted();
       cy.document().should((doc) => {
         const verdict = doc.querySelector(ts(DECK_VERDICT))?.getBoundingClientRect();
         const firstCard = doc.querySelector(POOL_ITEMS)?.getBoundingClientRect();
@@ -386,7 +395,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
 
   it("at 390x844 with a full deck open, the first row of the pool is on the first screen", () => {
     cy.viewport(390, 844);
-    cy.get(POOL_ITEMS).should("have.length", DECKABLE.length);
+    poolMounted();
     cy.document().should((doc) => {
       const first = doc.querySelector(POOL_ITEMS);
       expect(first, "the first pool card").to.not.eq(null);
@@ -447,7 +456,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
       cy.get(".ws-rail").should("be.visible");
       cy.get(ts(CARD_POOL)).should("be.visible");
       cy.get(ts(DB_SIDEBAR)).should("be.visible");
-      cy.get(POOL_ITEMS).should("have.length", DECKABLE.length);
+      poolMounted();
       cy.document().should((doc) => {
         const box = (selector: string): DOMRect => {
           const found = doc.querySelector(selector)?.getBoundingClientRect();
@@ -489,7 +498,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
     cy.viewport(744, 1133);
     cy.get(ts(DECK_CARDS)).should("be.visible");
     cy.get(ts(CARD_POOL)).should("be.visible");
-    cy.get(POOL_ITEMS).should("have.length", DECKABLE.length);
+    poolMounted();
     cy.document().should((doc) => {
       const list = doc.querySelector(ts(DECK_CARDS))?.getBoundingClientRect();
       const pool = doc.querySelector(ts(CARD_POOL))?.getBoundingClientRect();

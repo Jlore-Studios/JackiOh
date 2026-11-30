@@ -564,8 +564,20 @@ jobs:
         run: terraform -chdir=infra fmt -check -recursive -diff
       - name: infra (terraform validate)
         if: ${{ !cancelled() && needs.changes.outputs.infra == 'true' }}
+        env:
+          # init downloads the pinned providers from github.com, which answered 504 three times in a
+          # day (#3616): a few tries, each waiting twice as long as the one before (10, 20, 40 s).
+          TF_INIT_TRIES: 4
+          TF_INIT_FIRST_WAIT: 10
         run: |
-          terraform -chdir=infra init -backend=false -input=false
+          wait_s=$TF_INIT_FIRST_WAIT
+          for attempt in $(seq 1 "$TF_INIT_TRIES"); do
+            if terraform -chdir=infra init -backend=false -input=false; then break; fi
+            if [ "$attempt" = "$TF_INIT_TRIES" ]; then echo "::error::terraform init failed $TF_INIT_TRIES times"; exit 1; fi
+            echo "::warning::terraform init failed (try $attempt of $TF_INIT_TRIES); retrying in ${wait_s}s"
+            sleep "$wait_s"
+            wait_s=$((wait_s * 2))
+          done
           terraform -chdir=infra validate
           if [ -n "$(git status --porcelain -- infra/.terraform.lock.hcl)" ]; then
             echo "::error file=infra/.terraform.lock.hcl::not the lock file of the pinned providers: run terraform providers lock (infra/README.md, The first import) and commit it"

@@ -1,4 +1,4 @@
-// What the cue planner remembers across the entries of one FxLayer mount (docs/polish/1-animations.md
+// What the cue planner remembers across the entries of one FxLayer mount (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md
 // S6): who played which card, which zone a trap fired from, the last few events (so a `cardPlayed` right
 // after its own `drawn` is a cast on draw, `castOnDraw.ts`) and the plays still resolving, innermost
 // last, for `cardFx.ts`'s recipes (#21 Hinder, #27 Blood Ridden) and motifs (R2784000, with the ids its

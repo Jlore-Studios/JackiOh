@@ -1,6 +1,6 @@
 //! Fuzz-level invariants for zones, summoning sickness, exertion, game over, hidden information and owed
 //! work (SPEC §3, §4.1, §4.2, §9.3, §10.3, §10.8, R11, R49, R53, R83, R113, R171, R636;
-//! docs/polish/4-edge-cases.md "Fuzz invariants").
+//! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md "Fuzz invariants").
 //! `cargo jackioh fuzz` runs one monitor per game (SURFACE §8, §12), `fuzz --duos` one per duel through
 //! `DuosInvariantMonitor` (#1074; §13.4, §13.6), and the edge-case hunters reuse it.
 //!
@@ -82,14 +82,16 @@
 //!      damage chain, a reflection, a prompt, a turn end, or a unit of the other side in a secret grant's
 //!      disguise, which the forecast reads as its seat is shown, R5238001). 1v1 only.
 //!   I19 nothing reaches a Dormant card (§6.1 Dormant, §3.2, R1839000; #4454): `before` notes each Dormant
-//!      field card and its record (`SLUMBER_KEPT`); `after` fails an event that changes one and names it
-//!      (`reached_ids`) before its `awakened`, `starshipLaunched` or own `activated` (R1839001, R1839002),
-//!      and one whose record changed with no event. Lawful: a hull's `fused` then `starshipFused`
-//!      (R1852000, R3539004), an exile in a `BOARD_SWEEPS` card's run (R3539002, R3554002, R3567000), a
-//!      `controlChanged` or `bounced` after a board `swapped` or a `rotated` (R4454000), a board
-//!      restore's after its `rolledBack` (R4454002), a `bounced` after a `fused` that makes its kept card
-//!      GIGA (R5359001), and a `radiantSet` under Tears of the Kwzki Tree's world (R4454001). A card
-//!      Dormant mid-step is judged from the next; I14's branches and each Duos duel run it.
+//!      field card and its record (`SLUMBER_KEPT`) and opens `seams`' run record; `after` fails an event
+//!      that changes one and names it (`reached_ids`) before its `awakened`, `starshipLaunched` or own
+//!      `activated` (R1839001, R1839002), and one whose record changed with no event. Each event's card
+//!      is the one the run record says pushed it, read as I21 reads it (R5432000, R5500000). Lawful: a
+//!      hull's `fused` then `starshipFused` (R1852000, R3539004), an exile in a `BOARD_SWEEPS` card's
+//!      effect list (R3539002, R3554002, R3567000), a `controlChanged` or `bounced` after a board
+//!      `swapped` or a `rotated` in the same list (R4454000), a board restore's after its `rolledBack` in
+//!      it (R4454002), a `bounced` after a `fused` in it that makes its kept card GIGA (R5359001), and a
+//!      `radiantSet` under Tears of the Kwzki Tree's world (R4454001). A card Dormant mid-step is judged
+//!      from the next; I14's branches and each Duos duel run it.
 //!   I20 stored damage is what its events say (§4.4, §10.3, R78; #4478): each field card's `damage` is 0 on
 //!      arrival (`summoned`, `cardPlayed`), plus each `damage` on it, less each `healed`, as I9 holds a hero's
 //!      health; re-anchored by the lawful silent writers (`transformed`, `numberChanged` "health", a
@@ -97,24 +99,20 @@
 //!      leaves the field. Played path only (shadow history, so not on I14's copies); each Duos duel's
 //!      monitor runs it.
 //!   I21 no Spell changes a Unit Immune to Spells on the field (§6.1, R4453000; #4508): `before` notes each
-//!      field Unit immune by its layered keywords; `after` fails an event that changes one and names it
-//!      (`reached_ids`, I19's) while the card running is a Spell: its face's printed type in the catalog,
-//!      from its `hookResolving` (or the prompt its answer continues) to the next marker, trap, AI turn or
-//!      turn edge, a play nested in it being its own until its `cardResolved`, and a card set face-down
-//!      running as a Trap (M #99's row, R3806000). Lawful: anything inside an attack (R4508002), a
-//!      `controlChanged` or `bounced` after a board `swapped`, a `rotated` or a `rolledBack` and a
-//!      restore's `radiantSet` (R4508001), a `bounced` after a `fused` that makes its kept card GIGA
-//!      (R5359001), an exile in a `LANE_TAKERS` card's run (R4508004) or by the
-//!      Black Hole's pull at a turn's end (R4577008), a `radiantSet` under Tears of the Kwzki Tree's world
-//!      (R4508003), the state check's switch out of a barred Defense and a Burn or Toxic tick (R4508005),
-//!      and the state check's evolution of a Unit whose "Evolves when" holds after the step (R4623000),
-//!      with what its unmarked Evolve text then does to it in the same run (R5297000);
-//!      a `cardResolved` whose play the step never saw ends its run (R4604003), as does one of a play the
-//!      step's own prompt announced (R5344006), a Burn tick a Divine
-//!      Shield takes and an exile aura arriving by a `transformed` are the game's (R4604004), a hole
-//!      opened in the step pulls as one it began with (R4604007), and a Burn's removal in a turn's end is
-//!      its tick's (R4604008). A Unit is judged only while still on the field and immune after the step,
-//!      or gone from it with its own keywords immune until a `rolledBack` restores its side (R4604005). Reads the events
+//!      field Unit immune by its layered keywords and opens `seams`' run record; `after` fails an event that
+//!      changes one and names it (`reached_ids`, I19's) when the record says a Spell's effect list pushed it
+//!      (R5432000): the innermost card whose list was running, or a game step (the state check, an attack,
+//!      a turn's start or end, a turn played out inside the step), which is no Spell's, and for a
+//!      killerless `destroyed` the state check pushes, the first list running as a Spell that marked the
+//!      Unit. A Spell is its face's printed type in the catalog, a card set face-down, announced face-down
+//!      or whose trap fired running as a Trap (M #99's row, R3806000, R4599002). Lawful: a `controlChanged`
+//!      or `bounced` after a board `swapped`, a `rotated` or a `rolledBack` in the same list and a
+//!      restore's `radiantSet` (R4508001), a `bounced` after a `fused` in it that makes its kept card GIGA
+//!      (R5359001), an exile in a `LANE_TAKERS` card's list (R4508004) or after a board restore or
+//!      replacement in it (R4599010, R4599014), and a `radiantSet` under Tears of the Kwzki Tree's world
+//!      (R4508003). A Unit is judged only while still on the field and immune after the step, or gone from
+//!      it with its own keywords immune until a `rolledBack` restores its side (R4604005), and not once it
+//!      has left the field (R4599015) or a Nerf took its immunity (R4604012). Reads the events, the record
 //!      and the catalog, never `restrictions::unaffected_by`; I14's branches and each Duos duel run it.
 //!   I22 every `target` pick is one its source may aim at (§10.5 step 1, R450; #4540): no Dormant card,
 //!      whatever the source or none (R1839000); no face-up Evasive card in play from a Spell or Field
@@ -160,17 +158,17 @@ use crate::reduce::ReduceResult;
 use crate::state::{CardInstance, GameState, PendingChoice, find_instance};
 use crate::subsystems::activate::ActivateAction;
 use crate::testkit::played_attack::PlayedAttack;
-use crate::testkit::seams::{TargetDraw, TargetDrawBy};
+use crate::testkit::seams::{GameStep, RunCard, RunLog, RunRecord, SpanBy, TargetDraw, TargetDrawBy};
 use crate::wire::{
     Action, ActionBody, ActivationView, AttackHealth, BackrowView, CardType, CardView, DUOS_DUELS,
     DUOS_SEATS, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent, GameResult, HandView,
-    HookKind, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend, PlayerId, PlayerView,
-    Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team, Tuning, TuningChange, Zone,
+    Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend, PlayerId, PlayerView, Position,
+    PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team, Tuning, TuningChange, Zone,
     ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
 
 /// I6 under the 1,000-seed gate: every this-many-th state, setup's and the last always (the monitor
-/// budget of docs/polish/4-edge-cases.md: within 25% of the time without it). The 100-seed
+/// budget of https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md: within 25% of the time without it). The 100-seed
 /// waves check every state.
 pub const I6_GATE_STRIDE: usize = 5;
 
@@ -733,6 +731,32 @@ const BOARD_SWEEPS: [(&str, &str); 6] = [
     ("felinorsvshumans-082", "R3539002"),
 ];
 
+/// I19, I21: whether `def_id` is a card `table` names (`BOARD_SWEEPS`, `LANE_TAKERS`), or a fusion holding
+/// one, which carries its text (R43, R102).
+fn listed_or_fused(state: &GameState, table: &[(&str, &str)], def_id: &str) -> bool {
+    table.iter().any(|(listed, _)| *listed == def_id)
+        || crate::subsystems::fuse::fused_ingredients(state, def_id)
+            .is_some_and(|parts| parts.iter().any(|part| listed_or_fused(state, table, part)))
+}
+
+/// I19, I21: whether the card `source_id` runs a copied Spell's text that `table` names (C #57 Echo
+/// copying S+ #80 The Last Voyage, R399, R546): the copy its play fixed, kept in its memory in every pile.
+fn copies_listed(state: &GameState, table: &[(&str, &str)], source_id: &str) -> bool {
+    find_instance(state, source_id)
+        .and_then(|card| crate::subsystems::copied_text::copied_text_of(state, card))
+        .is_some_and(|copy| listed_or_fused(state, table, &copy.def_id))
+}
+
+/// I19, I21: whether the effect list the run record names `card` running is one of `table`'s: its
+/// definition, a fusion holding one (`listed_or_fused`), or a copier running one's text (`copies_listed`).
+fn runs_listed(state: &GameState, table: &[(&str, &str)], card: &RunCard) -> bool {
+    listed_or_fused(state, table, &card.def_id)
+        || card
+            .instance_id
+            .as_deref()
+            .is_some_and(|id| copies_listed(state, table, id))
+}
+
 /// A card's fields as JSON, by name: each optional field is absent when unset.
 fn card_fields(card: &CardInstance) -> Map<String, Value> {
     match serde_json::to_value(card).expect("a CardInstance serializes") {
@@ -1077,16 +1101,33 @@ struct SlumberMark {
     kept: Map<String, Value>,
 }
 
-/// I19: a board move the step is inside, from its event to the next `hookResolving`, trap or turn edge:
-/// a board swap or a rotation (`Swapped` of the board, `Rotated`; R73, R14), or a board restore
-/// (`RolledBack`: C+ #35 Rollback, S+ #84 Bogos Binted; R419, R3550007), or a Fuse's GIGA growth
-/// (`grows_giga`, R5359001).
+/// I19, I21: a board move a card's effect list made, which carries what it moves whole (R4454000,
+/// R4508001), kept per span of the run record (R5432000, R5500000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BoardMove {
+    /// A board swap or a rotation (`Swapped` of the board, `Rotated`; R73, R14).
     Carry,
+    /// A board restore (`RolledBack`: C+ #35 Rollback, S+ #84 Bogos Binted; R419, R3550007).
     Restore,
-    /// A Fuse's GIGA growth, which bounces what the kept card now covers (R5359001).
+    /// A side's board replaced (`BoardReplaced`: the Anomaly Found! token, which exiles every card on
+    /// the side and lays an Anomaly's board in its place; R4599014). I21's alone: I19 carries nothing on
+    /// it.
+    Replace,
+    /// A Fuse's GIGA growth, which bounces what the kept card now covers (`grows_giga`, R5359001).
     Grow,
+}
+
+/// I19, I21: the board move `event` is; a GIGA growth is a `fused`, judged as any event is (`grows_giga`).
+fn board_move(event: &GameEvent) -> Option<BoardMove> {
+    match event {
+        GameEvent::Swapped {
+            what: SwapWhat::Board,
+        }
+        | GameEvent::Rotated { .. } => Some(BoardMove::Carry),
+        GameEvent::RolledBack { .. } => Some(BoardMove::Restore),
+        GameEvent::BoardReplaced { .. } => Some(BoardMove::Replace),
+        _ => None,
+    }
 }
 
 /// I19, I21 (R5359000, R5359001): whether `event` is a `fused` that leaves its kept card GIGA, so the
@@ -1119,17 +1160,16 @@ fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Opt
         .find(|event| !(grows && matches!(event, GameEvent::Bounced { .. })))
 }
 
-/// I19: the Dormant field cards a step begins with, by instance id, and the run an answer step
-/// continues (`state.pending`'s resume: its card's definition and instance), which marks no
-/// `hookResolving` of its own (R2783000).
+/// I19: the Dormant field cards a step begins with, by instance id, and the card whose own Activate an
+/// answer step continues (`state.pending`'s resume instance, R1839002).
 #[derive(Clone, Debug)]
 struct SlumberStep {
     marks: IndexMap<String, SlumberMark>,
-    pending_def: Option<String>,
     pending_instance: Option<String>,
     /// R4524002: the field cards that run a copied board sweep as the step begins, a copied Spell's
-    /// (`copies_a_sweep`) or a copied Unit's (Stinkyscape #20 Tnack Trav, R1850000): read before the
-    /// step, since a sweep of its own side exiles the copier with its copy (R78).
+    /// (`copies_listed`) or a copied Unit's (Stinkyscape #20 Tnack Trav, R1850000): read before the
+    /// step, since a sweep of its own side exiles the copier with its copy (R78); a list the run record
+    /// names one of them running is a sweep.
     sweepers: IndexSet<String>,
 }
 
@@ -1164,36 +1204,23 @@ fn slumber_step(state: &GameState) -> SlumberStep {
         .filter(|placed| runs_a_copied_sweep(state, placed.card))
         .map(|placed| placed.card.id.clone())
         .collect();
-    let resume = state.pending.as_ref().map(|pending| &pending.resume);
+    let pending_instance = state
+        .pending
+        .as_ref()
+        .and_then(|pending| pending.resume.instance_id.clone());
     SlumberStep {
         marks,
-        pending_def: resume.map(|resume| resume.def_id.clone()),
-        pending_instance: resume.and_then(|resume| resume.instance_id.clone()),
+        pending_instance,
         sweepers,
     }
 }
 
-/// I19: whether `def_id`'s run is a board sweep (`BOARD_SWEEPS`): a card the table names, or a fusion
-/// holding one, which carries its text (R43, R102).
-fn is_board_sweep(state: &GameState, def_id: &str) -> bool {
-    BOARD_SWEEPS.iter().any(|(sweep, _)| *sweep == def_id)
-        || crate::subsystems::fuse::fused_ingredients(state, def_id)
-            .is_some_and(|parts| parts.iter().any(|part| is_board_sweep(state, part)))
-}
-
 /// I19 (R4524002): whether `card` runs a copied board sweep's text, a copied Unit's (Stinkyscape #20
-/// Tnack Trav, R1850000) or a copied Spell's (`copies_a_sweep`), so that a hook it resolves is a sweep.
+/// Tnack Trav, R1850000) or a copied Spell's (`copies_listed`), so that a list it runs is a sweep.
 pub fn runs_a_copied_sweep(state: &GameState, card: &CardInstance) -> bool {
-    crate::subsystems::unit_text::unit_text_of(card).is_some_and(|copy| is_board_sweep(state, &copy.def_id))
-        || copies_a_sweep(state, &card.id)
-}
-
-/// I19: whether the card `source_id` runs a copied Spell's text that is a board sweep (C #57 Echo
-/// copying S+ #80 The Last Voyage, R399, R546): the copy its play fixed, kept in its memory in every pile.
-fn copies_a_sweep(state: &GameState, source_id: &str) -> bool {
-    find_instance(state, source_id)
-        .and_then(|card| crate::subsystems::copied_text::copied_text_of(state, card))
-        .is_some_and(|copy| is_board_sweep(state, &copy.def_id))
+    crate::subsystems::unit_text::unit_text_of(card)
+        .is_some_and(|copy| listed_or_fused(state, &BOARD_SWEEPS, &copy.def_id))
+        || copies_listed(state, &BOARD_SWEEPS, &card.id)
 }
 
 /// I19: the cards an event changes and names (§10.3): the floor of what reaches a card, each id once.
@@ -1264,29 +1291,40 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// it wakes. The step's events are walked in order: a card's `awakened`, `starshipLaunched` or own
 /// `activated` (its waking Activate, the one ability it keeps, R1839001, R1839002, R3539004) frees it,
 /// and before that every event that changes it and names it (`reached_ids`) is a finding, but for the
-/// lawful ones:
+/// lawful ones. Each event is the doing of what the step's run record (`log`, `testkit::seams`) says
+/// pushed it, read as I21 reads it (R5432000, R5500000): the innermost card whose effect list was
+/// running, or a game step (the state check, an attack, a turn's start or end, a turn played out inside
+/// the step), which is no card's; a list run inside another's (a Spell a sweep's Cry plays) is its own
+/// card's until it ends, and the outer card's again after it (R4604013). The lawful ones:
 /// - a hull's fuse, `fused` with `starshipFused` naming the card right after it (`starship::fuse_copy_into`,
 ///   R1852000, R3539004); an Equip's (R2260000) or any other fuse onto it is not;
-/// - an `exiled` inside a `BOARD_SWEEPS` card's run, or a copier's running one's text (`copies_a_sweep`),
-///   from its `hookResolving` (or the prompt its answer continues) to the next marker, trap or turn edge
-///   (R3539002, R3554002, R3567000), and again once a card whose marker came after it resolves
-///   (`cardResolved`, R4604013: a Spell its Cry played);
-/// - a `controlChanged` or a `bounced` after a board `swapped` or a `rotated`, in the same window: the
-///   board move carries the card whole (R4454000; the bounce is R73's and R14's at a reserved or void
-///   zone, R88, R3554002);
-/// - a board restore's (`rolledBack`), in the same window: every card on a side it restores goes back as
+/// - an `exiled` in a `BOARD_SWEEPS` card's list, a fusion's holding one or a copier's running one's
+///   text (`runs_listed`), or a list a field card running a copied sweep as the step began runs
+///   (`sweepers`, R4524002): R3539002, R3554002, R3567000;
+/// - a `controlChanged` or a `bounced` after a board `swapped` or a `rotated` in the same list: the board
+///   move carries the card whole (R4454000; the bounce is R73's and R14's at a reserved or void zone,
+///   R88, R3554002);
+/// - a board restore's (`rolledBack`), in the same list: every card on a side it restores goes back as
 ///   the snapshot holds it, or to its hand with a `bounced`, a `controlChanged` for one that enters the
-///   side and a `radiantSet` for Bogos Binted's Radiant face (R4454002);
-/// - a `bounced` after a `fused` that makes its kept card GIGA (`grows_giga`), in the same window: the
+///   side and a `radiantSet` for Bogos Binted's Radiant face (R4454002, R4524001);
+/// - a `bounced` after a `fused` in the same list that makes its kept card GIGA (`grows_giga`): the
 ///   growth bounces what the card now covers (R5359001), and a hull's `starshipFused` follows the
 ///   bounces;
 /// - a `radiantSet` while Tears of the Kwzki Tree's world holds every card Radiant (`radiantWorld`,
 ///   R3569000, R4454001), which is no record change either.
 ///
+/// A board replacement carries nothing (R4599014 is I21's). An event no span of the record covers is no
+/// card's, so no sweep's and in no move's list (R5432000's limits: an engine delayed effect names none).
+///
 /// A card still the same instance, still Dormant and still on the field after the step, neither freed
 /// nor carried, holds the record it began with (`SLUMBER_KEPT`), which catches a change made with no
 /// event. A card that turns Dormant inside the step is judged from the next. Draws nothing.
-fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &GameState) -> Vec<String> {
+fn slumber_reach_findings(
+    step: &SlumberStep,
+    events: &[GameEvent],
+    after: &GameState,
+    log: &RunLog,
+) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     if step.marks.is_empty() {
         return found;
@@ -1299,71 +1337,23 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
         .into_iter()
         .collect();
     let mut carried: IndexSet<&str> = IndexSet::new();
-    let mut running: Option<&str> = step.pending_def.as_deref();
-    let mut sweeping = running.is_some_and(|def_id| is_board_sweep(after, def_id))
-        || step
-            .pending_instance
-            .as_deref()
-            .is_some_and(|id| copies_a_sweep(after, id) || step.sweepers.contains(id));
-    let mut moving: Option<BoardMove> = None;
-    // R4604013: the cards whose runs opened in the step and have not resolved, each with its sweep, the
-    // newest last: one that resolves gives the run back to the card still resolving beneath it.
-    let mut opened: Vec<(&str, &str, bool)> = Vec::new();
+    // R4454000, R4454002, R5359001: the board move each card's list made so far, by its span's place in
+    // the log (R5500000).
+    let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
     // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
     let radiant_world = after.radiant_world == Some(true);
     for (at, event) in events.iter().enumerate() {
-        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, as a board move does.
-        if grows_giga(after, event) {
-            moving = Some(BoardMove::Grow);
+        let span = log.span_at(at);
+        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, as a board move does; the
+        // `fused` itself is judged as any event is.
+        if let Some(span) = span.filter(|_| grows_giga(after, event)) {
+            windows.insert(span, BoardMove::Grow);
         }
-        match event {
-            GameEvent::HookResolving {
-                source_id, def_id, ..
-            } => {
-                running = Some(def_id);
-                sweeping = is_board_sweep(after, def_id)
-                    || copies_a_sweep(after, source_id)
-                    || step.sweepers.contains(source_id.as_str());
-                moving = None;
-                opened.retain(|(source, ..)| *source != source_id.as_str());
-                opened.push((source_id.as_str(), def_id.as_str(), sweeping));
-                continue;
+        if let Some(moved) = board_move(event) {
+            if let Some(span) = span {
+                windows.insert(span, moved);
             }
-            // R4604013: a Spell a sweep's Cry played (a fused Call to Chaos and A Glimpse into the Endless
-            // Sea, R43) resolved, and the sweep's run goes on.
-            GameEvent::CardResolved { instance_id, .. }
-                if opened.iter().any(|(source, ..)| *source == instance_id.as_str()) =>
-            {
-                opened.retain(|(source, ..)| *source != instance_id.as_str());
-                if let Some(&(_, def_id, sweep)) = opened.last() {
-                    running = Some(def_id);
-                    sweeping = sweep;
-                    moving = None;
-                }
-                continue;
-            }
-            GameEvent::TrapFired { def_id, .. } => {
-                running = Some(def_id);
-                sweeping = false;
-                moving = None;
-                continue;
-            }
-            GameEvent::TurnStarted { .. } | GameEvent::TurnEnded { .. } => {
-                running = None;
-                sweeping = false;
-                moving = None;
-                opened.clear();
-                continue;
-            }
-            GameEvent::Swapped {
-                what: SwapWhat::Board,
-            }
-            | GameEvent::Rotated { .. } => {
-                moving = Some(BoardMove::Carry);
-                continue;
-            }
-            GameEvent::RolledBack { sides, .. } => {
-                moving = Some(BoardMove::Restore);
+            if let GameEvent::RolledBack { sides, .. } = event {
                 // R4454002: what stood on a restored side goes back as the snapshot holds it, awake if
                 // it was then, so for the rest of the step it is no longer the Dormant card the step
                 // began with (R4524001); one the snapshot holds Dormant is marked again from the next.
@@ -1373,16 +1363,38 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
                         .filter(|(_, mark)| sides.contains(&mark.side))
                         .map(|(id, _)| id.as_str()),
                 );
-                continue;
             }
-            GameEvent::Awakened { instance_id, .. }
-            | GameEvent::StarshipLaunched { instance_id, .. }
-            | GameEvent::Activated { instance_id, .. } => {
-                released.insert(instance_id);
-                continue;
-            }
-            _ => {}
+            continue;
         }
+        if let GameEvent::Awakened { instance_id, .. }
+        | GameEvent::StarshipLaunched { instance_id, .. }
+        | GameEvent::Activated { instance_id, .. } = event
+        {
+            released.insert(instance_id);
+            continue;
+        }
+        // R5500000: the card whose effect list pushed it, as the run record says; a game step, or no
+        // span, is no card's.
+        let source = span.and_then(|span| match &log.spans[span].by {
+            SpanBy::Card(card) => Some(card),
+            SpanBy::Game(_) => None,
+        });
+        let window = span.and_then(|span| windows.get(&span)).copied();
+        let carries = matches!(
+            window,
+            Some(BoardMove::Carry | BoardMove::Restore | BoardMove::Grow)
+        );
+        let sweeping = source.is_some_and(|card| {
+            runs_listed(after, &BOARD_SWEEPS, card)
+                || card
+                    .instance_id
+                    .as_deref()
+                    .is_some_and(|id| step.sweepers.contains(id))
+        });
+        let running = source
+            .map(|card| card.def_id.as_str())
+            .filter(|def_id| !def_id.is_empty())
+            .unwrap_or("no card");
         for id in reached_ids(event) {
             let Some((id, mark)) = step.marks.get_key_value(id) else {
                 continue;
@@ -1401,20 +1413,20 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
                 {
                     carried.insert(id);
                 }
-                // R3539002, R3554002, R3567000: a board sweep.
+                // R3539002, R3554002, R3567000: a board sweep's list.
                 GameEvent::Exiled { .. } if sweeping => {
                     released.insert(id);
                 }
-                // R4454000, R4454002: a board move carries it whole, or bounces it on the way; R5359001: a
-                // growing GIGA bounces it.
-                GameEvent::ControlChanged { .. } if moving.is_some() => {
+                // R4454000, R4454002: a board move in the same list carries it whole, or bounces it on the
+                // way; R5359001: a growing GIGA bounces it.
+                GameEvent::ControlChanged { .. } if carries => {
                     carried.insert(id);
                 }
-                GameEvent::Bounced { .. } if moving.is_some() => {
+                GameEvent::Bounced { .. } if carries => {
                     released.insert(id);
                 }
                 // R4454002: Bogos Binted's Radiant face rebuilds its side Radiant.
-                GameEvent::RadiantSet { .. } if moving == Some(BoardMove::Restore) => {
+                GameEvent::RadiantSet { .. } if window == Some(BoardMove::Restore) => {
                     carried.insert(id);
                 }
                 // R4454001: Tears of the Kwzki Tree's world.
@@ -1426,7 +1438,7 @@ fn slumber_reach_findings(step: &SlumberStep, events: &[GameEvent], after: &Game
                         event.event_type().as_str(),
                         mark.label,
                         after.turn,
-                        running.unwrap_or("no card")
+                        running
                     ));
                     released.insert(id);
                 }
@@ -1469,35 +1481,16 @@ struct ImmuneMark {
     /// Whether its own keywords hold the immunity (`layers::card_keywords` and its conditional ones), so
     /// it is still judged once the step takes it off the field, where no aura reaches it.
     own: bool,
-    /// R4599008: the damage it holds as the step begins, which a death of the layers' meets.
-    damage: i32,
-    /// R4577008: the side it stands on and the lanes it covers as the step begins, which the Black Hole's
-    /// pull at a turn's end reads.
+    /// R4604005: the side it stands on as the step begins, which a `rolledBack` may restore.
     side: PlayerId,
-    lanes: Vec<i32>,
-    /// R4783000: the Allure waiting on it as the step begins (R963, `DELAYED_ALLURE_HOOK`), by its entry's
-    /// id, with the player whose turn's start it waits for.
-    allure: Option<(String, PlayerId)>,
 }
 
-/// I21: the Units Immune to Spells a step begins with, by instance id; the cards then set face-down on
-/// either field, whose runs are a Trap's; and the run an answer step continues (`state.pending`'s
-/// resume), which marks no `hookResolving` of its own (R2783000).
+/// I21: the Units Immune to Spells a step begins with, by instance id, and the cards then set face-down
+/// on either field, whose runs are a Trap's.
 #[derive(Clone, Debug)]
 struct ImmuneStep {
     marks: IndexMap<String, ImmuneMark>,
     set: IndexSet<String>,
-    /// R4577008: the Black Hole the step begins with, when it pulls at a turn's end (R4440050).
-    hole: Option<crate::geometry::BlackHole>,
-    pending_def: Option<String>,
-    pending_instance: Option<String>,
-    /// R4599004: whether a card laying an exile aura acts on the field as the step begins.
-    board_exiles: bool,
-    /// R4783000: whose turn's start stage the step begins in (a stage a prompt paused, R62).
-    start_of: Option<PlayerId>,
-    /// R4604008: the step begins inside a turn's end (`Phase::End`: an answer step resuming it), where the
-    /// Burn tick may still come.
-    ending: bool,
 }
 
 /// I21: the state a step begins on, as I21 reads it: every Unit on either field (`zones::active_units_of`,
@@ -1519,21 +1512,10 @@ fn immune_step(state: &GameState) -> ImmuneStep {
             let mark = ImmuneMark {
                 label: name_of(unit),
                 own,
-                damage: unit.damage,
                 side: match unit.zone {
                     Zone::Field { player, .. } => player,
                     _ => unit.controller,
                 },
-                lanes: crate::giga::lanes_of(unit),
-                allure: state
-                    .delayed
-                    .iter()
-                    .find(|entry| {
-                        entry.resume.hook == crate::effects::delay::DELAYED_ALLURE_HOOK
-                            && entry.at.phase == Phase::Start
-                            && entry.watch.as_deref() == Some(unit.id.as_str())
-                    })
-                    .map(|entry| (entry.id.clone(), entry.at.player)),
             };
             (unit.id.clone(), mark)
         })
@@ -1543,17 +1525,7 @@ fn immune_step(state: &GameState) -> ImmuneStep {
         .filter(|placed| matches!(placed.zone, Zone::Field { .. }) && placed.card.set_as.is_some())
         .map(|placed| placed.card.id.clone())
         .collect();
-    let resume = state.pending.as_ref().map(|pending| &pending.resume);
-    ImmuneStep {
-        marks,
-        set,
-        hole: state.black_hole.filter(crate::geometry::BlackHole::pulls_at_end),
-        pending_def: resume.map(|resume| resume.def_id.clone()),
-        pending_instance: resume.and_then(|resume| resume.instance_id.clone()),
-        board_exiles: exile_aura_stands(state),
-        start_of: (state.phase == Phase::Start).then_some(state.active),
-        ending: state.phase == Phase::End,
-    }
+    ImmuneStep { marks, set }
 }
 
 /// I21: the Spells whose run takes a whole lane, an immune Unit with it, each with the ruling that lets
@@ -1566,303 +1538,64 @@ const LANE_TAKERS: [(&str, &str); 2] = [
     ("stinkyscapeplus-078", "R4508004"),
 ];
 
-/// I21: whether `def_id`'s run takes a lane (`LANE_TAKERS`), or a fusion's holding one (R43, R102).
-fn takes_a_lane(state: &GameState, def_id: &str) -> bool {
-    LANE_TAKERS.iter().any(|(taker, _)| *taker == def_id)
-        || crate::subsystems::fuse::fused_ingredients(state, def_id)
-            .is_some_and(|parts| parts.iter().any(|part| takes_a_lane(state, part)))
-}
-
-/// I21: whether the card `source_id` runs a copied Spell's text that takes a lane (C #57 Echo, R399).
-fn copies_a_lane_taker(state: &GameState, source_id: &str) -> bool {
-    find_instance(state, source_id)
-        .and_then(|card| crate::subsystems::copied_text::copied_text_of(state, card))
-        .is_some_and(|copy| takes_a_lane(state, &copy.def_id))
-}
-
-/// I21: whether the run of `def_id`, the card `source_id` names, is a Spell's: the face it runs on (the
-/// card's own, read where it is now, else the base face) printed as a Spell in the catalog, not a Field
-/// Spell or a Trap. A card set face-down runs as a Trap, as it is set and as it reveals (M #99's row,
-/// R3806000: Immune to Spells does not stop it): one set as the step began (`set`), one whose trap fired
-/// in it (`fired`) or one set as it ends. Read off the catalog, never `restrictions::effect_is_from_spell`.
-fn runs_a_spell(
-    state: &GameState,
-    def_id: &str,
-    source_id: Option<&str>,
-    set: &IndexSet<String>,
-    fired: &IndexSet<&str>,
-) -> bool {
-    if def_id.is_empty() || crate::catalog::find_def(Some(state), def_id).is_none() {
+/// I21: whether the effect list the run record names `card` running is a Spell's: the face it runs on
+/// (the card's own, read where it is now, else the one the record names) printed as a Spell in the
+/// catalog, not a Field Spell or a Trap. A card set face-down runs as a Trap, as it is set and as it
+/// reveals (M #99's row, R3806000: Immune to Spells does not stop it): one set as its list ended
+/// (`face_down`), one set as the step began (`set`), one announced face-down or whose trap fired in it
+/// (`fired`, R4599002) or one set as the step ends. Read off the catalog, never
+/// `restrictions::effect_is_from_spell`.
+fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired: &IndexSet<&str>) -> bool {
+    if card.face_down
+        || card.def_id.is_empty()
+        || crate::catalog::find_def(Some(state), &card.def_id).is_none()
+    {
         return false;
     }
+    let source_id = card.instance_id.as_deref();
     let source = source_id.and_then(|id| find_instance(state, id));
     if source_id.is_some_and(|id| set.contains(id) || fired.contains(id))
         || source.is_some_and(|card| card.set_as.is_some())
     {
         return false;
     }
-    let radiant = source.is_some_and(|card| card.radiant);
-    crate::faces::card_type_of_face(state, def_id, radiant) == CardType::Spell
+    let radiant = source.map_or(card.radiant, |card| card.radiant);
+    crate::faces::card_type_of_face(state, &card.def_id, radiant) == CardType::Spell
 }
 
-/// I21: a window a Spell's run is inside, from its event to the next `hookResolving`, trap or turn edge.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ImmuneWindow {
-    /// A board swap or a rotation (`Swapped` of the board, `Rotated`; R73, R14).
-    Carry,
-    /// A board restore (`RolledBack`: C+ #35 Rollback, S+ #84 Bogos Binted; R419, R3550007).
-    Restore,
-    /// A side's board replaced (`BoardReplaced`: the Anomaly Found! token, which exiles every card on
-    /// the side and lays an Anomaly's board in its place; R4599014).
-    Replace,
-    /// An attack the Spell forced or declared for its controller (`AttackDeclared`).
-    Combat,
-    /// A Fuse's GIGA growth, which bounces what the kept card now covers (`grows_giga`, R5359001).
-    Grow,
-}
-
-/// I21: the card running as the walk reads it: its definition, whether its run is a Spell's, whether
-/// it takes a lane, and the window it is inside.
-#[derive(Clone, Copy, Debug)]
-struct ImmuneRun<'e> {
-    running: Option<&'e str>,
-    /// R4599001: the instance whose run it is, when known: a hit credited to it is its own.
-    source: Option<&'e str>,
-    spell: bool,
-    takes_lane: bool,
-    window: Option<ImmuneWindow>,
-}
-
-impl ImmuneRun<'_> {
-    const NONE: ImmuneRun<'static> = ImmuneRun {
-        running: None,
-        source: None,
-        spell: false,
-        takes_lane: false,
-        window: None,
-    };
-}
-
-/// I21: whether `event` is an affliction's tick on `id` (R4508005): a sourceless hit via Burn or Toxic
-/// (`afflictions::tick_burn_at_turn_end`, `tick_at_turn_start`; R4154000, R3540001), or the Burn's
-/// removal right after its hit. R4604004: a Burn tick a Divine Shield takes (§4.4 step 1) is its
-/// `divineShieldLost` right before the Burn's removal, and that removal.
-fn ticks_on(event: &GameEvent, previous: Option<&GameEvent>, next: Option<&GameEvent>, id: &str) -> bool {
-    let tick = |event: &GameEvent| match event {
-        GameEvent::Damage {
-            source_id: None,
-            target_id,
-            via: Some(KeywordKind::Burn | KeywordKind::Toxic),
-            ..
-        }
-        | GameEvent::DamageAbsorbed {
-            source_id: None,
-            target_id,
-            via: Some(KeywordKind::Burn | KeywordKind::Toxic),
-            ..
-        } => target_id == id,
-        _ => false,
-    };
-    let burn_removed = |event: &GameEvent| {
-        matches!(
-            event,
-            GameEvent::CounterChanged {
-                instance_id,
-                counter: crate::wire::CounterKind::Burn,
-                value: 0,
-                ..
-            } if instance_id == id
-        )
-    };
-    let shield_lost =
-        |event: &GameEvent| matches!(event, GameEvent::DivineShieldLost { instance_id } if instance_id == id);
-    tick(event)
-        || matches!(
-            event,
-            GameEvent::CounterChanged {
-                counter: crate::wire::CounterKind::Burn,
-                value: 0,
-                ..
-            }
-        ) && previous.is_some_and(tick)
-        || shield_lost(event) && next.is_some_and(burn_removed)
-        || burn_removed(event) && previous.is_some_and(shield_lost)
-}
-
-/// I21, R4828001: whether a killerless `destroyed` of `id` may be the settle collecting what an
-/// affliction's tick killed (R4508005): `before`, the step's events ahead of it, holds a tick's hit on
-/// `id` that landed (a sourceless `damage` via Burn or Toxic) since the last marker of a run. The tick
-/// runs once a turn's end has run its hooks, and no state check runs inside it
-/// (`afflictions::tick_burn_at_turn_end`, R59), so what it killed is collected in whatever run was
-/// open, a Spell's hand trigger's among them (S #34 Drone Core VIII's Float), before the next marker.
-fn killed_by_a_tick(before: &[GameEvent], id: &str) -> bool {
-    before
-        .iter()
-        .rev()
-        .take_while(|event| !ends_a_run(event))
-        .any(|event| {
-            matches!(
-                event,
-                GameEvent::Damage {
-                    source_id: None,
-                    target_id,
-                    via: Some(KeywordKind::Burn | KeywordKind::Toxic),
-                    ..
-                } if target_id == id
-            )
-        })
-}
-
-/// I21: whether `event` ends the run open before it, as the walk in `immune_reach_findings` reads it: a
-/// marker, a trap, a turn edge, the AI's turn, or a play's start or end.
-fn ends_a_run(event: &GameEvent) -> bool {
-    matches!(
-        event,
-        GameEvent::HookResolving { .. }
-            | GameEvent::TrapFired { .. }
-            | GameEvent::TurnEnded { .. }
-            | GameEvent::TurnStarted { .. }
-            | GameEvent::AutopilotEngaged { .. }
-            | GameEvent::CardPlayed { .. }
-            | GameEvent::CardResolved { .. }
-    )
-}
-
-/// I21, R5297000: whether `id`'s own `evolved` came in the run open now (`before`, the step's events ahead
-/// of the one judged, back to the last run's start). The settled state check queues a standing evolution's
-/// Evolve text behind it (`evolution::evolve_standing`), and that run marks nothing
-/// (`hook_marks::hook_kind_of` names no `evolve`), so what it does to its own card lands in whatever run was
-/// open: C+ #49 Jay Fungus's "Gain Poisonous" in M #21 API Key Fishing's end-of-turn run (fuzz seed 11717).
-fn evolved_in_the_run(before: &[GameEvent], id: &str) -> bool {
-    before
-        .iter()
-        .rev()
-        .take_while(|event| !ends_a_run(event))
-        .any(|event| matches!(event, GameEvent::Evolved { instance_id, .. } if instance_id == id))
-}
-
-/// I21, R4623000: whether `id` stands on the field after the step with its own "Evolves when" holding
-/// (R3536001): the settled state check's evolution (`evolution::evolve_standing`), the game's rule reading
-/// the card's own condition, whose `evolved` lands in the open run, as its Evolve text then does with no
-/// marker of its own (R5297000, `evolved_in_the_run`).
-fn evolves_standing(after: &GameState, id: &str) -> bool {
-    find_instance(after, id).is_some_and(|card| {
-        matches!(card.zone, Zone::Field { .. })
-            && crate::scripts::script_of(after, card)
-                .evolves_when
-                .as_ref()
-                .is_some_and(|when| {
-                    when(crate::script::HookArgs {
-                        state: after,
-                        self_: card,
-                        radiant: card.radiant,
-                    })
-                })
-    })
-}
-
-/// I21, R4601000: whether a card acting on the field after the step lays an exile aura (R1850002,
-/// Stinkyscape #115 Scornboi). Its standing exile at the state check is the board's rule, not a Spell's,
-/// and runs with no marker of its own, so an `exiled` in a Spell's run may be its: a Spell's summon of
-/// Scornboi exiles an immune Unit that is neither Human nor a Starship (fuzz `--duos`, seed 3 with IA
-/// #45 to #54 forced).
-fn exile_aura_stands(after: &GameState) -> bool {
-    PLAYER_IDS.into_iter().any(|player| {
-        crate::zones::acting_on(after, player, crate::zones::StandingAt::ItsLane)
-            .into_iter()
-            .any(|card| {
-                !crate::preview::lasting_text_off(after, card)
-                    && !crate::scripts::script_of(after, card).exile_auras.is_empty()
-            })
-    })
-}
-
-/// I21, R4863000: whether the run open now is a play's that a card that is no Spell cast while its own
-/// run was open (`nested`'s innermost entry: the play and the run it interrupted). A board-wide destroy
-/// only marks (R59) and no state check runs before the cast resolves, so the play's own state check
-/// collects, with no marker of its own, the marks the casting card left: a fused Unit carrying C+ #73
-/// Call to Chaos (Classic+ Edition)'s text destroys every enemy permanent, then casts a random Call to
-/// Chaos, whose state check collects them. The casting card's destroy is no Spell's (R4453000).
-fn collects_a_casters_marks(nested: &[(&str, ImmuneRun<'_>)]) -> bool {
-    nested
-        .last()
-        .is_some_and(|(_, outer)| outer.running.is_some() && !outer.spell)
-}
-
-/// I21, R4577008: whether an `exiled` of `mark`'s Unit may be the Black Hole's pull at the end of `ended`'s
-/// turn (R4440050, `geometry::pull_at_turn_end`): the step began with a hole that pulls at a turn's end and
-/// pulls that player's permanents, the turn has ended, and the Unit stood on that player's side one lane
-/// from the hole, where one step toward it reaches it (R3554001). The hole is the board's, not the Spell's.
-fn pulled_into_the_hole(
-    hole: Option<crate::geometry::BlackHole>,
-    ended: Option<PlayerId>,
-    mark: &ImmuneMark,
-) -> bool {
-    let (Some(hole), Some(player)) = (hole, ended) else {
-        return false;
-    };
-    mark.side == player
-        && hole.pulls.is_none_or(|pulls| pulls == player)
-        && mark.lanes.iter().any(|lane| (lane - hole.lane).abs() == 1)
-}
-
-/// I21 (§6.1 Immune to Spells, R4453000): no Spell changes a Unit Immune to Spells on the field. The
-/// step's events are walked in order, tracking the card running (`hookResolving`, a trap, a turn edge
-/// and the AI's turn; a play nested in a run is its own from its `cardPlayed` to its `cardResolved`,
-/// whose unmarked hooks are no Spell's): while it is a Spell (`runs_a_spell`), every event that changes
+/// I21 (§6.1 Immune to Spells, R4453000): no Spell changes a Unit Immune to Spells on the field. Each
+/// event is the doing of what the step's run record (`log`, `testkit::seams`, R5432000) says pushed it:
+/// the innermost card whose effect list was running, or a game step (the state check, an attack, a turn's
+/// start or end, a turn played out inside the step), which is no Spell's; a killerless `destroyed` the
+/// state check pushes is the first list running as a Spell that marked the Unit before it, if any (§6.3
+/// Destroy marks, §4.5 collects). While the card is a Spell (`runs_a_spell`), every event that changes
 /// and names (`reached_ids`) a Unit immune as the step began (`step`) is a finding, once per Unit, but for
-/// the lawful ones:
-/// - anything inside an attack the Spell declared or forced, its combat, hooks and deaths (R4508002):
-///   §6.1's immunity is no restriction on attacks, and the attacking Unit is what reaches its target;
-/// - a `controlChanged` or a `bounced` after a board `swapped`, a `rotated` or a `rolledBack`, and a
-///   board restore's `radiantSet` (R4508001; R4454000, R4454002): the board move carries it whole;
-/// - a `bounced` after a `fused` that makes its kept card GIGA (`grows_giga`, R5359001): the growth
-///   bounces what the card now covers, the board's rule as a lane taker's is;
-/// - an `exiled` in a `LANE_TAKERS` card's run (R4508004): the lane goes with all it holds; and one of
-///   a Unit the Black Hole's pull swallows at a turn's end (R4577008, `pulled_into_the_hole`), a stage of
-///   the turn's end with no marker of its own, which follows whatever Spell's trigger ran last (R4440050);
-/// - a `radiantSet` while Tears of the Kwzki Tree's world holds every card Radiant (R4508003, R4454001);
-/// - the game's own rules that run inside the Spell's run with no marker (R4508005): §4.5 step 1's
-///   switch out of Defense of a Unit the board bars from it (`forbidden_defense`, I17's), and a Burn or
-///   Toxic tick (`ticks_on`); the settled state check's `evolved` of a Unit whose "Evolves when" holds
-///   after the step (R4623000, `evolves_standing`); an `exiled` while a card laying an exile aura
-///   stands after the step (R4601000, `exile_aura_stands`: Stinkyscape #115 Scornboi, which a Spell's
-///   summon may bring in); and a killerless `destroyed` in a play a running card that is no Spell cast,
-///   whose state check collects that card's marks (R4863000, `collects_a_casters_marks`);
-/// - a `destroyed` credited to another card than the running one (R4599001), or killerless with its max
-///   health at most the damage it holds, the layers' (R4599008); an `exiled` while an exile aura stood or
-///   arrived in the step (R4599004), or after a board restore or replacement (R4599010, R4599014);
-/// - the one `controlChanged` or killerless `destroyed` of a Unit its Allure takes in the turn's start
-///   stage once its mark came off (R4783000, `allure_resolved`): the engine runs it with no marker, after
-///   whatever Spell the stage ran last;
-/// - R5166000: a killerless `destroyed` a play's announcement follows, past the tributed set's own events:
-///   its Tribute (`paid_as_a_tribute`).
-/// - R5297000: an event naming a Unit after its own such `evolved` in the same run (`evolved_in_the_run`):
-///   its Evolve text, which the state check queues and which runs with no marker.
-/// - R5344007: the `damage` of a Feng Shui's hit on a play it punished (its `fengShui` negative), the
-///   first by that judge after the play's `cardResolved` (R983), wherever a redirect lands it: a Field
-///   Spell's, with no marker, inside the run the play was nested in.
+/// the Spell's own effects a rule lets:
+/// - a `controlChanged` or a `bounced` after a board `swapped`, a `rotated` or a `rolledBack` in the
+///   same list, and a board restore's `radiantSet` (R4508001; R4454000, R4454002): the board move
+///   carries it whole;
+/// - a `bounced` after a `fused` in the same list that makes its kept card GIGA (`grows_giga`,
+///   R5359001): the growth bounces what the card now covers, the board's rule as a lane taker's is;
+/// - an `exiled` in a `LANE_TAKERS` card's list (R4508004): the lane goes with all it holds; or after a
+///   board restore or replacement in it (R4599010, R4599014), which takes the side as it stands;
+/// - a `radiantSet` while Tears of the Kwzki Tree's world holds every card Radiant (R4508003, R4454001).
 ///
-/// - R4604004: a Burn tick a Divine Shield takes (`ticks_on`: its `divineShieldLost`, then the Burn's
-///   removal), and an `exiled` once a card laying an exile aura arrives by a `transformed` (S+ #104
-///   Tireless Cultivation turning a Drone into S #115 Scornboi), as by a `summoned`; R4604007: the Black
-///   Hole's pull of a hole opened in the step, when the step began with none (R4577008's lanes and side);
-///   R4604008: a Burn's removal anywhere in a turn's end, from its `turnEnded` (or a step resuming it) to
-///   the next `turnStarted`, where its tick's hit may show nothing (a hit of 0) or a damage chain's echoes
-///   may come between.
-///
-/// A card announced face-down in the step runs as a Trap (R4599002); from a turn's end to the next turn's
-/// start a Spell's standing trigger opens no run (R4599007); once an event moves a Unit off the field,
-/// no later one naming its id is judged (R4599015); a `cardResolved` whose `cardPlayed` the step never saw
-/// ends the run (R4604003), as does one of a play announced from the prompt the step answers, whose run
-/// that step resumes (R5344006); and a `rolledBack` releases the Units of the sides it restores that are off
-/// the field as the step ends, whose own keywords as it began no longer judge them (R4604005, R4524001).
+/// A card announced face-down in the step, or whose trap fired in it, runs as a Trap (R4599002); once an
+/// event moves a Unit off the field, no later one naming its id is judged (R4599015), nor once a Nerf
+/// takes its Immune to Spells away (R4604012); and a `rolledBack` releases the Units of the sides it
+/// restores that are off the field as the step ends, whose own keywords as it began no longer judge them
+/// (R4604005, R4524001).
 ///
 /// A Unit is judged only when it is still on the field and still immune after the step (an aura that
 /// dropped mid-step, or a step that first took its immunity away, makes no finding), or when it is gone
-/// from the field and its own keywords held the immunity. A Spell's delayed effect, and its run after a
-/// nested marker, carry no marker of the Spell's, so I21 cannot see them. Draws nothing.
-fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameState) -> Vec<String> {
+/// from the field and its own keywords held the immunity. With no record (an `after` with no `before`),
+/// nothing is judged. Draws nothing.
+fn immune_reach_findings(
+    step: &ImmuneStep,
+    events: &[GameEvent],
+    after: &GameState,
+    log: &RunLog,
+) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     if step.marks.is_empty() {
         return found;
@@ -1882,196 +1615,49 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
     if judged.is_empty() {
         return found;
     }
-    let barred = crate::restrictions::defense_barred(after);
-    let mut released: IndexSet<&str> = IndexSet::new();
-    // The ids a `trapFired` named so far: a card set face-down whose trap fires runs as a Trap.
+    // R4599002: the cards announced face-down in the step, under the id each is played as too (a set
+    // Spell that resolves as it is set may be gone by the step's end), and those whose trap fired.
     let mut fired: IndexSet<&str> = IndexSet::new();
-    let pending = step.pending_instance.as_deref();
-    let mut run = ImmuneRun {
-        running: step.pending_def.as_deref(),
-        source: pending,
-        spell: step
-            .pending_def
-            .as_deref()
-            .is_some_and(|def_id| runs_a_spell(after, def_id, pending, &step.set, &fired)),
-        takes_lane: step
-            .pending_def
-            .as_deref()
-            .is_some_and(|def_id| takes_a_lane(after, def_id))
-            || pending.is_some_and(|id| copies_a_lane_taker(after, id)),
-        window: None,
-    };
-    // The runs a nested play interrupted, each with the card it plays, innermost last.
-    let mut nested: Vec<(&str, ImmuneRun<'_>)> = Vec::new();
-    // R4508003: under Tears of the Kwzki Tree every card is Radiant (R3569000).
-    let radiant_world = after.radiant_world == Some(true);
-    // R4577008: whose turn has ended in this step, so the Black Hole's pull may follow; R4604007: the
-    // hole the step begins with, or else one opened in it that is still open as it ends.
-    let mut ended: Option<PlayerId> = None;
-    let hole = step
-        .hole
-        .or(after.black_hole.filter(crate::geometry::BlackHole::pulls_at_end));
-    // R4604008: inside a turn's end, from its `turnEnded` (or a step resuming it) to the next turn's
-    // `turnStarted`, where every Burn ticks and is removed (`afflictions::tick_burn_at_turn_end`).
-    let mut turn_end = step.ending;
-    // R4599004: whether an exile aura stood as the step began, or a card laying one arrived in it.
-    let mut exile_aura = step.board_exiles;
-    // R4599008: the damage each Unit took in the step so far, on top of its mark's.
-    let mut taken: IndexMap<&str, i32> = IndexMap::new();
-    // R4783000: whose turn's start stage the walk is in, and the Units whose Allure mark came off in it,
-    // which the Allure's steal (or its destroy for want of room) names next.
-    let mut stage = step.start_of;
-    let mut allure_off: IndexSet<&str> = IndexSet::new();
-    // R5344007: each play a Feng Shui punished in the step, with its judge, and the judges whose hit on
-    // a play that has resolved is still to come (R983: the hit follows its `cardResolved`).
-    let mut punished: Vec<(&str, &str)> = Vec::new();
-    let mut owed_hits: Vec<&str> = Vec::new();
-    for (at, event) in events.iter().enumerate() {
-        if let GameEvent::FengShui {
-            instance_id,
-            source_id,
-            outcome: crate::wire::FengShuiOutcome::Negative,
-            ..
-        } = event
-        {
-            punished.push((instance_id.as_str(), source_id.as_str()));
-        }
-        let feng_shui_hit = match event {
-            GameEvent::Damage {
-                source_id: Some(source),
-                ..
-            } => owed_hits
-                .iter()
-                .position(|judge| *judge == source.as_str())
-                .map(|owed| owed_hits.remove(owed))
-                .is_some(),
-            _ => false,
-        };
-        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, the board's rule.
-        if grows_giga(after, event) {
-            run.window = Some(ImmuneWindow::Grow);
-        }
+    for event in events {
         match event {
-            GameEvent::HookResolving {
-                source_id,
-                def_id,
-                hook,
-                ..
-            } => {
-                // R4599007: from a turn's end to the next turn's start, a standing trigger opens no Spell's
-                // run: R62's tail (the end-of-turn delayed effects, the Burn tick, the Black Hole's pull,
-                // cleanup) follows the triggers that answer the `turnEnded` with no marker of its own.
-                let standing = matches!(hook, HookKind::Whenever | HookKind::EndOfTurn);
-                run = ImmuneRun {
-                    running: Some(def_id),
-                    source: Some(source_id),
-                    spell: runs_a_spell(after, def_id, Some(source_id), &step.set, &fired)
-                        && !(standing && ended.is_some()),
-                    takes_lane: takes_a_lane(after, def_id) || copies_a_lane_taker(after, source_id),
-                    window: None,
-                };
-                continue;
-            }
-            // R4599002: a card announced face-down in the step runs as a Trap, under the id it is
-            // played as too (a set Spell that resolves as it is set may be gone by the step's end).
             GameEvent::CardAnnounced {
                 instance_id,
                 face_down: Some(true),
                 ..
-            } => {
+            }
+            | GameEvent::TrapFired { instance_id, .. } => {
                 fired.insert(instance_id);
-                continue;
             }
-            GameEvent::TrapFired {
-                instance_id, def_id, ..
-            } => {
-                fired.insert(instance_id);
-                run = ImmuneRun {
-                    running: Some(def_id),
-                    source: Some(instance_id),
-                    ..ImmuneRun::NONE
-                };
-                continue;
-            }
-            GameEvent::TurnEnded { player, .. } => {
-                ended = Some(*player);
-                turn_end = true;
-                stage = None;
-                run = ImmuneRun::NONE;
-                continue;
-            }
-            GameEvent::TurnStarted { player, .. } => {
-                ended = None;
-                turn_end = false;
-                stage = Some(*player);
-                run = ImmuneRun::NONE;
-                continue;
-            }
-            GameEvent::AutopilotEngaged { .. } => {
-                ended = None;
-                run = ImmuneRun::NONE;
-                continue;
-            }
-            GameEvent::Marked {
-                instance_id,
-                mark,
-                added: false,
-                ..
-            } if mark == crate::effects::delay::ALLURE_MARK => {
-                allure_off.insert(instance_id);
-                continue;
-            }
-            // A play begins its own run (its `onPlayHook`s and its arrival are no Spell's), and the run it
-            // interrupted goes on once it resolves.
             GameEvent::CardPlayed {
                 instance_id,
-                former_id,
+                former_id: Some(former),
                 ..
-            } => {
-                if former_id.as_deref().is_some_and(|former| fired.contains(former)) {
-                    fired.insert(instance_id);
-                }
-                // R5344006: a play the step's own prompt announces (the pick a Cast on draw asks for) runs
-                // in the run the step resumes, so it interrupts none: what follows its `cardResolved` is
-                // the run an earlier step's marker opened, which this step cannot read, judged as none.
-                let own_prompt = pending.is_some_and(|pending| {
-                    run.source == Some(pending)
-                        && (pending == instance_id.as_str() || former_id.as_deref() == Some(pending))
-                });
-                nested.push((instance_id, if own_prompt { ImmuneRun::NONE } else { run }));
-                run = ImmuneRun::NONE;
-                continue;
+            } if fired.contains(former.as_str()) => {
+                fired.insert(instance_id);
             }
-            // R4604003: a card resolved whose play the step never saw (an answer step's resumed cast) ends
-            // the run it was.
-            GameEvent::CardResolved { instance_id, .. } => {
-                owed_hits.extend(
-                    punished
-                        .iter()
-                        .filter(|(played, _)| played == instance_id)
-                        .map(|(_, judge)| *judge),
-                );
-                punished.retain(|(played, _)| played != instance_id);
-                if let Some(at) = nested.iter().rposition(|(played, _)| played == instance_id) {
-                    run = nested[at].1;
-                    nested.truncate(at);
-                } else {
-                    run = ImmuneRun::NONE;
-                }
-                continue;
+            _ => {}
+        }
+    }
+    // R4508003: under Tears of the Kwzki Tree every card is Radiant (R3569000).
+    let radiant_world = after.radiant_world == Some(true);
+    // R4508001: the board move each card's list made so far, by its span's place in the log.
+    let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
+    let mut released: IndexSet<&str> = IndexSet::new();
+    for (at, event) in events.iter().enumerate() {
+        let span = log.span_at(at);
+        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, the board's rule; the
+        // `fused` itself is judged as any event is.
+        if let Some(span) = span.filter(|_| grows_giga(after, event)) {
+            windows.insert(span, BoardMove::Grow);
+        }
+        if let Some(window) = board_move(event) {
+            if let Some(span) = span {
+                windows.insert(span, window);
             }
-            GameEvent::Swapped {
-                what: SwapWhat::Board,
-            }
-            | GameEvent::Rotated { .. } => {
-                run.window = Some(ImmuneWindow::Carry);
-                continue;
-            }
-            GameEvent::RolledBack { sides, .. } => {
-                run.window = Some(ImmuneWindow::Restore);
-                // R4604005: a restored side's Units come back as the snapshot holds them (R4524001), so
-                // the keywords one held as the step began no longer judge it: one off the field as the
-                // step ends is released, and one on it is judged by what it holds then, as before.
+            // R4604005: a restored side's Units come back as the snapshot holds them (R4524001), so the
+            // keywords one held as the step began no longer judge it: one off the field as the step ends
+            // is released, and one on it is judged by what it holds then, as before.
+            if let GameEvent::RolledBack { sides, .. } = event {
                 released.extend(
                     step.marks
                         .iter()
@@ -2082,48 +1668,40 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
                         })
                         .map(|(id, _)| id.as_str()),
                 );
-                continue;
             }
-            GameEvent::BoardReplaced { .. } => {
-                run.window = Some(ImmuneWindow::Replace);
-                continue;
-            }
-            GameEvent::AttackDeclared { .. } => {
-                run.window = Some(ImmuneWindow::Combat);
-                continue;
-            }
-            _ => {}
-        }
-        // R4604004: a card transformed into one laying an exile aura arrives with it too.
-        if let GameEvent::Summoned { def_id, .. }
-        | GameEvent::Transformed {
-            to_def_id: def_id, ..
-        } = event
-        {
-            exile_aura |= lays_an_exile_aura(after, def_id);
-        }
-        if let GameEvent::Damage {
-            target_id, amount, ..
-        } = event
-        {
-            *taken.entry(target_id.as_str()).or_insert(0) += *amount;
+            continue;
         }
         // R4599015: an event that moves a Unit off the field, after which its id names no field Unit.
         let leaving = leaves_the_field(event);
         // R4604012: a Nerf that takes a Unit's Immune to Spells away, after which no Spell's reach of it
         // is barred; judged itself first, so a Spell's own Nerf of an immune Unit is still a finding.
         let unimmune = loses_spell_immunity(event);
-        // R4783000: the Units whose Allure mark came off, this event the first to name them since: the
-        // Allure's steal, or its destroy for want of room, whatever runs.
-        let allured: Vec<&str> = reached_ids(event)
-            .into_iter()
-            .filter(|id| allure_off.swap_remove(*id))
-            .collect();
-        if !run.spell {
+        let by = span.map(|span| &log.spans[span].by);
+        let source = match (event, by) {
+            // §6.3 Destroy only marks; the state check collects the mark under its own step.
+            (
+                GameEvent::Destroyed {
+                    instance_id,
+                    killer_id: None,
+                    ..
+                },
+                Some(SpanBy::Game(GameStep::StateCheck)),
+            ) => log
+                .marks_before(instance_id, at)
+                .map(|mark| &mark.by)
+                .find(|card| runs_a_spell(after, card, &step.set, &fired)),
+            (_, Some(SpanBy::Card(card))) => {
+                Some(card).filter(|card| runs_a_spell(after, card, &step.set, &fired))
+            }
+            _ => None,
+        };
+        let Some(source) = source else {
             released.extend(leaving);
             released.extend(unimmune);
             continue;
-        }
+        };
+        let window = span.and_then(|span| windows.get(&span)).copied();
+        let takes_lane = runs_listed(after, &LANE_TAKERS, source);
         for id in reached_ids(event) {
             let Some((id, mark)) = step.marks.get_key_value(id) else {
                 continue;
@@ -2132,89 +1710,18 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
             if released.contains(id) || !judged.contains(id) {
                 continue;
             }
-            let by_allure = allured.contains(&id) && allure_resolved(mark, stage, after);
             let lawful = match event {
-                // R4508002: an attack, the Spell's forced one included.
-                _ if run.window == Some(ImmuneWindow::Combat) => true,
-                // R4783000: a Unit's Allure due in the turn's start stage takes it, or destroys it with no
-                // room for it (R4205000), with no marker of its own after the Spell the stage ran last.
-                _ if by_allure
-                    && matches!(
-                        event,
-                        GameEvent::ControlChanged { .. } | GameEvent::Destroyed { killer_id: None, .. }
-                    ) =>
-                {
-                    true
-                }
-                // R4508005: an affliction's tick.
-                _ if ticks_on(
-                    event,
-                    at.checked_sub(1).and_then(|before| events.get(before)),
-                    events.get(at + 1),
-                    id,
-                ) =>
-                {
-                    true
-                }
-                // R5297000: its own Evolve text, which runs with no marker once the state check evolved it
-                // (R4623000).
-                _ if evolved_in_the_run(&events[..at], id) && evolves_standing(after, id) => true,
-                // R4604008: a Burn's removal at a turn's end is its tick's, whatever the tick's hit showed.
-                GameEvent::CounterChanged {
-                    counter: crate::wire::CounterKind::Burn,
-                    value: 0,
-                    ..
-                } if turn_end => true,
                 // R4508001: a board move carries it whole, or bounces it on the way; R5359001: a growing
                 // GIGA bounces it.
-                GameEvent::ControlChanged { .. } | GameEvent::Bounced { .. } => run.window.is_some(),
+                GameEvent::ControlChanged { .. } | GameEvent::Bounced { .. } => window.is_some(),
                 // R4508001: Bogos Binted's Radiant face rebuilds its side Radiant (R4454002); R4508003:
                 // Tears of the Kwzki Tree's world.
-                GameEvent::RadiantSet { .. } => run.window == Some(ImmuneWindow::Restore) || radiant_world,
-                // R4508004: a lane the board loses; R4577008: or the hole's pull at a turn's end.
-                // R4601000: or a standing exile aura's at the state check.
-                // R4599004: or an exile aura's that stood or arrived in the step. R4599010, R4599014: or a
-                // board restore's or replacement's, which takes the side as it stands.
+                GameEvent::RadiantSet { .. } => window == Some(BoardMove::Restore) || radiant_world,
+                // R4508004: a lane the board loses. R4599010, R4599014: or a board restore's or
+                // replacement's, which takes the side as it stands.
                 GameEvent::Exiled { .. } => {
-                    run.takes_lane
-                        || pulled_into_the_hole(hole, ended, mark)
-                        || exile_aura
-                        || exile_aura_stands(after)
-                        || matches!(run.window, Some(ImmuneWindow::Restore | ImmuneWindow::Replace))
+                    takes_lane || matches!(window, Some(BoardMove::Restore | BoardMove::Replace))
                 }
-                // R5344007: a Feng Shui's hit on a play it punished, once that play resolved (R983): the
-                // Field Spell's own, with no marker, wherever it is redirected (§4.4).
-                GameEvent::Damage { .. } if feng_shui_hit => true,
-                // R4599001: a death to a hit credited to another card than the one running, the hit judged
-                // where it landed (R42); one credited to the running Spell is its own.
-                GameEvent::Destroyed {
-                    killer_id: Some(killer),
-                    ..
-                } => run.source != Some(killer.as_str()),
-                // R4863000: a play a running card that is no Spell cast collects that card's marks.
-                // R4828001: or the settle collects what an affliction's tick killed.
-                // R4599008: a death of the layers, its max health at most the damage it holds.
-                GameEvent::Destroyed {
-                    killer_id: None,
-                    max_health,
-                    ..
-                } => {
-                    collects_a_casters_marks(&nested)
-                        || killed_by_a_tick(&events[..at], id)
-                        || *max_health <= mark.damage + taken.get(id).copied().unwrap_or(0)
-                        || paid_as_a_tribute(&events[at + 1..])
-                }
-                // R4508005: §4.5 step 1 switches it out of a Defense Position the board bars it from.
-                // R4623000: the state check evolves it by its own standing condition (R3536001).
-                GameEvent::Evolved { .. } => evolves_standing(after, id),
-                GameEvent::PositionSwitched {
-                    position: Position::Atk,
-                    ..
-                } => find_instance(after, id).is_some_and(|card| {
-                    matches!(card.zone, Zone::Field { .. })
-                        && card.position == Some(Position::Atk)
-                        && forbidden_defense(&table, card, barred).is_some()
-                }),
                 _ => false,
             };
             if lawful {
@@ -2225,7 +1732,7 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
                 event.event_type().as_str(),
                 mark.label,
                 after.turn,
-                run.running.unwrap_or("no card")
+                source.def_id
             ));
             released.insert(id);
         }
@@ -2233,33 +1740,6 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
         released.extend(unimmune);
     }
     found
-}
-
-/// I21, R5166000: whether a killerless `destroyed` followed by `rest` is a play's Tribute (§6.3), which
-/// §10.5 step 2 pays before step 3 announces the play: the first event of `rest` that is not the tributed
-/// set's own `destroyed` or `enteredGraveyard` is a `cardAnnounced`. The autopilot's next play pays it
-/// with the marker of the last trigger that resolved before it, a Spell's standing one among them (M+ #17
-/// Dogpile's in the deck), and no marker of its own.
-fn paid_as_a_tribute(rest: &[GameEvent]) -> bool {
-    rest.iter()
-        .find(|event| {
-            !matches!(
-                event,
-                GameEvent::Destroyed { .. } | GameEvent::EnteredGraveyard { .. }
-            )
-        })
-        .is_some_and(|event| matches!(event, GameEvent::CardAnnounced { .. }))
-}
-
-/// I21, R4783000: whether `mark`'s Unit was taken by its Allure (R963) in the step: the step began with an
-/// Allure waiting on it at the start of `stage`'s turn, the walk is in that turn's start stage (R62's
-/// delayed stage, which runs an engine Allure with no `hookResolving`, so it follows whatever Spell the
-/// stage ran last), and the entry is gone after the step. Its mark comes off as the entry resolves, before
-/// the steal names the Unit, where a Spell's destroy drops the entry only after naming it.
-fn allure_resolved(mark: &ImmuneMark, stage: Option<PlayerId>, after: &GameState) -> bool {
-    mark.allure.as_ref().is_some_and(|(entry, player)| {
-        stage == Some(*player) && !after.delayed.iter().any(|due| due.id == *entry)
-    })
 }
 
 /// I21, R4599015: the Unit an event moves off the field (destroyed, exiled, bounced, shuffled into a
@@ -2292,13 +1772,6 @@ fn loses_spell_immunity(event: &GameEvent) -> Option<&str> {
         } if keyword.kind() == KeywordKind::ImmuneToSpells => Some(instance_id),
         _ => None,
     }
-}
-
-/// I21, R4599004: whether the card `def_id` lays an exile aura on either face (R1850002, S #115
-/// Scornboi), read off its scripts: one that arrives in the step may be gone again by its end.
-fn lays_an_exile_aura(state: &GameState, def_id: &str) -> bool {
-    let scripts = crate::scripts::scripts_ref(state, def_id);
-    !scripts.base.exile_auras.is_empty() || !scripts.radiant.exile_auras.is_empty()
 }
 
 /// I23: what a card's text is made of in its record (§6.1, §6.3): the definition it wears (a Fuse onto
@@ -3970,7 +3443,11 @@ pub fn listed_findings(
     for body in sampled(legal, state.rng_cursor) {
         let action = Action::new(body.clone(), player, I14_NONCE);
         let sent = serde_json::to_string(body).unwrap_or_default();
-        match catch_unwind(AssertUnwindSafe(|| reducer(&probed, &action))) {
+        // I19 and I21: the branch's own run record (R5432000, R5500000), taken whatever the branch did.
+        crate::testkit::seams::start_run_record();
+        let reduced = catch_unwind(AssertUnwindSafe(|| reducer(&probed, &action)));
+        let record = crate::testkit::seams::take_run_record();
+        match reduced {
             Ok(result) => {
                 if let Some(error) = result.error {
                     found.push(ListedFinding {
@@ -3983,10 +3460,14 @@ pub fn listed_findings(
                         events: result.events.clone(),
                     });
                 } else {
+                    let log = record
+                        .as_ref()
+                        .map(|record| record.log_for(&probed.seed, &result.events))
+                        .unwrap_or_default();
                     let branch = branch_state_findings(&result.events, &result.state)
                         .into_iter()
-                        .chain(slumber_reach_findings(&slumber, &result.events, &result.state))
-                        .chain(immune_reach_findings(&immune, &result.events, &result.state))
+                        .chain(slumber_reach_findings(&slumber, &result.events, &result.state, &log))
+                        .chain(immune_reach_findings(&immune, &result.events, &result.state, &log))
                         .chain(immutable_text_findings(&immutable, &result.events, &result.state));
                     for finding in branch {
                         found.push(ListedFinding {
@@ -5329,8 +4810,10 @@ impl InvariantMonitor {
     /// Spells I21 does and the Immutable cards whose text I23 does; opens I22's record of random `target`
     /// draws and I18's of hook runs (`testkit::seams`). Empty when clean.
     pub fn before(&mut self, state: &GameState, player: PlayerId, action: &ActionBody) -> Vec<String> {
-        // I22: the random target draws from here to `after` are the step's (#4540).
+        // I22: the random target draws from here to `after` are the step's (#4540); I19 and I21: and so is
+        // the run record (R5432000, R5500000).
         crate::testkit::seams::start_target_draws();
+        crate::testkit::seams::start_run_record();
         // I18: the forecast the seat was shown for the attack it chose, kept for `after` (R3100000).
         self.forecast_kept = None;
         self.note_slumber(state);
@@ -5462,8 +4945,22 @@ impl InvariantMonitor {
     }
 
     /// Feeds one action's events into the shadow, then I2, I4, I5, I7, I9–I12, I16–I21 and I23 against the
-    /// resulting state, and I22 on each random `target` draw the step made, on the state it was drawn on.
+    /// resulting state, and I22 on each random `target` draw the step made, on the state it was drawn on;
+    /// I19 and I21 read the run record `before` opened (R5432000, R5500000).
     pub fn after(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
+        let record = crate::testkit::seams::take_run_record();
+        self.after_recorded(events, state, record.as_ref())
+    }
+
+    /// `after` with the run record taken already (`DuosInvariantMonitor::after` takes one for both duels):
+    /// I19 and I21 read the share of `record` that is this step's (`RunRecord::log_for`, R5432000,
+    /// R5500000), none when it is absent.
+    pub fn after_recorded(
+        &mut self,
+        events: &[GameEvent],
+        state: &GameState,
+        record: Option<&RunRecord>,
+    ) -> Vec<String> {
         // I18: a kept forecast and its hook runs are this step's alone, and so are I19's Dormant cards,
         // I21's immune Units, I22's draws and I23's Immutable cards.
         let kept = self.forecast_kept.take();
@@ -6029,13 +5526,15 @@ impl InvariantMonitor {
         }
 
         found.extend(branch_state_findings(events, state));
+        // I19 and I21: the step's share of the run record (R5432000, R5500000).
+        let log = record.map_or_else(RunLog::default, |record| record.log_for(&state.seed, events));
         // I19: nothing reached a card Dormant as the step began (§6.1 Dormant, R1839000).
         if let Some(step) = &slumber {
-            found.extend(slumber_reach_findings(step, events, state));
+            found.extend(slumber_reach_findings(step, events, state, &log));
         }
         // I21: no Spell reached a Unit Immune to Spells as the step began (§6.1, R4453000).
         if let Some(step) = &immune {
-            found.extend(immune_reach_findings(step, events, state));
+            found.extend(immune_reach_findings(step, events, state, &log));
         }
         // I23: nothing changed the text of a card Immutable as the step began (§6.1, R23, R4353000).
         if let Some(step) = &immutable {
@@ -6262,6 +5761,9 @@ impl DuosInvariantMonitor {
         // I22: the action's draws, taken before the duels' own `after`s, which would file them all under
         // the first. A draw's state carries its duel's seed (`duos_duel_seed`), which names the duel.
         let draws = crate::testkit::seams::take_target_draws();
+        // I19 and I21: the action's run record, taken once for both duels; each reads its own seed's
+        // streams (R5432000, R5500000).
+        let record = crate::testkit::seams::take_run_record();
         let mut found = Vec::new();
         let mut duel_events: [Vec<GameEvent>; DUOS_DUELS] = [Vec::new(), Vec::new()];
         for event in events {
@@ -6274,7 +5776,8 @@ impl DuosInvariantMonitor {
         }
         for (duel, duel_events_list) in duel_events.iter().enumerate().take(DUOS_DUELS) {
             if duel < state.duels.len() {
-                let violations = self.monitors[duel].after(duel_events_list, &state.duels[duel]);
+                let violations =
+                    self.monitors[duel].after_recorded(duel_events_list, &state.duels[duel], record.as_ref());
                 found.extend(violations.into_iter().map(|v| format!("duel {duel}: {v}")));
             }
         }
@@ -6609,9 +6112,21 @@ mod tests {
             body: ActionBody::EndTurn,
         };
         // A seat of duel 0 acts, and duel 1 judges its own immune Unit; a seat of duel 1 likewise.
+        // The run record the engine would keep of duel 1's share, read off its marker (R5432000).
+        let duel_events: Vec<GameEvent> = events
+            .iter()
+            .filter_map(|event| match event {
+                DuosEvent::Duel { event, .. } => Some(event.clone()),
+                _ => None,
+            })
+            .collect();
         for seat in [DuosSeat::A1, DuosSeat::A2] {
             let mut monitor = create_duos_invariant_monitor(&state);
             monitor.before(&state, seat, &end_turn);
+            crate::testkit::seams::push_stream(crate::testkit::seams::RunStream::from_markers(
+                &state.duels[1].seed,
+                &duel_events,
+            ));
             let found = i21(monitor.after(&events, &state));
             assert_eq!(found.len(), 1, "{seat}: {found:?}");
             assert!(
