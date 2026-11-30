@@ -25,6 +25,8 @@ const TOKEN = "token-1";
 const TOUCH_PX = 44;
 /** The top bar's phone breakpoint (routes/top-bar.css). */
 const PHONE_MAX_PX = 600;
+/** How far from the viewport's edge the row's end may sit (the page's side padding). */
+const END_SLACK_PX = 40;
 /** Subpixel slack for edges the browser rounds. */
 const EPSILON = 0.5;
 
@@ -144,6 +146,29 @@ describe("#5480 Fetch live beside Show card text on /stats", () => {
         cy.get(ts(statsTestid.fetchLive)).should(() => {
           expectSameRow(longLabelFits);
         });
+      });
+    });
+  }
+});
+
+// A player's row holds no Fetch live, so the phone rule that gives the pill its own line must not touch it:
+// the pill and Show card text keep their one end-aligned line, as before #5480.
+describe("#5480 a non-dev account's /stats header row is unchanged", () => {
+  for (const { label, width, height } of VIEWPORTS) {
+    it(`${label} (${String(width)}x${String(height)}): the pill and Show card text share one end-aligned line`, () => {
+      writeSession({ accessToken: TOKEN });
+      keepRead(TOKEN, "/api/auth/me", { ...ME, isDev: false });
+      cy.viewport(width, height);
+      cy.mount(<Header />);
+      cy.get(ts(cardTextTestid.toggle)).should("be.visible");
+      cy.get(ts(statsTestid.fetchLive)).should("not.exist");
+      cy.get(ts(cardTextTestid.toggle)).should(() => {
+        const pill = (Cypress.$(ts(statsTestid.currentPatch))[0] as HTMLElement).getBoundingClientRect();
+        const card = buttons().card.getBoundingClientRect();
+        expect(pill.top + pill.height / 2, "pill on the button's line").to.be.within(card.top, card.bottom);
+        expect(pill.right, "pill before the button").to.be.at.most(card.left);
+        // On a desktop the shell is narrower than the viewport, so only the phone's edge is the row's end.
+        if (width <= PHONE_MAX_PX) expect(card.right, "button at the row's end").to.be.at.least(width - END_SLACK_PX);
       });
     });
   }
