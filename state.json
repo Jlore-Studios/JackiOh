@@ -21042,15 +21042,8 @@
       "taken_asks": []
     },
     "5480": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46332346699",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-11-30T01:08:56Z",
-        "until": "2026-11-30T01:38:56Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -21062,10 +21055,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cat apps/web/src/stats/FetchLive.tsx; grep -n \\\"stats-retry-btn\\\" -r apps e2e --include=* -l | head; grep -n \\\"stats-retry-btn\\\" -B2 -A25 apps/web/src/routes/stats.css | head -80; grep -\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"FetchLive\\\\|CardTextButton\\\\|stats-head\\\\|stats-header\\\" routes/stats.tsx routes/cardText.tsx | head -30; grep -n \\\"stats-head\\\\|stats-header\\\\|\\\\.stats-tools\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; sed -n 1700,1730p apps/web/src/routes/stats.tsx; sed -n 40,90p apps/web/src/routes/cardText.tsx; cat apps/web/src/stats/FetchLive.test.tsx | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; cat spec/rulings/R5274000.md | head -40; grep -n \\\"BackLink\\\" -r apps/web/src --include=*.tsx -l | head -3; grep -rn \\\"back-link\\\\|backlink\\\" a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; cat spec/rulings/R3324003.md | head -30; cat spec/pending/5460.md | head -20; grep -n \\\"BackLink\\\" -B2 -A40 apps/web/src/shell/MenuShell.tsx | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -rn \\\"BackLink\\\" apps/web/src --include=*.tsx -l | head -3; grep -rn \\\"export function BackLink\\\" -A40 apps/web/src | head -60; grep -n \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -rn \\\"\\\\.css\\\" e2e/cypress/support/component*.ts* | head; grep -n \\\"screen-nav__extra\\\\|screen-nav__line\\\" -A8 -r apps/web/src --include=*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; ls e2e/cypress/support; grep -rn \\\"css\\\" e2e/cypress/support/component* e2e/cypress.config.ts | head; grep -rn \\\"stats.css\\\\|tabs.css\\\" apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; sed -n 100,175p apps/web/src/buttons.test.ts; sed -n 1,60p apps/web/src/spacing.test.ts | head -80; ls e2e; grep -rn \\\"cypress\\\" e2e/cypress.co\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -n \\\"UNROLED\\\" -B3 -A25 apps/web/src/buttons.test.ts | sed -n 60,160p; sed -n 1,100p apps/web/src/buttons.test.ts | grep -n \\\"PLAIN\\\\|SKIN\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -n \\\"UNROLED\\\\|stated(\\\" apps/web/src/buttons.test.ts; sed -n 40,60p apps/web/src/buttons.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; sed -n 195,250p apps/web/src/buttons.test.ts; sed -n 1,38p apps/web/src/buttons.test.ts | grep -n \\\"buttonish\\\\|BUTTON\\\" ; grep -n \\\"function s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -n \\\"^\\\\.tavern button\\\\|^button\\\\|\\\\.tavern button\\\" -A14 apps/web/src/auth/tavern.css | head -60; grep -n \\\"button\\\" apps/web/src/index.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; sed -n 138,160p apps/web/src/index.css; sed -n 366,384p apps/web/src/index.css; grep -n \\\"stats.css\\\" -r apps/web/src/routes/*.tsx | head -3; s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -rn \\\"segmented__item\\\" apps/web/src --include=*.css | grep -v \\\"^apps/web/src/tabs/tabs.css:\\\\(6\\\\|7\\\\|8\\\\|9\\\\)\\\"; grep -n \\\"stats-retry-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; sed -n 105,140p apps/web/src/routes/stats.css; sed -n 1,58p apps/web/src/tabs/tabs.css; grep -n \\\"@layer\\\" apps/web/src/index.css apps/web/src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -n \\\"button\\\" apps/web/src/auth/tavern.css | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; sed -n 346,364p apps/web/src/auth/tavern.css; grep -n \\\"stats-page\\\" apps/web/src/routes/stats.css | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -n \\\"screen-nav__extra\\\" -r apps/web/src --include=*.css | head; grep -n \\\"tavern\\\" apps/web/src/routes/stats.tsx | head -3; grep -n \\\"tav\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -n \\\"session\\\\|Session\\\\|cachedRead\\\\|me\\\\b\\\" e2e/cypress/component/account-screen.cy.tsx | head -20; grep -n \\\"export function cachedRead\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; sed -n 20,75p apps/web/src/net/session.ts; sed -n 120,142p apps/web/src/net/readCache.ts; grep -n \\\"MeResponse\\\" -A25 apps/web/src/net/api.ts |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; git show --stat --format=%s 6028d81749 bfab1aaf5e | head -20; grep -n \\\"cy.tsx\\\\|\\\\.cy\\\\.\\\" spec/README.md | head -8; grep -n \\\"R5274000\\\" -r a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; grep -n -i \\\"cited\\\\|citing\\\\|scan\\\" spec/README.md | head -12\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480; sed -n 1525,1550p apps/web/src/routes/stats.test.tsx; sed -n 378,395p apps/web/src/net/api.ts; grep -n \\\"typecheck\\\" e2e/package.json; echo \\\"p\u2026\n- said: **Goal.** On `/stats`, the Fetch live button (dev accounts, R5274000) gets a class of its own and ends up the same height as Show card text, at the same top, on the same line, at desktop and phone widths. It keeps its lacquer border and fill. The load-failure Retry button and `.stats-retry-btn` sta\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-11-30T01:01:13Z",
       "owner_why": "it plans it",
@@ -21078,9 +21070,9 @@
       "provider": "claude-1",
       "queued_at": "2026-11-30T00:54:35Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46332346699",
+      "run_id": "pending:b8a0ce52-1796000965",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T01:01:13Z",
+      "started_at": "2026-11-30T01:09:50Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -21109,9 +21101,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T01:01:50Z",
+    "at": "2026-11-30T01:09:50Z",
     "url": "",
-    "what": "plan #5481 on claude-6"
+    "what": "build #5480 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-30T00:57:37Z",
