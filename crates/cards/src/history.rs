@@ -135,7 +135,7 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
 /// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
 /// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000), #5382 (R5382001 to
-/// R5382014), #5414 (R5414000) and #5431 (R4594005).
+/// R5382014), #5414 (R5414000), #5431 (R4594005) and #5475 (R5475000).
 /// A card patch before them kept none, and a game it alters is refused by its final hash.
 /// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
 /// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
@@ -1950,6 +1950,18 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:plagiarized-rollback-point-s-radiant-face-brings-its-units",
         crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_printed_face,
     ),
+    // #5475 (R5475000): both Logic Bombs armed their countdown only in the Cry, so a summoned,
+    // copied or reborn bomb never counted down (R4779000: keyed by the pending fragment).
+    (
+        crate::scripts::infinite_assault::c141_logic_bomb::ID,
+        "fragment:summoned-copied-and-reborn-logic-bombs-count-down",
+        crate::scripts::infinite_assault::c141_logic_bomb::script_kept_5475,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c151_logic_bomb::ID,
+        "fragment:summoned-copied-and-reborn-logic-bombs-count-down",
+        crate::scripts::felinors_vs_humans::c151_logic_bomb::script_kept_5475,
+    ),
 ];
 
 /// R767000, R5236006: Core #79 Twinspell's scripts before its base face printed Durability 1 (#5222),
@@ -3616,5 +3628,59 @@ mod tests {
             KEPT_SCRIPTS[at].2,
             c023_reoccurring_dream::script_v0_4_4b as fn() -> CardScripts
         ));
+    }
+
+    /// R5475000, R767000, R4779000: a game recorded on any shipped version before the one issue
+    /// #5475's fragment shipped as folds both Logic Bombs under the scripts kept from before issue
+    /// #5475, which arm the countdown only in the Cry, and one from that version on under the
+    /// build's. It reads the shipped history as it stands, so it holds while the fragment is pending
+    /// and on the `patches ship` promotion that ships it.
+    #[test]
+    fn r5475000_r767000_games_before_it_fold_logic_bombs_under_the_kept_scripts() {
+        const KEY: &str = "fragment:summoned-copied-and-reborn-logic-bombs-count-down";
+        let kept: [KeptScript; 2] = [
+            (
+                crate::scripts::infinite_assault::c141_logic_bomb::ID,
+                KEY,
+                crate::scripts::infinite_assault::c141_logic_bomb::script_kept_5475,
+            ),
+            (
+                crate::scripts::felinors_vs_humans::c151_logic_bomb::ID,
+                KEY,
+                crate::scripts::felinors_vs_humans::c151_logic_bomb::script_kept_5475,
+            ),
+        ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        // The first version that runs the build's scripts: the one the fragment shipped as, or none
+        // while it is pending.
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        for (id, key, script) in kept {
+            let at = kept_row(&order[0], id).unwrap_or_else(|| panic!("{id}: a kept row covers it"));
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
+            for version in &order[..shipped_as] {
+                assert_eq!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} ran the kept script"
+                );
+            }
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
     }
 }

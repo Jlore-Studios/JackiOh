@@ -1,0 +1,21 @@
+{
+  "title": "Patch: summoned, copied and reborn Logic Bombs count down",
+  "sources": "issue #5475",
+  "notes": "Issue #5475 (R5475000): both Logic Bombs arm their In N turns countdown on arrival instead of only in the Cry, so summoned, copied and reborn bombs count down and go off. Plays claimed: felinorsvshumans-151, infiniteassault-141.",
+  "player": {
+    "title": "Summoned Logic Bombs tick down",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Logic Bomb and its Plagiarized reprint now start their countdown however they reach the field: played, summoned, copied or returned.",
+      "A summoned or reborn bomb shows its countdown badge and destroys every enemy Unit on schedule; killing it first still defuses it."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "felinorsvshumans-151",
+    "infiniteassault-141"
+  ]
+}
