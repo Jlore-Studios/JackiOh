@@ -45518,6 +45518,10 @@
       "5532": {
         "at": "2026-11-30T10:01:32Z",
         "why": "Confirmed: `initial` (`routes/practice.tsx:473-480`) is worked out once per page by `useMemo(\u2026, [params])`, `onStart` (`:662-668`) writes each new choice to storage but nothing reads it again, and `PracticeSetup` mounts afresh under `game === null` and seeds its state from that stale value (`PracticeSetup.tsx:211-213`), so after Change setup or New game the screen goes back to the page-load choice"
+      },
+      "5533": {
+        "at": "2026-11-30T10:01:35Z",
+        "why": "Confirmed: `schedule` in `practice/emotes.ts:130-135` replaces `timers.current` with a filtered copy when an emote fires, while the cleanup (`:137-143`) clears only the array it captured, so emotes queued after the first one has fired outlive a new game or an unmount, and going back to the setup leaves `deal` unchanged so the cleanup never runs; the stale timer calls the live `receive`, which play"
       }
     },
     "auto_approved": [
