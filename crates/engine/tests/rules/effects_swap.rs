@@ -1,7 +1,6 @@
-//! Swap (SPEC §6.3's Swap row, R73; BUILD M3-T1): #87 Pocket Chaos's swaps of hero health, the board lane by
-//! lane and the libraries, with R12's ownership rule and exception, R33's face-down trap and §3.2's Stack
-//! pile.
-//! Its fixture Trap lives here (BUILD §0).
+//! Swap (SPEC §6.3, R73; BUILD M3-T1): #87 Pocket Chaos swaps hero health, the board lane by lane and the
+//! libraries, with R12's ownership rule and exception, R33's face-down trap and §3.2's Stack pile. Fixture
+//! Trap here (BUILD §0).
 
 use jackioh_engine::effects::{SwapArgs, swap, swap_library};
 use jackioh_engine::testkit::*;
@@ -32,7 +31,7 @@ fn game() -> GameState {
     state
 }
 
-/// One effect's events; the sink's rng starts at the state's cursor, as reduce does.
+/// One effect's events; the rng starts at the state's cursor, as in reduce.
 fn run(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -110,11 +109,11 @@ mod swap_s6_3_r73_m3_t1 {
 
         assert_eq!(state.players.p1.hero.health, 27);
         assert_eq!(state.players.p2.hero.health, 12);
-        // R73: armor stays with its hero; only the health swapped.
+        // R73: armor stays; only the health swapped.
         assert_eq!(state.players.p1.hero.armor, 3);
         assert_eq!(state.players.p2.hero.armor, 5);
 
-        // Not damage, heal or "lose health" (R18): one event only.
+        // Not damage, heal or "lose health" (R18): one event.
         assert_eq!(json_of(&events), json!([{ "type": "swapped", "what": "health" }]));
     }
 
@@ -172,7 +171,7 @@ mod swap_s6_3_r73_m3_t1 {
             HookOptions::default(),
         );
 
-        // Lane-preserving: the same row and lane on the other side (R73, §3.1).
+        // Lane-preserving: same row and lane on the other side (R73, §3.1).
         assert_eq!(where_is(&state, &mine), "p2 units 2");
         assert_eq!(where_is(&state, &my_back), "p2 backrow 4");
         assert_eq!(where_is(&state, &theirs), "p1 units 5");
@@ -203,7 +202,7 @@ mod swap_s6_3_r73_m3_t1 {
             [PlayerId::P1, PlayerId::P1, PlayerId::P2, PlayerId::P2]
         );
 
-        // Nothing left the field, so no R78 reset: damage, buffs, counters and position came too.
+        // Nothing left the field (no R78 reset): damage, buffs, counters, position came too.
         assert_eq!(mine_now.damage, 1);
         assert_eq!(mine_now.buffs, AttackHealth { attack: 3, health: 4 });
         assert_eq!(
@@ -215,7 +214,7 @@ mod swap_s6_3_r73_m3_t1 {
             }
         );
         assert_eq!(mine_now.position, Some(Position::Def));
-        // R171: changing sides is an entry this turn, with a fresh exertion for the new controller.
+        // R171: a side change is an entry this turn, with fresh exertion for the new controller.
         assert_eq!(mine_now.summoned_turn, Some(3));
         assert_eq!(
             mine_now.exertion,
@@ -274,13 +273,13 @@ mod swap_s6_3_r73_m3_t1 {
         assert_eq!(now.controller, PlayerId::P2);
         assert_eq!(now.owner, PlayerId::P1);
 
-        // An exile goes to the owner's pile (R12, §3.2), and R78 hands control back.
+        // An exile goes to the owner's pile (R12, §3.2); R78 hands control back.
         move_to_zone(&mut state, &mut now, OffFieldZone::Exile, Default::default());
         assert_eq!(ids_of(&state.players.p1.exile), vec![card.id.clone()]);
         assert!(state.players.p2.exile.is_empty());
         assert_eq!(live(&state, &card.id).controller, PlayerId::P1);
 
-        // A graveyard is its controller's, and the card is theirs from then on (R2618000).
+        // A graveyard is its controller's, and the card theirs from then on (R2618000).
         let mut then = live(&state, &other.id);
         move_to_zone(&mut state, &mut then, OffFieldZone::Graveyard, Default::default());
         assert_eq!(ids_of(&state.players.p2.graveyard), vec![other.id.clone()]);
@@ -358,7 +357,7 @@ mod swap_s6_3_r73_m3_t1 {
         );
 
         assert_eq!(where_is(&state, &card), "p2 units 1");
-        // The lock stayed; the card's new zone is not Locked (R73).
+        // The lock stayed; the card's new zone is unlocked (R73).
         assert_eq!(
             state.players.p1.locks.units,
             vec![true, false, false, false, false]
@@ -372,7 +371,7 @@ mod swap_s6_3_r73_m3_t1 {
 
     #[test]
     fn r5380000_a_card_whose_destination_is_locked_lands_there_with_its_damage_and_buffs_kept() {
-        // R5380000 (over R88's Locked clause): a Lock refuses plays only (R688), so the swap enters it.
+        // R5380000 (over R88's Locked clause): a Lock refuses only plays (R688), so the swap enters.
         let mut state = game();
         let blocked = put(
             &mut state,
@@ -402,7 +401,7 @@ mod swap_s6_3_r73_m3_t1 {
         );
 
         assert_eq!(where_is(&state, &blocked), "p2 units 3");
-        // It never left the field, so R78's reset never ran (R14).
+        // It never left the field: no R78 reset (R14).
         let landed = live(&state, &blocked.id);
         assert_eq!(landed.damage, 2);
         assert_eq!(landed.buffs, AttackHealth { attack: 1, health: 1 });
@@ -455,7 +454,7 @@ mod swap_s6_3_r73_m3_t1 {
             json_of(events_of_type(&events, GameEventType::Bounced)),
             json!([{ "type": "bounced", "instanceId": blocked.id, "defId": combat_fx::plain.id, "owner": "p1" }])
         );
-        // It left the field, so R78's reset ran on the way to the hand.
+        // It left the field, so R78's reset ran on the way to hand.
         let blocked_now = live(&state, &blocked.id);
         assert_eq!(blocked_now.damage, 0);
         assert_eq!(blocked_now.buffs, AttackHealth { attack: 0, health: 0 });
@@ -474,7 +473,7 @@ mod swap_s6_3_r73_m3_t1 {
             json!({}),
         );
         assert_eq!(live(&state, &hidden.id).face_up, None);
-        // Before the swap only p1 may read it: p2 sees a face-down marker (§3, R33).
+        // Before the swap only p1 may read it; p2 sees a face-down marker (§3, R33).
         assert!(matches_object(
             &json_of(view_for(&state, PlayerId::P1))["you"]["backrow"][1],
             &json!({ "defId": trap().id, "faceDown": false }),
@@ -496,7 +495,7 @@ mod swap_s6_3_r73_m3_t1 {
         let hidden_now = live(&state, &hidden.id);
         assert_eq!(hidden_now.controller, PlayerId::P2);
         assert_eq!(hidden_now.owner, PlayerId::P1);
-        // The swap never flips the card: `controller` decides who may read it (R33).
+        // The swap never flips the card: `controller` decides who reads it (R33).
         assert_eq!(hidden_now.face_up, None);
         assert!(matches_object(
             &json_of(view_for(&state, PlayerId::P2))["you"]["backrow"][1],
@@ -548,7 +547,7 @@ mod swap_s6_3_r73_m3_t1 {
             card_at(&state, slot(PlayerId::P2, Row::Units, 5)).map(|card| card.id.clone()),
             Some(top.id.clone())
         );
-        // The dormant card came along with its damage and changed control with the zone (§3.2, R73).
+        // The dormant card came along, damaged, changing control with the zone (§3.2, R73).
         assert_eq!(live(&state, &under.id).damage, 1);
         assert_eq!(live(&state, &top.id).controller, PlayerId::P2);
         assert_eq!(live(&state, &under.id).controller, PlayerId::P2);
@@ -556,7 +555,7 @@ mod swap_s6_3_r73_m3_t1 {
             control_changed_ids(&events),
             vec![top.id.clone(), under.id.clone()]
         );
-        // Nothing beneath the top resumed, so no Stack note is kept (R212, `with_pile`).
+        // Nothing beneath the top resumed: no Stack note (R212, `with_pile`).
         assert!(
             state
                 .field_exits
@@ -606,11 +605,11 @@ mod swap_s6_3_r73_m3_t1 {
 
         let events = run(&mut state, swap_library(), HookOptions::default());
 
-        // The piles swapped whole and in order: each top card is still the next draw.
+        // The piles swapped whole, in order: each top card is still the next draw.
         assert_eq!(ids_of(&state.players.p1.library), ids_of(&theirs));
         assert_eq!(ids_of(&state.players.p2.library), ids_of(&mine));
 
-        // R12's one exception (R73): the owner becomes the player whose library now holds the card.
+        // R12's one exception (R73): the owner becomes whoever's library holds the card.
         let theirs_now: Vec<CardInstance> = theirs.iter().map(|card| live(&state, &card.id)).collect();
         let mine_now: Vec<CardInstance> = mine.iter().map(|card| live(&state, &card.id)).collect();
         assert!(
@@ -635,7 +634,7 @@ mod swap_s6_3_r73_m3_t1 {
             vec![Zone::Library { player: PlayerId::P2 }; mine.len()]
         );
 
-        // R73: fatigue is the player's, not the library's: the counters stay.
+        // R73: fatigue is the player's, not the library's; the counters stay.
         assert_eq!(state.players.p1.fatigue_count, 2);
         assert_eq!(state.players.p2.fatigue_count, 0);
 
@@ -671,7 +670,7 @@ mod swap_s6_3_r73_m3_t1 {
         );
         assert_eq!(state.players.p1.hero.health, 30);
 
-        // … and an answered "Choose one" prompt arrives in `ctx.targets` as a mode selection (§10.6).
+        // … and an answered "Choose one" prompt arrives in `ctx.targets` as a mode pick (§10.6).
         let answered = run(
             &mut state,
             swap(json_as(json!({}))),

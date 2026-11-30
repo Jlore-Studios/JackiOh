@@ -1,10 +1,7 @@
 //! A prompt opened by a §4.5 step 3 Death hook or a cast's Cry (SPEC §4.5, §9.3, §10.5, §10.6; R59, R64, R78,
-//! R83, R89, R113, R117, R122, R127).
-//!
-//! Either may ask, so a sequence spanning a prompt resumes out of `state.work` alone, holding no effect list,
-//! closure or units array (§9.3, R113). With nothing asking, the hooks run in one call and `state.work` stays
-//! empty.
-//! Fixtures: `dp-` defs from index 2600, colliding with no other file (BUILD §0).
+//! R83, R89, R113, R117, R122, R127): the sequence resumes out of `state.work` alone, holding no effect list,
+//! closure or units array (§9.3, R113); with nothing asking it runs in one call, `state.work` empty.
+//! Fixtures: `dp-` defs from index 2600 (BUILD §0).
 
 use jackioh_engine::play_steps::{PLAY_WORK_KIND, run_of};
 use jackioh_engine::prompts::{OpenPromptArgs, open_prompt, resume_self};
@@ -140,7 +137,7 @@ fn note(entry: &str) -> Effect {
     Effect::new("dp:note", move |ctx| write(&mut *ctx.state, &entry))
 }
 
-/// R78, R89: notes `ctx.self`'s attack buff, 3 in the Death hook's snapshot, 0 on the board's reset instance.
+/// R78, R89: notes `ctx.self`'s attack buff, 3 in the Death hook's snapshot, 0 on the reset instance.
 fn note_buff(label: &str) -> Effect {
     let label = label.to_string();
     Effect::new("dp:noteBuff", move |ctx| {
@@ -185,7 +182,7 @@ fn ask_controller() -> Effect {
     })
 }
 
-/// The shape under test: note, ask, then a tail run once, after the answer.
+/// Note, ask, then a tail run once, after the answer.
 fn asking(name: &'static str) -> CardScripts {
     both(Script {
         death: Some(hook(move |_ctx| {
@@ -299,8 +296,7 @@ fn survives_json<T: serde::Serialize + serde::de::DeserializeOwned + PartialEq +
     assert_eq!(&back, value);
 }
 
-/// A unit with the buff R78 strips as it leaves, marked destroyed: §4.5 step 1's other way in, no damage
-/// maths (§6.3).
+/// A unit with R78's strippable buff, marked destroyed: §4.5 step 1's other way in, no damage (§6.3).
 fn doomed(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let card = put(state, def_id, slot(player, Row::Units, lane), json!({}));
     let live = find_instance_mut(state, &card.id).expect("the doomed card on the field");
@@ -362,7 +358,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
             owed_ids(&parked.resume),
             Some(vec![first.id.clone(), second.id.clone(), far.id.clone()])
         );
-        // §9.3: plain data, no effect list, closure or live unit array across the prompt.
+        // §9.3: plain data, no effect list, closure or live unit array.
         survives_json(&parked);
 
         // §10.1: the paused game round-trips and resumes from the copy.
@@ -441,7 +437,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
         assert_eq!(snapshot.buffs, AttackHealth { attack: 3, health: 0 });
 
         let done = answer(&round_trip(&state)).state;
-        // "tail:one:3", not "tail:one:0": the post-question effects read the card as it died.
+        // "tail:one:3", not "tail:one:0": the tail reads the card as it died.
         assert_eq!(notes(&done), vec!["ask:one", "answered:one", "tail:one:3"]);
     }
 
@@ -617,8 +613,7 @@ mod a_state_check_that_begins_while_a_prompt_is_already_open_4_5_r113_r117_r156 
             vec![dying.id.clone()]
         );
 
-        // Step 3 fired nothing: without R156 the question would be lost, as `openPrompt` will not overwrite a
-        // standing one.
+        // Step 3 fired nothing: without R156 the question would be lost (`openPrompt` overwrites none).
         assert!(notes(&state).is_empty());
 
         // All of step 3 is owed instead, in R68's order, as plain data (§9.3).

@@ -1,8 +1,8 @@
-//! "After this attacks" (`Script.afterAttack`): the attacker's hook, run once each combat's closing state
-//! check has run, declared (§4.2 step 5) or forced (R53), only for an attacker still on the stay it attacked
-//! from: one that died there runs nothing (R2285001); never for an attack called off (R44). Classic+ #73.1
-//! uses it. "Whenever this attacks" (`afterAttackEvenIfGone`) runs once for an attacker that died or left
-//! too, as the snapshot it fought with (R2396000): Core #32 (R426).
+//! "After this attacks" (`Script.afterAttack`): the attacker's hook, after each combat's closing state check,
+//! declared (§4.2 step 5) or forced (R53), only for an attacker still on the stay it attacked from
+//! (R2285001); never for an attack called off (R44). Classic+ #73.1. "Whenever this attacks"
+//! (`afterAttackEvenIfGone`) also runs for one that died or left, as the snapshot it fought with (R2396000):
+//! Core #32 (R426).
 
 use jackioh_engine::effects::forced_attacks_on;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -203,7 +203,7 @@ mod script_after_attack {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": victim.id, "playerId": "p1"
         })));
-        // The turncoat's Death took the attacker; it survived on the stay it attacked from, and p1 attacked.
+        // The turncoat's Death took the attacker, which survived on its stay; p1 attacked.
         assert!(
             game.state()
                 .players
@@ -413,7 +413,7 @@ mod r2396000_whenever_this_attacks {
         game.play(input(json!({
             "type": "attack", "attackerId": fused.id, "targetId": blocker.id, "playerId": "p1"
         })));
-        // The fused card died: its "Whenever" part ran as the snapshot; its "After" part did nothing.
+        // The fused card died: its "Whenever" part ran as the snapshot, its "After" part did nothing.
         assert!(
             game.state()
                 .players

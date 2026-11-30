@@ -195,8 +195,8 @@ mod r345_the_automatic_turn_end_is_each_players_to_turn_off {
     }
 }
 
-// #188: `auto_end_due` stops `each_legal_action` at the first action holding the turn open, so a card past it
-// goes unpriced; the walk runs after every simulated action.
+// `auto_end_due` stops `each_legal_action` at the first action holding the turn open, leaving later cards
+// unpriced; it runs after every simulated action.
 fn priced_def() -> CardDef {
     spell_def(0, json!({ "id": "fx-priced", "name": "Fixture Priced Spell" }))
 }

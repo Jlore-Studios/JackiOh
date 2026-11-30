@@ -1,7 +1,7 @@
 //! Ending a turn from an effect (docs/classic-sets.md B5 E10, R456): `end_turn`, `end_turn_after_actions`,
-//! their "your turn ends" rider, and the reducer ending the turn once due, after the effect list, the action
-//! and any prompt it opened. Classic+ #26 drawn at its controller's turn start ends that turn before main;
-//! "one more action" counts later main-phase actions.
+//! their "your turn ends" rider, and the reducer ending a due turn after the effect list, the action and
+//! any prompt it opened. Classic+ #26 drawn at its controller's turn start ends that turn before main; "one
+//! more action" counts later main-phase actions.
 
 use jackioh_engine::effects::{end_turn, end_turn_after_actions};
 use jackioh_engine::testkit::*;
@@ -212,7 +212,7 @@ mod b5_e10_end_your_turn_r456 {
 
     #[test]
     fn r456_a_prompt_the_action_opened_is_answered_first_the_paused_game_survives_json_and_replays() {
-        // Quickdraw puts the card in p1's opening hand, so the game is all actions and a replay folds it.
+        // Quickdraw puts the card in p1's opening hand: the game is all actions, so a replay folds it.
         let seed = "turn-end-replay";
         let decks: (Vec<String>, Vec<String>) = (
             std::iter::once(turn_fx::cut_asker().id)
@@ -267,7 +267,7 @@ mod b5_e10_end_your_turn_r456 {
             json!({ "type": "play", "instanceId": held.id, "playerId": "p1" }),
         );
 
-        // Asked, so the turn goes on: the rider waits with no actions left.
+        // Asked, the turn goes on: the rider waits with no actions left.
         assert_eq!(
             state.pending.as_ref().map(|pending| pending.player_id),
             Some(PlayerId::P1)

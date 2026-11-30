@@ -1,7 +1,7 @@
-//! Test-only cards for Anomalies, the board swap and the Scanning Probes (#1855): a Spell that exiles its
-//! caster's board and lays a preset (`replace_board`, R1855000–R1855002), and one that scans for an Anomaly
+//! Test-only cards for Anomalies, the board swap and the Scanning Probes (#1855): a Spell exiling its
+//! caster's board to lay a preset (`replace_board`, R1855000–R1855002) and one scanning for an Anomaly
 //! (`scan_for_anomaly`, R1855003), via the engine's own verbs so the engine never imports `crates/cards`.
-//! Ids are `an-`, from 18580.
+//! Ids `an-`, from 18580.
 
 #![expect(
     non_upper_case_globals,
@@ -101,13 +101,13 @@ pub static lucky_probe: LazyLock<CardDef> = LazyLock::new(|| {
 pub static wipe: LazyLock<CardDef> = LazyLock::new(|| card(18593, "wipe", "Spell", None, json!([])));
 /// Grunt in lane 1, a Radiant Defense-Position wall in lane 3, the trap in backrow 2, the field in backrow 4.
 pub static anomaly: LazyLock<CardDef> = LazyLock::new(|| card(18594, "anomaly", "Spell", None, json!([])));
-/// Every entry fits nowhere: a wrong row, a Spell, lanes off the row.
+/// Every entry fits nowhere: wrong row, a Spell, lanes off the row.
 pub static misfit: LazyLock<CardDef> = LazyLock::new(|| card(18595, "misfit", "Spell", None, json!([])));
 /// The aimer, the modal and the asker in lanes 1 to 3.
 pub static crowd: LazyLock<CardDef> = LazyLock::new(|| card(18596, "crowd", "Spell", None, json!([])));
 /// The banisher in lane 1 and the aimer in lane 2.
 pub static exodus: LazyLock<CardDef> = LazyLock::new(|| card(18597, "exodus", "Spell", None, json!([])));
-/// The asteroid in lane 1, its Resources restricted to the Mythic one.
+/// The asteroid in lane 1, Resources restricted to the Mythic one.
 pub static mine: LazyLock<CardDef> = LazyLock::new(|| card(18598, "mine", "Spell", None, json!([])));
 /// Asks a question on arrival (R151); no Cry.
 pub static greeter: LazyLock<CardDef> =
@@ -141,9 +141,9 @@ pub static flier: LazyLock<CardDef> = LazyLock::new(|| {
 });
 /// The flier in backrow 1, the grunt (no Flying) in 2, a Radiant Defense-Position flier in 3 (R1879001).
 pub static hangar: LazyLock<CardDef> = LazyLock::new(|| card(18608, "hangar", "Spell", None, json!([])));
-/// A pile in unit zone 2 (wall under grunt), and a grunt alone in zone 4 though named as a pile's (R1879002).
+/// A pile in unit zone 2 (wall under grunt), and a lone grunt in zone 4 though named as a pile's (R1879002).
 pub static fleet: LazyLock<CardDef> = LazyLock::new(|| card(18609, "fleet", "Spell", None, json!([])));
-/// The grunt in lane 1, laid as the Anomaly [`CHARTED_ANOMALY`] names (R3337000).
+/// The grunt in lane 1, laid as [`CHARTED_ANOMALY`] names (R3337000).
 pub static charted: LazyLock<CardDef> = LazyLock::new(|| card(18611, "charted", "Spell", None, json!([])));
 
 /// The Anomaly code the charted card's preset carries (R3337000).
@@ -153,7 +153,7 @@ fn anomaly_script(board: Value) -> CardScripts {
     preset_script(json!({ "board": board }))
 }
 
-/// A Cry that replaces its caster's board with `args`, a `replaceBoard` argument.
+/// A Cry replacing its caster's board with `args`, a `replaceBoard` argument.
 fn preset_script(args: Value) -> CardScripts {
     both(Script {
         cry: Some(hook(move |_ctx| vec![replace_board(json_as(args.clone()))])),

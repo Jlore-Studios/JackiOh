@@ -1,6 +1,6 @@
 //! `drawWhile` (Classic #46 Divine Favor's "draw until"): one draw at a time while a condition holds,
-//! re-read before each, ending at the first draw adding no card to the hand (fatigue, a burn at the cap,
-//! a cast on draw, a draw limit; §2.4, R58, B5 E3) or leaving a question open.
+//! re-read before each, ending at a draw adding no card to the hand (fatigue, a burn at the cap, a cast on
+//! draw, a draw limit; §2.4, R58, B5 E3) or leaving a question open.
 
 use jackioh_engine::effects::{DrawWhileArgs, damage, draw_while};
 use std::sync::Arc;
@@ -87,7 +87,7 @@ fn setup(seed: &str) -> GameState {
     register_scripts(registry);
     state.players[PlayerId::P1].hand = vec![];
     state.players[PlayerId::P2].hand = vec![];
-    // p1's main phase (a setup draw is no turn's and counts toward no limit, B5 E3).
+    // p1's main phase (a setup draw is no turn's, counting toward no limit, B5 E3).
     state.turn = 3;
     state.active = PlayerId::P1;
     state.phase = Phase::Main;
@@ -99,8 +99,7 @@ fn below(mark: usize) -> impl Fn(&EffectContext<'_>) -> bool + Send + Sync + 'st
     move |c: &EffectContext<'_>| c.state.players[PlayerId::P1].hand.len() < mark
 }
 
-/// Run `drawWhile` for p1 while `more` holds; the sink's events. Rng from the state's cursor, not
-/// written back.
+/// `drawWhile` for p1 while `more` holds; the sink's events (rng from the state's cursor, not written back).
 fn draw_to(
     state: &mut GameState,
     more: impl Fn(&EffectContext<'_>) -> bool + Send + Sync + 'static,

@@ -1,6 +1,6 @@
-//! Cloaked (#783, R783004–R783008): a Unit, Spell or Field Spell with Cloaked in hand may be set face-down as
-//! a Trap at its own price, revealed only by its Activate: Reveal while it can come out whole.
-//! `fixtures/keywords_783.rs` stands in for #781's cards.
+//! Cloaked (R783004–R783008): a Cloaked Unit, Spell or Field Spell in hand may be set face-down as a Trap at
+//! its own price, revealed only by its Activate: Reveal while it can come out whole
+//! (`fixtures/keywords_783.rs`).
 
 use jackioh_engine::testkit::*;
 
@@ -38,7 +38,7 @@ fn refusal(result: &ReduceResult) -> String {
     result.error.clone().unwrap_or_default()
 }
 
-/// Set it face-down by its Cloaked into this backrow lane; the set card.
+/// Cloak it into this backrow lane; the set card.
 fn cloak(state: &mut GameState, id: &str, lane: i32) -> CardInstance {
     *state = act(
         state,
@@ -176,7 +176,7 @@ mod r783004_cloaked_set {
             );
         }
 
-        // From a graveyard it is played as printed, never set.
+        // From a graveyard: played as printed, never set.
         put(&mut state, &second_wind().id, slot(P1, Row::Units, 1), json!({}));
         let buried = new_instance(&mut state, &cloaked_bolt().id, P1, Zone::Graveyard { player: P1 });
         state.players.p1.graveyard.push(buried.clone());
@@ -277,8 +277,7 @@ mod r783005_cloaked_price {
         );
     }
 
-    /// R783005 (#3514): a Cloaked set neither uses nor spends a next-Trap discount naming Traps and Field
-    /// Traps: each pays its own price; the discount waits for the next Trap.
+    /// R783005: a Cloaked set neither uses nor spends a Trap and Field Trap discount, left for the next Trap.
     #[test]
     fn r783005_cloaking_neither_uses_nor_spends_the_next_trap_discount() {
         let mut state = playing("r783005-discount");
@@ -306,9 +305,9 @@ mod r783005_cloaked_price {
         );
     }
 
-    /// R783005 (#3790): `query::played_type_of` reads a Cloaked-set card as the Trap it was set as (Field
-    /// Trap for a Unit or Field Spell, Trap for a Spell), as the turn's count does, a face-up play as its own
-    /// type, and a set card gone from the game as its printed card (R783008).
+    /// R783005: `query::played_type_of` reads a Cloaked set as its set type (Field Trap for a Unit or Field
+    /// Spell, Trap for a Spell), like the turn's count; a face-up play as its own; one gone from the game as
+    /// printed (R783008).
     #[test]
     fn r783005_a_play_set_by_its_cloaked_reads_as_the_trap_it_was_set_as_and_a_face_up_play_as_its_own_type()
     {
@@ -355,7 +354,7 @@ mod r783005_cloaked_price {
             state = result.state;
         }
 
-        // R783008: gone from the game, it is its printed card again.
+        // R783008: gone from the game, it is its printed card.
         let gone: GameEvent = json_as(json!({
             "type": "cardResolved",
             "player": "p1",
@@ -461,7 +460,7 @@ mod r783006_cloaked_reveal {
         assert_eq!(reveal["usable"], json!(false));
         assert!(refusal(&act_result(&state, reveal_body(&set.id, "p1"))).contains("can't be activated"));
 
-        // A zone opens, not its lane's: it takes the leftmost open one (R64).
+        // A zone opens, not its lane's: it takes the leftmost (R64).
         remove(&mut state, &fillers[0].id);
         assert!(reveal_offered(&state, &set.id, P1));
         state = act(&state, reveal_body(&set.id, "p1"));
@@ -476,8 +475,8 @@ mod r783006_cloaked_reveal {
         assert_eq!(revealed.id, set.id);
     }
 
-    /// R783006, R64, R688 (#3514): revealed while its lane's unit zone is Locked (though empty), a Unit takes
-    /// the leftmost open one, as an unnamed summon prefers an unlocked zone.
+    /// R783006, R64, R688: revealed with its lane's unit zone Locked (though empty), a Unit takes the
+    /// leftmost open one, like an unnamed summon.
     #[test]
     fn r783006_a_unit_whose_own_lane_is_locked_comes_out_in_the_leftmost_open_zone() {
         let mut state = playing("r783006-locked");
@@ -608,8 +607,8 @@ mod r783006_cloaked_reveal {
         let unit = in_hand(&mut state, &cloaked_unit().id, P1);
         let set = cloak(&mut state, &unit.id, 2);
         assert!(reveal_offered(&state, &set.id, P1));
-        // ME-ALTPLAY's timed reveals, granted by no card, kept by the wire for old records: no Activate:
-        // Reveal, though a zone is open.
+        // ME-ALTPLAY's timed reveals (wire-only, for old records): no Activate: Reveal, though a zone is
+        // open.
         for timing in RevealAt::ALL {
             let mut old = state.clone();
             if let Some(stamp) = find_instance_mut(&mut old, &set.id).and_then(|card| card.set_as.as_mut()) {
@@ -620,8 +619,7 @@ mod r783006_cloaked_reveal {
     }
 }
 
-/// R4237000 (#4237): a Unit revealed from Cloaked enters its unit zone on its reveal turn, so it is summoning
-/// sick then unless it has Rush or Charge (§4.1, R83, R171).
+/// R4237000: a Unit revealed from Cloaked enters that turn: sick, barring Rush or Charge (§4.1, R83, R171).
 mod r4237000_a_revealed_unit_is_summoning_sick {
     use super::*;
 
@@ -644,8 +642,7 @@ mod r4237000_a_revealed_unit_is_summoning_sick {
         )
     }
 
-    /// `def_id` set by p1 in backrow lane 2 on turn 3, an enemy grunt in p2's unit lane 1, revealed on p1's
-    /// turn 5: the state, set card and grunt.
+    /// `def_id` set in p1's backrow 2 on turn 3, revealed on 5; a p2 grunt in lane 1: state, set card, grunt.
     fn revealed_later(seed: &str, def_id: &str) -> (GameState, CardInstance, CardInstance) {
         let mut state = playing(seed);
         let enemy = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
@@ -899,7 +896,7 @@ mod r783008_leaving_unrevealed {
         }
     }
 
-    /// Apply one effect for p1 and settle, as a resolving card's would.
+    /// One effect for p1, settled, as a resolving card's.
     fn cast_now_effect(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
         let mut events: Vec<GameEvent> = Vec::new();
         let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
@@ -922,8 +919,8 @@ mod r783008_leaving_unrevealed {
         events
     }
 
-    /// R4423000: destroyed while Cloaked-set, it died as its set Field Trap (R3777000), per its `destroyed`
-    /// and the rules, though its definition prints a Unit.
+    /// R4423000: destroyed Cloaked-set, it died as its set Field Trap (R3777000) by `destroyed` and the
+    /// rules.
     #[test]
     fn r4423000_a_set_cloaked_unit_destroyed_unrevealed_died_as_a_field_trap() {
         let mut state = playing("r4423000-destroy");
@@ -959,13 +956,13 @@ mod r783008_leaving_unrevealed {
     }
 }
 
-/// R3806000: under a card resolving set Spells (Meditative #99's shape), a Cloaked-set Spell resolves as set,
-/// stays set and hidden, and resolves again on its reveal; a set Unit or Field Spell runs no Cry at its set.
+/// R3806000: under a card resolving set Spells (Meditative #99), a Cloaked-set Spell resolves as set, stays
+/// set and hidden, and resolves again on its reveal; a set Unit or Field Spell cries nothing at its set.
 mod r3806000_set_time_resolution {
     use super::*;
 
-    /// p1's turn, 10 mana, a Unit kept in hand so no set ends the turn (R82), the resolver in backrow lane 1
-    /// if `resolver`.
+    /// p1's turn, 10 mana, a Unit held so no set ends the turn (R82), the resolver in backrow 1 if
+    /// `resolver`.
     fn board_with(seed: &str, resolver: bool) -> GameState {
         let mut state = playing(seed);
         if resolver {
@@ -1183,7 +1180,7 @@ mod r783009_what_a_hidden_cloaked_card_may_be {
                 cloaked_bolt().id,
                 cloaked_field().id,
                 crater_cloaked().id,
-                // R4590000's Cloaked fixture (#4590), in this catalog.
+                // R4590000's Cloaked fixture, in this catalog.
                 revealed_drawer().id,
                 cloaked_mourner().id,
                 cloaked_echo().id,
@@ -1197,8 +1194,7 @@ mod r783009_what_a_hidden_cloaked_card_may_be {
     #[test]
     fn r783009_r783007_the_cards_an_aura_lends_cloaked_in_a_hand_and_none_while_no_aura_lends_it() {
         let mut state = playing("r783009-lent");
-        // An aura lending something else (the field's +1 Attack) lends no Cloaked; printing cards are left to
-        // `printed_cloaked_def_ids`.
+        // The field's +1 Attack aura lends no Cloaked; cards printing it are `printed_cloaked_def_ids`'s.
         let field = put(
             &mut state,
             &cloaked_field().id,
@@ -1258,7 +1254,7 @@ mod r1045_reveal_echo {
 mod r3777000_a_set_card_is_a_backrow_card {
     use super::*;
 
-    /// The backrow cards P2 may name for "target backrow card" (#36 Magic Jammed's declaration), either side.
+    /// The backrow cards P2 may name for #36 Magic Jammed's "target backrow card", either side.
     fn backrow_picks(state: &mut GameState) -> Vec<String> {
         let declarer = in_hand(state, &plain_spell().id, P2);
         let decl = TargetDecl::target(1, 1, json!({ "side": "any", "of": ["backrow"] }));
@@ -1303,8 +1299,8 @@ mod r3777000_a_set_card_is_a_backrow_card {
     }
 }
 
-/// R4327000 (#4327): a summon's `setCloaked` sets its fresh Unit face-down as a Cloaked play does; R4327001:
-/// neither set nor reveal is a Unit summoned.
+/// R4327000: a summon's `setCloaked` sets its fresh Unit face-down as a Cloaked play does; R4327001: neither
+/// set nor reveal is a Unit summoned.
 mod r4327000_a_summon_set_by_its_cloaked {
     use super::*;
 
@@ -1313,8 +1309,7 @@ mod r4327000_a_summon_set_by_its_cloaked {
         [cloaked_mourner().id, cloaked_token().id, plain_unit().id]
     }
 
-    /// p1 casts `summon_set` (the backrow first filled with set Traps if `full_backrow`): the state and
-    /// events.
+    /// p1 casts `summon_set` (the backrow first filled with set Traps if `full_backrow`): state and events.
     fn cast_set(seed: &str, full_backrow: bool) -> (GameState, Vec<GameEvent>) {
         let mut state = playing(seed);
         if full_backrow {
@@ -1430,8 +1425,7 @@ mod r4327000_a_summon_set_by_its_cloaked {
             );
         }
 
-        // Revealed a turn later it enters that turn, summoning sick, and cries as any Cloaked reveal
-        // (R783006).
+        // Revealed a turn later, it enters that turn sick and cries as any Cloaked reveal (R783006).
         let mourner = set_in(&state, 1);
         state = end_turn(&state, "p1");
         state = end_turn(&state, "p2");

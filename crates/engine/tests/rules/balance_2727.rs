@@ -1,8 +1,7 @@
-//! #2727: in hand, a Buff and a Nerf move a card's Cloaked and Crater oppositely. R2727000: a Buff's keyword
-//! row may add Cloaked, last, to a Unit, Spell or Field Spell in hand lacking it; a Nerf's takes off the
-//! card's own Cloaked, never a lent one. R2727001: a Buff's row in hand may also take off a card's own
-//! Crater, any type. Cloaked and Crater cards are in `fixtures/keywords_783.rs`; this file's `fx-` defs start
-//! at 27270 (BUILD §0).
+//! In hand, a Buff and a Nerf move a card's Cloaked and Crater oppositely. R2727000: a Buff's keyword row may
+//! add Cloaked, last, to a Unit, Spell or Field Spell in hand lacking it; a Nerf's takes off the card's own
+//! Cloaked, never a lent one. R2727001: a Buff's row in hand may also take off a card's own Crater. Cloaked
+//! and Crater cards: `fixtures/keywords_783.rs`; this file's `fx-` defs from 27270 (BUILD §0).
 
 use jackioh_engine::alt_play::is_cloaked;
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, tune_once};
@@ -118,7 +117,6 @@ fn reveal(state: &GameState, id: &str) -> GameState {
     )
 }
 
-/// Play this card from p1's hand into this zone.
 fn play_into(state: &GameState, id: &str, row: &str, lane: i32) -> ReduceResult {
     act_result(
         state,
@@ -324,7 +322,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
                 );
             }
         }
-        // R3888000: a deck card reaches a hand, where Cloaked acts, so it is live there too.
+        // R3888000: a deck card may reach a hand, where Cloaked acts, so it is live there too.
         for card in &deck {
             assert!(
                 tuned_each(&state, &card.id, TuneDirection::Upgrade)
@@ -341,7 +339,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
         let mut state = playing("r2727000-order");
         let card = in_hand(&mut state, &free_spell().id, P1);
         // At (0) with no stats, numbers or keywords a Buff changes only the keyword row: no row draw (R129),
-        // then one draw over Flashback and Cloaked in order (R442).
+        // one draw over Flashback and Cloaked in order (R442).
         assert_eq!(
             applicable_changes(&state, &card, TuneDirection::Upgrade),
             vec![TuneRow::Keyword]
@@ -371,7 +369,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
         let mut gone = live(&state, &lender.id);
         jackioh_engine::zones::remove_from_any_zone(&mut state, &mut gone);
 
-        // The aura gone, a fresh hand Unit is plain; the Buffed one keeps its own Cloaked.
+        // The aura gone, a fresh hand Unit is plain; the Buffed one keeps its Cloaked.
         let other = in_hand(&mut state, &plain_unit().id, P1);
         assert!(!is_cloaked(&state, &other));
         assert!(is_cloaked(&state, &live(&state, &card.id)));
@@ -438,7 +436,7 @@ mod r2727000_a_nerf_in_a_hand_takes_off_its_own_cloaked {
         assert!(!tuning_adds(&state, &card.id, KeywordKind::Cloaked));
         assert_eq!(face_down_offered(&state, &card.id, P1), Vec::<Value>::new());
 
-        // Lent by an aura: never taken off; nor does a Nerf give a card its own Cloaked.
+        // Lent by an aura: never taken off; nor does a Nerf give a card Cloaked.
         let mut state = playing("r2727000-nerf-lent");
         in_hand(&mut state, &plain_unit().id, P1);
         lend_cloaked(&mut state);

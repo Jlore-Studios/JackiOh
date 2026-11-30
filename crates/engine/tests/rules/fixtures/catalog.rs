@@ -1,5 +1,5 @@
 //! Script-less defs for engine tests (BUILD §0), JSON overrides (`json!({ "cost": 3 })`) laid over the
-//! defaults by key. Surface: docs/v0.3.0/SURFACE.md §4.1, §8.
+//! defaults by key (docs/v0.3.0/SURFACE.md §4.1, §8).
 
 use jackioh_engine::testkit::*;
 
@@ -9,8 +9,8 @@ fn take(overrides: &mut Value, key: &str) -> Option<Value> {
     overrides.as_object_mut().and_then(|object| object.remove(key))
 }
 
-/// A vanilla Unit `fx-<index>`, 2/2 unless `overrides` sets `attack`/`health` (Radiant doubles them); its
-/// `keywords` go on both faces.
+/// A vanilla Unit `fx-<index>`, 2/2 unless `overrides` sets `attack`/`health` (Radiant doubles them), its
+/// `keywords` on both faces.
 pub fn unit_def(index: i32, overrides: Value) -> CardDef {
     let mut rest = if overrides.is_object() {
         overrides

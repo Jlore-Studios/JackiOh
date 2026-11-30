@@ -1,7 +1,5 @@
-//! Two verbs of the Classic+ #1–#39 workstream: `damageRoundsUntilDeath` (SPEC §8.7 C+ #32.3 Blade
-//! Storm, §4.5, R59, R113, R283) and `chooseFromHand`'s `where` (C+ #31 Fusion Lab's end of turn, R23).
-//!
-//! Fixtures are this file's own: defs are `pcv-`, indexed from 5900.
+//! Two Classic+ verbs: `damageRoundsUntilDeath` (SPEC §8.7 C+ #32.3 Blade Storm, §4.5, R59, R113, R283) and
+//! `chooseFromHand`'s `where` (C+ #31 Fusion Lab's end of turn, R23). Fixtures: `pcv-`, from index 5900.
 
 use std::sync::Arc;
 
@@ -89,7 +87,7 @@ fn spell_damage() -> CardDef {
         json!([{ "kind": "Spell Damage", "n": 1 }]),
     )
 }
-/// Death: its controller chooses "left" or "right" — a Death hook that asks inside a round's check.
+/// Death: its controller chooses "left" or "right", asking inside a round's check.
 fn ask_on_death() -> CardDef {
     unit("ask-on-death", 5912, 1, 1, json!([]))
 }

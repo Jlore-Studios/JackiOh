@@ -1,6 +1,5 @@
-//! Summon, Recruit and "fill your board" (SPEC §6.3, §3.2, §7, R64, BUILD M3-T1).
-//! The fixture defs and scripts these tests need are registered here, on top of the shared fixture
-//! catalog, so no shared fixture has to grow for them (CLAUDE.md, BUILD §0).
+//! Summon, Recruit and "fill your board" (SPEC §6.3, §3.2, §7, R64, BUILD M3-T1); fixtures registered here
+//! over the shared catalog so no shared fixture grows (CLAUDE.md, BUILD §0).
 
 use jackioh_engine::effects::{
     damage, fill_board, fill_board_random, recruit, recruit_all, summon, summon_random_from_hand,
@@ -31,7 +30,7 @@ fn def_of_kind(name: &str, index: i32, type_: &str, overrides: Value) -> CardDef
     json_as(def)
 }
 
-/// #12-style: a Cry that pings the enemy hero, so "a summon fires no Cry" is observable (R1).
+/// #12-style: a Cry that pings the enemy hero, so "a summon fires no Cry" shows (R1).
 fn crier() -> CardDef {
     def_of_kind("crier", 701, "Unit", json!({}))
 }
@@ -71,12 +70,12 @@ fn felinor() -> CardDef {
     def_of_kind("felinor", 705, "Unit", json!({ "tags": ["Felinor"] }))
 }
 
-/// A cost-4 permanent, for the cost half of Recruit's filter (R65).
+/// A cost-4 permanent for the cost half of Recruit's filter (R65).
 fn pricey() -> CardDef {
     def_of_kind("pricey", 706, "Unit", json!({ "cost": 4 }))
 }
 
-/// R2248000: a 2/2 Unit with Flying, which a summon into a full unit row stands in the backrow.
+/// R2248000: a 2/2 Flying Unit, which a summon into a full unit row stands in the backrow.
 fn flier() -> CardDef {
     def_of_kind(
         "flier",
@@ -89,7 +88,7 @@ fn flier() -> CardDef {
     )
 }
 
-/// The vanilla fixture catalog's shared Rush Token (`fx-token-<name>`), which `new_game` registers.
+/// The vanilla fixture catalog's Rush Token (`fx-token-<name>`), registered by `new_game`.
 const RUSH_TOKEN: &str = "fx-token-rush";
 
 fn defs() -> Vec<CardDef> {
@@ -120,7 +119,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// A fresh game whose catalog and script registry also carry this file's fixtures.
+/// A fresh game whose catalog and scripts carry this file's fixtures too.
 fn game() -> GameState {
     let mut state = new_game("effects-summon", None);
     let mut catalog = registered_catalog().clone();
@@ -142,8 +141,8 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// Apply one effect the way a script's hook would, and hand back the events it emitted; the rng
-/// starts at the state's cursor, as reduce does.
+/// One effect applied as a script's hook would, returning its events; rng from the state's cursor, as in
+/// reduce.
 fn run(state: &mut GameState, effect: Effect, options: RunOptions) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -164,7 +163,7 @@ fn run(state: &mut GameState, effect: Effect, options: RunOptions) -> Vec<GameEv
     events
 }
 
-/// The def id in each of the row's five lanes, `null` where it is empty, as JSON.
+/// The row's five lanes' def ids, `null` where empty, as JSON.
 fn lanes_of(state: &GameState, player: PlayerId, row: Row) -> Value {
     json_of(
         [1, 2, 3, 4, 5]
@@ -218,7 +217,6 @@ fn def_ids_of(cards: &[CardInstance]) -> Vec<String> {
     cards.iter().map(|card| card.def_id.clone()).collect()
 }
 
-// summon
 
 mod summon_s6_3_m3_t1 {
     use super::*;
@@ -522,7 +520,6 @@ mod summon_s6_3_m3_t1 {
     }
 }
 
-// recruit
 
 mod recruit_s6_3_m3_t1 {
     use super::*;
@@ -738,7 +735,6 @@ mod recruit_s6_3_m3_t1 {
     }
 }
 
-// fillBoard
 
 mod fill_your_board_r64_s7_m3_t1 {
     use super::*;
@@ -860,7 +856,7 @@ mod fill_your_board_r64_s7_m3_t1 {
 
 // fillBoardRandom (R1080) and summonRandomFromHand (R1083).
 
-/// Two 1/1 Unit fixtures, so the random pool below holds more than one definition.
+/// Two 1/1 Unit fixtures, so the random pool holds more than one definition.
 fn one_one(name: &str, index: i32) -> CardDef {
     def_of_kind(
         name,
@@ -913,9 +909,8 @@ mod r1080_fill_board_random {
             RunOptions::default(),
         );
 
-        // Lanes 2, 4 and 5 each drew their own pick, left to right; every pick is a printed 1/1
-        // Unit. The pool is every one the catalog holds (the shared combat fixtures' 1/1s beside
-        // `uno` and `dos`), so each pick is read off its printed face rather than named.
+        // Lanes 2, 4 and 5 each drew a pick, left to right, each a printed 1/1 Unit from the whole catalog's
+        // (the shared fixtures' 1/1s beside `uno` and `dos`), so a pick is read off its face.
         assert_eq!(summoned_lanes(&events), vec![2, 4, 5]);
         let catalog = registered_catalog();
         for def_id in summoned_def_ids(&events) {
@@ -978,8 +973,8 @@ mod r1083_summon_random_from_hand {
     #[test]
     fn r1083_summons_a_random_hand_unit_leftmost_with_no_cry() {
         let mut state = game();
-        // The only Unit in hand is the crier: the pick is deterministic, and had its Cry fired the
-        // enemy hero would be down 3.
+        // The crier is the only Unit in hand, so the pick is fixed; a fired Cry would leave the enemy hero
+        // down 3.
         in_hand(&mut state, "sm-crier", PlayerId::P1, 1);
         in_hand(&mut state, "sm-spell", PlayerId::P1, 1);
         let source = put(
@@ -1017,7 +1012,7 @@ mod r1083_summon_random_from_hand {
 
     #[test]
     fn r1083_r129_no_zone_or_no_hand_unit_draws_nothing() {
-        // No open zone: the hand Unit stays put and no pick is drawn.
+        // No open zone: the hand Unit stays, no pick is drawn.
         let mut state = game();
         in_hand(&mut state, "sm-crier", PlayerId::P1, 1);
         for lane in 1..=5 {
@@ -1038,7 +1033,7 @@ mod r1083_summon_random_from_hand {
         assert_eq!(state.rng_cursor, cursor);
         assert_eq!(state.players[PlayerId::P1].hand.len(), 1);
 
-        // No Unit in hand (a Spell only): likewise nothing.
+        // No Unit in hand (a Spell only): likewise.
         let mut state = game();
         in_hand(&mut state, "sm-spell", PlayerId::P1, 1);
         let cursor = state.rng_cursor;
@@ -1067,7 +1062,7 @@ mod r1083_summon_random_from_hand {
     }
 }
 
-/// R1088: `sourceId` is the client's report — the trigger loop holds the event without it.
+/// R1088: `sourceId` is the client's report; the trigger loop holds the event without it.
 mod r1088_summoned_source_id {
     use super::*;
 
@@ -1098,7 +1093,7 @@ mod r1088_summoned_source_id {
             _ => panic!("not a summon"),
         };
         assert!(with_source.is_some());
-        // The rules read it without the source: hashes and replays never see it.
+        // The rules read it without the source, so hashes and replays never see it.
         match summoned[0].as_rules_read() {
             GameEvent::Summoned { source_id, .. } => assert_eq!(source_id, None),
             _ => panic!("not a summon"),
@@ -1157,7 +1152,7 @@ mod s03_summon_keywords {
 mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
     use super::*;
 
-    /// P1's unit row full of criers, and `backrow` of P1's backrow lanes taken by Field Spells.
+    /// P1's unit row full of criers; `backrow` lists its backrow lanes holding Field Spells.
     fn full_row(backrow: &[i32]) -> GameState {
         let mut state = game();
         for lane in 1..=5 {
@@ -1228,7 +1223,7 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
         assert!(summon_flier(&mut full, json!({})).is_empty());
     }
 
-    /// Every `Summoned` event's row and lane, in order.
+    /// Each `Summoned` event's row and lane, in order.
     fn placed(events: &[GameEvent]) -> Vec<(Row, i32)> {
         events
             .iter()
@@ -1276,7 +1271,7 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
             assert!(stands_in_backrow(&state, &card), "lane {lane} stands (R1081000)");
         }
 
-        // A full unit row: the backrow alone. A token that cannot fly never reaches it.
+        // A full unit row: the backrow only, which a token that cannot fly never reaches.
         let mut state = full_row(&[]);
         let events = run(
             &mut state,
@@ -1338,7 +1333,7 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
         assert_eq!(placed(&events), vec![(Row::Backrow, 1)]);
         assert!(state.players[PlayerId::P1].hand.is_empty());
 
-        // With its backrow full too, nothing lands and no pick is drawn.
+        // Backrow full too: nothing lands, no pick is drawn.
         let mut state = full_row(&[1, 2, 3, 4, 5]);
         in_hand(&mut state, &flier().id, PlayerId::P1, 1);
         let cursor = state.rng_cursor;
@@ -1371,8 +1366,8 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
 mod r3541002_a_summon_names_its_dormant_turns {
     use super::*;
 
-    /// A scenario whose catalog carries this file's fixtures, with a plain card in each hand and library
-    /// so no turn ends by itself.
+    /// A scenario with this file's fixtures and a plain card in each hand and library, so no turn ends by
+    /// itself.
     fn board() -> Scenario {
         let _ = game();
         let plain = crier().id;
@@ -1398,7 +1393,7 @@ mod r3541002_a_summon_names_its_dormant_turns {
             "the text prints no Dormant, the summon names it"
         );
         assert_eq!(slumber_turns_of(s.card(&sleeper)), Some(2));
-        // R1839001: its controller's turn starts count it down, the other seat's do not.
+        // R1839001: only its controller's turn starts count it down.
         s.end_turn();
         assert_eq!(slumber_turns_of(s.card(&sleeper)), Some(2));
         s.end_turn();

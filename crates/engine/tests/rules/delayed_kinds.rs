@@ -1,8 +1,7 @@
-//! The delayed kinds (docs/classic-sets.md B5 E27, E28, R458): a destroy at your next turn's start, of a unit
-//! (Classic #20) or a scope (its Radiant); your hand discarded at the end of this or your *next* turn
-//! (Classic #37); `delay`'s `next`; a start-of-turn effect for the rest of the game (Classic+ #52), run in
-//! R62's delayed stage in creation order, once a turn, stacking; and its end-of-turn form (Stinkyscape #39,
-//! R1861002).
+//! The delayed kinds (B5 E27, E28, R458): a destroy at your next turn's start, of a unit (Classic #20) or a
+//! scope (its Radiant); your hand discarded at the end of this or your *next* turn (Classic #37); `delay`'s
+//! `next`; a start-of-turn effect for the rest of the game (Classic+ #52), in R62's delayed stage in creation
+//! order, once a turn, stacking; its end-of-turn form (Stinkyscape #39, R1861002).
 
 use jackioh_engine::effects::delay::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::effects::discard_hand_at_turn_end;
@@ -304,7 +303,7 @@ mod b5_e27_your_hand_discarded_at_the_end_of_this_turn_or_your_next_r458 {
         let ReduceResult {
             state: mine, events, ..
         } = pass(&theirs);
-        // Discarded at p2's end of turn; the card left is p1's turn draw.
+        // Discarded at p2's end of turn; the card left is p1's draw.
         assert_eq!(discarded_of(&events, P1).len(), held);
         let drawn: Vec<Value> = events_of_type(&events, GameEventType::Drawn)
             .into_iter()

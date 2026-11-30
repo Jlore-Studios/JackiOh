@@ -1,7 +1,7 @@
 //! MD-D4, MD-D5 (docs/meditative-set.md M5): combat-only attack modifiers and `conditionTargets`. R1120: an
 //! `attack_mods` hook adds to an attacker's strike in its own combat with a Unit, its Poisonous marking the
 //! hit (SPEC §4.4 step 7). R1121: `UnitView.condition_targets` names the enemy Units a modifier would apply
-//! to if attacked now.
+//! to now.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -115,8 +115,7 @@ mod attack_mods_r1120 {
             (Some(attacker.id.clone()), neighbour.id.clone(), 5)
         );
 
-        // Trample: 6 + 2 over a 3-health body sends 5 on; its own `damage` reads 3 (§4.4 step 5, R63), the
-        // bonus in the 5.
+        // Trample: 6 + 2 over 3 health sends 5 on; its `damage` reads 3 (§4.4 step 5, R63), bonus in the 5.
         let mut state = board("r1120-trample");
         put(
             &mut state,
@@ -225,8 +224,8 @@ mod attack_mods_r1120 {
 
     #[test]
     fn r1120_lethal_reads_bonus() {
-        // My Pawn projects an attack's damage to the defending hero (R44): a 6/4 Trample with +2 on a 3/3
-        // carries 8 - 3 = 5 (listed 6 alone, 3); on the hero, the listed 6.
+        // My Pawn projects the defending hero's damage (R44): a 6/4 Trample +2 on a 3/3 carries 8 - 3 = 5
+        // (the listed 6 alone, 3); at the hero, the listed 6.
         let mut state = board("r1120-lethal");
         put(
             &mut state,

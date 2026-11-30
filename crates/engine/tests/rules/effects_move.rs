@@ -1,6 +1,5 @@
 //! Exile, Bounce, Discard, Counter and a plain move to the graveyard (SPEC §6.3, §2.4, §3.2, R11, R12, R16,
-//! R78, R3044000, BUILD M3-T1).
-//! Fixture defs and scripts are registered here, so no shared fixture has to grow for them (BUILD §0).
+//! R78, R3044000, BUILD M3-T1). Fixtures here (BUILD §0).
 
 use jackioh_engine::testkit::*;
 
@@ -47,7 +46,7 @@ fn gifted() -> CardDef {
     unit_def_of("gifted", 802)
 }
 
-/// A unit-token card that can sit in a hand (#75), for R11's "leaves that zone" clause.
+/// A unit-token card that can sit in a hand (#75), for R11's "leaves that zone".
 fn hand_token() -> CardDef {
     CardDef {
         id: "mv-hand-token".to_string(),
@@ -345,7 +344,7 @@ mod exile_s6_3_m3_t1 {
         assert_eq!(now.damage, 0);
         assert_eq!(now.buffs, AttackHealth { attack: 0, health: 0 });
         assert!(now.radiant);
-        // R766: an exile pile takes the price too, so the card costs its printed cost there.
+        // R766: an exile pile takes the price too: its printed cost there.
         assert_eq!(now.cost_mod, 0);
     }
 }
@@ -549,7 +548,7 @@ mod r3044000_send_to_graveyard {
 
         assert_eq!(at(&state, PlayerId::P1, Row::Units, 2), None);
         assert_eq!(ids(&state.players.p1.graveyard), vec![victim.id.clone()]);
-        // No Death trigger (its 6 to the enemy hero), no `destroyed` and no count of deaths (R55).
+        // No Death trigger (its 6 to the enemy hero), no `destroyed`, no death counted (R55).
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
         assert_eq!(state.counters.destroyed, 0);
         assert_eq!(types(&events), vec!["enteredGraveyard"]);
@@ -769,8 +768,7 @@ mod r16_discard_s6_3_m3_t1 {
 
 // counter
 
-/// B5 E1, R448: what §10.5's announce leaves for a Counter to answer — the card moved out of its
-/// player's hand into the resolving zone and its announce open.
+/// B5 E1, R448: §10.5's announce, for a Counter: the card out of hand in the resolving zone, announce open.
 fn announced(state: &mut GameState, card: Option<CardInstance>) -> CardInstance {
     let Some(mut card) = card else {
         panic!("no card to announce");

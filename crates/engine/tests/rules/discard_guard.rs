@@ -1,9 +1,7 @@
-//! R800: the discard guard (`Script.discard_guard`, Meditative #1 Disruptive Disruptor's Aura, "You can't be
-//! forced to discard cards during your opponent's turn").
-//!
-//! Off the guarded player's turn, every discard an effect makes from their hand moves no card, draws no
-//! random number (R129) and is reported by one public `discardPrevented`; a discard paid as a price never
-//! asks. The fixture is registered here (`dg-`, index 720), so no shared fixture grows (BUILD §0).
+//! R800: the discard guard (`Script.discard_guard`, Meditative #1 Disruptive Disruptor's Aura). Off the
+//! guarded player's turn, an effect's discard from their hand moves no card, draws no random number (R129)
+//! and is reported by one public `discardPrevented`; a discard paid as a price never asks. Fixture `dg-`,
+//! index 720, registered here (BUILD §0).
 
 use jackioh_engine::draw::discard_guarded;
 use jackioh_engine::effects::{
@@ -49,7 +47,7 @@ fn game() -> GameState {
     state
 }
 
-/// One engine call on a sink over the state, rng from its cursor; the events made.
+/// One engine call on a sink over the state, rng from its cursor; its events.
 fn on_sink(state: &mut GameState, call: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();

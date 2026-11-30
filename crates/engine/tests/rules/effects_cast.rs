@@ -1,5 +1,5 @@
-//! Casts from anywhere and random casts (docs/classic-sets.md B5 E12, E39; R70, R452, R453): a cast's
-//! choices are its caster's, or the rng's, narrowed to enemies when it targets them.
+//! Casts from anywhere and random casts (B5 E12, E39; R70, R452, R453): a cast's choices are its caster's, or
+//! the rng's, narrowed to enemies when it targets them.
 
 use std::collections::BTreeSet;
 
@@ -184,7 +184,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Apply effects as p1's own card would, then run the resolution loop as for a Cry; its events.
+/// Effects applied as p1's own card would, then the resolution loop as for a Cry; its events.
 fn run(state: &mut GameState, effects: Vec<Effect>, self_id: Option<&str>) -> Vec<GameEvent> {
     let self_ = self_id.and_then(|id| {
         state.players[PlayerId::P1]
@@ -401,7 +401,7 @@ mod e12_casts_from_anywhere_r70_r453 {
                 .map(|costs| last_n(costs, 3)),
             Some(vec![0, 0, 0])
         );
-        // "Then exile them": each resolved into exile, none in the graveyard.
+        // "Then exile them": each resolved into exile, none to the graveyard.
         let exiled = ids(&done.players[PlayerId::P1].exile);
         for id in [&first.id, &second.id, &third.id] {
             assert!(exiled.contains(id));
@@ -941,8 +941,8 @@ mod e12_random_casts_r452 {
         assert_eq!(modes, BTreeSet::from(["heal", "hit"]));
     }
 
-    /// R1862004: a random cast of the target Spell aimed by `aim` (given the p2 Unit and Trap), on a board
-    /// of four Units and a Trap.
+    /// R1862004: a random cast of the target Spell aimed by `aim` (given p2's Unit and Trap), on four Units
+    /// and a Trap.
     fn aimed_at(
         seed: &str,
         aim: impl FnOnce(&CardInstance, &CardInstance) -> String,

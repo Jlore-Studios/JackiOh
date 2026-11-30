@@ -1,5 +1,5 @@
 //! R2197001: an adjacency aura (TG #21 Flame Tongue Totem) on §10.4's layer 5: only a pile's top gives or
-//! gets one (R13), a backrow source reaches only standing Units (R1081000), and no bonus is stored.
+//! gets it (R13), a backrow source reaches only standing Units (R1081000); nothing is stored.
 
 use jackioh_engine::testkit::*;
 
@@ -222,7 +222,7 @@ mod r2197001_adjacency_aura {
         let moved = put(&mut state, &plain.id, p1(Row::Units, 5), json!({}));
         assert_eq!(attack(&state, &moved.id), printed);
 
-        // A new neighbour gets it, the source leaving takes it, and the neighbour stores nothing.
+        // A new neighbour gets it, the source leaving takes it; nothing is stored.
         let next = put(&mut state, &plain.id, p1(Row::Units, 1), json!({}));
         assert_eq!(attack(&state, &next.id), printed + BONUS);
         let source = live(&state, &source.id);

@@ -1,7 +1,6 @@
-//! The target and scope vocabulary other verbs' arguments use (SPEC §3.1, §3.2, §6.3, §10.6, R13, R68,
-//! R81): `{ of: "instance" }`, the TargetSpec variant naming a card by a held id, and the board scope that
-//! board-wide verbs walk, not a `TargetSpec` since one resolves to a single target. Fixtures live here
-//! (BUILD §0).
+//! The target and scope vocabulary of other verbs' arguments (SPEC §3.1, §3.2, §6.3, §10.6, R13, R68, R81):
+//! `{ of: "instance" }`, the TargetSpec naming a card by a held id, and the board scope board-wide verbs walk
+//! (not a `TargetSpec`, which resolves to one target). Fixtures live here (BUILD §0).
 
 use jackioh_engine::effects::{
     BoardScope, TargetSpec, adjacent_to, cards_in_scope, instance_of, matches_scope, resolve_target,
@@ -83,7 +82,6 @@ fn scope(literal: Value) -> BoardScope {
     json_as(literal)
 }
 
-// `{ of: "instance" }`
 
 mod target_spec_of_instance {
     use super::*;
@@ -143,7 +141,6 @@ mod target_spec_of_instance {
     }
 }
 
-// `cards_in_scope`
 
 mod cards_in_scope {
     use super::*;
@@ -265,7 +262,7 @@ mod cards_in_scope {
                 &scope(json!({ "side": "self", "rows": ["units", "backrow"] })),
             ))
         });
-        // Rows walk in the order given: every unit lane, then every backrow lane.
+        // Rows walk in the given order: every unit lane, then every backrow lane.
         assert_eq!(found, vec![unit.id, backrow.id]);
     }
 
@@ -410,7 +407,6 @@ mod cards_in_scope {
     }
 }
 
-// `adjacent_to`
 
 mod adjacent_to {
     use super::*;
@@ -634,7 +630,6 @@ mod adjacent_to {
     }
 }
 
-// `matches_scope`
 
 mod matches_scope {
     use super::*;
@@ -699,7 +694,7 @@ mod matches_scope {
     }
 }
 
-// R3806001: a hand pick that an earlier effect of its run put away is gone for the effects after it.
+// R3806001: a hand pick an earlier effect of its run put away is gone for the effects after it.
 
 mod r3806001_a_hand_pick_put_away_by_its_own_run {
     use jackioh_engine::effects::{DiscardArgs, discard, grant_keyword};
@@ -708,7 +703,7 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
     use super::super::fixtures::harness::in_hand;
     use super::*;
 
-    /// Runs `effects` as one p1 run whose first choice is hand card `picked`; returns its events.
+    /// Runs `effects` as one p1 run whose first choice is hand card `picked`; its events.
     fn run_on(state: &mut GameState, picked: &str, effects: Vec<Effect>) -> Vec<GameEvent> {
         let mut events = Vec::new();
         let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
@@ -745,7 +740,7 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
         let kept = in_hand(&mut state, &human().id, PlayerId::P1, 1).remove(0);
         let thrown = in_hand(&mut state, &human().id, PlayerId::P1, 1).remove(0);
 
-        // Still in the hand, the pick takes the grant there (R1878003).
+        // Still in hand, the pick takes the grant (R1878003).
         let events = run_on(&mut state, &kept.id, vec![grant_indestructible()]);
         assert!(
             events
@@ -754,8 +749,8 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
         );
         assert_eq!(live(&state, &kept.id).granted_keywords.len(), 1);
 
-        // Discarded earlier in its run, the later grant misses it (R174, off the field): no keyword on a
-        // graveyard card (R78), no event.
+        // Discarded earlier in its run, it misses the later grant (R174): no keyword on a graveyard card
+        // (R78), no event.
         let events = run_on(
             &mut state,
             &thrown.id,

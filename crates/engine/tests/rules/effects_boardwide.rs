@@ -1,9 +1,7 @@
 //! The board-wide and adjacency verbs (BUILD M3-T1; SPEC §6.3, §3.1, §3.2, §4.4, §4.5, §10.7; R11, R12,
-//! R13, R16, R31, R46, R55, R59, R68, R78), walks over `cardsInScope` / `adjacentTo` for #2, #13, #16,
-//! #17, #34, #43, #76, #78, #88 and #100.
-//!
-//! A sweep is no loop of single-target verbs: `destroyAll` only marks, so §4.5 collects the board under
-//! ONE state check (R59), and `damageAll` snapshots its targets. Fixture defs live here (BUILD §0).
+//! R13, R16, R31, R46, R55, R59, R68, R78), walks over `cardsInScope` / `adjacentTo` (#2, #13, #16, #17,
+//! #34, #43, #76, #78, #88, #100). A sweep is no loop of single-target verbs: `destroyAll` only marks, so
+//! §4.5 collects the board in ONE state check (R59); `damageAll` snapshots its targets. Fixtures: BUILD §0.
 
 use std::collections::BTreeSet;
 
@@ -91,7 +89,7 @@ struct RunOptions<'a> {
     self_: Option<&'a CardInstance>,
 }
 
-/// A sink plus `apply`, to run a sweep and then the state check on the same events.
+/// A sink plus `apply`: a sweep, then the state check, on the same events.
 struct Runner {
     state: GameState,
     events: Vec<GameEvent>,
@@ -116,7 +114,7 @@ impl Runner {
                 }]
             })
             .unwrap_or_default();
-        // Read the card back as it stands now.
+        // The card as it stands now.
         let self_ = options.self_.map(|card| {
             find_instance(&self.state, &card.id)
                 .cloned()
@@ -144,8 +142,7 @@ impl Runner {
         self.context_apply(&[effect], target, options);
     }
 
-    // #16 Hit Job and #34 Collateral Damage pair a single-target and an adjacency verb in one list, under
-    // one context and one state check (R59).
+    // #16 Hit Job, #34 Collateral Damage: a single-target and an adjacency verb, one state check (R59).
     fn apply_all(&mut self, effects: Vec<Effect>, target: Option<&CardInstance>, options: RunOptions<'_>) {
         self.context_apply(&effects, target, options);
     }
@@ -274,7 +271,7 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
             defaults(),
         );
 
-        // Only marks: §4.5 step 1 has not run, so nothing moved or was announced.
+        // Only marks: before §4.5 step 1, nothing moved or was announced.
         assert_eq!(
             [&enemy_one, &enemy_two, &stolen].map(|card| run.marked(card)),
             [Some(true), Some(true), Some(true)]
@@ -302,8 +299,7 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
             run.id_at(PlayerId::P1, Row::Units, 2),
             Some(ally_human.id.clone())
         );
-        // R2618000: all three died on p2's side, so all are in p2's graveyard, the p1-owned one as p2's
-        // card now; p1's is untouched.
+        // R2618000: all three died on p2's side, so are in its graveyard, p1's own one too; p1's untouched.
         assert_eq!(
             sorted(run.graveyard(PlayerId::P2)),
             sorted(vec![
@@ -411,8 +407,7 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
 
         run.apply(destroy_all(json_as(json!({ "side": "enemy" }))), None, defaults());
 
-        // The scope does NOT pre-filter Indestructible: without the mark, R46's Attack-Position switch and
-        // Taunt suppression would not happen.
+        // Indestructible stays in scope: unmarked, it would miss R46's Attack-Position switch and Taunt loss.
         assert_eq!(run.marked(&warded), Some(true));
         assert_eq!(run.marked(&mortal), Some(true));
 
@@ -615,8 +610,7 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
             .collect();
         let mut run = Runner::new(state);
 
-        // Every 2-health body is at 0 by the second hit, but §4.5 never runs between one effect's hits
-        // (R59), so all three stand.
+        // Each 2-health body is at 0 after hit two, but §4.5 never runs mid-effect (R59): all three stand.
         run.apply(
             damage_all(json_as(json!({ "side": "enemy", "amount": 2 }))),
             None,
@@ -638,8 +632,8 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
             vec![2, 2, 2]
         );
 
-        // A unit joining after the sweep read its list takes nothing; no verb removes a card inside
-        // `dealDamage`, so the hit-once assertion above is the snapshot's other half.
+        // A late joiner takes nothing; no verb removes a card inside `dealDamage`, so the hit-once assertion
+        // above is the snapshot's other half.
         let latecomer = put(
             &mut run.state,
             BEAST,
@@ -1063,8 +1057,7 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
         assert_eq!(run.rng.cursor(), before);
         assert_eq!(run.state.rng_cursor, before);
 
-        // Not vacuous: the random form of this sweep moves the cursor, which is why a whole-hand discard
-        // must not be `discardRandom({ count: n })`.
+        // Not vacuous: a whole-hand `discardRandom({ count: n })` would move the cursor.
         in_hand(&mut run.state, BEAST, PlayerId::P1, 3);
         run.apply(
             discard_random(json_as(json!({ "count": 3, "player": "self" }))),

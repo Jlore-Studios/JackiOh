@@ -1,6 +1,5 @@
-//! R667: a hand card view's counter warning (`counter_warning.rs`, `view_for`), on fixture scripts;
-//! Classic #87 Plague Chalice's test proves the real card. Fixtures are `cw-` and indexed above 1480 to avoid
-//! collisions (BUILD §0).
+//! R667: a hand card view's counter warning (`counter_warning.rs`, `view_for`), on `cw-` fixtures indexed
+//! above 1480 (BUILD §0); Classic #87 Plague Chalice's test proves the real card.
 
 use jackioh_engine::testkit::*;
 
@@ -189,7 +188,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
         in_hand(&mut held, &counter_field().id, PlayerId::P2, 1);
         assert_eq!(warned(&view_for(&held, PlayerId::P1)), Vec::<String>::new());
 
-        // A Trap answers through `traps.rs`, not the trigger dispatch; face-down is unreadable (R97).
+        // A Trap answers through `traps.rs`, not the trigger dispatch; face-down, it is unreadable (R97).
         let mut trapped = playing("r658-trap");
         put(
             &mut trapped,

@@ -1,7 +1,7 @@
-//! ME-ALLURE (Meditative #39.5 Jade Beauty; docs/meditative-set.md M5, Group C): Allure marks each enemy
-//! Unit `allure` (pink, R437); at the Allurer's next start each still the opponent's is stolen in lane
-//! order (R15), summoning sick (R171), or with no open zone destroyed, Death and Reborn applying and
-//! Indestructible no help (R963, R4205000, MD-C4; fixtures/jade.rs).
+//! ME-ALLURE (Meditative #39.5 Jade Beauty; M5, Group C): Allure marks each enemy Unit `allure` (pink, R437);
+//! at the Allurer's next start each still the opponent's is stolen in lane order (R15), summoning sick
+//! (R171), or with no open zone destroyed, Death and Reborn applying, Indestructible no help (R963,
+//! R4205000, MD-C4).
 
 use jackioh_engine::effects::delay::DELAYED_ALLURE_HOOK;
 use jackioh_engine::effects::destroy::{DestroyArgs, destroy};
@@ -201,8 +201,7 @@ fn r963_a_marked_unit_that_left_the_field_is_not_taken() {
     let mut state = playing("left");
     let victim = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
     allure(&mut state, P1);
-    // Destroyed meanwhile (R174): §4.5's state check drops the mark and the waiting entry, so the next
-    // start takes nothing.
+    // Destroyed meanwhile (R174): §4.5's state check drops the mark and entry; the next start takes nothing.
     let spell = {
         let mut card = new_instance(&mut state, "fx-mana-well", P2, Zone::Resolving { player: P2 });
         card.radiant = false;
@@ -281,7 +280,7 @@ fn r963_one_already_yours_is_neither_stolen_nor_destroyed() {
     let own = put(&mut state, "fx-11", slot(P1, Row::Units, 5), json!({}));
     let victim = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
     let cast = allure(&mut state, P1).state;
-    // Only the enemy Unit is marked; the row is full, so it alone is destroyed.
+    // Only the enemy Unit is marked; the row is full, so it is destroyed.
     let ReduceResult {
         state: mine, events, ..
     } = pass(&pass(&cast).state);
@@ -297,7 +296,7 @@ fn r963_one_already_yours_is_neither_stolen_nor_destroyed() {
     assert!(find_instance(&mine, &victim.id).is_none_or(|card| card.zone.z() != ZoneName::Field));
 }
 
-/// One `steal` by id of `victim_id` as P1 into a full row, so it cannot land; its events.
+/// P1 `steal`s `victim_id` into a full row, so it cannot land; its events.
 fn run_full_row_steal(state: &mut GameState, victim_id: &str) -> Vec<GameEvent> {
     use jackioh_engine::effects::steal::{StealTarget, steal};
     let spell = {
@@ -324,8 +323,7 @@ fn run_full_row_steal(state: &mut GameState, victim_id: &str) -> Vec<GameEvent> 
         })
         .apply)(&mut ctx);
         drop(ctx);
-        // `steal` only marks a card it has no room for (R4205000; §6.3 Destroy is a mark, §4.5's state
-        // check collects it): settle first.
+        // `steal` only marks a card it has no room for (R4205000; §6.3; §4.5's state check takes it): settle.
         state_check(&mut sink);
     }
     state.rng_cursor = rng.cursor();

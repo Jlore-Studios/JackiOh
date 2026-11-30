@@ -1,5 +1,5 @@
-//! Combat resolution (BUILD M2-T4): First Strike, the simultaneous step, hero targets and forced attacks
-//! (SPEC §4.2's forced-attack paragraph, §4.3, §4.5, R53, R59).
+//! Combat resolution (BUILD M2-T4): First Strike, the simultaneous step, hero targets, forced attacks (SPEC
+//! §4.2, §4.3, §4.5, R53, R59).
 
 use jackioh_engine::combat::resolve_combat;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -242,8 +242,8 @@ mod combat_resolution_m2_t4 {
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
         assert_eq!(refused, None);
 
-        // No state check between a combat's two hits (§4.5, R59): both deaths follow both hits; the kill
-        // never cancels the strike back.
+        // No state check between a combat's two hits (§4.5, R59): both deaths follow both hits; a kill never
+        // cancels the strike back.
         let kinds: Vec<GameEventType> = events
             .iter()
             .map(|event| event.event_type())
@@ -494,7 +494,7 @@ mod r53_forced_attacks_m2_t4 {
             force_attacks_on(sink, &attackers, &on_target, None)
         });
 
-        // A state check follows each combat (§4.5, R53): the first attacker dies before the second combat.
+        // A state check follows each combat (§4.5, R53): the first attacker dies before the second.
         let kinds: Vec<GameEventType> = events
             .iter()
             .map(|event| event.event_type())
@@ -615,9 +615,9 @@ mod r1750000_trample_is_for_the_attack_alone {
         assert_eq!(state.players[P2].hero.health, hero_before - 3);
     }
 
-    /// A Trample unit attacking an ally (Traitorous Blood's re-aimed attack, R1122) sends its excess to the
-    /// target's controller's hero, its own (§4.4 step 9); a forced attack never targets an ally (R173), so
-    /// the combat resolves as the redirect leaves it.
+    /// A Trample unit attacking an ally (Traitorous Blood's re-aim, R1122) sends its excess to the target's
+    /// controller's hero, its own (§4.4 step 9); a forced attack never targets an ally (R173), so this
+    /// resolves as redirected.
     #[test]
     fn r1750000_an_attack_on_an_ally_tramples_into_its_own_hero() {
         let mut state = board("r1750000-ally");

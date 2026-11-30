@@ -1,7 +1,6 @@
-//! The AI cards' verbs (effects/datacenter.rs): T-AI-4 Chain of Thought's draw, repeated while the card
-//! drawn is cheap (§2.4, R58, R65, R596, CHAIN_OF_THOUGHT_REPEATS), and T-AI-6 Datacenter Fire's Field
-//! Spell sweep, hitting the heroes once per Field Spell doomed (§4.4, §4.5, R46, R59, R408).
-//! Fixtures: `fixtures/datacenter.rs`.
+//! The AI cards' verbs: T-AI-4 Chain of Thought's draw, repeated while the card drawn is cheap (§2.4, R58,
+//! R65, R596, CHAIN_OF_THOUGHT_REPEATS), and T-AI-6 Datacenter Fire's Field Spell sweep, hitting the heroes
+//! once per Field Spell doomed (§4.4, §4.5, R46, R59, R408). Fixtures: `fixtures/datacenter.rs`.
 
 use jackioh_engine::effects::{
     FieldSpellSide, SweepReader, destroy_field_spells_and_hit, draw_while_cheap, field_spells_doomed,
@@ -45,7 +44,7 @@ fn resolving(state: &mut GameState, player: PlayerId) -> CardInstance {
     new_instance(state, &runner.id, player, Zone::Resolving { player })
 }
 
-/// Apply one effect as the resolving Spell, then §10.5's state check after its list (§4.5).
+/// One effect as the resolving Spell, then §10.5's state check after its list (§4.5).
 fn run(state: &mut GameState, effect: Effect, controller: PlayerId) -> Vec<GameEvent> {
     let me = resolving(state, controller);
     let mut sink = Bench::new(state);

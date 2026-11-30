@@ -1,7 +1,7 @@
-//! R1176000 (#1176): every card in Chinese is CN. An instance whose `chinese` flag is set (R1300) has the CN
-//! tag wherever its tags are read (`query::tags_of` adds it), the view included; catalog pools read
-//! definitions and never see it. A replay from before the rule that read the tag misses its final hash and is
-//! refused as `rules_changed` (R767000).
+//! R1176000: every card in Chinese is CN. An instance whose `chinese` flag is set (R1300) has the CN tag
+//! wherever its tags are read (`query::tags_of` adds it), the view included; catalog pools read definitions
+//! and never see it. A pre-rule replay that read the tag misses its final hash, refused as `rules_changed`
+//! (R767000).
 
 use jackioh_engine::effects::{destroy_all, grant_tag, summon_copy, transform, upgrade};
 use jackioh_engine::play_counts::record_play;
@@ -287,8 +287,8 @@ mod r1176000_r767000_a_game_from_before_the_rule {
 
     const BUILD: &str = "v-cn";
 
-    /// A game from a deck of one translator and the vanilla fixtures, each seat taking its first legal
-    /// choice, until a card in Chinese is played (`None` if the game ends first).
+    /// A game from one translator and the vanilla fixtures, each seat taking its first legal choice, until a
+    /// card in Chinese is played (`None` if the game ends first).
     fn played(seed: &str) -> Option<(GameState, ReplayInput)> {
         let mut mine = vec![translator.id.clone()];
         mine.extend(vanilla_deck(DECK_SIZE - 1, 1));
@@ -332,8 +332,8 @@ mod r1176000_r767000_a_game_from_before_the_rule {
         let (live, input) = (0..jackioh_engine::config::SEED_SEARCH_BOUND)
             .find_map(|n| played(&format!("cn-replay-{n}")))
             .expect("a game in which a Chinese card is played");
-        // The same game as a pre-rule build recorded it: only the CN the translated plays counted differs, as
-        // nothing else in these decks reads a tag.
+        // The game as a pre-rule build recorded it: only the translated plays' counted CN differs, as nothing
+        // else in these decks reads a tag.
         let mut before = live.clone();
         for player in PLAYER_IDS {
             if let Some(log) = before.players[player].game_log.as_mut() {

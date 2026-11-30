@@ -1,6 +1,6 @@
 //! Combat, damage and keyword fixtures (BUILD §0; SPEC §6.1, §4.1 to §4.5, §10.4), each its §8 card cut to
-//! the one property its name promises, alike on both faces; the four mirroring a radiant text (Big
-//! D-fender, Moths, Deft Duelist, Spikey Pillow) are §8's exceptions. Surface: docs/v0.3.0/SURFACE.md §4.2.
+//! its named property, alike on both faces; the four mirroring a radiant text (Big D-fender, Moths, Deft
+//! Duelist, Spikey Pillow) are §8's exceptions. Surface: docs/v0.3.0/SURFACE.md §4.2.
 
 #![expect(
     non_upper_case_globals,
@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 
 use super::harness::spread;
 
-/// A cost-1 Core Common Unit with empty faces under `overrides` (its `id`, `index`, `name`).
+/// A cost-1 Core Common Unit with empty faces, `overrides` (its `id`, `index`, `name`) over it.
 fn def(overrides: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -55,7 +55,7 @@ pub static big_body: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// R7: a 0-attack body with no aura, to test "0 attack cannot attack" without #1.
+/// R7: a 0-attack body, no aura, for "0 attack cannot attack" without #1.
 pub static zero_attack: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-zero-attack",
@@ -161,7 +161,7 @@ pub static poisonous: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #56's Lifesteal alone: step 8 heals with no Taunt or shield in the way.
+/// §8 #56's Lifesteal alone: step 8 heals, no Taunt or shield in the way.
 pub static lifestealer: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-lifestealer",
@@ -207,7 +207,7 @@ pub static trample_lifesteal: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #32r's Cleave (§4.4 step 10) on a 3/8: hits read 3 each; it outlives a Big Body's 5.
+/// §8 #32r's Cleave (§4.4 step 10) on a 3/8: each hit reads 3; it outlives a Big Body's 5.
 pub static cleaver: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-cleaver",
@@ -242,10 +242,10 @@ pub static stacker: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-// The three §8 cards the tests exercise, scripts included.
+// The three §8 cards under test, scripts included.
 
-/// §8 #9 Moths to the Flame, 1/14 (2/28 + Armor 1 radiant): the forced-attack target, without the real
-/// card's start-of-turn script (R53).
+/// §8 #9 Moths to the Flame, 1/14 (2/28 + Armor 1 radiant): the forced-attack target, minus the real card's
+/// start-of-turn script (R53).
 pub static moths: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-moths",
@@ -371,7 +371,7 @@ pub static windfurier: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// R637: a 2/2 printing Temporary: discarded from hand at its owner's turn end.
+/// R637: a 2/2 printing Temporary, discarded from hand at its owner's turn end.
 pub static temporary_body: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-temporary",

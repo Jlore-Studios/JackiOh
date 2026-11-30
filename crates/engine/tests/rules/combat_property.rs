@@ -1,6 +1,6 @@
 //! The M2 gate (BUILD.md): 1,000 random combats never leave negative health, a dead unit on the field (R69
-//! aside) or a damaged Indestructible; R46 is proved beside. Case `i` draws from `m2-combat-<i>` alone
-//! (§10.7, §9.3), via `declareAttack` if §4.2 allows, else `forceAttack` (R53).
+//! aside) or a damaged Indestructible; R46 too. Case `i` draws from `m2-combat-<i>` alone (§10.7, §9.3), via
+//! `declareAttack` if §4.2 allows, else `forceAttack` (R53).
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -132,7 +132,7 @@ fn dress(state: &mut GameState, unit_id: &str, rng: &mut Rng) {
             .buffs
             .health -= view.max_health;
     } else if rng.chance(0.5) && view.max_health > 1 {
-        // Damage past max health on purpose: R69's second sentence's only way in, as §4.4 step 4 spares an
+        // Damage past max health on purpose, R69's second sentence's only way in: §4.4 step 4 spares an
         // Indestructible unit; others are collected (§4.5).
         let earlier = rng.int(view.max_health + 3);
         find_instance_mut(state, unit_id).expect("dressed unit").damage = earlier;
@@ -549,7 +549,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
             json!([{ "type": "positionSwitched", "instanceId": unit.id, "position": "ATK" }])
         );
 
-        // R347: still Indestructible next turn, the granted Taunt stays off; stripped (a Vanilla), the stamp
+        // R347: still Indestructible next turn, the granted Taunt stays off; stripped by a Vanilla, the stamp
         // no longer names this turn and the grant is back (§10.4).
         state.turn += 1;
         assert!(

@@ -1,7 +1,7 @@
 //! The card-on-card verbs (R1850000–R1850005) via `fixtures/card_on_card.rs`: Duo and Squad, exile auras,
 //! holding a permanent beneath a card until it leaves, a beneficial Spell cast for yourself instead, Radiant
-//! on reaching N keywords. Copying a Unit's text (R1850000) is tested in `unit_text.rs`, Crater on a Field
-//! Spell (R1850006) in `crater.rs`.
+//! on reaching N keywords. Copying a Unit's text (R1850000): `unit_text.rs`; Crater on a Field Spell
+//! (R1850006): `crater.rs`.
 
 use jackioh_engine::reduce::{legal_actions, reduce};
 use jackioh_engine::testkit::*;
@@ -363,8 +363,8 @@ mod r1850002_exile_auras {
         assert!(on_field(&state, &asleep.id));
     }
 
-    /// R1850002: a source exiles every card it reaches before the walk moves on: the cheap exiler's two go,
-    /// then the tag exiler (no Human to reach) takes the cheap exiler.
+    /// R1850002: a source exiles all it reaches before the walk moves on: the cheap exiler's two go, then the
+    /// tag exiler (no Human to reach) takes it.
     #[test]
     fn r1850002_a_source_exiles_all_it_reaches_before_the_walk_comes_to_the_next() {
         let mut state = playing("walk");
@@ -716,8 +716,8 @@ mod r1850003_hold_beneath {
         assert!(on_field(&state, &trap.id));
     }
 
-    /// R1850003: a holder that found no landing zone holds nothing, so the same check returns the card: here
-    /// to the Sack's controller, zones full, so exiled.
+    /// R1850003: a holder that found no landing zone holds nothing, so the same check returns the card: to
+    /// the Sack's controller, whose full zones exile it.
     #[test]
     fn r1850003_a_card_whose_holder_found_no_zone_comes_back_at_once() {
         let mut state = playing("no-sack-zone");
@@ -980,8 +980,8 @@ mod r1865000_set_aside_from_hand {
 
     #[test]
     fn r1865000_a_set_aside_card_hides_nothing_from_either_seat() {
-        // I6, the fuzz's hidden-information monitor: a set-aside card is in no pile, read by both seats; back
-        // in its owner's hand, its events read as the hand (R97).
+        // I6: a set-aside card is in no pile, read by both seats; back in its owner's hand, its events read
+        // as the hand (R97).
         let mut state = playing("set-aside-i6");
         let keeper = holder(&mut state, 1);
         let card = in_p1_hand(&mut state, &cheap().id);
@@ -1253,8 +1253,8 @@ mod r1850005_radiant_at_n_keywords {
         assert!(find_instance(&state, &card.id).expect("the rod").radiant);
     }
 
-    /// R1850005: making a card Radiant is a change, restarting the state check (`standing_text` answers
-    /// true); then nothing is left to raise.
+    /// R1850005: making a card Radiant restarts the state check (`standing_text` answers true); then nothing
+    /// is left to raise.
     #[test]
     fn r1850005_raising_a_card_is_a_change_the_state_check_starts_over_after() {
         let mut state = playing("rod-step");

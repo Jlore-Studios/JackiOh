@@ -1,12 +1,12 @@
-//! The Stinkyscape set's two Call to Chaos tables (`subsystems/call_to_chaos_stinky.rs` and
-//! `call_to_chaos_scape.rs`, R1882001–R1882009) name cards by index (B2.2): these stand at those indices
-//! with no text, so an entry is proved on what it summons or adds; S #150's and #151's tests do the rest.
+//! The Stinkyscape set's two Call to Chaos tables (`subsystems/call_to_chaos_stinky.rs`,
+//! `call_to_chaos_scape.rs`, R1882001–R1882009) name cards by index (B2.2): these textless stand-ins sit at
+//! those indices, so an entry is proved on what it summons or adds; S #150's and #151's tests do the rest.
 
 use jackioh_engine::testkit::*;
 
 use super::harness::{new_game, set_library, setup_catalog};
 
-/// `id`, a Stinkyscape card at `index` with no text: a Unit when `stats` are given.
+/// `id`, a textless Stinkyscape card at `index`, a Unit when `stats` are given.
 fn card(
     id: &str,
     index: &str,
@@ -97,8 +97,8 @@ fn defs() -> Vec<CardDef> {
     defs
 }
 
-/// A main phase on p1's turn 4, empty hands and library and these cards registered: where the two
-/// Stinkyscape tables' tests start.
+/// p1's turn-4 main phase, empty hands and library, these cards registered: where both Stinkyscape tables'
+/// tests start.
 pub fn stinkyscape_game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     register_chaos_stinkyscape();

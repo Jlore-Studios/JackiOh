@@ -1,7 +1,7 @@
 //! Test-only cards for Stinkyscape's "the AI at the wheel" (#1844): the autopilot aura (R1844000), the
-//! Pareto hint (R1844001) and the helpful cast (R1844002), each cut to the property its name promises (the
-//! real ones are Stinkyscape #46, #47, #147, #147.2). The catalog is the vanilla Core units and these, as
-//! `perfect_hand.rs`'s is, so `CHARGER` is the perfect pool's only Charge card. Ids are `aw-`, from 18440.
+//! Pareto hint (R1844001) and the helpful cast (R1844002), each cut to its named property (the real ones:
+//! Stinkyscape #46, #47, #147, #147.2). The catalog is the vanilla Core units and these, as
+//! `perfect_hand.rs`'s, so `CHARGER` is the perfect pool's only Charge card. Ids `aw-`, from 18440.
 
 use std::sync::LazyLock;
 
@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 use super::catalog::vanilla_catalog;
 use super::harness::{both, setup_catalog, spread};
 
-/// `HALFCYCLER`'s count: the autopilot plays the first this-many actions a turn.
+/// `HALFCYCLER`'s count: the autopilot plays a turn's first this-many actions.
 pub const HALF_ACTIONS: i32 = 2;
 /// `HALFCYCLER_MORE`'s, larger.
 pub const MORE_ACTIONS: i32 = 3;
@@ -73,14 +73,14 @@ pub static HINT_UNIT: LazyLock<CardDef> = LazyLock::new(|| {
 pub static HINT_FIELD: LazyLock<CardDef> =
     LazyLock::new(|| def("hint-field", 18444, "Field Spell", 1, json!({})));
 
-/// A Spell doing something helpful, the base face's way (R1844002).
+/// A helpful Spell, the base face's way (R1844002).
 pub static HELPER: LazyLock<CardDef> = LazyLock::new(|| def("helper", 18445, "Spell", 1, json!({})));
 
 /// #147.2's start of turn: something helpful.
 pub static HELPER_FIELD: LazyLock<CardDef> =
     LazyLock::new(|| def("helper-field", 18446, "Field Spell", 1, json!({})));
 
-/// A 4/4 Charge for 1 (Radiant 8/8): the pool's only card that hits a hero for 4 this turn.
+/// A 4/4 Charge for 1 (Radiant 8/8): the pool's only card hitting a hero for 4 this turn.
 pub static CHARGER: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "charger",
@@ -101,7 +101,7 @@ pub static ASK: LazyLock<CardDef> = LazyLock::new(|| def("ask", 18449, "Spell", 
 /// Its question goes to the opponent (`outside_data`'s ask-enemy).
 pub static ASK_ENEMY: LazyLock<CardDef> = LazyLock::new(|| def("ask-enemy", 18450, "Spell", 1, json!({})));
 
-/// The resume step the two questions re-enter.
+/// The resume step both questions re-enter.
 const PICKED: &str = "picked";
 
 fn flagged(flags: StaticFlags) -> CardScripts {

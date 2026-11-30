@@ -1,6 +1,6 @@
 //! E29 board snapshots (docs/classic-sets.md B5 E29; SPEC §2.2, §10.1; R419, R562, R563, R566): each turn's
 //! start record, `restore_board`'s three steps, the R227 rename keeping history on a card's current id,
-//! R563's Reborn hold, the views, and a Rollback folded from its log. The card is tested in C+ #35's file.
+//! R563's Reborn hold, the views, a Rollback folded from its log. The card's tests: C+ #35's file.
 
 use jackioh_engine::subsystems::board_history::{record_board_snapshot, restore_board, snapshot_for};
 use jackioh_engine::testkit::*;
@@ -14,7 +14,7 @@ use crate::rules::fixtures::harness::{
     setup_catalog, slot,
 };
 
-/// p1's main phase of turn 1, the field fixtures and this file's, the history emptied.
+/// p1's turn 1 main phase, the field fixtures and this file's, the history emptied.
 fn board(seed: &str) -> GameState {
     let mut state = playing(seed);
     register_board_history_fixtures();
@@ -223,7 +223,7 @@ mod e29_the_restore_r419 {
             card_at(&state, slot(P2, Row::Backrow, 3)).map(|card| card.id.clone()),
             Some(trap.id.clone())
         );
-        // The pile is rebuilt; the trap beneath never left the field face-down, so keeps its id (R227).
+        // The pile is rebuilt; the trap beneath never left the field face-down, so it keeps its id (R227).
         assert_eq!(
             ids_of(&zone_contents(&state, slot(P1, Row::Backrow, 2))),
             vec![over.id.clone(), under.id.clone()]
@@ -688,9 +688,8 @@ mod e29_through_reduce_s9_3 {
 mod r227_e29_a_restore_into_a_void_zone {
     use super::*;
 
-    /// p2's face-down trap in backrow lane 3 at the snapshot, exiled publicly with lane 3 voided (S+ #78's
-    /// slash, R3554002), then both sides rolled back a turn (R419); with `full_hand`, p2's hand holds 10
-    /// first.
+    /// p2's face-down trap in backrow lane 3 at the snapshot, exiled publicly as lane 3 is voided (S+ #78's
+    /// slash, R3554002), then both sides rolled back a turn (R419); with `full_hand`, p2 first holds 10.
     fn rolled_back_into_the_void(seed: &str, full_hand: bool) -> (GameState, String, Vec<GameEvent>) {
         let mut state = board(seed);
         if full_hand {

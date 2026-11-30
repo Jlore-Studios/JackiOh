@@ -147,8 +147,7 @@ mod draw_m1_t7 {
 
     #[test]
     fn r217_counts_the_casts_of_a_draw_a_cast_makes_into_the_chain_that_cast_it_so_the_cap_bounds_them_all() {
-        // A cast-on-draw Spell whose text draws 1, the shape /fullsend's Combo draw gives any cast (R70):
-        // each draw lands on another, nested in the cast that made it.
+        // A cast-on-draw Spell drawing 1 (/fullsend's Combo, R70): each draws another, nested in its cast.
         let drawer: CardDef = json_as(json!({
             "id": "fx-drawing-cast",
             "index": "fx-drawing-cast",
@@ -183,7 +182,7 @@ mod draw_m1_t7 {
         let library: Vec<String> = (0..40).map(|_| drawer.id.clone()).collect();
         let events = draw_from(&mut state, &library, 1);
 
-        // One draw, one chain: 20 casts however deep they nest, the rest to hand uncast (R58).
+        // One draw, one chain: 20 casts however deep, the rest to hand uncast (R58).
         assert_eq!(
             events_json(&events, GameEventType::CardPlayed).len(),
             CAST_ON_DRAW_CHAIN_CAP as usize
@@ -213,7 +212,7 @@ mod draw_m1_t7 {
     #[test]
     fn r58_casts_a_cast_on_draw_card_even_when_the_hand_is_full() {
         let mut state = new_game("engine-test", None);
-        // Fill the hand to the cap, then draw Hinder with one more card behind.
+        // Fill the hand to the cap, then draw Hinder with one card behind.
         for _ in 0..HAND_CAP {
             let filler = new_instance(
                 &mut state,
@@ -418,7 +417,7 @@ mod r3553002_warhero_draws_m1_t7 {
     use crate::rules::fixtures::scripts::{warhero_draws, warhero_token};
     use jackioh_engine::draw::draws_this_turn;
 
-    /// The flag in p1's backrow, past setup (`state.turn` past `SETUP_TURN`).
+    /// The flag in p1's backrow, `state.turn` past `SETUP_TURN`.
     fn warhero_board(seed: &str) -> GameState {
         let mut state = new_game(seed, None);
         put(

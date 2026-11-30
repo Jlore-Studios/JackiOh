@@ -1,6 +1,5 @@
-//! Stinkyscape+ E6 (issue #3550, R3550000–R3550009): the set's small combat and reaction verbs on fixture
-//! scripts (`fixtures::combat_reactions`, via `scenario()`), and R4022000 (issue #4022): a pool meets a
-//! lethal guard and cancel.
+//! Stinkyscape+ E6 (R3550000–R3550009): the set's small combat and reaction verbs on fixtures
+//! (`fixtures::combat_reactions`, via `scenario()`); R4022000: a pool meets a lethal guard and cancel.
 
 use jackioh_engine::effects;
 use jackioh_engine::subsystems::activate::{ability_uses_this_turn, activation_views_for};
@@ -10,7 +9,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat_reactions::*;
 use crate::rules::fixtures::harness::{apply_now, types_of};
 
-/// A side's `scenario()` JSON: p1 active in main, no auto-end, plain cards to draw.
+/// `scenario()` JSON: p1 in main, no auto-end, plain cards to draw.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_e6_fixtures();
     let mut p1 = p1;
@@ -52,7 +51,7 @@ fn face_up(def: &str) -> Value {
     json!([{ "def": def, "faceUp": true }])
 }
 
-/// The forced attacks' attackers in `events`, in order.
+/// The forced attackers in `events`, in order.
 fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
     events
         .iter()
@@ -354,7 +353,7 @@ mod r3550004_a_per_turn_damage_pool {
     }
 }
 
-/// Issue #5045: a pool's soak is reported (`damageNullified`) for the client to show.
+/// A pool's soak is reported (`damageNullified`) for the client.
 mod r5045000_a_pools_soak_is_reported {
     use super::*;
     use jackioh_engine::testkit::golden::events_text;
@@ -634,8 +633,7 @@ mod r4022000_a_pool_is_spent_only_by_a_hit_that_lands {
         let ally = id_at(&s, P1, 1);
         let guard = id_at(&s, P1, 2);
         assert_eq!(pool_left(&s, &pool), Some(5));
-        // The pool would leave 2 of 7, killing the ally, so the guard catches the 7: Armor 2 leaves 5, which
-        // the unspent pool soaks.
+        // The pool's 2 left of 7 would kill the ally: the guard catches it; Armor 2 leaves 5 to the pool.
         hit(&mut s, json!({ "of": "instance", "instanceId": ally }), 7);
         s.expect_stats(ally.as_str(), json!({ "health": 2 }));
         s.expect_stats(guard.as_str(), json!({ "health": 20 }));
@@ -902,8 +900,8 @@ mod r3550007_a_side_snapshot_and_its_restore {
         assert!(s.card(kept.as_str()).radiant, "the rebuilt side is Radiant");
     }
 
-    /// R227: the Cry's snapshot names the trap by its old id; set again under a fresh id it is the same card,
-    /// so the Death puts it back once (Duos fuzz seed 1616, #4079).
+    /// R227: the snapshot names the trap's old id; under a fresh id it is the same card, returned once by the
+    /// Death.
     #[test]
     fn r227_r3550007_a_trap_set_again_under_a_fresh_id_after_the_cry_goes_back_as_itself_not_as_a_second_copy()
      {
@@ -1116,7 +1114,7 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
     }
 
     /// `play_random_game` with this file's catalog: `new_game` resets the thread-local catalog to the base
-    /// one (no `e6-` def), so this builds the game with the fixtures kept, by that helper's loop.
+    /// one (no `e6-` def), so this runs that loop with the fixtures kept.
     fn e6_random_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> RandomGame {
         register_e6_fixtures();
         let catalog = registered_catalog().clone();

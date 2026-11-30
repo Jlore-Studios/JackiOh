@@ -1,10 +1,10 @@
 //! R171 over random boards (SPEC §4.1, §11;
 //! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md
-//! "fast-check properties"): one to three random control changes by either player, the inactive one too. P1:
-//! only a crossed card takes this turn and a fresh exertion, an uncovered one (R1829000) this turn and its
-//! own; P2: the §6.1 sickness oracle; P3: `legalActions` agrees with `reduce`; P4 R53: a crossed unit's
-//! forced attack happens, spending nothing. Runs reproduce from PROPERTY_SEED (CLAUDE.md rules 4 and 9 in
-//! spirit); a failure names its run.
+//! "fast-check properties"): one to three random control changes by either player, inactive or not. P1: only
+//! a crossed card takes this turn and a fresh exertion, an uncovered one (R1829000) this turn and its own;
+//! P2: the §6.1 sickness oracle; P3: `legalActions` agrees with `reduce`; P4 R53: a crossed unit's forced
+//! attack happens, spending nothing. Runs reproduce from PROPERTY_SEED (CLAUDE.md rules 4, 9); a failure
+//! names its run.
 
 use jackioh_engine::effects::{SwapArgs, rotate, steal, swap};
 use jackioh_engine::testkit::*;
@@ -399,7 +399,7 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
                     assert_eq!(card.summoned_turn, Some(turn), "run {case}: {} crossed", card.id);
                     assert_eq!(card.exertion, FRESH, "run {case}: {} crossed", card.id);
                 } else if before.dormant && !dormant.contains(&card.id) {
-                    // R1829000: a steal took the card above and no verb here covers one again, so it was
+                    // R1829000: a steal took the card above and nothing here re-covers one, so it was
                     // uncovered; swaps and rotations lift whole piles.
                     assert_eq!(
                         card.summoned_turn,
@@ -423,8 +423,8 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
             }
             for (id, before) in &start {
                 let card = find_instance(&state, id);
-                // R747: a bounced card is in its controller's hand, and theirs now (R12); every other card is
-                // its first owner's.
+                // R747: a bounced card is in its controller's hand, now theirs (R12); every other card is its
+                // first owner's.
                 match card {
                     Some(card) if card.zone.z() == ZoneName::Hand => {
                         assert_eq!(card.owner, card.zone.player(), "run {case}: {id} owner in a hand");

@@ -1,7 +1,6 @@
-//! ME-JADE (Meditative #39.2 Jade, #39.4 Red Jade, #39.5 Jade Beauty; docs/meditative-set.md M5):
-//! each player's public Jade Counter, which only rises (`add_jade`, `jadeChanged`, R961, MD-C2), and
-//! its crossings of 5 (summon a Jade Beauty) and 10 (make every Jade Beauty Radiant, or summon a Radiant
-//! one) inside the same add (R962, MD-C3). Fixtures: `fixtures/jade.rs`.
+//! ME-JADE (Meditative #39.2 Jade, #39.4 Red Jade, #39.5 Jade Beauty; M5): each player's public Jade
+//! Counter, which only rises (`add_jade`, `jadeChanged`, R961, MD-C2), and its crossings of 5 (summon a Jade
+//! Beauty) and 10 (every Jade Beauty Radiant, or summon a Radiant one) in the same add (R962, MD-C3).
 
 use jackioh_engine::effects::add_jade;
 use jackioh_engine::effects::destroy::{DestroyArgs, destroy};
@@ -140,7 +139,7 @@ fn r962_a_full_row_summons_none_and_the_threshold_is_spent() {
     assert_eq!(state.players[PlayerId::P1].jade, Some(5));
     assert_eq!(jade_changed(&events), vec![(PlayerId::P1, 5)]);
     assert!(beauties(&state, PlayerId::P1).is_empty());
-    // The counter only rises, so the spent threshold never acts again.
+    // The counter only rises: a spent threshold never acts again.
     add(&mut state, 1, PlayerId::P1);
     assert_eq!(state.players[PlayerId::P1].jade, Some(6));
     assert!(beauties(&state, PlayerId::P1).is_empty());
@@ -161,7 +160,7 @@ fn r962_crossing_10_makes_every_jade_beauty_radiant() {
         slot(PlayerId::P1, Row::Units, 2),
         json!({}),
     );
-    // Cross 5 first (summoning a third), then 10: every Beauty they control becomes Radiant.
+    // Cross 5 first (summoning a third), then 10: every Beauty they control turns Radiant.
     let events = add(&mut state, 10, PlayerId::P1);
     let ascended = beauties(&state, PlayerId::P1);
     assert_eq!(ascended.len(), 3);

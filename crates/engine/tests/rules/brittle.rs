@@ -73,8 +73,7 @@ fn tick_at(state: &mut GameState, turn: i32, player: PlayerId) -> Vec<GameEvent>
     sink.events.clone()
 }
 
-/// Give `card` a count of `count` as of `turn`. `card` is the caller's copy: the live card if in `state`
-/// (both written), or an unplaced one.
+/// Give `card` a count of `count` as of `turn`, writing it and its live copy in `state`, if any.
 fn given(state: &mut GameState, card: &mut CardInstance, count: i32, turn: i32) {
     let now = state.turn;
     state.turn = turn;
@@ -502,8 +501,8 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
         assert_eq!(live(&state, &unit.id).brittle, Some(counter(2, 7, true)));
     }
 
-    /// B3.3 rule 1: a Flicker re-enters the field, so a spent count restarts from the printed Brittle
-    /// (C #14's Radiant face saving a crumbling Unit).
+    /// B3.3 rule 1: a Flicker re-enters the field, restarting a spent count from the printed Brittle (C #14's
+    /// Radiant face).
     #[test]
     fn r441_a_flickered_card_whose_count_is_spent_starts_its_printed_brittle_afresh() {
         let mut state = at(7, P1);
@@ -525,8 +524,7 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
         assert_eq!(zone_of(&state, &unit.id), ZoneName::Graveyard);
     }
 
-    /// A running count keeps its number; its cycle restarts at the Flicker, as on any arrival: the first tick
-    /// waits a round.
+    /// A running count keeps its number; its cycle restarts at the Flicker: the first tick waits a round.
     #[test]
     fn r441_a_flickered_card_keeps_a_running_count_and_its_cycle_restarts() {
         let mut state = at(7, P1);
@@ -706,15 +704,14 @@ fn body() -> String {
     "fx-2".to_string()
 }
 
-/// R3996100 (M #56, "They have Brittle 1, and so do their Reborn copies"): a fill with Brittle gives each
-/// summon the count, and Reborn's body has it again, even after a crumble spent it (R441); a count given
-/// otherwise is not renewed.
+/// R3996100 (M #56): a fill with Brittle gives each summon the count, and Reborn's body has it again, even
+/// after a crumble spent it (R441); a count given otherwise is not renewed.
 mod r3996100_a_fill_with_brittle_renews_it_on_the_reborn_copies {
     use super::*;
     use crate::rules::fixtures::harness::Bench;
     use jackioh_engine::effects::fill_board;
 
-    /// A 1/1 with Reborn, by its id (#3486).
+    /// A 1/1 with Reborn, by its id.
     const REBORN: &str = "stand-in (1) 1/1 Reborn";
 
     fn row(state: &GameState) -> Vec<String> {
@@ -775,9 +772,9 @@ mod r3996100_a_fill_with_brittle_renews_it_on_the_reborn_copies {
     }
 }
 
-/// R4817000, §5.2: a face swapped in place (Make Radiant, De-Radiant) re-reads the new face's Brittle: a
-/// printed-Brittle count goes if the new face prints none, a field card with no count starts the new face's;
-/// a count that stays keeps its number and cycle (B3.3 rule 5).
+/// R4817000, §5.2: a face swapped in place (Make Radiant, De-Radiant) re-reads Brittle: a printed count goes
+/// if the new face prints none, a field card with none starts the new face's; a kept count keeps number and
+/// cycle (B3.3 rule 5).
 mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
     use super::*;
 
@@ -836,7 +833,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         assert!(live(&state, &trap.id).radiant);
         assert_eq!(live(&state, &trap.id).brittle, None);
 
-        // Off the field nothing starts: a printed Brittle starts on entering it (R385).
+        // Off the field nothing starts: a printed Brittle starts on entry (R385).
         let held = in_hand(&mut state, &brittle_radiant_only.id, P1, 1)
             .into_iter()
             .next()
@@ -886,8 +883,8 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         make_radiant(&mut state, &held.id);
         assert_eq!(live(&state, &held.id).brittle, None);
 
-        // A Vanilla switches the count off only while the card stays on the field (R78), so the new Radiant
-        // face decides: none printed, it goes.
+        // A Vanilla switches the count off only while on the field (R78), so the new Radiant face decides:
+        // none printed, it goes.
         let mut state = at(7, P1);
         let plain_now = put(
             &mut state,
@@ -929,8 +926,8 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         assert_eq!(zone_of(&state, &sack.id), ZoneName::Field);
     }
 
-    /// B3.3 rule 5: a Brittle printed on both faces does not restart; the count keeps number and cycle
-    /// (Core #89's 1 against 3), a Vanilla's switched-off one included.
+    /// B3.3 rule 5: a Brittle printed on both faces does not restart: the count keeps number and cycle (Core
+    /// #89's 1 against 3), even switched off by a Vanilla.
     #[test]
     fn r4817000_a_count_in_force_keeps_its_number_and_cycle_across_both_swaps() {
         let mut state = at(5, P1);

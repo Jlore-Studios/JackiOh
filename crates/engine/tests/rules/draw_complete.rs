@@ -1,8 +1,6 @@
 //! The draw-complete point of a cast-on-draw draw (SPEC §2.4, R58, R70; Classic #9 Income Tax's shape).
-//!
-//! R58: the draw completes once its card's cast resolves. The cast's windows (its announce, R448, and step 4)
-//! offer the traps every event so far, so the draw holds its `drawn` back until the cast's pipeline is done,
-//! across a question the cast asks too.
+//! R58: it completes once the cast resolves. The cast's windows (announce, R448, and step 4) offer traps
+//! every event so far, so `drawn` waits out the cast's pipeline, across a question it asks too.
 
 use jackioh_engine::draw::draw;
 use jackioh_engine::effects::damage;
@@ -36,7 +34,7 @@ fn aimed() -> CardDef {
     def("aimed", "Spell", 5602)
 }
 
-/// p2's trap on the opponent's draws (Classic #9's moment): 2 to the drawer's hero.
+/// p2's trap on the opponent's draws (Classic #9's): 2 to the drawer's hero.
 fn tax_trap() -> CardDef {
     def("tax", "Trap", 5603)
 }
@@ -198,7 +196,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
             |event| matches!(event, GameEvent::Damage { target_id, .. } if target_id == "hero-p1"),
         );
         assert!(hit > resolved);
-        // The draw repeats once the cast resolved (R58): the watcher answers both draws.
+        // The draw repeats once the cast resolved (R58): the watcher answers both.
         assert_eq!(
             events
                 .iter()

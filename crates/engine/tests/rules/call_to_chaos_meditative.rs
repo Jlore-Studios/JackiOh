@@ -1,8 +1,8 @@
 //! Meditative #95's table (`subsystems/call_to_chaos_meditative.rs`), rolled by Core #95's subsystem (R28,
 //! R87, R423, R436), on fixture pools: the third edition pooled (R1240, R1420), the rest-of-game entry and
-//! cap (R1241), the hand fusion and `add_to_hand { copyOf }` (R1242), the Acclaimed pool (R1243), Bounce then
-//! Nerf (R1244), `shuffle_into { memory }` through JSON (R1246), the Radiant's three entries in order and
-//! three tuned numbers (R3135001).
+//! cap (R1241), hand fusion and `add_to_hand { copyOf }` (R1242), the Acclaimed pool (R1243), Bounce then
+//! Nerf (R1244), `shuffle_into { memory }` through JSON (R1246), the Radiant's three entries and three tuned
+//! numbers (R3135001).
 
 use jackioh_engine::catalog::query;
 use jackioh_engine::effects::add_to_hand::{AddToHandArgs, add_to_hand};
@@ -39,8 +39,8 @@ fn scripts(cry: Hook) -> CardScripts {
     }
 }
 
-/// The three editions' cries: this edition's table on MED; C+ #73's and Core #95's stand-ins, cast by the
-/// recursion, do nothing unless a test says.
+/// The three editions' cries: this table on MED; C+ #73's and Core #95's stand-ins, cast by the recursion, do
+/// nothing unless a test says.
 fn register(med_cry: Option<Hook>, other_cry: Option<Hook>) {
     register_catalog(chaos_med_catalog(chaos_plus_catalog(
         registered_catalog().clone(),
@@ -244,7 +244,7 @@ mod r1240_meditative_95s_table {
     }
 
     /// R4285005, R767000: the table through v0.6.7k keeps entries 1 to 3 at (0) and entry 4 at 4 and 4, the
-    /// same ten in order; v0.6.6h's keeps those (0) prices too.
+    /// same ten in order; v0.6.6h's has the (0) prices too.
     #[test]
     fn r4285005_the_v0_6_7k_table_keeps_the_old_prices_and_armor() {
         use jackioh_engine::config::{
@@ -379,7 +379,7 @@ mod r1240_meditative_95s_table {
         let events = run(&mut state, call_to_chaos(med_table()), Some(me.clone()));
         let roll = roll_chaos_effects(&mut Rng::new(&seed, 0), true, Some(CHAOS_MED_EFFECTS));
         let expected = labels_of(&roll);
-        // R4707000: each rolled entry's table place and the table's size, for the record.
+        // R4707000: each rolled entry's table place and the table's size.
         let indices: Vec<usize> = roll
             .iter()
             .filter_map(|rolled| {
@@ -510,8 +510,8 @@ mod r1241_the_rest_of_game_entry {
         }
         state.rng_cursor = rng.cursor();
         assert!(played(&events).is_empty());
-        // The opponent's turn casts nothing; the caster's next turn start casts one chain from depth 1, run
-        // to the cap by the stand-ins' recursion (R28).
+        // The opponent's turn casts nothing; the caster's next turn casts one chain from depth 1, run to the
+        // cap by the stand-ins (R28).
         let theirs = act_ok(&state, json!({ "type": "endTurn", "playerId": caster }));
         assert!(played(&events_of(&theirs)).is_empty());
         let back = act_ok(
@@ -857,8 +857,8 @@ mod r874000_the_fusion_cap {
     use super::*;
     use jackioh_engine::subsystems::fuse::fused_card_count;
 
-    /// Fuse p1's hand `times` times from two plain cards, each fusion taking the last one and its copy
-    /// (R1242, R3135001): 2, 4, 8, 16, 32 cards.
+    /// Fuse p1's hand `times` times from two plain cards, each taking the last one and its copy (R1242,
+    /// R3135001): 2, 4, 8, 16, 32 cards.
     fn fused_again(seed: &str, times: usize) -> GameState {
         let mut state = game(seed, None, None);
         in_hand(&mut state, "fx-1", P1, 1);

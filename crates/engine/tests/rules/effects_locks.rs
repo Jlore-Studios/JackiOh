@@ -1,8 +1,7 @@
-//! The Lock variants and Unlock (docs/classic-sets.md B5 E20; SPEC §3.2 Lock): a whole lane (Classic #71
-//! Lane Eater), the zone a permanent was just played into (Classic #84 Lockdown, Classic+ #34 Memory
-//! Leak), a random zone not already Locked (Classic+ #34), the firing trap's own zone (Classic+ #1 Doom
-//! Shroom), and Unlock (Classic+ #77 Anti-Softlock) and a random Locked zone's Unlock (Meditative #27
-//! Clip-Farming Lawyer, R900). Fixtures: `fixtures/field.rs`.
+//! The Lock variants and Unlock (B5 E20; SPEC §3.2 Lock): a whole lane (Classic #71 Lane Eater), the zone a
+//! permanent was just played into (Classic #84 Lockdown, Classic+ #34 Memory Leak), a random unLocked zone
+//! (Classic+ #34), the firing trap's own zone (Classic+ #1 Doom Shroom), Unlock (Classic+ #77 Anti-Softlock)
+//! and a random Locked zone's (Meditative #27 Clip-Farming Lawyer, R900). Fixtures: `fixtures/field.rs`.
 
 use jackioh_engine::effects::counters::{lock, unlock};
 use jackioh_engine::effects::locks::{
@@ -347,8 +346,8 @@ mod b5_e20_unlock {
 mod r900_unlock_a_random_locked_zone_meditative_27 {
     use super::*;
 
-    /// The Locked zones after one `unlock_random_zone` over `scope` on a board with p1's unit zone 2,
-    /// p2's backrow zone 5 and p2's unit zone 4 Locked, with the events and rng draws it took.
+    /// The Locked zones after one `unlock_random_zone` over `scope` (p1's unit zone 2, p2's backrow zone 5
+    /// and unit zone 4 Locked), its events and rng draws.
     fn unlock_once(seed: &str, scope: Value) -> (Vec<String>, Vec<GameEvent>, u32) {
         let mut state = playing(seed);
         state.players[PlayerId::P1].locks.units[1] = true;
@@ -387,7 +386,7 @@ mod r900_unlock_a_random_locked_zone_meditative_27 {
                 opened.push(open[0].to_string());
             }
         }
-        // Uniform over both sides and both rows: every Locked zone is picked by some seed.
+        // Uniform over both sides and rows: some seed picks every Locked zone.
         opened.sort();
         assert_eq!(opened, vec!["p1:units:2", "p2:backrow:5", "p2:units:4"]);
     }

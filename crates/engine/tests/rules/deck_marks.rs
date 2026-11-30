@@ -1,9 +1,9 @@
 //! R2702000: a deck's marks, cards of a seat's list dealt Radiant or Buffed at setup, as a dungeon run's deck
-//! arrives upgraded (issue #2702, part A of #2701). Setup, not an action: a fold, a summary and a Glitch
-//! reset deal the same marks, and a game made without any stores nothing and hashes as before.
+//! arrives upgraded. Setup, not an action: a fold, a summary and a Glitch reset deal the same marks; a game
+//! without any stores nothing and hashes as before.
 //!
 //! Fixtures: the vanilla decks `fx-1`… and `fx-21`…, Units with every Buff row open. `create_game` panics on
-//! a bad mark, caught by `refusal`; `validate_setup` answers `Result`.
+//! a bad mark (caught by `refusal`); `validate_setup` answers `Result`.
 
 use jackioh_engine::effects::{TuneDirection, tune_once};
 use jackioh_engine::resolve::{HookOptions, make_context};
@@ -109,8 +109,7 @@ fn play_from(seed: &str, created: &GameState) -> (GameState, Vec<Action>) {
 
 #[test]
 fn r2702000_b1_a_radiant_mark_deals_that_card_radiant_in_the_library() {
-    // B1: the marked card is in the library on its Radiant face from setup on, and its owner's list records
-    // that face (R311). A Radiant mark draws no rng.
+    // B1: the marked card is Radiant in the library from setup, as its list says (R311); no rng drawn.
     let marks = on_p1(vec![mark(3, true, 0)]);
     let state = create_game(&options("dm-b1", Some(marks.clone())));
     let card = &state.players.p1.library[3];
@@ -138,8 +137,7 @@ fn r2702000_b1_a_radiant_mark_deals_that_card_radiant_in_the_library() {
 
 #[test]
 fn r2702000_b1_marked_cards_stay_radiant_once_drawn_into_the_hand() {
-    // B1: all of p1's list marked Radiant, so the shuffle deals only marked cards: the opening hand holds
-    // them Radiant, and none of p2's unmarked cards is.
+    // B1: all of p1's list marked Radiant: p1's opening hand is all Radiant, none of p2's unmarked cards.
     let marks = on_p1(
         (0..DECK_SIZE as usize)
             .map(|index| mark(index, true, 0))
@@ -162,8 +160,7 @@ fn r2702000_b1_marked_cards_stay_radiant_once_drawn_into_the_hand() {
 
 #[test]
 fn r2702000_b2_upgrades_are_that_many_buffs_drawn_from_the_games_rng() {
-    // B2: `upgrades: 3` is three Buffs of the marked card at setup, each drawn from the game's rng as in
-    // play: the same card three `tune_once` Upgrades of the unmarked deal make.
+    // B2: `upgrades: 3` is three setup Buffs off the game's rng: the card three `tune_once` Upgrades make.
     let opts = options("dm-b2", Some(on_p1(vec![mark(0, false, 3)])));
     let marked = create_game(&opts);
 
@@ -203,8 +200,7 @@ fn r2702000_b2_upgrades_are_that_many_buffs_drawn_from_the_games_rng() {
 
 #[test]
 fn r2702000_b2_a_marked_game_folds_and_summarizes_to_the_game_played() {
-    // B2: a marked game played out folds from the same setup and log to the same hash; folded without marks
-    // it is another game; its summary is the game played.
+    // B2: a marked game folds to its hash, without its marks to another; its summary is the game played.
     let seed = "dm-b2-fold";
     let marks = PerPlayerOpt {
         p1: Some(vec![mark(2, true, 2)]),
@@ -240,8 +236,7 @@ fn r2702000_b2_a_marked_game_folds_and_summarizes_to_the_game_played() {
 
 #[test]
 fn r2702000_a_glitch_reset_deals_the_marked_cards_again() {
-    // R676: the opening record keeps the marks, so a Glitch reset deals the marked card again, Radiant with
-    // the same Buffs, drawn again from the fresh deal's start.
+    // R676: from the opening record, a Glitch reset deals the marked card again, Radiant with the same Buffs.
     let marks = on_p1(vec![mark(4, true, 3)]);
     let created = create_game(&options("dm-glitch", Some(marks.clone())));
     let mut state = begin_game(&created).state;
@@ -271,8 +266,7 @@ fn r2702000_a_glitch_reset_deals_the_marked_cards_again() {
 
 #[test]
 fn r2702000_b3_no_marks_store_nothing_and_hash_as_before() {
-    // B3: no marks, an empty record and a seat with an empty list all deal the game made without the field:
-    // nothing stored or drawn, the same hash before and after.
+    // B3: no marks, an empty record or an empty seat list: nothing stored or drawn, the unmarked game's hash.
     let games: Vec<GameState> = [None, Some(PerPlayerOpt::default()), Some(on_p1(vec![]))]
         .into_iter()
         .map(|marks| create_game(&options("dm-b3", marks)))

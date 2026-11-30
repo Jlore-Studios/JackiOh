@@ -1,5 +1,5 @@
-//! The two cost-changing effects (BUILD M3-T1): R65's order of inputs, asserted through `effectiveCost`
-//! (the only reader), and R78's rule that both travel with the card.
+//! The two cost-changing effects (BUILD M3-T1): R65's order of inputs, read through `effectiveCost` alone,
+//! and R78: both travel with the card.
 
 use jackioh_engine::effects::{PlayerModifierSpec, set_cost_mod, set_cost_override};
 use jackioh_engine::testkit::*;
@@ -309,7 +309,7 @@ mod set_cost_override_s6_3_cost_r65_m3_t1 {
         );
 
         // 6 (override) − 1 (costMod) − 1 (discount) = 4, Curvature takes it to 3. The override alone was
-        // 6 − 1 = 5, already reached by Curvature (R363: 4 or more), so 4.
+        // 6 − 1 = 5, already Curvature's (R363: 4 or more), so 4.
         assert_eq!(
             effective_cost(&state, &live(&state, &card), CostOptions::default()),
             3
@@ -407,8 +407,7 @@ mod a_price_for_a_card_in_a_hand_in_hand_only_r4 {
         state.players.p1.graveyard.push(burned.clone());
         let mut sink = Bench::new(&state);
 
-        // #31's, #37r's, #72's and #72r's prices, written after the move, are a hand card's; a card the move
-        // burned keeps its cost.
+        // #31, #37r, #72 and #72r price after the move, as a hand card; a burned card keeps its cost.
         for card in [&in_hand, &burned] {
             run(
                 &mut sink.sink(&mut state),

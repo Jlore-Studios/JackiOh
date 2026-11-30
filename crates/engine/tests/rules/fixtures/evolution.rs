@@ -1,16 +1,15 @@
-//! Test-only cards for Evolve and Evolves (issue #3536, R3536000–R3536005): a pinnable Evolve text,
-//! the `evolve` and `evolveDeck` verbs, the standing "Evolves when" conditions and the evolution
-//! multiplier, through the engine's verbs and hooks, so the engine never imports `crates/cards`. Ids
-//! are `ev-` from 35360, so they collide with no other fixture file's.
+//! Test-only cards for Evolve and Evolves (#3536, R3536000–R3536005): a pinnable Evolve text, the `evolve`
+//! and `evolveDeck` verbs, the standing "Evolves when" conditions and the multiplier, via the engine's verbs
+//! and hooks so the engine never imports `crates/cards`. Ids `ev-` from 35360, clear of other fixture files'.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// What every Evolve text deals to the enemy hero, so runs are counted by health.
+/// What every Evolve text below deals the enemy hero, so runs count by health.
 pub const EV_PING: i32 = 1;
-/// How many zero-cost cards a hand must hold for `ev-zero` (Stinkyscape+ Selective Breeding's shape).
+/// Zero-cost cards a hand must hold for `ev-zero` (Stinkyscape+ Selective Breeding's shape).
 pub const EV_ZERO_NEEDED: i32 = 3;
 /// Damage that leaves `ev-half` above half health, so it evolves nothing.
 pub const EV_HALF: i32 = 2;
@@ -32,37 +31,37 @@ pub const BOUNCER: &str = "ev-bounce";
 pub const BOLT: &str = "ev-bolt";
 /// A Spell: "Evolve all cards in your deck."
 pub const BREEDER: &str = "ev-breeder";
-/// A (1) 2/2 Unit: "Evolves when your hand holds at least 3 cards that cost (0). Evolve: ping."
+/// A (1) 2/2 Unit: "Evolves when your hand holds at least 3 cards that cost (0)."
 pub const ZERO: &str = "ev-zero";
-/// A (1) 2/2 Unit: "Evolves when all your unit zones are full. Evolve: ping."
+/// A (1) 2/2 Unit: "Evolves when all your unit zones are full."
 pub const FULL: &str = "ev-full";
-/// A (2) 4/8 Unit: "Evolves when this falls below half health. Evolve: ping."
+/// A (2) 4/8 Unit: "Evolves when this falls below half health."
 pub const HALF: &str = "ev-half";
-/// A (1) 2/2 Unit with Stack: "Evolves when this is Stacked on something. Evolve: ping."
+/// A (1) 2/2 Unit with Stack: "Evolves when this is Stacked on something."
 pub const STACKER: &str = "ev-stacker";
-/// A (1) 2/2 Unit: "Evolves when your opponent plays a Unit. Evolve: ping."
+/// A (1) 2/2 Unit: "Evolves when your opponent plays a Unit."
 pub const WATCHER: &str = "ev-watcher";
-/// A (1) 2/2 Unit: "Evolves when this moves from Defense to Attack Position. Evolve: ping."
+/// A (1) 2/2 Unit: "Evolves when this moves from Defense to Attack Position."
 pub const RISER: &str = "ev-riser";
-/// A (1) 2/6 Unit: "Evolves when this survives damage. Evolve: ping."
+/// A (1) 2/6 Unit: "Evolves when this survives damage."
 pub const SURVIVOR: &str = "ev-survivor";
-/// A (1) 2/2 Unit: "Evolves when a friendly Unit dies. Evolve: ping."
+/// A (1) 2/2 Unit: "Evolves when a friendly Unit dies."
 pub const MOURNER: &str = "ev-mourner";
-/// A (1) 5/5 Unit: "Evolves when this destroys a Unit. Evolve: ping."
+/// A (1) 5/5 Unit: "Evolves when this destroys a Unit."
 pub const KILLER: &str = "ev-killer";
-/// A (1) 2/2 Unit: "Evolves at the Start of your Turn. Evolve: ping."
+/// A (1) 2/2 Unit: "Evolves at the Start of your Turn."
 pub const DAWN: &str = "ev-dawn";
-/// A Field Spell with Temporary: "Evolves when this is discarded to Temporary. Evolve: ping."
+/// A Field Spell with Temporary: "Evolves when this is discarded to Temporary."
 pub const CHEESE: &str = "ev-cheese";
 /// A Field Spell: "Your evolutions trigger twice."
 pub const TWICE: &str = "ev-twice";
 /// A Field Spell: "Your evolutions trigger thrice."
 pub const THRICE: &str = "ev-thrice";
-/// A (1) 2/2 Unit: "Evolves when you launch a Starship. Evolve: ping."
+/// A (1) 2/2 Unit: "Evolves when you launch a Starship."
 pub const SHIP: &str = "ev-ship";
-/// A (0) 2/2 Unit with no text: what never evolves.
+/// A (0) 2/2 textless Unit: never evolves.
 pub const PLAIN: &str = "ev-plain";
-/// A (2) 8/8 Unit with no text: what kills an attacker without dying.
+/// A (2) 8/8 textless Unit: kills an attacker without dying.
 pub const DEAR: &str = "ev-dear";
 
 fn card(index: u32, id: &str, type_: &str, cost: i32, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {
@@ -470,7 +469,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// The engine's fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
 pub fn register_evolution_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

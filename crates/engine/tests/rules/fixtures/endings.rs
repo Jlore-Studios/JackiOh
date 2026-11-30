@@ -1,9 +1,8 @@
-//! Test-only cards for issue #1843's two endings: a vote to remove a player (`vote_out`, R1843000,
-//! R1843001) and a flight from the game (`flee`, R1843002, R1843003), each through the engine's own
-//! verbs, as a card script would, since the engine never imports `crates/cards`. The Stinkyscape cards
-//! using them (#18.1 MELCHIOR, #18.2 BALTHASAR, #18.3 CASPER, #148.1 Edge of the Universe) sit behind
-//! the set's gate (R1420) and test the same cases again. Ids are prefixed `en-` and indexed from 18430,
-//! so they collide with no other fixture file's.
+//! Test-only cards for #1843's two endings: a vote to remove a player (`vote_out`, R1843000, R1843001) and a
+//! flight from the game (`flee`, R1843002, R1843003), through the engine's own verbs as a card script would,
+//! since the engine never imports `crates/cards`. The Stinkyscape cards using them (#18.1 MELCHIOR, #18.2
+//! BALTHASAR, #18.3 CASPER, #148.1 Edge of the Universe) sit behind the set's gate (R1420) and retest these
+//! cases. Ids `en-`, from 18430, collide with no other fixture file's.
 
 #![expect(
     non_upper_case_globals,
@@ -13,13 +12,13 @@
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
-// The verbs as a card script names them, through the prelude (CLAUDE.md rule 5).
+// The verbs as a card script names them, via the prelude (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{FleeArgs, PlayerSpec, choose_mode, flee, lose_health, vote_out};
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// The health loss that kills a hero outright, whatever it stands at (losing health is not damage, R18).
+/// A health loss killing a hero outright, whatever its health (losing health is not damage, R18).
 pub const LETHAL: i32 = 100 * HERO_HEALTH;
 
 /// Edge of the Universe's Radiant choice: the options of its `mode` prompt and the step it resumes at.
@@ -51,19 +50,19 @@ pub static balthasar: LazyLock<CardDef> = LazyLock::new(|| card(18431, "balthasa
 pub static casper: LazyLock<CardDef> = LazyLock::new(|| card(18432, "casper", "Field Spell", 3));
 /// A face-down voter: a Trap whose start-of-turn hook votes to remove its controller.
 pub static masked: LazyLock<CardDef> = LazyLock::new(|| card(18433, "masked", "Trap", 1));
-/// A Field Spell whose start-of-turn hook loses its controller the game outright, before any Brain to
-/// its right votes (R68's lane order).
+/// A Field Spell whose start-of-turn hook loses its controller the game outright, before any Brain to its
+/// right votes (R68's lane order).
 pub static doom: LazyLock<CardDef> = LazyLock::new(|| card(18434, "doom", "Field Spell", 0));
 /// Edge of the Universe's shape, a (0) Spell: "Escape the Universe and Win the Game", a draw for your
 /// opponent; on the Radiant face you choose a draw or a loss for them (a `mode` prompt).
 pub static escape: LazyLock<CardDef> = LazyLock::new(|| card(18435, "escape", "Spell", 0));
-/// A (0) Spell that loses its caster the game and then flees: the flight meets a hero at 0 (R850).
+/// A (0) Spell losing its caster the game, then fleeing: the flight meets a hero at 0 (R850).
 pub static doomed_escape: LazyLock<CardDef> = LazyLock::new(|| card(18436, "doomed-escape", "Spell", 0));
-/// A (0) Spell that kills the enemy hero and then flees: the hero check still comes first (R850).
+/// A (0) Spell killing the enemy hero, then fleeing: the hero check still comes first (R850).
 pub static parting_shot: LazyLock<CardDef> = LazyLock::new(|| card(18437, "parting-shot", "Spell", 0));
-/// A (0) Spell that wins outright (`win_game`) and then flees: the win beats the flight (R1843002).
+/// A (0) Spell winning outright (`win_game`), then fleeing: the win beats the flight (R1843002).
 pub static summit_escape: LazyLock<CardDef> = LazyLock::new(|| card(18438, "summit-escape", "Spell", 0));
-/// A (0) Spell that makes both players flee at once.
+/// A (0) Spell making both players flee at once.
 pub static exodus: LazyLock<CardDef> = LazyLock::new(|| card(18439, "exodus", "Spell", 0));
 
 fn vote_if(holds: bool) -> Vec<Effect> {

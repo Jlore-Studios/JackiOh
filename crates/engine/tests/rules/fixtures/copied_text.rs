@@ -1,6 +1,6 @@
 //! Fixture cards for copying the last Spell's text (docs/classic-sets.md B5 E14; Classic #57 Echo; R399,
-//! R545–R547), on cards of their shape since the engine never imports the cards crate. Ids are `ct-*`,
-//! indices from 5900, registered on top of the shared fixture catalog by `with_copied_text`.
+//! R545–R547), in their cards' shape as the engine never imports the cards crate. Ids `ct-*`, indices from
+//! 5900, registered over the shared fixture catalog by `with_copied_text`.
 
 use std::sync::LazyLock;
 
@@ -67,15 +67,15 @@ pub struct CtDefs {
     pub field: CardDef,
     /// A Spell whose script casts a ping, then deals 5 to the enemy hero: a newer Spell mid-resolution.
     pub caster: CardDef,
-    /// A Spell with a preview and a yellow glow, both reading its declared number.
+    /// A Spell whose preview and yellow glow both read its declared number.
     pub glow: CardDef,
     /// A Trap that counters any play of the opponent's.
     pub counter: CardDef,
-    /// An embiggen Spell: 1 damage to the enemy hero at its base price, 5 at its embiggen price.
+    /// An embiggen Spell: 1 damage to the enemy hero at base price, 5 embiggened.
     pub bigger: CardDef,
     /// A plain Unit to target.
     pub dummy: CardDef,
-    /// R3048000: Echo's shape naming a Spell to have while none has been played yet (`ping`).
+    /// R3048000: Echo's shape, naming the Spell (`ping`) to have before any is played.
     pub echo_fallback: CardDef,
 }
 
@@ -144,7 +144,7 @@ fn echo_base() -> Script {
     }
 }
 
-/// R3048000: a copier that has `ct-ping`'s text while no Spell has been played.
+/// R3048000: a copier with `ct-ping`'s text while no Spell has been played.
 fn echo_fallback() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -317,7 +317,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
 
 pub static CT_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| CT.values());
 
-/// Register this file's defs and scripts on top of whatever is registered now.
+/// Registers this file's defs and scripts over whatever is registered now.
 pub fn register_copied_text() {
     let mut defs: CardDefs = registered_catalog().clone();
     for card in CT_DEFS.iter() {
@@ -329,7 +329,7 @@ pub fn register_copied_text() {
     register_scripts(merged);
 }
 
-/// `register_copied_text` for a game just made (its catalog is registered by then).
+/// `register_copied_text` for a just-made game (its catalog registered by then).
 pub fn with_copied_text(state: GameState) -> GameState {
     register_copied_text();
     state

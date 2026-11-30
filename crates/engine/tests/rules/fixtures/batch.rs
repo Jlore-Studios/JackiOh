@@ -1,7 +1,7 @@
-//! Test-only cards for the Infinite Assault's Batch verbs (#4588): "your Units have +N Attack" and "your
-//! Units have <keyword>" this turn (R4588000), doubling a Unit's stats (R4588005) and copying the cheapest
-//! or highest-Attack Unit (R4588001), via the engine's own verbs so the engine never imports `crates/cards`.
-//! Ids are `ba-`, from 45880.
+//! Test-only cards for the Infinite Assault's Batch verbs (#4588): "your Units have +N Attack" and
+//! "<keyword>" this turn (R4588000), doubling a Unit's stats (R4588005) and copying the cheapest or
+//! highest-Attack Unit (R4588001), via the engine's own verbs so the engine never imports `crates/cards`.
+//! Ids `ba-`, from 45880.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;

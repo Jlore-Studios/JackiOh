@@ -1,7 +1,7 @@
-//! Test-only cards for Burn and Toxic (issue #3540, R3540000–R3540005): Units that carry a rider or a
-//! conversion in their static flags, Spells that run the `burn`, `toxic`, `burnAll` and `toxicAll` verbs,
-//! and plain Units for each defence the tick and the conversion meet, so the engine never imports
-//! `crates/cards`. Ids are `bt-` from 35400, clear of every other fixture file's.
+//! Test-only cards for Burn and Toxic (#3540, R3540000–R3540005): Units carrying a rider or conversion in
+//! their static flags, Spells running `burn`, `toxic`, `burnAll` and `toxicAll`, and plain Units for each
+//! defence the tick and the conversion meet, so the engine never imports `crates/cards`. Ids `bt-` from
+//! 35400, clear of every other fixture file's.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -12,16 +12,16 @@ use super::harness::both;
 pub const BT_BURN: i32 = 4;
 /// What `bt-toxicant` adds to the enemy hero.
 pub const BT_TOXIC: i32 = 2;
-/// What `bt-scourge` adds of each counter to every enemy Unit and the enemy hero.
+/// What `bt-scourge` adds of each counter to every enemy Unit and hero.
 pub const BT_SWEEP: i32 = 3;
 /// What `bt-mace` and `bt-venom` add after each hit their target survives.
 pub const BT_RIDER: i32 = 3;
 /// What `bt-rounds` adds to its host's riders as an Equip.
 pub const BT_ROUNDS: i32 = 2;
 
-/// A (0) 2/20 Unit with no text: what a tick or a hit can land on without dying.
+/// A (0) 2/20 Unit with no text: what a tick or a hit lands on without killing.
 pub const PLAIN: &str = "bt-plain";
-/// A (0) 2/2 Unit with no text: what a few points of damage kill.
+/// A (0) 2/2 Unit with no text: a few points of damage kill it.
 pub const FRAIL: &str = "bt-frail";
 /// A (0) 2/20 Unit with Armor 2.
 pub const ARMORED: &str = "bt-armored";
@@ -91,7 +91,7 @@ fn flagged(flags: StaticFlags) -> Script {
     }
 }
 
-/// A Spell aimed at one Unit, its Cry the effects `make` builds from the chosen one.
+/// A Spell aimed at one Unit, its Cry what `make` builds from the chosen one.
 fn aimed(make: fn() -> Vec<Effect>) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))],
@@ -257,13 +257,13 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// The engine's fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
 pub fn register_burn_toxic_fixtures() {
     super::harness::setup_catalog();
     add_burn_toxic_fixtures();
 }
 
-/// These cards and scripts on top of whatever is registered now.
+/// These cards and scripts over whatever is registered now.
 pub fn add_burn_toxic_fixtures() {
     let mut catalog: CardDefs = registered_catalog().clone();
     for def in defs() {

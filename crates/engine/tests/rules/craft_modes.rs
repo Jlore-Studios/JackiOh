@@ -1,7 +1,6 @@
-//! ME-CRAFT's two Meditative+ modes (issue #1182) via `fixtures/craft.rs`'s Spells: the potion frame of
-//! M+ #16 Jazakus and M+ #16.1 Jazakus Prime (`pm-potion-crafter`, `pm-huge-potion-crafter`; R1182000, R1182001;
-//! a statless Spell, R1563008), Scratch Pad's canvas (`pm-scratch-crafter`, R1182002), and #1563's offer
-//! (R1563007) and retired Armor verb (R1563009).
+//! ME-CRAFT's two Meditative+ modes via `fixtures/craft.rs`'s Spells: Jazakus's potion frame
+//! (`pm-potion-crafter`, `pm-huge-potion-crafter`; R1182000, R1182001; a statless Spell, R1563008), Scratch
+//! Pad's canvas (`pm-scratch-crafter`, R1182002), the offer (R1563007) and the retired Armor verb (R1563009).
 
 use jackioh_engine::subsystems::craft::{
     compile_crafted_def, compile_crafted_scripts, craft_id, craft_potion_presets, craft_presets,
@@ -59,7 +58,7 @@ fn presets(state: &GameState) -> Vec<CraftRecipe> {
         .collect()
 }
 
-/// The craft prompt answered with `recipe` via `reduce`, as the editor sends it.
+/// The craft prompt answered with `recipe`, as the editor sends it.
 fn answered(state: &GameState, recipe: Value) -> ReduceResult {
     let pending = must(state.pending.clone(), "a craft prompt");
     reduce(
@@ -498,7 +497,7 @@ fn r1182002_from_scratch_is_the_free_crafters_chain_with_its_flag() {
     assert_eq!(pending.craft_mode, Some(CraftMode::Scratch));
     // R1563007: from scratch draws no offer and codes from the whole palette.
     assert_eq!(pending.craft_offer, None);
-    // The engine still rolls Meditative #17's four presets from the match rng (R881).
+    // Meditative #17's four presets still roll from the match rng (R881).
     let mut rng = Rng::new(&seed, cursor);
     assert_eq!(
         presets(&state),
@@ -537,7 +536,7 @@ fn r1182002_a_card_from_scratch_is_the_card_the_free_crafter_makes_of_that_recip
 
 #[test]
 fn r880_r1182002_from_scratch_the_largest_stats_the_budget_buys_craft_and_the_cap_refuses_past_them() {
-    // #4827: the stat cap is one over the largest budget: no Unit a budget buys is refused.
+    // The stat cap is one over the largest budget: no Unit a budget buys is refused.
     let budget = craft_points_budget(CRAFT_MAX_COST);
     assert_eq!(CRAFT_MAX_STAT, budget + 1);
     let mut state = crafting("scratch-stat-cap", "pm-scratch-crafter", false);
@@ -607,7 +606,7 @@ fn r883_r1182002_r1563007_a_granted_keyword_the_block_table_does_not_price_is_re
         unit(1, 1, json!([{ "kind": "Indestructible" }]), json!([])),
         "Indestructible is not a craft block",
     );
-    // #4827: a 1/2 spending the whole budget of 2, its Cry granting Indestructible at 0 points.
+    // A 1/2 spending its whole budget of 2, its Cry granting Indestructible at 0 points.
     refused(
         &state,
         unit(1, 2, json!([]), granting("Indestructible")),
@@ -617,8 +616,7 @@ fn r883_r1182002_r1563007_a_granted_keyword_the_block_table_does_not_price_is_re
     let taunt = unit(0, 1, json!([]), granting("Taunt"));
     assert_eq!(answered(&state, taunt.clone()).error, None);
 
-    // Every unpriced kind, from scratch and under an offer holding it: the validator does not lean on the
-    // offer (R1563007), and the kind prices past every budget.
+    // Each unpriced kind is refused, offered or not (R1563007): it prices past every budget.
     let mut everything = whole_palette();
     everything.keywords = KeywordKind::ALL.to_vec();
     let unpriced: Vec<KeywordKind> = KeywordKind::ALL
@@ -729,8 +727,7 @@ fn r1182002_the_random_policy_and_a_timeout_answer_from_scratch_with_a_preset() 
 fn r1563008_r1563009_a_potion_crafted_before_1563_still_compiles_as_it_did() {
     use jackioh_engine::subsystems::craft::{compile_crafted_def, compile_crafted_scripts};
 
-    // A Unit Potion whose Activate gains Armor: no prompt takes it, but an older game's recipe still builds
-    // its card.
+    // An Activate gaining Armor: no prompt takes it, but an older game's recipe still builds its card.
     let old: CraftRecipe = json_as(json!({
         "cost": 1, "type": "Unit", "adjective": "Pure", "noun": "Closure",
         "attack": 2, "health": 2, "keywords": [], "echo": 0,

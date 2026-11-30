@@ -1,14 +1,13 @@
 //! Burn and Toxic (R3540000–R3540005, R4154000, R4154001, R4783001): the verbs' counters, Toxic ticking at
-//! its owner's turn start and Burn at every turn's end, the riders and a hit's conversion, a Vanilla's
-//! clearing and the view, on `fixtures/burn_toxic.rs`.
+//! its owner's turn start and Burn at every turn's end, the riders, a hit's conversion, a Vanilla's clearing
+//! and the view (`fixtures/burn_toxic.rs`).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::burn_toxic::*;
 
-/// p1's turn 9 main phase, each side as given, plain cards to draw, no turn ending itself (R345): tests end
-/// their own turns.
+/// p1's turn 9 main phase, sides as given, plain cards to draw; no turn ends itself (R345).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_burn_toxic_fixtures();
     let mut p1 = p1;
@@ -72,7 +71,7 @@ mod r3540000_counters {
     use crate::rules::fixtures::harness::sink_for;
     use jackioh_engine::afflictions::{Affliction, afflict};
 
-    /// What `afflict` returns for `target`, and its `counterChanged` event count.
+    /// What `afflict` returns for `target`, and its `counterChanged` count.
     fn afflicted(state: &mut GameState, target: &DamageTarget, amount: i32) -> (i32, usize) {
         let mut sink = sink_for(state);
         let placed = afflict(&mut sink, target, Affliction::Burn, amount);
@@ -87,8 +86,8 @@ mod r3540000_counters {
     }
 
     /// R3540000: a count goes on only for an amount above 0, in a running game, on a Unit acting in a unit
-    /// zone (or standing in the backrow). A Dormant Unit does not act (R1839000); for it, a finished game's
-    /// Unit or an amount of 0 the result is 0, nothing set or reported.
+    /// zone (or standing in the backrow); a Dormant Unit does not act (R1839000). Otherwise the result is 0,
+    /// nothing set or reported.
     #[test]
     fn r3540000_a_count_goes_on_only_for_an_amount_above_0_on_an_acting_unit_in_a_game_still_going() {
         let s = board("r3540000-afflict", json!({}), json!({ "field": [PLAIN, PLAIN] }));
@@ -117,7 +116,7 @@ mod r3540000_counters {
         assert_eq!(afflicted(&mut over, &on_unit, BT_BURN), (0, 0));
         assert_eq!(burn_of(&over, &unit), 0);
 
-        // The acting Unit, game still going, takes it.
+        // The acting Unit, game going, takes it.
         assert_eq!(afflicted(&mut state, &on_unit, BT_BURN), (BT_BURN, 1));
         assert_eq!(burn_of(&state, &unit), BT_BURN);
     }
@@ -397,7 +396,7 @@ mod r4154000_burn_at_turn_end {
         let shielded = id_at(&s, P2, 1);
         s.end_turn();
         assert_eq!(s.card(&shielded).divine_shield_spent, Some(true));
-        // The shield took the Burn's hit at p1's turn end; p2's turn-start Toxic then landed.
+        // The shield took the Burn's hit at p1's turn end; p2's turn-start Toxic landed.
         assert_eq!(
             hits(s.last_events()),
             vec![(shielded.clone(), 2, Some(KeywordKind::Toxic))]

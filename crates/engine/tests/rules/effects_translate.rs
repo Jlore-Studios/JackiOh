@@ -1,6 +1,6 @@
-//! ME-CN's verb and flag (docs/meditative-set.md, group B's Systems, ME-CN; MD-B11, MD-B12): `translate`
-//! shows a card in Chinese from now on, over a named card or a scope. The flag is presentation only (R1300)
-//! and public as the card is (R1301): on every view that may read the card, on no hidden one.
+//! ME-CN's verb and flag (docs/meditative-set.md, group B's Systems; MD-B11, MD-B12): `translate` shows a
+//! card in Chinese from now on, over a named card or a scope. The flag is presentation only (R1300) and as
+//! public as the card (R1301): on every view that may read the card, no hidden one.
 
 use jackioh_engine::effects::{add_library_copies, shuffle_into, summon_copy, transform, translate};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -29,7 +29,7 @@ fn first(cards: Vec<CardInstance>) -> CardInstance {
     cards.into_iter().next().expect("a card")
 }
 
-/// The events of one action, as each player's view sends them.
+/// One action's events as each player's view sends them.
 fn sent(state: &mut GameState, events: Vec<GameEvent>, viewer: PlayerId) -> Value {
     state.applied = vec![AppliedAction {
         nonce: "t".to_string(),
@@ -85,7 +85,7 @@ mod r1300_the_flag_and_its_verb {
         }
         // The field is not in the scope.
         assert_eq!(live(&state, &unit.id).chinese, None);
-        // Nobody reads both hands and decks, so no event.
+        // Nobody reads both hands and decks: no event.
         assert_eq!(events, Vec::<GameEvent>::new());
     }
 
@@ -125,7 +125,7 @@ mod r1300_the_flag_and_its_verb {
         for card in cards {
             assert_eq!(card.chinese, Some(true), "{} {}", card.id, card.def_id);
         }
-        // The resolving Spell was in neither pile, so it is unchanged.
+        // The resolving Spell was in neither pile: unchanged.
         assert_eq!(live(&state, &spell.id).chinese, None);
         assert!(
             !result
@@ -169,7 +169,7 @@ mod r1300_the_flag_and_its_verb {
         reset_instance(&mut card);
         reset_price(&mut card);
         assert_eq!(card.chinese, Some(true));
-        // R78: bounced to the hand, then the graveyard and exile, it stays Chinese.
+        // R78: bounced to hand, then graveyard and exile, it stays Chinese.
         for zone in [
             OffFieldZone::Hand,
             OffFieldZone::Graveyard,
@@ -264,7 +264,7 @@ mod r1300_copies_transforms_and_fuses_md_b11 {
                 .iter()
                 .all(|card| card.chinese == Some(true))
         );
-        // A card the text names, not a copy, is made as printed.
+        // A card the text names, not copies, is made as printed.
         run(
             &mut state,
             shuffle_into(json_as(json!({ "defId": body.id, "count": 1 }))),

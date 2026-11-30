@@ -1,9 +1,7 @@
-// R2521001 (issue #2521): `damage_all`'s weighted roll, `odds` and `lucky` (Stinkyscape #53, #57, #61 Flak).
-// With `odds`, each target rolls its own amount just before its hit, units in `cardsInScope` order then
-// heroes, as Hearthstone's Lightning Storm rolls each minion; Lucky X rolls X more times, keeping the highest
-// (§6.1). Without `odds` the sweep draws nothing. R3559000 (issue #3559, S+ #35): with `keywordInstead`, a
-// Unit with the keyword takes the stated amount instead and draws nothing. The fixture ids (`odds-`, indexed
-// from 252100) collide with no other file's.
+// R2521001: `damage_all`'s weighted roll, `odds` and `lucky` (Stinkyscape #53, #57, #61 Flak). With `odds`,
+// each target rolls its own amount just before its hit, units in `cardsInScope` order then heroes; Lucky X
+// rolls X more times, keeping the highest (§6.1). Without `odds` nothing is drawn. R3559000 (S+ #35): with
+// `keywordInstead`, a Unit with the keyword takes the stated amount, drawing nothing. Ids `odds-`, 252100 on.
 
 use std::collections::BTreeSet;
 
@@ -36,8 +34,7 @@ const RADIANT_LUCKY: i32 = 1;
 const PLAIN_AMOUNT: i32 = 2;
 const SEEDS: usize = 60;
 
-/// A 0/4: "Activate: Deal a random 1 to 3 damage to each enemy (60%, 30%, 10%, lowest first)." Radiant: Lucky
-/// 1.
+/// A 0/4 Activating a random 1 to 3 damage to each enemy (60%, 30%, 10%, lowest first); Radiant: Lucky 1.
 const FLAK: &str = "odds-flak";
 /// A 0/40 with no text: nothing here kills it, so every sweep hits it.
 const WALL: &str = "odds-wall";
@@ -124,8 +121,7 @@ fn register_odds_fixtures() {
     register_scripts(scripts);
 }
 
-/// `p1`'s turn 9: the flak (Radiant or not) against two walls, plain cards to draw, no turn ending itself
-/// (R345).
+/// p1's turn 9: the flak (Radiant or not) against two walls, cards to draw, no turn ending itself (R345).
 fn board(seed: &str, radiant: bool) -> Scenario {
     register_odds_fixtures();
     let mut s = scenario(json!({
@@ -162,8 +158,7 @@ fn read_roll(rng: &mut Rng) -> i32 {
     }
 }
 
-/// The flak's Activate on `s`, read off a copy of the match rng: p2's walls in lane order, then p2's hero,
-/// each rolling with `lucky` more kept at the highest; and the cursor left.
+/// The flak's foreseen hits on `s` (p2's walls by lane, then hero; Lucky `lucky`) and the cursor after.
 fn foreseen(s: &Scenario, lucky: i32) -> (Vec<(String, i32)>, u32) {
     let mut targets: Vec<String> = (1..=UNIT_ZONES)
         .filter_map(|lane| s.unit(P2, lane))
@@ -199,7 +194,7 @@ fn volley_as_foreseen(s: &mut Scenario, lucky: i32) -> Vec<(String, i32)> {
     hits
 }
 
-/// p2's two walls alone, a game in setup: `run_effect` runs a verb on it.
+/// p2's two walls alone, a game in setup for `run_effect`.
 fn wall_game(seed: &str) -> (GameState, [CardInstance; 2]) {
     let mut state = new_game(seed, None);
     register_odds_fixtures();
@@ -377,8 +372,7 @@ mod r2521001_without_odds_nothing_changes {
 mod r3559000_a_keyword_takes_its_own_amount {
     use super::*;
 
-    /// S+ #35's sweep: each enemy rolls over `ODDS`, a Flying Unit takes `FLYER_AMOUNT` instead, the hero is
-    /// hit too.
+    /// S+ #35's sweep: each enemy and the hero roll over `ODDS`; a Flying Unit takes `FLYER_AMOUNT` instead.
     fn scatter(with_odds: bool) -> Effect {
         let mut args = json!({
             "amount": PLAIN_AMOUNT,

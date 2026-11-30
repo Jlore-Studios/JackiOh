@@ -1,5 +1,5 @@
-//! The heal effect (BUILD M3-T1): §6.3's three readings of Heal — "heal X", "heal to full" and
-//! "heal up to N" — over R19's target set, a unit capped at its max health and a hero uncapped (§3).
+//! The heal effect (BUILD M3-T1): §6.3's "heal X", "heal to full" and "heal up to N" over R19's target set,
+//! a unit capped at its max health, a hero uncapped (§3).
 
 use jackioh_engine::effects::heal::heal;
 use jackioh_engine::testkit::*;
@@ -101,7 +101,7 @@ mod heal_x_r19_m3_t1 {
         assert_eq!(live(&state, &unit.id).damage, 2);
         assert_eq!(health_of(&state, &unit.id), 8);
 
-        // A bigger heal than there is damage stops at the max health and heals only what was missing.
+        // A heal bigger than the damage stops at the max health.
         run(
             &mut sink,
             &mut state,
@@ -365,7 +365,7 @@ mod heal_to_full_and_heal_up_to_n_m3_t1 {
         assert_eq!(health_of(&state, &unit.id), 6);
         assert_eq!(live(&state, &unit.id).damage, 4);
 
-        // Past the max health, the heal removes only the damage that is left (§6.3).
+        // Past the max health, the heal removes only the damage left (§6.3).
         run(
             &mut sink,
             &mut state,

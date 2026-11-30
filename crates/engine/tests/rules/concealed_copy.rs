@@ -1,5 +1,5 @@
-//! R1714000 (issue #1714): the concealed copy that dry runs (R222) and the autopilot's tries (R1183003) play
-//! on keeps no record its viewer may not read: states differing only there give the same copy and scores.
+//! R1714000: the concealed copy dry runs (R222) and the autopilot's tries (R1183003) play on keeps no record
+//! its viewer may not read: states differing only there give the same copy and scores.
 
 use jackioh_engine::effects::{answered_correctly, choose_answer, damage, guess_secret};
 use jackioh_engine::subsystems::autopilot;

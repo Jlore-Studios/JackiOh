@@ -1,10 +1,7 @@
 //! A prompt opened by a cast-on-draw card inside §2.4's two draw loops (SPEC §2.4, §9.3, §10.6; R3, R4, R58,
-//! R70, R113, R117, R122).
-//!
-//! §2.4's "Cast on draw" fires a whole play inside a draw, and a play can ask (#7 Jewelosco Scarab's
-//! Discover), so neither loop may draw past the prompt: the rest is owed to `state.work` (§9.3, R113) with
-//! the chain's counter, so resuming cannot evade the cap (R58).
-//! Fixtures: `dr-` defs indexed from 2700, colliding with no other file (BUILD §0).
+//! R70, R113, R117, R122). §2.4's cast on draw is a whole play, which can ask (#7 Jewelosco Scarab's
+//! Discover), so neither loop draws past the prompt: the rest is owed to `state.work` (§9.3, R113) with the
+//! chain's counter, so resuming cannot evade the cap (R58). Fixtures: `dr-` defs from index 2700 (BUILD §0).
 
 use jackioh_engine::draw::{
     DRAW_CHAIN_WORK, DRAW_COUNT_WORK, DrawOutcome, draw, draw_one, owed_draw_chain_of, owed_draw_count_of,
@@ -110,7 +107,7 @@ fn note(entry: &str) -> Effect {
     Effect::new("dr:note", move |ctx| write(&mut *ctx.state, &entry))
 }
 
-/// §10.6: a one-answer prompt for the card's controller, so answering is trivial.
+/// §10.6: a one-answer prompt for the card's controller.
 fn ask_controller() -> Effect {
     Effect::new("dr:ask", |ctx| {
         let resume = resume_self(ctx, "asked", Default::default());
@@ -201,7 +198,7 @@ fn playing(seed: &str) -> GameState {
         slot(PlayerId::P1, Row::Backrow, NOTE_LANE as i32),
         Default::default(),
     );
-    // The turn draw and opening hands are done; every count below starts here.
+    // Turn draw and opening hands done; every count below starts here.
     state.players.p1.hand = vec![];
     state.counters.drawn = 0;
     state
@@ -228,8 +225,8 @@ fn answer(state: &GameState) -> ReduceResult {
     result
 }
 
-/// One player's `drawn` events: `state.counters.drawn` is both players' (R55), and an `answer` auto-ending
-/// p1's turn brings p2's turn draw into the same action.
+/// One player's `drawn` events: `state.counters.drawn` is both players' (R55), and an `answer` ending p1's
+/// turn brings p2's turn draw into the action.
 fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<String> {
     events_of_type(events, GameEventType::Drawn)
         .iter()
@@ -314,8 +311,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
             serde_json::from_value(serde_json::to_value(&parked).expect("a work item serializes"))
                 .expect("and parses");
         assert_eq!(reparsed, parked);
-        // R113's order, innermost first: the Cry's effects after the asking one, the cast's tail (§10.5 steps
-        // 6 and 7), and last the draw the chain owes.
+        // R113, innermost first: the Cry's rest, the cast's tail (§10.5 steps 6 and 7), the chain's draw.
         assert_eq!(
             hooks_of(&state),
             vec![
@@ -384,8 +380,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
         );
 
         let done = answer(&round_trip(&state)).state;
-        // One more cast fits under the cap; the next cast-on-draw card is at it, so goes to hand uncast and
-        // ends the chain (R58).
+        // One more cast fits; the next is at the cap: to hand uncast, ending the chain (R58).
         assert_eq!(
             notes(&done),
             ["ask", "answered", "ask:tail", "quiet"]
@@ -512,8 +507,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_draw_n_loop {
         assert_eq!(library_of(&state), vec![plain().id, plain().id]);
         assert_eq!(hand_of(&state), Vec::<String>::new());
 
-        // R113: the cast's tail, then the interrupted chain, then the draws still to come. §9.3: all plain
-        // data.
+        // R113: the cast's tail, the interrupted chain, then the draws to come; all plain data (§9.3).
         assert_eq!(
             hooks_of(&state),
             vec![

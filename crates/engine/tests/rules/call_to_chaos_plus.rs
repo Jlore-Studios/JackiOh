@@ -1,6 +1,6 @@
 //! C+ #73's table, rolled by Core #95's subsystem (R28, R87, R423, R436), on fixture pools: the ten entries,
-//! the Radiant's three in order, the recursion counting either edition's casts and fizzling at the cap, and
-//! fused deck cards through JSON (R179, R468).
+//! the Radiant's three in order, the recursion counting either edition's casts and fizzling at the cap, fused
+//! deck cards through JSON (R179, R468).
 
 use jackioh_engine::subsystems::call_to_chaos::{
     CHAOS_CHAIN_KEY, CallToChaosArgs, ChaosEffectDef, call_to_chaos, cast_random_call_to_chaos,
@@ -544,7 +544,7 @@ mod r423_c_plus_73s_table {
         let events = run(&mut state, call_to_chaos(plus_table()), Some(me.clone()));
         let roll = roll_chaos_effects(&mut Rng::new(&seed, 0), true, Some(CHAOS_PLUS_EFFECTS));
         let expected = labels_of(&roll);
-        // R4707000: each rolled entry's table place and the table's size, for the record.
+        // R4707000: each rolled entry's table place and the table's size.
         let indices: Vec<usize> = roll
             .iter()
             .filter_map(|rolled| {

@@ -1,8 +1,8 @@
 //! R171 and R172 at the verb level (SPEC §4.1, §11;
 //! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md
 //! behaviors 7, 8 and 10 to 14). A change of control on the field is an entry (this turn as `summonedTurn`, a
-//! fresh exertion), on every control-changing path and no other. R172: a stolen unit dies as its
-//! controller's. `control_change_property.rs` checks the rows over random boards.
+//! fresh exertion) on every control-changing path, no other. R172: a stolen unit dies as its controller's.
+//! `control_change_property.rs` checks it over random boards.
 
 use std::collections::BTreeSet;
 
@@ -533,8 +533,8 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         let theirs = put(&mut state, &plain.id, slot(P2, Row::Units, 3), json!({}));
         let theirs = exhausted(&mut state, theirs, turn - 1);
 
-        // R76: already yours. R15: no free zone on the thief's side, so only marked destroyed (R4205000) for
-        // the state check.
+        // R76: already yours. R15: no free zone on the thief's side: only marked destroyed for the check
+        // (R4205000).
         assert_eq!(
             run_effect(&mut state, steal(json_as(json!({ "instanceId": mine.id }))), P1),
             vec![]
@@ -648,7 +648,7 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
 
-        // It died as p1's, to p1's graveyard as p1's card (R2618000), and returned where it died.
+        // It died as p1's card into p1's graveyard (R2618000) and returned where it died.
         let destroyed: Vec<(String, PlayerId)> = events_of_type(&events, GameEventType::Destroyed)
             .iter()
             .map(|event| match event {
@@ -688,7 +688,7 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
 
-        // "Summon a token" for "you": p1's leftmost free zone, as the Reborn body holds lane 2.
+        // "Summon a token" for "you": p1's leftmost free zone, the Reborn body holding lane 2.
         let token = token_id();
         let summoned: Vec<(PlayerId, i32)> = events_of_type(&events, GameEventType::Summoned)
             .iter()

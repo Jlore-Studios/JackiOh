@@ -1,6 +1,6 @@
-//! Card scopes (docs/classic-sets.md B3.3, B3.4, B5 E38, E39): the cards a verb reaches on the field, in
-//! hands and decks, in R242's order (public, the owner's hidden, then decks), with its filters; a hidden
-//! pile kept whole for a verb that cues it (R440); and who may read a card where it sits (R97, R177).
+//! Card scopes (B3.3, B3.4, B5 E38, E39): the cards a verb reaches on the field, in hands and decks, in
+//! R242's order (public, the owner's hidden, then decks), with its filters; a hidden pile kept whole for a
+//! verb that cues it (R440); who may read a card where it sits (R97, R177).
 
 use jackioh_engine::effects::{
     CardScope, CardScopeOptions, buff_all_units, cards_in_card_scope, readers_of, switch_all_positions,
@@ -155,7 +155,7 @@ mod card_scopes_r242_r440 {
             (matching, whole)
         });
         assert_eq!(matching, vec![spell.clone()]);
-        // The public field unit is left out; the face-down trap and hand unit are kept, unmatched.
+        // The public field unit is out; the face-down trap and hand unit are kept, unmatched.
         assert_eq!(
             whole,
             vec![(trap.id.clone(), false), (unit, false), (spell, true)]
@@ -337,8 +337,7 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
 
     #[test]
     fn r4453000_a_hidden_card_stays_in_a_whole_pile_walk() {
-        // R440: the check marks a card unmatched, not dropped, so a face-down card the Spell may not affect
-        // is still cued with its pile.
+        // R440: a face-down card the Spell may not affect is unmatched, not dropped: cued with its pile.
         let mut state = game(P1);
         let warded = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
         let trap = put(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1), json!({}));

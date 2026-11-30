@@ -9,7 +9,7 @@ use jackioh_engine::triggers::{SettleOptions, settle};
 
 use crate::rules::fixtures::harness::{new_game, put, slot};
 
-/// Apply effects, then settle: drain prompts, run the state check to its game-end point.
+/// Apply, then settle: drain prompts, run the state check to its game-end point.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -61,7 +61,7 @@ mod r848_held_conditions {
         assert_eq!(result.winner, Winner::P1);
         assert_eq!(result.reason, GameOverReason::AltWin);
 
-        // Any one of several held conditions wins: an unmet graveyard need beside a met one.
+        // Any one held condition wins: an unmet graveyard need beside a met one.
         let mut state = new_game("alt-win-two", None);
         hold(&mut state, "graveyard", 100, PlayerId::P1);
         assert!(state.result.is_none(), "an unmet condition wins nothing");
@@ -127,7 +127,7 @@ mod r850_the_game_end_point {
     fn r850_a_hero_at_0_loses_even_holding_a_win() {
         let mut state = new_game("alt-win-loss-first", None);
         state.players.p1.hero.health = 0;
-        // A held win, even an outright one, loses to the hero check, which runs first.
+        // A held win, even an outright one, loses to the hero check, run first.
         run_settled(&mut state, &[win_game(json_as(json!({})))], PlayerId::P1);
         assert_eq!(state.players.p1.won_by_effect, Some(true), "the win is held");
         let result = state.result.expect("a hero at 0 ends the game");
@@ -137,7 +137,7 @@ mod r850_the_game_end_point {
 
     #[test]
     fn r850_two_winners_draw() {
-        // Both hold a met win at one check: a draw. The grants run back to back, as one list's would.
+        // Both hold a met win at one check: a draw. The grants run back to back, as one list's.
         let mut state = new_game("alt-win-draw-both", None);
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         let mut events = Vec::new();

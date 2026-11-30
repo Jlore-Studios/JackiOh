@@ -1,5 +1,5 @@
 //! Call to Chaos (BUILD M3-T7; SPEC §8 #95, §7's tokens, R28's capped recursion): the ten effects, base and
-//! radiant rolls, the chain cap, the ten against a full board, a full hand and an empty library.
+//! radiant rolls, the chain cap, the ten against a full board, full hand and empty library.
 
 use jackioh_engine::subsystems::call_to_chaos::{
     CHAOS_CHAIN_KEY, CHAOS_EFFECTS, CHAOS_RECURSION, CallToChaosArgs, ChaosEffectDef,
@@ -134,7 +134,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// `chaos_cry`: what the cast #95 copy does on resolving; by default, the real card (§8).
+/// `chaos_cry`: what the cast #95 copy does on resolving; by default the real card's (§8).
 fn game(seed: &str, chaos_cry: Option<Hook>) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -161,7 +161,7 @@ fn game(seed: &str, chaos_cry: Option<Hook>) -> GameState {
     state.turn = 4;
     state.active = P1;
     state.phase = Phase::Main;
-    // Each test sets its own library; the dealt deck would only add noise.
+    // Each test sets its own library: the dealt deck is noise.
     set_library(&mut state, P1, &[] as &[&str]);
     state
 }
@@ -265,8 +265,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
 
     #[test]
     fn r3563000_the_three_summoned_units_are_distinct_while_the_pool_lasts() {
-        // Since Stinkyscape+ (#3573) turned `UNIQUE_RANDOM_DRAWS` on (ending R60's repeats), the three picks
-        // are one run's: no repeat while the pool holds three.
+        // With `UNIQUE_RANDOM_DRAWS` on (no R60 repeats), the three picks are one run's: no repeat while the
+        // pool holds three.
         for seed in ["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"] {
             let mut state = game(&format!("chaos-repeat-{seed}"), None);
             let mut events: Vec<GameEvent> = Vec::new();
@@ -336,8 +336,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         });
 
         assert!(state.players.p1.hand.iter().all(|card| card.radiant));
-        // §6.3: the flag is set once, never unset; the cue goes out for all three, as one for the changed
-        // ones alone would reveal a hidden hand face (R177, R97).
+        // §6.3: set once, never unset; the cue names all three, as naming the changed alone would reveal a
+        // hidden hand face (R177, R97).
         assert_eq!(
             field_of(&events, GameEventType::RadiantSet, "instanceId"),
             vec![json!(first.id), json!(second.id), json!(third.id)]
@@ -666,7 +666,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         let me = chaos_card(&mut state, true, None);
         let roll = roll_chaos_effects(&mut Rng::new(&seed, 0), true, Some(CHAOS_EFFECTS));
         let expected = labels_of(&roll);
-        // R4707000: each rolled entry's table place and the table's size, for the record.
+        // R4707000: each rolled entry's table place and the table's size.
         let indices: Vec<usize> = roll
             .iter()
             .filter_map(|rolled| CHAOS_EFFECTS.iter().position(|entry| entry.name == rolled.name))
@@ -717,8 +717,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
 
     #[test]
     fn r28_caps_the_recursion_at_call_to_chaos_chain_cap_casts() {
-        // Every cast copy recurses: the worst case the cap must stop; each reports its link down a channel as
-        // its script runs (a hook is `Fn + Send + Sync`).
+        // Every cast copy recurses, the worst case for the cap; each reports its link down a channel (a hook
+        // is `Fn + Send + Sync`).
         let (sender, receiver) = std::sync::mpsc::channel::<i32>();
         let mut state = game(
             "chaos-chain",
@@ -776,8 +776,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         assert_eq!(state.next_id, before.next_id);
     }
 
-    /// R28 (#3514): one link short of `CALL_TO_CHAOS_CHAIN_CAP` a cast still resolves; its copy is the cap's,
-    /// resolving into nothing: one more play.
+    /// R28: one link short of `CALL_TO_CHAOS_CHAIN_CAP` a cast still resolves; its copy, the cap's, resolves
+    /// into nothing: one more play.
     #[test]
     fn r28_a_cast_one_short_of_the_cap_plays_exactly_one_more() {
         let mut state = game(

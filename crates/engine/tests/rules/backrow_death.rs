@@ -1,7 +1,7 @@
 //! §4.5 step 3's Death for a backrow card (docs/classic-sets.md A5; Classic+ #61, #12.8): a Field Spell, Trap
 //! or Field Trap printing Death fires it on going from its backrow zone to a graveyard, destroyed or
-//! sacrificed, as a Unit's does, in R68's order beside its side's units; not on a bounce or exile (§6.2),
-//! though dying into exile fires it (R4207000).
+//! sacrificed, in R68's order beside its side's units; not on a bounce or exile (§6.2), though dying into
+//! exile fires it (R4207000).
 
 use serde::Serialize;
 
@@ -207,7 +207,7 @@ mod section_4_5_step_3_death_for_a_collected_backrow_card {
             vec![gone.id.clone()]
         );
 
-        // A Sacrifice beside the Voidwalker is a death too, exiled the same way.
+        // A Sacrifice beside the Voidwalker is a death too, exiled alike.
         let mut offered = playing("dc-backrow-void-sacrifice");
         put(
             &mut offered,

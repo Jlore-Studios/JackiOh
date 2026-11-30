@@ -1,6 +1,6 @@
 //! R1824000: every walk of a side's acting cards takes a carried Unit once, a Unit for every rule (R446), its
-//! text read wherever a field card's is; a Unit standing in a backrow zone (R1081000) is read once too, its
-//! draw limit and trigger multiplier asked once a read.
+//! text read wherever a field card's is; a Unit standing in a backrow zone (R1081000) once too, its draw
+//! limit and trigger multiplier asked once a read.
 //!
 //! Fixtures: a `cu-` carrier and `fx-` Units from 18241 (BUILD §0).
 
@@ -181,7 +181,7 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-/// The carrier in p1's backrow, a `def_id` Unit on it: the state, the carrier, the Unit.
+/// The carrier in p1's backrow, a `def_id` Unit on it: the state, carrier and Unit.
 fn carrying(seed: &str, def_id: &str) -> (GameState, CardInstance, CardInstance) {
     let mut state = board(seed);
     let carrier = put(

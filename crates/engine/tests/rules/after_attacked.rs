@@ -1,7 +1,6 @@
-//! "After this is attacked" (`Script.afterAttacked`): the defender's hook, after the state check closing each
-//! combat it was the target of (§4.2 step 5; a forced one's, R53), also if it died there, on its snapshot
-//! (R78, R89); never for a Cleave splash or a hero attack. The attacker's runs first. For Meditative #49.3
-//! (MD-C26, R1026).
+//! "After this is attacked" (`Script.afterAttacked`): the defender's hook, after the closing state check of
+//! each combat it was the target of (§4.2 step 5; forced, R53), on its snapshot if it died (R78, R89); never
+//! for a Cleave splash or a hero attack. The attacker's runs first. Meditative #49.3 (MD-C26, R1026).
 
 use jackioh_engine::combat::{AFTER_ATTACK_WORK, AFTER_ATTACKED_WORK, ALLY_ATTACK_WORK};
 use jackioh_engine::effects::forced_attacks_on;

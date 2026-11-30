@@ -1,12 +1,10 @@
-//! Duos co-op in the engine (#936; frozen contract `.fullsend/SPEC.md`, Surface S1–S4, behaviors B1–B25): two
-//! 1v1 duels, A1 vs B1 and A2 vs B2, in a `DuosState` adding a shared life pool per team, teammate passing
-//! and synchronised turn ends. Each test names its behavior (`b<n>_…`).
+//! Duos co-op (contract `.fullsend/SPEC.md`, Surface S1–S4, behaviors B1–B25): two 1v1 duels, A1 vs B1 and
+//! A2 vs B2, in a `DuosState` adding a shared life pool per team, teammate passing and synchronised turn
+//! ends. Each test names its behavior (`b<n>_…`).
 //!
-//! The engine does not depend on the real cards: games deal vanilla fixture decks (a disjoint block per seat,
-//! so a card's id names its deck) and play this file's fixture cards, registered via the testkit's per-thread
-//! override and passed as `DuosCreateOptions.catalog`.
-//!
-//! A refusal is checked per the engine's contract: an error, and an unchanged hash.
+//! Games deal vanilla fixture decks (a disjoint block per seat, so a card's id names its deck) and play this
+//! file's fixture cards, via the testkit's per-thread override and `DuosCreateOptions.catalog`. A refusal is
+//! an error and an unchanged hash.
 
 use jackioh_engine::config::{
     DUOS_HUMAN_TEAM, DUOS_OWN_HEALTH, DUOS_PASS_CAP, DUOS_PASS_COST, DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD,
@@ -86,8 +84,7 @@ const POOL_AFTER_NUKE: i32 = DUOS_POOL_HEALTH - (NUKE_DAMAGE - DUOS_OWN_HEALTH);
 
 const MAX_FUZZ_STEPS: usize = 20_000;
 
-/// B25's 200 seeds are `cargo jackioh fuzz --duos`'s default, on the real catalog; here 200 outran all other
-/// rules tests together, so `rules` plays a tenth, on fixtures.
+/// B25's 200 seeds run real cards in `cargo jackioh fuzz --duos`; 200 here outran all rules tests: a tenth.
 const FUZZ_SEEDS: usize = 20;
 
 fn face(text: &str) -> Value {
@@ -532,8 +529,7 @@ fn legal_play(state: &DuosState, seat: DuosSeat, id: &str) -> DuosActionBody {
         .unwrap_or_else(|| panic!("{seat} is offered no play of {id}"))
 }
 
-/// A well-formed play of `id` (the duel's own offer, else a bare play), for the wrapper to refuse what the
-/// 1v1 game allows.
+/// A well-formed play of `id` (the duel's offer, else a bare play): the wrapper refuses what 1v1 allows.
 fn raw_play(state: &DuosState, seat: DuosSeat, id: &str) -> DuosActionBody {
     let body = plays_in(&state.duels[seat.duel()], seat.player(), id)
         .into_iter()
@@ -686,8 +682,7 @@ impl Live {
     }
 }
 
-/// §10.7's random policy over the four seats, no concedes: a game ends by a pool, a duel's end or the turn
-/// cap.
+/// §10.7's random policy over the four seats, no concedes: a pool, a duel's end or the turn cap ends it.
 fn play_randomly(live: &mut Live, seed: &str, max_steps: usize) {
     let mut policy = Rng::new(&format!("duos-policy-{seed}"), 0);
     for step in 0..max_steps {
@@ -1284,8 +1279,8 @@ mod b7_turn_ended_by_an_effect {
         assert!(!duos_seats_to_act(&state).contains(&B1));
     }
 
-    /// #936: a first turn ending as it begins, with the other duel's mulligans open, must not open round 1 on
-    /// the duel's new active player (mixing the teams every round).
+    /// A first turn ending as it begins, the other duel's mulligans open, must not open round 1 on the duel's
+    /// new active player (mixing the teams every round).
     #[test]
     fn b7_a_first_turn_ended_before_round_1_opens_is_still_round_1s_and_its_seat_has_ended() {
         setup();
@@ -1950,8 +1945,7 @@ mod b16_game_end {
     #[test]
     fn b16_pools_the_two_end_turns_of_a_rounds_close_empty_are_emptied_in_one_step_a_draw() {
         let mut state = begun("b16-close");
-        // Duel 0's End turn starts B1's turn: its empty-library draw is fatigue, leaving B1 spent with 1 in
-        // team B's pool.
+        // Duel 0's End turn starts B1's: its empty-library fatigue leaves B1 spent, 1 in team B's pool.
         state.duels[0].players[P2].library.clear();
         for seat in [B1, B2] {
             let side = side_mut(&mut state, seat);
@@ -2288,8 +2282,7 @@ mod b20_what_a_pass_does {
 
     #[test]
     fn b20_a_passed_fused_card_takes_its_match_made_definitions_and_their_ingredients_along() {
-        // A Fuse of a crafted and a vanilla card, minted in duel 0 (R77, R102): it and its crafted part live
-        // only in duel 0's `transient_defs`.
+        // A Fuse with a crafted part, minted in duel 0 (R77, R102): both live only in its `transient_defs`.
         let crafted = "craft:#duos";
         let fused = format!("t-1:{crafted}+fx-1");
         let mut state = begun("b20-fused");
@@ -2634,8 +2627,7 @@ mod r1074000_a_passed_card_reads_to_its_passer_alone {
         })
     }
 
-    /// A token a pass took from a hand went unseen like any card, so its arrival stays its holder's: R11
-    /// makes a token's end public only by a public move.
+    /// A passed token's arrival stays its holder's: R11 makes a token's end public only by a public move.
     #[test]
     fn r1074000_a_passed_token_is_as_hidden_from_the_passers_opponent_as_any_other_card() {
         let mut state = finish_round(begun("r1074000-coin")); // round 2: team B's
@@ -2776,12 +2768,12 @@ mod b25_fuzz {
     }
 }
 
-// R1705003: a co-op game made before #1705 raised the deck to 25 folds as made.
+// R1705003: a co-op game made before the deck rose to 25 folds as made.
 
 mod r1705003_a_co_op_game_made_before_1705 {
     use super::*;
 
-    /// The four seats' decks at EARLIER_DECK_SIZE, as before #1705.
+    /// The four seats' decks at EARLIER_DECK_SIZE.
     fn earlier_options(seed: &str) -> DuosCreateOptions {
         let size = EARLIER_DECK_SIZE;
         DuosCreateOptions {
@@ -2831,8 +2823,7 @@ mod r1705003_a_co_op_game_made_before_1705 {
 mod r3925000_the_loop_cap {
     use super::*;
 
-    /// §13: a duel is a 1v1 game, so the loop cap (§10.3) counts a duel action as `reduce` does: the duel
-    /// stops at the cap, the other is untouched, the game goes on.
+    /// §13: the loop cap (§10.3) counts a duel's action as `reduce` does: it stops; the other duel goes on.
     #[test]
     fn r3925000_a_duel_loop_stops_at_the_cap_and_the_game_goes_on() {
         let state = begun("r3925000-duos");

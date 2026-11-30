@@ -1,7 +1,6 @@
 //! Crater (#783, R783010, R783011, R1850006, R4693000): a Unit Locks its zone as it arrives, however, before
 //! its Cry; a Trap as revealed; a Field Spell as it enters; a GIGA card its four zones. The Lock is R688's:
-//! it refuses plays, a Stack play included, and outlasts the card. `fixtures/keywords_783.rs` stands in
-//! for #781's cards, `fixtures/giga.rs` for GIGA ones.
+//! it refuses plays, a Stack play included, and outlasts the card.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::is_locked;
@@ -143,7 +142,7 @@ mod r783010_crater_arrivals {
     fn r783010_a_cloaked_crater_unit_locks_the_unit_zone_it_reveals_into() {
         let mut state = playing("r783010-cloaked");
         let card = in_hand(&mut state, &crater_cloaked().id, P1);
-        // A card still to play, so the turn does not end itself.
+        // A card still to play, so the turn does not end.
         in_hand(&mut state, &plain_unit().id, P1);
         state = act(
             &state,
@@ -223,7 +222,7 @@ mod r783011_crater_traps {
         assert!(is_locked(&result.state, slot(P2, Row::Backrow, 3)));
         assert_eq!(locked_count(&result.state), 1);
 
-        // One firing as it replaces an event (§5.1, R33) Locks its zone too.
+        // Firing as it replaces an event (§5.1, R33) Locks its zone too.
         let mut moon = playing("r783011-replacement");
         put(&mut moon, &crater_moon().id, slot(P2, Row::Backrow, 4), json!({}));
         moon.players.p1.hero.health -= 5;
@@ -334,7 +333,7 @@ mod r4693000_giga_craters {
     };
     use super::super::fixtures::harness::{live, run_effect, run_on_sink};
 
-    /// p1's main phase with `hand` in hand (each given Crater there, as a Nerf may) and `field` on the board.
+    /// p1's main phase, `hand` in hand (each given Crater, as a Nerf may) and `field` on the board.
     fn board(seed: &str, hand: Value, field: Value) -> Scenario {
         register_giga_fixtures();
         let mut s = scenario(json!({
@@ -356,7 +355,7 @@ mod r4693000_giga_craters {
         s
     }
 
-    /// Both rows of lanes `lane` and `lane + 1`: a GIGA anchored at `lane`'s four zones.
+    /// Lanes `lane` and `lane + 1`, both rows: a GIGA anchored at `lane`'s four zones.
     fn span(lane: i32) -> [ZoneSlot; 4] {
         [
             slot(P1, Row::Units, lane),

@@ -1,8 +1,6 @@
-//! R4595000: a game's setup may name, per seat, the sets its deck is dealt from (`deckSets`). The state keeps
-//! them, both seats' views show them, a fold and a Glitch reset keep them, a deck with another set's card is
-//! refused, and a game naming none stores nothing and hashes as before.
-//!
-//! Fixtures: the vanilla decks `fx-1`… and `fx-21`…, Core Units.
+//! R4595000: setup may name, per seat, the sets its deck is dealt from (`deckSets`), kept by the state, a
+//! fold and a Glitch reset and shown in both views; a deck with another set's card is refused; naming none
+//! stores nothing and hashes as before. Fixtures: the vanilla decks `fx-1`… and `fx-21`…, Core Units.
 
 use jackioh_engine::subsystems::glitch::reset_match;
 use jackioh_engine::testkit::*;

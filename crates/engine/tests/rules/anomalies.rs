@@ -1,6 +1,6 @@
-// Anomalies and the Scanning Probes (#1855): `replace_board` (R1855000, R1855001, R1855002) and
-// `scan_for_anomaly` (R1855003), via `fixtures/anomalies.rs`'s Anomaly Found!, its ten boards and the Probes
-// (S20, R1879001, R1879002).
+// Anomalies and the Scanning Probes: `replace_board` (R1855000, R1855001, R1855002) and `scan_for_anomaly`
+// (R1855003), via `fixtures/anomalies.rs`'s Anomaly Found!, ten boards and the Probes (S20, R1879001,
+// R1879002).
 
 use jackioh_engine::effects::{AnomalyScan, anomaly_chances, anomaly_scan_of};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -15,7 +15,7 @@ use crate::rules::fixtures::anomalies::{
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::resources::{ASTEROID, ASTEROID_YIELD, MYTHIC};
 
-/// `p1`'s turn 9 main phase, each side as given, with plain cards to draw so no turn ends itself (§2.5).
+/// p1's turn 9 main phase, sides as given, with cards to draw so no turn ends itself (§2.5).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_anomaly_fixtures();
     let mut p1 = p1;
@@ -247,7 +247,7 @@ mod r1855000_a_board_replacement_exiles_its_casters_side_and_lays_the_preset {
         assert_eq!(s.unit(P1, 1).expect("the grunt").def_id, grunt.id);
     }
 
-    /// R1855000, R1879001 (#3514: the Flying Unit named off the backrow, lanes 6 and 0).
+    /// R1855000, R1879001: the Flying Unit named off the backrow, lanes 6 and 0.
     #[test]
     fn r1855000_an_entry_that_does_not_fit_lays_nothing() {
         let mut s = board("r1855000-misfit", json!({ "hand": [misfit.id] }), json!({}));
@@ -475,7 +475,7 @@ mod r1855001_a_replaced_boards_laid_units_fire_their_cries_at_random {
             "the other player's question is theirs"
         );
         assert!(s.unit(P1, 2).is_some(), "the whole preset is laid first");
-        // §9.3: the paused Cry is data; no trace of the random mode stays at rest.
+        // §9.3: the paused Cry is data; no trace of the random mode stays.
         let round: GameState =
             serde_json::from_str(&serde_json::to_string(s.state()).expect("serializes")).expect("parses");
         assert_eq!(&round, s.state());
@@ -736,8 +736,7 @@ mod r1879002_a_stacked_preset_entry_tops_the_card_laid_before_it {
     }
 }
 
-/// R3337000: a replacement laying an Anomaly names its code on `boardReplaced`, read by both seats; others
-/// name none.
+/// R3337000: a replacement laying an Anomaly names it on `boardReplaced`, read by both seats; others none.
 mod r3337000_board_replaced_names_its_anomaly {
     use super::*;
 

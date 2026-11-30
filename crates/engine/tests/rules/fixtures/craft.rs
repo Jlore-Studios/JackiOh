@@ -1,14 +1,14 @@
-//! Test-only cards for ME-CRAFT (Meditative #17 True Craft a Card, R880–R883), proved without
-//! `crates/cards`: `pm-crafter` runs the card's own chain. Meditative+ (#1182): the potion crafters open
-//! it in a potion frame at once (Jazakus and Jazakus Prime's Cry, R1182000, R1182001), and
-//! `pm-scratch-crafter` runs the chain with the from-scratch flag (Scratch Pad's, R1182002).
+//! Test-only cards for ME-CRAFT (Meditative #17 True Craft a Card, R880–R883) without `crates/cards`:
+//! `pm-crafter` runs the card's own chain. Meditative+ (#1182): the potion crafters open it in a potion
+//! frame at once (Jazakus and Jazakus Prime's Cry, R1182000, R1182001); `pm-scratch-crafter` runs it with
+//! the from-scratch flag (Scratch Pad's, R1182002).
 
 use std::sync::LazyLock;
 
 use jackioh_engine::effects::{choose_craft, choose_number, chosen_number, chosen_recipe, craft_card};
 use jackioh_engine::testkit::*;
 
-/// The card's script on a fixture Spell: the cost prompt, then the craft prompt, then the mint.
+/// The card's script on a fixture Spell: cost prompt, craft prompt, then the mint.
 fn crafter_script(radiant: bool) -> Script {
     let open_editor: Hook = hook(move |ctx| match chosen_number(ctx) {
         Some(cost) => vec![choose_craft(json_as(json!({
@@ -39,8 +39,8 @@ fn crafter_script(radiant: bool) -> Script {
     }
 }
 
-/// A potion crafter's script on a fixture Spell: the craft prompt in the frame `mode` names, then
-/// the mint (Meditative+ #16's and #16.1's Cry).
+/// A potion crafter's script on a fixture Spell: the craft prompt in `mode`'s frame, then the mint
+/// (Meditative+ #16's and #16.1's Cry).
 fn potion_crafter_script(mode: &'static str, radiant: bool) -> Script {
     let mint: Hook = hook(move |ctx| match chosen_recipe(ctx) {
         Some(recipe) => vec![craft_card(json_as(json!({
@@ -185,7 +185,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
     CRAFTER_SCRIPTS.clone()
 }
 
-/// Add these fixtures to whatever the harness registered (`newGame` registers its own first).
+/// Adds these fixtures to the harness's registration (`newGame` registers its own first).
 pub fn register_craft_fixtures() {
     let mut all_defs = registered_catalog().clone();
     all_defs.extend(catalog());

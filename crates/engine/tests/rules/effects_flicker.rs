@@ -1,7 +1,6 @@
-//! Flicker (docs/classic-sets.md B5 E22, R444): the card leaves the field and re-enters its zone at once
-//! (R78's reset, summoning sick, no Cry, no Death), counted as summoned. A unit token comes back (R444,
-//! as R175's Reborn); a Trap re-enters face-down (R33, R227); an animated card stays a Unit there.
-//! Fixtures: `fixtures/field.rs`.
+//! Flicker (B5 E22, R444): the card leaves the field and re-enters its zone at once (R78's reset, summoning
+//! sick, no Cry, no Death), counted as summoned. A unit token comes back (R444, as R175's Reborn); a Trap
+//! re-enters face-down (R33, R227); an animated card stays a Unit there.
 
 use jackioh_engine::effects::flicker::{flicker, flicker_card};
 use jackioh_engine::effects::health::set_stats_all;

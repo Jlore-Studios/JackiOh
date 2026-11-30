@@ -1,5 +1,5 @@
-//! The `damage` effect (BUILD M3-T1; SPEC §6.3, §4.4, R85): what the factory declares, hands the
-//! pipeline and emits, and what it does with no target there. `damage.rs` covers `deal_damage`'s steps.
+//! The `damage` effect (BUILD M3-T1; SPEC §6.3, §4.4, R85): what it declares, hands the pipeline and emits,
+//! and does with no target. `damage.rs` covers `deal_damage`'s steps.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::testkit::*;
@@ -41,8 +41,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// `make_context` reborrows its sink and the context outlives this function, so the sink is leaked for
-/// the test (as `fixtures::harness::sink_for` leaks its rng and events).
+/// `make_context` reborrows its sink past this function, so it leaks, as `sink_for` leaks its rng and events.
 fn ctx_for<'a>(
     sink: EngineSink<'a>,
     self_: Option<&CardInstance>,
@@ -157,7 +156,7 @@ mod the_damage_effect_s6_3_s4_4_r85_m3_t1 {
         let armored_unit = put(&mut state, &armored.id, slot(P2, Units, 1), json!({})); // Armor 7
         state.players.p2.hero.armor = 3;
 
-        // Without the flag Armor eats the hit; a hit reduced to 0 emits nothing (R63).
+        // Without the flag Armor eats the hit; a hit cut to 0 emits nothing (R63).
         {
             let mut sink = Bench::new(&state);
             let mut blocked = ctx_for(

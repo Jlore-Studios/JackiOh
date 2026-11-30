@@ -1,8 +1,8 @@
 //! The engine half of the Core patches and cosmetics (docs/classic-sets.md B0), a section per ruling: R429,
-//! §10.5 step 4 counting a card's plays if its script asks (`StaticFlags.countsPlays`, read by #31 KY's Math
+//! §10.5 step 4 counting a card's plays if its script asks (`StaticFlags.countsPlays`, #31 KY's Math
 //! Equation); R766, step 7 noting the price of a Spell whose return keeps it
 //! (`StaticFlags.returnKeepsPrice`); R433, a dealt library listed as unknown; R434 and R437. R426 (#32 Prem
-//! Panther) rides `Script.afterAttack`. Fixture scripts here; `crates/cards` proves the real cards.
+//! Panther) rides `Script.afterAttack`. Fixtures here; `crates/cards` proves the real cards.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::marks::marks_on;
@@ -337,8 +337,8 @@ mod r427_r174_a_resolved_plays_card_that_something_answering_the_play_has_since_
         );
         assert!(left_field_since_resolved(&state, &event));
 
-        // A card that left as it resolved (its own resolution took it, R427): the event's mark follows the
-        // departure, so nothing took it since.
+        // A card its own resolution took (R427): the event's mark follows the departure, so nothing took it
+        // since.
         let mut later = json_of(resolved_now(&state));
         later["permanent"] = json!(false);
         assert!(!left_field_since_resolved(&state, &json_as(later)));

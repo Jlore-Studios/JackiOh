@@ -1,5 +1,5 @@
-//! Plague Counters, extended (docs/classic-sets.md B5 E19, R471, R689): "Place N Plague Counters" is N
-//! placements all on the one permanent a single prompt names; "Place N on X" is one placement.
+//! Plague Counters, extended (B5 E19, R471, R689): "Place N Plague Counters" is N placements on the one
+//! permanent a single prompt names; "Place N on X" is one placement.
 
 use std::collections::BTreeSet;
 
@@ -142,7 +142,7 @@ fn thaw(state: &GameState) -> GameState {
     serde_json::from_value(serde_json::to_value(state).expect("a state serializes")).expect("a state parses")
 }
 
-/// A sink over `state`, the rng at the state's cursor; the cursor is never written back.
+/// A sink over `state`, rng from its cursor, never written back.
 macro_rules! sink_for {
     ($sink:ident, $state:expr) => {
         let mut rng = Rng::new(&$state.seed, $state.rng_cursor);
@@ -184,7 +184,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         assert_eq!(hero_health(&run.state, PlayerId::P2), enemy_before);
 
         run = answer(&run, pick(&trap), None);
-        // `reduce` works on a copy, so the card is read back out of the state the answer returned.
+        // `reduce` works on a copy: read the card from the state the answer returned.
         let trap_now = run.state.players.p2.backrow[2].clone().expect("the trap");
         assert_eq!(plague_on(&trap_now), 2);
         assert!(run.state.pending.is_none());
@@ -318,8 +318,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         assert!(!mine.to_string().contains(&quiet_trap.id));
 
         run = answer(&run, pick(&trap), None);
-        // The event names the trap to its controller and hides it from the placer (R97); the count on the
-        // card's back is public to both (R471).
+        // The event names the trap to its controller, not the placer (R97); its count is public (R471).
         let placer_events: Vec<Value> = view_json(&run.state, PlayerId::P1)["events"]
             .as_array()
             .map(|events| {
@@ -567,8 +566,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
         run = advance(&run, play_on(&spell, &worm));
         assert_eq!(hero_health(&run.state, PlayerId::P2), before - 1);
 
-        // Two placements on it: one answer (R689); all three triggers still wait for the whole effect and
-        // the Spell (R59, R68), so the health lands where two answers put it.
+        // Two placements on it, one answer (R689); the triggers wait for the effect and Spell (R59, R68).
         run = advance(&run, play(&book));
         run = answer(&run, pick(&worm), None);
         assert!(run.state.pending.is_none());
@@ -854,7 +852,7 @@ mod e19_stats_per_token_auras_and_self_layers {
 
         run = advance(&run, play(&book));
         run = answer(&run, pick(&frail), None);
-        // Both placements landed before any state check, so the 1/1 is gone only now that the effect ended.
+        // Both placements landed before any state check: the 1/1 goes only once the effect ended.
         assert!(run.state.pending.is_none());
         assert!(run.state.players.p2.units[3].is_none());
         assert_eq!(

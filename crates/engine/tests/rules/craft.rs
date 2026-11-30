@@ -1,5 +1,5 @@
 //! ME-CRAFT (Meditative #17 True Craft a Card, R880–R883) through `pm-crafter`, the fixture Spell running the
-//! card's chain (`fixtures/craft.rs`): a `number` prompt for the cost, a `craft` prompt, the mint.
+//! card's chain (`fixtures/craft.rs`): a `number` prompt for the cost, a `craft` prompt, the mint;
 //! `crates/cards` proves the card.
 
 use jackioh_engine::effects::degrade;
@@ -45,7 +45,7 @@ fn crafting(seed: &str, cost_pick: &str) -> GameState {
     let answered = answer_keys(&mut state, &[cost_pick]);
     assert_eq!(answered.error, None, "the cost answer");
     // R1563007's offer only narrows R880–R883, which these tests hold: widen it to every block
-    // (craft_modes.rs proves it).
+    // (`craft_modes.rs`).
     if let Some(pending) = state.pending.as_mut() {
         pending.craft_offer = Some(whole_palette());
     }
@@ -202,8 +202,8 @@ fn r880_the_preview_and_the_reducer_agree() {
 
 #[test]
 fn r880_a_crafted_units_stats_past_the_budget_are_refused_however_large() {
-    // #4827: summed in `i32`, two stats of 2147483647 wrapped to −3 points, under every budget, minting a
-    // (0)-cost giant (overflow checks panicked). The cap refuses each stat before the saturating sum.
+    // Summed in `i32`, two stats of 2147483647 wrapped to −3 points, under every budget (a (0)-cost giant);
+    // the cap refuses each stat before the saturating sum.
     let budget = true_craft_points_budget(0);
     let max = i32::MAX;
     let (attack, health) = (
@@ -234,8 +234,8 @@ fn r880_a_crafted_units_stats_past_the_budget_are_refused_however_large() {
 
 #[test]
 fn r880_r883_a_recipe_with_every_number_at_i32_max_is_refused_and_its_preview_saturates() {
-    // #4827: every recipe number at its largest: each refused in its own words, points saturating at
-    // `i32::MAX`, and the preview compiling without a panic.
+    // Every recipe number at its largest: each refused in its own words, points saturating at `i32::MAX`, the
+    // preview compiling without a panic.
     let max = i32::MAX;
     let recipe = json!({
         "cost": 0, "type": "Unit", "adjective": "Pure", "noun": "Closure",
@@ -533,8 +533,8 @@ fn r882_the_crafted_definition_is_meditative_mythic_not_a_token_with_counted_loc
 #[test]
 fn r882_a_nerf_moves_a_crafted_param() {
     let mut state = crafting("craft-nerf", "mode:4");
-    // A cost-4 spell dealing 10: no cost row (never above 4), no stats, keyword or X rows, so a Degrade moves
-    // b1 alone.
+    // A cost-4 spell dealing 10: no cost row (never above 4), stats, keyword or X rows: a Degrade moves b1
+    // alone.
     let recipe = json!({
         "cost": 4, "type": "Spell", "adjective": "Pure", "noun": "Closure",
         "attack": 0, "health": 1, "keywords": [], "echo": 0,
@@ -681,7 +681,7 @@ fn r883_each_hat_compiles_to_its_hook_and_a_reveal_hat_fires_on_its_event() {
     // Core #41's shape: it fires on the opponent's Unit play.
     assert!(scripts.base.triggers[0].on.contains(&GameEventType::CardPlayed));
 
-    // Behaviorally: a crafted start-of-turn Field Spell pays out.
+    // A crafted start-of-turn Field Spell pays out.
     let mut state = crafting("craft-hooks", "mode:1");
     let field = json!({
         "cost": 1, "type": "Field Spell", "adjective": "Seeded", "noun": "Trait",

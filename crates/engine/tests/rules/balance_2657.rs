@@ -1,8 +1,7 @@
-//! #2657 (Stinkyscape balance changes II): R2657000 Can't Defend, R2657003 a Trade never drawing its own card
-//! back while the deck holds another, R2657005 the Buff's and Nerf's new keyword changes, R2657006 the
-//! numbers KY's Constant reads atop a Nerf's and a Buff's. R2657001, R2657002 and R2657004 are proven in
-//! `may_attack_again_sick.rs`, `effects_statuses.rs` and the card files. Fixtures: `fx-` defs from 26570
-//! (BUILD §0).
+//! Stinkyscape balance changes II: R2657000 Can't Defend, R2657003 a Trade never drawing its own card back
+//! while the deck holds another, R2657005 the Buff's and Nerf's keyword changes, R2657006 the numbers KY's
+//! Constant reads atop a Nerf's and a Buff's. R2657001, R2657002 and R2657004: `may_attack_again_sick.rs`,
+//! `effects_statuses.rs` and the card files. Fixtures: `fx-` defs from 26570 (BUILD §0).
 
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, set_number, tune_once};
 use jackioh_engine::testkit::PlayerId::P1;
@@ -147,7 +146,7 @@ mod r2657000_cant_defend {
     fn r2657000_one_standing_in_defense_switches_to_attack_at_the_state_check() {
         let mut s = board("r2657000-stand", json!({ "field": [defender().id] }));
         let held = s.unit_at(P1, 1).id;
-        // Put there as a keyword-ignoring effect would; then the next state check runs.
+        // Put there as a keyword-ignoring effect would; then the state check runs.
         s.card_mut(held.as_str()).position = Some(Position::Def);
         s.end_turn();
         assert_eq!(s.card(held.as_str()).position, Some(Position::Atk));
@@ -231,8 +230,7 @@ mod r2657005_the_buffs_and_the_nerfs_keywords {
             (grounded(), KeywordKind::CantAttack),
             (defender(), KeywordKind::CantDefend),
         ] {
-            // The removal is one item among the row's additions (combat pool, Flashback): about one Buff
-            // in 24.
+            // One item among the row's additions (combat pool, Flashback): about one Buff in 24.
             let mut lost = false;
             for n in 0..200 {
                 let mut s = board(&format!("r2657005-off-{n}"), json!({ "field": [def.id] }));

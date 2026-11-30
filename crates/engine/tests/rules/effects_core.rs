@@ -1,6 +1,6 @@
-//! The effects library's cross-cutting items and the core verbs without their own file (BUILD M3-T1,
-//! SPEC §6.3): R70's cast, R78's reset, draw, addToHand, shuffleInto, loseHealth, mana, memory, position.
-//! Steal (R15), summon (R64), fuse (R77), bounce, Immutable (R23) and recruit have their own.
+//! Cross-cutting items and the core verbs with no file of their own (BUILD M3-T1, SPEC §6.3): R70's cast,
+//! R78's reset, draw, addToHand, shuffleInto, loseHealth, mana, memory, position. Steal (R15), summon (R64),
+//! fuse (R77), bounce, Immutable (R23) and recruit have their own.
 
 use jackioh_engine::effects::{
     TargetSpec, add_random_from_graveyard, add_to_hand, damage, draw, gain_mana, lose_health, next_turn_mana,
@@ -55,7 +55,7 @@ fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     json_as(def)
 }
 
-/// A 3-cost Spell dealing 2 to the enemy hero: a cast's cost and script both show.
+/// A 3-cost Spell dealing 2 to the enemy hero: both its cost and script show.
 fn castable() -> CardDef {
     def("castable", "Spell", 1701, json!({ "cost": 3 }))
 }
@@ -140,7 +140,7 @@ fn with_context<R>(
     f(&mut ctx)
 }
 
-/// Apply effects outside any card, as the resolver does (§10.3); rng not written back.
+/// Effects applied outside any card, as the resolver does (§10.3); rng not written back.
 fn run(state: &mut GameState, effects: Vec<Effect>, options: RunOptions) -> Vec<GameEvent> {
     let RunOptions {
         controller,
@@ -229,7 +229,7 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
         assert_eq!(state.players.p1.turn_log.played_ids, vec![card.id.clone()]);
         assert_eq!(state.counters.played, played_before + 1);
 
-        // "It fires the card's Cry or spell script"; the Spell then goes to the graveyard (§10.5).
+        // "It fires the card's Cry or spell script"; then to the graveyard (§10.5).
         assert_eq!(state.players.p2.hero.health, 30 - 2);
         let graveyard: Vec<String> = state
             .players
@@ -311,8 +311,7 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
         assert_eq!(after.divine_shield_spent, None);
         assert_eq!(after.marked_destroyed, None);
         assert_eq!(after.last_damaged_by, None);
-        // R2618000 and R78: p2 controlled it, so it lands in p2's graveyard as p2's own, control staying
-        // with that owner.
+        // R2618000, R78: p2 controlled it, so it lands in p2's graveyard as p2's own.
         assert_eq!((after.owner, after.controller), (P2, P2));
         assert_eq!(after.zone, Zone::Graveyard { player: P2 });
 
@@ -777,7 +776,7 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
         );
         assert_eq!(state.players.p1.mana.current, 4);
 
-        // Temporary mana above max is kept; a Refresh there gives and announces nothing.
+        // Temporary mana above max is kept; a Refresh there does nothing.
         state.players.p1.mana.current = 6;
         let over = run(
             &mut state,
@@ -884,8 +883,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
             ],
             as_self(),
         );
-        // Beside them, the keys the card's texts remembered under, moved with those texts by a Fuse that
-        // keeps the card (R102, `work.REMEMBERED_KEY`).
+        // Beside them, the texts' remembered keys, moved by a Fuse keeping the card (R102, `REMEMBERED_KEY`).
         assert_eq!(
             json_of(&live(&state, &self_card).memory),
             json!({ "meal": "eaten", "grade": 2, (REMEMBERED_KEY): ["meal", "grade"] })

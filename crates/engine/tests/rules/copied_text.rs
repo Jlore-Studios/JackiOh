@@ -366,7 +366,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
     }
 
     /// The last Spell may be a fused card (Classic+ #73, keeping its cost, R470) sent where no one sees it:
-    /// its definition stays in `transient_defs` for the copier's X; without it `def_of` panics
+    /// its definition stays in `transient_defs` for the copier's X, else `def_of` panics
     /// (`crates/ai/tests/ai/redact_play_records.rs`).
     #[test]
     fn r545_r399_a_fused_x_cost_last_spell_back_in_its_deck_keeps_its_definition_and_the_copier_chooses_its_x()
@@ -552,8 +552,8 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             json_of(last_spell_played(&state)),
             json!({ "defId": CT.ping.id, "radiant": false })
         );
-        // A caster play leaves its ping as last Spell, so set the record a non-casting one leaves, for a
-        // Radiant copier.
+        // A caster leaves its ping as last Spell: set the record a non-casting one leaves, for a Radiant
+        // copier.
         state.last_spell = Some(PlayRecord {
             def_id: CT.caster.id.clone(),
             radiant: false,

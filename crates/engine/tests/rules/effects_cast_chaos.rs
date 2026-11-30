@@ -1,5 +1,5 @@
-//! R28 meets R452: a Call to Chaos from a random cast (Classic+ #47 Jogg's Box's `castRandom`) is the
-//! chain's first cast, so its recursion stops at CALL_TO_CHAOS_CHAIN_CAP casts in all. Fixture cards.
+//! R28 meets R452: a Call to Chaos from a random cast (Classic+ #47 Jogg's Box's `castRandom`) is the chain's
+//! first, so it stops at CALL_TO_CHAOS_CHAIN_CAP casts in all.
 
 use std::sync::mpsc;
 

@@ -1,6 +1,6 @@
-//! Brittle X's verbs (docs/classic-sets.md B3.3 rule 4; R385, R440, R441): "Give Brittle N" sets and
-//! starts the count, "gain +N Brittle" adds, on a named card or a scope, each reporting to whom; "lower
-//! Brittle by N" takes from it, crumbling at 0 (R1861001).
+//! Brittle X's verbs (B3.3 rule 4; R385, R440, R441): "Give Brittle N" sets and starts the count, "gain +N
+//! Brittle" adds, on a named card or a scope, each reporting to whom; "lower Brittle by N" takes from it,
+//! crumbling at 0 (R1861001).
 
 use jackioh_engine::effects::{gain_brittle, give_brittle, lower_brittle};
 use jackioh_engine::testkit::*;
@@ -178,7 +178,7 @@ mod b3_3_rule_4_give_and_gain_r385 {
             as_json(&view_for(&state, PlayerId::P1).events),
             json!([{ "type": "counterChanged", "instanceId": held.id, "counter": "brittle", "value": 2 }])
         );
-        // The other player may not read the card: neither its id nor its count (R385).
+        // The other player reads neither the card's id nor its count (R385).
         assert_eq!(
             as_json(&view_for(&state, PlayerId::P2).events),
             json!([{ "type": "counterChanged", "instanceId": HIDDEN_ID, "counter": "brittle", "value": -1 }])

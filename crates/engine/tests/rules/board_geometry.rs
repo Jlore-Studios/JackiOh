@@ -1,5 +1,5 @@
-//! Board geometry (#3554, R3554000–R3554004): the Black Hole, the slashed board and its halves, on
-//! `fixtures/board_geometry.rs`, no card yet.
+//! Board geometry (R3554000–R3554004): the Black Hole, the slashed board and its halves, on
+//! `fixtures/board_geometry.rs`.
 
 use jackioh_engine::effects;
 use jackioh_engine::geometry::BlackHole;
@@ -13,8 +13,7 @@ use jackioh_engine::testkit::*;
 use super::fixtures::board_geometry::*;
 use super::fixtures::harness::{live, put, run_effect, run_on_sink as run, slot};
 
-/// p1's main phase, `p1` and `p2` as given, plain cards to draw; no turn ends itself, so each test ends its
-/// own.
+/// p1's main phase, `p1` and `p2` as given, plain cards to draw, so no turn ends itself.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_geometry_fixtures();
     let mut p1 = p1;
@@ -74,7 +73,7 @@ fn damage_on(state: &GameState, id: &str) -> i32 {
     find_instance(state, id).map_or(0, |card| card.damage)
 }
 
-/// Where a card sits, as "p2 units 5", for readable assertions.
+/// Where a card sits, as "p2 units 5".
 fn where_is(state: &GameState, id: &str) -> String {
     match find_instance(state, id).map(|found| &found.zone) {
         None => "gone".to_string(),
@@ -314,8 +313,8 @@ mod r3554001_pull {
         assert_eq!(where_is(s.state(), &near), "p2 units 2");
     }
 
-    /// R4440050: a hole opened `atEnd` pulls each player's permanents at their turn's end, after the Burn
-    /// tick, never at a start.
+    /// R4440050: an `atEnd` hole pulls each player's permanents at their turn's end, after the Burn tick,
+    /// never at a start.
     #[test]
     fn r4440050_a_hole_opened_at_end_pulls_at_each_turns_end_never_its_start() {
         let mut s = board(
@@ -372,8 +371,8 @@ mod r3554001_pull {
         );
     }
 
-    /// R4524000: a Stack card may top a Dormant one (R1839003); the hole passes that pile by, neither card
-    /// stepping or going, and swallows the lane beyond.
+    /// R4524000: a Stack card may top a Dormant one (R1839003); the hole passes that pile by untouched and
+    /// swallows the lane beyond.
     #[test]
     fn r4524000_pull_passes_a_pile_holding_a_dormant_card_by() {
         let mut s = board(
@@ -384,7 +383,7 @@ mod r3554001_pull {
             }),
             json!({}),
         );
-        // A Dormant card in lane 2, Slumber stamped by hand (white-box), topped by a Stack card.
+        // A Dormant card in lane 2 (Slumber stamped by hand), topped by a Stack card.
         let at = slot(P1, Row::Units, 2);
         let dormant = put(s.state_mut(), PLAIN, at, json!({}));
         find_instance_mut(s.state_mut(), &dormant.id)
@@ -507,8 +506,8 @@ mod r3554002_slash {
         assert_eq!(s.state().slashed_lane, Some(3));
     }
 
-    /// R4221001: a Stack card, which may enter an occupied zone (§6.1), is offered no voided zone either: the
-    /// void takes nothing (`zones::accepts_stack_card`).
+    /// R4221001: a Stack card, though it may enter an occupied zone (§6.1), is offered no voided zone
+    /// (`zones::accepts_stack_card`).
     #[test]
     fn r4221001_a_stack_card_is_offered_no_zone_the_slash_voided() {
         let mut s = board("r4221001-stack", json!({ "hand": [SLASH, PLAIN] }), json!({}));
@@ -626,7 +625,7 @@ mod r3554002_slash {
 mod r3554003_halves {
     use super::*;
 
-    /// Force `attacker` onto unit `target`: the damage events (none across the slash, passed silently).
+    /// Force `attacker` onto unit `target`: the damage events (none across the slash).
     fn force(state: &mut GameState, attacker: &str, target: &str) -> Vec<GameEvent> {
         let attacker = live(state, attacker);
         let target = AttackTarget::Unit {
@@ -686,7 +685,7 @@ mod r3554003_halves {
             json!({}),
         );
         s.play(SLASH, json!({}));
-        // The summoner's half is full: nothing lands, though the other is open.
+        // The summoner's half is full: nothing lands, the other open or not.
         let first = s
             .hand(P1)
             .iter()

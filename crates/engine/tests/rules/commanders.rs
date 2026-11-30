@@ -1,7 +1,7 @@
 //! The Commanders' engine pieces (Infinite Assault #217–#240, R4594001, R4594002, R4594004, R4594005,
 //! R4594009, R4594014): the face-down destroy guard, the "this turn" lends, the Reborn-return read, the
-//! recursion log's Units played and deaths, and Zero-Day's scoped random Spell targets. Each is a verb or
-//! read under `run_effect`; the guard and history need a real settle, the Spell-target read a real listing.
+//! recursion log's Units played and deaths, Zero-Day's scoped random Spell targets. Each runs under
+//! `run_effect`; the guard and history need a real settle, the Spell-target read a real listing.
 
 use jackioh_engine::effects::{
     destroy, give_units_attack, give_units_attack_this_turn, give_units_keyword_this_turn,
@@ -16,8 +16,7 @@ use jackioh_engine::{make_context, record_play};
 use crate::rules::fixtures::damage_combat::{bolt, gambit, grunt, playing, reborn_veteran};
 use crate::rules::fixtures::harness::{by, in_hand, live, new_game, put, run_effect, slot};
 
-/// A Unit whose static flags guard its controller's face-down cards (Infinite Assault #218's shape), for the
-/// guard test.
+/// A Unit whose static flags guard its controller's face-down cards (Infinite Assault #218).
 fn guard_def() -> CardDef {
     json_as(json!({
         "id": "hx-guard",
@@ -222,8 +221,7 @@ fn r4594005_deaths_are_logged_by_controller() {
     );
 }
 
-/// `state` keeping the recursion log, as an Infinite Assault card makes it (R4589000): the Commanders' one
-/// history (R4594005, R4594009).
+/// `state` keeping the recursion log, as an Infinite Assault card makes it (R4589000; R4594005, R4594009).
 fn assault(mut state: GameState) -> GameState {
     state.players.p1.recursion = Some(RecursionLog::default());
     state
@@ -276,7 +274,7 @@ fn r4594009_units_played_are_logged() {
     let after = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": crier.id })).state;
     assert_eq!(units_played_by(&after, P1), vec![PA.crier.id.clone()]);
     assert!(units_played_by(&after, P2).is_empty());
-    // A countered Unit play never resolves (R448): no log.
+    // Countered (R448): no log.
     let mut trapped = pipeline_game("hx-commanders-countered");
     put(
         &mut trapped,

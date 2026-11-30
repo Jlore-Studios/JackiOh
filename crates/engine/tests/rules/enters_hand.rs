@@ -1,7 +1,7 @@
 //! The `enters_hand` hook (docs/meditative-set.md, group B's Systems; MD-B18, R925): "When this enters your
-//! hand" runs on every hand arrival through §2.4's add-to-hand, after R151's start-of-game clause; a card a
-//! full hand burns never entered, and a deck arrival never runs it. `transform_random`'s `arrives` rider
-//! runs the replacement's own arrival hooks (Meditative #37).
+//! hand" runs on every arrival via §2.4's add-to-hand, after R151's start-of-game clause; a card a full hand
+//! burns never entered, and a deck arrival never runs it. `transform_random`'s `arrives` rider runs the
+//! replacement's own arrival hooks (Meditative #37).
 
 use jackioh_engine::effects::{add_to_hand, bounce, draw, shuffle_into, transform_random};
 use jackioh_engine::testkit::*;
@@ -77,7 +77,7 @@ mod r925_enters_hand_md_b18 {
         assert_eq!(shuffled.def_id, greeter.id);
         assert!(!is_chinese(&state, &shuffled.id));
 
-        // A burn never entered the hand: the card reaches the graveyard as printed.
+        // A burn never entered: the card reaches the graveyard as printed.
         let mut state = game("enters-burn");
         in_hand(&mut state, &plain.id, P1, HAND_CAP);
         run(&mut state, add_to_hand(json_as(json!({ "defId": greeter.id }))));
@@ -133,7 +133,7 @@ mod r925_enters_hand_md_b18 {
         assert_eq!(new_card.cost_override, Some(0));
         assert_eq!(new_card.memory.get("opened"), Some(&Value::Bool(true)));
 
-        // Without `arrives` the replacement lands, its clauses unrun.
+        // Without `arrives` the replacement lands with its clauses unrun.
         let mut state = game("enters-no-arrives");
         let held = first(in_hand(&mut state, &bottle.id, P1, 1));
         run(

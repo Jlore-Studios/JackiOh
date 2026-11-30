@@ -524,7 +524,7 @@ fn r13_refuses_a_dormant_card_under_a_stack_as_a_target_too_3_2() {
         json_as(json!({ "stack": true }))
     ));
 
-    // The pile's top is targetable, the card under it not (§3.2 "not targetable").
+    // The pile's top is targetable, the card under it not (§3.2).
     assert_eq!(why(&state, &attacker.id, &unit(&state, &top.id)), None);
     assert_eq!(
         why(&state, &attacker.id, &unit(&state, &buried.id)),
@@ -600,7 +600,7 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
             refused("a Taunt unit must be attacked first")
         );
 
-        // A friendly target never reaches the validator: the action looks among the enemy's only.
+        // A friendly target never reaches the validator: the action looks among the enemy's.
         assert_eq!(
             attack_via(&other, &free.id, "hero-p1").error,
             refused("no target hero-p1")

@@ -1,6 +1,6 @@
 //! Stinkyscape #150's table (`subsystems/call_to_chaos_stinky.rs`), rolled by Core #95's subsystem (R28, R87,
 //! R423, R436): the ten entries in order, those adding or summoning the set's cards by index on
-//! `fixtures::call_to_chaos_stinkyscape`, the freeze (R1882003), and the rest-of-game death watch, its cap
+//! `fixtures::call_to_chaos_stinkyscape`, the freeze (R1882003), the rest-of-game death watch, its cap
 //! (R1882004) and casts a turn (R2176001).
 
 use jackioh_engine::config::{

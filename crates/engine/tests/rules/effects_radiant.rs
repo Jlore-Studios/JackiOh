@@ -1,6 +1,5 @@
-//! Make Radiant (SPEC §6.3, §5.2, BUILD M3-T1): the on-field layer swap without a Cry (R22), a card
-//! with no radiant form still setting the flag (R74), and R60's random picks. Its fixture cards are
-//! registered here, so no shared fixture has to grow for them (BUILD §0).
+//! Make Radiant (SPEC §6.3, §5.2, BUILD M3-T1): the on-field layer swap without a Cry (R22), a card with no
+//! radiant form still setting the flag (R74), and R60's random picks. Fixtures here (BUILD §0).
 
 use std::collections::BTreeSet;
 
@@ -42,7 +41,7 @@ fn glow_up() -> CardDef {
     }
 }
 
-/// R74: a card with no listed Radiant form is unchanged by it, but the flag still sets.
+/// R74: a card with no listed Radiant form is unchanged, but the flag still sets.
 fn no_form() -> CardDef {
     CardDef {
         radiant: json_as(json!({ "attack": 3, "health": 3, "keywords": [], "text": "same" })),
@@ -181,15 +180,15 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
         let now = live(&state, &unit.id);
         assert!(now.radiant);
         let view = unit_view(&state, &now);
-        // Printed 2/2 becomes 4/4 and the layer-4 buff is still on top of it.
+        // Printed 2/2 becomes 4/4, the layer-4 buff still on top.
         assert_eq!(view.attack, 5);
         assert_eq!(view.max_health, 5);
-        // Damage taken stays, so health is the new max minus the damage already on the card.
+        // Damage stays: health is the new max minus the damage on the card.
         assert_eq!(view.health, 4);
         assert_eq!(now.damage, 1);
         assert_eq!(now.buffs, AttackHealth { attack: 1, health: 1 });
 
-        // R22: the Cry does not re-fire, so the enemy hero takes nothing.
+        // R22: the Cry does not re-fire.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
         assert_eq!(
             events
@@ -334,15 +333,15 @@ mod r60_make_radiant_at_random_m3_t1 {
             as_p1(),
         );
 
-        // Only one card was eligible, so only it changes: a pick never lands on a Radiant card.
+        // Only the one eligible card changes: a pick never lands on a Radiant card.
         assert_eq!(
             hand.iter()
                 .map(|card| live(&state, &card.id).radiant)
                 .collect::<Vec<_>>(),
             vec![true, true, true]
         );
-        // R177: the two picks R60 could not make are cued on the hand's Radiant cards, all in hand order,
-        // so the other seat's three cues say nothing of what the hidden hand held or where the pick fell.
+        // R177: the two picks R60 could not make are cued on the hand's Radiant cards, in hand order, so the
+        // other seat's three cues reveal neither the hidden hand nor where the pick fell.
         assert_eq!(radiant_ids(&events), ids(&hand));
     }
 
@@ -501,7 +500,7 @@ mod r60_make_radiant_at_random_m3_t1 {
 
         assert_eq!(picks("radiant-seed-a"), picks("radiant-seed-a"));
         assert_ne!(picks("radiant-seed-a"), picks("radiant-seed-b"));
-        // The pick also moves the cursor on, so nothing draws the same numbers twice.
+        // The pick moves the cursor on: nothing draws the same numbers twice.
         let mut state = game("radiant-test");
         in_hand(&mut state, &plain.id, PlayerId::P1, 6);
         assert_eq!(state.rng_cursor, 0);

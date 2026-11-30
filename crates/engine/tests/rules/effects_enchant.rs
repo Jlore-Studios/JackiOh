@@ -1,6 +1,6 @@
-//! Enchantments riding a card (docs/classic-sets.md B5 E39; R443): `enchant` on a card or scope, never
-//! twice the same, kept in every zone and off the field (R78's reset spares them), carried by a copy and
-//! a Fuse, gone with a Transform, shown where the card is read.
+//! Enchantments riding a card (B5 E39; R443): `enchant` on a card or scope, never twice the same, kept in
+//! every zone and off the field (R78's reset spares them), carried by a copy and a Fuse, gone with a
+//! Transform, shown where the card is read.
 
 use jackioh_engine::effects::{enchant, shuffle_into, summon_copy, transform};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -22,7 +22,7 @@ fn game() -> GameState {
     state
 }
 
-/// The effect applied for p1 (or `hook`'s controller) on a fresh sink; its events. Rng not written back.
+/// The effect applied for p1 (or `hook`'s controller) on a fresh sink; its events (rng not written back).
 fn run(
     state: &mut GameState,
     effect: Effect,

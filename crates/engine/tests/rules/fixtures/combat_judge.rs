@@ -1,6 +1,5 @@
-//! Fixtures for the Meditative batch 18 engine tests (R1120–R1127), one per behavior its systems add,
-//! each echoing the §8 card its doc names on both faces alike, so `{ radiant: true }` never silently
-//! changes what the fixture means.
+//! Fixtures for the Meditative batch 18 engine tests (R1120–R1127), one per behavior its systems add, each
+//! its doc's §8 card alike on both faces, so `{ radiant: true }` never silently changes what it means.
 
 #![expect(
     non_upper_case_globals,
@@ -109,7 +108,7 @@ pub static judge_emote: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A Trap with no text, so a face-down play keeps its judgement under R227 (R1125).
+/// A textless Trap, so a face-down play keeps its judgement under R227 (R1125).
 pub static snare: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-snare",
@@ -121,7 +120,7 @@ pub static snare: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A 1/1 (Radiant 2/2) both players can afford to play, so the judge has candidates (R1125).
+/// A 1/1 (Radiant 2/2) both players can afford, so the judge has candidates (R1125).
 pub static cheap: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-cheap",
@@ -133,7 +132,7 @@ pub static cheap: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A 5/5 for 6 (Radiant 10/10): better stats, a worse rate, so the judge prefers the cheap body (R1125).
+/// A 5/5 for 6 (Radiant 10/10): better stats, worse rate, so the judge prefers the cheap body (R1125).
 pub static dear: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-dear",
@@ -221,7 +220,7 @@ pub static COMBAT_JUDGE_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
     ]
 });
 
-/// The fixture catalog with these cards, registered on top of the shared one.
+/// The fixture catalog with these cards, over the shared one.
 pub fn register_combat_judge_fixtures() -> CardDefs {
     setup_catalog();
     let mut defs: CardDefs = registered_catalog().clone();
@@ -245,7 +244,7 @@ pub fn register_combat_judge_fixtures() -> CardDefs {
     defs
 }
 
-/// A game in setup with these fixtures registered; decks default to the vanilla fixture decks.
+/// A game in setup with these fixtures; decks default to the vanilla fixture decks.
 pub fn combat_judge_game(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> GameState {
     register_combat_judge_fixtures();
     create_game(&CreateGameOptions {

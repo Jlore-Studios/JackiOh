@@ -1,7 +1,6 @@
-//! Trigger a Cry (docs/classic-sets.md B5 E13, R467; Classic #54 Rewind): a Unit's Cry run again, on the
-//! field or from a graveyard, for the triggering controller, who makes its choices (R70). Its declared
-//! choices (R81) are prompts, a triggered Cry having no play to carry them, and a Cry that asks parks its
-//! tail ahead of what the triggering list still owes (R113).
+//! Trigger a Cry (B5 E13, R467; Classic #54 Rewind): a Unit's Cry run again, on the field or from a
+//! graveyard, for the triggering controller, who chooses (R70). Its declared choices (R81) are prompts, as
+//! no play carries them, and a Cry that asks parks its tail ahead of what the triggering list owes (R113).
 
 use jackioh_engine::effects::{has_triggerable_cry, trigger_cry};
 use jackioh_engine::testkit::*;
@@ -89,7 +88,7 @@ mod e13_trigger_a_cry {
         let mut state = board("cry-enemy");
         let theirs = put(&mut state, &crier().id, slot(P2, Units, 1), json!({}));
         rewind_on(&mut state, &theirs, P1, true);
-        // Radiant: twice, "the enemy hero" being the triggering controller's enemy both times.
+        // Radiant: twice, "the enemy hero" the triggering controller's both times.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 4);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
         assert_eq!(live(&state, &theirs).buffs, AttackHealth { attack: 2, health: 2 });
@@ -382,8 +381,7 @@ mod r1873003_a_field_spell_on_the_field {
     }
 }
 
-// R1869001 (Stinkyscape #71 A'Zoth): `trigger_cry` with `random` asks nothing; each choice is drawn
-// from the match rng, as R1855001's are.
+// R1869001 (Stinkyscape #71 A'Zoth): a `random` `trigger_cry` asks nothing, drawing each choice (R1855001).
 mod r1869001_a_random_trigger {
     use super::*;
 

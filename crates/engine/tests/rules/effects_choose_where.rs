@@ -1,5 +1,4 @@
-//! §10.6 A target prompt narrowed by a card's own condition: `chooseTargetWhere`, asked by Classic #32
-//! Felinor Feelings' Radiant face once its token lands.
+//! §10.6: `chooseTargetWhere`, a target prompt narrowed by the card's condition (Classic #32's Radiant).
 
 use jackioh_engine::effects::{ChooseTargetWhereArgs, choose_target_where};
 use std::sync::Arc;

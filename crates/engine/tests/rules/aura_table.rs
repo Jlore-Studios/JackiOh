@@ -1,7 +1,7 @@
-//! #892: `layers::AuraTable` asks each aura source's hook once a sweep, and reads a unit as
-//! `layers::unit_view` alone does (§10.4 layer 5): the same sources in order (acting units by lane, carried
-//! Units, backrow by lane), with Vanilla (§6.1, §6.3), Stack (§3.2, R13) and carried Units (R446).
-//! `legal_actions` and `view_for` each build one.
+//! `layers::AuraTable` asks each aura source's hook once a sweep and reads a unit as `layers::unit_view`
+//! alone does (§10.4 layer 5): sources in order (acting units by lane, carried Units, backrow by lane), with
+//! Vanilla (§6.1, §6.3), Stack (§3.2, R13) and carried Units (R446). `legal_actions` and `view_for` each
+//! build one.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
@@ -55,7 +55,7 @@ fn field_aura(mod_: StatMod, calls: Option<Arc<AtomicUsize>>) -> CardScripts {
     }
 }
 
-/// Both sides over the fixture catalog, the field fixtures and this file's three auras.
+/// Both sides over the fixture catalog, field fixtures and this file's three auras.
 fn board(seed: &str, calls: &Arc<AtomicUsize>, p1: Value, p2: Value) -> Scenario {
     setup_catalog();
     let mut catalog = registered_catalog().clone();

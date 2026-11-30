@@ -1,6 +1,6 @@
-//! Test-only definitions for `subsystems/call_to_chaos_plus.rs` (C+ #73 Call to Chaos (Classic+
-//! Edition)'s table, R423). The engine does not depend on `crates/cards`, so each pool its entries name
-//! gets stand-ins under the tags, sets and indices the real cards carry.
+//! Test-only defs for `subsystems/call_to_chaos_plus.rs` (C+ #73 Call to Chaos (Classic+ Edition)'s table,
+//! R423). The engine does not depend on `crates/cards`, so each pool its entries name gets stand-ins under
+//! the real cards' tags, sets and indices.
 
 #![expect(
     non_upper_case_globals,
@@ -14,7 +14,7 @@ use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, unit_def};
 
-/// C+ #73 itself and Core #95: the two editions the recursion and the deck replacement draw from (R28).
+/// C+ #73 itself and Core #95: the two editions the recursion and deck replacement draw from (R28).
 pub static plus: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         970,
@@ -69,8 +69,8 @@ pub static fruit: LazyLock<CardDef> = LazyLock::new(|| {
         json!({ "id": "fx-cp-fruit", "name": "Fixture Fruit", "set": "Classic+", "tags": ["Fruit"] }),
     )
 });
-/// The five Grapes, stand-ins under their own ids: of the Fruit tokens a Fruit pool takes only these
-/// (R382, `GRAPE_ODDS`), and a pick of one is rolled again on `GRAPE_ODDS`, which may name any of them.
+/// The five Grapes, stand-ins under their own ids: a Fruit pool takes only these of the Fruit tokens
+/// (R382, `GRAPE_ODDS`), and a pick of one is rerolled on `GRAPE_ODDS`, which may name any.
 pub static grapes: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     GRAPE_ODDS
         .iter()
@@ -144,7 +144,7 @@ pub static hard_field: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Every stand-in above on top of `base`.
+/// Every stand-in above over `base`.
 pub fn chaos_plus_catalog(base: CardDefs) -> CardDefs {
     let mut defs = base;
     for entry in [

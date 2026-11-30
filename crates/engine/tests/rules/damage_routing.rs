@@ -1,5 +1,5 @@
-//! Damage routing (issue #3554, R3554005–R3554009): line damage, chain lightning, damage chains, Fuse's
-//! lane-weighted attack and summoning onto an occupied zone, on `fixtures/board_geometry.rs`'s fixtures.
+//! Damage routing (R3554005–R3554009): line damage, chain lightning, damage chains, Fuse's lane-weighted
+//! attack and summoning onto an occupied zone.
 
 use jackioh_engine::effects;
 use jackioh_engine::subsystems::ai_policy::policy_actions;
@@ -10,8 +10,7 @@ use jackioh_engine::view_for::view_for;
 use super::fixtures::board_geometry::*;
 use super::fixtures::harness::{live, run_effect, run_with_targets, slot};
 
-/// p1's main phase with `p1` and `p2` as given, plain cards to draw, no turn ending itself: each test ends
-/// its own turns.
+/// p1's main phase with `p1` and `p2` as given, cards to draw; each test ends its own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_geometry_fixtures();
     let mut p1 = p1;
@@ -61,7 +60,7 @@ fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
         .collect()
 }
 
-/// Where a card sits, as "p2 units 5", for readable asserts.
+/// Where a card sits, as "p2 units 5".
 fn where_is(state: &GameState, id: &str) -> String {
     match find_instance(state, id).map(|found| &found.zone) {
         None => "gone".to_string(),
@@ -70,8 +69,7 @@ fn where_is(state: &GameState, id: &str) -> String {
     }
 }
 
-/// Answers the tile Discover with cell (x, y) from the caster's seat: the offer is the match rng's, so the
-/// wanted cell replaces the first offered.
+/// Answers the tile Discover with cell (x, y), caster's view: the offer is random, so it replaces the first.
 fn pick_tile(s: &mut Scenario, x: i32, y: i32) {
     let wanted = format!("{x},{y}");
     let state = s.state_mut();
@@ -143,7 +141,7 @@ mod r3554005_line_damage {
         s.play(LANCER, json!({ "zone": 1 }));
         let pending = s.state().pending.clone().expect("the tile Discover");
         assert_eq!(pending.options.len(), DISCOVER_OPTIONS as usize);
-        // Every option is legal; the AI policy answers the Discover too.
+        // Every option is legal; the AI policy answers it too.
         assert_eq!(
             legal_actions(s.state(), P1)
                 .into_iter()
@@ -356,8 +354,7 @@ mod r3554007_damage_chains {
             chain(&mut s, "enemy", kind);
             let ids = [id_at(&s, P2, 1), id_at(&s, P2, 2), id_at(&s, P2, 3)];
             spell_hit(&mut s, &ids[0], 6);
-            // Shared: the 6 echoes onto the other plain member. Split: the 6 is divided between the two plain
-            // members.
+            // Shared: the 6 echoes onto the other plain member. Split: it is halved between the two.
             let each = if kind == "shared" { 6 } else { 3 };
             assert_eq!(damage_on(s.state(), &ids[0]), each, "{kind}");
             assert_eq!(damage_on(s.state(), &ids[2]), each, "{kind}");
@@ -414,7 +411,7 @@ mod r3554008_sweep {
 mod r4156000_an_attacked_sweeper_strikes_back_plain {
     use super::*;
 
-    /// The Fuse in p1's lane 3, a Bulwark in each of p2's lanes 2 to 4, on p2's turn.
+    /// The Fuse in p1's lane 3, a Bulwark in p2's lanes 2 to 4, on p2's turn.
     fn attacked(seed: &str) -> Scenario {
         let mut s = board(
             seed,

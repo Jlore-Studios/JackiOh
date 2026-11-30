@@ -1,5 +1,5 @@
 //! Plague Counters on an instance and Locks on a zone (BUILD M3-T1): §6.3's Plague Counter row with R78's
-//! reset, and §3.2's Lock, which the occupant survives and which outlives it.
+//! reset; §3.2's Lock, which the occupant survives and which outlives it.
 
 use jackioh_engine::effects::{lock, plague};
 use jackioh_engine::testkit::*;
@@ -264,8 +264,7 @@ mod lock_s3_2_m3_t1 {
             json!([{ "type": "locked", "player": "p2", "row": "units", "lane": 2 }])
         );
 
-        // Once it leaves, the lock lasts the game, but R688 lets placements in: a Lock refuses plays, never
-        // summons or moves.
+        // Once it leaves, the lock lasts the game; R688: it refuses plays, never summons or moves.
         let mut moving = live(&state, &occupant).clone();
         move_to_zone(
             &mut state,

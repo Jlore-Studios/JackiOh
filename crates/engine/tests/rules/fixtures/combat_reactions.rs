@@ -1,17 +1,14 @@
-//! Test-only cards for Stinkyscape+ E6 (issue #3550, R3550000–R3550009): the set's small combat
-//! and reaction verbs — attack an enemy as it is summoned, N attacks a turn and only across, the
-//! Frozen trigger and the freeze rider, Activate cooldowns, a per-turn damage pool, counters, a kill
-//! deadline, a side snapshot and its restore, a secret pick and take control — each through the
-//! engine's verbs and flags, so the engine never imports `crates/cards`. Ids are `e6-` from 35500,
-//! clear of every other fixture file's. Issue #4022 (R4022000) adds a lethal guard and a lethal cancel,
-//! to meet the pool.
+//! Test-only cards for Stinkyscape+ E6 (#3550, R3550000–R3550009): the set's small combat and reaction
+//! verbs, each described below, through the engine's verbs and flags so the engine never imports
+//! `crates/cards`. Ids `e6-` from 35500, clear of every other fixture file's. #4022 (R4022000) adds a lethal
+//! guard and a lethal cancel to meet the pool.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// AMBUSHER's attack: Foreshadow's shape is 20/20, the fixture's 2/9.
+/// AMBUSHER's attack: the fixture is 2/9, Foreshadow 20/20.
 pub const AMBUSHER_ATTACK: i32 = 2;
 /// POOL's pool a turn, and the preview's printed figure.
 pub const POOL_SIZE: i32 = 5;
@@ -38,11 +35,9 @@ pub const FROSTER: &str = "e6-froster";
 pub const COOLER: &str = "e6-cooler";
 /// A Field Spell with an Activate dealing 1 to the enemy hero.
 pub const ZAPPER: &str = "e6-zapper";
-/// A Field Spell: "The first 5 damage allies would take per turn is nullified" (Force Projector's
-/// shape).
+/// A Field Spell: "The first 5 damage allies would take per turn is nullified" (Force Projector's shape).
 pub const POOL: &str = "e6-pool";
-/// A Field Trap: "The first enemy Ranged attack or Activate per turn is countered" (Segment's
-/// shape).
+/// A Field Trap: "The first enemy Ranged attack or Activate per turn is countered" (Segment's shape).
 pub const SEGMENT: &str = "e6-segment";
 /// A Field Trap: "All enemy Ranged attacks or Activates are countered" (Segment's Radiant face).
 pub const SEGMENT_ALL: &str = "e6-segment-all";
@@ -50,8 +45,7 @@ pub const SEGMENT_ALL: &str = "e6-segment-all";
 pub const RANGER: &str = "e6-ranger";
 /// A Spell: "Put a Unit on a performance improvement plan..." (PIP's shape).
 pub const PIP: &str = "e6-pip";
-/// A 5/6 Unit: "Cry: Take a snapshot... Death: Reset your board to that state" (Bogos Binted's
-/// shape).
+/// A 5/6 Unit: "Cry: Take a snapshot... Death: Reset your board to that state" (Bogos Binted's shape).
 pub const BOGOS: &str = "e6-bogos";
 /// A Trap: "When played face down: Look at your opponent's hand and choose a card secretly..." (Soul Read's shape).
 pub const SOUL_READ: &str = "e6-soul-read";
@@ -62,8 +56,7 @@ pub const SLOW: &str = "e6-slow";
 /// A 1/20 Unit, Armor 2: "Lethal damage your hero or your other Units would take is redirected to
 /// this" (Unan's shape).
 pub const GUARD: &str = "e6-guard";
-/// A Trap: "Reveals when a hit would bring your hero to 0 or less: Cancel the hit" (Final Gambit's
-/// shape).
+/// A Trap: "Reveals when a hit would bring your hero to 0 or less: Cancel the hit" (Final Gambit's shape).
 pub const GAMBIT: &str = "e6-gambit";
 /// R4589006: a 6/10 Unit: "Cry: Take a snapshot of your permanents. Start of turn: If you have
 /// fewer permanents than the snapshot, reset your board to it."
@@ -111,7 +104,7 @@ fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
 }
 
-/// AMBUSHER's answer: an enemy arrival, which it attacks at once, losing 1 mana next turn.
+/// AMBUSHER's answer: it attacks an enemy arrival at once, losing 1 mana next turn.
 fn ambusher() -> Script {
     Script {
         triggers: vec![
@@ -137,7 +130,7 @@ fn ambusher() -> Script {
     }
 }
 
-/// THAWER's answer: every freeze that lands on it heals it to full.
+/// THAWER's answer: each freeze landing on it heals it to full.
 fn thawer() -> Script {
     Script {
         triggers: vec![
@@ -226,7 +219,7 @@ fn zapper() -> Script {
     }
 }
 
-/// POOL's preview: what its pool has left this turn, after Masochism Unmasked's own.
+/// POOL's preview: its pool left this turn, after Masochism Unmasked's own.
 fn pool_preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -263,7 +256,7 @@ fn lethal_replacement(id: &str, instead: Value) -> ReplacementDef {
     }
 }
 
-/// GUARD's catch: a lethal hit on its controller's hero or another of their Units comes to it.
+/// GUARD's catch: a lethal hit on its controller's hero or other Units comes to it.
 fn lethal_guard() -> Script {
     Script {
         replacements: vec![lethal_replacement("e6-guard", json!({ "redirect": "self" }))],
@@ -279,7 +272,7 @@ fn lethal_cancel() -> Script {
     }
 }
 
-/// PIP's plan: the chosen Unit has until the end of its controller's next turn to get a kill.
+/// PIP's plan: the chosen Unit must get a kill by the end of its controller's next turn.
 fn pip(radiant: bool) -> Script {
     Script {
         targets: pick(json!({ "of": ["unit"] })),
@@ -294,8 +287,8 @@ fn pip(radiant: bool) -> Script {
     }
 }
 
-/// R4589006: the Lich's Cry and start of turn: the snapshot, then the reset that leaves it
-/// standing when its side shrank.
+/// R4589006: the Lich's Cry and start of turn: the snapshot, then the reset that leaves it standing when its
+/// side shrank.
 fn lich() -> Script {
     Script {
         cry: Some(hook(|_ctx| vec![effects::snapshot_side()])),
@@ -325,8 +318,8 @@ fn bogos(radiant: bool) -> Script {
     }
 }
 
-/// SOUL_READ's answer to an announce: the chosen card is stolen into its owner's hand, another
-/// seen card tributes the base trap. The Radiant face answers the chosen card alone.
+/// SOUL_READ's answer to an announce: the chosen card is stolen into its owner's hand, another seen card
+/// tributes the base trap; the Radiant face answers the chosen card alone.
 fn soul_read(radiant: bool) -> Script {
     let trigger = TriggerDef::new("e6-soul-read", &[GameEventType::CardAnnounced], |ctx, event| {
         let Some(card) = ctx.self_.clone() else {
@@ -371,7 +364,7 @@ fn soul_read(radiant: bool) -> Script {
     }
 }
 
-/// BUNNY's Death: a random enemy permanent comes under its controller's control.
+/// BUNNY's Death: its controller takes control of a random enemy permanent.
 fn bunny() -> Script {
     Script {
         death: Some(hook(|ctx| {
@@ -493,8 +486,8 @@ pub fn defs() -> Vec<CardDef> {
             json!([{ "kind": "Armor", "n": 2 }]),
         ),
         card(35519, GAMBIT, "Trap", None, json!([])),
-        // PIP's Radiant consolation rides on the shipped The Coin; the fixture catalog holds this
-        // stand-in under its id, since fixtures register no shipped defs.
+        // PIP's Radiant consolation rides on the shipped The Coin; the fixture catalog holds this stand-in
+        // under its id, as fixtures register no shipped defs.
         json_as(json!({
             "id": COIN_DEF_ID,
             "index": "35517",
@@ -511,7 +504,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// The engine's fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
 pub fn register_e6_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

@@ -1,7 +1,6 @@
-//! The Classic+ Fruit verbs (effects/fruit.rs): C+ #65 Two Grapes' and #66 Vine of Grapes' roll by
-//! `GRAPE_ODDS` with Lucky (R382, §6.1), C+ #65.2/#65.3's hit-or-heal and priced draw (§2.4, R58, R65),
-//! and C+ #65.5 Mythic Grape's hand replaced card for card (R11, R60, R129, R387). Via fixtures
-//! (fixtures/fruit.rs); the real cards' tests repeat the cases.
+//! The Classic+ Fruit verbs: C+ #65 Two Grapes' and #66 Vine of Grapes' roll by `GRAPE_ODDS` with Lucky
+//! (R382, §6.1), C+ #65.2/#65.3's hit-or-heal and priced draw (§2.4, R58, R65), and C+ #65.5 Mythic Grape's
+//! hand replaced card for card (R11, R60, R129, R387). Fixtures: `fixtures/fruit.rs`.
 
 use jackioh_engine::effects::fruit::{
     add_rolled, add_rolled_grapes, damage_enemy_or_heal_friend, draw_priced, replace_hand_with_random,
@@ -495,8 +494,7 @@ mod pick_generated_r382 {
             *counts.entry(key).or_insert(0) += 1;
         }
         let count = |id: &str| -> i32 { counts.get(id).copied().unwrap_or(0) };
-        // The odds, not the pool's one entry: Normal (60%) leads, and the pool's Mythic is not what comes out
-        // (it would be all 300 without the re-roll).
+        // The odds rule, not the pool's one entry: Normal (60%) leads; without the re-roll, all 300 Mythic.
         assert!(count(grape_ids()[1]) > count(grape_ids()[2]));
         assert!(count(grape_ids()[1]) > count(grape_ids()[0]));
         assert!(count(grape_ids()[0]) >= 5);
@@ -727,8 +725,7 @@ mod roll_weighted_r960_md_c1 {
         let mut lucky = Rng::new("rock-lucky-draws", 0);
         roll_weighted(&mut lucky, AUSPICIOUS_ROCK_ODDS, 2);
         assert_eq!(lucky.cursor(), 3);
-        // …keeping the best: with a fixed seed the Lucky 2 pick is the max of three plain picks (Dud < Jade <
-        // Red Jade).
+        // …keeping the best: the Lucky 2 pick is the max of three plain picks (Dud < Jade < Red Jade).
         for i in 0..30 {
             let mut plain = Rng::new(&format!("rock-best-{i}"), 0);
             let picks: Vec<i64> = (0..3)

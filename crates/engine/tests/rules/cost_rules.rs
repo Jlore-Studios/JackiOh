@@ -1,6 +1,6 @@
 //! Cost rules (docs/classic-sets.md B5 E15, E39; R65, R363, R396, R455): auras and player modifiers pricing a
 //! play, the `mana.effectiveCost` ladder, the (N)+ Cost ban, the return-after-resolve enchantment and floor,
-//! and R396's cost reader.
+//! R396's cost reader.
 
 use jackioh_engine::effects::{CastNewArgs, CastNewDef, add_cost_rule, cast, cast_new, discard};
 use jackioh_engine::mana::{cost_now, effective_cost, play_cost};
@@ -209,8 +209,8 @@ mod r455_e15_price_rules_from_auras {
             cost_discount(3, None),
         );
         assert_eq!(cost(&state, &three), 2); // 3 + 2 − 3 = 2, under the threshold
-        // Curvature and #68 each read what flat rules left (R363): a (3) card meets #68's (3)+, not
-        // Curvature's (4)+, though #68 makes it 4.
+        // Curvature and #68 read what flat rules left (R363): a (3) card meets #68's (3)+, not Curvature's
+        // (4)+, though #68 makes it 4.
         let mut fresh = pb_playing("r455-threshold-curvature");
         put(
             &mut fresh,
@@ -311,7 +311,7 @@ mod r455_e15_price_rules_on_a_player {
         assert_eq!(cost(&after, &trap), 0);
         assert_eq!(cost(&after, &spell), 1);
 
-        // A played Spell spends it; a cast Trap does not (casts use no discount, R70).
+        // A played Spell spends it; a cast Trap does not (R70: casts use no discount).
         after = act(
             &after,
             json!({ "type": "play", "instanceId": spell.id, "playerId": "p1" }),
@@ -632,8 +632,8 @@ mod r396_an_x_card_on_the_field_costs_its_x {
 }
 
 // R4577003: a price rule for Created cards (Infinite Assault #18 Prompt Engineer) reaches a Created card, not
-// a dealt one; its floor ("but not less than (1)") holds however many such rules, and a card already below
-// keeps its price.
+// a dealt one; its floor ("but not less than (1)") holds however many apply; a card already below keeps its
+// price.
 mod r4577003_a_rule_for_created_cards_and_its_floor {
     use super::*;
 

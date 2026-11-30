@@ -1,5 +1,4 @@
-//! One test per step of the damage pipeline (SPEC §4.4) in order, steps 0, 0a and 4a included, plus §6.3
-//! healing and R18.
+//! One test per damage-pipeline step (SPEC §4.4), 0, 0a and 4a included, plus §6.3 healing and R18.
 
 use jackioh_engine::effects::plague;
 use jackioh_engine::testkit::*;
@@ -116,11 +115,11 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(sink.state.players.p1.hero.health, p1);
             assert_eq!(sink.state.players.p2.hero.health, p2 - (REDIRECT_CAP - 5));
             assert_eq!(events_of_type(sink.events, GameEventType::Redirected).len(), 1);
-            // The next 10: the cap's last 5 move, the other 5 go on from step 1.
+            // The next 10: the cap's last 5 move, the rest go on from step 1.
             assert_eq!(hit(sink, None, on_hero(P1), 10, None), 10);
             assert_eq!(sink.state.players.p1.hero.health, p1 - 5);
             assert_eq!(sink.state.players.p2.hero.health, p2 - REDIRECT_CAP);
-            // A hit on the opponent's hero is not its controller's own: nothing moves.
+            // A hit on the opponent's hero: nothing moves.
             assert_eq!(hit(sink, None, on_hero(P2), 3, None), 3);
             assert_eq!(sink.state.players.p2.hero.health, p2 - REDIRECT_CAP - 3);
             assert_eq!(events_of_type(sink.events, GameEventType::Redirected).len(), 2);
@@ -179,7 +178,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(hit(sink, None, on_unit(&target.id), 10, None), 0);
             assert_eq!(hit(sink, None, on_unit(&target.id), 12, None), 2);
 
-            // True Strike skips step 2 entirely: printed, Defense and aura Armor.
+            // True Strike skips step 2: printed, Defense and aura Armor.
             assert_eq!(
                 hit(
                     sink,
@@ -346,7 +345,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
         let action =
             json!({ "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1" });
 
-        // At 30 the grunt's 2 is not lethal: the window stays shut, the hit lands, the trap waits.
+        // At 30 the grunt's 2 is not lethal: the window stays shut, the hit lands.
         let mut game = recorder(&state);
         let result = game.play(action.clone());
         assert_eq!(game.state().players.p2.hero.health, 28);
@@ -400,7 +399,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn r63_r1361_step_6_an_instance_armor_reduces_to_0_emits_no_damage_event_and_a_0_hit_is_no_instance_at_all()
      {
-        // Step 6 is observed as the `damage` event on-damage triggers fire from.
+        // Step 6 is the `damage` event on-damage triggers fire from.
         let mut state = game();
         let armor = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({}));
         let shield = put(&mut state, &shielded.id, slot(P2, Row::Units, 2), json!({}));
@@ -494,7 +493,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(now.marked_destroyed, Some(true));
             assert_eq!(unit_view(sink.state, &now).health, 9);
 
-            // Armor 7 leaves 0 dealt: steps 5 to 9 never run, nothing is marked.
+            // Armor 7 leaves 0 dealt: steps 5 to 9 never run.
             assert_eq!(hit(sink, Some(&source.id), on_unit(&armor.id), 1, None), 0);
             assert_eq!(live(sink.state, &armor.id).marked_destroyed, None);
 
@@ -741,8 +740,7 @@ mod r18_r19_heal_and_lose_health_s6_3_m2_t3 {
     }
 }
 
-/// §8 #91 Fed Fauci cut to step 6's half: a trigger on its own hit's `damage` event; the mana half is a card
-/// script (M4).
+/// §8 #91 Fed Fauci, step 6's half: a trigger on its own hit's `damage` event (the mana half is M4's script).
 fn fed_fauci() -> CardDef {
     json_as(json!({
         "id": "dm-fed-fauci",
@@ -803,8 +801,7 @@ mod on_damage_triggers_s4_4_step_6_m2_t3 {
             settle(sink, Default::default());
             assert_eq!(live(sink.state, &fauci.id).counters.plague, Some(2));
 
-            // Armor to 0 emits no `damage`, so step 6 never runs (R63); nothing answers the `damageAbsorbed`
-            // instead (R1361).
+            // Armor to 0: no `damage`, so step 6 never runs (R63); nothing answers `damageAbsorbed` (R1361).
             find_instance_mut(sink.state, &fauci.id)
                 .expect("on the field")
                 .granted_keywords

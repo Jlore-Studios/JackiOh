@@ -333,8 +333,8 @@ mod r1282_wide_tribute {
         assert!(!offered.iter().any(|c| c.controller == P2));
     }
 
-    /// R4555000 (fuzz seed 6138): a Dormant card in either backrow is never offered, listed or accepted; an
-    /// awake cheap permanent beside it still pays.
+    /// R4555000: a Dormant card in either backrow is never offered, listed or accepted; an awake cheap
+    /// permanent beside it still pays.
     #[test]
     fn r4555000_a_wide_tribute_never_takes_a_dormant_backrow_card() {
         let mut state = board("r4555000-dormant-field");
@@ -599,7 +599,7 @@ mod r1284_capture {
         assert_eq!(res.error, None);
         let state = res.state;
 
-        // Captured unit is now beneath captor at P1 lane 1
+        // Captured unit beneath its captor at P1 lane 1
         let pile = pile_at(&state, slot(P1, Row::Units, 1)).expect("captor pile");
         assert_eq!(pile.len(), 2);
         assert_eq!(pile[0].id, captor.id);
@@ -710,7 +710,7 @@ mod r1284_capture {
             json!({ "type": "play", "playerId": "p2", "instanceId": unit.id, "zone": { "row": "units", "lane": 1 } }),
         );
 
-        // Unit captured: P2's plot uncovers and resumes on P2's side
+        // Unit captured: P2's plot uncovers and resumes on its side
         assert_eq!(
             card_at(&state, slot(P2, Row::Units, 1)).map(|c| c.id.as_str()),
             Some(plot.id.as_str())

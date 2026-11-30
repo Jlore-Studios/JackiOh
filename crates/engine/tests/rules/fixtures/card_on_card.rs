@@ -1,8 +1,5 @@
-//! Test-only cards for #1850's card-on-card verbs (R1850000–R1850006).
-//!
-//! No catalog card uses these verbs until the Stinkyscape set is built (#1836), so these are the
-//! engine's proof. Ids are prefixed `coc-` and indexed from 18500 up, clear of every other fixture file
-//! (BUILD §0).
+//! Test-only cards for #1850's card-on-card verbs (R1850000–R1850006): the engine's proof until the
+//! Stinkyscape set (#1836) uses them. Ids `coc-`, from 18500, clear of every other fixture file (BUILD §0).
 
 use std::sync::LazyLock;
 
@@ -15,7 +12,7 @@ use super::harness::{act_ok, both, in_hand, new_game, spread};
 
 /// The keywords Rod's fixtures turn Radiant at (R1850005).
 pub const ROD_KEYWORDS: i32 = 3;
-/// Legend's declared number: what its end-of-turn hook and its Death deal (base face).
+/// Legend's declared number: what its end-of-turn hook and Death deal (base face).
 pub const LEGEND_PING: i32 = 1;
 pub const LEGEND_RADIANT_PING: i32 = 2;
 /// Boost's +N/+N on its base face.
@@ -24,7 +21,7 @@ pub const RADIANT_BOOST: i32 = 4;
 /// The exile aura's cost cap: "permanents that cost (2) or less" (Stinkyscape #113's shape).
 pub const EXILE_CAP: i32 = 2;
 
-/// A Core Common card whose faces both print `keywords`, with `extra`'s keys over it.
+/// A Core Common whose faces both print `keywords`, `extra`'s keys over it.
 fn def_with(index: u32, name: &str, type_: &str, cost: i32, keywords: Value, extra: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -101,7 +98,7 @@ pub fn legend() -> CardDef {
     )
 }
 
-/// An Immutable 2/2 copier (§6.1): its text can't be changed, so it copies nothing.
+/// An Immutable 2/2 copier (§6.1): its text can't change, so it copies nothing.
 pub fn immutable_copier() -> CardDef {
     unit(
         18503,
@@ -281,7 +278,7 @@ fn ping(amount: i32) -> Effect {
     effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": amount })))
 }
 
-/// "Aura: your other Units have +1 Attack." Instance data only, as an aura's `applies` must read.
+/// "Aura: your other Units have +1 Attack.", reading instance data only, as an aura's `applies` must.
 fn lend_attack() -> AuraHook {
     aura_hook(|a| {
         let me = a.self_.id.clone();
@@ -300,7 +297,7 @@ fn lend_attack() -> AuraHook {
     })
 }
 
-/// A copier's Cry: copy the chosen Unit's text, its Radiant text when `radiant`.
+/// A copier's Cry: copy the chosen Unit's text, Radiant text when `radiant`.
 fn copier_script(radiant: bool) -> CardScripts {
     both(Script {
         targets: vec![TargetDecl::target(
@@ -318,8 +315,8 @@ fn copier_script(radiant: bool) -> CardScripts {
     })
 }
 
-/// Wormhole's answer: the opponent's beneficial Spell, countered into this player's hand and cast by
-/// them for their own side — made Radiant first on the Radiant face.
+/// Wormhole's answer: the opponent's beneficial Spell, countered into this player's hand and cast for their
+/// own side, made Radiant first on the Radiant face.
 fn wormhole_trigger(radiant: bool) -> TriggerDef {
     TriggerDef::new(
         "coc-wormhole",
@@ -529,7 +526,7 @@ pub static COC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(
     table
 });
 
-/// Merge this file's cards into whatever catalog and scripts the test registered first.
+/// Merges this file's cards into the catalog and scripts the test registered first.
 pub fn register_card_on_card() {
     let mut defs = registered_catalog().clone();
     for entry in COC_DEFS.iter() {
@@ -541,9 +538,9 @@ pub fn register_card_on_card() {
     register_scripts(all_scripts);
 }
 
-// The verbs' tests' board helpers, shared by `card_on_card.rs` and `unit_text.rs` (two binaries)
+// Board helpers shared by `card_on_card.rs` and `unit_text.rs` (two binaries)
 
-/// p1's first main phase, both mulligans kept, ten mana a side and #1850's cards registered.
+/// p1's first main phase, both mulligans kept, ten mana a side, #1850's cards registered.
 pub fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(&format!("coc-{seed}"), None)).state;
     register_card_on_card();
@@ -600,8 +597,8 @@ pub fn pass(state: &GameState) -> ReduceResult {
     act_ok(state, json!({ "type": "endTurn", "playerId": state.active }))
 }
 
-/// Apply one effect as `self_id`'s (none: no card) for `controller`, then settle, as a resolving
-/// card's would.
+/// Applies one effect as `self_id`'s (none: no card) for `controller`, then settles, as a resolving card's
+/// would.
 pub fn apply(
     state: &mut GameState,
     self_id: Option<&str>,

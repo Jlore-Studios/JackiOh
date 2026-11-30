@@ -566,8 +566,7 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
     }
 
     /// R4524003: a carried Unit uses no Activate (R446): the reducer refuses one before finding the ability,
-    /// as the listing offers none (fuzz handicapped seed 1186 accepted a carried Dormant Starship hull's
-    /// unlisted launch).
+    /// as the listing offers none.
     #[test]
     fn r4524003_a_carried_unit_uses_no_ability_the_reducer_refuses_one_and_the_listing_offers_none() {
         let TowerGame { state, rider, .. } = tower_game("carrier-activate");
@@ -853,7 +852,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
             stacked_onto(&live(&next, &holder.id)).map(|id| id.to_string()),
             Some(rider.clone())
         );
-        // The Unit goes (here destroyed in place); the carrier stays and takes no other.
+        // The Unit goes (destroyed in place); the carrier stays and takes no other.
         let mut sink = sink_for(&mut next);
         (destroy_all(json_as(json!({ "side": "self", "rows": ["units"] }))).apply)(&mut make_context(
             &mut sink,
@@ -878,7 +877,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
                 .unwrap_or_default()
                 .contains("taken its one Unit")
         );
-        // Leaving the field clears the note (R78): back as a new arrival, it takes one again.
+        // Leaving the field clears the note (R78): back anew, it takes one again.
         let gone = live(sink.state, &holder.id);
         bounce_card(&mut sink, &gone);
         let gone = &live(sink.state, &holder.id);

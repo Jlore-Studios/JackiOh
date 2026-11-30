@@ -1,5 +1,5 @@
 //! `shuffleInto` at the library's bottom (ME-DECK-BOTTOM): a fresh card put last, no rng draw, refused by a
-//! full library (R80). Used by Meditative #49 YileGPT (R80, R310).
+//! full library (R80); Meditative #49 YileGPT's (R80, R310).
 
 use jackioh_engine::config::LIBRARY_CAP;
 use jackioh_engine::effects::shuffle_into;
@@ -68,7 +68,7 @@ mod r80_the_named_end_of_the_library {
             })))],
             &mut make_context(&mut sink, None, by(P1)),
         );
-        // Nothing created or moved: still at the cap, the refusal reported.
+        // Nothing created or moved: at the cap, the refusal reported.
         assert_eq!(sink.state.players.p1.library.len(), LIBRARY_CAP as usize);
         assert!(
             sink.events

@@ -1,5 +1,5 @@
-//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana up to the limit via the
-//! one affordability function, the repayment schedule with forgiveness (R1224), and the shared line.
+//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana up to the limit, repayment
+//! with forgiveness (R1224), and the shared line.
 
 use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
 use jackioh_engine::testkit::*;
@@ -64,7 +64,7 @@ mod r1223_borrowing {
         assert_eq!(credit_available(&after, PlayerId::P1), 1);
         assert_eq!(spendable_mana(&after, PlayerId::P1), 1);
 
-        // The second body needs 3, 1 is spendable: the listing hides it, the reducer refuses it.
+        // The second body needs 3, 1 is spendable: hidden from the listing, refused by the reducer.
         let second = after
             .players
             .p1
@@ -193,7 +193,7 @@ mod r1224_repayment {
             json!({}),
         );
         state.players.p1.owed_instalments = Some(vec![3, 1, 1, 1]);
-        // A refresh giving nothing forgives the instalment: mana stays 0, the rest dropped.
+        // A refresh giving nothing forgives the instalment: mana stays 0.
         refresh_for(&mut state, PlayerId::P1, 0);
         assert_eq!(state.players.p1.mana.current, 0);
         assert_eq!(state.players.p1.owed_instalments, Some(vec![1, 1, 1]));
@@ -260,7 +260,7 @@ mod r1224_repayment {
         assert_eq!(before.used, Some(false), "the lapsing face shows the line unused");
         state.players.p1.mana.current = 0;
         assert_eq!(pay_on(&mut state, PlayerId::P1, 2), 2);
-        // Both seats see the schedule: public, as Hinder's is.
+        // Both seats see the schedule: public, as Hinder's.
         for viewer in [PlayerId::P1, PlayerId::P2] {
             let view = view_for(&state, viewer);
             let side = if viewer == PlayerId::P1 {

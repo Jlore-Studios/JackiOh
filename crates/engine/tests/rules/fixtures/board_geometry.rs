@@ -1,10 +1,5 @@
-//! Test-only cards for board geometry and damage routing (issue #3554, R3554000–R3554009):
-//! plain Units, an Armored one, a Cleaver, a Taunt, a GIGA, a Crater, a +1-attack aura, a hole Spell
-//! (Radiant: opponent only), a slash Spell (Radiant: the lane pick), an untargeted blast, a targeted
-//! bolt, Units whose Cry sweeps the enemy or summons a plain one, a Lancer (Flexible, Discovers its
-//! tile), a Vela (every tile, Cleave, laser), an Arc (chain lightning) and a Fuse (Ranged, sweep
-//! 5/3), so the engine never imports `crates/cards`. Ids are `geo-` from 35540, clear of every other
-//! fixture file's.
+//! Test-only cards for board geometry and damage routing (#3554, R3554000–R3554009), each described below,
+//! so the engine never imports `crates/cards`. Ids `geo-` from 35540, clear of every other fixture file's.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -102,7 +97,7 @@ fn flagged(flags: StaticFlags) -> Script {
     }
 }
 
-/// A Spell aimed at one Unit, its Cry the effects `make` builds.
+/// A Spell aimed at one Unit, its Cry what `make` builds.
 fn aimed(make: fn() -> Vec<Effect>) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))],
@@ -298,7 +293,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// The engine's fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
 pub fn register_geometry_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

@@ -1,8 +1,7 @@
-//! MD-D31 (docs/meditative-set.md M5): exile on damage (R1124).
-//!
-//! Damage a card with `StaticFlags.exiles_on_damage` deals to a Unit marks it (SPEC §4.4 step 7),
-//! and the next state check exiles it ahead of deaths (SPEC §4.5 step 1): no Death, no Reborn, no
-//! `destroyed`. A hit the pipeline stopped dealt no damage, so it marks nothing.
+//! MD-D31 (docs/meditative-set.md M5): exile on damage (R1124). Damage from a card with
+//! `StaticFlags.exiles_on_damage` marks a Unit (SPEC §4.4 step 7), and the next state check exiles it ahead
+//! of deaths (SPEC §4.5 step 1): no Death, no Reborn, no `destroyed`. A hit the pipeline stopped dealt no
+//! damage, so marks nothing.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -11,7 +10,7 @@ use crate::rules::fixtures::combat::{big_body, indestructible, plain, shielded};
 use crate::rules::fixtures::combat_judge::{banisher, banisher_cleave, combat_judge_game};
 use crate::rules::fixtures::harness::{live, put, run_on_sink as run, slot};
 
-/// A game at turn 4, P1's main phase, with the combat-judge fixtures registered.
+/// Turn 4, P1's main phase, the combat-judge fixtures registered.
 fn board(seed: &str) -> GameState {
     let mut state = combat_judge_game(seed, None);
     state.turn = 4;
@@ -20,7 +19,7 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-/// `declare_attack` with the attacker read live off the sink.
+/// `declare_attack`, the attacker read live off the sink.
 fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target: AttackTarget) -> Option<String> {
     let attacker = live(sink.state, attacker_id);
     declare_attack(sink, &attacker, &target)
@@ -65,7 +64,7 @@ fn pile_of(state: &GameState, player: PlayerId, pile: &str) -> Vec<String> {
 
 #[test]
 fn r1124_exiled_before_deaths_no_death_reborn_destroyed() {
-    // A 2/2 Banisher into a 3/3: exiled, though the strike back destroyed the Banisher first.
+    // A 2/2 Banisher into a 3/3: exiled, though the strike back killed the Banisher first.
     let mut state = board("r1124-exiled");
     let attacker = put(
         &mut state,
@@ -85,7 +84,7 @@ fn r1124_exiled_before_deaths_no_death_reborn_destroyed() {
 
 #[test]
 fn r1124_shield_indestructible_zero_stop_it() {
-    // Divine Shield stops the whole hit: nothing marked, nothing exiled, the shield spent instead.
+    // Divine Shield stops the whole hit: no mark, no exile, the shield spent.
     let mut state = board("r1124-shield");
     let attacker = put(
         &mut state,
@@ -105,7 +104,7 @@ fn r1124_shield_indestructible_zero_stop_it() {
     assert!(exiled_ids(&events).is_empty());
     assert_eq!(live(&state, &defender.id).divine_shield_spent, Some(true));
 
-    // Indestructible takes nothing: nothing marked or exiled; only the Banisher dies, to the strike back.
+    // Indestructible takes nothing: no mark or exile; only the Banisher dies, to the strike back.
     let mut state = board("r1124-indestructible");
     let attacker = put(
         &mut state,
@@ -127,7 +126,7 @@ fn r1124_shield_indestructible_zero_stop_it() {
     assert_eq!(live(&state, &defender.id).zone.z(), ZoneName::Field);
     assert_eq!(live(&state, &defender.id).marked_exiled, None);
 
-    // The zero rule: a 0-damage hit from the Banisher marks nothing.
+    // The zero rule: a 0-damage hit marks nothing.
     let mut state = board("r1124-zero");
     let attacker = put(
         &mut state,

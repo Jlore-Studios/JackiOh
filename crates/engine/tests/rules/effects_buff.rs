@@ -1,5 +1,5 @@
-//! The buff and grantKeyword effects (BUILD M3-T1): layer 4 of §10.4, under layer 5's auras, plus §6.1's
-//! keyword set, Armor summing across sources and R21's random keyword pool. Fixture unit here (BUILD §0).
+//! The buff and grantKeyword effects (BUILD M3-T1): §10.4 layer 4, under layer 5's auras; §6.1's keyword
+//! set, Armor summing across sources, R21's random keyword pool. Fixture unit here (BUILD §0).
 
 use jackioh_engine::effects::{
     buff, buff_all_units, grant_keyword, grant_random_keywords, random_pool_keywords,
@@ -440,7 +440,7 @@ mod grant_keyword_s6_1_s10_4_m3_t1 {
         );
         assert_eq!(view(&state, &unit.id).armor, 3);
 
-        // Armor carries a number, so a second grant stacks.
+        // Armor carries a number: a second grant stacks.
         let me = Some(live(&state, &unit.id));
         run(
             &mut b,
@@ -707,8 +707,7 @@ mod r21_random_keywords_m3_t1 {
         );
         let mut b = Bench::new(&state);
 
-        // Drawn dry on a keywordless unit: all fifteen (R3551004), Taunt among them, never Charge or
-        // Indestructible.
+        // Drawn dry on a keywordless unit: all fifteen (R3551004), Taunt too, never Charge or Indestructible.
         run(
             &mut b,
             &mut state,
@@ -739,9 +738,8 @@ mod r21_random_keywords_m3_t1 {
         );
         let mut b = Bench::new(&state);
 
-        // Its printed Indestructible, no pool entry, still keeps Taunt out (R347). The roll is its own
-        // text's:
-        // an Indestructible Unit is Immutable (R4353000), refusing another card's (R5113000).
+        // Its printed Indestructible, no pool entry, still keeps Taunt out (R347); the roll is its own
+        // text's, as an Indestructible Unit is Immutable (R4353000), refusing another card's (R5113000).
         run(
             &mut b,
             &mut state,
@@ -792,8 +790,8 @@ mod r3778000_combat_keywords_follow_their_number {
 
     use crate::rules::fixtures::harness::{apply_now, both};
 
-    /// R3778000: "Aura: Has {keywords} random combat keywords", 3 base and 6 Radiant, with no arrival
-    /// draw, so a test draws its first list by hand.
+    /// R3778000: "Aura: Has {keywords} random combat keywords", 3 base and 6 Radiant; no arrival draw, so a
+    /// test draws the first list by hand.
     const AURA: &str = "bf-aura-keywords";
 
     fn aura() -> CardDef {

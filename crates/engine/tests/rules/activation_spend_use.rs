@@ -1,7 +1,7 @@
-//! R2521003 (#2521): `runActivation` with `spendUse` (S #26 ZolarKeth's "Activate your Universities") runs
-//! another card's ability only when unused this turn, as its own Activate counts (B3.2 rules 1, 3 and 9),
-//! then spends every use. It is no activation of the card's (no `activated` event) and R1876000's refusal is
-//! not read. Without `spendUse` nothing changes (R1876001).
+//! R2521003: `runActivation` with `spendUse` (S #26 ZolarKeth's "Activate your Universities") runs another
+//! card's ability only when unused this turn by its own Activate count (B3.2 rules 1, 3 and 9), then spends
+//! every use: no `activated` event, and R1876000's refusal is not read. Without `spendUse` nothing changes
+//! (R1876001).
 //!
 //! Fixtures: `fx-` defs from 25220 (BUILD §0).
 
@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::catalog::unit_def;
 use crate::rules::fixtures::harness::{both, setup_catalog};
 
-/// "Activate: Gain 1 mana" (a University's shape: once a turn, no target or mode).
+/// "Activate: Gain 1 mana" (a University: once a turn, no target or mode).
 const SCHOOL: &str = "fx-25220";
 /// "Activate 2: Gain 1 mana".
 const ACADEMY: &str = "fx-25221";
@@ -21,7 +21,7 @@ const ACADEMY: &str = "fx-25221";
 const DEAN: &str = "fx-25222";
 const GAIN: i32 = 1;
 const ACADEMY_USES: i32 = 2;
-/// The refusal of a once-a-turn ability used this turn (`why_cannot_activate_ability`).
+/// A used once-a-turn ability's refusal (`why_cannot_activate_ability`).
 const SPENT: &str = "that ability has already been used this turn";
 
 fn school() -> CardDef {
@@ -114,7 +114,7 @@ fn board(seed: &str, field: Value) -> Scenario {
     s
 }
 
-/// The effect run as a card's list would, p1 its controller, then the settle; its events.
+/// The effect run as p1's card's list would, then the settle; its events.
 fn apply(s: &mut Scenario, effect: Effect) -> Vec<GameEvent> {
     let state = s.state_mut();
     let mut events: Vec<GameEvent> = Vec::new();

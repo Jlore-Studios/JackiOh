@@ -1,5 +1,5 @@
-//! ME-TURN's lost refreshes and extra turns (SPEC §2.2, §2.3, R844–R847): Meditative #18,
-//! #19 and #19.1's systems, proved here through fixture-free effects so the engine owns them.
+//! ME-TURN's lost refreshes and extra turns (SPEC §2.2, §2.3, R844–R847): Meditative #18, #19 and #19.1's
+//! systems, proved via fixture-free effects so the engine owns them.
 
 use jackioh_engine::effects::{gain_mana, lose_refreshes, next_turn_mana, take_extra_turn};
 use jackioh_engine::resolve::HookOptions;
@@ -9,8 +9,8 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{act, act_result, new_game, run_with_options as run};
 
-/// Past both mulligans, in p1's main phase on turn 1, with no automatic turn end on either seat
-/// (R82 would otherwise run a zero-mana turn on by itself).
+/// Past both mulligans, p1's main phase on turn 1, no automatic turn end on either seat (else R82 runs a
+/// zero-mana turn on by itself).
 fn playing(seed: &str) -> GameState {
     let decks = (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21));
     let mut state = begin_game(&new_game(&format!("extra-turns-{seed}"), Some(decks))).state;
@@ -73,7 +73,7 @@ mod r844_lost_refreshes {
         lose(&mut state, 1, as_p1());
         state.players.p1.mana.next_turn_mod = 2;
 
-        // Turn 3 is p1's next turn: the refresh gives 0 and spends the rider with it.
+        // Turn 3 is p1's next: the refresh gives 0, spending the rider.
         state = end_turn(&state);
         assert_eq!(state.active, PlayerId::P2);
         state = end_turn(&state);
@@ -121,7 +121,7 @@ mod r844_lost_refreshes {
         lose(&mut state, 2, as_p1());
         for viewer in [PlayerId::P1, PlayerId::P2] {
             let view = view_for(&state, viewer);
-            // P1's side is `you` for p1 and `opponent` for p2; p2's side carries no badge.
+            // P1's side is `you` for p1, `opponent` for p2; p2's carries no badge.
             let (side, other) = if viewer == PlayerId::P1 {
                 (&view.you, &view.opponent)
             } else {
@@ -246,7 +246,7 @@ mod r846_owed_turns {
         run(&mut state, take_extra_turn(json_as(json!({}))), as_p1());
         assert_eq!(state.players.p1.extra_turns, Some(1));
 
-        // P2's turn ends into p1's normal turn, which the owed turn follows.
+        // P2's turn ends into p1's normal turn; the owed turn follows.
         state = end_turn(&state);
         assert_eq!(state.active, PlayerId::P1);
         assert_eq!(state.players.p1.extra_turns, Some(1));
@@ -295,7 +295,7 @@ mod r847_rift_flag {
             "the first Rift reports its grant"
         );
 
-        // A second Rift resolves but grants no turn and reports nothing.
+        // A second Rift resolves, granting and reporting nothing.
         let second = run(&mut state, rift(), as_p1());
         assert_eq!(state.players.p1.extra_turns, Some(1));
         assert!(second.is_empty(), "no grant, no event");

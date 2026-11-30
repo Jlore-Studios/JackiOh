@@ -1,6 +1,6 @@
 //! Deck and graveyard triggers (Classic+ #37 Wardrum, Classic #47 Recurring Felinor) and "summon this from
-//! your hand or deck" (Classic #66 EU Striker; docs/classic-sets.md B5 E26), in R68's order by R464, never by
-//! hidden library position (§9.1); a library card's queue entry takes no number (R177).
+//! your hand or deck" (Classic #66 EU Striker; docs/classic-sets.md B5 E26) run in R68's order by R464, not
+//! hidden library position (§9.1); a library card's queue entry is unnumbered (R177).
 
 use jackioh_engine::testkit::*;
 
@@ -38,7 +38,7 @@ fn grave_card(state: &mut GameState, player: PlayerId, def_id: &str) -> CardInst
     card
 }
 
-/// A sink whose rng starts at the state's cursor, as reduce does.
+/// A sink with the rng at the state's cursor, as reduce does.
 fn with_sink<R>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -105,7 +105,7 @@ mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {
      {
         let mut state = board("r464-order");
         let hand = in_hand(&mut state, &prompts_fx::striker().id, PlayerId::P1, 1).remove(0);
-        // Created first, then second; laid in the library the other way round.
+        // Created first, then second; laid in the library reversed.
         let older = new_instance(
             &mut state,
             &prompts_fx::deck_watcher().id,
@@ -143,7 +143,7 @@ mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {
         assert!(index_of(&order, &older.id) < index_of(&order, &newer.id));
         assert!(index_of(&order, &newer.id) < index_of(&order, &grave.id));
         assert!(!order.contains(&filler.id));
-        // Active side first: p2's deck card comes after all of p1's.
+        // Active side first: p2's deck card after all of p1's.
         assert!(index_of(&order, &enemy_deck.id) > index_of(&order, &grave.id));
         let holders = holders_answering(&state, GameEventType::CardResolved);
         assert_eq!(
@@ -317,7 +317,7 @@ mod e26_summon_this_from_your_hand_or_deck {
             json_of(view_for(&state, PlayerId::P2))["pending"],
             json!({ "forYou": false, "pendingFor": "p1" })
         );
-        // The Spell resolved (its 1 landed) before the trigger answered it; the tail's 1 waits.
+        // The Spell resolved (its 1 landed) before the trigger answered; the tail's 1 waits.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 1);
         let mut copy = round_trip(&state);
         answer_keys(&mut state, &["mode:come"]);
@@ -347,7 +347,7 @@ mod e26_summon_this_from_your_hand_or_deck {
             .cloned();
         let zap_id = hand_card(&state, PlayerId::P1, &zap).id.clone();
         state = act_logged(&state, play_body(PlayerId::P1, &zap_id), &mut log).state;
-        // Wherever the deal left it, hand or deck, it answered the Spell.
+        // Hand or deck, wherever dealt, it answered the Spell.
         assert_eq!(
             unit_top(&state, PlayerId::P1, 0).map(|unit| unit.id),
             drum.map(|card| card.id)
@@ -359,7 +359,7 @@ mod e26_summon_this_from_your_hand_or_deck {
 mod e26_graveyard_triggers_classic_47 {
     use super::*;
 
-    /// p1's Trap fires on p2's play while `recurring` waits in p1's graveyard; returns that card after.
+    /// p1's Trap fires on p2's play with `recurring` in p1's graveyard; returns that card after.
     fn trap_fires(seed: &str, radiant: bool) -> (GameState, CardInstance) {
         let mut state = board(seed);
         let mut card = grave_card(&mut state, PlayerId::P1, &prompts_fx::recurring().id);
