@@ -463,7 +463,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
 
   const title = t("Opening {pack}", { pack: packName(pack) });
   const style = {
-    "--pack-tear-ms": PACK_TEAR_MS,
+    "--pack-tear-ms": `${String(PACK_TEAR_MS)}ms`,
     "--pack-hold-ms": PACK_HOLD_MS,
     "--pack-flip-ms": PACK_FLIP_MS,
   } as CSSProperties;

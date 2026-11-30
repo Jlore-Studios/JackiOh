@@ -90,9 +90,9 @@ describe("#1663 the pack object", () => {
       expect(object()).toHaveAttribute("data-state", state);
     }
     expect(object().querySelectorAll(".pack-object__seal"), "a crimped seal at each end").toHaveLength(2);
-    expect(object().style.getPropertyValue("--pack-tear-ms")).toBe(String(PACK_TEAR_MS));
-    expect(object().style.getPropertyValue("--pack-tear-spring-ms")).toBe(String(PACK_TEAR_SPRING_MS));
-    expect(object().style.getPropertyValue("--pack-shiver-ms")).toBe(String(PACK_TEAR_SHIVER_MS));
+    expect(object().style.getPropertyValue("--pack-tear-ms")).toBe(`${String(PACK_TEAR_MS)}ms`);
+    expect(object().style.getPropertyValue("--pack-tear-spring-ms")).toBe(`${String(PACK_TEAR_SPRING_MS)}ms`);
+    expect(object().style.getPropertyValue("--pack-shiver-ms")).toBe(`${String(PACK_TEAR_SHIVER_MS)}ms`);
     expect(object().style.getPropertyValue("--pack-shiver-px")).toBe(String(PACK_TEAR_SHIVER_PX));
     expect(object().style.getPropertyValue("--pack-tilt-deg")).toBe(String(PACK_TILT_DEG));
   });
@@ -105,7 +105,7 @@ describe("#1663 the pack object", () => {
     rerender(<PackObject pack="Core" size="scene" state="waiting" tearProgress={4} tearDurationMs={270} testid={ID} />);
     expect(object()).toHaveAttribute("data-state", "waiting");
     expect(object().style.getPropertyValue("--tear-progress"), "progress is normalized").toBe("1");
-    expect(object().style.getPropertyValue("--pack-tear-ms")).toBe("270");
+    expect(object().style.getPropertyValue("--pack-tear-ms")).toBe("270ms");
     expect(readSheet("pack-object.css")).toContain('.pack-object[data-state="waiting"] .pack-object__wrap');
   });
 

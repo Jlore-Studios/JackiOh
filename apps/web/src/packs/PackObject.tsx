@@ -117,9 +117,9 @@ export default function PackObject({
   const defaultProgress = state === "tearing" || state === "waiting" || state === "open" ? 1 : 0;
   const style = {
     "--tear-progress": clamp01(tearProgress ?? defaultProgress),
-    "--pack-tear-ms": tearDurationMs,
-    "--pack-tear-spring-ms": PACK_TEAR_SPRING_MS,
-    "--pack-shiver-ms": PACK_TEAR_SHIVER_MS,
+    "--pack-tear-ms": `${String(tearDurationMs)}ms`,
+    "--pack-tear-spring-ms": `${String(PACK_TEAR_SPRING_MS)}ms`,
+    "--pack-shiver-ms": `${String(PACK_TEAR_SHIVER_MS)}ms`,
     "--pack-shiver-px": PACK_TEAR_SHIVER_PX,
     "--pack-tilt-deg": PACK_TILT_DEG,
   } as CSSProperties;

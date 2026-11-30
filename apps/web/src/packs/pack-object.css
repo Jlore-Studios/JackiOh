@@ -4,7 +4,8 @@
    opacity (PackObject.test.tsx holds this sheet and packs.css to that); the pointer moves the sheen and
    the tilt by transform from `--pack-px` and `--pack-py` (0 to 1 across the face, 0.5 at rest), and the
    tear follows `--tear-progress`, takes its duration, spring and waiting shiver from the named pack
-   variables, and the tilt its reach from `--pack-tilt-deg`, all set from packs.ts.
+   variables (each carrying its own unit, so the sheet names no raw time), and the tilt its reach
+   from `--pack-tilt-deg`, all set from packs.ts.
    `data-motion="reduce"` holds the tilt, the sheen and the tear still. */
 
 .pack-object {
@@ -241,7 +242,7 @@
     scaleX(calc(1 - var(--tear-progress, 0)));
   opacity: calc(1 - var(--tear-progress, 0));
   transition-property: transform, opacity;
-  transition-duration: calc(var(--pack-tear-spring-ms) * 1ms);
+  transition-duration: var(--pack-tear-spring-ms);
   transition-timing-function: var(--ease-out);
 }
 
@@ -284,7 +285,7 @@
 /* ------------------------------------------------------------------------- tearing and open --- */
 
 .pack-object[data-state="tearing"] .pack-object__wrap {
-  animation: pack-object-swell calc(var(--pack-tear-ms) * 1ms) ease-in-out both;
+  animation: pack-object-swell var(--pack-tear-ms) ease-in-out both;
 }
 
 .pack-object[data-state="tracking"] .pack-object__seal--top {
@@ -292,12 +293,12 @@
 }
 
 .pack-object[data-state="tearing"] .pack-object__seal--top {
-  transition-duration: calc(var(--pack-tear-ms) * 1ms);
+  transition-duration: var(--pack-tear-ms);
   transition-timing-function: ease-in;
 }
 
 .pack-object[data-state="tearing"] .pack-object__flash {
-  animation: pack-object-flash calc(var(--pack-tear-ms) * 1ms) ease-out both;
+  animation: pack-object-flash var(--pack-tear-ms) ease-out both;
 }
 
 .pack-object[data-state="waiting"] .pack-object__seal--top,
@@ -306,7 +307,7 @@
 }
 
 .pack-object[data-state="waiting"] .pack-object__wrap {
-  animation: pack-object-shiver calc(var(--pack-shiver-ms) * 1ms) linear infinite alternate;
+  animation: pack-object-shiver var(--pack-shiver-ms) linear infinite alternate;
 }
 
 /* ---------------------------------------------------------------------------------- motion --- */
