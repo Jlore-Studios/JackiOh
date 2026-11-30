@@ -21727,19 +21727,12 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; sed -n 900,960p apps/web/src/routes/stats.css\"}\n- Bash: {\"command\": \"git diff a604c4bcd95be205b1e97ca9b6fa9bfd6eba33c5...HEAD -- apps/web/src/routes/stats.css\"}\n- said: Scope both selectors with `:has(.stats-fetch-live)`.\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/routes/stats.css'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" .stats-page .screen-nav__extra {\\n justify-content: flex-start;\\n }\\n\\n .stats-current-patch {\\n \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5498/e2e/cypress/component/stats-header.cy.tsx\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5498/e2e/cypress/component/stats-header.cy.tsx\", \"old_string\": \" });\\n }\\n});\\n\", \"new_string\": \" });\\n }\\n});\\n\\n// A player's \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5498/e2e/cypress/component/stats-header.cy.tsx\", \"old_string\": \"/** Subpixel slack\", \"new_string\": \"/** How far from the viewpor\u2026\n- Bash: {\"command\": \"cd e2e && pnpm exec cypress run --component --spec cypress/component/stats-header.cy.tsx 2>&1 | tail -40\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5498 && python3 - <<'E'\\np='e2e/cypress/component/stats-header.cy.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" expect(card.right, \\\"button at the row's\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5498 && cp apps/web/src/routes/stats.css /tmp/stats.bak && sed -i 's/\\\\.screen-nav__extra:has(\\\\.stats-fetch-live) > \\\\.stats-current-patch/.stats-cu\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/spacing.test.ts src/routes/stats.test.tsx src/stats/FetchLive.test.tsx 2>&1 | grep -E \\\"Tests|Test Files|FAIL\\\"; git diff --stat | tail -1; echo \\\"## State\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: make /stats' Fetch live button the same size as Show card text\"} --> Fetch live now has its own class, `stats-fetch-live`. It sits at the same height and top as Show card text at 390 and 1280 wide. `.stats-retry-btn` and the Retry buttons are unchanged.\u2026"
       },
-      "hold": {
-        "ends": "2026-11-30T07:37:04Z",
-        "lifted": "2026-11-30T06:03:06Z",
-        "owner": "claude-1",
-        "since": "2026-11-30T05:37:04Z",
-        "until": "2026-11-30T06:00:00Z",
-        "why": "it refused a call"
-      },
       "issue": 5480,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-11-30T04:08:16Z",
+        "claimed": true,
+        "claimed_at": "2026-11-30T06:06:43Z",
         "from_run": "46344761612",
         "gates": [
           {
@@ -21835,7 +21828,7 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-11-30T04:06:32Z",
-      "run_id": "46351324297",
+      "run_id": "pending:74704a4a-1796018773",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -21855,7 +21848,7 @@
         "provider": "claude-1",
         "run": "46351324297"
       },
-      "started_at": "2026-11-30T04:08:16Z",
+      "started_at": "2026-11-30T06:06:43Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -22277,9 +22270,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T06:05:59Z",
+    "at": "2026-11-30T06:06:43Z",
     "url": "",
-    "what": "review #5506 on claude-4"
+    "what": "review #5498 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-30T05:54:31Z",
