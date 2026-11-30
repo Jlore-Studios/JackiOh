@@ -20798,15 +20798,8 @@
       "taken_asks": []
     },
     "5475": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46327949651",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T00:32:30Z",
-        "until": "2026-11-30T01:02:30Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T00:32:21Z",
         "difficulty": "medium",
@@ -20825,10 +20818,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "ept_5475() -> CardScripts` returning `CardScripts { base: bomb_cry(), radiant: bomb_cry() }`, documented `/// R767000: ...; KEPT_SCRIPTS folds those replays under it.` (copy the `sc\u2026\n- 2. In the same file, add `fn arrived` copied from `c205_doomsday_clock.rs:21-27`, and a new `fn bomb()` whose `Script` keeps the `resume` map and `DETONATE` unchanged but replaces `cry: Some(hook(...))` with `triggers: vec![TriggerDef::new(\"logic-bomb\", &[GameEventType::Summoned], |ctx, _event| { l\u2026\n- 3. Repeat steps 1\u20132 in `c151_logic_bomb.rs` with label `\"Plagiarized: Logic Bomb: destroys every enemy Unit\"`. Update both files' header comments: \"the Cry arms a `delay`\" becomes \"its arrival arms a `delay` (played or summoned, R5475000)\".\n- 4. Write `spec/rulings/R5475000.md` (front matter per `spec/README.md` \"Note format\"): id R5475000, title naming both cards and arrival, `cards` citing `\u00a74.4, \u00a76.3, R174, R1181000, R4593005, R2195003; IA #141, FvH #151`, `proven_in` the two script files and `crates/cards/src/history.rs`. Body: Hear\u2026\n- 5. Write `spec/pending/5475.md` with one `**[[R5475000]] ... (issue #5475, <date>)**:` paragraph naming what asked, which rows it edits (\u00a78.13 row 141, \u00a78.14 row 151), and the number taken.\n- 6. Edit row 141 (`spec/08-catalog/8.13-infinite-assault.md:168`) and row 151 (`spec/08-catalog/8.14-felinors-vs-humans.md:192`): replace \"the Cry arms a `delay`\" with \"its arrival arms a `delay`\", append `([[R5475000]])` to the countdown sentence. Leave R4590007's note untouched.\n- 7. Run `cargo jackioh patches \"Patch: summoned, copied and reborn Logic Bombs count down\" --source \"issue #5475\" --notes \"<what changed>\" --plays felinorsvshumans-151,infiniteassault-141`, then hand-write the fragment's `player` note (short title, one fact per line under `changes`/`fixes`, per `doc\u2026\n- 8. In `crates/cards/src/history.rs`, append to `KEPT_SCRIPTS`: `(crate::scripts::infinite_assault::c141_logic_bomb::ID, \"fragment:<stem>\", crate::scripts::infinite_assault::c141_logic_bomb::script_kept_5475)` and `(crate::scripts::felinors_vs_humans::c151_logic_bomb::ID, \"fragment:<stem>\", crate::s\u2026\n- 9. In `history.rs`'s `#[cfg(test)] mod`, add `fn r5475000_r767000_games_before_it_fold_logic_bombs_under_the_kept_scripts()` mirroring the `r5414000_...` test at the file's tail: same `KEY` = `\"fragment:<stem>\"`, both ids, `kept_row`/`fn_addr_eq` assertions over the shipped order.\n- ## Tests\n- - `crates/cards/src/scripts/infinite_assault/c141_logic_bomb.rs` and `.../felinors_vs_humans/c151_logic_bomb.rs`, same five tests each (mirror imports of `c116_megabase.rs`'s tests mod for `run_as` + `summon` from the prelude):\n- - `r5475000_a_summoned_bomb_fires_on_its_controller_3rd_turn_and_shows_a_badge`: `run_as(&mut s, summon(...ID...), P1)` onto a board with two enemy vanilla Units; assert the countdown badge and destruction at the start of P1's 3rd turn after arrival, Units alive before.\n- - `r5475000_a_summoned_radiant_bomb_fires_on_the_2nd_turn`: summon with `\"radiant\": true`; fires at P1's 2nd turn.\n- - `r5475000_a_summoned_bomb_killed_before_it_fires_is_defused`: summon, Hit Job it, pass 3+ rounds, enemy Units alive.\n- - `r5475000_a_reborn_bomb_starts_a_fresh_countdown`: play that set's Phoenix Protocol (IA #115 / FvH #195), then the bomb (gains Reborn), kill it with Hit Job; after it returns, assert the badge is back and it fires 3 of its controller's turns after the return.\n- - `r5475000_a_summoned_copy_counts_its_arrival_controller_turns`: summon the bomb on P1's side via `run_as` (P1 controller) with P2 Units on board; assert P2's Units (not P1's) are destroyed \u2014 R4590007's side rule under the new trigger.\n- - Existing `r4590007_*` tests in both files stay byte-identical and must pass (played path now fires through the arrival trigger on the same turn).\n- - `crates/cards/src/history.rs`: the `r5475000_...` fold test above.\n- - Commands: `cargo test -p jackioh-cards logic_bomb`, `cargo test -p jackioh-cards history`, `cargo jackioh spec check`, `cargo jackioh patches check`, `cargo jackioh classify --base origin/main --claims`, `cargo fmt --check`, `cargo clippy -p jackioh-cards --all-targets -- -D warnings`.\n- ## Done when\n- - [ ] Summoned/copied/reborn/rolled-back bombs show the badge and destroy every enemy Unit at the arrival controller's 3rd turn (Radiant 2nd).\n- - [ ] A summoned bomb killed early is defused; a Reborn return restarts the countdown; a copy on your side counts your turns against the opponent.\n- - [ ] Played bombs fire on the same turn as before; all `r4590007_*` tests pass unchanged.\n- - [ ] The kept-script fold test passes (pre-change summoned-bomb replays fold to their recorded hash).\n- - [ ] `logic_bomb` tests, `history` tests, `spec check`, `patches check`, `classify --claims`, `fmt --check`, and `clippy` all pass.\n- ## Risks\n- - Trigger ordering: the countdown `delay` now plants from the trigger loop instead of the Cry, so its order among other on-summon triggers can differ; that is why the kept script covers even played-bomb replays. Keep the delay's `at`/`watch`/`data`/`label` identical to the old Cry's so only the pla\u2026\n- - Reborn timing: the fresh countdown starts when the Reborn body arrives (its own `Summoned`), not when the first bomb died; anchor the test's turn count on the return, and reject any fix that re-arms in the Cry.\n- - The reprint must take the change as its own rule (R2195003): do not re-export or share one constructor across the two files.\n- ## Open questions\n- None. Every behavior is settled by the printed text, R4593005, and the precedents cited above.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5475 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5475/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T00:16:51Z",
       "owner_why": "it plans it",
@@ -20841,9 +20833,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T00:15:37Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46327949651",
+      "run_id": "pending:caa1f718-1795998820",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T00:16:51Z",
+      "started_at": "2026-11-30T00:34:01Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20902,9 +20894,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T00:24:37Z",
+    "at": "2026-11-30T00:34:01Z",
     "url": "",
-    "what": "plan #5476 on muse"
+    "what": "build #5475 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T00:23:05Z",
