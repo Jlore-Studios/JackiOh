@@ -22592,14 +22592,6 @@
         "reason": "`claude-8` stops mid-call: 5-hour usage is 88%, at or over its 85% cap; it resets at 2026-11-30T14:40:00Z",
         "trail": "| grep -v\u2026\n- Bash: {\"command\": \"grep -rn 'notifications_unread' crates/server/src | grep -v 'fn notifications_unread' | cut -c1-200; grep -n 'pub async fn social_snapshot' -A12 crates/server/src/social/reads.rs | grep \u2026\n- Bash: {\"command\": \"sed -n 20,36p crates/server/src/social/reads.rs; sed -n 228,238p crates/server/src/notifications/mod.rs\", \"description\": \"Read social_snapshot's transaction\"}\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -20; echo \\\"FMT EXIT ${PIPESTATUS[0]}\\\"\", \"description\": \"Check formatting\"}\n- Bash: {\"command\": \"echo \\\"- run 5: rewrote State; reviewed server diff (RLS lets the recipient read both joined tables); fmt clean. Running spec check + clippy.\\\" >> .bot-notes.md; (timeout 2400 cargo jack\u2026\n- said: Meanwhile, I'll review the test and web diffs.\n- Bash: {\"command\": \"git diff 728054dbf76612a338ed2ea432dc5190e53e4337 -- apps/web/src | head -260\", \"description\": \"Review web diff\"}\n- Bash: {\"command\": \"cat spec/rulings/R5535000.md spec/pending/5535.md; git diff 728054dbf76612a338ed2ea432dc5190e53e4337 -- spec/09-architecture | grep '^[+-]' | cut -c1-50 | head\", \"description\": \"Read the\u2026\n- Bash: {\"command\": \"grep -rn -o -E '.{0,200}lobbyInviteGone.{0,200}' spec/0*/ | cut -c1-500; git diff 728054dbf76612a338ed2ea432dc5190e53e4337 -- spec/09-architecture/9.5-matchmaking-lifecycle.md | grep -o \u2026\n- Bash: {\"command\": \"grep -rn -o -E '.{0,400}\\\\[\\\\[R5476000\\\\]\\\\].{0,100}' spec/0*/ | cut -c1-600; grep -rn -o -E '.{0,200}\\\\[\\\\[R3214000\\\\]\\\\].{0,200}' spec/09-architecture/9.5-matchmaking-lifecycle.md | cu\u2026\n- Bash: {\"command\": \"git diff 728054dbf76612a338ed2ea432dc5190e53e4337 -- crates/server/tests/store/contract.rs | head -200\", \"description\": \"Review store contract test diff\"}\n- said: Run 4's contract case is sound. One comment in it names the wrong sender: Bo sent the request, not Ana. I'm fixing that wording.\n- Bash: {\"command\": \"grep -n \\\"Cy's rows name Ana's request and challenge\\\" crates/server/tests/store/contract.rs\", \"description\": \"Locate the comment\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5535/crates/server/tests/store/contract.rs\", \"offset\": 16810, \"limit\": 2}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5535/crates/server/tests/store/contract.rs\", \"old_string\": \" // Cy's rows name Ana's request and challenge, which were never sen\u2026\n- Bash: {\"command\": \"git diff 728054dbf76612a338ed2ea432dc5190e53e4337 -- crates/server/tests/store/contract.rs | sed -n 200,240p; grep -n 'r5535000_unread_counts' crates/server/tests/store/contract.rs\", \"de\u2026\n- said: While spec check and clippy run, I'm checking whether any e2e spec or other test relied on a cancelled request or challenge still lighting the bell.\n- Bash: {\"command\": \"grep -rln 'notificationsUnread\\\\|bellDot\\\\|inboxTestid.dot\\\\|notificationDot' e2e apps/web/src --include=*.ts --include=*.tsx 2>/dev/null | head -20\", \"description\": \"Find tests reading \u2026\n- Bash: {\"command\": \"grep -rln -i 'notification\\\\|inbox' e2e/cypress 2>/dev/null | head; grep -rn 'notificationsUnread' crates/server/tests | cut -c1-140 | wc -l\", \"description\": \"Check e2e specs that touch \u2026\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-5535/58b5f8ec-0d70-4abd-b539-c08841174367/tasks/bprwvhfxp.output\"}\n- Bash: {\"command\": \"grep -n -i 'cancel\\\\|DELETE\\\\|withdraw\\\\|unread\\\\|dot' e2e/cypress/e2e/58-notifications.cy.ts e2e/cypress/e2e/57-inbox.cy.ts | cut -c1-200 | head -40\", \"description\": \"Check the inbox an\u2026\n- Bash: {\"command\": \"grep -n -i 'request\\\\|challenge\\\\|bell' e2e/cypress/e2e/58-notifications.cy.ts | cut -c1-200 | head -30\", \"description\": \"Inspect what the notifications e2e spec does\"}\n- said: No e2e spec cancels a request or challenge and then reads the bell; 57's DELETEs are only cleanup. Now the docs diff:\n- Bash: {\"command\": \"git diff 728054dbf76612a338ed2ea432dc5190e53e4337 -- docs crates/server/README.md apps/web/README.md | grep '^[+-]' | cut -c1-700\", \"description\": \"Review docs and README diff\"}\n- Bash: {\"command\": \"grep -n 'fn r5535000\\\\|^mod \\\\|^ mod ' crates/server/tests/api/daily.rs crates/server/tests/api/friends.rs crates/server/tests/actor/social_live.rs | grep -B1 'r5535000' | cut -c1-160; g\u2026\n- said: The cited test paths exist. Next, the API and socket tests:\n- Bash: {\"command\": \"sed -n 1371,1570p crates/server/tests/actor/social_live.rs\", \"description\": \"Read the social_live test additions\"}\n- said: Run 4's tests check what the issue asks for. I'm waiting on spec check and clippy before running the server suite.\n- Bash: {\"command\": \"for i in $(seq 1 170); do if grep -q 'CLIPPY EXIT' /tmp/checks-5535-r5.log 2>/dev/null; then break; fi; sleep 10; done; cat /tmp/checks-5535-r5.log\", \"description\": \"Wait for spec check \u2026\n- said: Spec check passes (\"2952 rulings \u2026 ok\") and server clippy exits 0. Next I'm running the server crate's full test suite.\n- Bash: {\"command\": \"echo \\\"- run 5: spec check ok, clippy -p jackioh-server ok. Running cargo test -p jackioh-server (full).\\\" >> .bot-notes.md; timeout 3000 cargo test -p jackioh-server 2>&1 | grep -E '^te\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/server/tests/db/run.sh | grep -v '^\\\\s*$' | head -50\", \"description\": \"Read the Postgres suite script\"}\n- said: While the suite runs, I'm reading the API test rewrites.\n- Bash: {\"command\": \"git diff 728054dbf76612a338ed2ea432dc5190e53e4337 -- crates/server/tests/api/ | grep '^[+-]' | head -150\", \"description\": \"Review API tests diff\"}\n- Bash: {\"command\": \"for i in $(seq 1 280); do if grep -q 'TEST EXIT' /tmp/claude-1001/-home-runner-work--temp-work-item-5535/58b5f8ec-0d70-4abd-b539-c08841174367/tasks/bm2vip06r.output 2>/dev/null; then bre\u2026\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-5535/58b5f8ec-0d70-4abd-b539-c08841174367/tasks/bm2vip06r.output\"}\n- Bash: {\"command\": \"ps aux | grep -E 'cargo|rustc|jackioh_server|server-' | grep -v grep | awk '{print $3, $10, $11}' | head -8\", \"description\": \"Check what the test run is doing\"}"
       },
-      "hold": {
-        "ends": "2026-11-30T14:40:37Z",
-        "lifted": "2026-11-30T14:43:12Z",
-        "owner": "claude-8",
-        "since": "2026-11-30T12:40:37Z",
-        "until": "2026-11-30T14:40:00Z",
-        "why": "5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -22622,7 +22614,7 @@
       "queued_at": "2026-11-30T10:10:29Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "46413170968",
+      "run_id": "pending:d68684da-1796050032",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -22641,7 +22633,7 @@
         "provider": "claude-8",
         "run": "46413170968"
       },
-      "started_at": "2026-11-30T11:51:43Z",
+      "started_at": "2026-11-30T14:47:45Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -23035,9 +23027,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T14:46:54Z",
+    "at": "2026-11-30T14:47:45Z",
     "url": "",
-    "what": "review #5405 on claude-3"
+    "what": "build #5535 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-30T14:34:00Z",
