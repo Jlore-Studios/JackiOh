@@ -47765,7 +47765,8 @@
       "2026-11-30T11:27:43Z,muse,usage-command,after,46402177300,4,2026-11-30T15:13:00Z,8,2026-12-07T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
-      "2026-11-30T11:29:01Z,46406663554,muse,muse-spark-1.3-contributor,review,5538,medium,approved,,18.6,0,0,0,,2,4,8,8,1.2,,none,,1"
+      "2026-11-30T11:29:01Z,46406663554,muse,muse-spark-1.3-contributor,review,5538,medium,approved,,18.6,0,0,0,,2,4,8,8,1.2,,none,,1",
+      "2026-11-30T11:28:16Z,46402177300,muse,muse-spark-1.3-contributor,build,5536,medium,built,,45.3,0,0,0,,1,4,7,8,29.6,claude-6,none,cap,1"
     ]
   },
   "version": 1
