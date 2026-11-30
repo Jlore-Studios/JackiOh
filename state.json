@@ -21256,6 +21256,7 @@
         "by": "`gpt` (medium)",
         "sha": "56d6a25b4b9d097896ee560fd7efcc3bbd86621d"
       },
+      "closed_at": "2026-11-30T02:38:12Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -21266,6 +21267,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "gpt",
+      "merged": true,
       "pending_request": false,
       "provider": "gpt",
       "queued_at": "2026-11-30T02:06:34Z",
