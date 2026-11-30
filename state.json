@@ -22494,10 +22494,10 @@
     "what": "review #5492 on muse"
   },
   "last_sweep": {
-    "at": "2026-11-30T08:17:48Z",
+    "at": "2026-11-30T08:24:33Z",
     "notes": [
       "#5314 is held for `claude-6` until 03:00 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for a slot"
+      "runner gate: started 1 of 4 waiting run(s) (run 46380421841 on main); 3 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23203,7 +23203,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T08:17:48Z",
+  "loop_tick": "2026-11-30T08:24:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
