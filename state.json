@@ -16955,14 +16955,6 @@
         "reason": "`claude-7` stops mid-call: 5-hour usage is 71%, at or over its 70% cap; it resets at 2026-11-30T14:10:00Z",
         "trail": "5314; python3 -I /tmp/c5314/blocks.py dump crates/engine/src/zones.rs > /tmp/c5314/dump/crates__engine__src__zones.rs.txt; grep -c \\\"^@@\\\" /tmp/c5314\u2026\n- Bash: {\"command\": \"cd /tmp/c5314; cat > edits/crates__engine__tests__rules__fixtures__keywords_783.rs.txt <<'EOF'\\n@@ 1-3\\nTest-only cards for #783's five keywords, Ranged, Flying, Cloaked, Crater and Flas\u2026\n- Agent: {\"description\": \"Trim fixtures batch part A\", \"subagent_type\": \"fork\", \"prompt\": \"You are a fork. Your scope: ONLY these 12 files of the U03 batch, nothing else (I am doing the rules/*.rs files and a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; git diff HEAD -- crates/engine/src/zones.rs | head -120\", \"description\": \"Inspect the applied zones.rs diff\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; grep -c '^@@' /tmp/c5314/dump/crates__engine__src__wire__stats.rs.txt; grep -n '^@@' /tmp/c5314/dump/crates__engine__src__wire__stats.rs.txt | \u2026\n- Agent: {\"description\": \"Trim fixtures batch part B\", \"subagent_type\": \"fork\", \"prompt\": \"You are a fork. Your scope: ONLY these 12 files of the U03 batch, nothing else (I am doing the rules/*.rs files and a\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/edits; cat > crates__engine__tests__rules__balance_2727.rs.txt <<'EOF'\\n@@ 1-7\\n#2727: in hand, a Buff and a Nerf move a card's Cloaked and Crater oppositely. R2727000: a B\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/c5314/mine; cat > /tmp/c5314/mine/chk.py <<'EOF'\\nimport sys,re\\n# check an edits file: flag lines over 110 cols given header indent/marker\\nind=0; mk=''\\nfor n,l in enumer\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; grep -n '^mod tests\\\\|^#\\\\[cfg(test)\\\\]\\\\|^mod \\\\|^pub mod ' crates/engine/src/wire/stats.rs; wc -l /tmp/c5314/dump/crates__engine__src__wire__\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; for f in $(sed -n 22,27p /tmp/c5314/batches/U01.txt); do s=$(echo $f | sed 's#/#__#g'); python3 -I /tmp/c5314/blocks.py dump $f > /tmp/c5314/du\u2026\n- Read: {\"file_path\": \"/tmp/c5314/dump/crates__engine__src__wire__stats.rs.txt\", \"limit\": 420}\n- Bash: {\"command\": \"cd /tmp/c5314; cat > edits/crates__engine__tests__rules__fixtures__kill_credit.rs.txt <<'EOF'\\n@@ 1-3\\nFixture cards for a kill credited to another unit (R42, R412) and `is_cast_on_draw`\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/edits; cat > crates__engine__tests__rules__effects_cry.rs.txt <<'EOF'\\n@@ 1-4 //! 0\\nTrigger a Cry (docs/classic-sets.md B5 E13, R467; Classic #54 Rewind): a Unit's Cry run\u2026\n- said: The binary exists now. Let me run `comments diff` on the files done so far.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; grep -n -A1 '^\\\\s*// ------' crates/engine/src/wire/stats.rs | grep -v -- '-----' | head -40; grep -rn '^// ---' crates/engine/src --include=*.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; for n in feng_shui field flexible_evasive_frenzy freeze fruit generation giga hand_\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/dump; for n in layered_summons marketplace mb22 meditative_riders; do echo \\\"=== $n\\\"; cat crates__engine__tests__rules__fixtures__$n.rs.txt; done\", \"description\": \"Show du\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; grep \\\"tests/\\\" /tmp/c5314/pf_all.txt | awk '$4>0' | head -30; python3 -I /tmp/c5314/perfile.py $(cat /tmp/c5314/batches/U01.txt) | awk '$4>0' \u2026\n- Bash: {\"command\": \"cat > /tmp/c5314/mine/wrap.py <<'EOF'\\nimport sys,re\\n# Input: edits file with one paragraph per line; a line starting with \\\"^ \\\" forces a line break\\n# (continues same paragraph group \u2026\n- Bash: {\"command\": \"cd /tmp/c5314/dump; for f in destroy draw_while each enchant flicker fruit; do echo \\\"=== $f\\\"; cat crates__engine__tests__rules__effects_$f.rs.txt; done\", \"description\": \"Show next six \u2026\n- Bash: {\"command\": \"cat > /tmp/c5314/mine/join.py <<'EOF'\\nimport sys,re\\n# join consecutive text lines inside each block into one paragraph line\\nout=[]; buf=[]\\ndef flush():\\n if buf: out.append(' '.join(\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/c5314v2 && cat > /tmp/c5314v2/chk.py <<'EOF'\\nimport sys\\ndump, edits = sys.argv[1], sys.argv[2]\\nhdr = {}\\nfor l in open(dump, encoding='utf-8'):\\n if l.startswith('@@ '):\u2026\n- Read: {\"file_path\": \"/tmp/c5314/mine/zones.p1.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; sed -n 16,40p crates/engine/tests/rules/fixtures/meditative_riders.rs\", \"description\": \"Read meditative_riders def helper\"}\n- Bash: {\"command\": \"cd /tmp/c5314/edits; cat > crates__engine__tests__rules__effects_destroy.rs.txt <<'EOF'\\n@@ 1-3 //! 0\\nDestroy and Sacrifice (SPEC \\u00a76.3, \\u00a74.5, R11, R12, R46, R78, R2618000, BUI\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/edits; cat > crates__engine__tests__rules__call_to_chaos_meditative.rs.txt <<'EOF'\\n@@ 42-43\\nThe three editions' cries: this edition's table on MED; C+ #73's and Core #95'\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/dump; for f in give hand_exile heal health jade library; do echo \\\"=== $f\\\"; cat crates__engine__tests__rules__effects_$f.rs.txt; done\", \"description\": \"Show next six dumps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; sed -n 255,300p crates/engine/src/wire/stats.rs; sed -n 740,770p crates/engine/src/wire/stats.rs\", \"description\": \"View RolledOutcome doc and B\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; for f in $(sed -n 28,33p /tmp/c5314/batches/U01.txt); do s=$(echo $f | sed 's#/#__#g'); python3 -I /tmp/c5314/blocks.py dump $f > /tmp/c5314/du\u2026\n- Bash: {\"command\": \"cd /tmp/c5314; cat > edits/crates__engine__tests__rules__fixtures__layered_summons.rs.txt <<'EOF'\\n@@ 1-3\\nTest-only cards for layered summons (issue #1842): several Units summoned into \u2026\n- Bash: {\"command\": \"cd /tmp/c5314/dump; for n in mplus_b03 mplus_b07 night_market outside_data papaya play_gate; do echo \\\"=== $n\\\"; cat crates__engine__tests__rules__fixtures__$n.rs.txt; done\", \"descriptio\u2026\n- tool error: Exit code 137"
       },
-      "hold": {
-        "ends": "2026-11-30T14:43:35Z",
-        "lifted": "2026-11-30T14:12:41Z",
-        "owner": "claude-7",
-        "since": "2026-11-30T12:43:35Z",
-        "until": "2026-11-30T14:10:00Z",
-        "why": "5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -16985,7 +16977,7 @@
       "queued_at": "2026-11-28T16:33:09Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "46418468167",
+      "run_id": "pending:ae70a4f6-1796048197",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -17004,7 +16996,7 @@
         "provider": "claude-7",
         "run": "46418468167"
       },
-      "started_at": "2026-11-30T12:25:13Z",
+      "started_at": "2026-11-30T14:17:10Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -23225,9 +23217,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T14:16:20Z",
+    "at": "2026-11-30T14:17:10Z",
     "url": "",
-    "what": "review #5530 on claude-7"
+    "what": "build #5314 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-30T14:03:23Z",
