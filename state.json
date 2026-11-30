@@ -23199,6 +23199,13 @@
     "5562": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T20:18:49Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "No line of the hard rule holds: not engine rules, not the AI, no migration, ~5 files, and the tools-to-script contract is one JSON field the issue fully specifies."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
