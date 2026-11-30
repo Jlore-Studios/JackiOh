@@ -42768,42 +42768,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-11T06:55:45Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 3699,
-        "head": "3076d75ff7cb0a068cfb394b871d4b6ae1326e78",
-        "issue": 3667,
-        "merged_at": "2026-11-11T06:28:20Z",
-        "n": 205,
-        "pr": 3682,
-        "queued_at": "2026-11-11T06:28:20Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42973450742",
-        "sha": "3a3de664a2af7671dffa0eea43e6384963564a3c",
-        "started_at": "2026-11-11T06:34:59Z",
-        "status": "done",
-        "title": "Patch: daily super run failed",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-1",
@@ -46298,7 +46262,9 @@
           "provider": "muse"
         },
         "difficulty": "medium",
+        "done_at": "2026-11-30T14:26:03Z",
         "every": 5,
+        "findings": 0,
         "head": "843f24c95790ea564d1a1a819e7946fad53c3954",
         "issue": 5475,
         "last_why": "interrupted: `claude-4` stops before it starts: 5-hour usage is 72%, at or over its 70% cap; it resets at 2026-11-30T15:00:00Z",
@@ -46312,12 +46278,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:76ffcb15-1796048248",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46437423737",
         "sha": "c9312bf1804f1864365563dfe8a1cf3be83abf5d",
         "started_at": "2026-11-30T14:18:01Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a Logic Bomb that is summoned, copied or brought back counts down and goes off, as a played one does",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 706
