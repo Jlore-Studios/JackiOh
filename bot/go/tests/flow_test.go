@@ -1,8 +1,7 @@
-// Plan, work and deliver together, against the fake GitHub and a real bare repository.
-//
-// bot/tests/test_flow.py, ported (#467). flowHarness is its Harness, which a score of
-// other test files build on; flowAsk and flowReacted are its ask and reacted; flowMake,
-// flowUpdate and flowUpdateItem are the plan_mod.make and ctx.store.update calls the files make.
+// Plan, work and deliver together, against the fake GitHub and a real bare repository. Ported
+// from bot/tests/test_flow.py (#467). flowHarness is its Harness, which many other test files
+// build on; flowAsk and flowReacted are its ask and reacted; flowMake, flowUpdate and
+// flowUpdateItem are the plan_mod.make and ctx.store.update calls the files make.
 package tests
 
 import (
@@ -31,33 +30,26 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// flowPRNode is pr_node(h, number): the pull request's node id.
 func flowPRNode(h *flowHarness, number any) string {
 	n, _ := pyjson.AsInt(number)
 	return h.gh.GetPull(n).Str("node_id")
 }
 
-// flowHarnessOpts is Harness's keyword arguments; a zero field is the default.
 type flowHarnessOpts struct {
 	Env     map[string]string // env = None
 	At      time.Time         // at = NIGHT (the zero time is Night)
 	Machine []string          // machine = ()
-	// CommittedPlanLanes is plan_lanes=None among **cfg_overrides: make_config's keyword for the
-	// committed planning lanes.
+	// CommittedPlanLanes is make_config's `plan_lanes=None`: the committed planning lanes.
 	CommittedPlanLanes bool
-	// Overrides is the rest of **cfg_overrides: config.json keys, in order.
-	Overrides *pyjson.Object
-	// Chain keeps the committed `own_review_run` (#2748, 2026-11-02): a build hands its lane to its
-	// own review run, a second night of the harness (tests/own_review_test.go). Without it the
-	// harness builds, checks and reviews in one run (`own_review_run: false`), Squishy's flow and
-	// the night bot's for a conflict on a cleared change and a person's pull request, which the
-	// tests of everything else the review loop does (switches, rounds, sessions, wip, the review
-	// rule, ...) pin as they did before the chain.
+	Overrides          *pyjson.Object
+	// Chain keeps the committed `own_review_run` (#2748): a build hands its lane to its own review
+	// run, a second night of the harness (own_review_test.go). Without it the harness builds, checks
+	// and reviews in one run (`own_review_run: false`), which the tests of the rest of the review
+	// loop (switches, rounds, sessions, wip, ...) pin as they did before the chain.
 	Chain bool
 }
 
-// flowPlanArgs is plan.make's keyword arguments, which night passes on; a zero field is the
-// default.
+// flowPlanArgs is plan.make's keyword arguments, which night passes on.
 type flowPlanArgs struct {
 	Force   bool    // force = False
 	Item    *int    // item = None
@@ -65,7 +57,6 @@ type flowPlanArgs struct {
 	QuietOK *string // quiet_ok = None
 }
 
-// flowMake is plan_mod.make(ctx, **args).
 func flowMake(ctx *hctx.Context, args ...flowPlanArgs) *pyjson.Object {
 	var a flowPlanArgs
 	if len(args) > 0 {
@@ -78,7 +69,6 @@ func flowMake(ctx *hctx.Context, args ...flowPlanArgs) *pyjson.Object {
 	return plan.Make(ctx, a.Force, a.Item, mode, a.QuietOK)
 }
 
-// flowHarness is Harness: one repository, one fake GitHub, and the three jobs of a night run.
 type flowHarness struct {
 	root        string
 	origin      string
@@ -87,8 +77,7 @@ type flowHarness struct {
 	cfg         *config.Config
 	ctx         *hctx.Context
 	deliverRepo string
-	// setup is self._setup: (env, machine, overrides, at), plan_lanes among the overrides.
-	setup struct {
+	setup       struct {
 		env                map[string]string
 		machine            []string
 		overrides          *pyjson.Object
@@ -97,7 +86,6 @@ type flowHarness struct {
 	}
 }
 
-// newFlowHarness is Harness(test, env=None, at=NIGHT, machine=(), **cfg_overrides).
 func newFlowHarness(t *testing.T, opts ...flowHarnessOpts) *flowHarness {
 	t.Helper()
 	var o flowHarnessOpts
@@ -108,6 +96,7 @@ func newFlowHarness(t *testing.T, opts ...flowHarnessOpts) *flowHarness {
 	if at.IsZero() {
 		at = testsupport.Night
 	}
+	fakes.NoBackgroundGit(t) // before the temp dir, so its cleanup runs after nothing writes there (#3616)
 	h := &flowHarness{root: t.TempDir()}
 	h.origin, h.clone = fakes.MakeOrigin(h.root)
 	h.gh = fakes.NewFakeGitHub()
@@ -136,7 +125,7 @@ func newFlowHarness(t *testing.T, opts ...flowHarnessOpts) *flowHarness {
 }
 
 // committedHours is committed_hours: from now on, the subscriptions keep the hours
-// providers.json commits (claude-2 and claude-3 all day), with the same GitHub and state.
+// providers.json commits, with the same GitHub and state.
 func (h *flowHarness) committedHours() {
 	h.cfg = testsupport.MakeConfig(testsupport.Config{Env: h.setup.env, Machine: h.setup.machine,
 		CommittedHours: true, CommittedPlanLanes: h.setup.committedPlanLanes, Overrides: h.setup.overrides})
@@ -144,15 +133,13 @@ func (h *flowHarness) committedHours() {
 }
 
 // night is night(runner, **plan_args): plan, then work and deliver what it planned. `r` is any
-// runner the work job takes (a FakeRunner, or test_plan_draft's TrailRunner). Returns the plan
-// and the run's result ({} when it left none).
+// runner the work job takes. Returns the plan and the run's result ({} when it left none).
 func (h *flowHarness) night(r any, args ...flowPlanArgs) (*pyjson.Object, *pyjson.Object) {
 	planned := flowMake(h.ctx, args...)
 	out := filepath.Join(h.root, fmt.Sprintf("out-%d", flowOuts(h.root)))
 	if !pyjson.Equal(planned.Get("action"), "none") {
-		// The worker keeps the harness's clock (#3031): with the wall clock it stamped its records
-		// (a handoff's `at`, its readings) in real time beside everything else's fixed one, to the
-		// second, so how two of them compared could change from one run of the suite to the next.
+		// The worker keeps the harness's clock (#3031): with the wall clock it stamped its records in
+		// real time beside everything else's fixed one, so how two compared could change between runs.
 		worker := work.NewWorker(h.cfg, planned, r, h.clone, filepath.Join(h.root, "work"), out, nil, nil,
 			h.ctx.Now, nil, nil, nil)
 		worker.GH = h.gh // an own review run reads its pull request's CI here (#2748)
@@ -166,7 +153,6 @@ func (h *flowHarness) night(r any, args ...flowPlanArgs) (*pyjson.Object, *pyjso
 	return planned, result
 }
 
-// originSHA is origin_sha(branch): the branch's sha on origin, or "" (None) when it has none.
 func (h *flowHarness) originSHA(branch string) string {
 	sha := ""
 	err, ok := herr.Catch[*fakes.PyError](func() {
@@ -181,8 +167,7 @@ func (h *flowHarness) originSHA(branch string) string {
 	return sha
 }
 
-// flowOuts is len(list(root.glob("out-*"))): how many runs left their out folder in `root`, which
-// numbers the next one.
+// flowOuts is how many runs left their out folder in `root`, which numbers the next one.
 func flowOuts(root string) int {
 	found, err := filepath.Glob(filepath.Join(root, "out-*"))
 	if err != nil {
@@ -201,22 +186,17 @@ func flowUpdate(ctx *hctx.Context, change func(s *pyjson.Object), message ...str
 	ctx.Store.Update(func(s *pyjson.Object) any { change(s); return nil }, m)
 }
 
-// flowUpdateItem is `ctx.store.update(lambda s: state_item(s, number).update(**fields))`.
 func flowUpdateItem(ctx *hctx.Context, number int, fields *pyjson.Object) {
 	flowUpdate(ctx, func(s *pyjson.Object) { state.Item(s, number).Update(fields) })
 }
 
-// flowAtHour is `ctx.clock_fn.at = ctx.clock_fn.at.replace(hour=hour)`.
 func flowAtHour(ctx *hctx.Context, hour int) {
 	c := testsupport.ClockOf(ctx)
 	c.At = time.Date(c.At.Year(), c.At.Month(), c.At.Day(), hour, c.At.Minute(), c.At.Second(),
 		c.At.Nanosecond(), c.At.Location())
 }
 
-// flowLabels is labels=(...): the label names of a new thread.
 func flowLabels(names ...string) []string { return names }
-
-// ---------------------------------------------------------------------------- PlanTests
 
 func newFlowPlanWorld() (*fakes.FakeGitHub, *hctx.Context) {
 	gh := fakes.NewFakeGitHub()
@@ -268,10 +248,9 @@ func TestFlow_BothHalts(t *testing.T) {
 func TestFlow_UsageStop(t *testing.T) {
 	gh, ctx := newFlowPlanWorld()
 	gh.AddIssue(3, fakes.Issue{Labels: flowLabels(config.LabelBuild)})
-	// The readings the state file kept before there were several subscriptions are the first
-	// Claude account's. claude-1 has no weekly cap, so a spent week holds nothing back, while a
-	// spent 5-hour session still stops it. (A build claims its item, so each reading gets a
-	// fresh issue.)
+	// The readings the state file kept before there were several subscriptions are the first Claude
+	// account's. claude-1 has no weekly cap, so a spent week holds nothing back, while a spent
+	// 5-hour session still stops it.
 	flowUpdate(ctx, func(s *pyjson.Object) {
 		s.Set("usage", pyjson.New("seven_day", pyjson.New("utilization", 0.95),
 			"observed_at", "2026-09-30T02:00:00Z"))
@@ -283,7 +262,6 @@ func TestFlow_UsageStop(t *testing.T) {
 			"observed_at", "2026-09-30T02:00:00Z"))
 	})
 	assertIn(t, "`claude-1` 5-hour usage is 99%", flowMake(ctx).Str("reason"))
-	// A reading that cannot be dated never blocks for ever.
 	gh.AddIssue(5, fakes.Issue{Labels: flowLabels(config.LabelBuild)})
 	flowUpdate(ctx, func(s *pyjson.Object) {
 		s.Set("usage", pyjson.New("five_hour", pyjson.New("utilization", 0.99)))
@@ -348,7 +326,6 @@ func TestFlow_AConflictedBotPRIsQueued(t *testing.T) {
 }
 
 func TestFlow_AQueueLabelIsTakenEvenAfterFailures(t *testing.T) {
-	// Failing too often moves an item to bot:blocked; a queue label put back is a new request.
 	gh, ctx := newFlowPlanWorld()
 	gh.AddIssue(3, fakes.Issue{Labels: flowLabels(config.LabelBuild)})
 	flowUpdate(ctx, func(s *pyjson.Object) { state.Item(s, 3).Update(pyjson.New("failures", 3)) })
@@ -364,7 +341,6 @@ func TestFlow_EitherQueueLabelOnEitherKindOfThread(t *testing.T) {
 
 func TestFlow_SuggestionsWhenIdleUpToTheCap(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
-	// Every account's secret set, so their lanes are spare (`suggestions.spare_lanes`, #3659).
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{Cfg: testsupport.MakeConfig(testsupport.Config{Env: crossAll})})
 	for n := 20; n < 29; n++ {
 		gh.AddIssue(n, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
@@ -373,7 +349,6 @@ func TestFlow_SuggestionsWhenIdleUpToTheCap(t *testing.T) {
 	testsupport.IdleFor(ctx)
 	planned := flowMake(ctx)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("count")}, []any{"suggest", 1})
-	// Claimed: the clock starts again (#797), and no second survey starts while it runs.
 	assertEqual(t, dig(t, ctx.Store.Load(), "suggest", "idle_since"), clock.ISO(ctx.Now()))
 	gh.Runs.Set(ctx.Cfg.RunID, pyjson.New("status", "in_progress"))
 	assertEqual(t, flowMake(ctx).Get("action"), "none")
@@ -385,10 +360,8 @@ func TestFlow_SuggestionsWhenIdleUpToTheCap(t *testing.T) {
 	assertTrue(t, plan.SuggestionPlan(ctx, &plan.Lanes{Limit: 3}, true, "") == nil, "suggestion_plan is None")
 }
 
-// ---------------------------------------------------------------------------- FlowTests
-
-// An item's own run's approval ships it (2026-11-02, #2748): claude-1 builds it, its own reviewer
-// approves, and auto-merge turns on at the end of that run.
+// An item's own run's approval ships it (#2748): claude-1 builds it, its own reviewer approves,
+// and auto-merge turns on at the end of that run.
 func TestFlow_AnApprovedBuildBecomesAnAutoMergingPullRequest(t *testing.T) {
 	h := newFlowHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Title: "Make the rules v2", Labels: flowLabels(config.LabelBuild)})
@@ -404,13 +377,11 @@ func TestFlow_AnApprovedBuildBecomesAnAutoMergingPullRequest(t *testing.T) {
 	assertIn(t, "Approved on round 1", pull.Str("body"))
 	assertFalse(t, pull.Truthy("draft"))
 	assertIn(t, pull.Str("node_id"), h.gh.AutoMerge)
-	// Auto-merge on: `bot:merging` while CI and the merge queue run (#2748).
 	assertEqual(t, h.gh.LabelNames(pull.Int("number")), setOf(config.LabelPR, config.LabelMerging, "difficulty:medium"))
 	assertEqual(t, h.gh.LabelNames(12), setOf(config.LabelPROpen, "bot:planned", "difficulty:medium"))
 	assertIn(t, "Auto-merge is on", lastOf(t, h.gh.BotComments(12)))
 	usage := dig(t, h.ctx.Store.Load(), "providers", "claude-1", "usage")
 	assertEqual(t, dig(t, usage, "five_hour", "utilization"), 0.3)
-	// Its clearance says who built it and whose approval shipped it: the same subscription.
 	cleared := dig(t, h.ctx.Store.Load(), "items", fmt.Sprint(pull.Int("number")), "cleared")
 	assertEqual(t, []any{dig(t, cleared, "built_by"), dig(t, cleared, "approver", "provider")},
 		[]any{"claude-1", "claude-1"})
@@ -430,7 +401,6 @@ func TestFlow_AChangeToAReviewPathWaitsForAPerson(t *testing.T) {
 	said := lastOf(t, h.gh.BotComments(12))
 	assertIn(t, "`tsconfig.json`, which a person reviews", said)
 	assertIn(t, "labelled `ready for merge`: @jgoetzmann, it waits for you to merge it", said)
-	// Back in the queue it is no longer ready: a revision takes the label off.
 	queue.QueueRevise(h.ctx, pull.Int("number"), "jgoetzmann", false, "request", false, nil, nil)
 	assertFalse(t, h.gh.LabelNames(pull.Int("number"))["ready for merge"])
 }
@@ -485,8 +455,8 @@ func TestFlow_TheNextRunIsChainedWhileWorkRemains(t *testing.T) {
 		"review": workReviewer(workApprove)})
 	h.night(r)
 	// claude-1 has two lanes in its hours (its 100% cap, `lanes_by_cap`, #2748): the claim of #12
-	// chains a run for #13 while its second lane is free, and the run that finishes chains one
-	// more, which finds nothing and ends cheaply at its gate.
+	// chains a run for #13 while its second lane is free, and the run that finishes chains one more,
+	// which finds nothing and ends cheaply at its gate.
 	assertEqual(t, len(h.gh.Dispatches), 2)
 	workflows := []string{}
 	for _, d := range h.gh.Dispatches {
@@ -496,9 +466,8 @@ func TestFlow_TheNextRunIsChainedWhileWorkRemains(t *testing.T) {
 }
 
 func TestFlow_ARejectedBuildGoesToItsFinalAudit(t *testing.T) {
-	// Twice rejected in the run, the lane's rounds (2 here) are used: the kept work opens a
-	// ready pull request for its final audit (another subscription's when one is free) instead of
-	// drafting for a person.
+	// Twice rejected in the run, the lane's rounds (2 here) are used: the kept work opens a ready
+	// pull request for its final audit instead of drafting for a person.
 	h := newFlowHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild)})
 	r := workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "v2\n"}),
@@ -518,7 +487,6 @@ func TestFlow_ARejectedBuildGoesToItsFinalAudit(t *testing.T) {
 		"one is free or else its own", said)
 }
 
-// flowLimited is a call refused for its limit, until `resetAt`.
 func flowLimited(resetAt string) runner.Handler {
 	return func(request *runner.RunRequest) *runner.RunResult {
 		result := runner.NewRunResult(false, "")
@@ -598,11 +566,9 @@ func TestFlow_ARunThatDiesGoesToTheBackAndIsBlockedAfterTwo(t *testing.T) {
 	deliver.NewDeliverer(h.ctx, planned, out, h.deliverRepo, "", nil, "").Run()
 	assertEqual(t, h.gh.LabelNames(12), setOf(config.LabelBuild))
 	assertIn(t, "behind the others", lastOf(t, h.gh.BotComments(12)))
-	// Two lanes in its hours (#2748): the claim of #12 chained a run for #13 while claude-1's
-	// second lane was free; the died run chains nothing, and the died item itself waits out its
-	// backoff below.
+	// Two lanes in its hours (#2748): the claim of #12 chained a run for #13; the died run chains
+	// nothing, and the died item waits out its backoff below.
 	assertEqual(t, len(h.gh.Dispatches), 1)
-	// Its subscription is left alone a while; then #12, at the back, waits behind #13.
 	assertIn(t, "could not work", flowMake(h.ctx).Str("reason"))
 	flowAtHour(h.ctx, 4)
 	assertEqual(t, flowMake(h.ctx).Get("number"), 13)
@@ -732,14 +698,13 @@ func TestFlow_ARevisionRequestIsPushedToThePullRequest(t *testing.T) {
 	assertIn(t, "rename it to rules v2.1", r.Calls[0].Prompt)
 	assertEqual(t, h.originSHA("bot/issue-12"), result.Get("head"))
 	assertEqual(t, fakes.Git(h.origin, "show", result.Str("head")+":src/game.txt"), "v2.1")
-	// Its own run's reviewer approved the revision, which ships it (2026-11-02, #2748).
 	assertEqual(t, h.gh.LabelNames(40), setOf(config.LabelPR, config.LabelMerging))
 	assertIn(t, "PR_40", h.gh.AutoMerge)
 }
 
 func TestFlow_ARevisionTheReviewerRejectsGoesToItsFinal(t *testing.T) {
-	// Twice rejected, the lane's rounds (2 here) are used: the kept revision is pushed for its
-	// final audit, merging nothing by itself (#725, #2748).
+	// Twice rejected, the lane's rounds (2 here) are used: the kept revision is pushed for its final
+	// audit, merging nothing by itself (#725, #2748).
 	h := newFlowHarness(t)
 	start := fakes.PushBranch(h.origin, h.root, "bot/issue-12", map[string]string{"src/game.txt": "v2\n"})
 	fakes.Git(h.clone, "fetch", "-q", "origin")
@@ -755,7 +720,6 @@ func TestFlow_ARevisionTheReviewerRejectsGoesToItsFinal(t *testing.T) {
 }
 
 func TestFlow_SuggestionsOpenIssuesUpToTheCap(t *testing.T) {
-	// Every account's lanes spare, and one survey of everything (no `suggestions.areas`, #4026).
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Overrides: oneSurvey()})
 	h.gh.AddIssue(20, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
 	ideas := []string{}
@@ -774,12 +738,10 @@ func TestFlow_SuggestionsOpenIssuesUpToTheCap(t *testing.T) {
 		}
 	}
 	assertEqual(t, len(made), 9)
-	// #5483: no one votes on a suggestion, so its footer asks for no vote.
 	assertIn(t, "The judge decides it as it opens", made[0].Str("body"))
 	assertNotIn(t, "Comment `approve`", made[0].Str("body"))
 }
 
-// flowThreadLabels is {l["name"] for l in thread["labels"]}.
 func flowThreadLabels(thread *pyjson.Object) map[string]bool {
 	names := map[string]bool{}
 	for _, label := range pyjson.Objs(thread.Get("labels")) {
@@ -788,16 +750,12 @@ func flowThreadLabels(thread *pyjson.Object) map[string]bool {
 	return names
 }
 
-// ---------------------------------------------------------------------------- ReactionTests
-
-// flowAsk is ask(h, number, body, cid): a comment from the operator, through the event handler.
 func flowAsk(h *flowHarness, number int, body string, cid int) []string {
 	return events.Handle(h.ctx, "issue_comment", pyjson.New(
 		"action", "created", "sender", fakes.Operator.Copy(), "issue", pyjson.New("number", number),
 		"comment", pyjson.New("id", cid, "body", body, "user", fakes.Operator.Copy(), "author_association", "OWNER")))
 }
 
-// flowReacted is reacted(h, cid): the reactions put on comment `cid`, in order.
 func flowReacted(h *flowHarness, cid int) []string {
 	out := []string{}
 	for _, r := range h.gh.Reacted {
@@ -808,7 +766,6 @@ func flowReacted(h *flowHarness, cid int) []string {
 	return out
 }
 
-// flowBotReplies is ReactionTests.bot_replies: the bodies of the bot's comments on `number`.
 func flowBotReplies(h *flowHarness, number int) []string {
 	out := []string{}
 	for _, c := range h.gh.Comments.Get(number) {
@@ -818,8 +775,6 @@ func flowBotReplies(h *flowHarness, number int) []string {
 	}
 	return out
 }
-
-// The reactions on a person's comment follow their request to its answer (`asks`).
 
 func TestFlow_ABuildRequestIsAnsweredWithItsPullRequest(t *testing.T) {
 	h := newFlowHarness(t)
@@ -834,8 +789,7 @@ func TestFlow_ABuildRequestIsAnsweredWithItsPullRequest(t *testing.T) {
 }
 
 func TestFlow_ABuildTheReviewerWillNotPassGoesToItsFinal(t *testing.T) {
-	// The lane's rounds run out without an approval, so the kept work goes to its final audit
-	// (#725): the run finished with an answer, not without one.
+	// The lane's rounds run out without an approval, so the kept work goes to its final audit (#725).
 	h := newFlowHarness(t)
 	h.gh.AddIssue(12)
 	flowAsk(h, 12, "@jgoetzmann-bot make the rules v2", 32)
@@ -890,7 +844,6 @@ func TestFlow_ASuggestRequestIsAnsweredByTheSurvey(t *testing.T) {
 	planned, _ := h.night(workFake(map[string]any{"suggest": workReviewer(text)}))
 	assertEqual(t, planned.Get("action"), "suggest")
 	assertEqual(t, flowReacted(h, 35), []string{"eyes", "+1", "rocket", "heart", "hooray"})
-	// The survey that took the ask has ended (#4026: its record held the ask), and none waits.
 	assertEqual(t, dig(t, h.ctx.Store.Load(), "suggest", "running"), pyjson.New())
 	assertEqual(t, dig(t, h.ctx.Store.Load(), "suggest", "asks"), []any{})
 }
@@ -915,7 +868,6 @@ func TestFlow_ARejectCommentClosesASuggestion(t *testing.T) {
 	flowAsk(h, 21, "Reject.", 42)
 	issue := h.gh.GetIssue(21)
 	assertEqual(t, []any{issue.Get("state"), issue.Get("state_reason")}, []any{"closed", "not_planned"})
-	// It stays a suggestion on record, so the survey sees it was one and does not offer it again.
 	assertEqual(t, h.gh.LabelNames(21), setOf(config.LabelSuggestion))
 	assertIn(t, "Rejected: I closed #21", flowFirst(t, flowBotReplies(h, 21)))
 	assertEqual(t, flowReacted(h, 42), []string{"eyes", "rocket"}) // no model work, so no +1
@@ -974,11 +926,9 @@ func TestFlow_AnEditedVoteCommentIsAnsweredOnce(t *testing.T) {
 				"author_association", "OWNER"), "action", action)
 	}
 	events.Handle(h.ctx, "issue_comment", payload("created"))
-	// The first vote queued it, which took `bot:suggestion` off: the edit votes on nothing.
 	out := events.Handle(h.ctx, "issue_comment", payload("edited"))
 	assertEqual(t, out, []string{"no command"})
 	assertEqual(t, len(flowBotReplies(h, 23)), 1)
-	// And a vote line claimed already is never answered twice, suggestion or not.
 	h.gh.AddLabels(23, []string{config.LabelSuggestion})
 	out = events.Handle(h.ctx, "issue_comment", payload("edited"))
 	assertEqual(t, out, []string{"ignored: already answered"})
@@ -1014,9 +964,6 @@ func TestFlow_ADeadRunsAsksAreTakenAgainByTheNext(t *testing.T) {
 	assertEqual(t, dig(t, ctx.Store.Load(), "items", "3", "taken_asks"), []any{"c:40"})
 }
 
-// ---------------------------------------------------------------------------- the file's helpers
-
-// flowFirst is xs[0]: an IndexError (the test stops) when there is none.
 func flowFirst(t *testing.T, xs []string) string {
 	t.Helper()
 	if len(xs) == 0 {
@@ -1025,7 +972,6 @@ func flowFirst(t *testing.T, xs []string) string {
 	return xs[0]
 }
 
-// flowLoads is json.loads of a JSON object.
 func flowLoads(text string) *pyjson.Object {
 	v, err := pyjson.LoadsString(text)
 	if err != nil {

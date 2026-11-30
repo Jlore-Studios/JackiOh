@@ -16,13 +16,12 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/vault"
 )
 
-// goesOn is whether the item's own next run could take a session of this run up (#2748): a
-// revision's pull request stays open for the next revision, as it does for an own review run's
-// (2026-11-02), and an unfinished build or plan is built or planned again. A build that opened its
-// pull request (but for one that handed its lane to its own review run, whose session goes on on
-// the pull request, `OwnReviewPR`), split or landed as a part, a reconcile that sent parts back
-// (its next run starts afresh once they land), and a finished plan, hand the work on to another
-// item or another kind of call.
+// goesOn is whether the item's own next run could take a session of this run up (#2748): a revision's pull
+// request stays open for the next revision, as it does for an own review run's (2026-11-02), and an unfinished
+// build or plan is built or planned again. A build that opened its pull request (but for one that handed its
+// lane to its own review run, whose session goes on on the pull request, `OwnReviewPR`), split or landed as a
+// part, a reconcile that sent parts back, and a finished plan, hand the work on to another item or another
+// kind of call.
 func goesOn(action, status string) bool {
 	switch action {
 	case "revise", "review":
@@ -37,18 +36,14 @@ func goesOn(action, status string) bool {
 	return true
 }
 
-// keepSession keeps the Claude session the model job sealed (`work.Worker.keepSession`) for the
-// item's next run on this subscription. The session stays where the model job put it, in this
-// run's `work` artifact: this job checks its shape (it cannot open it) and records only a pointer
-// to it as the item's `session` (the run and artifact that hold it, and what it is), so nothing
-// session-sized is ever committed to the state branch. A session another subscription kept goes
-// once a run of the item here delivers (the work changed hands); a final audit takes no work over
-// and changes nothing. An own review run (#2748, 2026-11-02) is a builder's run on the subscription
-// that built the change: its session (its last fix pass's) is kept on the pull request for that
-// item's next run there, a CI fix or a revision, as a revision's is; and a build that handed its
-// lane to its own review run keeps its own on the pull request (`OwnReviewPR`), which the item's
-// runs carry on from then. A closed item keeps none. What it did goes into the result's
-// `session`, for the journal.
+// keepSession keeps the Claude session the model job sealed (`work.Worker.keepSession`) for the item's next
+// run on this subscription. The session stays where the model job put it, in this run's `work` artifact: this
+// job checks its shape (it cannot open it) and records only a pointer to it as the item's `session`, so
+// nothing session-sized is ever committed to the state branch. A session another subscription kept goes once a
+// run of the item here delivers; a final audit takes no work over and changes nothing. An own review run
+// (#2748) is a builder's run on the subscription that built the change: its session is kept on the pull
+// request for the item's next run there, as a revision's is; and a build that handed its lane to its own
+// review run keeps its own on the pull request (`OwnReviewPR`).
 func (x *Deliverer) keepSession(number int) {
 	action := py.OrStr(x.Plan.Get("action"), "")
 	if action == "review" && !x.ownReviewDelivery() {
@@ -58,14 +53,12 @@ func (x *Deliverer) keepSession(number int) {
 		return
 	}
 	if pr := x.OwnReviewPR; pr != 0 && pr != number {
-		// The work goes on on its pull request: the issue's own pointer says where it no longer is.
 		if x.Record(number).Obj("session").Len() > 0 {
 			x.dropSession(number, fmt.Sprintf("#%d's work goes on on #%d", number, pr))
 		}
 		number = pr
 	}
 	if queue.ArchivedOf(x.Record(number)) != nil {
-		// Handed to a person (#3009): its archived work keeps no session for a next run.
 		if x.Record(number).Obj("session").Len() > 0 {
 			x.dropSession(number, fmt.Sprintf("#%d is handed to a person", number))
 		}
@@ -97,7 +90,6 @@ func (x *Deliverer) keepSession(number int) {
 			said("kept no session: the item is closed")
 			return
 		}
-		// A run here that did no model work (it never started) took nothing over.
 		calls, _ := py.Int(py.Or(x.Result.Get("model_calls"), 0))
 		if record.Len() > 0 && record.Str("provider") != x.Provider.ID {
 			if calls == 0 {
@@ -126,8 +118,8 @@ func (x *Deliverer) keepSession(number int) {
 				"model", kept.Str("model"), "kind", kept.Str("kind"), "action", action,
 				"cwd", kept.Str("cwd"), "project", kept.Str("project"), "head", kept.Str("head"),
 				"bytes", len(text), "at", clock.ISO(x.Ctx.Now()),
-				// Where it is: this run's `work` artifact. Without its id the next run looks it up
-				// among the run's artifacts by name.
+				// Where it is: this run's `work` artifact. Without its id the next run looks it up among the run's
+				// artifacts by name.
 				"run", x.Cfg.RunID, "artifact", artifact, "artifact_name", sessions.Artifact,
 				"artifact_bytes", size,
 				"ended", py.SliceTo(redact.Redact(status+": "+py.OrStr(x.Result.Get("reason"), ""), nil), 300))
@@ -143,7 +135,6 @@ func (x *Deliverer) keepSession(number int) {
 		if brought {
 			said("kept no session: " + problem)
 		}
-		// This run's session is newer than the one kept, which no longer says where the work is.
 		if record.Len() > 0 && brought {
 			x.dropSession(number, "this run's own session could not be kept")
 		}
@@ -152,7 +143,6 @@ func (x *Deliverer) keepSession(number int) {
 	}
 }
 
-// sessionProblem is why `text` and its `kept` record from the model job cannot be stored, or "".
 func (x *Deliverer) sessionProblem(text string, kept *pyjson.Object) string {
 	switch {
 	case text == "":
@@ -172,8 +162,8 @@ func (x *Deliverer) sessionProblem(text string, kept *pyjson.Object) string {
 	return ""
 }
 
-// sessionArtifact is this run's `work` artifact, which holds the session: its id and size, or
-// nil for each when the listing cannot say (the next run then looks it up by name).
+// sessionArtifact is this run's `work` artifact, which holds the session: its id and size, or nil for each
+// when the listing cannot say (the next run then looks it up by name).
 func (x *Deliverer) sessionArtifact() (any, any) {
 	var found *pyjson.Object
 	herr.Catch[*herr.GitHubError](func() { found = sessions.WorkArtifact(x.Ctx.Act().ListArtifacts(x.Cfg.RunID)) })
@@ -183,7 +173,6 @@ func (x *Deliverer) sessionArtifact() (any, any) {
 	return found.Get("id"), found.Get("size_in_bytes")
 }
 
-// dropSession clears the item's kept session: its pointer (the artifact expires by itself).
 func (x *Deliverer) dropSession(number int, why string) {
 	for _, note := range sessions.DropItem(x.Ctx, number, why) {
 		x.log(note)

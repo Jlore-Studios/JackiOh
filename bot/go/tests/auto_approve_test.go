@@ -1,7 +1,7 @@
 // Suggestions that approve themselves (`suggestions.auto_approve`): the reasons people give for
-// rejecting one, the log of decisions the judge reads as its window, the judge's word on each new
-// suggestion, and the sweep that queues one it would approve once it waited with no one's vote,
-// comment or 👎, at `priority:low`, at most `per_day` a day.
+// rejecting one, the log of decisions the judge reads as its window, the judge's word on each
+// new suggestion, and the sweep that queues one it would approve once it waited with no one's
+// vote, comment or 👎, at `priority:low`, at most `per_day` a day.
 package tests
 
 import (
@@ -39,7 +39,6 @@ func autoSurvey(judged string, titles ...string) *runner.FakeRunner {
 	return runner.NewFakeRunner(handlers)
 }
 
-// openSuggestionsByTitle is each open suggestion's body, by its title.
 func openSuggestionsByTitle(h *flowHarness) map[string]*pyjson.Object {
 	out := map[string]*pyjson.Object{}
 	for _, thread := range h.gh.Threads.Values() {
@@ -52,7 +51,6 @@ func openSuggestionsByTitle(h *flowHarness) map[string]*pyjson.Object {
 	return out
 }
 
-// awaiting adds open suggestion `number`, which the judge would approve, opened `ago`.
 func awaiting(h *flowHarness, number int, ago time.Duration, labels ...string) {
 	h.gh.AddIssue(number, fakes.Issue{Title: "Idea " + strconv.Itoa(number),
 		Labels: append([]string{config.LabelSuggestion}, labels...)})
@@ -65,8 +63,6 @@ func awaiting(h *flowHarness, number int, ago time.Duration, labels ...string) {
 func pendingAuto(h *flowHarness) []string {
 	return h.ctx.Store.Load().Obj("suggest").Obj("auto").Keys()
 }
-
-// ---------------------------------------------------------------------------- ReasonTests
 
 func TestAutoApprove_ARejectKeepsItsReason(t *testing.T) {
 	h := newFlowHarness(t)
@@ -118,8 +114,6 @@ func TestAutoApprove_TheVoteReasonDropsTheVoteQuotesAndFooter(t *testing.T) {
 	assertEqual(t, commands.VoteReason("reject", "reject"), "")
 }
 
-// ---------------------------------------------------------------------------- WindowTests
-
 func TestAutoApprove_DecisionsJoinTheWindowEachOnceAsItEnded(t *testing.T) {
 	h := ratingDayHarness(t)
 	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
@@ -127,7 +121,6 @@ func TestAutoApprove_DecisionsJoinTheWindowEachOnceAsItEnded(t *testing.T) {
 	h.gh.AddIssue(13, fakes.Issue{Title: "Patch: a smarter AI", Labels: []string{config.LabelSuggestion}})
 	flowAsk(h, 12, "approve", 63)
 	flowAsk(h, 13, "approve", 64)
-	// #12 is handed to people as work the bot cannot do, so it came to nothing after all.
 	h.night(declinedPlanRunner(ratingRatedPlan("medium", []string{"bot/harness/sweep.py"}, "")))
 	decided := declined.DecidedEntries(h.ctx.Store.Load())
 	verdictOf := map[any]any{}
@@ -144,11 +137,9 @@ func TestAutoApprove_DecisionsJoinTheWindowEachOnceAsItEnded(t *testing.T) {
 	assertTrue(t, strings.HasPrefix(one, "The latest 1:"), one)
 }
 
-// ---------------------------------------------------------------------------- JudgeTests
-
 // autoApproveWith is the committed `suggestions` with a judge-approved suggestion waiting
-// `waitHours` for a person before it approves itself, and at most `perDay` approving themselves in
-// any 24 hours (the committed config waits none and caps none, #5104).
+// `waitHours` for a person before it approves itself, and at most `perDay` approving themselves
+// in any 24 hours (the committed config waits none and caps none, #5104).
 func autoApproveWith(waitHours int, perDay int) *pyjson.Object {
 	suggestions := testsupport.RawConfig().Obj("suggestions").Copy()
 	auto := suggestions.Obj("auto_approve").Copy()
@@ -219,7 +210,6 @@ func TestAutoApprove_WithNoWaitTheJudgesApprovalQueuesItAsItOpens(t *testing.T) 
 	decided := declined.DecidedEntries(h.ctx.Store.Load())
 	assertEqual(t, decided[len(decided)-1].Get("verdict"), declined.VerdictAutoApproved)
 	assertEqual(t, len(pendingAuto(h)), 0)
-	// #5483: the judge's word is final. The one it rejects is closed as it opens, no vote asked.
 	assertIn(t, "The judge decides it as it opens", person.Str("body"))
 	assertNotIn(t, "Comment `approve`", person.Str("body"))
 	assertEqual(t, []any{person.Get("state"), person.Get("state_reason")}, []any{"closed", "not_planned"})
@@ -293,8 +283,6 @@ func TestAutoApprove_TheConfigDefaultsToOff(t *testing.T) {
 	assertTrue(t, !committed.AutoApprove.Votes, "#5483: no one votes on a suggestion")
 }
 
-// ---------------------------------------------------------------------------- SweepTests
-
 func TestAutoApprove_ItGoesAheadAfterTheWaitAtLowPriority(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Overrides: autoApproveWith(24, 3)})
 	awaiting(h, 40, 25*time.Hour, config.LabelPriorityMedium)
@@ -346,7 +334,6 @@ func TestAutoApprove_AtMostPerDay(t *testing.T) {
 		awaiting(h, n, 30*time.Hour)
 	}
 	h.ctx.Store.Update(func(s *pyjson.Object) any {
-		// One went ahead 2 hours ago, and one 25 hours ago, which no longer counts.
 		s.Obj("suggest").Set("auto_approved", []any{clock.ISO(h.ctx.Now().Add(-25 * time.Hour)),
 			clock.ISO(h.ctx.Now().Add(-2 * time.Hour))})
 		return nil
@@ -359,7 +346,7 @@ func TestAutoApprove_AtMostPerDay(t *testing.T) {
 }
 
 // #5104: with the committed config, `per_day` 0 caps none, so every suggestion the judge would
-// approve goes ahead even after three did in the last day. The cap of 3 held six back on 2026-11-27.
+// approve goes ahead even after three did in the last day.
 func TestAutoApprove_WithNoCapEveryOneTheJudgeApprovesGoesAhead(t *testing.T) {
 	h := newFlowHarness(t)
 	for n := 60; n < 65; n++ {
@@ -379,10 +366,8 @@ func TestAutoApprove_WithNoCapEveryOneTheJudgeApprovesGoesAhead(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------- RejudgeTests (#5104)
-
-// autoSurveyJudges is a survey that suggests `titles`, and a judge whose calls answer `judges` in
-// order, the last answering every call after.
+// autoSurveyJudges is a survey that suggests `titles`, and a judge whose calls answer `judges`
+// in order, the last answering every call after.
 func autoSurveyJudges(judges []string, titles ...string) *runner.FakeRunner {
 	items := []string{}
 	for _, title := range titles {
@@ -396,7 +381,6 @@ func autoSurveyJudges(judges []string, titles ...string) *runner.FakeRunner {
 	return runner.NewFakeRunner(handlers)
 }
 
-// unjudged adds open suggestion `number`, opened with no judge's word in its footer.
 func unjudged(h *flowHarness, number int, title string) {
 	h.gh.AddIssue(number, fakes.Issue{Title: title, Labels: []string{config.LabelSuggestion},
 		Body: "## Why\nIt fixes a thing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty."})
@@ -469,7 +453,6 @@ func TestAutoApprove_AfterThreeTriesAnUnansweredSuggestionIsClosed(t *testing.T)
 			assertEqual(t, h.gh.Threads.Item(71).Get("state"), "open")
 		}
 	}
-	// #5483: no suggestion waits for a person, so one no judge could answer is closed.
 	assertIn(t, "Closed by itself as not planned, on the judge's word: the judge could not answer it after 3 tries",
 		commentsOn(h, 71))
 	assertEqual(t, []any{h.gh.Threads.Item(71).Get("state"), h.gh.Threads.Item(71).Get("state_reason")},
@@ -500,9 +483,8 @@ func TestAutoApprove_UnjudgedSkipsTheJudgedAndTheHeld(t *testing.T) {
 	assertEqual(t, left[0].Str("body"), "## Why\nIt fixes a thing.")
 }
 
-// Two surveys running at once both judged #5243 and both posted their word (2026-11-28, 14:20:48 and
-// 14:21:18). A survey's record now claims its leftovers, so another survey planned while it runs
-// leaves them alone.
+// Two surveys running at once both judged #5243 and both posted their word. A survey's record
+// now claims its leftovers, so another survey planned while it runs leaves them alone.
 func TestAutoApprove_TwoSurveysNeverJudgeTheSameLeftover(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll})
 	unjudged(h, 73, "Patch: an idea another survey is judging")
@@ -519,14 +501,13 @@ func TestAutoApprove_TwoSurveysNeverJudgeTheSameLeftover(t *testing.T) {
 	assertEqual(t, left[0].Int("number"), 74)
 }
 
-// The backstop: a leftover another run judged while this one's judge was answering keeps that one
-// word.
+// The backstop: a leftover another run judged while this one's judge was answering keeps that
+// one word.
 func TestAutoApprove_AVerdictPostedMeanwhileIsNotPostedTwice(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll})
 	unjudged(h, 75, "Patch: an idea judged twice at once")
 	testsupport.IdleFor(h.ctx)
 	meanwhile := func(request *runner.RunRequest) *runner.RunResult {
-		// Another run's delivery lands while this judge answers.
 		h.ctx.GH.CreateComment(75, "**Judge:** would approve it: another run's word.\n\n"+plan.JudgeMarker)
 		return runner.NewRunResult(true, `<!-- judgements: [{"n": 1, "verdict": "approve", "why": "Confirmed."}] -->`)
 	}
@@ -541,8 +522,8 @@ func TestAutoApprove_AVerdictPostedMeanwhileIsNotPostedTwice(t *testing.T) {
 	assertEqual(t, h.gh.Threads.Item(75).Get("state"), "open") // this run posted no second word on it
 }
 
-// #5483: no one votes on a suggestion. With the committed config, `approve` and `reject` on one are
-// no votes, and a person's comment or 👎 holds none back.
+// #5483: no one votes on a suggestion. With the committed config, `approve` and `reject` on one
+// are no votes, and a person's comment or 👎 holds none back.
 func TestAutoApprove_NoOneVotesOnASuggestion(t *testing.T) {
 	h := newFlowHarness(t)
 	h.gh.AddIssue(90, fakes.Issue{Title: "Patch: an idea people like", Labels: []string{config.LabelSuggestion}})
@@ -558,8 +539,9 @@ func TestAutoApprove_NoOneVotesOnASuggestion(t *testing.T) {
 	assertEqual(t, plan.AutoApprove(h.ctx), []string{"#91 approved itself", "#92 approved itself"})
 }
 
-// #5483: the suggestions still open from before, whose judge's word left them to a person, are closed
-// on that word, its reason kept for the surveys; one it would approve, and one not judged yet, stay.
+// #5483: the suggestions still open from before, whose judge's word left them to a person, are
+// closed on that word, its reason kept for the surveys; one it would approve, and one not judged
+// yet, stay.
 func TestAutoApprove_ASuggestionLeftToAPersonBeforeIsClosed(t *testing.T) {
 	h := newFlowHarness(t)
 	footer := "## Why\nx\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty.\n\n"

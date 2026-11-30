@@ -1,31 +1,26 @@
 // Package work is bot/harness/work.py.
 //
-// The model job: one item through builder -> checks -> adversarial review, a review run of a bot
-// pull request, a planning run, or a suggestion survey, all on the one subscription `plan` chose.
+// The model job: one item through builder -> checks -> adversarial review, a review run of a bot pull request,
+// a planning run, or a suggestion survey, all on the one subscription `plan` chose.
 //
-// Each role runs on the seat `plan` gave it (`plan["seats"]`: a model and its tier on this
-// subscription): a planning session first when the item has no plan yet, the builder and its
-// fixes, and the run's own adversarial reviewer, whose findings count and whose approval at the
-// item's tier ships the change (2026-11-02, #2748; without it, a review run's final audit does).
-// With `own_review_run` (the night bot's) that review is a run of its own: a build or revision
-// builds and runs the checks, fixes the ones it turned red, and stops (`ChainsReview`), and the
-// change's own review run, the next run on the same subscription, starts from the head it pushed,
-// reviews it in fresh adversarial sessions with the pull request's CI (`ci.go`), and fixes what it
-// finds in the same run (`OwnReview`).
-// A builder whose seat has `self_check` checks its own change before any review: build, checks, a
-// self check by a fresh session of the same model, and on findings a fix and the checks and the
-// self check again, up to `max_self_check_rounds`. A clean self check is never an approval. A run whose subscription has no
-// seat of at least medium to review in the run (only weak ones) ends with the change built, for a
-// review run to judge.
+// Each role runs on the seat `plan` gave it (`plan["seats"]`): a planning session first when the item has no
+// plan yet, the builder and its fixes, and the run's own adversarial reviewer, whose approval at the item's
+// tier ships the change (2026-11-02, #2748; without it, a review run's final audit does). With
+// `own_review_run` (the night bot's) that review is a run of its own: a build or revision builds, runs the
+// checks, fixes the ones it turned red, and stops (`ChainsReview`), and the change's own review run, the next
+// run on the same subscription, reviews the head it pushed in fresh adversarial sessions with the pull
+// request's CI (`ci.go`), and fixes what it finds in the same run (`OwnReview`). A builder whose seat has
+// `self_check` checks its own change before any review: a self check by a fresh session of the same model, and
+// on findings a fix and the checks and the self check again, up to `max_self_check_rounds`. A clean self check
+// is never an approval. A run whose subscription has no seat of at least medium to review in the run ends with
+// the change built, for a review run to judge.
 //
-// A fullsend part (#505, `plan["onto"]`) is one builder pass from its tree's branch and nothing
-// more (`_part`): its tree's reconcile, an ordinary build of the parent on that branch, runs the
-// checks and the review for every part at once.
+// A fullsend part (#505, `plan["onto"]`) is one builder pass from its tree's branch and nothing more
+// (`_part`): its tree's reconcile runs the checks and the review for every part at once.
 //
-// This job holds no GitHub write credential. It writes `result.json` and a git bundle of the branch
-// to the output directory; the deliver job checks the bundle itself and pushes it. Prompts are read
-// into memory when the job starts, so nothing the model writes to disk can change what a later
-// call is asked.
+// This job holds no GitHub write credential. It writes `result.json` and a git bundle of the branch to the
+// output directory; the deliver job checks the bundle itself and pushes it. Prompts are read into memory when
+// the job starts, so nothing the model writes to disk can change what a later call is asked.
 package work
 
 import (
@@ -67,12 +62,11 @@ var BuilderTools = []string{
 // ReaderTools is READER_TOOLS.
 var ReaderTools = []string{"Agent", "Task", "Bash", "Read", "Glob", "Grep", "TodoWrite"}
 
-// PlannerTools: a planner reads like a reviewer, and writes one file: its draft
-// (`PLAN_DRAFT_FILE`). The harness puts back anything else it changes, as it always did.
+// PlannerTools: a planner reads like a reviewer, and writes one file: its draft (`PLAN_DRAFT_FILE`).
 var PlannerTools = joined(ReaderTools, "Edit", "Write", "MultiEdit")
 
-// NetworkDeny: speed bumps, not a sandbox: a shell can always reach the network another way. The
-// model job holds no GitHub write token, and the deliver job checks everything it publishes.
+// NetworkDeny: speed bumps, not a sandbox: a shell can always reach the network another way. The model job
+// holds no GitHub write token, and the deliver job checks everything it publishes.
 var NetworkDeny = func() []string {
 	var out []string
 	for _, tool := range []string{
@@ -93,7 +87,6 @@ var ReaderDeny = joined(BuilderDeny, "Edit", "Write", "MultiEdit", "NotebookEdit
 // PlannerDeny is PLANNER_DENY.
 var PlannerDeny = joined(BuilderDeny, "NotebookEdit", "Bash(git commit:*)")
 
-// joined is a tuple + a tuple: a new slice.
 func joined(a []string, b ...string) []string {
 	return append(append([]string{}, a...), b...)
 }
@@ -101,15 +94,13 @@ func joined(a []string, b ...string) []string {
 // DiffInPrompt is DIFF_IN_PROMPT.
 var DiffInPrompt = 60_000
 
-// InstantFailureS: a call that fails sooner than this with nothing to show (no text) is the
-// subscription's failure, not the item's: its CLI or login is broken (#317 part 1). A weak
-// subscription's CLI failed every call in seconds from 2026-10-05 07:30Z, and each one was
-// charged to its item as a build or an unreadable review.
+// InstantFailureS: a call that fails sooner than this with nothing to show is the subscription's failure, not
+// the item's: its CLI or login is broken (#317 part 1). A weak subscription's CLI failed every call in seconds
+// from 2026-10-05, and each was charged to its item as a build or an unreadable review.
 var InstantFailureS = 60
 
-// NotesFile: the builder's running notes, at the top of the worktree. Git ignores it
-// (`info/exclude`), so it is never committed; the harness reads it when the run ends and hands
-// it to the next agent.
+// NotesFile: the builder's running notes, at the top of the worktree. Git ignores it (`info/exclude`); the
+// harness reads it when the run ends and hands it to the next agent.
 var NotesFile = ".bot-notes.md"
 
 // NotesChars is NOTES_CHARS.
@@ -127,11 +118,10 @@ var NotesAsk = "\n\n## Keep notes for whoever picks this up\n\nKeep `" + NotesFi
 	"cut off at any moment (a usage limit, the clock, a cancelled job), and the\nnext agent, " +
 	"possibly another model, starts from this file, the journal of earlier runs and the\nbranch."
 
-// PlanDraftFile: a planner's draft: the plan as it stands, which the planner keeps at the top of
-// the worktree while it reads (`DRAFT_ASK`). A planning call cut off mid-way (a usage cap, the
-// clock, a cancel) ended with nothing kept: #37 lost 20 Opus minutes of planning so, then another
-// 4, and the next planner started from scratch each time. Its draft now goes into the handoff and
-// the journal, and the next planner, on any subscription, goes on from it. Git ignores it.
+// PlanDraftFile: a planner's draft: the plan as it stands, which the planner keeps at the top of the worktree
+// while it reads (`DRAFT_ASK`). A planning call cut off mid-way (a usage cap, the clock, a cancel) once ended
+// with nothing kept: #37 lost 20 Opus minutes of planning so. Its draft now goes into the handoff and the
+// journal, and the next planner, on any subscription, goes on from it. Git ignores it.
 var PlanDraftFile = ".bot-plan.md"
 
 // DraftAsk is DRAFT_ASK.
@@ -143,24 +133,21 @@ var DraftAsk = "\n\n## Keep a draft as you go\n\nKeep your plan as it stands in 
 	"usage limit, the clock, a cancelled job): the next planner, possibly another\nmodel, starts " +
 	"from that file and this run's journal. Your final message is still the whole plan."
 
-// FullsendDir: a one-shot's scratch (#60): fullsend's spec, notes and damage report, and the
-// worktree each of its agents works in. Git ignores it in every worktree, and the path guard
-// refuses it.
+// FullsendDir: a one-shot's scratch (#60): fullsend's spec, notes and damage report, and each agent's
+// worktree. Git ignores it in every worktree, and the path guard refuses it.
 var FullsendDir = ".fullsend/"
 
-// JournalRunsShown: how many earlier runs a first prompt lists from the journal
-// (`_journal_text`); the file in the worktree has them all.
+// JournalRunsShown: how many earlier runs a first prompt lists from the journal; the file in the worktree has
+// them all.
 var JournalRunsShown = 20
 
-// DiedReason: what a killed job's last checkpoint says (`Worker._checkpoint`, #342):
-// `result.json` holds this until the run's own end writes over it, so a job that never gets
-// there still hands its work on.
+// DiedReason: what a killed job's last checkpoint says (`Worker._checkpoint`, #342): `result.json` holds this
+// until the run's own end writes over it, so a job that never gets there still hands its work on.
 var DiedReason = "the model job stopped before it finished (cancelled, past its time limit, or its " +
 	"runner was lost); this is its last checkpoint, after {calls} model call(s)"
 
-// SwitchUpAfter: rounds in a row the reviewer sends back while the builder runs on a lane's
-// weaker model, before the run moves the builder to the lane's strongest one (`Worker._switch`):
-// Sonnet gets two tries on a Claude account, then its Opus takes over on the same lane.
+// SwitchUpAfter: rounds in a row the reviewer sends back while the builder runs on a lane's weaker model,
+// before the run moves the builder to the lane's strongest one (`Worker._switch`).
 var SwitchUpAfter = 2
 
 // SwitchAsk: what a builder on a lane with two models is told (`Worker._switch_ask`).
@@ -173,13 +160,12 @@ var SwitchAsk = "\n\n## Your model\n\nThis run's lane can run {models}, and this
 // PlanCut is PLAN_CUT.
 var PlanCut = "\n\n…(the plan was cut here; the planner wrote more)"
 
-// HardFiles is how many changed files make an item hard by their number alone (`DifficultyRule`;
-// CLAUDE.md rule 11 and docs/issues-and-patches.md, How hard it is, say "about 40").
+// HardFiles is how many changed files make an item hard by their number alone (`DifficultyRule`; CLAUDE.md
+// rule 11 and docs/issues-and-patches.md, How hard it is, say "about 40").
 var HardFiles = 40
 
-// DifficultyRule is the rule a planner rates an item by (#2748: medium or hard, `difficulty:easy`
-// retired), as the plan and split prompts read it (`$difficulty_rule`). `$hard_files` is
-// `HardFiles`.
+// DifficultyRule is the rule a planner rates an item by (#2748: medium or hard), as the plan and split prompts
+// read it (`$difficulty_rule`). `$hard_files` is `HardFiles`.
 var DifficultyRule = "" +
 	"An item is **hard** if any line below holds; otherwise it is **medium**.\n" +
 	"\n" +
@@ -204,21 +190,18 @@ var SelfCheckContext = "This is a self check, not a review. You are the same mod
 // SettingsFiles is SETTINGS_FILES.
 var SettingsFiles = []string{".claude/settings.json", ".claude/settings.local.json", ".mcp.json"}
 
-// Manifests: the files that say what the install installs: the web's pnpm workspace and the
-// Rust workspace (its manifests, its lockfile and the toolchain it pins). A change to one runs
-// the install again.
+// Manifests: the files that say what the install installs: the web's pnpm workspace and the Rust workspace. A
+// change to one runs the install again.
 var Manifests = []string{"package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc",
 	"Cargo.toml", "Cargo.lock", "rust-toolchain.toml"}
 
-// LongActions: the runs that start only `start_headroom` under each cap (`_start_check`; the
-// router holds the same line in `plan._usable` and `plan.lane_planners`): a build, a revision,
-// and a plan, which an Opus planner can spend 20 minutes on (#37 was cut off 4 minutes into a
-// plan that started just under its cap).
+// LongActions: the runs that start only `start_headroom` under each cap (`_start_check`; the router holds the
+// same line in `plan._usable` and `plan.lane_planners`): a build, a revision, and a plan, which an Opus
+// planner can spend 20 minutes on (#37 was cut off 4 minutes into a plan that started just under its cap).
 var LongActions = []string{"build", "revise", "plan"}
 
-// KindStatus: how an interruption ends the item: `stop` and `infra` have statuses of their own;
-// the rest (`budget`, `usage`, `halt`, and `disk` for the machine's disk filling up during the
-// work) are `interrupted` and requeue.
+// KindStatus: how an interruption ends the item: `stop` and `infra` have statuses of their own; the rest
+// (`budget`, `usage`, `halt`, and `disk`) are `interrupted` and requeue.
 var KindStatus = map[string]string{"stop": "stopped", "infra": "infra"}
 
 // Interrupt: stop the item now and hand what exists to the deliver job.
@@ -236,9 +219,8 @@ func NewInterrupt(reason string, kind string /* = "budget" */, resetAt string /*
 
 func (e *Interrupt) Error() string { return e.Reason }
 
-// Probe is what a probe returns when the run must stop: the reason, and its kind (`halt`, `stop`
-// for a person stopping this item, `suspend` for the run's subscription suspended, or `usage`).
-// ok false is Python's None.
+// Probe is what a probe returns when the run must stop: the reason, and its kind (`halt`, `stop` for a person
+// stopping this item, `suspend` for the run's subscription suspended, or `usage`). ok false is Python's None.
 type Probe func(lastUsage *pyjson.Object) (reason, kind string, ok bool)
 
 // IsManifest is work._is_manifest.
@@ -255,7 +237,6 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// or is Python's `s or def` on a string.
 func or(s, def string) string {
 	if s != "" {
 		return s
@@ -263,7 +244,6 @@ func or(s, def string) string {
 	return def
 }
 
-// fixWhy is why a fix pass runs: what sent the change back, and the first thing to fix.
 func fixWhy(after string, findings []*verdicts.Finding) string {
 	if len(findings) == 0 {
 		return after + " sent it back"
@@ -273,8 +253,6 @@ func fixWhy(after string, findings []*verdicts.Finding) string {
 		len(findings), first.Where, first.Claim)
 }
 
-// verdictOutcome is what a review call came to, for the journal: its verdict and its first
-// finding.
 func verdictOutcome(review *verdicts.Review, result *runner.RunResult) string {
 	if !review.Readable {
 		return "no verdict could be read: " + callOutcome(result)
@@ -287,7 +265,6 @@ func verdictOutcome(review *verdicts.Review, result *runner.RunResult) string {
 	return fmt.Sprintf("changes: %d blocking; first `%s`: %s", len(blocking), first.Where, first.Claim)
 }
 
-// callOutcome is how one model call ended, in a few words, for the journal.
 func callOutcome(result *runner.RunResult) string {
 	turns := ""
 	if result.Turns != nil && *result.Turns != 0 {
@@ -308,12 +285,10 @@ func callOutcome(result *runner.RunResult) string {
 	return "ended" + turns
 }
 
-// modelRunner is what a Worker's runner does: one model call (`runner.run`).
 type modelRunner interface {
 	Run(request *runner.RunRequest) *runner.RunResult
 }
 
-// trailer is a runner that boils a transcript down to its end (`runner.trail`), if it has one.
 type trailer interface {
 	Trail(transcript string) string
 }
@@ -326,120 +301,89 @@ type AskedModel struct {
 
 // Worker is work.Worker.
 type Worker struct {
-	Cfg    *config.Config
-	Plan   *pyjson.Object
-	Runner any
-	Repo   *git.Git
-	// WorkDir and OutDir are Path(work_dir) and Path(out_dir).
+	Cfg     *config.Config
+	Plan    *pyjson.Object
+	Runner  any
+	Repo    *git.Git
 	WorkDir string
 	OutDir  string
 	Probe   Probe
-	// AfterCall: run after every model call: keeps a login the CLI just refreshed
-	// (`logins.seal`), so a job that is killed later still hands it on.
+	// AfterCall: run after every model call: keeps a login the CLI just refreshed (`logins.seal`), so a job that
+	// is killed later still hands it on.
 	AfterCall func()
 	Now       func() time.Time
 	Env       map[string]string
 	Started   time.Time
 	Deadline  time.Time
-	// Templates holds each prompt's template text (`prompts.load`), read when the job starts.
 	Templates map[string]string
 	System    string
 	Provider  *providers.Provider
-	// OnMachine and Gates: the checks this run runs. On the bot's machine, only those marked for
-	// it (`Gate.machine`): every job there shares two vCPUs, and CI on the pull request runs the
-	// rest anyway.
+	// OnMachine and Gates: the checks this run runs. On the bot's machine, only those marked for it
+	// (`Gate.machine`): every job there shares two vCPUs, and CI on the pull request runs the rest anyway.
 	OnMachine bool
 	Gates     []*config.Gate
-	// DiskReader: how full the disk is (`disk.reading`), read on the machine only: its
-	// subscriptions share one disk, and a full one fails whichever job writes next.
-	DiskReader func() *pyjson.Object
-	// MemoryReader: the machine's memory (`memory.reading`), read on the machine only (#312): as
-	// the run starts, after each model call and check run, and as it ends.
+	// DiskReader: how full the disk is (`disk.reading`), read on the machine only: its subscriptions share one
+	// disk, and a full one fails whichever job writes next.
+	DiskReader   func() *pyjson.Object
 	MemoryReader func() *pyjson.Object
-	// BuildSeat, ReviewSeat and PlanSeat: the model each role runs on. A plan from before seats
-	// runs every role on the subscription's main model, its reviewer included.
+	// BuildSeat, ReviewSeat and PlanSeat: the model each role runs on. A plan from before seats runs every role
+	// on the subscription's main model.
 	BuildSeat  *providers.Seat
 	ReviewSeat *providers.Seat
 	PlanSeat   *providers.Seat
 	SelfCheck  bool
 	MainSeat   *providers.Seat
-	// Switchable: the seats this run may move its builder between (`_switch`): the account's own
-	// seats, when they span more than one tier, as each Claude account's Opus and Sonnet do.
-	Switchable []*providers.Seat
-	// SentBack: rounds in a row sent back while the builder ran below the lane's strongest seat.
-	SentBack int
-	// Asked: the model the builder asked its next pass to run on, and the round it asked in.
-	Asked    *AskedModel
-	PlanText string
-	Minutes  float64
-	// Tokens and CostUSD: this run's token totals ({input, output, cache_read, cache_write}) and
-	// cost in USD, summed over its model calls that reported any (#695).
-	Tokens  *pyjson.Object
-	CostUSD float64
-	// BuildTranscript: the last builder's or planner's transcript, whose end the handoff carries
-	// ("" for None).
+	// Switchable: the seats this run may move its builder between (`_switch`): the account's own seats, when they
+	// span more than one tier.
+	Switchable      []*providers.Seat
+	SentBack        int
+	Asked           *AskedModel
+	PlanText        string
+	Minutes         float64
+	Tokens          *pyjson.Object
+	CostUSD         float64
 	BuildTranscript string
-	// Planning: a planning session began (`_planning`); with no plan in the result, it was cut
-	// off.
-	Planning bool
-	Who      *git.Identity
-	// LastUsage is the latest usage reading.
-	LastUsage *pyjson.Object
-	// StartUsage: a fresh usage reading taken just before the run (`cmd_work`'s ping), if any.
-	StartUsage *pyjson.Object
-	// LastHour: the reset of the 5-hour session whose last hour this run took
-	// (`providers.last_hour_of`): its 5-hour cap stays lifted until then, however far past it the
-	// run goes. The zero time is None.
-	LastHour time.Time
-	Calls    int
-	Wt       *git.Git
-	BaseRef  string
-	BaseSHA  string
-	StartSHA string
-	// InstalledAt and ApprovedSHA are "" for None.
+	Planning        bool
+	Who             *git.Identity
+	LastUsage       *pyjson.Object
+	StartUsage      *pyjson.Object
+	// LastHour: the reset of the 5-hour session whose last hour this run took (`providers.last_hour_of`): its
+	// 5-hour cap stays lifted until then. The zero time is None.
+	LastHour      time.Time
+	Calls         int
+	Wt            *git.Git
+	BaseRef       string
+	BaseSHA       string
+	StartSHA      string
 	InstalledAt   string
 	ApprovedSHA   string
 	BaseWt        *git.Git
 	BaseGateCache *pyjson.Object
-	// PutBack: the forbidden paths the last path guard put back (`_guard`).
-	PutBack []string
-	// WipUsed: the last cut-off revision's work this run starts from (`bot/wip/<pr>`), if any.
-	WipUsed string
-	// Resolved: the conflicts of the merge of `main` the harness resolved itself (`_resolve`).
-	Resolved []*resolve.Resolution
-	// CarryBuild and CarryReview: for a conflict revision of a cleared change: what its builder
-	// and its reviewer are told (`_cleared_notes`).
+	PutBack       []string
+	WipUsed       string
+	Resolved      []*resolve.Resolution
+	// CarryBuild and CarryReview: for a conflict revision of a cleared change: what its builder and its reviewer
+	// are told (`_cleared_notes`).
 	CarryBuild  string
 	CarryReview string
 	Result      *pyjson.Object
-	// Steps is self.result["steps"]: each new step goes into both.
-	Steps []*pyjson.Object
-	// Dying: a cancel or a kill arrived (`_on_signal`), or the run is saving what it has.
-	Dying bool
-	// Signalled: the stop a signal asked for (`_on_signal`), kept so that one swallowed by a
-	// reading's `except Exception` is raised again at the next checkpoint or call (`_signalled`).
-	Signalled string
-	// Trapped: the signal handlers `_trap_signals` replaced, put back when the run ends: each
-	// signal, and whether it was ignored before.
-	Trapped map[syscall.Signal]bool
-	// ReviewFunc, when set, stands in for Review wherever the run calls it: Python's tests
-	// replace the bound method (`worker._review = …`).
+	Steps       []*pyjson.Object
+	Dying       bool
+	// Signalled: the stop a signal asked for (`_on_signal`), kept so that one swallowed by a reading's `except
+	// Exception` is raised again at the next checkpoint or call (`_signalled`).
+	Signalled  string
+	Trapped    map[syscall.Signal]bool
 	ReviewFunc func(cycle int, report *verdicts.BuildReport, results []*gates.GateResult,
 		previous []*verdicts.Finding, context string, maxCycles *int, role string) *verdicts.Review
-	// Sessions: what lets this run keep its own Claude session and resume the one the item's
-	// last run on this subscription kept (`session.go`, #2748); nil keeps and resumes none.
+	// Sessions: what lets this run keep its own Claude session and resume the one the item's last run on this
+	// subscription kept (`session.go`, #2748); nil keeps and resumes none.
 	Sessions *Sessions
 	session  sessionState
-	// GH reads the pull request's CI in an own review run (#2748, `ci.go`), with the job's own
-	// read-only token; nil reads none.
-	GH gh.Client
-	// ciRead is what the last CI reading found (`ciRed`), for the round's record and the reviewer.
-	ciRead string
-	// final is run 2's final check before it goes ready (#2948, `settle.go`).
-	final finalState
-	// readings is every usage reading this run took, for the usage history (#2749,
-	// `usage.Note`), which its result carries; readingsMu guards it, since a call's watch adds to
-	// it from a goroutine of its own. None is kept without `usage_history`.
+	GH       gh.Client
+	ciRead   string
+	final    finalState
+	// readings is every usage reading this run took, for the usage history (#2749, `usage.Note`); readingsMu
+	// guards it, since a call's watch adds to it from its own goroutine. None is kept without `usage_history`.
 	readings   []any
 	readingsMu sync.Mutex
 
@@ -447,7 +391,6 @@ type Worker struct {
 	sigCh chan os.Signal
 }
 
-// NewWorker is Worker(...).
 func NewWorker(cfg *config.Config, plan *pyjson.Object, runner any, repoDir string, workDir string, outDir string, probe Probe /* = None */, afterCall func() /* = None */, now func() time.Time /* = None */, env map[string]string /* = None */, diskReader func() *pyjson.Object /* = None */, memoryReader func() *pyjson.Object /* = None */) *Worker {
 	x := &Worker{Cfg: cfg, Plan: plan, Runner: runner}
 	x.Repo = git.NewGit(repoDir, env)
@@ -550,9 +493,7 @@ func NewWorker(cfg *config.Config, plan *pyjson.Object, runner any, repoDir stri
 			"build", x.BuildSeat.ToDict(),
 			"review", seatDict(x.ReviewSeat),
 			"self_check", x.SelfCheck),
-		// Every move of the builder between the lane's models (`_switch`).
 		"switches", []any{},
-		// What the run did, step by step, for the item's journal (`_step`, #342).
 		"steps", []any{},
 	)
 	x.Steps = []*pyjson.Object{}
@@ -560,10 +501,8 @@ func NewWorker(cfg *config.Config, plan *pyjson.Object, runner any, repoDir stri
 	return x
 }
 
-// promptsDir is prompts.PROMPTS_DIR, the default every `prompts.load` reads from.
 func promptsDir() string { return config.PromptsDir }
 
-// seatDict is `seat.to_dict() if seat else None`.
 func seatDict(seat *providers.Seat) any {
 	if seat == nil {
 		return nil
@@ -571,7 +510,6 @@ func seatDict(seat *providers.Seat) any {
 	return seat.ToDict()
 }
 
-// planItem is self.plan[key]: a missing key raises KeyError.
 func (x *Worker) planItem(key string) any {
 	v, ok := x.Plan.Lookup(key)
 	if !ok {
@@ -580,13 +518,11 @@ func (x *Worker) planItem(key string) any {
 	return v
 }
 
-// planIn is `self.plan.get(key) in values`.
 func (x *Worker) planIn(key string, values ...string) bool {
 	s, ok := x.Plan.Get(key).(string)
 	return ok && contains(values, s)
 }
 
-// The seat `plan` gave `role`, if it is one this subscription has.
 func (x *Worker) seat(seats *pyjson.Object, role string) *providers.Seat {
 	entry := pyjson.Obj(seats.Get(role))
 	if entry == nil {
@@ -611,8 +547,8 @@ func (x *Worker) SeatFor(role string) *providers.Seat {
 	case "suggest":
 		return x.MainSeat
 	case "judge":
-		// A second look at a survey's suggestions (`suggestions.auto_approve`): the review seat
-		// where the subscription has one, so another model judges where it can.
+		// A second look at a survey's suggestions (`suggestions.auto_approve`): the review seat where the
+		// subscription has one, so another model judges where it can.
 		if x.ReviewSeat != nil {
 			return x.ReviewSeat
 		}
@@ -621,15 +557,14 @@ func (x *Worker) SeatFor(role string) *providers.Seat {
 	return x.BuildSeat // build, fix, revise, and the builder's own self check
 }
 
-// CyclesCap is in-run review verdict rounds for this item's difficulty (#725): 3 for a medium
-// item, then it goes to its final audit; 10 for a hard one, which stays with Opus.
+// CyclesCap is in-run review verdict rounds for this item's difficulty (#725): 3 for a medium item, then it
+// goes to its final audit; 10 for a hard one, which stays with Opus.
 func (x *Worker) CyclesCap() int {
 	return py.MustInt(x.Cfg.MaxReviewCycles.GetOr(x.Difficulty(), 3))
 }
 
-// Verdict rounds earlier runs used with this owner tier (#725): usage pauses, infra
-// failures, halts and stops never reach a verdict, so they never spend one; a new owner
-// tier starts its own count.
+// Verdict rounds earlier runs used with this owner tier (#725): usage pauses, infra failures, halts and stops
+// never reach a verdict, so they never spend one.
 func (x *Worker) roundsSpent() int {
 	if py.OrStr(x.Plan.Get("round_tier"), "") != x.BuildSeat.Tier {
 		return 0
@@ -641,9 +576,8 @@ func (x *Worker) roundsSpent() int {
 	return py.MustInt(used)
 }
 
-// The run used every verdict round with this owner (#725): a hard item stays
-// unapproved, for the strike path; a medium item's kept work goes to its lane's final audit,
-// on another subscription when one is free (#2748).
+// The run used every verdict round with this owner (#725): a hard item stays unapproved, for the strike path;
+// a medium item's kept work goes to its lane's final audit, on another subscription when one is free (#2748).
 func (x *Worker) roundsOut(total int) (string, string) {
 	if x.Difficulty() == "hard" {
 		return "not_approved", fmt.Sprintf("no approval after %d review cycles", total)
@@ -652,8 +586,8 @@ func (x *Worker) roundsOut(total int) (string, string) {
 		total, "its final audit, another subscription's when one is free")
 }
 
-// Difficulty is the item's difficulty as this run knows it: the planner's rating when it rated
-// it in this run, else the plan's.
+// Difficulty is the item's difficulty as this run knows it: the planner's rating when it rated it in this run,
+// else the plan's.
 func (x *Worker) Difficulty() string {
 	rated := pyjson.Obj(x.Result.Obj("plan").Get("rating"))
 	planned := py.OrStr(x.Plan.Get("difficulty"), "medium")
@@ -665,7 +599,6 @@ func (x *Worker) Difficulty() string {
 		found = planned
 	}
 	if x.ratingSource() == "bot" {
-		// The bot's own earlier rating is never lowered (`deliver._apply_rating`).
 		if difficultyIndex(planned) > difficultyIndex(found) {
 			found = planned
 		}
@@ -673,7 +606,6 @@ func (x *Worker) Difficulty() string {
 	return found
 }
 
-// difficultyIndex is `list(MIN_TIER).index(d)`: medium, hard.
 func difficultyIndex(d string) int {
 	for i, name := range config.Difficulties {
 		if name == d {
@@ -683,7 +615,6 @@ func difficultyIndex(d string) int {
 	return -1
 }
 
-// tierRank is providers.TIER_RANK[tier].
 func tierRank(tier string) int {
 	for i, name := range providers.Tiers {
 		if name == tier {
@@ -693,7 +624,6 @@ func tierRank(tier string) int {
 	return -1
 }
 
-// strongestSeat is `max(seats, key=TIER_RANK[s.tier])`: the first of the strongest.
 func strongestSeat(seats []*providers.Seat) *providers.Seat {
 	best := seats[0]
 	for _, s := range seats[1:] {
@@ -704,7 +634,6 @@ func strongestSeat(seats []*providers.Seat) *providers.Seat {
 	return best
 }
 
-// weakestSeat is `min(seats, key=TIER_RANK[s.tier])`: the first of the weakest.
 func weakestSeat(seats []*providers.Seat) *providers.Seat {
 	best := seats[0]
 	for _, s := range seats[1:] {
@@ -715,10 +644,9 @@ func weakestSeat(seats []*providers.Seat) *providers.Seat {
 	return best
 }
 
-// Switch moves this run's builder to the lane's seat running `model`: each Claude account runs
-// Opus and Sonnet both, and its run switches between them as the work needs, never under
-// the item's difficulty (`MIN_TIER`). The reviewer stays as assigned, since the review
-// rule counts its tier. Returns whether it moved.
+// Switch moves this run's builder to the lane's seat running `model`: each Claude account runs Opus and Sonnet
+// both, and its run switches between them as the work needs, never under the item's difficulty (`MIN_TIER`).
+// The reviewer stays as assigned, since the review rule counts its tier. Returns whether it moved.
 func (x *Worker) Switch(model string, why string, cycle int) bool {
 	var target *providers.Seat
 	for _, seat := range x.Switchable {
@@ -740,7 +668,6 @@ func (x *Worker) Switch(model string, why string, cycle int) bool {
 	return true
 }
 
-// The builder's note on choosing its next pass's model, on a lane with two models.
 func (x *Worker) switchAsk() string {
 	if len(x.Switchable) == 0 {
 		return ""
@@ -761,8 +688,6 @@ func (x *Worker) switchAsk() string {
 		"model": x.BuildSeat.Model, "up": strongest.Model, "down": weakest.Model, "floor": note})
 }
 
-// ------------------------------------------------------------------ plumbing
-
 // SecondsLeft is work.Worker.seconds_left.
 func (x *Worker) SecondsLeft() float64 {
 	return x.Deadline.Sub(x.Now()).Seconds()
@@ -781,7 +706,6 @@ func (x *Worker) Check() {
 	}
 }
 
-// Render is work.Worker.render: the template `name` with every value as its str().
 func (x *Worker) Render(name string, values *pyjson.Object) string {
 	strs := map[string]string{}
 	values.Items(func(k string, v any) bool {
@@ -791,7 +715,6 @@ func (x *Worker) Render(name string, values *pyjson.Object) string {
 	return x.substitute(name, strs)
 }
 
-// substitute is `self.templates[name].substitute(values)`.
 func (x *Worker) substitute(name string, values map[string]string) string {
 	text, ok := x.Templates[name]
 	if !ok {
@@ -802,8 +725,8 @@ func (x *Worker) substitute(name string, values map[string]string) string {
 	return out
 }
 
-// Delete untracked Claude settings in the worktree, so no call inherits a hook or an MCP
-// server an earlier call planted.
+// Delete untracked Claude settings in the worktree, so no call inherits a hook or an MCP server an earlier
+// call planted.
 func (x *Worker) clearSettings(cwd string) {
 	for _, name := range SettingsFiles {
 		target := filepath.Join(cwd, name)
@@ -816,8 +739,8 @@ func (x *Worker) clearSettings(cwd string) {
 	}
 }
 
-// Step records one step of the run for the item's journal (`journal.section`): a model call,
-// a check run, a merge of `main`. Returns the entry, which the caller may fill in.
+// Step records one step of the run for the item's journal (`journal.section`): a model call, a check run, a
+// merge of `main`. Returns the entry, which the caller may fill in.
 func (x *Worker) Step(step string, why string /* = "" */, fields *pyjson.Object) *pyjson.Object {
 	entry := pyjson.New("at", clock.ISO(x.Now()), "step", step, "why", why)
 	entry.Update(fields)
@@ -826,7 +749,6 @@ func (x *Worker) Step(step string, why string /* = "" */, fields *pyjson.Object)
 	return entry
 }
 
-// What the last model call came to, once its caller knows (a verdict, a status).
 func (x *Worker) cameOfIt(outcome string) {
 	for i := len(x.Steps) - 1; i >= 0; i-- {
 		if s, _ := x.Steps[i].Get("step").(string); s == "call" {
@@ -836,9 +758,8 @@ func (x *Worker) cameOfIt(outcome string) {
 	}
 }
 
-// Call is one model call. A `reader` may read and run things but not edit them; a `drafting`
-// reader (the planner) may also write its draft (`PLAN_DRAFT_FILE`), and the end of its
-// session goes into the handoff, as a builder's does.
+// Call is one model call. A `reader` may read and run things but not edit them; a `drafting` reader (the
+// planner) may also write its draft (`PLAN_DRAFT_FILE`), and the end of its session goes into the handoff.
 func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why string /* = "" */, drafting bool /* = False */) *runner.RunResult {
 	x.signalled()    // never start a call after a cancel
 	x.callHeadroom() // never start a call the cap will kill halfway (#695)
@@ -875,8 +796,6 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 		}
 		maxTurns = v
 	}
-	// Reviews run one notch below building (#695): the subscription's `review_effort`, else
-	// `high`; planning and building keep theirs.
 	effort := seat.Effort
 	if role == "fix" && x.Provider.FixEffort != "" {
 		effort = x.Provider.FixEffort
@@ -907,8 +826,8 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 		UsageStop:       usageStop,
 		UsageSeen:       usageSeen,
 	}
-	// The call, and its tally on `step`: in its own session's continuation when the item's last
-	// run here kept one, else (and whenever that fails) fresh (`session.go`, #2748).
+	// The call, and its tally on `step`: in its own session's continuation when the item's last run here kept
+	// one, else (and whenever that fails) fresh (`session.go`, #2748).
 	result, step := x.runCall(request, step, reader, drafting)
 	x.readMemory()
 	if x.AfterCall != nil {
@@ -938,8 +857,6 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 	return result
 }
 
-// tally puts one model call's minutes, outcome, tokens and cost on its step and adds them to the
-// run's totals.
 func (x *Worker) tally(step *pyjson.Object, result *runner.RunResult) {
 	step.Set("minutes", py.RoundN(result.DurationS/60, 1))
 	step.Set("outcome", callOutcome(result))
@@ -959,7 +876,6 @@ func (x *Worker) tally(step *pyjson.Object, result *runner.RunResult) {
 	x.Minutes += result.DurationS / 60
 }
 
-// tokenCount is `int(tokens.get(name) or 0)`.
 func tokenCount(tokens *pyjson.Object, name string) int {
 	v := tokens.Get(name)
 	if !pyjson.Truthy(v) {
@@ -968,9 +884,8 @@ func tokenCount(tokens *pyjson.Object, name string) int {
 	return py.MustInt(v)
 }
 
-// noteReading keeps one usage reading for the usage history (#2749, `usage.Note`), read now from
-// `source` `during` the run, with the caps in force on it as the run holds them (its off hours,
-// late week, last hour and hard cap: `refusal`'s), and a refusal's end. Nothing without
+// noteReading keeps one usage reading for the usage history (#2749, `usage.Note`), read now from `source`
+// `during` the run, with the caps in force on it as the run holds them, and a refusal's end. Nothing without
 // `usage_history`.
 func (x *Worker) noteReading(reading *pyjson.Object, source, during string, refusedUntil time.Time) {
 	if !x.Cfg.RecordsUsage() {
@@ -985,8 +900,6 @@ func (x *Worker) noteReading(reading *pyjson.Object, source, during string, refu
 	x.readings = usage.Note(x.readings, now, source, during, reading, caps, refusedUntil)
 }
 
-// noteCall keeps what a model call's end says of its subscription's usage: its refusal, or its
-// last reading (what it streamed; Muse's and agy's `/usage` after it).
 func (x *Worker) noteCall(result *runner.RunResult) {
 	switch {
 	case result.RateLimited():
@@ -998,15 +911,11 @@ func (x *Worker) noteCall(result *runner.RunResult) {
 	}
 }
 
-// polls is: this run's CLI streams no usage and reads it with its own command (Muse's and agy's
-// `/usage`, `runner.PollsUsage`).
 func (x *Worker) polls() bool {
 	poller, ok := x.Runner.(interface{ PollsUsage() bool })
 	return ok && poller.PollsUsage()
 }
 
-// callSource is where a reading during a call comes from: Muse's and agy's own `/usage`, or what
-// the call streamed.
 func (x *Worker) callSource() string {
 	if x.polls() {
 		return "usage-command"
@@ -1014,15 +923,15 @@ func (x *Worker) callSource() string {
 	return "stream"
 }
 
-// While a call runs: the reading it just streamed, against the provider's caps (and
-// its `off_hours` ones outside its window). A reason stops the call there.
+// While a call runs: the reading it just streamed, against the provider's caps (and its `off_hours` ones
+// outside its window). A reason stops the call there.
 func (x *Worker) usageStop(usage *pyjson.Object) string {
 	return x.refusal(usage, false)
 }
 
-// `usage`, read now, against the provider's caps. A reading that finds its session's
-// last hour (`providers.last_hour_of`) lifts the 5-hour cap for the rest of the run, until
-// that session resets: the run's own spending past the cap must not stop it.
+// `usage`, read now, against the provider's caps. A reading that finds its session's last hour
+// (`providers.last_hour_of`) lifts the 5-hour cap for the rest of the run, until that session resets: the
+// run's own spending past the cap must not stop it.
 func (x *Worker) refusal(usage *pyjson.Object, starting bool /* = False */) string {
 	now := x.Now()
 	reading := usage.Copy()
@@ -1034,11 +943,9 @@ func (x *Worker) refusal(usage *pyjson.Object, starting bool /* = False */) stri
 		starting, x.LastHour)
 }
 
-// Before each model call: the latest reading against the caps, with no headroom margin
-// (a run going on stops at the cap itself, `providers.refusal`). Short of room the run
-// stops here, with its commits bundled and its handoff written (`_interrupted`), instead
-// of starting a call the cap kills halfway (#695). The first call's reading is the run's
-// `_start_check`, so this repeats it.
+// Before each model call: the latest reading against the caps, with no headroom margin (a run going on stops
+// at the cap itself, `providers.refusal`). Short of room the run stops here, with its commits bundled and its
+// handoff written (`_interrupted`), instead of starting a call the cap kills halfway (#695).
 func (x *Worker) callHeadroom() {
 	if x.LastUsage.Len() == 0 {
 		return
@@ -1049,10 +956,9 @@ func (x *Worker) callHeadroom() {
 	}
 }
 
-// The fresh reading taken just before the run: a run over its cap, or a build, a
-// revision or a plan without `start_headroom` under it, ends here before any model work.
-// Without it a run started from whatever reading the last run left, none at all after a
-// reset.
+// The fresh reading taken just before the run: a run over its cap, or a build, revision or plan without
+// `start_headroom` under it, ends here before any model work. Without it a run started from whatever reading
+// the last run left.
 func (x *Worker) startCheck() {
 	if x.StartUsage.Len() == 0 {
 		return
@@ -1070,8 +976,6 @@ func (x *Worker) startCheck() {
 	}
 }
 
-// The repository's git directory, which a worktree's git commands write to and a
-// sandboxed CLI must be told about.
 func (x *Worker) gitDirs(cwd string) []string {
 	code, out := run(git.NewGit(cwd, x.Env), false, "rev-parse", "--path-format=absolute",
 		"--git-common-dir")
@@ -1085,8 +989,8 @@ func (x *Worker) gitDirs(cwd string) []string {
 	return []string{}
 }
 
-// WriteResult writes `result.json`: the run's end, or (`checkpoint`) what a job killed from
-// here on should hand on, as a pause of kind `died` (#342).
+// WriteResult writes `result.json`: the run's end, or (`checkpoint`) what a job killed from here on should
+// hand on, as a pause of kind `died` (#342).
 func (x *Worker) WriteResult(checkpoint bool /* = False */) string {
 	mkdirAll(x.OutDir)
 	x.keepSession() // the builder's session as it stands, sealed beside the result (#2748)
@@ -1119,10 +1023,9 @@ func (x *Worker) WriteResult(checkpoint bool /* = False */) string {
 	return path
 }
 
-// After a builder pass, a check run or a review: leave in `result.json` what this job
-// should hand on if it is killed before its end (#342), its commits bundled. The upload
-// step and the deliver job run whatever happens to this one (`if: always()`), and the
-// run's own end writes over it. A build or a revision only: nothing else has work to keep.
+// After a builder pass, a check run or a review: leave in `result.json` what this job should hand on if it is
+// killed before its end (#342), its commits bundled. The upload step and the deliver job run whatever happens
+// to this one (`if: always()`). A build or a revision only.
 func (x *Worker) checkpoint() {
 	if x.Wt == nil || x.isDying() || !(x.planIn("action", "build", "revise") || x.OwnReviewRun()) {
 		return
@@ -1137,7 +1040,6 @@ func (x *Worker) checkpoint() {
 	if stop, ok := err.(*Interrupt); ok {
 		herr.Raise(stop) // a cancel that arrived while it wrote
 	}
-	// A checkpoint never stops the work.
 	x.Result.Set("checkpoint_error", py.SliceTo(redact.Redact(herr.Str(err), nil), 500))
 }
 
@@ -1147,14 +1049,13 @@ func (x *Worker) isDying() bool {
 	return x.Dying
 }
 
-// OnSignal: GitHub cancels a job (a person, or its time limit) with SIGINT, then SIGTERM, then
-// a kill. Stop as a pause, so the work is committed, bundled and handed on (`_interrupted`),
-// instead of ending as `failed` with nothing kept. A second signal waits for the save.
+// OnSignal: GitHub cancels a job (a person, or its time limit) with SIGINT, then SIGTERM, then a kill. Stop as
+// a pause, so the work is committed, bundled and handed on (`_interrupted`), instead of ending as `failed`
+// with nothing kept. A second signal waits for the save.
 //
-// Python runs it on the main thread, where its Interrupt unwinds whatever the run was doing. A
-// Go signal arrives on its own goroutine (`trapSignals`), which cannot unwind the run's: there
-// the raise ends with that goroutine, and the stop it keeps (`Signalled`) is raised at the run's
-// next checkpoint or call (`_signalled`), as one an `except Exception` swallowed is in Python.
+// Python runs it on the main thread, where its Interrupt unwinds the run. A Go signal arrives on its own
+// goroutine (`trapSignals`), which cannot unwind the run's: the stop it keeps (`Signalled`) is raised at the
+// run's next checkpoint or call (`_signalled`).
 func (x *Worker) OnSignal(signum int, frame any) {
 	x.sigMu.Lock()
 	if x.Dying {
@@ -1170,7 +1071,6 @@ func (x *Worker) OnSignal(signum int, frame any) {
 	herr.Raise(stop)
 }
 
-// signalName is signal.Signals(signum).name.
 func signalName(signum int) string {
 	switch syscall.Signal(signum) {
 	case syscall.SIGHUP:
@@ -1195,7 +1095,6 @@ func signalName(signum int) string {
 	return fmt.Sprintf("SIG%d", signum)
 }
 
-// Raise the stop a signal asked for again, if something caught it on the way.
 func (x *Worker) signalled() {
 	x.sigMu.Lock()
 	reason := x.Signalled
@@ -1206,13 +1105,12 @@ func (x *Worker) signalled() {
 }
 
 var (
-	// trapMu and trapping stand for Python's "only the main thread may": one run at a time in
-	// the process catches the signals; a run beside it (another goroutine's) leaves them be.
+	// trapMu and trapping stand for Python's "only the main thread may": one run at a time in the process catches
+	// the signals.
 	trapMu   sync.Mutex
 	trapping bool
 )
 
-// Catch SIGINT and SIGTERM for the run (`_on_signal`). Only the main thread may.
 func (x *Worker) trapSignals() map[syscall.Signal]bool {
 	trapMu.Lock()
 	defer trapMu.Unlock()
@@ -1240,8 +1138,6 @@ func (x *Worker) trapSignals() map[syscall.Signal]bool {
 	return old
 }
 
-// restoreSignals puts back the handlers `trapSignals` replaced: the default, or ignored for a
-// signal that was ignored before.
 func (x *Worker) restoreSignals(trapped map[syscall.Signal]bool) {
 	if len(trapped) == 0 {
 		return
@@ -1252,7 +1148,6 @@ func (x *Worker) restoreSignals(trapped map[syscall.Signal]bool) {
 			sigs = append(sigs, sig)
 		}
 	}
-	// Go's Stop puts the default back only for a signal it relays, not one it ignores.
 	signal.Notify(x.sigCh, sigs...)
 	signal.Stop(x.sigCh)
 	close(x.sigCh)
@@ -1266,8 +1161,6 @@ func (x *Worker) restoreSignals(trapped map[syscall.Signal]bool) {
 	trapMu.Unlock()
 }
 
-// While the run saves what it has (a pause, a failure, its end), a cancel waits: a stop
-// raised in the middle of the save would leave half of it.
 func (x *Worker) holdSignals() {
 	x.sigMu.Lock()
 	x.Dying = true
@@ -1279,9 +1172,6 @@ func (x *Worker) holdSignals() {
 	}
 }
 
-// ------------------------------------------------------------------ entry
-
-// Run is work.Worker.run.
 func (x *Worker) Run() *pyjson.Object {
 	mkdirAll(x.OutDir)
 	trapped := x.trapSignals()
@@ -1324,11 +1214,9 @@ func (x *Worker) Run() *pyjson.Object {
 			x.Interrupted(stop)
 			return
 		}
-		// Every failure must still leave a result.
 		x.holdSignals()
 		reason := py.SliceTo(redact.Redact(herr.Name(err)+": "+herr.Str(err), nil), 2000)
 		if disk.IsFull(err) {
-			// The machine's disk, not the item: a pause that keeps what was built.
 			x.Interrupted(NewInterrupt("the machine's disk filled up ("+reason+")", "disk", ""))
 		} else {
 			x.Result.Set("status", "failed")
@@ -1339,7 +1227,6 @@ func (x *Worker) Run() *pyjson.Object {
 	return x.Result
 }
 
-// Fold the machine's memory now into the result's `memory` (`memory.add`).
 func (x *Worker) readMemory() {
 	if !x.OnMachine {
 		return
@@ -1363,13 +1250,11 @@ func (x *Worker) readDisk(when string) *pyjson.Object {
 	return found
 }
 
-// number is a JSON number as a float64, for comparing sizes.
 func number(v any) float64 {
 	f, _ := pyjson.AsFloat(v)
 	return f
 }
 
-// free is found["free"]: a missing key raises KeyError.
 func free(found *pyjson.Object) float64 {
 	v, ok := found.Lookup("free")
 	if !ok {
@@ -1378,9 +1263,8 @@ func free(found *pyjson.Object) float64 {
 	return number(v)
 }
 
-// On the machine, before any work: room for this job (`disk.py`). Short of
-// `CLEAN_BELOW` free, clean what this user's jobs can do without first; still short of
-// `FLOOR`, stop on the machine's account, never the item's.
+// On the machine, before any work: room for this job (`disk.py`). Short of `CLEAN_BELOW` free, clean what this
+// user's jobs can do without first; still short of `FLOOR`, stop on the machine's account, never the item's.
 func (x *Worker) diskCheck() {
 	found := x.readDisk("start")
 	x.Result.Obj("disk").Set("runner", os.Getenv("RUNNER_NAME"))

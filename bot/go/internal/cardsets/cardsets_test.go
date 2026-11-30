@@ -26,8 +26,6 @@ func golden(t *testing.T) *pyjson.Object {
 	return v.(*pyjson.Object)
 }
 
-// production is tests/test_cardsets.py's Production: a fake `/api/stats/cards` over a history of
-// [version, live, dev], recording what it was asked.
 type production struct {
 	by     map[string][2]any
 	newest string

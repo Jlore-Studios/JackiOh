@@ -16,17 +16,15 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// Context is context.Context.
 type Context struct {
 	Cfg     *config.Config
 	GH      gh.Client
 	Store   *state.StateStore
 	Trust   *trust.Trust
 	ClockFn func() time.Time
-	// ActionsGH is the client for Actions calls (starting a run, re-running CI jobs). In a
-	// workflow it holds the job's own token, which has `actions: write`, so the bot's token needs
-	// no `repo` scope. nil is None.
-	ActionsGH gh.Client // default: None
+	// ActionsGH is the client for Actions calls (starting a run, re-running CI jobs): in a workflow the
+	// job's own token, which has `actions: write`.
+	ActionsGH gh.Client
 }
 
 // Act is the client Actions calls go through: ActionsGH when there is one, else GH.
@@ -41,23 +39,19 @@ func (x *Context) Now() time.Time {
 	return x.ClockFn()
 }
 
-// Window is the Python's `window` property, which reads `cfg.window_start` and
-// `cfg.window_end`: Config has neither any more (the hours are each subscription's,
-// `providers.Schedule.window`), so it raises AttributeError, and nothing calls it. Ported as it
-// is.
+// Window is the Python's `window` property, which Config no longer supports (the hours are each
+// subscription's, `providers.Schedule.window`); it raises AttributeError and nothing calls it.
 func (x *Context) Window() *clock.Window {
 	herr.Raise(&py.Error{Type: "AttributeError", Msg: "'Config' object has no attribute 'window_start'"})
 	return nil
 }
 
-// RepoHalted is true when `.harness/HALT` exists on the default branch. The file exists when it
-// has a sha (`gh.GitHub.GetFile`): an empty HALT halts too.
+// RepoHalted is true when `.harness/HALT` exists on the default branch (an empty HALT halts too).
 func (x *Context) RepoHalted() bool {
 	_, sha := x.GH.GetFile(config.HaltPath, x.Cfg.DefaultBranch)
 	return sha != ""
 }
 
-// Dispatch starts a night run now through workflow_dispatch. `item` nil is None.
 func (x *Context) Dispatch(item *int /* = None */, force bool /* = False */, mode string /* = "auto" */) {
 	itemText := ""
 	if item != nil && *item != 0 {
@@ -71,9 +65,8 @@ func (x *Context) Dispatch(item *int /* = None */, force bool /* = False */, mod
 	x.Act().DispatchWorkflow(config.NightWorkflow, x.Cfg.DefaultBranch, inputs)
 }
 
-// Build is context.build. `token` "" is None (the only caller, `__main__._ctx`, passes "" only
-// when every token is empty, where the two build the same client); `ghc` nil and `clockFn` nil
-// are None.
+// Build is context.build. `token` "" is None (the only caller passes "" only when every token is
+// empty); `ghc` nil and `clockFn` nil are None.
 func Build(cfg *config.Config, token string /* = None */, ghc gh.Client /* = None */, clockFn func() time.Time /* = None */) *Context {
 	client := ghc
 	if client == nil {

@@ -21,9 +21,8 @@ import (
 )
 
 // The fake CLIs of bot/tests/test_runner.py and test_backends.py, run for real: the launch, its
-// watcher, its timeout and its reaping, and Muse's TUI in a pseudo-terminal. The Python's fakes
-// are Python scripts; here each is this test binary run again as a helper process (fakeClaude,
-// fakeMuse), behind a two-line sh script, so the tests need no Python.
+// watcher, timeout and reaping, and Muse's TUI in a pseudo-terminal. Each fake is this test
+// binary run again as a helper process (fakeClaude, fakeMuse), behind a two-line sh script.
 
 // fakeSwitch names the fake CLI this test binary is when started by fakeBin's script.
 const fakeSwitch = "JACKIOH_RUNNER_FAKE_CLI"
@@ -41,7 +40,6 @@ func init() {
 	}
 }
 
-// fakeEnv is os.environ.get(name, default).
 func fakeEnv(name, def string) string {
 	if v, ok := os.LookupEnv(name); ok {
 		return v
@@ -137,8 +135,8 @@ func fakeMuse() {
 	time.Sleep(30 * time.Second)
 }
 
-// fakeSetRaw is tty.setraw(fd): the terminal in raw mode, set once its queued input is flushed
-// (TCSAFLUSH, whose ioctl is TCSETSF: TCSETS + 2 on every Linux).
+// fakeSetRaw is tty.setraw(fd): raw mode, set once the queued input is flushed (TCSAFLUSH, whose
+// ioctl is TCSETSF: TCSETS + 2 on every Linux).
 func fakeSetRaw(fd uintptr) {
 	var mode syscall.Termios
 	if _, _, errno := syscall.Syscall(syscall.SYS_IOCTL, fd, syscall.TCGETS, uintptr(unsafe.Pointer(&mode))); errno != 0 {
@@ -156,9 +154,8 @@ func fakeSetRaw(fd uintptr) {
 	}
 }
 
-// fakeBin writes the fake CLI `which` to a new `name`: a script that runs this test binary as
-// it. It starts the binary from the repository root, where the harness's packages find
-// `.harness/` as they load; neither fake reads its working directory.
+// fakeBin writes the fake CLI `which` to a new `name`: a script that runs this test binary as it,
+// from the repository root, where the harness's packages find `.harness/` as they load.
 func fakeBin(t *testing.T, name, which string) string {
 	t.Helper()
 	self, err := os.Executable()

@@ -1,8 +1,7 @@
 package deliver
 
-// The Python behaviours this module leans on that py does not hold: len() of any value, the dicts
-// a list is taken to hold, a CPython set's order, and pathlib's joining. Each names the Python it
-// stands for.
+// The Python behaviours this module leans on that py does not hold: len() of any value, the dicts a list is
+// taken to hold, a CPython set's order, and pathlib's joining.
 
 import (
 	"os"
@@ -17,9 +16,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 )
 
-// ------------------------------------------------------------------ values
-
-// isPriorityTier is `lowered in queue.PRIORITY_TIERS`.
 func isPriorityTier(lowered string) bool {
 	_, ok := queue.PriorityTiers[lowered]
 	return ok
@@ -36,7 +32,6 @@ func objList(v any) []*pyjson.Object {
 	return out
 }
 
-// pyLen is len(v): a list's items, an object's keys, a string's characters; 0 for anything else.
 func pyLen(v any) int {
 	switch x := v.(type) {
 	case []any:
@@ -51,7 +46,6 @@ func pyLen(v any) int {
 	return 0
 }
 
-// containsEqual is `v in values` with Python's ==.
 func containsEqual(values []any, v any) bool {
 	for _, e := range values {
 		if pyjson.Equal(e, v) {
@@ -61,7 +55,6 @@ func containsEqual(values []any, v any) bool {
 	return false
 }
 
-// uniq is `list(dict.fromkeys(values))`: the values in order, each once.
 func uniq(values []any) []any {
 	out := []any{}
 	for _, v := range values {
@@ -72,7 +65,6 @@ func uniq(values []any) []any {
 	return out
 }
 
-// uniqStrings is `list(dict.fromkeys(values))` over strings.
 func uniqStrings(values []string) []string {
 	seen := map[string]bool{}
 	out := []string{}
@@ -85,8 +77,6 @@ func uniqStrings(values []string) []string {
 	return out
 }
 
-// sortedKeys is `sorted(names)` of a set of strings (Python sorts by code point, as Go's byte
-// order of UTF-8 does).
 func sortedKeys(set map[string]bool) []string {
 	out := make([]string, 0, len(set))
 	for k := range set {
@@ -96,7 +86,6 @@ func sortedKeys(set map[string]bool) []string {
 	return out
 }
 
-// headN is `xs[:n]`.
 func headN[T any](xs []T, n int) []T {
 	if n < 0 {
 		n = 0
@@ -107,7 +96,6 @@ func headN[T any](xs []T, n int) []T {
 	return xs
 }
 
-// ticked is `", ".join(f"`{p}`" for p in paths)`.
 func ticked(paths []string) string {
 	parts := make([]string, len(paths))
 	for i, p := range paths {
@@ -116,7 +104,6 @@ func ticked(paths []string) string {
 	return strings.Join(parts, ", ")
 }
 
-// shownPaths is `", ".join(f"`{p}`" for p in paths[:8]) + (", …" if len(paths) > 8 else "")`.
 func shownPaths(paths []string) string {
 	text := ticked(headN(paths, 8))
 	if len(paths) > 8 {
@@ -153,8 +140,6 @@ func setOrder(a, b int) []int {
 	return out
 }
 
-// ------------------------------------------------------------------ files and processes
-
 // outPath is `Path(out_dir) / name`: an absolute name stands for itself.
 func outPath(dir, name string) string {
 	if filepath.IsAbs(name) {
@@ -169,9 +154,7 @@ func isFile(path string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-// runnerName is `re.fullmatch(r"[\w.-]{1,80}", …)`, `\w` as Python's str patterns read it (any
-// letter or digit, and `_`).
+// runnerName is `re.fullmatch(r"[\w.-]{1,80}", …)`, `\w` as Python's str patterns read it.
 var runnerName = regexp.MustCompile(`^[` + py.WordClass + `.-]{1,80}$`)
 
-// pySleep is time.sleep, which `journal.append` takes.
 func pySleep(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.Second))) }

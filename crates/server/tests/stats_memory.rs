@@ -89,8 +89,9 @@ const KEPT_TOTAL_BUDGET_BYTES: usize = 600;
 /// A patch name as long as a shipped one.
 const PATCH: &str = "v0.6.15";
 
-/// Every deck card's `card_totals` row under every source, mode and pilot of one patch, as Postgres stores it
-/// (`stats` as JSON), each with every tally a total always counts. 0.3% to 6% of staging's rows held a sparse
+/// Every deck card's totals row under every source, mode and pilot of one patch, its tallies as JSON (as
+/// `card_totals.stats` held them before R5366000 moved them to `card_tallies`' columns: a kept total holds the
+/// same either way), each with every tally a total always counts. 0.3% to 6% of staging's rows held a sparse
 /// part (2026-11-25); these hold none, so what they cost is what every row costs.
 fn rows() -> Vec<(TotalsKey, String, Vec<u8>)> {
     let plays = deck_play_versions();
@@ -138,7 +139,7 @@ fn rows() -> Vec<(TotalsKey, String, Vec<u8>)> {
 fn a_kept_card_total_costs_the_snapshot_at_most_its_budget_heap_included() {
     let rows = rows();
 
-    // Kept as `stats_totals_load` (`db/pg.rs`) keeps each row it reads: its stats decoded straight into a
+    // Kept as `stats_totals_load` (`db/pg.rs`) keeps each row it reads: its tallies read straight into a
     // total, the total added under its key, and each key's map shrunk to fit once every row is in.
     let before = held();
     let mut totals = StatsTotals::default();

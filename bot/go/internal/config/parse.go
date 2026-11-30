@@ -47,8 +47,8 @@ var required = []string{
 
 var roles = []string{"plan", "build", "fix", "revise", "review", "suggest"}
 
-// optional is _OPTIONAL: keys `.harness/config.json` may leave out, with their defaults.
-// `identity` is read once, when the process starts (`identity.py`); `parse` only checks it.
+// optional is the keys `.harness/config.json` may leave out, with their defaults. `identity` is
+// read once at start (`identity.py`); `parse` only checks it.
 var optional = pyjson.New("max_self_check_rounds", 3, "identity", nil,
 	"controller", false, "resolvers", []any{})
 
@@ -56,7 +56,6 @@ func raiseConfig(format string, args ...any) {
 	herr.Raise(&herr.ConfigError{Msg: fmt.Sprintf(format, args...)})
 }
 
-// unknownKeys is sorted(set(raw) - known).
 func unknownKeys(raw *pyjson.Object, known ...[]string) []string {
 	out := []string{}
 	for _, k := range raw.Keys() {
@@ -103,10 +102,9 @@ func gate(raw any, where string) *Gate {
 	return g
 }
 
-// resolvers is _resolvers: `resolvers`: each names one file by its plain repository path, and
-// either `take` (`main` or `union`) or `run` (a command, with an optional whole `timeout_minutes`);
-// a path at most once, and one `run` resolver at most, since each command builds the merged tree,
-// which another's conflict markers would break.
+// resolvers: `resolvers`: each names one file by its plain repository path, and either `take`
+// (`main` or `union`) or `run` (a command, with an optional whole `timeout_minutes`); a path at
+// most once, and one `run` resolver at most, since each command builds the merged tree.
 func resolvers(raw any) []*Resolver {
 	list, ok := raw.([]any)
 	if !ok {
@@ -170,7 +168,6 @@ func resolvers(raw any) []*Resolver {
 	return out
 }
 
-// areas is `suggestions.areas` (#4026): a list of objects, each a unique `id` and its `focus`.
 func areas(raw any) []SuggestionArea {
 	list, ok := raw.([]any)
 	if !ok {
@@ -197,7 +194,6 @@ func areas(raw any) []SuggestionArea {
 	return out
 }
 
-// autoApprove is `suggestions.auto_approve`: an object whose keys are all optional.
 func autoApprove(raw any) AutoApprove {
 	o, ok := raw.(*pyjson.Object)
 	if !ok {
@@ -216,8 +212,7 @@ func autoApprove(raw any) AutoApprove {
 	return out
 }
 
-// priorities is _priorities: `suggestions.priorities`: each key a known class, each value a
-// priority level.
+// priorities: `suggestions.priorities`: each key a known class, each value a priority level.
 func priorities(raw any) map[string]string {
 	o, ok := raw.(*pyjson.Object)
 	if !ok {
@@ -299,7 +294,6 @@ func quiet(raw any) *Quiet {
 	}
 }
 
-// orNoList is `v or []`.
 func orNoList(v any) any {
 	if !pyjson.Truthy(v) {
 		return []any{}
@@ -311,8 +305,8 @@ func orNoList(v any) any {
 // mapping (#725).
 var LaneReviewCycles = pyjson.New("hard", 10, "medium", 3)
 
-// reviewCycles is _review_cycles: `max_review_cycles` as a per-difficulty mapping: a mapping
-// names each difficulty, and a bare number keeps the old shape (every difficulty gets it).
+// reviewCycles: `max_review_cycles` as a per-difficulty mapping; a bare number gives every
+// difficulty that number.
 func reviewCycles(raw any) *pyjson.Object {
 	cycles := pyjson.New()
 	if o, ok := raw.(*pyjson.Object); ok {
@@ -337,9 +331,6 @@ func reviewCycles(raw any) *pyjson.Object {
 	return cycles
 }
 
-// parseIdentity is identity_mod.parse(raw), whose ValueError is the config's error. An error
-// value it raises stands for the ValueError; a runtime fault or a panic that is not an error goes
-// on up, as any other exception did.
 func parseIdentity(raw any) {
 	err := herr.Try(func() {
 		_, perr := identity.Parse(raw, true)
@@ -357,7 +348,6 @@ func parseIdentity(raw any) {
 }
 
 // Parse is a `Config` from the committed JSON and an environment mapping. Raises `ConfigError`.
-// The subscriptions come from `pool`, or from `.harness/providers.json` under `root`.
 func Parse(raw *pyjson.Object, root string, env map[string]string, pool *providers.Pool /* = None */) *Config {
 	missing := []string{}
 	for _, key := range required {
@@ -515,8 +505,8 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	return c
 }
 
-// Load reads `.harness/config.json` under `root` (the repository root by default: root "").
-// A nil env is os.environ.
+// Load reads `.harness/config.json` under `root` (the repository root by default). A nil env is
+// os.environ.
 func Load(root string /* = None */, env map[string]string /* = None */) *Config {
 	base := root
 	if base == "" {
@@ -543,7 +533,6 @@ func Load(root string /* = None */, env map[string]string /* = None */) *Config 
 	return Parse(o, base, env, nil)
 }
 
-// environ is os.environ as a mapping.
 func environ() map[string]string {
 	out := map[string]string{}
 	for _, kv := range os.Environ() {
@@ -554,8 +543,7 @@ func environ() map[string]string {
 	return out
 }
 
-// SecretValues is the live values of every secret key, for redaction. Short values are ignored.
-// A nil env is os.environ.
+// SecretValues is the live values of every secret key, for redaction. A nil env is os.environ.
 func SecretValues(env map[string]string /* = None */) []string {
 	source := env
 	if source == nil {
@@ -586,10 +574,9 @@ func ChildEnv(env map[string]string /* = None */, keep []string /* = () */) map[
 	return out
 }
 
-// CompanionEnv is the environment for a process run as another bot (`__main__._companion`,
-// #60): this one's, with that bot's home and that bot's GitHub token in `BOT_GITHUB_TOKEN`.
-// Without its token the process reads with the job's own and writes nothing as that bot. A nil
-// env is os.environ.
+// CompanionEnv is the environment for a process run as another bot (#60): this one's, with that
+// bot's home and token in `BOT_GITHUB_TOKEN`. Without its token the process reads with the job's
+// own and writes nothing as that bot.
 func CompanionEnv(other *identity.Other, env map[string]string /* = None */) map[string]string {
 	source := map[string]string{}
 	if env == nil {
@@ -612,9 +599,9 @@ func CompanionEnv(other *identity.Other, env map[string]string /* = None */) map
 }
 
 // GithubEnv is the Actions facts a command reads: event name and path, output and summary files,
-// the runner, CLI, secret name and shared flag a night run's model job was given (`PLAN_*`, which
-// `plan-fetch --check` holds to its plan, #1455), and the runner's scratch directory, where the
-// status loop delivers a run (`RUNNER_TEMP`, #1537). A variable so the tests can replace it.
+// the runner, CLI, secret name and shared flag a night run's model job was given (`PLAN_*`,
+// #1455), and the runner's scratch directory (`RUNNER_TEMP`, #1537). A variable so tests can
+// replace it.
 var GithubEnv = githubEnv
 
 func githubEnv() map[string]string {

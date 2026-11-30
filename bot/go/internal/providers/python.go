@@ -12,13 +12,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// mapping is isinstance(v, Mapping): v as an object. A nil *pyjson.Object is None.
 func mapping(v any) (*pyjson.Object, bool) {
 	o, ok := v.(*pyjson.Object)
 	return o, ok && o != nil
 }
 
-// isNone is `v is None`, a nil *pyjson.Object included.
 func isNone(v any) bool {
 	if v == nil {
 		return true
@@ -27,7 +25,6 @@ func isNone(v any) bool {
 	return ok && o == nil
 }
 
-// noneOrEmpty is `raw in (None, {})`.
 func noneOrEmpty(raw any) bool {
 	if isNone(raw) {
 		return true
@@ -36,7 +33,6 @@ func noneOrEmpty(raw any) bool {
 	return ok && o.Len() == 0
 }
 
-// unknownKeys is sorted(set(obj) - set(allowed)).
 func unknownKeys(obj *pyjson.Object, allowed []string) []string {
 	var unknown []string
 	for _, k := range obj.Keys() {
@@ -48,7 +44,6 @@ func unknownKeys(obj *pyjson.Object, allowed []string) []string {
 	return unknown
 }
 
-// repeated is sorted({x for x in xs if xs.count(x) > 1}).
 func repeated(xs []string) []string {
 	count := map[string]int{}
 	for _, x := range xs {
@@ -64,7 +59,6 @@ func repeated(xs []string) []string {
 	return twice
 }
 
-// sortedNames is sorted(a set of names).
 func sortedNames(set map[string]bool) []string {
 	names := []string{}
 	for name := range set {
@@ -74,10 +68,8 @@ func sortedNames(set map[string]bool) []string {
 	return names
 }
 
-// listOf is list(v or []).
 func listOf(v any) []any { return append([]any{}, py.Each(v)...) }
 
-// lastN is xs[-n:].
 func lastN(xs []any, n int) []any {
 	if len(xs) > n {
 		xs = xs[len(xs)-n:]
@@ -85,7 +77,6 @@ func lastN(xs []any, n int) []any {
 	return append([]any{}, xs...)
 }
 
-// pyMin is min(a, b): a unless b is smaller.
 func pyMin(a, b float64) float64 {
 	if b < a {
 		return b
@@ -93,7 +84,6 @@ func pyMin(a, b float64) float64 {
 	return a
 }
 
-// pyMax is max(a, b): a unless b is larger.
 func pyMax(a, b float64) float64 {
 	if b > a {
 		return b
@@ -101,13 +91,12 @@ func pyMax(a, b float64) float64 {
 	return a
 }
 
-// weekday is datetime.weekday(): Monday 0 to Sunday 6.
 func weekday(t time.Time) int { return (int(t.Weekday()) + 6) % 7 }
 
-// localTime is datetime(year, month, day, hour, minute, tzinfo=zone) as an instant, with
-// Python's fold=0: a wall time a transition skips (spring forward) or repeats (fall back) takes
-// the offset from before the transition. Go's time.Date picks either in a gap; this does what
-// zoneinfo does, for any zone with at most one transition within a day of the wall time.
+// localTime is datetime(..., tzinfo=zone) as an instant, with Python's fold=0: a wall time a
+// transition skips or repeats takes the offset from before the transition. Go's time.Date picks
+// either in a gap; this does what zoneinfo does, for a zone with at most one transition within a
+// day of the wall time.
 func localTime(year int, month time.Month, day, hour, minute int, zone *time.Location) time.Time {
 	wall := time.Date(year, month, day, hour, minute, 0, 0, time.UTC).Unix()
 	offsetAt := func(unix int64) int64 {
@@ -118,9 +107,9 @@ func localTime(year int, month time.Month, day, hour, minute int, zone *time.Loc
 	return time.Unix(wall-offsetAt(wall-widest), 0).In(zone)
 }
 
-// dateFromISO is date.fromisoformat (CPython 3.13's C parser): YYYY-MM-DD, YYYYMMDD, and the ISO
-// week forms YYYY-Www, YYYY-Www-D, YYYYWww and YYYYWwwD, as a date at midnight UTC. Like the C
-// parser it reads a 10-character string without dashes as YYYYMMDD and ignores the rest.
+// dateFromISO is date.fromisoformat (CPython 3.13's C parser): YYYY-MM-DD, YYYYMMDD and the ISO
+// week forms, as a date at midnight UTC. Like the C parser it reads a 10-character string without
+// dashes as YYYYMMDD and ignores the rest.
 func dateFromISO(s string) (time.Time, bool) {
 	n := len(s)
 	if n != 7 && n != 8 && n != 10 {
@@ -187,7 +176,6 @@ func dateFromISO(s string) (time.Time, bool) {
 	return date, true
 }
 
-// isoWeekDate is the C parser's iso_to_ymd.
 func isoWeekDate(year, week, day int) (time.Time, bool) {
 	if year < 1 || year > 9999 {
 		return time.Time{}, false

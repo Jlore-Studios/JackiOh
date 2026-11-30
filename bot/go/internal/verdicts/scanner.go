@@ -9,12 +9,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// rawDecode is `json.JSONDecoder(strict=False).raw_decode(s)`: the JSON value at the very start
-// of `s` (no whitespace skipped) and the byte index just past it, or false where Python raises
-// JSONDecodeError. It follows the C scanner (Modules/_json.c) step for step: control characters
-// are allowed inside strings, NaN and Infinity are read, a duplicate key keeps its first place and
-// its last value, and an integer too large for a Go int is a float (as pyjson.Loads has it). A
-// lone surrogate escape, which a Python str holds, becomes U+FFFD.
+// rawDecode is `json.JSONDecoder(strict=False).raw_decode(s)`: the JSON value at the very start of
+// `s` and the byte index just past it, or false where Python raises JSONDecodeError. It follows the
+// C scanner (Modules/_json.c): control characters are allowed inside strings, NaN and Infinity are
+// read, a duplicate key keeps its first place and its last value, and a lone surrogate escape
+// becomes U+FFFD.
 func rawDecode(s string) (any, int, bool) {
 	return (&scanner{s}).value(0)
 }
@@ -72,7 +71,6 @@ func (d *scanner) value(i int) (any, int, bool) {
 	return d.number(i)
 }
 
-// number is _match_number_unicode.
 func (d *scanner) number(i int) (any, int, bool) {
 	s := d.s
 	start := i
@@ -148,7 +146,6 @@ func hex4(s string) (rune, bool) {
 	return r, true
 }
 
-// str is scanstring_unicode with strict=False; `i` is just past the opening quote.
 func (d *scanner) str(i int) (string, int, bool) {
 	s := d.s
 	var b strings.Builder
@@ -216,7 +213,6 @@ func (d *scanner) str(i int) (string, int, bool) {
 	}
 }
 
-// object is _parse_object_unicode; `i` is just past the `{`.
 func (d *scanner) object(i int) (any, int, bool) {
 	s := d.s
 	o := pyjson.New()
@@ -256,7 +252,6 @@ func (d *scanner) object(i int) (any, int, bool) {
 	}
 }
 
-// array is _parse_array_unicode; `i` is just past the `[`.
 func (d *scanner) array(i int) (any, int, bool) {
 	s := d.s
 	list := []any{}

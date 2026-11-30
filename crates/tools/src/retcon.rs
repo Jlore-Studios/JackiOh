@@ -867,6 +867,9 @@ pub fn rewrite_tree(repo_root: &Path, map: &IndexMap<String, String>) -> anyhow:
 
 const MIGRATIONS_REL: &str = "crates/server/migrations";
 
+/// R5366000: the migration that made `card_tallies` (0106), which a retcon after it renames.
+const CARD_TALLIES_MIGRATION: u32 = 106;
+
 /// Which retcon a migration is: the issue its temporary table and function are named after, its
 /// heading, the scheme marker a game record takes, and its file's suffix.
 pub struct RetconSql {
@@ -979,6 +982,19 @@ end $$;
 "#
         ),
         _ => String::new(),
+    };
+    // R5366000: a retcon after migration 0106 renames the card totals' tallies too. 0068 and 0087, which the
+    // generator must still write as they ran, came before the table.
+    let tallies_sql = if number > CARD_TALLIES_MIGRATION {
+        format!(
+            "
+-- The card totals' tallies (0106, R5366000), keyed by patch as the others are.
+update public.card_tallies t set patch = '~' || m.new
+  from retcon_{issue} m where t.patch = m.old;
+update public.card_tallies set patch = substr(patch, 2) where starts_with(patch, '~');"
+        )
+    } else {
+        String::new()
     };
     format!(
         r#"-- ============================================================================
@@ -1134,7 +1150,7 @@ update public.decklist_totals set patch = substr(patch, 2) where starts_with(pat
 -- The whole games' totals (0063), keyed by patch as the others are.
 update public.game_totals t set patch = '~' || m.new
   from retcon_{issue} m where t.patch = m.old;
-update public.game_totals set patch = substr(patch, 2) where starts_with(patch, '~');
+update public.game_totals set patch = substr(patch, 2) where starts_with(patch, '~');{tallies_sql}
 {season_sql}
 -- Last: the live version, after the cards it names.
 update app.settings s set value = to_jsonb(m.new)
@@ -1891,6 +1907,15 @@ mod tests {
         assert!(sql.contains("'versions', 3"));
         assert!(sql.contains("update public.game_totals t set patch = '~' || m.new"));
         assert!(!sql.contains("public.seasons (id"), "v0.5 stays v0.5");
+        // R5366000: a retcon after 0106 renames the card totals' tallies, one before it has none to rename.
+        assert!(!sql.contains("public.card_tallies"));
+        let later = migration_sql_for(CARD_TALLIES_MIGRATION + 1, &map, &V05_RETCON);
+        assert!(
+            later.contains("update public.card_tallies t set patch = '~' || m.new\n  from retcon_2532 m")
+        );
+        assert!(later.contains(
+            "update public.card_tallies set patch = substr(patch, 2) where starts_with(patch, '~');"
+        ));
     }
 
     // R3631001: a third run carries each older marked scheme's names on to today's, and adds the

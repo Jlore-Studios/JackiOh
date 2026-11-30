@@ -1,0 +1,18 @@
+{
+  "title": "Mender's text names the lanes it heals",
+  "sources": "issue #5510",
+  "notes": "R5510000: S+ #40 Mender's two faces print the reach R3556002 always gave them, \"Heal your Units in this lane and adjacent lanes to full\" (Radiant: \"... and give them Divine Shield\"), in place of \"Heal adjacent Units to full\", which read as the same-row adjacency of §3.1, as if a backrow Mender healed only the backrow zones beside it. Its Chinese reads the same way. Wording only: nothing plays differently.",
+  "player": {
+    "title": "Mender's text is clearer",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [
+      "Mender now says which Units it heals: yours in its lane and the lanes beside it, in front of it as well as in the backrow. It works exactly as before."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscapeplus-040"
+  ]
+}

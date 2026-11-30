@@ -30,17 +30,14 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// ownershipAt is NIGHT (22:00 on the bot's clock) and `minutes` more.
 func ownershipAt(minutes int) time.Time {
 	return testsupport.Night.Add(time.Duration(minutes) * time.Minute)
 }
 
-// ownershipRecord is item #`number`'s record.
 func ownershipRecord(ctx *hctx.Context, number int) *pyjson.Object {
 	return ctx.Store.Load().Obj("items").Obj(strconv.Itoa(number))
 }
 
-// ownershipHoldComments is the bot's comments on #`number` that are its hold comment.
 func ownershipHoldComments(gh *fakes.FakeGitHub, number int) []string {
 	var found []string
 	for _, body := range gh.BotComments(number) {
@@ -53,7 +50,7 @@ func ownershipHoldComments(gh *fakes.FakeGitHub, number int) []string {
 }
 
 // ownershipCutOff is #12, owned by claude-1, whose build there is cut off by a refusal on its
-// 5-hour window that resets `resets` after NIGHT; Muse is free beside it. Returns the harness.
+// 5-hour window that resets `resets` after NIGHT; Muse is free beside it.
 func ownershipCutOff(t *testing.T, resets time.Duration) *flowHarness {
 	t.Helper()
 	h := newFlowHarness(t, flowHarnessOpts{Machine: []string{"muse"}})
@@ -61,17 +58,15 @@ func ownershipCutOff(t *testing.T, resets time.Duration) *flowHarness {
 	flowUpdateItem(h.ctx, 12, pyjson.New("owner", "claude-1", "owner_why", "it planned it"))
 	planned, result := h.night(workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "half\n"}),
 		"review": flowLimited(clock.ISO(testsupport.Night.Add(resets)))}))
-	// Its owner first, though Muse comes first in the medium tier's order (one lane, one owner).
 	assertEqual(t, []any{planned.Get("provider"), result.Get("status")}, []any{"claude-1", "interrupted"})
 	assertEqual(t, dig(t, ownershipRecord(h.ctx, 12), "paused", "provider"), "claude-1")
 	return h
 }
 
 // ownershipHold is how long an item waits for its owner on the night bot: the committed
-// `hold_minutes` (120 since #2903), which every hold below is measured against.
+// `hold_minutes` (120 since #2903).
 func ownershipHold() int { return testsupport.MakeConfig().HoldMinutes }
 
-// ownershipWorld is a fake GitHub on the night bot's config with `env` and `machine`, at NIGHT.
 func ownershipWorld(env map[string]string, machine []string, overrides ...*pyjson.Object) (*fakes.FakeGitHub, *hctx.Context) {
 	gh := fakes.NewFakeGitHub()
 	o := testsupport.Config{Env: env, Machine: machine}
@@ -81,16 +76,15 @@ func ownershipWorld(env map[string]string, machine []string, overrides ...*pyjso
 	return gh, testsupport.MakeCtx(gh, testsupport.Ctx{Cfg: testsupport.MakeConfig(o)})
 }
 
-// ownershipQueued is #`number`, planned and queued to build, owned by `owner`.
 func ownershipQueued(gh *fakes.FakeGitHub, ctx *hctx.Context, number int, owner string) {
 	gh.AddIssue(number, fakes.Issue{Labels: flowLabels(config.LabelBuild)})
 	flowUpdateItem(ctx, number, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "strong",
 		"owner", owner, "owner_why", "it planned it"))
 }
 
-// ownershipReading is `provider`'s last reading, taken five minutes before NIGHT: its session at
-// `session` resetting `resets` minutes after NIGHT, and its week at `week` resetting `weekResets`
-// minutes after it.
+// ownershipReading is `provider`'s last reading, taken five minutes before NIGHT: its session
+// at `session` resetting `resets` minutes after NIGHT, and its week at `week` resetting
+// `weekResets` minutes after it.
 func ownershipReading(ctx *hctx.Context, provider string, session float64, resets int, week float64, weekResets int) {
 	flowUpdate(ctx, func(s *pyjson.Object) {
 		providers.Record(s, provider).Set("usage", pyjson.New(
@@ -100,8 +94,8 @@ func ownershipReading(ctx *hctx.Context, provider string, session float64, reset
 	})
 }
 
-// The night bot holds items for two hours (#2903; an hour before it), `hold_minutes` in its
-// `.harness/config.json`, never for Muse; Squishy holds none (its cases).
+// The night bot holds items for two hours (#2903), `hold_minutes` in its `.harness/config.json`,
+// never for Muse; Squishy holds none (its cases).
 func TestOwnership_TheHoldIsTheNightBotsTwoHoursFromItsConfig(t *testing.T) {
 	cfg := testsupport.MakeConfig()
 	committed, _ := pyjson.AsInt(testsupport.RawConfig().Get("hold_minutes"))
@@ -116,7 +110,6 @@ func TestOwnership_TheHoldIsTheNightBotsTwoHoursFromItsConfig(t *testing.T) {
 func TestOwnership_ACutOffItemWaitsForItsOwnerWhoseResetIsNear(t *testing.T) {
 	h := ownershipCutOff(t, 40*time.Minute)
 	planned := flowMake(h.ctx)
-	// Muse is free, but the item waits for its owner, whose 5-hour refusal ends in 40 minutes.
 	assertEqual(t, planned.Get("action"), "none")
 	assertIn(t, "waiting for their owners: #12 held for `claude-1` until 22:40 (it refused a call)",
 		planned.Str("reason"))
@@ -126,7 +119,6 @@ func TestOwnership_ACutOffItemWaitsForItsOwnerWhoseResetIsNear(t *testing.T) {
 	held := ownershipHold()
 	assertEqual(t, []any{hold.Get("owner"), hold.Get("since"), hold.Get("until"), hold.Get("ends")},
 		[]any{"claude-1", clock.ISO(ownershipAt(0)), clock.ISO(ownershipAt(40)), clock.ISO(ownershipAt(held))})
-	// One comment says for whom, until when and why, and how to release it.
 	said := ownershipHoldComments(h.gh, 12)
 	assertEqual(t, len(said), 1)
 	for _, part := range []string{"**Held for `claude-1`**", "until about 22:40 (in 40m)", "it refused a call",
@@ -135,19 +127,16 @@ func TestOwnership_ACutOffItemWaitsForItsOwnerWhoseResetIsNear(t *testing.T) {
 		assertIn(t, part, said[0])
 	}
 	assertTrue(t, py64(dig(t, ownershipRecord(h.ctx, 12), "waiting_comment")) != 0)
-	// The queue, the status issue and `status` say so too.
 	explained := waiting.Explain(h.ctx, h.ctx.Store.Load(), pyjson.New(), nil, "")
 	assertEqual(t, explained.Rows[0].Waiting, "⏸️ held for `claude-1` until 22:40 (it refused a call)")
 	assertIn(t, "- Waiting for their owners (`bot:waiting`; `/harness handoff` releases one): #12 held for "+
 		"`claude-1` until 22:40 (it refused a call).", status.Report(h.ctx))
-	// The sweep keeps it as it is: no second comment, no new hold.
 	assertEqual(t, len(plan.SyncHolds(h.ctx, h.ctx.Store.Load(), plan.ReadLanes(h.ctx, h.ctx.Store.Load()),
 		false, plan.AnyQuiet)), 1)
 	assertEqual(t, len(ownershipHoldComments(h.gh, 12)), 1)
 	assertEqual(t, dig(t, ownershipRecord(h.ctx, 12), "hold", "since"), clock.ISO(ownershipAt(0)))
 }
 
-// py64 is a JSON number as an int (0 for anything else).
 func py64(v any) int {
 	n, _ := pyjson.AsInt(v)
 	return n
@@ -157,7 +146,6 @@ func TestOwnership_ACutOffItemIsHandedOffWhenItsOwnersResetIsFar(t *testing.T) {
 	far := time.Duration(ownershipHold()+60) * time.Minute
 	h := ownershipCutOff(t, far)
 	planned := flowMake(h.ctx)
-	// An hour more than an item waits for its owner: Muse takes it at once, and owns it.
 	assertEqual(t, []any{planned.Get("action"), planned.Get("number"), planned.Get("provider")},
 		[]any{"build", 12, "muse"})
 	assertNotIn(t, config.LabelWaiting, h.gh.LabelNames(12))
@@ -171,7 +159,6 @@ func TestOwnership_ACutOffItemIsHandedOffWhenItsOwnersResetIsFar(t *testing.T) {
 	assertFalse(t, record.Has("hold"))
 }
 
-// stringsOf is a JSON list of strings.
 func stringsOf(list []any) []string {
 	out := make([]string, 0, len(list))
 	for _, v := range list {
@@ -185,8 +172,8 @@ func TestOwnership_ItsSessionsLastHourIsWhenItCanStart(t *testing.T) {
 	gh, ctx := ownershipWorld(env, []string{"muse"})
 	ownershipQueued(gh, ctx, 12, "claude-4")
 	// claude-4 is at its 70% cap; its session resets 40 minutes after the hold would end, and its
-	// last hour, which lifts the cap (`last_hour`), starts 20 minutes before it: that is when it can
-	// start, within the hold.
+	// last hour, which lifts the cap (`last_hour`), starts 20 minutes before it: it can start within
+	// the hold.
 	resets := ownershipHold() + 40
 	ownershipReading(ctx, "claude-4", 0.70, resets, 0.2, 3000)
 	planned := flowMake(ctx)
@@ -207,7 +194,6 @@ func TestOwnership_ItsSessionsLastHourIsWhenItCanStart(t *testing.T) {
 
 func TestOwnership_AWeeklyCapNeverHolds(t *testing.T) {
 	env := map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_5"}
-	// claude-5's week is over its 60% cap and resets in 30 minutes: it is never waited for.
 	gh, ctx := ownershipWorld(env, []string{"muse"})
 	ownershipQueued(gh, ctx, 12, "claude-5")
 	ownershipReading(ctx, "claude-5", 0.1, 120, 0.62, 30)
@@ -215,7 +201,6 @@ func TestOwnership_AWeeklyCapNeverHolds(t *testing.T) {
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"build", "muse"})
 	assertIn(t, "7-day usage is 62%", ownershipRecord(ctx, 12).Str("owner_why"))
 	assertNotIn(t, config.LabelWaiting, gh.LabelNames(12))
-	// Nor a refusal that ends with its week, though its session would hold it.
 	gh, ctx = ownershipWorld(env, []string{"muse"})
 	ownershipQueued(gh, ctx, 12, "claude-5")
 	ownershipReading(ctx, "claude-5", 0.1, 120, 0.5, 30)
@@ -224,7 +209,6 @@ func TestOwnership_AWeeklyCapNeverHolds(t *testing.T) {
 	})
 	planned = flowMake(ctx)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"build", "muse"})
-	// One that ends with its session does hold it.
 	gh, ctx = ownershipWorld(env, []string{"muse"})
 	ownershipQueued(gh, ctx, 12, "claude-5")
 	ownershipReading(ctx, "claude-5", 0.3, 30, 0.5, 3000)
@@ -239,7 +223,6 @@ func TestOwnership_AWeeklyCapNeverHolds(t *testing.T) {
 		providers.PeekRecord(state, "claude-5").Set("refused_until", clock.ISO(ownershipAt(3000))), ownershipAt(0)))
 }
 
-// ownershipMuseRefused is Muse refused on its 5-hour window until 20 minutes after NIGHT.
 func ownershipMuseRefused(ctx *hctx.Context) {
 	flowUpdate(ctx, func(s *pyjson.Object) {
 		providers.Record(s, "muse").Set("refused_until", clock.ISO(ownershipAt(20)))
@@ -255,7 +238,6 @@ func TestOwnership_MuseIsNeverWaitedFor(t *testing.T) {
 	planned := flowMake(ctx)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"build", "agy"})
 	assertNotIn(t, config.LabelWaiting, gh.LabelNames(12))
-	// The exemption is the config's: without it, the item waits for Muse.
 	gh, ctx = ownershipWorld(nil, []string{"muse", "agy"}, pyjson.New("hold_exempt", []any{}))
 	ownershipQueued(gh, ctx, 12, "muse")
 	ownershipMuseRefused(ctx)
@@ -267,7 +249,6 @@ func TestOwnership_MuseIsNeverWaitedFor(t *testing.T) {
 func TestOwnership_TheHoldLiftsWhenItsOwnerCanStart(t *testing.T) {
 	h := ownershipCutOff(t, 40*time.Minute)
 	assertEqual(t, flowMake(h.ctx).Get("action"), "none")
-	// The refusal is over: the owner takes it at once, Muse free or not.
 	testsupport.ClockOf(h.ctx).At = ownershipAt(41)
 	planned := flowMake(h.ctx)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("number"), planned.Get("provider")},
@@ -284,8 +265,8 @@ func TestOwnership_TheHoldLiftsWhenItsOwnerCanStart(t *testing.T) {
 func TestOwnership_AHoldThatRunsOutGoesToAnyone(t *testing.T) {
 	h := ownershipCutOff(t, 40*time.Minute)
 	assertEqual(t, flowMake(h.ctx).Get("action"), "none")
-	// Ten minutes past its reset, claude-1 is refused again until an hour after the hold ends:
-	// past the time the item waits, so it goes to Muse, which owns it from then on.
+	// Ten minutes past its reset, claude-1 is refused again until an hour after the hold ends: past
+	// the time the item waits, so it goes to Muse, which owns it from then on.
 	held := ownershipHold()
 	testsupport.ClockOf(h.ctx).At = ownershipAt(50)
 	flowUpdate(h.ctx, func(s *pyjson.Object) {
@@ -307,7 +288,6 @@ func TestOwnership_AHoldThatRunsOutGoesToAnyone(t *testing.T) {
 func TestOwnership_AHoldEndsAtOnceWhenItsOwnerCannotBeWaitedFor(t *testing.T) {
 	h := ownershipCutOff(t, 40*time.Minute)
 	assertEqual(t, flowMake(h.ctx).Get("action"), "none")
-	// A person suspends claude-1: no reset lifts that, so the item goes to anyone now.
 	flowUpdate(h.ctx, func(s *pyjson.Object) {
 		providers.Record(s, "claude-1").Set("suspended", pyjson.New("by", "jgoetzmann", "at", clock.ISO(ownershipAt(0)),
 			"reason", "using it myself"))
@@ -321,20 +301,17 @@ func TestOwnership_TheWaitingCommentIsWrittenOnceAndUpdated(t *testing.T) {
 	h := ownershipCutOff(t, 40*time.Minute)
 	flowMake(h.ctx)
 	first := py64(ownershipRecord(h.ctx, 12).Get("waiting_comment"))
-	// Lifted at its reset; claude-1 takes it, and is cut off again for half an hour.
 	testsupport.ClockOf(h.ctx).At = ownershipAt(41)
 	planned, result := h.night(workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "more\n"}),
 		"review": flowLimited(clock.ISO(ownershipAt(71)))}))
 	assertEqual(t, []any{planned.Get("provider"), result.Get("status")}, []any{"claude-1", "interrupted"})
 	assertEqual(t, flowMake(h.ctx).Get("action"), "none")
-	// Held again: the same comment says so, and there is still one.
 	said := ownershipHoldComments(h.gh, 12)
 	assertEqual(t, len(said), 1)
 	assertIn(t, "**Held for `claude-1`**, the subscription that owns this, until about 23:11", said[0])
 	assertEqual(t, py64(ownershipRecord(h.ctx, 12).Get("waiting_comment")), first)
 }
 
-// ownershipHeld is #12 held for claude-1, whose session is at 97% until 22:40; Muse is free.
 func ownershipHeld(t *testing.T) (*fakes.FakeGitHub, *hctx.Context) {
 	t.Helper()
 	gh, ctx := ownershipWorld(nil, []string{"muse"})
@@ -345,7 +322,6 @@ func ownershipHeld(t *testing.T) (*fakes.FakeGitHub, *hctx.Context) {
 	return gh, ctx
 }
 
-// ownershipAsk is `body` on #`number` from the operator, at `level`.
 func ownershipAsk(gh *fakes.FakeGitHub, ctx *hctx.Context, number int, body string, level int) string {
 	return events.RunCommands(ctx, commands.Parse(body, ctx.Cfg.BotLogin), gh.GetIssue(number), fakes.Operator,
 		level, nil)[0]
@@ -381,7 +357,6 @@ func TestOwnership_HandoffHardSetsThePersonsDifficulty(t *testing.T) {
 	assertFalse(t, record.Has("difficulty_by"))
 	assertEqual(t, queue.RatingSource(labels, record), "person")
 	assertEqual(t, record.Get("owner"), "")
-	// `medium` works the same way, back down.
 	assertIn(t, "No subscription owned it; it is `difficulty:medium` now", ownershipAsk(gh, ctx, 12, "/harness handoff medium", 2))
 	assertEqual(t, queue.LabelledDifficulty(gh.LabelNames(12)), "medium")
 }
@@ -426,7 +401,6 @@ func TestOwnership_HandoffOnABotPullRequestReleasesItsIssue(t *testing.T) {
 	assertEqual(t, queue.LabelledDifficulty(gh.LabelNames(20)), "medium")
 	assertEqual(t, queue.LabelledDifficulty(gh.LabelNames(12)), "medium")
 	assertEqual(t, ownershipRecord(ctx, 20).Get("difficulty"), "medium")
-	// So Muse may revise it now, and its revision makes Muse the item's owner.
 	planned := flowMake(ctx)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("number"), planned.Get("provider")},
 		[]any{"revise", 20, "muse"})
@@ -444,7 +418,6 @@ func TestOwnership_AHandoffDuringARunFollowsItsDelivery(t *testing.T) {
 		"it to people (`human`).")
 	assertIn(t, config.LabelBuilding, h.gh.LabelNames(12))
 	assertEqual(t, dig(t, ownershipRecord(h.ctx, 12), "handoff_requested", "to"), "human")
-	// The run is cut off, delivers its work and goes back to the queue; then the handoff applies.
 	out := filepath.Join(h.root, "out-run")
 	r := workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "half\n"}),
 		"review": flowLimited(clock.ISO(ownershipAt(30)))})
@@ -467,7 +440,6 @@ func TestOwnership_ATimeBudgetPauseGoesOnOnTheSameSubscription(t *testing.T) {
 		"owner", "claude-1", "owner_why", "it took it up"))
 	planned := flowMake(h.ctx)
 	assertEqual(t, planned.Get("provider"), "claude-1")
-	// The work job stops itself at its time budget (`job_budget_minutes`) after the first build call.
 	r := workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "half\n"})})
 	start := time.Now()
 	now := func() time.Time {
@@ -507,10 +479,8 @@ func TestOwnership_AFreedLaneTakesItsOwnRevisionBeforeANewBuild(t *testing.T) {
 	gh, ctx := ownershipWorld(nil, nil)
 	ownershipRevision(gh, ctx, "claude-1")
 	planned := flowMake(ctx)
-	// claude-1's own pull request goes before the new build, whatever its priority.
 	assertEqual(t, []any{planned.Get("action"), planned.Get("number"), planned.Get("provider")},
 		[]any{"revise", 20, "claude-1"})
-	// One it does not own waits its turn: the higher priority first.
 	gh, ctx = ownershipWorld(nil, nil)
 	ownershipRevision(gh, ctx, "")
 	planned = flowMake(ctx)
@@ -521,7 +491,6 @@ func TestOwnership_AnOldRecordsOwnerIsItsPlanner(t *testing.T) {
 	gh, ctx := ownershipWorld(nil, []string{"muse"})
 	gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelPROpen)})
 	gh.AddPull(20, "bot/issue-12", fakes.Pull{Labels: flowLabels(config.LabelPR, config.LabelRevise)})
-	// A record from before owners were kept: no `owner`, the planner's `planned_by_id`.
 	flowUpdateItem(ctx, 12, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_by", "claude",
 		"planned_by_id", "claude-1", "planned_tier", "strong", "pr", 20))
 	flowUpdateItem(ctx, 20, pyjson.New("issue", 12, "kind", "revise", "source", "request"))
@@ -536,7 +505,6 @@ func TestOwnership_AnOldRecordsOwnerIsItsPlanner(t *testing.T) {
 		[]any{"revise", 20, "claude-1"})
 	record := ownershipRecord(ctx, 12)
 	assertEqual(t, []any{record.Get("owner"), record.Get("owner_why")}, []any{"claude-1", "it planned it"})
-	// A released one (`owner` "") has none, whatever its planner.
 	flowUpdate(ctx, func(s *pyjson.Object) { state.Item(s, 12).Set("owner", "") })
 	assertEqual(t, queue.OwnerOf(ctx.Store.Load(), 20), "")
 }
@@ -560,13 +528,12 @@ func TestOwnership_TheHandoffCommandIsReadAndListed(t *testing.T) {
 	assertIn(t, "| `handoff [medium\\|hard\\|human]` |", text)
 }
 
-// A revision that answers a final audit goes to its owner, the auditor (#2748, section 4), on its
-// seat of the audit's tier. An owner without that tier (a record from before the auditor owned its
-// fix, when the builder did) cannot take it, so it is handed off at the item's own tier.
+// A revision that answers a final audit goes to its owner, the auditor (#2748, section 4), on
+// its seat of the audit's tier. An owner without that tier (a record from before the auditor
+// owned its fix) cannot take it, so it is handed off at the item's own tier.
 func TestOwnership_ARevisionAnsweringAnAuditIsItsAuditorsAndAHandoffIsAtTheItemsTier(t *testing.T) {
 	pool := testsupport.MakeConfig().Pool
 	claude1, claude3, muse := pool.Get("claude-1"), pool.Get("claude-3"), pool.Get("muse")
-	// claude-3 comes first in the usage order, but claude-1 audited the item and owns its fix.
 	seat, note := plan.BuilderSeat(pool, []*providers.Provider{muse, claude3, claude1}, "medium", false,
 		"claude-1", "strong", nil)
 	assertEqual(t, lanesSeatID(t, seat), []any{"claude-1", "strong"})
@@ -575,7 +542,6 @@ func TestOwnership_ARevisionAnsweringAnAuditIsItsAuditorsAndAHandoffIsAtTheItems
 	assertEqual(t, lanesSeatID(t, seat), []any{"claude-3", "medium"})
 }
 
-// An item queued to start now (`--force`) waits for nobody: it goes to whoever can take it.
 func TestOwnership_AForcedItemIsNeverHeld(t *testing.T) {
 	gh, ctx := ownershipWorld(nil, []string{"muse"})
 	ownershipQueued(gh, ctx, 12, "claude-1")
@@ -587,8 +553,8 @@ func TestOwnership_AForcedItemIsNeverHeld(t *testing.T) {
 }
 
 // Between plans, `bot:waiting` keeps the item for its owner in every reader that gives work out
-// (the gate's question too), and the sweep releases it once its owner can no longer be waited for,
-// so the next run takes it.
+// (the gate's question too), and the sweep releases it once its owner can no longer be waited
+// for, so the next run takes it.
 func TestOwnership_TheSweepKeepsTheHolds(t *testing.T) {
 	gh, ctx := ownershipHeld(t)
 	flowUpdate(ctx, func(s *pyjson.Object) {

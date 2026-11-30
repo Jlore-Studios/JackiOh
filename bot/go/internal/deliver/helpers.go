@@ -13,8 +13,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 )
 
-// ------------------------------------------------------------------ helpers
-
 func (x *Deliverer) try(action func()) string {
 	if exc, ok := herr.Catch[*herr.GitHubError](action); ok {
 		return exc.Error()
@@ -70,7 +68,6 @@ func (x *Deliverer) autoMerge(pull *pyjson.Object, expectedHead string /* = "" *
 		shown := ticked(headN(review, 8))
 		return x.handToAPerson(pull, fmt.Sprintf("the change touches %s, which a person reviews", shown))
 	}
-	// The paths that merge themselves on a condition (#2986): what they hold may keep it for a person.
 	person, gated := x.mergeGates(branch)
 	if person != "" {
 		return x.handToAPerson(pull, person)
@@ -168,7 +165,6 @@ func (x *Deliverer) pullBody(number int, approved bool, chained bool) string {
 	report := py.OrStr(x.Result.Get("report"), "_The builder wrote no description._")
 	parts := []string{fmt.Sprintf("Closes #%d", number), "", py.SliceTo(report, ReportChars), ""}
 	if built := x.defaultMd(number); built != "" {
-		// Nobody answered its question in time (#2986): it says so, ahead of its review.
 		parts = append(parts, "### Built on its default\n\n"+built, "")
 	}
 	if approved {
@@ -187,7 +183,6 @@ func (x *Deliverer) pullBody(number int, approved bool, chained bool) string {
 			}
 		}
 	} else if chained {
-		// Its own review run on this subscription reviews it next (#2748, 2026-11-02).
 		parts = append(parts, fmt.Sprintf("### Its own review\n\nBuilt and checked on `%s`. This is "+
 			"a draft while its own review run, on the same subscription, reviews it adversarially and "+
 			"fixes what it finds (up to %d rounds); CI runs on it meanwhile. Once that review approves "+
@@ -225,8 +220,6 @@ func (x *Deliverer) pullBody(number int, approved bool, chained bool) string {
 		rows = append(rows, fmt.Sprintf("| %s | %s, %s min | %s | %s%s |", py.Str(c.Get("n")),
 			py.Str(builder.Get("role")), py.Str(builder.Get("minutes")), checks, verdict, blocked))
 	}
-	// `GateResult(**{k: g.get(k) ...})`: a missing field is Go's zero value here, where Python
-	// would carry None into the table.
 	var results []*gates.GateResult
 	for _, g := range objList(x.Result.Get("gates")) {
 		results = append(results, &gates.GateResult{

@@ -1,7 +1,6 @@
 package dashboard
 
-// The few Python behaviours this module leans on that `py` and `pyjson` do not hold: kept private
-// here, each naming the Python it stands for.
+// The few Python behaviours this module leans on that `py` and `pyjson` do not hold.
 
 import (
 	"strings"
@@ -9,13 +8,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// htmlEscape is html.escape(s, quote=True), which writes `&#x27;` for `'`.
 func htmlEscape(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#x27;").
 		Replace(s)
 }
 
-// containsStr is `s in values` for a JSON list: an element equal to the string s.
 func containsStr(values []any, s string) bool {
 	for _, v := range values {
 		if x, ok := v.(string); ok && x == s {
@@ -25,7 +22,6 @@ func containsStr(values []any, s string) bool {
 	return false
 }
 
-// upTo is xs[:n].
 func upTo[T any](xs []T, n int) []T {
 	if n < 0 {
 		n += len(xs)
@@ -39,7 +35,6 @@ func upTo[T any](xs []T, n int) []T {
 	return xs[:n]
 }
 
-// from is xs[n:] for n >= 0.
 func from[T any](xs []T, n int) []T {
 	if n > len(xs) {
 		n = len(xs)
@@ -47,7 +42,6 @@ func from[T any](xs []T, n int) []T {
 	return xs[n:]
 }
 
-// lookup is d[key], whose KeyError goes up.
 func lookup[V any](d map[string]V, key string) V {
 	v, ok := d[key]
 	if !ok {
