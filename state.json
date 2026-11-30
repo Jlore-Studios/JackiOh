@@ -22343,6 +22343,14 @@
       "queued_at": "2026-11-30T09:05:38Z",
       "requested_by": "jgoetzmann",
       "stop_requested": false
+    },
+    "5530": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-30T07:03:33Z",
+      "issue": 5470,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
