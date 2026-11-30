@@ -64,7 +64,13 @@ with no binary, as locally, or in the merge queue and on `main`, it stays `SMOKE
 spec that quotes a changed card's id or catalog name, then each that quotes the id of a
 `fixtures/decks/*.json` deck holding one, lightest first by `WEIGHTS`, while their weights total at
 most `SMOKE_EXTRA_BUDGET_S` (120 s) a shard. The rest is printed as left to the daily run; 46 and
-47 never join.
+47 never join. A pull request that adds an e2e spec, or code-changes one, also plays that spec
+(#5562): `changed-cards --json` carries the file names as `specs` (its text gains a `changed specs:`
+line), and `--smoke` plays them ahead of the card-reached ones, edits before names before deals,
+under the same budget. An edit that only touches comments, or one under `support/`, adds nothing;
+46 and 47 never join; an edited spec heavier than one shard's `SMOKE_EXTRA_BUDGET_S` stays
+daily-only, and the log names it with the `ci.yml` `e2e: all` dispatch as the way to prove one on
+a branch.
 Specs 46, 47 and 51, and 38's block on the menus' shell, run the menus at each of `MENU_SIZES`
 (`support/config.ts`), issue #3728's device sizes from a 1440x900 desktop to a 390x844 phone (R3728000).
 47 measures the board at BUILD M5-T1's phone alone, and over 600 px emulates touch, as an iPad is held.
