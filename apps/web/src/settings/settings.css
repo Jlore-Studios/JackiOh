@@ -1,4 +1,4 @@
-/* The settings gear and dialog (docs/polish/7-mobile-ux.md S7, S8).
+/* The settings gear and dialog (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S7, S8).
    Imported by SettingsButton.tsx and SettingsPanel.tsx. The panel is portalled to <body>, outside
    `.app-shell`, so it brings its own type and spacing and relies only on index.css's tokens.
    Every px width here stays at or below 390, like board.css. */

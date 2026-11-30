@@ -1,4 +1,4 @@
-/* The deck editor's look: a browse grid beside the open deck's sidebar (docs/polish/6-cards.md,
+/* The deck editor's look: a browse grid beside the open deck's sidebar (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
    Surface D), inside the deck workshop (workshop.css draws the rail, the trio editor, the import
    panel and the page's grid). Tokens come from src/index.css, and the rarity colors reuse
    the `--rarity-*` tokens that cards/cards.css defines (with fallbacks, so this file never depends

@@ -19,7 +19,7 @@ const SYNC_TIMEOUT = 20_000;
 /** Spec 23's phone viewport. */
 const PHONE = { width: 390, height: 844 } as const;
 
-/** Minimum touch target (docs/polish/7-mobile-ux.md). */
+/** Minimum touch target (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md). */
 const TOUCH_TARGET_PX = 44;
 
 const account = accounts.p1;

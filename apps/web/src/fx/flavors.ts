@@ -1,5 +1,5 @@
 /**
- * What every flavor looks like (#1442, docs/polish/8-flavor.md): its colors, its particle shape and
+ * What every flavor looks like (#1442, https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md): its colors, its particle shape and
  * its projectile, the one table every flavor effect of #1436 reads. Pure data, so a flavor with no
  * look fails `typecheck`.
  */

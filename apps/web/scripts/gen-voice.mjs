@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Renders every voice line in src/audio/card-audio.json5 to public/audio/voice/<key>.m4a and records
-// each file in src/audio/voice-manifest.json (docs/polish/2-sound.md, "gen-voice.mjs"; SPEC §10.11,
+// each file in src/audio/voice-manifest.json (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "gen-voice.mjs"; SPEC §10.11,
 // R501, R655).
 //
 // The file is JSON5 and only ever read. Its lines' words are crates/cards/card-text.yaml's (#2498),

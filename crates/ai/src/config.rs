@@ -69,7 +69,7 @@ pub const AI_BUDGET: SearchBudget = SearchBudget {
 };
 
 /// The quality gates' budget, and the shadow-ban sweep's: the browser's own, so that the gates
-/// (docs/polish/3-ai.md B28–B31) and the sweep (R186) measure the AI that ships.
+/// (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31) and the sweep (R186) measure the AI that ships.
 pub const AI_GATE_BUDGET: SearchBudget = AI_BUDGET;
 
 /// R3498000: the share of a host's time limit, counted from the host's start, after which the beam

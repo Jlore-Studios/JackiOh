@@ -1,4 +1,4 @@
-// `faceModel`, pure against the real catalog (docs/polish/6-cards.md, Surface B `model.ts`, B7–B9).
+// `faceModel`, pure against the real catalog (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B `model.ts`, B7–B9).
 // "Printed" is the face shown (`def.radiant` when radiant, else `def.base`); an embiggen card's base
 // price counts as its printed cost. A missing printed value always gives "base".
 

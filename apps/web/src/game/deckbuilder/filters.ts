@@ -1,6 +1,6 @@
 // The deck builder's browse semantics: which pool cards a filter keeps, the sort order, the deck's mana curve and
 // its list tiles' order. Pure and the only place these live: components render what this returns
-// (docs/polish/6-cards.md, Surface D). No rule lives here: ownership comes from `poolFrom` (which drops Tokens,
+// (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface D). No rule lives here: ownership comes from `poolFrom` (which drops Tokens,
 // L3), deck legality is `@jackioh/validator`'s alone; a filter only hides. The workshop saves its filter and sort
 // per device (`savedBrowse.ts`, #263).
 // The Card Almanac (R630) browses with the same filter and sort over `almanacPool` (every catalog card, tokens

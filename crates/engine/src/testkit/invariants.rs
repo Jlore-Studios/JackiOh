@@ -1,6 +1,6 @@
 //! Fuzz-level invariants for zones, summoning sickness, exertion, game over, hidden information and owed
 //! work (SPEC §3, §4.1, §4.2, §9.3, §10.3, §10.8, R11, R49, R53, R83, R113, R171, R636;
-//! docs/polish/4-edge-cases.md "Fuzz invariants").
+//! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md "Fuzz invariants").
 //! `cargo jackioh fuzz` runs one monitor per game (SURFACE §8, §12), `fuzz --duos` one per duel through
 //! `DuosInvariantMonitor` (#1074; §13.4, §13.6), and the edge-case hunters reuse it.
 //!
@@ -166,7 +166,7 @@ use crate::wire::{
 };
 
 /// I6 under the 1,000-seed gate: every this-many-th state, setup's and the last always (the monitor
-/// budget of docs/polish/4-edge-cases.md: within 25% of the time without it). The 100-seed
+/// budget of https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md: within 25% of the time without it). The 100-seed
 /// waves check every state.
 pub const I6_GATE_STRIDE: usize = 5;
 

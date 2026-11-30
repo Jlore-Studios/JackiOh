@@ -1,4 +1,4 @@
-// The card a drop has just played, while the board catches up (docs/polish/7-mobile-ux.md S9).
+// The card a drop has just played, while the board catches up (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S9).
 //
 // A drop sends its `play` at once, but the board keeps showing the view from before it until the
 // animation runner has played the play's events (BUILD M5-T4, Game.tsx); the card going back into

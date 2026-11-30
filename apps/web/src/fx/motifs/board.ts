@@ -1,4 +1,4 @@
-// R2784000: the board motifs (docs/polish/9-card-animations.md): conjure, rise, offering, shift,
+// R2784000: the board motifs (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md): conjure, rise, offering, shift,
 // bind, tether and transmute (R2803000 folds `mirror` into `transmute`), and R2797000's hex.
 // Card-table-only overlays (`replaces: []` but bind and transmute): the event rows still play
 // underneath, and each plans nothing without an event it reads.

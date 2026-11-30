@@ -1,5 +1,5 @@
 /**
- * Trauma-based board shake (docs/polish/1-animations.md, S5; B30), after Squirrel Eiserloh's GDC 2016
+ * Trauma-based board shake (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S5; B30), after Squirrel Eiserloh's GDC 2016
  * "Juicing Your Cameras With Math". Trauma in [0, 1] decays linearly and the shake is trauma², so small
  * hits barely move the board; the offsets read smooth seeded noise, not random jitter, so the motion is
  * a rumble and the same seed always shakes the same way.

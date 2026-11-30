@@ -1,5 +1,5 @@
 /**
- * The effects frame loop (docs/polish/1-animations.md, S5; B29). It runs only while there is work. It
+ * The effects frame loop (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S5; B29). It runs only while there is work. It
  * never runs while the page is hidden (MDN, Page Visibility API): turning hidden cancels the pending
  * frame, and turning visible calls `onResume` but requests nothing until someone wakes it again.
  * `dt` is clamped to FX_MAX_DT_MS so one long stall cannot fling particles.

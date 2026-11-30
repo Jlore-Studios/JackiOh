@@ -1,6 +1,6 @@
 //! Echo's repeats, the state check between them, and a Spell that exiles itself (SPEC §4.5,
 //! §6.2 Echo, §10.5 steps 4 to 7, R59, R178, R3044000). Found by the polish-4 edge-case hunt
-//! (docs/polish/4-edge-cases.md, lens L7).
+//! (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lens L7).
 //! Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
 //!  - §4.5: the state check runs after a Spell's first resolution, before its Echo repeat asks
 //!    anything, so a unit it killed is not offered again and a hero it killed ends the game.

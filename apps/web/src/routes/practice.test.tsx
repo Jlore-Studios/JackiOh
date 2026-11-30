@@ -1,4 +1,4 @@
-// `/practice`: B32 and B33 (docs/polish/3-ai.md).
+// `/practice`: B32 and B33 (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md).
 
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";

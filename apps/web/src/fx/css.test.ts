@@ -1,4 +1,4 @@
-// Polish 1 (docs/polish/1-animations.md, S10): the stylesheets, B40's text half (the browser half is
+// Polish 1 (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S10): the stylesheets, B40's text half (the browser half is
 // e2e/cypress/component/fx-layer.cy.tsx). Vitest stubs CSS imports, so both files are read as text with
 // `node:fs` and parsed into rules, and the tests ask questions of those rather than of raw substrings, so
 // formatting, ordering and grouping are the stylesheet author's choice.

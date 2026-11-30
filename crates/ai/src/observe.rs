@@ -1,5 +1,5 @@
 //! What the AI's seat may know (R185, SPEC §9.9). Redacts hidden opponent information from
-//! `GameState` before determinization and search, preserving public history (docs/polish/3-ai.md).
+//! `GameState` before determinization and search, preserving public history (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md).
 
 use std::cmp::Ordering;
 

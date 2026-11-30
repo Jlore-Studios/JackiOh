@@ -1,4 +1,4 @@
-// Polish task 2 (docs/polish/2-sound.md), behaviors B41 to B43 and R655: the lookups in
+// Polish task 2 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md), behaviors B41 to B43 and R655: the lookups in
 // `voiceData.ts` that the engine, the cue table and the hook read (B41, B43), its parser of
 // `card-audio.json5` (B42, R655), and the file's layout. The parser does not check word limits or
 // the lines every card must have (B33, B34 do). `withVoiceText` joins the words of `voice-text.json`
@@ -177,7 +177,7 @@ describe("B41 voiceKey, voiceUrl and lineFor", () => {
   });
 
   it("B41 lineFor speaks core-016 in a voice of its own, the hustler at rate 170 and pbas 32", () => {
-    // docs/polish/2-sound.md, Personas: core-016 is the hustler with `rate 170, pbas 32`, the voice
+    // https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Personas: core-016 is the hustler with `rate 170, pbas 32`, the voice
     // `hustler-hitman` (R655).
     const entry = CARD_AUDIO.cards["core-016"];
     if (entry?.kind !== "spell" || entry.cast?.voice === undefined || !("text" in entry.cast)) {
@@ -1048,7 +1048,7 @@ describe("B43 voiceKeysForView", () => {
   });
 });
 
-describe("card-audio.json5 layout (docs/polish/2-sound.md; R655)", () => {
+describe("card-audio.json5 layout (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md; R655)", () => {
   it("keeps the voices sorted by name, the cards in catalog order, and a trailing newline", () => {
     const text = shippedText();
     const table = JSON5.parse<RawTable>(text);

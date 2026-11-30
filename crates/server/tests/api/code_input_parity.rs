@@ -1,4 +1,4 @@
-//! R191, docs/polish/5-sign-in.md B5, B6: code input parity (SURFACE §10.4, R145, R107, §9.4).
+//! R191, https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md B5, B6: code input parity (SURFACE §10.4, R145, R107, §9.4).
 
 use std::sync::Arc;
 

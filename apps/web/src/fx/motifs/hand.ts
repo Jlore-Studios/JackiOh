@@ -1,4 +1,4 @@
-// R2784000: the cards and mana motifs (docs/polish/9-card-animations.md): flight, mana,
+// R2784000: the cards and mana motifs (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md): flight, mana,
 // tithe, tally and send (#2793; R2803000 folds `glimpse` into bespoke `mindJudge`), then #2796's
 // deal (cards dealt into a hand or deck) and seal (a lasting modifier laid on a seat), and
 // R2794000's recall. Like the damage motifs (damage.ts) each plays in the entry's phases (build.ts)

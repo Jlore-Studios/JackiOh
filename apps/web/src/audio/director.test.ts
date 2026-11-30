@@ -1,4 +1,4 @@
-// The sound director (docs/polish/2-sound.md, B22 and B24 to B27, and R203's hand-over clause).
+// The sound director (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, B22 and B24 to B27, and R203's hand-over clause).
 // The director is fed views and runner notifications and sends cues to a recording sink. Entries
 // come from the real `planEntries`, and views from the web fixtures, so an event is the very object
 // the view carries: the director matches events by identity, as the runner hands them out.

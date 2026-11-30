@@ -106,7 +106,7 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
   );
 }
 
-/** One card of the list: hover and long-press inspect it as the deck builder's list does (docs/polish/6-cards.md). */
+/** One card of the list: hover and long-press inspect it as the deck builder's list does (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md). */
 function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
   const def = card.def;
   const locale = useLocale();

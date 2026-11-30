@@ -1,4 +1,4 @@
-// R2784000: the life and stats motifs (docs/polish/9-card-animations.md): drain, bless, curse,
+// R2784000: the life and stats motifs (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md): drain, bless, curse,
 // and radiance and mend (#2793; R2803000 folds `ward` into the rows). Like the damage motifs
 // (damage.ts) each plays in the entry's phases (build.ts) and plans nothing without an event it reads.
 

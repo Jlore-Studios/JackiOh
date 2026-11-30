@@ -4,7 +4,7 @@ The per-card table of #2796's pass over `meditative.json5` and `meditativeplus.j
 both, tokens included, in file order (`meditative.test.ts` holds it to the tables). **Census** is
 `cargo jackioh fx census --format json` (#2788) on this branch's build: each hook's suggested motif.
 **Scale** is `motifScale` at intensity 1 (rarity × cost, `fx/motifs/build.ts`). **Why** names what the
-motif reads, the palette's sub-look line (docs/polish/9-card-animations.md, Sub-looks) and any override
+motif reads, the palette's sub-look line (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md, Sub-looks) and any override
 of the census, lettered as the pull request lists them:
 
 - (a) the census picked `bolt` or `vanish` from a few hits that were fatigue, the turn's draws or another card's;

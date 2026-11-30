@@ -1,4 +1,4 @@
-//! R190, docs/polish/5-sign-in.md B10, B11, B12: client address parsing for IP limits (§9.4, R157).
+//! R190, https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md B10, B11, B12: client address parsing for IP limits (§9.4, R157).
 //! Open endpoint R163; SURFACE §11.2.
 
 use std::net::{IpAddr, SocketAddr};

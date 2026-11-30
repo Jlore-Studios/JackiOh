@@ -1,4 +1,4 @@
-// Inspect timings and preview geometry (docs/polish/6-cards.md, Surface C). CLAUDE.md rule 9: every
+// Inspect timings and preview geometry (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface C). CLAUDE.md rule 9: every
 // number the inspect overlays use is named here, never inline.
 
 /** A mouse or pen pointer resting this long on a face-up card opens the hover preview (B22). */

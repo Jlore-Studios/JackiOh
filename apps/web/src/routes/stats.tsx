@@ -1169,7 +1169,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     return () => controller.abort();
   }, [cardDrillDownId, drillDownVersion, mode, detailsFace, detailsPatch, drillDownAttempt]);
 
-  // The drill-down is a modal like the client's others (docs/polish/6-cards.md, B25), drawn through
+  // The drill-down is a modal like the client's others (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B25), drawn through
   // Dialog.tsx (R3221000), whose keys close it and keep Tab inside, and Back too (R2127000). The control
   // that opened it is kept when it is pressed, not read off the focus, which a click on a button does
   // not move in every browser, and has the focus back once it closes.

@@ -1,5 +1,5 @@
 // MN09 (#552), mobile: the prompt kinds the Meditative set adds, at phone width with a touch hold
-// (docs/polish/7-mobile-ux.md; R2617000: a touch screen reads a card by holding it, which shows its preview):
+// (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md; R2617000: a touch screen reads a card by holding it, which shows its preview):
 // ME-CRAFT (Meditative #17, R880), the block editor docked as one sheet, and ME-MARKET (Meditative #42), the stall.
 // At 360x780 and 390x844 each prompt is a bottom sheet across the whole width, never taller than the screen; nothing in
 // it scrolls sideways, every control is a 44 px target, and the card it shows has a box inside the sheet. A hold on
@@ -26,7 +26,7 @@ import { baseView, card, emptySide, faceUpBackrow, pendingFor, unit } from "../.
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import type { CraftRecipe } from "../../../apps/web/src/wire/index.ts";
 
-/** WCAG 2.5.5 / Apple HIG, the floor docs/polish/7-mobile-ux.md sets for every touch target. */
+/** WCAG 2.5.5 / Apple HIG, the floor https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md sets for every touch target. */
 const TOUCH_PX = 44;
 /** Subpixel slack for edges the browser rounds. */
 const EPSILON = 0.5;

@@ -1,5 +1,5 @@
 /**
- * The effects canvas (docs/polish/1-animations.md, S5). Its backing store is the CSS size times the
+ * The effects canvas (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S5). Its backing store is the CSS size times the
  * device pixel ratio, clamped to FX_MAX_DPR so a 3× phone does not pay for 9× the pixels. jsdom has
  * no 2D context and logs "Not implemented" when asked for one, so under jsdom `getContext` is never called.
  */

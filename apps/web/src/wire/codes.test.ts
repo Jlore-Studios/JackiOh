@@ -1,4 +1,4 @@
-// R191, docs/polish/5-sign-in.md B1-B4 and B16: the client's reading of a typed or pasted code, held to
+// R191, https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md B1-B4 and B16: the client's reading of a typed or pasted code, held to
 // the one table the server's Rust reading is held to (`crates/engine/tests/fixtures/code-input-cases.json`,
 // read by `crates/engine/src/wire/codes.rs`'s tests too). The client keeps `codes.ts` as TypeScript
 // and the server runs its Rust port (docs/v0.3.0/SURFACE.md §10.4), so this table is what keeps the

@@ -29,7 +29,7 @@ import type { TagChip } from "./TagChip";
 import type { TuningChip } from "./TuningChip";
 
 /**
- * What a card face prints (docs/polish/6-cards.md, Surface B), final and in the reader's words, computed
+ * What a card face prints (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B), final and in the reader's words, computed
  * from a catalog definition and the view. A client lays it out and decides nothing.
  */
 export type FaceModel = { defId: string, 

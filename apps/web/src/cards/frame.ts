@@ -1,5 +1,5 @@
 // What a face's frame is drawn with: the rarity its gem and crest show and the foil it wears. Art only
-// (docs/polish/6-cards.md, Surface B): the words on the frame, its tags and type line, are the face
+// (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B): the words on the frame, its tags and type line, are the face
 // model's (model.ts, jackioh-shared), and nothing here is a rule (CLAUDE.md rule 7).
 
 import type { Rarity } from "@jackioh/shared";

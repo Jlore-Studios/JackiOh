@@ -1,4 +1,4 @@
-// The two glows as DOM attributes (docs/polish/7-mobile-ux.md S5, S6), and Plague Chalice's warning
+// The two glows as DOM attributes (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S5, S6), and Plague Chalice's warning
 // beside them (R667).
 //
 // Green is `data-glow="ready"`: the element's testid is in `Highlight.glow`, which `highlightFor` derived

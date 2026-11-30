@@ -1,6 +1,6 @@
 # Classic's card animations (#2794)
 
-Classic's pass over its animation table, `classic.json5` (`docs/polish/9-card-animations.md`, "A set's
+Classic's pass over its animation table, `classic.json5` (`https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`, "A set's
 pass", R2794000): one row per Classic card, its token included, in catalog order. `classic.test.ts`
 holds every row's name, type, entry and scale to the catalog and the table, and the table to the pass's
 floor.
@@ -176,7 +176,7 @@ Each takes a motif for now; a later part may give it a set piece.
 ## New motifs
 
 One event no motif drew as a card coming back comes up on three Classic cards, so it got a shared
-motif (`docs/polish/9-card-animations.md`, "Drawn in #2794") rather than a recipe per card.
+motif (`https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`, "Drawn in #2794") rather than a recipe per card.
 
 | Motif | Reads | Classic cards |
 |---|---|---|

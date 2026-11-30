@@ -3,7 +3,7 @@
 // a back (`BackrowView { faceDown: true }`, the opponent's hand): no identity to leak or key a testid off.
 // No rule lives here: `legal` comes from the engine's `legalActions`; `canAct` / `usedThisTurn` are state.
 // The face (`.cf`, which ignores the pointer, so the root and badges take every click) is the card
-// presentation module's (apps/web/src/cards, docs/polish/6-cards.md, faces.ts, SPEC §10.10): the card in
+// presentation module's (apps/web/src/cards, https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, faces.ts, SPEC §10.10): the card in
 // play, a hand Unit's grown stats (#89) included; a match-made card reads its definition from the view (R243).
 // Marks: R667 (hand card `counteredOnPlay`, #87), R437 (the view's marks, #50; a back too, R33), #2270 Brittle
 // `BRITTLE_LAST_COUNT` (R385, R638) wears Allure's aura (R963, R1045000) in gray, a mark of its own outranks it;
@@ -227,7 +227,7 @@ export type CardProps = {
   hintRow?: ReactNode;
 };
 
-/** Which face a card draws, straight from its props (docs/polish/6-cards.md, "Card.tsx"). */
+/** Which face a card draws, straight from its props (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, "Card.tsx"). */
 type Form = "back" | "minion" | "compact" | "full";
 
 function formOf(card: CardView | null, unit: UnitView | null | undefined, type: CardType | undefined): Form {

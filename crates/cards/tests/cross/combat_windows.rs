@@ -1,5 +1,5 @@
 //! Who killed a unit, what My Pawn projects, and the AI turn My Pawn hands over (SPEC §4.2 step 4,
-//! §4.3, §5.1, §10.3, R42, R44, R89, R152, R176; docs/polish/4-edge-cases.md, lenses L5 and L7).
+//! §4.3, §5.1, §10.3, R42, R44, R89, R152, R176; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lenses L5 and L7).
 //!  - R42, R89: a destroy effect is no damage instance, so an earlier non-lethal hit is not the kill.
 //!  - R176: My Pawn's lethal projection follows the combat: First Strike, Trample excess from Cleave,
 //!    and a Lifesteal strike back that heals in the same combat, by what it really deals.

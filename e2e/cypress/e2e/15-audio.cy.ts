@@ -1,4 +1,4 @@
-// B38 and B39 audio on a Chrome hotseat board (docs/polish/2-sound.md).
+// B38 and B39 audio on a Chrome hotseat board (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md).
 // Assert voice requests, not playback: headless audio outputs differ, but accepted cues are stable.
 // The choice-free 01-aggro decks let the test end turns until a unit is offered.
 

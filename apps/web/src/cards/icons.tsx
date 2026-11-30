@@ -1,5 +1,5 @@
 // The face's glyphs: the attack sword, the health drop, the rarity gem's facets and the Legendary
-// crest (docs/polish/6-cards.md, Surface B), and the struck-through eye a face-down card you
+// crest (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B), and the struck-through eye a face-down card you
 // control wears (R371).
 //
 // Each glyph is an original SVG with no <text> and no <title>, so it reads as nothing to a screen

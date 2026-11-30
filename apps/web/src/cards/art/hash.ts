@@ -1,4 +1,4 @@
-// The procedural card art's number helpers (docs/polish/6-cards.md, Surface A): exact integer
+// The procedural card art's number helpers (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface A): exact integer
 // arithmetic or plain rounding, never `Math.random` or the clock, so one id draws one picture everywhere.
 
 const FNV_OFFSET_BASIS = 0x811c9dc5;

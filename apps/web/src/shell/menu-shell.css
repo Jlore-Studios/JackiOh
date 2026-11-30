@@ -1,4 +1,4 @@
-/* The menus' shell (#3728, R3728000, shell/MenuShell.tsx; docs/polish/10-menus.md): the screen's column and
+/* The menus' shell (#3728, R3728000, shell/MenuShell.tsx; https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md): the screen's column and
    the one navigation, Home, Play, Collection, Shop and Friends, in the same place on every menu. The width
    decides, never the device (an iPad's window can be any width):
      - over `tablet` (1025 px and wider): a rail down the left, an icon and a label per item;

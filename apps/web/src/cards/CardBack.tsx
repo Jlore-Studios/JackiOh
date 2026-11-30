@@ -1,4 +1,4 @@
-// The back of a card (docs/polish/6-cards.md, Surface B "CardBack DOM"), plus the legacy `.card-back-mark`.
+// The back of a card (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B "CardBack DOM"), plus the legacy `.card-back-mark`.
 // A back is what SPEC §10.8 leaves of a card the viewer may not see (R33), so it draws nothing that
 // could name a card — no text node, <text>, <title> or def id — and its textContent is ""
 // (Card.test.tsx, B16).

@@ -4,7 +4,7 @@
 //! from what its own side has not shown (R2826000), shuffles the seat's own library, and
 //! gives the world a seed of its own, so no simulation can foresee a real draw or a real coin flip.
 //!
-//! docs/polish/3-ai.md's six steps, in order. `rng` is the AI's own stream and every draw below comes
+//! https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md's six steps, in order. `rng` is the AI's own stream and every draw below comes
 //! from it in a fixed order, so the same public state and the same rng give the same world.
 
 use indexmap::IndexSet;

@@ -1,4 +1,4 @@
-// B14 (docs/polish/2-sound.md): every recipe, on the fake context with each of the four parameter sets,
+// B14 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md): every recipe, on the fake context with each of the four parameter sets,
 // keeps the recipe contract: nothing before `at`, every source stopped by `at + returned`, a length within
 // `durationMs`, wiring only into `out`, only the permitted Web Audio subset. How it sounds is B15 and B16,
 // in real Chrome (tester B's component spec).
@@ -537,7 +537,7 @@ describe("B14 every recipe keeps the recipe contract on the fake context", () =>
   });
 });
 
-// Integration (docs/polish/reference.md, audio x cards): a family's summon and spell (`timbre`) and a
+// Integration (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md, audio x cards): a family's summon and spell (`timbre`) and a
 // Legendary's or Mythic's entrance keep the plain recipe's contract.
 describe("B14 the card families and the entrance keep the recipe contract", () => {
   const runs: Run[] = [
