@@ -22354,15 +22354,6 @@
       "failures": 0,
       "feedback_since": "2026-11-30T10:11:59Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-11-30T14:36:32Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n\nCI revision run DONE (2026-11-30, worktree item-5530). `rust (classify)` failed because dropping c039's\n`count: Some(1),` took its script from 61 to 60 code lines, out of the complicated list (> 60), so the list readers\nxxFreshJack (109) and Shockwave447 (111) played differently. Fix (uncommitted, for the harness): c039 names every\nAddRandomFromCatalogArgs field (count: Some(1) kept): 74 code lines, complicated as on main, no field-deletion\nmutants. Verified: classify --claims with main's build as parent reproduced the failure on the old head (status 1,\nthe two problems) and passes on the fixed tree (status 0, no problems, kind:app, stage2 ran). c039 tests 147 pass,\ncards clippy and fmt clean. Temporary worktrees classbase/classhead removed.\n\n## Log\n\n- CI run: classify failure reported; starting builds.\n- Cause found: c039 had 61 code lines on main (> COMPLICATED_CODE_LINES 60: complicated); dropping `count: Some(1),`\n  made it 60, out of the complicated list, so Shockwave447 (111) and xxFreshJack (109), the list readers, play\n  differently (R2173001). Fix: c039's literal names every AddRandomFromCatalogArgs field (count: Some(1) kept, no\n  `..default()`): 74 code lines, still complicated, not BUSTED (>100), no field-deletion mutants.\n- reproducing: committed c039, rebuilt; running classify with parent bin\n- fix rebuilt; classify --head <dangling commit with fix>\n",
-        "provider": "claude-7",
-        "reason": "`claude-7` stops mid-call: 5-hour usage is 70%, at or over its 70% cap; it resets at 2026-11-30T19:10:00Z",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 5470,
       "kind": "review",
