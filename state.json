@@ -22537,6 +22537,8 @@
       }
     },
     "5531": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-30T07:05:42Z",
@@ -22550,8 +22552,11 @@
         "trail": ": \"Typecheck the web app\", \"timeout\": 1850000}\n- Bash: {\"command\": \"grep -rn 'isDeckable\\\\|is_deckable\\\\|checkDeckDraft\\\\|check_deck_draft' apps/web/src crates/wasm crates/shared/src --include=*.ts --include=*.tsx --include=*.rs | grep -v '\\\\.test\\\\.' | \u2026\n- Bash: {\"command\": \"grep -n 'deck_draft_issues(\\\\|deckable_in(' crates/server/src/api/*.rs | head\", \"description\": \"Find callers of the server's D3 path\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R5497000.md'\\ns=open(p).read()\\nold=\\\"A deck saved before this ruling that holds the hull stays saved. It stops queueing at L3 until the card comes out\u2026\n- Bash: {\"command\": \"grep -E 'Test Files|Tests |EXIT' /tmp/web-5497-changed.log | tail -5\", \"description\": \"Check the web run status\"}\n- Bash: {\"command\": \"timeout 1200 cargo jackioh spec check 2>&1 | tail -2\", \"description\": \"Re-run spec check after editing the ruling\", \"timeout\": 1250000}\n- Bash: {\"command\": \"echo \\\"- spec check ok (after adding the D3 re-save sentence to R5497000). Running tools acceptance + web --changed.\\\" >> .bot-notes.md; timeout 3000 cargo test -p jackioh-tools --test a\u2026\n- Bash: {\"command\": \"grep -E 'Test Files|Tests |EXIT|FAIL ' /tmp/web-5497-changed.log | tail -10\", \"description\": \"Check the web run status\"}\n- Bash: {\"command\": \"grep -n 'classify' crates/tools/README.md | head -20\", \"description\": \"Read how classify works\"}\n- Bash: {\"command\": \"sleep 1; grep -cE '\\u2713|\\u00d7' /tmp/web-5497-changed.log; grep -E ' FAIL |\\u00d7' /tmp/web-5497-changed.log | head -10\", \"description\": \"Peek at web run progress\"}\n- Bash: {\"command\": \"grep -n -B2 -A12 'B1 a spec does not depend' /tmp/web-5497-changed.log | head -40\", \"description\": \"Read an art test failure\"}\n- Bash: {\"command\": \"echo \\\"- web --changed run in progress; art.test.ts shows 8 failures at 6-9s each, likely timeouts from CPU contention with my cargo runs. Will rerun alone.\\\" >> .bot-notes.md\", \"descrip\u2026\n- Bash: {\"command\": \"timeout 1500 bash -c 'until grep -q \\\"^EXIT=\\\" /tmp/web-5497-changed.log; do sleep 15; done'; grep -E 'Test Files|Tests |EXIT|Duration' /tmp/web-5497-changed.log | tail -5\", \"description\u2026\n- Bash: {\"command\": \"grep -cE '\\u2713|\\u00d7' /tmp/web-5497-changed.log; grep -E '^ (\\u276f|\\u2713) ' /tmp/web-5497-changed.log | tail -5; grep -E '\\u00d7' /tmp/web-5497-changed.log | grep -v 'art.test' | he\u2026\n- Bash: {\"command\": \"nproc; uptime; ps aux --sort=-%cpu | head -8 | cut -c1-200\", \"description\": \"Check machine load\"}\n- Bash: {\"command\": \"echo \\\"- web --changed run is slow (4 cores; engineConfig.ts change pulls in most of the suite); almanac.test.tsx also shows timeout-like failures (36-42s). Waiting for the end, then rer\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^EXIT=\\\" /tmp/web-5497-changed.log; do sleep 20; done'; grep -E 'Test Files|Tests |EXIT|Duration' /tmp/web-5497-changed.log | tail -5; grep -E '^ (\\u\u2026\n- Bash: {\"command\": \"grep -E '^ FAIL ' /tmp/web-5497-changed.log | sort -u | cut -c1-220; grep -E 'Error: Test timed out|AssertionError|TypeError|Error:' /tmp/web-5497-changed.log | sort | uniq -c | head -20\u2026\n- Bash: {\"command\": \"echo \\\"- web --changed: 542/544 files pass; 14 failures, all 'Test timed out' in art.test.ts and almanac.test.tsx, while cargo clippy/acceptance ran beside it. Rerunning those two alone.\u2026\n- Bash: {\"command\": \"grep -rln 'validate_deck\\\\|validate_loadout\\\\|validateDeck\\\\|validateLoadout' crates apps/web/src e2e --include=*.rs --include=*.ts --include=*.tsx | grep -v node_modules | head -30\", \"d\u2026\n- Bash: {\"command\": \"for f in crates/shared/src/bots/pool.rs crates/run/src/assault/attempt.rs crates/server/tests/support/engine.rs crates/server/tests/actor/recovery.rs crates/server/tests/bots/pool.rs cra\u2026\n- Bash: {\"command\": \"grep -n 'fn \\\\|is_token\\\\|deckable\\\\|made_by\\\\|CATALOG' crates/shared/src/bots/pool.rs | head -40; sed -n 375,395p crates/shared/src/bots/pool.rs\", \"description\": \"Inspect bots' pool dec\u2026\n- Bash: {\"command\": \"sed -n 455,540p crates/shared/src/bots/pool.rs\", \"description\": \"Read bot deck dealing\"}\n- Bash: {\"command\": \"grep -rn 'deckable\\\\|made_by_a_rule' crates/ai/src/*.rs crates/ai/src/**/*.rs 2>/dev/null | head -5\", \"description\": \"Confirm the AI's deck pool excludes rule-made cards\"}\n- Bash: {\"command\": \"grep -rn 'fn build_ai_deck' -A40 crates/ai/src | grep -n 'is_token\\\\|deckable\\\\|pool\\\\|set_is_open\\\\|filter' | head -15\", \"description\": \"Check the AI deck builder's card filter\"}\n- Bash: {\"command\": \"sed -n 636,680p crates/ai/src/deck.rs\", \"description\": \"Read the AI deck pool\"}\n- Bash: {\"command\": \"grep -rln 'dormant-starship\\\\|DORMANT_STARSHIP' e2e apps/web/src --include=*.ts --include=*.tsx 2>/dev/null | grep -v node_modules | head\", \"description\": \"Look for e2e or web references\u2026\n- Bash: {\"command\": \"echo \\\"- art.test.ts + almanac.test.tsx pass alone (63/63, 249s): the 14 failures were contention timeouts. Running catalog/patches checks.\\\" >> .bot-notes.md; timeout 900 cargo jackioh \u2026\n- Bash: {\"command\": \"grep -n 'GLITCH_DEF_ID\\\\|SHIPPED_SETS' docs/v0.3.0/SURFACE.md crates/engine/README.md apps/web/README.md 2>/dev/null | head; grep -n 'Token cards are never deckable\\\\|L3' docs/v0.3.0/SUR\u2026\n- Bash: {\"command\": \"sed -n 355,372p docs/v0.3.0/SURFACE.md\", \"description\": \"Read SURFACE \\u00a75.1 constants list\"}\n- Bash: {\"command\": \"git diff -- crates/engine/src/validator.rs crates/server crates/wasm apps/web/src/game spec/09-architecture | head -300; git status --porcelain\", \"description\": \"Review the full diff\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold_start=s.index('## State')\\nold_end=s.index('## Log')\\nnew='''## State\\n\\n- Run 4 (build, opus, 2026-11-30): **all plan steps d\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: no deck holds the Dormant Starship: the save and queue checks refuse a card only a rule makes, as its ruling says\"} --> ## What changed No check stopped a deck from holding the Dormant Starship (`stinkyscape-t-dormant-starship`). R1857001 says it is in \u2026"
       },
       "issue": 5497,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T09:24:22Z",
         "from_run": "46371133032",
         "gates": [
           {
@@ -22643,7 +22648,11 @@
         "source": "build",
         "until": "2026-11-30T09:53:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-11-30T09:23:14Z",
+      "run_id": "pending:7339700f-1796030628",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22662,6 +22671,9 @@
         "provider": "claude-4",
         "run": "46371133032"
       },
+      "started_at": "2026-11-30T09:24:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22675,9 +22687,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T09:13:16Z",
+    "at": "2026-11-30T09:24:22Z",
     "url": "",
-    "what": "plan #5528 on muse"
+    "what": "review #5531 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-30T09:08:31Z",
