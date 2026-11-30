@@ -43833,7 +43833,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5474": {
+        "at": "2026-11-30T00:06:52Z",
+        "why": "Confirmed on main: the Assault fight screen asks for a report even when the fight was voided (`apps/web/src/assault/fight/FightScreen.tsx:147-162`), and `assault_fight_report` always refuses one with `VOIDED_FIGHT` (`crates/run/src/assault/attempt.rs:211-212`), so the only button the screen offers is a Retry that fails every time, while R4999000 says the attempt deals the same level again and the "
+      }
+    },
     "auto_approved": [
       "2026-11-28T20:52:37Z",
       "2026-11-28T20:53:17Z",
