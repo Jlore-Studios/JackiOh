@@ -19143,11 +19143,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-8",
       "merge_owner_gave_up": {
-        "at": "2026-11-29T22:56:26Z",
+        "at": "2026-11-30T03:50:15Z",
         "provider": "claude-8",
-        "sha": "2982829f90d9db646ca06e74fc1af37a85af25cf"
+        "sha": "4960d414bfcb2050f8cbe46a6fcd348fc6769966"
       },
       "pending_request": false,
       "provider": "claude-8",
