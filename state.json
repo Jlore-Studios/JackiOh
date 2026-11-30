@@ -22465,15 +22465,8 @@
       }
     },
     "5532": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46396489054",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T10:09:08Z",
-        "until": "2026-11-30T10:39:08Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T10:08:57Z",
         "difficulty": "medium",
@@ -22492,10 +22485,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- 2. In `PracticeScreen`, add a ref beside the other refs (near `seedAsks` or `resumeAsked`):\n- `const startedOnPage = useRef(false);`\n- It records whether `onStart` has run on this page load.\n- 3. Replace the memo `initial` with a resolver plus state. Delete:\n- `const initial = useMemo(() => { const stored = readStoredSetup(); return { difficulty: params.difficulty ?? ..., deck: params.deck ?? ..., leanSet: stored.leanSet ?? null }; }, [params]);`\n- and write, in the same place:\n- - `const resolveInitial = useCallback((ignoreUrl: boolean) => { const stored = readStoredSetup(); return { difficulty: (ignoreUrl ? undefined : params.difficulty) ?? stored.difficulty ?? PRACTICE_DEFAULT_DIFFICULTY, deck: (ignoreUrl ? undefined : params.deck) ?? stored.deck ?? \"random\", leanSet: st\u2026\n- - `const [initial, setInitial] = useState(() => resolveInitial(false));`\n- - `useEffect(() => { if (game === null) setInitial(resolveInitial(startedOnPage.current)); }, [game, resolveInitial]);`\n- Keep the object shape (`difficulty`, `deck`, `leanSet`) and the `?? null` lean default exactly; do not add `sandbox` to it. `readStoredSetup` already swallows blocked storage, so no new try/catch.\n- 4. In `onStart`, set the flag when a Start writes storage:\n- `writeStoredSetup(choice.difficulty, choice.deck, choice.leanSet ?? null); startedOnPage.current = true;`\n- Leave `dropSavedGame` and `launch(configFor(choice, params))` untouched. Do not set the flag in `onPlayAgain`, `onStartLesson`, autostart, or resume paths.\n- 5. Verify every return to the setup flows through the effect: `onNewGame`, `onSaveAndLeave`, `onBackFromLoading`, `onPlayPractice`, and resume-failure `setGame(null)` all set `game` to `null`, which triggers the effect; the setup branch (:961-1002) then mounts `PracticeSetup` with the fresh `initia\u2026\n- 6. Add the tests listed below in the describe at `practice.test.tsx:2766`, following the existing `fireEvent.click` / `fireEvent.change` / `findByTestId` patterns. Do not use `cleanup()` + re-render inside the new tests (that is the reload path the old test covers); assert on the same mounted route.\n- ## Tests\n- All in `apps/web/src/routes/practice.test.tsx`, describe \"Surface: the setup is remembered, and the pacing follows ?pace and reduced motion\" (:2766). Copy the `T.hard` / `T.deck` / `T.start` / `T.newGame` / `T.leaveConfirm` / `T.setup` / `T.changeSetup` / `T.result` testid pattern from neighboring \u2026\n- - `it(\"the setup after New game and Leave reads the game just played, without a reload\")`: no `visit` params, empty storage; `renderRoute(routeHost())`, `settle`; click `T.hard`, change `T.deck` to `\"preset:humans\"`, click `T.start`, `findByTestId(\"game\")`; click `T.newGame`, click `T.leaveConfirm`\u2026\n- - `it(\"the setup after a finished game's Change setup reads the game just played\")`: same start as above; then `concedeOnBoard()`, `findByTestId(T.result)`, click `T.changeSetup`, `findByTestId(T.setup)`; same two assertions.\n- - `it(\"the More cards from pick of the game just played comes back after leaving it\")`: from empty storage, change `T.deck` to `\"random\"`, change `practiceTestid.leanNewest` to `\"Classic+\"`, click `T.start`, `findByTestId(\"game\")`; `T.newGame` + `T.leaveConfirm`, `findByTestId(T.setup)`; assert dec\u2026\n- - `it(\"a ?difficulty= in the URL seeds the first setup, and the stored setup wins after a Start\")`: `visit(\"?difficulty=hard\")` (one param, so no autostart), `renderRoute(routeHost())`, `settle`; assert `T.hard` checked (URL seeds first open); then click `T.medium`, change `T.deck` to `\"preset:huma\u2026\n- Run: `pnpm --dir apps/web test src/routes/practice.test.tsx`, then `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web/src/routes/practice.tsx apps/web/src/routes/practice.test.tsx`.\n- ## Done when\n- - [ ] Leaving a started game via New game + Leave shows Hard checked and `preset:humans` selected on the same page (test 1 green, fails on `main`).\n- - [ ] Returning via a finished game's Change setup shows the same (test 2 green).\n- - [ ] The More-cards-from pick of a random-deck game survives the same return (test 3 green).\n- - [ ] A URL `?difficulty=` seeds the first setup, and after a Start the stored setup wins (test 4 green); the file's existing tests still pass.\n- - [ ] `pnpm --dir apps/web test src/routes/practice.test.tsx`, typecheck, and eslint all pass; no spec, ruling, or snapshot file changed.\n- ## Risks\n- - React exhaustive-deps may flag the effect; the `[game, resolveInitial]` deps above satisfy it (`params` flows through `resolveInitial`). If lint still complains, inline the resolver body in the effect rather than disabling any rule.\n- - The effect runs once on mount (same value, one extra render) \u2014 harmless; it must not run while `game !== null` (guard is the `game === null` check).\n- - Autostarted games never call `onStart`, so the flag stays false and Change setup after a pure autostart still shows the URL-seeded setup \u2014 intended per the recorded decision.\n- - `PracticeSetup` relies on a fresh mount to seed its `useState`s; the setup branch unmounts it during games, so no `key` prop or `PracticeSetup.tsx` change is needed.\n- - Legacy `leanNewest: true` storage still reads as `\"newest\"` via the existing `readStoredSetup`; the new tests use `\"Classic+\"` to avoid depending on which set is newest.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5532 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5532/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T10:04:13Z",
       "owner_why": "it plans it",
@@ -22508,9 +22500,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T10:01:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46396489054",
+      "run_id": "pending:1a0680d9-1796033535",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T10:04:13Z",
+      "started_at": "2026-11-30T10:12:53Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22563,9 +22555,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T10:11:59Z",
+    "at": "2026-11-30T10:12:53Z",
     "url": "",
-    "what": "revise #5530 on claude-7"
+    "what": "build #5532 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T10:00:00Z",
