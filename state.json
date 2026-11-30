@@ -21420,7 +21420,7 @@
       "verdict_rounds": 0
     },
     "5492": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -21458,11 +21458,13 @@
       },
       "interruptions": 0,
       "issue": 5481,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T08:11:03Z",
         "from_run": "46375069163",
         "gates": [
           {
@@ -21529,11 +21531,11 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "46375069163",
+      "run_id": "pending:55b4d204-1796026232",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "",
-      "started_at": "2026-11-30T07:36:46Z",
+      "started_at": "2026-11-30T08:11:03Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -22487,9 +22489,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T08:01:03Z",
+    "at": "2026-11-30T08:11:03Z",
     "url": "",
-    "what": "review #5516 on claude-1"
+    "what": "review #5492 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T07:58:31Z",
