@@ -45020,6 +45020,10 @@
       "5500": {
         "at": "2026-11-30T04:18:54Z",
         "why": "Confirmed: I19 still guesses each event's card from the last hookResolving, trap or turn-edge marker (`crates/engine/src/testkit/invariants.rs:1316-1352`), even though the run record is already computed right beside its call for I21 (`:5548` vs `:5552`, and `:3490` vs `:3496`), and this guessing has turned the daily run red twice in a week (handicapped seed 2334, fixed in #4545 as R4524002, and se"
+      },
+      "5501": {
+        "at": "2026-11-30T04:18:56Z",
+        "why": "Confirmed: `is_state_lookup` (`crates/tools/tests/acceptance.rs:1669-1690`) only catches lookups that return a reference, while the shared `live` (`crates/engine/tests/rules/fixtures/harness.rs:237`) and all seven named copies return the card itself; the check has already let one through (`cloaked.rs:635`, added 2026-11-19 by #4254, six days after #3866 brought the check in), and `control_change.r"
       }
     },
     "auto_approved": [
