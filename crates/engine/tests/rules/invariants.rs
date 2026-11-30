@@ -4925,6 +4925,66 @@ mod i21 {
         only(&i21(&asked, &nested, &state), &id, &["I21", "buffed", SPELL]);
     }
 
+    /// R5344007 (fuzz seed 11575 of the third quarter's plain wave): FvH #100 Call to Chaos casts a card
+    /// Meditative #40 Feng Shui punishes, whose hit, after the cast's `cardResolved` (R983), is redirected
+    /// onto a Shield Layer Immune to Spells. The hit is the Field Spell's, though the Spell's run goes on
+    /// around it. Another hit by the same judge, one with no verdict, or one after a play it rewarded, is
+    /// still the Spell's.
+    #[test]
+    fn r5344007_a_feng_shui_s_hit_after_a_punished_play_resolves_is_no_spell_s() {
+        let (state, id) = immune_board("r5344007");
+        let judged = |outcome: &str| -> GameEvent {
+            json_as(json!({
+                "type": "fengShui",
+                "instanceId": "i21-cast",
+                "sourceId": "i21-judge",
+                "player": "p1",
+                "outcome": outcome,
+            }))
+        };
+        let played: GameEvent = json_as(json!({
+            "type": "cardPlayed",
+            "player": "p1",
+            "instanceId": "i21-cast",
+            "defId": PLAIN,
+            "costPaid": 0,
+        }));
+        let resolved: GameEvent = json_as(json!({
+            "type": "cardResolved",
+            "player": "p1",
+            "instanceId": "i21-cast",
+            "defId": PLAIN,
+            "permanent": false,
+            "costPaid": 0,
+        }));
+        let hit = |source_id: &str| -> GameEvent {
+            json_as(json!({
+                "type": "damage",
+                "sourceId": source_id,
+                "targetId": id,
+                "amount": 1,
+                "combat": false,
+            }))
+        };
+        let cast = |verdict: Option<&str>, after: &[GameEvent]| -> Vec<GameEvent> {
+            let mut events = vec![marker(SPELL)];
+            events.extend(verdict.map(judged));
+            events.extend([played.clone(), resolved.clone()]);
+            events.extend_from_slice(after);
+            events
+        };
+        let punished = cast(Some("negative"), &[hit("i21-judge")]);
+        assert_eq!(i21(&state, &punished, &state), Vec::<String>::new());
+        let twice = cast(Some("negative"), &[hit("i21-judge"), hit("i21-judge")]);
+        only(&i21(&state, &twice, &state), &id, &["I21", "damage", SPELL]);
+        let unjudged = cast(None, &[hit("i21-judge")]);
+        only(&i21(&state, &unjudged, &state), &id, &["I21", "damage", SPELL]);
+        let rewarded = cast(Some("positive"), &[hit("i21-judge")]);
+        only(&i21(&state, &rewarded, &state), &id, &["I21", "damage", SPELL]);
+        let another = cast(Some("negative"), &[hit("i21-other")]);
+        only(&i21(&state, &another, &state), &id, &["I21", "damage", SPELL]);
+    }
+
     #[test]
     fn r4604004_a_burn_tick_on_a_divine_shield_and_an_exile_aura_arriving_by_a_transform_are_no_spell_s() {
         use crate::rules::fixtures::card_on_card::{register_card_on_card, tag_exiler};

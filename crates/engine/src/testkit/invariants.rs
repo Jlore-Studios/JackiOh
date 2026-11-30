@@ -1791,6 +1791,9 @@ fn pulled_into_the_hole(
 ///   its Tribute (`paid_as_a_tribute`).
 /// - R5297000: an event naming a Unit after its own such `evolved` in the same run (`evolved_in_the_run`):
 ///   its Evolve text, which the state check queues and which runs with no marker.
+/// - R5344007: the `damage` of a Feng Shui's hit on a play it punished (its `fengShui` negative), the
+///   first by that judge after the play's `cardResolved` (R983), wherever a redirect lands it: a Field
+///   Spell's, with no marker, inside the run the play was nested in.
 ///
 /// - R4604004: a Burn tick a Divine Shield takes (`ticks_on`: its `divineShieldLost`, then the Burn's
 ///   removal), and an `exiled` once a card laying an exile aura arrives by a `transformed` (S+ #104
@@ -1871,7 +1874,31 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
     // which the Allure's steal (or its destroy for want of room) names next.
     let mut stage = step.start_of;
     let mut allure_off: IndexSet<&str> = IndexSet::new();
+    // R5344007: each play a Feng Shui punished in the step, with its judge, and the judges whose hit on
+    // a play that has resolved is still to come (R983: the hit follows its `cardResolved`).
+    let mut punished: Vec<(&str, &str)> = Vec::new();
+    let mut owed_hits: Vec<&str> = Vec::new();
     for (at, event) in events.iter().enumerate() {
+        if let GameEvent::FengShui {
+            instance_id,
+            source_id,
+            outcome: crate::wire::FengShuiOutcome::Negative,
+            ..
+        } = event
+        {
+            punished.push((instance_id.as_str(), source_id.as_str()));
+        }
+        let feng_shui_hit = match event {
+            GameEvent::Damage {
+                source_id: Some(source),
+                ..
+            } => owed_hits
+                .iter()
+                .position(|judge| *judge == source.as_str())
+                .map(|owed| owed_hits.remove(owed))
+                .is_some(),
+            _ => false,
+        };
         match event {
             GameEvent::HookResolving {
                 source_id,
@@ -1966,6 +1993,13 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
             // R4604003: a card resolved whose play the step never saw (an answer step's resumed cast) ends
             // the run it was.
             GameEvent::CardResolved { instance_id, .. } => {
+                owed_hits.extend(
+                    punished
+                        .iter()
+                        .filter(|(played, _)| played == instance_id)
+                        .map(|(_, judge)| *judge),
+                );
+                punished.retain(|(played, _)| played != instance_id);
                 if let Some(at) = nested.iter().rposition(|(played, _)| played == instance_id) {
                     run = nested[at].1;
                     nested.truncate(at);
@@ -2095,6 +2129,9 @@ fn immune_reach_findings(step: &ImmuneStep, events: &[GameEvent], after: &GameSt
                         || exile_aura_stands(after)
                         || matches!(run.window, Some(ImmuneWindow::Restore | ImmuneWindow::Replace))
                 }
+                // R5344007: a Feng Shui's hit on a play it punished, once that play resolved (R983): the
+                // Field Spell's own, with no marker, wherever it is redirected (§4.4).
+                GameEvent::Damage { .. } if feng_shui_hit => true,
                 // R4599001: a death to a hit credited to another card than the one running, the hit judged
                 // where it landed (R42); one credited to the running Spell is its own.
                 GameEvent::Destroyed {
