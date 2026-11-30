@@ -21105,15 +21105,10 @@
     "what": "build #5481 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-30T01:16:06Z",
+    "at": "2026-11-30T01:25:59Z",
     "notes": [
-      "delivered plan #5481 on claude-6 (run 46332405221): planned",
-      "delivered plan #5479 on gpt (run 46332283004): planned",
-      "delivered review #5478 on muse (run 46331182423): approved",
-      "started build #5479 on gpt (run 46334158258)",
-      "started build #5481 on claude-6 (run 46334220087)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "delivered revise #5471 on claude-3 (run 46332209287): built",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21819,7 +21814,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T01:16:06Z",
+  "loop_tick": "2026-11-30T01:25:59Z",
   "machine_disk": {
     "issue": null,
     "reading": {
