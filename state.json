@@ -21837,6 +21837,14 @@
         "sha": "15c195a1bc64a7a514e70cf6030ccadd75590619",
         "tiers": {}
       }
+    },
+    "5499": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-11-30T02:33:21Z",
+      "issue": 5489,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
