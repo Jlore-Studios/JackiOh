@@ -26,7 +26,8 @@ borrowedParts?: number,
 manaLocked?: number, 
 /**
  * R3800003: `playedIds`' length as this turn's end began (§2.2), set by the first play during it
- * (R767000), so Classic+ #37 casts only from earlier plays; cleared by `startTurn` and game over.
+ * (absent, every play came before it, so a game with none hashes as before, R767000), so Classic+ #37
+ * casts only from earlier plays; cleared by `startTurn` and game over.
  */
 playedBeforeEnd?: number, 
 /**

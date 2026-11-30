@@ -344,9 +344,8 @@ fn r4796000_a_bot_that_can_roll_the_board_back_plays_on() {
 const MIND_GAMES: &str = "meditative-022";
 /// The Fortify Mind (M #22.1) Mind Games adds to the other player's hand, which guesses the choice.
 const FORTIFY_MIND: &str = "meditative-022-1";
-/// The bot's library in `after_mind_games`: Rapid Replenishes, as many as put each of the check's
-/// worlds' guesses of the secret on Attack.
-const MIND_GAMES_LIBRARY: usize = 29;
+/// The most Rapid Replenishes `mind_games_library` tries in the bot's library.
+const MIND_GAMES_LIBRARY_BOUND: usize = 64;
 
 /// The bot, p1 on `health`, on its own turn after p2 (its 3/3 and 4/4 on the field) cast Mind Games
 /// choosing `choice`, so the reward lands at p2's next turn start, with `library` Rapid Replenishes in
@@ -384,6 +383,20 @@ fn guessed_secrets(state: &GameState) -> Vec<Option<SecretChoice>> {
         .collect()
 }
 
+/// The bot's library in `after_mind_games`: the fewest Rapid Replenishes that put each of the check's
+/// worlds' guesses of the secret on Attack. Which count does moves with every card the bot's redaction
+/// hides or shows (R5344009), so it is searched (#848).
+fn mind_games_library() -> usize {
+    (1..=MIND_GAMES_LIBRARY_BOUND)
+        .find(|library| {
+            guessed_secrets(&after_mind_games("defend", 12, *library))
+                == vec![Some(SecretChoice::Attack); UNSTOPPABLE_LETHAL_DETERMINIZATIONS]
+        })
+        .unwrap_or_else(|| {
+            panic!("no library of up to {MIND_GAMES_LIBRARY_BOUND} cards puts every world's guess on Attack")
+        })
+}
+
 /// R4796000: p2's Mind Games secret is Defend, so in the game its reward heals p2 and the bot on 12
 /// lives through the 7. A world that guessed Attack, 8 to each enemy before p2 attacks, would make the
 /// lethal by the guess alone, and on this stream all of them guess Attack. An unrevealed secret is
@@ -391,7 +404,8 @@ fn guessed_secrets(state: &GameState) -> Vec<Option<SecretChoice>> {
 /// whom p2's board kills whatever the secret, is still doomed.
 #[test]
 fn r4796000_an_unrevealed_secret_neither_makes_nor_hides_the_lethal() {
-    let defended = after_mind_games("defend", 12, MIND_GAMES_LIBRARY);
+    let library = mind_games_library();
+    let defended = after_mind_games("defend", 12, library);
     assert_eq!(defended.active, AI, "PREMISE: the bot's turn");
     assert_eq!(
         guessed_secrets(&defended),
@@ -400,7 +414,7 @@ fn r4796000_an_unrevealed_secret_neither_makes_nor_hides_the_lethal() {
     );
     assert!(!unstoppable_lethal(&defended, AI, None));
     assert!(unstoppable_lethal(
-        &after_mind_games("defend", 6, MIND_GAMES_LIBRARY),
+        &after_mind_games("defend", 6, library),
         AI,
         None
     ));

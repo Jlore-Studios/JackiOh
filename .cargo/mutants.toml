@@ -125,22 +125,6 @@ exclude_re = [
   # crates/shared (#3513): at exactly the target, plan_pool's retiring path retires none and the other
   # puts back and makes none, so `>` and `>=` plan the same empty change.
   'replace > with >= in plan_pool',
-  # crates/shared (#3513): deal_bot_deck spells out AiDeckOptions' lean_set as None, its default, and
-  # gated_sets as no set, which the default (AI_DECK_GATED_SETS, crates/ai/src/config.rs) also is while
-  # it gates nothing: either field left to its default deals the same deck. A set gated there makes the
-  # second killable (a bot's deck is a player's random deal, R1453), and then it leaves this line.
-  'delete field (lean_set|gated_sets) from struct jackioh_ai::AiDeckOptions expression in deal_bot_deck',
-  # crates/shared (#3513): rematch.rs's next_seats deals an All Random rematch a player's random decks (R1372,
-  # R1453), spelling out three of AiDeckOptions' fields as the values their defaults deal alike while they change
-  # nothing: `banned` as no card, as the default (SHADOW_BAN_IDS, crates/ai/src/shadow_ban.rs) is while SHADOW_BAN
-  # bans none; `gated_sets` as no set, as AI_DECK_GATED_SETS is while it gates none; and `strength` as 0.0, which
-  # deals as `None` does (deck.rs). A card shadow-banned or a set gated makes the first two killable, and then they
-  # leave this line.
-  'delete field (banned|gated_sets|strength) from struct AiDeckOptions expression in next_seats',
-  # crates/shared (#3513): practice/deal.rs's human_deck deals a player's random deck the same way, spelling out
-  # `banned` and `gated_sets` as no card and no set, which their defaults also are while nothing is shadow-banned or
-  # gated (as above).
-  'delete field (banned|gated_sets) from struct AiDeckOptions expression in human_deck',
   # crates/shared (#3513): draw_trio's early None for fewer than TRIO_DECKS decks: validate_trio's L1
   # refuses a trio of any other count, so the trio is None either way.
   'replace < with > in draw_trio',
@@ -167,10 +151,6 @@ exclude_re = [
   # '\0', neither parenthesis, so a test of `at < chars.len()` before either and one of `at <= chars.len()`
   # take the same branch.
   'face/fused\.rs:.*replace < with <= in spelled_ingredients',
-  # crates/shared (#3513): named_face gives its FaceSource the name and the face's type of the definition it also
-  # gives it, and face_in reads a card's name off its definition before the source's, and its type off the face,
-  # then the definition, as named_face worked it out: either field left out draws the same face.
-  'delete field (name|type_) from struct FaceSource expression in named_face',
   # crates/shared (#3513): tuning.rs's way_of and signed are only given a change that is not 0: face_tuning skips a
   # stat or a count that did not move and a number at its printed value, and change_words only words face_tuning's
   # changes. So `delta > 0` and `delta >= 0` part only on a 0 neither is given.
@@ -343,13 +323,30 @@ exclude_re = [
   # and no other (its loop runs `x.max(0)` times), the very `rng.int(n)` the other branch draws, from the same
   # cursor. Pinned to the `lucky > 0` column (34): the cost comparison's `>` (column 46) is held by a test.
   'c025_snom_bunny\.rs:\d+:34: replace > with >= in snom_bunny',
-  # crates/cards (#4038): S+ #39 Mindustrial Cross-over adds the one card its Discover picked, through a query naming
-  # that card alone, and `addRandomFromCatalog` adds one card when no count is given (`add_to_hand.rs`).
-  'c039_mindustrial_cross_over\.rs:.*delete field count from struct AddRandomFromCatalogArgs expression in cross_over',
   # crates/run (#4038): `tier_row`'s extra opening cards, `if opening > 0 { opening } else { 0 }`: at 0 both arms are
   # 0, so `>=` gives every row the same. Pinned to that `>` (column 41); `draw_every`'s `>` (35) is held by a test.
   'crates/run/src/config\.rs:\d+:41: replace > with >= in tier_row',
   # crates/wasm/c (#4038): the C module has no clock. Every body it hands `no_clock` takes `NO_DEADLINE_MS`, 0, and
   # `deadline_ms <= 0` means no clock (wasm_core's `SearchClock::begin`, `lethal_hint`), so none reads what it returns.
   'crates/wasm/c/src/lib\.rs:.*replace no_clock -> f64 with ',
+  # crates/cards (#5470): versions.rs's rename_versions_with tests `at < len` before it reads a version at `at`, and
+  # version_at reads `bytes.get(at)`, which is None at `at == len`: the one more step `<=` takes reads no version and
+  # renames nothing.
+  'cards/src/versions\.rs:.*replace < with <= in rename_versions_with',
+  # crates/cards (#5470): parse_game_record_in_file maps a record's versions through aliases.json's `marked` map only
+  # below VERSIONS_SCHEME (4), and that map holds schemes 2 and 3 alone: at scheme 4 itself the mapping `<=` adds is
+  # the identity.
+  'cards/src/versions\.rs:.*replace < with <= in parse_game_record_in_file',
+  # crates/ai (#5470): lethal.rs's best_first. `simulate` answers None only when the node counter's `take` fails, and a
+  # take that failed fails again, so a child the guard calls unreached ends the walk Cut or Exhausted, which `walks`
+  # reads alike (R4788000): the guard's false only spends the rest of a slice already spent.
+  'ai/src/lethal\.rs:.*replace match guard reaches with false in best_first',
+  # crates/ai (#5470): lethal_hint's gate of the seat's own Main. Outside it, with no prompt open, `legal_actions`
+  # offers the seat Concede alone (and its mulligan in the mulligan), both of which `candidate_pool` drops, so the
+  # solver has no move and the hint stays dark with the gate's `&&` as `||` too. Pinned to that `&&` (column 41);
+  # the next line's two `||`s are held by a test (R2102000).
+  'ai/src/lethal\.rs:\d+:41: replace && with \|\| in lethal_hint',
+  # crates/run (#5470): assault/attempt.rs's action_kind names the action in a refusal's text, which the Assault page
+  # shows and nothing compares: a refusal is refused alike whatever the name.
+  'assault/attempt\.rs:.*replace action_kind -> &.static str with ',
 ]

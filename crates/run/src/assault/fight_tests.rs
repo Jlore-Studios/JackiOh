@@ -4,7 +4,7 @@
 use super::*;
 use crate::assault::content::content_file;
 use crate::assault::day::MONTH_DAYS;
-use crate::config::ASSAULT_LEVELS;
+use crate::config::{ASSAULT_COMMANDER_TAG, ASSAULT_LEVELS};
 use crate::fight::VOIDED_FIGHT;
 use crate::fight_tests::voided_game;
 use jackioh_engine::catalog::{deckable, registered_catalog};
@@ -14,7 +14,7 @@ use jackioh_engine::replay::{self, ReplayInput, fold};
 use jackioh_engine::state::{
     CreateGameOptions, SetupKind, create_game, create_recorded_game, validate_setup,
 };
-use jackioh_engine::wire::{Action, ActionBody, GameOverReason, PerPlayerOpt, PlayerId, Rarity, Winner};
+use jackioh_engine::wire::{Action, ActionBody, GameOverReason, PerPlayerOpt, PlayerId, Rarity, Tag, Winner};
 
 /// The first `n` `deckable` ids of the catalog that ships, in catalog order.
 fn first_deckable(n: usize) -> Vec<String> {
@@ -174,6 +174,65 @@ fn the_catalog_content_reads_the_set_by_name_and_assault_json() {
     // The doctrines are the file's eight.
     assert_eq!(content.doctrines, content_file().doctrines);
     assert_eq!(content.doctrines.len(), 8);
+}
+
+/// R4579001: a card's doctrine is the file's doctrine one of its tags names, or none when no tag
+/// names one; and a Commander ships only whole: one of whose cards lacks `ASSAULT_COMMANDER_TAG` is
+/// dropped, and that card deals as its doctrine's.
+#[test]
+fn r4579001_a_cards_doctrine_is_the_one_its_tags_name_and_a_commander_ships_whole() {
+    jackioh_cards::register_all();
+    let catalog = registered_catalog();
+    let content = assault_catalog_content(catalog);
+    let names_doctrine = |tag: &Tag| content.doctrines.iter().any(|row| row.id == tag.as_str());
+    for card in &content.cards {
+        let tags = &catalog[&card.id].tags;
+        match &card.doctrine {
+            Some(doctrine) => assert!(
+                tags.iter().any(|tag| tag.as_str() == doctrine),
+                "{}: {doctrine} is one of its tags",
+                card.id
+            ),
+            None => assert!(
+                !tags.iter().any(names_doctrine),
+                "{}: no tag names a doctrine",
+                card.id
+            ),
+        }
+    }
+    let card_of = |content: &AssaultContent, id: &str| {
+        content
+            .cards
+            .iter()
+            .find(|card| card.id == id)
+            .unwrap_or_else(|| panic!("{id} is a card of the content"))
+            .clone()
+    };
+    assert_eq!(card_of(&content, "infiniteassault-001").doctrine, None);
+    assert_eq!(
+        card_of(&content, "infiniteassault-219").doctrine.as_deref(),
+        Some("Overclock")
+    );
+    // Echo-1 ships whole, until its signature card loses the Commander tag.
+    let echo = "infiniteassault-217";
+    let signature = "infiniteassault-218";
+    assert!(content.commanders.iter().any(|commander| commander.id == echo));
+    assert!(card_of(&content, signature).commander);
+    let mut untagged = catalog.clone();
+    untagged
+        .get_mut(signature)
+        .expect("Echo-1's signature card ships")
+        .tags
+        .retain(|tag| *tag != ASSAULT_COMMANDER_TAG);
+    let partial = assault_catalog_content(&untagged);
+    assert_eq!(partial.commanders.len(), content.commanders.len() - 1);
+    assert!(
+        !partial.commanders.iter().any(|commander| commander.id == echo),
+        "a Commander missing a card ships not at all"
+    );
+    let card = card_of(&partial, signature);
+    assert!(!card.commander, "{signature} is no Commander card now");
+    assert_eq!(card.doctrine.as_deref(), Some("Hallucination"));
 }
 
 #[test]

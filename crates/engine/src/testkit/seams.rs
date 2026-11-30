@@ -639,6 +639,36 @@ pub fn close_card_span(ctx: &EffectContext<'_>, from: usize) {
     });
 }
 
+/// An effect a card deals with no effect list of its own ends (R5344007: a Feng Shui's hit on a play it
+/// punished, R983): the events since `from` were `source`'s, the card the engine's own immunity check reads
+/// as their source, or no card's when it has none.
+pub fn close_source_span(sink: &EngineSink<'_>, from: Option<usize>, source: Option<&CardInstance>) {
+    let Some(from) = from else {
+        return;
+    };
+    let to = sink.events.len();
+    if to <= from {
+        return;
+    }
+    let by = match source {
+        Some(card) => RunCard {
+            instance_id: Some(card.id.clone()),
+            def_id: card.def_id.clone(),
+            radiant: card.radiant,
+            face_down: card.set_as.is_some(),
+        },
+        None => RunCard {
+            instance_id: None,
+            def_id: String::new(),
+            radiant: false,
+            face_down: false,
+        },
+    };
+    with_stream(sink, |open| {
+        open.spans.push(RunSpan::card(from..to, by));
+    });
+}
+
 /// The game step begun at `from` (`open_span`) ends: the events since were `step`'s.
 pub fn close_game_span(sink: &EngineSink<'_>, from: Option<usize>, step: GameStep) {
     let Some(from) = from else {

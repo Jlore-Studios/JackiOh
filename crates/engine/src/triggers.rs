@@ -107,7 +107,9 @@ pub const SUMMON_WATCH: &str = "@summonWatch";
 pub const EVOLVE_RUN: &str = "@evolve";
 
 /// How many passes `settle` makes before the board is stuck (§10.3); each resolves something, so this holds
-/// one action's triggers (R58, R70).
+/// every trigger one action can set off (R58): #95 draws up to LIBRARY_CAP cards, each casting up to
+/// CAST_ON_DRAW_CHAIN_CAP, each a play (R70) every permanent on either side may answer (#33 Unstable Clone
+/// Machine).
 pub const SETTLE_PASS_CAP: usize =
     (LIBRARY_CAP * CAST_ON_DRAW_CHAIN_CAP * (UNIT_ZONES + BACKROW_ZONES)) as usize * PLAYER_IDS.len();
 

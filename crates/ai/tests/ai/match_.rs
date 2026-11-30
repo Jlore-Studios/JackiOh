@@ -91,6 +91,10 @@ mod play_match_b26 {
         let record = play_match(&config, &mut MatchHooks::default());
         assert!(record.result.is_some());
         expect_folds(&config, &record);
+        // R180: the config's own fold arguments carry its handicaps.
+        let own = fold(&config.fold_args(record.log.clone()));
+        assert!(own.errors.is_empty(), "{:?}", own.errors);
+        assert_eq!(hash_state(&own.state), record.hash);
         let unhandicapped = fold_args(seed, &config, &record, false);
         assert!(catch_unwind(|| fold(&unhandicapped)).is_err());
     }

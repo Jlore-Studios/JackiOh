@@ -49,7 +49,8 @@
 //!      and `damage` 0 or more (§2.3), mana at most `MANA_CEILING` (R5148000), each `damage` event above 0
 //!      (R63, R1361, R1362).
 //!   I18 every plain attack does what its seat's forecast said (R3100000, R4111000; R4290000, R5453000,
-//!      R5238001), bar what `foreseeable_attack` and `plain_combat` exclude. 1v1 only.
+//!      R5238001), bar what `foreseeable_attack` and `plain_combat` exclude (a Prime's joiners among them,
+//!      R5344005). 1v1 only.
 //!   I19 nothing reaches a Dormant card before it wakes (§6.1 Dormant, §3.2, R1839000; R1839001, R1839002),
 //!      each event's card read off `seams`' run record (R5432000, R5500000); lawful: R1852000, R3539004,
 //!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R4454001 (`slumber_reach_findings`).
@@ -3649,6 +3650,9 @@ fn card_label(state: &GameState, id: &str) -> String {
 /// - no attacker card;
 /// - attacker, Unit target or Cleave-struck unit (R4290000) in a split or shared damage chain (§4.4 steps 0b
 ///   and 8b, R3554007; R4032000);
+/// - an attacker whose attack summons joiners from its side's hand and deck (a Prime's `attack_joiners`,
+///   R1203): a joiner that cannot attack may stay and change the combat by its aura (R3550004), and the
+///   forecast reads no hand or deck (R5344005);
 /// - a Unit target whose side reflects a strike back onto the attacker (§4.4 step 8a, R1849003);
 /// - a Unit target whose side reflects onto the attacker's hero while that side has a damage pool (R1849003,
 ///   R3550004, R4221004);
@@ -3685,6 +3689,12 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     let disguised =
         |card: &CardInstance| card.shown_to_opponent.is_some() && card.controller != attacker.controller;
     if target.is_some_and(disguised) || struck.iter().any(disguised) {
+        return false;
+    }
+    // R5344005: a Prime's "When this attacks: Summon …" is its `attack_joiners` flag, not a hook (R1203)
+    // the engine reports (R5453000); its joiners come at random from its side's hand and deck, which the
+    // forecast never reads.
+    if crate::scripts::flags_of(state, attacker).attack_joiners == Some(true) {
         return false;
     }
     let defending_side = crate::damage::acting_texts_of(state, target_side);

@@ -29,7 +29,8 @@ resolving: Array<CardInstance>, units: Array<Array<CardInstance> | null>, backro
  */
 turnsStarted: number, 
 /**
- * R1223: instalments due at each coming refresh, next first, trailing zeros trimmed.
+ * R1223: instalments due at each coming refresh, next first, trailing zeros trimmed; `None` when empty,
+ * so a game without credit hashes as before.
  */
 owedInstalments?: Array<number>, 
 /**
@@ -42,16 +43,18 @@ aiTurn: boolean,
 handicap?: Handicap, 
 /**
  * R4595000: the public sets this seat was dealt from, which determinization samples its unseen cards
- * from.
+ * from. Absent, it names none and samples as before, so no other game's hash moves.
  */
 deckSets?: Array<SetName>, 
 /**
- * R345: `Some(false)` once R82's automatic turn end is off (`setAutoEndTurn`); turning it on deletes it.
+ * R345: `Some(false)` once R82's automatic turn end is off (`setAutoEndTurn`); turning it on deletes it,
+ * so a game in which nobody touched the setting hashes as before.
  */
 autoEndTurn?: false, 
 /**
  * B5 E21: the dormant cards beneath each backrow top, top first, by lane (index lane − 1); only the top,
- * in `backrow`, acts (§3.2, R13), these being face-down and buried (`zones::is_buried`).
+ * in `backrow`, acts (§3.2, R13), these being face-down and buried (`zones::is_buried`). Absent while no
+ * zone holds a pile, so a game that never builds one hashes as before.
  */
 backrowPiles?: Array<Array<CardInstance>>, 
 /**
@@ -61,7 +64,8 @@ backrowPiles?: Array<Array<CardInstance>>,
 carried?: Array<CardInstance | null>, 
 /**
  * B5 E4, R451: this player's lifetime play records (`play_counts.rs`): `playedByTag` (Classic+ #64, …),
- * casts included (R70), countered never; `lastFaceUpPlay` (AI Autocomplete).
+ * casts included (R70), countered never; `lastFaceUpPlay` (AI Autocomplete). Absent until the first
+ * play, so a game without one hashes as before.
  */
 gameLog?: GameLog, 
 /**
@@ -105,7 +109,7 @@ handCap?: number,
 jade?: number, 
 /**
  * R844 (Meditative #18, #19): the `turns_started` index through which this player's refreshes give 0
- * mana.
+ * mana. Absent while no loss covers a future refresh, so a game that never loses one hashes as before.
  */
 lostRefreshThrough?: number, 
 /**
@@ -131,7 +135,8 @@ manaCapBonus?: number,
  */
 lastFloat?: number, 
 /**
- * R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored.
+ * R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored,
+ * so a game without one hashes as before.
  */
 extraTurns?: number, 
 /**
@@ -152,7 +157,8 @@ duos?: DuosLife,
  */
 autopilot?: Autopilot, 
 /**
- * R1844001: the turn this player sees the Pareto hint for (the `pareto_hint` verb).
+ * R1844001: the turn this player sees the Pareto hint for (the `pareto_hint` verb); absent otherwise, so
+ * a game without it hashes as before.
  */
 paretoHint?: number, 
 /**
@@ -161,7 +167,8 @@ paretoHint?: number,
 answerChain?: AnswerChain, 
 /**
  * R1840005: this player's public Credits, from playing or discarding Resources (R2250001) and selling
- * cards, spent at the Marketplace (`resources::add_market_credits`); not the credit line (R1223).
+ * cards, spent at the Marketplace (`resources::add_market_credits`); not the credit line (R1223). Absent
+ * until first gained, so a game without Credits hashes as before.
  */
 marketCredits?: number, 
 /**
@@ -196,10 +203,12 @@ heroBurn?: number,
  */
 heroToxic?: number, 
 /**
- * R3548000: this player's public Woozy counter, stored under the old name (R5181000).
+ * R3548000: this player's public Woozy counter, stored under the old name, so a game filed before the
+ * rename hashes as it was filed (R5181000).
  */
 tipsy?: WoozyCounter, 
 /**
- * R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first.
+ * R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first,
+ * so a game without one hashes as before.
  */
 onceAGame?: Array<string>, };

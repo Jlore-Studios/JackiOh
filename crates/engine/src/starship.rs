@@ -249,12 +249,14 @@ pub fn fuse_dead_piece(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
             None => return,
         },
     };
-    fuse_copy_into(sink, &ship_id, snapshot);
+    fuse_copy_into(sink, &ship_id, snapshot, false);
 }
 
-/// R3539001, R3539004: fuses `snapshot`'s base copy into `ship_id` as above (R469, R1852001); nothing when
-/// the ship is gone or past `FUSED_CARDS_CAP` (R874000).
-fn fuse_copy_into(sink: &mut EngineSink<'_>, ship_id: &str, snapshot: &CardInstance) {
+/// R3539001, R3539004: fuses `snapshot`'s base copy into `ship_id` as above (R469, R1852001). `fresh` when
+/// the fusing effect has just made the ship (`FuseArgs::fresh`, R4353003, R5344000): an Immutable piece fused
+/// before it then refuses no later piece of that effect. Nothing when the ship is gone or past
+/// `FUSED_CARDS_CAP` (R874000).
+fn fuse_copy_into(sink: &mut EngineSink<'_>, ship_id: &str, snapshot: &CardInstance, fresh: bool) {
     let owner = snapshot.controller;
     let Some(ship) = find_instance(sink.state, ship_id).cloned() else {
         return;
@@ -277,6 +279,7 @@ fn fuse_copy_into(sink: &mut EngineSink<'_>, ship_id: &str, snapshot: &CardInsta
             ingredients: vec![ship.clone(), copy],
             target: Some(ship),
             radiant_ingredients,
+            fresh: fresh.then_some(true),
             ..FuseArgs::default()
         },
     );
@@ -305,15 +308,22 @@ pub fn fuse_fresh_piece(sink: &mut EngineSink<'_>, player: PlayerId, def_id: &st
 }
 
 /// R3539001, R3539004: a fresh card of `def_id`, the ship's controller's, Radiant when `radiant`, fuses into
-/// `ship_id` if it is there.
-pub fn fuse_fresh_piece_into(sink: &mut EngineSink<'_>, ship_id: &str, def_id: &str, radiant: bool) {
+/// `ship_id` if it is there. `ship_made` when the fusing effect has just made the ship (a summon's or a
+/// launch's hull): all its pieces go in, though one made the hull Immutable (R5344000).
+pub fn fuse_fresh_piece_into(
+    sink: &mut EngineSink<'_>,
+    ship_id: &str,
+    def_id: &str,
+    radiant: bool,
+    ship_made: bool,
+) {
     let Some(ship) = find_instance(sink.state, ship_id) else {
         return;
     };
     let owner = ship.controller;
     let mut fresh = new_instance(sink.state, def_id, owner, Zone::Gone { player: owner });
     fresh.radiant = radiant;
-    fuse_copy_into(sink, ship_id, &fresh);
+    fuse_copy_into(sink, ship_id, &fresh, ship_made);
 }
 
 /// `base_piece_def`'s mirror: a fusion's first ingredient, else its own definition (R3539001: Terminus
@@ -368,7 +378,7 @@ pub fn yard_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
             continue;
         };
         let def_id = piece.id.clone();
-        fuse_fresh_piece_into(sink, &id, &def_id, radiant);
+        fuse_fresh_piece_into(sink, &id, &def_id, radiant, false);
     }
 }
 

@@ -3,13 +3,16 @@
 
 use super::*;
 use crate::assault::content::content_file;
-use crate::assault::day::MONTH_DAYS;
+use crate::assault::day::{MONTH_DAYS, card_step_first, upgrade_draw};
 use crate::config::{
-    ASSAULT_COMMANDER_HEALTH, ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE,
-    ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS, ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_UPGRADES,
+    ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_HEALTH,
+    ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE, ASSAULT_DOCTRINE_SHARE,
+    ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS,
+    ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
 };
 use jackioh_engine::catalog::{deckable, registered_catalog};
-use jackioh_engine::config::{HUMAN_HANDICAP, Handicap};
+use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, PERCENT};
+use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{PrintedRarity, Rarity};
 
 /// The file's doctrines and IA11's counts per group (neutral `[10, 8, 4, 2, 0]`, each doctrine
@@ -519,6 +522,235 @@ fn r4579001_a_slot_falls_back_to_the_neutral_cards_any_doctrine_then_a_rarity_lo
     );
 }
 
+/// R4579000: every level's handicap is the base row (its deck's size and its health included) plus
+/// what its held stacks add, each kind's stacks times its amount per stack, and nothing else. Level 1
+/// holds nothing, and no kind holds more than its most stacks or any before its first level.
+#[test]
+fn r4579000_each_levels_handicap_is_the_base_row_plus_its_held_stacks() {
+    let content = set_content();
+    let amount = |level: &AssaultLevel, kind: AssaultUpgradeKind| held(level, kind) * per(kind);
+    let mut ever_held = [false; ASSAULT_UPGRADES.len()];
+    for date in year() {
+        let day = assault_day(&date, &content).unwrap();
+        assert!(
+            day.levels[0].upgrades.is_empty(),
+            "{date}: level 1 is the base row alone"
+        );
+        for level in &day.levels {
+            let tag = format!("{date} level {}", level.level);
+            let armor = amount(level, AssaultUpgradeKind::HeroArmor);
+            let expected = Handicap {
+                extra_opening_cards: ASSAULT_BASE_HANDICAP.extra_opening_cards
+                    + amount(level, AssaultUpgradeKind::OpeningCards),
+                deck_size: ASSAULT_DECK_SIZE + amount(level, AssaultUpgradeKind::DeckSize),
+                mana_bonus: ASSAULT_BASE_HANDICAP.mana_bonus + amount(level, AssaultUpgradeKind::ManaBonus),
+                mana_cap: ASSAULT_BASE_HANDICAP.mana_cap + amount(level, AssaultUpgradeKind::ManaCap),
+                extra_draws_per_turn: ASSAULT_BASE_HANDICAP.extra_draws_per_turn
+                    + amount(level, AssaultUpgradeKind::ExtraDraw),
+                hero_armor: (armor > 0).then_some(armor),
+                hero_health: Some(health_base(level) + amount(level, AssaultUpgradeKind::HeroHealth)),
+                fewer_opening_cards: (level.level <= ASSAULT_FEWER_OPENING_LEVELS)
+                    .then_some(ASSAULT_FEWER_OPENING),
+                ..ASSAULT_BASE_HANDICAP
+            };
+            assert_eq!(level.handicap, expected, "{tag}");
+            for (at, (kind, _, most, from, _)) in ASSAULT_UPGRADES.into_iter().enumerate() {
+                let stacks = held(level, kind);
+                assert!(stacks <= most, "{tag}: {kind:?} holds {stacks}, at most {most}");
+                if level.level < from {
+                    assert_eq!(stacks, 0, "{tag}: no {kind:?} before level {from}");
+                }
+                ever_held[at] |= stacks > 0;
+            }
+        }
+    }
+    // Every kind is held somewhere in the year, so each one's amount is checked above.
+    assert_eq!(ever_held, [true; ASSAULT_UPGRADES.len()]);
+}
+
+/// R4579001: `ASSAULT_DOCTRINE_SHARE` percent of a deck's slots read its doctrine's cards first. On
+/// level 1 the doctrine holds a card for each Rare slot, so its deck holds at least as many of the
+/// doctrine's cards as the share or the doctrine's Commons, whichever is fewer. A normal level's
+/// enemy is one of its doctrine's names.
+#[test]
+fn r4579001_a_normal_level_deals_its_doctrines_share_and_names_one_of_its_enemies() {
+    let content = set_content();
+    let share = ASSAULT_START_SLOTS.iter().sum::<i32>() * ASSAULT_DOCTRINE_SHARE / PERCENT;
+    let rare = slot_of(Rarity::Rare).expect("Rare prints a slot");
+    for date in year() {
+        let day = assault_day(&date, &content).unwrap();
+        let first = &day.levels[0];
+        let doctrine = first.doctrine.as_deref().expect("level 1 draws a doctrine");
+        let of_doctrine = |card: &AssaultCard| card.doctrine.as_deref() == Some(doctrine) && !card.commander;
+        let held_at = |rarity: Rarity| {
+            content
+                .cards
+                .iter()
+                .filter(|card| of_doctrine(card) && card.rarity == rarity)
+                .count() as i32
+        };
+        assert!(
+            held_at(Rarity::Rare) >= ASSAULT_START_SLOTS[rare],
+            "{doctrine} holds a card for each of level 1's Rare slots"
+        );
+        let least = share.min(held_at(Rarity::Common));
+        let dealt = first
+            .deck
+            .iter()
+            .filter(|id| {
+                content
+                    .cards
+                    .iter()
+                    .any(|card| &card.id == *id && of_doctrine(card))
+            })
+            .count() as i32;
+        assert!(
+            dealt >= least,
+            "{date}: level 1 deals {dealt} of {doctrine}'s cards, at least {least}"
+        );
+        for level in &day.levels {
+            if commander_rank(level.level).is_some() {
+                continue;
+            }
+            let id = level
+                .doctrine
+                .as_deref()
+                .expect("a normal level draws a doctrine");
+            let row = content
+                .doctrines
+                .iter()
+                .find(|row| row.id == id)
+                .expect("a drawn doctrine is one of the file's");
+            assert!(
+                row.enemies.contains(&level.enemy),
+                "{date} level {}: {} is one of {id}'s enemies",
+                level.level,
+                level.enemy
+            );
+        }
+    }
+}
+
+/// R4579000: a normal level's card step promotes `ASSAULT_CARD_STEP` slots one rarity each: the deck
+/// keeps its size, and its slots' rarities, summed, rise by exactly the step.
+#[test]
+fn r4579000_a_card_step_promotes_card_step_slots_one_rarity_each() {
+    let content = set_content();
+    let weight = |level: &AssaultLevel| {
+        level
+            .rarities
+            .iter()
+            .enumerate()
+            .map(|(rarity, count)| rarity as i32 * count)
+            .sum::<i32>()
+    };
+    let mut steps = 0;
+    for date in year() {
+        let day = assault_day(&date, &content).unwrap();
+        for pair in day.levels.windows(2) {
+            let (before, after) = (&pair[0], &pair[1]);
+            if commander_rank(after.level).is_some() || after.escalations != [AssaultEscalation::Cards] {
+                continue;
+            }
+            steps += 1;
+            let tag = format!("{date}: levels {} and {}", before.level, after.level);
+            assert_eq!(
+                after.rarities.iter().sum::<i32>(),
+                before.rarities.iter().sum::<i32>(),
+                "{tag}: a card step keeps the deck's size"
+            );
+            assert_eq!(weight(after) - weight(before), ASSAULT_CARD_STEP, "{tag}");
+        }
+    }
+    assert!(steps > 0, "a year deals normal levels' card steps");
+}
+
+/// R4579000: a normal level tries the card step first on one roll of the seed under
+/// `ASSAULT_CARD_STEP_PERCENT`, and a roll of the percent itself tries the upgrade first.
+#[test]
+fn r4579000_a_normal_level_tries_the_card_step_first_on_a_roll_under_its_percent() {
+    /// The cursors read: enough that some roll is the percent itself.
+    const CURSORS: u32 = 4096;
+    let mut at_percent = false;
+    for cursor in 0..CURSORS {
+        let roll = Rng::new("card-step", cursor).int(PERCENT);
+        at_percent |= roll == ASSAULT_CARD_STEP_PERCENT;
+        let mut rng = Rng::new("card-step", cursor);
+        assert_eq!(
+            card_step_first(&mut rng),
+            roll < ASSAULT_CARD_STEP_PERCENT,
+            "cursor {cursor}: roll {roll}"
+        );
+        assert_eq!(rng.cursor(), cursor + 1, "one roll is drawn");
+    }
+    assert!(at_percent, "some roll is the percent itself");
+}
+
+/// R4579000: an upgrade is drawn only among the kinds below their most stacks, none when every kind
+/// holds its most; and Bigger Dataset grows the rarity holding the most slots, the lower on a tie.
+#[test]
+fn r4579000_no_upgrade_passes_its_most_and_bigger_dataset_breaks_a_tie_low() {
+    assert!(
+        ASSAULT_UPGRADES
+            .iter()
+            .all(|(_, _, _, from, _)| *from <= ASSAULT_LEVELS),
+        "every kind may come at the top level"
+    );
+    let full = ASSAULT_UPGRADES.map(|(_, _, most, _, _)| most);
+    let deck_size = ASSAULT_UPGRADES
+        .iter()
+        .position(|(kind, _, _, _, _)| *kind == AssaultUpgradeKind::DeckSize)
+        .expect("Bigger Dataset is in ASSAULT_UPGRADES");
+    let start = [10, 10, 5, 0, 0];
+    let mut rng = Rng::new("upgrade-draw", 0);
+    // Every kind at its most: no upgrade is left, and nothing changes.
+    let (mut slots, mut stacks) = (start, full);
+    assert_eq!(
+        upgrade_draw(&mut slots, &mut stacks, ASSAULT_LEVELS, &mut rng),
+        None
+    );
+    assert_eq!((slots, stacks), (start, full), "no upgrade changes nothing");
+    // Bigger Dataset alone below its most: it is drawn, and Common, tied with Rare, takes its slots.
+    stacks[deck_size] = 0;
+    assert_eq!(
+        upgrade_draw(&mut slots, &mut stacks, ASSAULT_LEVELS, &mut rng),
+        Some(AssaultUpgradeKind::DeckSize)
+    );
+    let mut grown = start;
+    grown[slot_of(Rarity::Common).expect("Common prints a slot")] += per(AssaultUpgradeKind::DeckSize);
+    assert_eq!(slots, grown, "the lower of the tied rarities grows");
+    let mut taken = full;
+    taken[deck_size] = 1;
+    assert_eq!(stacks, taken, "one stack of Bigger Dataset");
+}
+
+/// R4579001: each printed rarity takes its own slot, Common's first and Mythic's last, and a token
+/// takes none.
+#[test]
+fn r4579001_each_printed_rarity_takes_its_own_slot_and_a_token_none() {
+    let printed = [
+        Rarity::Common,
+        Rarity::Rare,
+        Rarity::Epic,
+        Rarity::Legendary,
+        Rarity::Mythic,
+    ];
+    for (slot, rarity) in printed.into_iter().enumerate() {
+        assert_eq!(slot_of(rarity), Some(slot), "{rarity:?}");
+    }
+    assert_eq!(slot_of(Rarity::Token), None);
+}
+
+/// A Commander's cards join its level's deck from the content ([[R4579001]]), so a content lacking
+/// them deals no day, the refusal naming the missing card.
+#[test]
+fn a_commander_whose_cards_the_content_lacks_deals_no_day() {
+    let mut content = set_content();
+    content.cards.retain(|card| !card.commander);
+    let error = assault_day("2027-03-04", &content).expect_err("a Commander's cards are the content's");
+    assert!(error.starts_with("commander ia-cmd-"), "{error}");
+}
+
 /// The first 25 `deckable` cards of the real catalog: the attempt tests' human deck.
 fn human_deck() -> Vec<String> {
     jackioh_cards::register_all();
@@ -689,6 +921,30 @@ fn a_win_moves_on_a_loss_ends_and_level_twenty_repels() {
     assert_eq!(state.phase, AssaultPhase::Repelled);
     assert_eq!(state.beaten, vec![16, 17, 18, 19, 20]);
     assert_eq!(state.turns, 10);
+}
+
+/// A fight of no turns is a result like any other, and only a negative count is refused
+/// ([[R4579002]]).
+#[test]
+fn a_fight_of_no_turns_counts_and_only_a_negative_count_is_refused() {
+    let content = set_content();
+    let date = "2027-05-06";
+    let day = day_for(&content, date);
+    let start = assault_create(&setup_for(date, 1, 1), &record_for(date, 0), &day).unwrap();
+    let fighting = assault_reduce(&start, &day, &AssaultAction::Fight).unwrap();
+    let won = assault_reduce(&fighting, &day, &AssaultAction::FightOver { won: true, turns: 0 }).unwrap();
+    assert_eq!(
+        (won.level, won.phase, won.beaten, won.turns),
+        (2, AssaultPhase::Briefing, vec![1], 0)
+    );
+    assert_eq!(
+        assault_reduce(
+            &fighting,
+            &day,
+            &AssaultAction::FightOver { won: true, turns: -1 }
+        ),
+        Err("a fight lasts no fewer than 0 turns, not -1".to_string())
+    );
 }
 
 #[test]

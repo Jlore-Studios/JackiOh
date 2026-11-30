@@ -5,6 +5,10 @@
 //!
 //! Key order never matters (the hash sorts keys, SURFACE §5.2); presence does: an `Option` is `None` exactly
 //! where TS deletes the key (SURFACE §4.4.7).
+//!
+//! D14: a field added after the format froze is an `Option` left absent at its default (never stored as
+//! `0`, `false` or empty), so a state that never moved it, an older stored one included, serializes and
+//! hashes as before. A field doc citing D14 means this; storing its default would move every such hash.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -366,7 +370,8 @@ pub struct CardInstance {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub reborn_spent: Option<bool>,
     /// R311: what the owner was shown of this card going into their library (`own_library::show_to_owner`),
-    /// for `view_for`'s library list (R310); absent if never shown (R312).
+    /// read by `view_for`'s library list (R310) and nothing else; absent if never shown (R312). A change made
+    /// to the card inside the library, where nobody sees it, leaves this record as it was (§9.1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub known_as: Option<KnownAs>,
@@ -488,7 +493,7 @@ pub struct CardInstance {
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub giga: Option<bool>,
     /// R3548001: the Woozy counter stamped as it arrived, for its owner's view; R78's reset clears it. Stored
-    /// under the old name (R5181000).
+    /// under the old name, so a game filed before the rename hashes as it was filed (R5181000).
     #[serde(rename = "tipsy", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub woozy: Option<WoozyStamp>,
@@ -1038,7 +1043,7 @@ pub struct PendingChoice {
     pub min: i32,
     pub max: i32,
     /// B5 E18: a `pick` prompt's total `cost` cap (Classic #44's "(5) or less") or a `market` prompt's yuan
-    /// left (R1000).
+    /// left (R1000). Absent on every other prompt, so a state without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub budget: Option<i32>,
@@ -1183,7 +1188,8 @@ pub struct TurnLog {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_locked: Option<i32>,
     /// R3800003: `playedIds`' length as this turn's end began (§2.2), set by the first play during it
-    /// (R767000), so Classic+ #37 casts only from earlier plays; cleared by `startTurn` and game over.
+    /// (absent, every play came before it, so a game with none hashes as before, R767000), so Classic+ #37
+    /// casts only from earlier plays; cleared by `startTurn` and game over.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub played_before_end: Option<i32>,
@@ -1369,7 +1375,7 @@ pub struct StarscapeMap {
 }
 
 /// R3548000: a player's Woozy counter (`woozy.rs`): count and first-rise turn (read by stamps newer than a
-/// clearing).
+/// clearing). Absent at none, so a game without one hashes as before.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -1441,7 +1447,8 @@ pub struct PlayerState {
     pub fatigue_count: i32,
     /// Turns this player has started, for the mana refresh (§2.3).
     pub turns_started: i32,
-    /// R1223: instalments due at each coming refresh, next first, trailing zeros trimmed.
+    /// R1223: instalments due at each coming refresh, next first, trailing zeros trimmed; `None` when empty,
+    /// so a game without credit hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub owed_instalments: Option<Vec<i32>>,
@@ -1452,17 +1459,19 @@ pub struct PlayerState {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub handicap: Option<Handicap>,
     /// R4595000: the public sets this seat was dealt from, which determinization samples its unseen cards
-    /// from.
+    /// from. Absent, it names none and samples as before, so no other game's hash moves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_sets: Option<Vec<SetName>>,
-    /// R345: `Some(false)` once R82's automatic turn end is off (`setAutoEndTurn`); turning it on deletes it.
+    /// R345: `Some(false)` once R82's automatic turn end is off (`setAutoEndTurn`); turning it on deletes it,
+    /// so a game in which nobody touched the setting hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "false"))]
     pub auto_end_turn: Option<bool>,
     // ---- v0.2.0 player fields, by workstream: field (B3.1, E20, E21, E22) ----
     /// B5 E21: the dormant cards beneath each backrow top, top first, by lane (index lane − 1); only the top,
-    /// in `backrow`, acts (§3.2, R13), these being face-down and buried (`zones::is_buried`).
+    /// in `backrow`, acts (§3.2, R13), these being face-down and buried (`zones::is_buried`). Absent while no
+    /// zone holds a pile, so a game that never builds one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub backrow_piles: Option<Vec<Vec<CardInstance>>>,
@@ -1473,7 +1482,8 @@ pub struct PlayerState {
     pub carried: Option<Vec<Option<CardInstance>>>,
     // ---- v0.2.0 player fields, by workstream: play pipeline (E4 play counters, E11) ----
     /// B5 E4, R451: this player's lifetime play records (`play_counts.rs`): `playedByTag` (Classic+ #64, …),
-    /// casts included (R70), countered never; `lastFaceUpPlay` (AI Autocomplete).
+    /// casts included (R70), countered never; `lastFaceUpPlay` (AI Autocomplete). Absent until the first
+    /// play, so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub game_log: Option<GameLog>,
@@ -1519,7 +1529,7 @@ pub struct PlayerState {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub jade: Option<i32>,
     /// R844 (Meditative #18, #19): the `turns_started` index through which this player's refreshes give 0
-    /// mana.
+    /// mana. Absent while no loss covers a future refresh, so a game that never loses one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lost_refresh_through: Option<i32>,
@@ -1545,7 +1555,8 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_float: Option<i32>,
-    /// R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored.
+    /// R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored,
+    /// so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub extra_turns: Option<i32>,
@@ -1566,7 +1577,8 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub autopilot: Option<Autopilot>,
-    /// R1844001: the turn this player sees the Pareto hint for (the `pareto_hint` verb).
+    /// R1844001: the turn this player sees the Pareto hint for (the `pareto_hint` verb); absent otherwise, so
+    /// a game without it hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub pareto_hint: Option<i32>,
@@ -1576,7 +1588,8 @@ pub struct PlayerState {
     pub answer_chain: Option<AnswerChain>,
     // ---- Stinkyscape player fields (#1840, `resources`) ----
     /// R1840005: this player's public Credits, from playing or discarding Resources (R2250001) and selling
-    /// cards, spent at the Marketplace (`resources::add_market_credits`); not the credit line (R1223).
+    /// cards, spent at the Marketplace (`resources::add_market_credits`); not the credit line (R1223). Absent
+    /// until first gained, so a game without Credits hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub market_credits: Option<i32>,
@@ -1611,11 +1624,13 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_toxic: Option<i32>,
-    /// R3548000: this player's public Woozy counter, stored under the old name (R5181000).
+    /// R3548000: this player's public Woozy counter, stored under the old name, so a game filed before the
+    /// rename hashes as it was filed (R5181000).
     #[serde(rename = "tipsy", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub woozy: Option<WoozyCounter>,
-    /// R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first.
+    /// R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first,
+    /// so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub once_a_game: Option<Vec<String>>,
@@ -1715,7 +1730,8 @@ pub struct GameState {
     /// Players whose mulligan has resolved, in seat order (§2.1, R265).
     pub mulliganed: Vec<PlayerId>,
     /// §2.1 step 3, R265: both seats' mulligans, present only while open (deal done, `pending` null, phase
-    /// `mulligan`); `pending` stays §10.1's one prompt, the mulligans one sealed-bid step.
+    /// `mulligan`), so a state past its mulligan hashes as before; `pending` stays §10.1's one prompt, the
+    /// mulligans one sealed-bid step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mulligan: Option<PerPlayer<MulliganSeat>>,
@@ -1769,13 +1785,13 @@ pub struct GameState {
     // ---- v0.2.0 game fields, by workstream: Core patches and cosmetics (R433) ----
     /// R437: marks for effects still to come (#50's steal), one per mark, tied to its delayed effect
     /// (`marks.rs`), in both views; each goes, with a `marked` event, as its effect resolves or fizzles or
-    /// its card leaves (R174).
+    /// its card leaves (R174). Absent when no card is marked, so a game without marks hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marks: Option<Vec<MarkRecord>>,
     // ---- v0.2.0 game fields, by workstream: cards-plus-c (E30) ----
-    /// R417: each seat's last board, a frozen `create_game` input (`subsystems::last_boards`); `view_for`
-    /// never sends it.
+    /// R417: each seat's last board, a frozen `create_game` input (`subsystems::last_boards`); absent with
+    /// none, so such a game hashes as before. `view_for` never sends it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_boards: Option<PerPlayerOpt<Vec<LastBoardEntry>>>,
@@ -1827,7 +1843,8 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marketplace: Option<Marketplace>,
-    /// R3548002: every Warhero Token's worth in Credits, game-wide; absent until the first is minted.
+    /// R3548002: every Warhero Token's worth in Credits, game-wide; absent until the first is minted, so a
+    /// game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub warhero_worth: Option<i32>,
@@ -1848,12 +1865,13 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub chains_made: Option<u32>,
-    /// R3558002: hand card pairs that become Radiant when they meet, in order made.
+    /// R3558002: hand card pairs that become Radiant when they meet, in order made; absent until the first,
+    /// so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_meets: Option<Vec<HandMeet>>,
     /// R3558001: each hand card's lent Radiance now, so the state check can take back what no longer sits
-    /// beside its lender.
+    /// beside its lender. Absent while nothing is lent, so a game without a lend hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiance_lends: Option<Vec<RadianceLend>>,

@@ -92,7 +92,8 @@ unpreventableDestroy?: true,
 rebornSpent?: boolean, 
 /**
  * R311: what the owner was shown of this card going into their library (`own_library::show_to_owner`),
- * for `view_for`'s library list (R310); absent if never shown (R312).
+ * read by `view_for`'s library list (R310) and nothing else; absent if never shown (R312). A change made
+ * to the card inside the library, where nobody sees it, leaves this record as it was (§9.1).
  */
 knownAs?: KnownAs, 
 /**
@@ -213,7 +214,7 @@ entersEvolved?: true,
 giga?: true, 
 /**
  * R3548001: the Woozy counter stamped as it arrived, for its owner's view; R78's reset clears it. Stored
- * under the old name (R5181000).
+ * under the old name, so a game filed before the rename hashes as it was filed (R5181000).
  */
 tipsy?: WoozyStamp, 
 /**

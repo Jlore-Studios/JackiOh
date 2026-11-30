@@ -9,7 +9,7 @@ import type { Resume } from "./Resume";
 export type PendingChoice = { id: string, playerId: PlayerId, kind: PromptKind, prompt: string, options: Array<PromptOption>, min: number, max: number, 
 /**
  * B5 E18: a `pick` prompt's total `cost` cap (Classic #44's "(5) or less") or a `market` prompt's yuan
- * left (R1000).
+ * left (R1000). Absent on every other prompt, so a state without one hashes as before.
  */
 budget?: number, 
 /**

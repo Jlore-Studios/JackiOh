@@ -338,6 +338,34 @@ mod r983_the_damage_lands_after_card_resolved {
         assert_eq!(damage[0]["amount"], json!(10));
         assert_eq!(damage[0]["targetId"], json!("hero-p1"));
     }
+
+    /// R5344007 (fuzz seed 11575): the run record names the judge, a Field Spell, for its hit on a punished
+    /// play, so I21 never reads it as a nesting Spell's (R5432000).
+    #[test]
+    fn r5344007_the_run_record_names_the_judge_for_its_hit() {
+        use jackioh_engine::testkit::seams::{SpanBy, start_run_record, take_run_record};
+
+        let mut state = game("r5344007-record");
+        let judge = judge(&mut state, false);
+        let wood = one(&mut state, PlayerId::P1, &id_for("wood"), false);
+        let mut state = play(&state, PlayerId::P1, &wood.id).state;
+        let earth = one(&mut state, PlayerId::P1, &id_for("earth"), false);
+        start_run_record();
+        let played_out = play(&state, PlayerId::P1, &earth.id);
+        let record = take_run_record().expect("the record opened above");
+        let log = record.log_for(&state.seed, &played_out.events);
+        let hit = played_out
+            .events
+            .iter()
+            .position(|event| matches!(event, GameEvent::Damage { .. }))
+            .expect("the punished play's hit");
+        let by = log.span_at(hit).map(|at| &log.spans[at].by);
+        assert!(
+            matches!(by, Some(SpanBy::Card(card))
+                if card.instance_id.as_deref() == Some(judge.id.as_str()) && card.def_id == FS.judge.id),
+            "{by:?}"
+        );
+    }
 }
 
 mod r984_two_judges_punish_twice {

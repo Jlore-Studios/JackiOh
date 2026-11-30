@@ -523,6 +523,7 @@ mod surface_sweep_cards_clock {
                 tier: None,
                 banned: None,
                 face: None,
+                first: None,
             },
         );
         let result = js(&result);

@@ -2843,15 +2843,22 @@ fn finish_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         if sink.state.result.is_some() {
             break;
         }
+        let judge = find_instance(sink.state, &verdict.source_id).cloned();
+        // R5344007: the hit is the judge's, a Field Spell's, in the fuzz monitor's run record, not the
+        // effect list of a Spell the play is nested in.
+        #[cfg(feature = "testkit")]
+        let run_from = crate::testkit::seams::open_span(sink);
         deal_damage(
             sink,
             DamageArgs {
-                source: find_instance(sink.state, &verdict.source_id).cloned(),
+                source: judge.clone(),
                 target: DamageTarget::Hero { player: run.player },
                 amount: verdict.damage,
                 flags: None,
             },
         );
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::close_source_span(sink, run_from, judge.as_ref());
     }
     // R1086: Equip fuses once resolved, no trigger.
     fuse_equip(sink, run);

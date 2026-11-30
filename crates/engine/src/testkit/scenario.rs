@@ -3101,7 +3101,8 @@ mod tests {
 
         #[test]
         fn the_rng_cursor_is_threaded_and_nothing_reachable_consumes_rng_yet() {
-            // No rng draws (no shuffle, no script): the cursor stays 0, so seeds cannot differ.
+            // No rng draws (no shuffle, no script), so the cursor stays 0: a cross-seed difference
+            // cannot show.
             let a = steps("seed-alpha");
             let b = steps("seed-beta");
             assert_eq!(a.state().rng_cursor, 0);

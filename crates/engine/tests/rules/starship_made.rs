@@ -345,7 +345,7 @@ fn r3539002_launch_random_starship_launches_only_a_named_hull() {
     // cards): fuse a piece into it first.
     {
         let mut sink = sink_for(s.state_mut());
-        fuse_fresh_piece_into(&mut sink, &sealed_id, &cell_a.id, false);
+        fuse_fresh_piece_into(&mut sink, &sealed_id, &cell_a.id, false, false);
     }
     s.play(voyage.id.as_str(), json!({}));
     assert!(
@@ -449,4 +449,62 @@ fn r3539004_the_yards_activate_is_refused_while_it_holds_no_piece() {
         |s| s.activate(id.as_str(), json!({ "ability": "yard" })),
         "that ability can't be activated now",
     );
+}
+
+/// R5344000 (FvH #24 drawing S #177 first): a summon's Starship takes every blueprint piece though the first
+/// made it Immutable; R23 refuses a later dead piece's Fuse.
+#[test]
+fn r5344000_a_made_starship_takes_a_second_piece_after_an_immutable_first() {
+    let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+    apply(
+        &mut s,
+        summon_starships(json_as(json!({
+            "blueprints": [{ "defId": sealed.id, "pieces": [cell_immutable.id, cell_a.id] }],
+            "count": 1,
+        }))),
+        P1,
+    );
+    let ship = ship_of(&s, P1);
+    assert_eq!(
+        piece_defs(&ship),
+        vec![cell_immutable.id.clone(), cell_a.id.clone()],
+        "both pieces, in order"
+    );
+    assert!(
+        is_immutable(s.state(), &ship),
+        "the Immutable piece made the hull Immutable"
+    );
+    {
+        let mut sink = sink_for(s.state_mut());
+        fuse_fresh_piece(&mut sink, P1, &cell_b.id);
+    }
+    assert_eq!(
+        piece_defs(s.card(&ship.id)),
+        vec![cell_immutable.id.clone(), cell_a.id.clone()],
+        "a dead piece's later Fuse is refused (R23)"
+    );
+}
+
+/// R5344000: a launch makes its hull too, so it holds every shipyard piece, an Immutable first included. The
+/// memory is set by hand: a shipyard with the Immutable first refuses later draws (R23).
+#[test]
+fn r5344000_a_launch_takes_back_every_piece_an_immutable_one_first_included() {
+    let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+    let id = moor(&mut s, &yard.id, 1);
+    let held = vec![cell_immutable.id.clone(), cell_a.id.clone()];
+    s.card_mut(id.as_str())
+        .starship
+        .get_or_insert_with(StarshipMemory::default)
+        .pieces = held
+        .iter()
+        .map(|def_id| StarshipPieceRecord {
+            def_id: def_id.clone(),
+            radiant: None,
+        })
+        .collect();
+    s.activate(id.as_str(), json!({ "ability": "yard" }));
+    let launched = launched_starship_of(s.state(), P1)
+        .cloned()
+        .expect("a fresh Starship launched");
+    assert_eq!(piece_defs(&launched), held, "every piece, oldest first");
 }

@@ -2,6 +2,6 @@
 
 /**
  * R3548000: a player's Woozy counter (`woozy.rs`): count and first-rise turn (read by stamps newer than a
- * clearing).
+ * clearing). Absent at none, so a game without one hashes as before.
  */
 export type WoozyCounter = { count: number, since: number, };

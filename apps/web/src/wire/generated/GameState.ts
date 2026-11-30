@@ -83,7 +83,8 @@ reserved: Array<ZoneRef>,
 mulliganed: Array<PlayerId>, 
 /**
  * §2.1 step 3, R265: both seats' mulligans, present only while open (deal done, `pending` null, phase
- * `mulligan`); `pending` stays §10.1's one prompt, the mulligans one sealed-bid step.
+ * `mulligan`), so a state past its mulligan hashes as before; `pending` stays §10.1's one prompt, the
+ * mulligans one sealed-bid step.
  */
 mulligan?: PerPlayer<MulliganSeat>, result: GameResult | null, 
 /**
@@ -139,12 +140,12 @@ heldDraws?: Array<string>,
 /**
  * R437: marks for effects still to come (#50's steal), one per mark, tied to its delayed effect
  * (`marks.rs`), in both views; each goes, with a `marked` event, as its effect resolves or fizzles or
- * its card leaves (R174).
+ * its card leaves (R174). Absent when no card is marked, so a game without marks hashes as before.
  */
 marks?: Array<MarkRecord>, 
 /**
- * R417: each seat's last board, a frozen `create_game` input (`subsystems::last_boards`); `view_for`
- * never sends it.
+ * R417: each seat's last board, a frozen `create_game` input (`subsystems::last_boards`); absent with
+ * none, so such a game hashes as before. `view_for` never sends it.
  */
 lastBoards?: PerPlayerOpt<Array<LastBoardEntry>>, 
 /**
@@ -194,7 +195,8 @@ held?: Array<HeldCard>,
  */
 marketplace?: Marketplace, 
 /**
- * R3548002: every Warhero Token's worth in Credits, game-wide; absent until the first is minted.
+ * R3548002: every Warhero Token's worth in Credits, game-wide; absent until the first is minted, so a
+ * game without one hashes as before.
  */
 warheroWorth?: number, 
 /**
@@ -215,12 +217,13 @@ bothHalves?: Array<PlayerId>,
  */
 chainsMade?: number, 
 /**
- * R3558002: hand card pairs that become Radiant when they meet, in order made.
+ * R3558002: hand card pairs that become Radiant when they meet, in order made; absent until the first,
+ * so a game without one hashes as before.
  */
 handMeets?: Array<HandMeet>, 
 /**
  * R3558001: each hand card's lent Radiance now, so the state check can take back what no longer sits
- * beside its lender.
+ * beside its lender. Absent while nothing is lent, so a game without a lend hashes as before.
  */
 radianceLends?: Array<RadianceLend>, 
 /**
