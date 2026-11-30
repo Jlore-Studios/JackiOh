@@ -3,11 +3,13 @@
 // Fetch live's lacquer border kept. Measured in a real browser (jsdom has no layout; FetchLive.test.tsx reads
 // the stylesheet's text instead) at a phone and a desktop width, and with the longest label it can show.
 //
-// The mount is the header's own DOM (routes/nav.tsx's `BackLink` line and its extras) under the route's root
-// classes, so the tavern's bare-button rule applies to both buttons as it does on the page. Every measurement
-// is taken inside a `should` callback so it is retried until the layout has settled after `cy.viewport()`.
+// The mount is the header as routes/stats.tsx draws it: the real `BackLink` with the page's title, the
+// current-patch pill, Show card text and Fetch live, under the route's root classes, so the tavern's
+// bare-button rule applies to both buttons as it does on the page. Every measurement is taken inside a
+// `should` callback so it is retried until the layout has settled after `cy.viewport()`.
 
 import { CardTextButton, cardTextTestid } from "../../../apps/web/src/routes/cardText.tsx";
+import { BackLink } from "../../../apps/web/src/routes/nav.tsx";
 import { FetchLive } from "../../../apps/web/src/stats/FetchLive.tsx";
 import { statsTestid } from "../../../apps/web/src/stats/testids.ts";
 import { type MeResponse } from "../../../apps/web/src/net/api.ts";
@@ -21,6 +23,8 @@ import "../../../apps/web/src/tabs/tabs.css";
 const TOKEN = "token-1";
 /** The touch-target floor (B29) both buttons keep. */
 const TOUCH_PX = 44;
+/** The top bar's phone breakpoint (routes/top-bar.css). */
+const PHONE_MAX_PX = 600;
 /** Subpixel slack for edges the browser rounds. */
 const EPSILON = 0.5;
 
@@ -44,16 +48,15 @@ function ts(testid: string): string {
 
 function Header(): React.ReactElement {
   return (
-    <div className="app-shell app-shell--wide tavern stats-page">
+    <div className="app-shell app-shell--wide tavern stats-page one-screen">
       <header>
-        <nav className="row screen-nav">
-          <div className="screen-nav__line">
-            <div className="screen-nav__extra">
-              <CardTextButton shown={false} onToggle={() => undefined} />
-              <FetchLive reload={() => undefined} />
-            </div>
-          </div>
-        </nav>
+        <BackLink title="Statistics">
+          <span className="stats-current-patch" data-testid={statsTestid.currentPatch}>
+            Current patch v0.7.1
+          </span>
+          <CardTextButton shown={false} onToggle={() => undefined} />
+          <FetchLive reload={() => undefined} />
+        </BackLink>
       </header>
       <div data-testid="lacquer-probe" style={{ color: "var(--pal-lacquer-400)" }} />
     </div>
@@ -97,6 +100,19 @@ describe("#5480 Fetch live beside Show card text on /stats", () => {
       it("Fetch live is the height and top of Show card text", () => {
         cy.get(ts(statsTestid.fetchLive)).should(() => {
           expectSameRow();
+        });
+      });
+
+      it("the current-patch pill stays on screen, above the buttons on a phone and beside them on a desktop", () => {
+        cy.get(ts(statsTestid.fetchLive)).should(() => {
+          const pill = Cypress.$(ts(statsTestid.currentPatch))[0]?.getBoundingClientRect();
+          const card = buttons().card.getBoundingClientRect();
+          expect(pill, "pill").to.not.equal(undefined);
+          if (pill === undefined) return;
+          expect(pill.left, "pill left").to.be.at.least(0);
+          expect(pill.right, "pill right").to.be.at.most(width);
+          if (width <= PHONE_MAX_PX) expect(pill.bottom, "pill above the buttons").to.be.at.most(card.top);
+          else expect(pill.top + pill.height / 2, "pill on the buttons' line").to.be.within(card.top, card.bottom);
         });
       });
 

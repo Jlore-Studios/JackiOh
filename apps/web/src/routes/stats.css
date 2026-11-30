@@ -928,6 +928,21 @@
   white-space: nowrap;
 }
 
+/* #5480: on a phone (the top bar's 600 px) the header row has room for Show card text and Fetch live
+   (R5274000) side by side, not for the pill as well, so Fetch live wrapped to a line of its own, below Show
+   card text. The pill takes the first line (its end margin is the line's whole width, so nothing fits beside
+   it) and the two buttons share the next. The row starts at the left on a phone, since an end-aligned line
+   would push the pill, its margin past the edge, off the screen. */
+@media (max-width: 600px) {
+  .stats-page .screen-nav__extra {
+    justify-content: flex-start;
+  }
+
+  .stats-current-patch {
+    margin-inline-end: 100%;
+  }
+}
+
 /* R2122000 on a phone or under a finger: a sortable header's band stops at the first row, its neighbour
    0 px below. A select or a field draws no ::before, so the filters (tabs.css's shared select) and the
    search are --hit-min tall themselves everywhere, as tall as the page's buttons (R3324003). A row opens
