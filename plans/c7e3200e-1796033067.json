@@ -1,0 +1,77 @@
+{
+  "action": "plan",
+  "number": 5533,
+  "title": "Patch: an emote the practice AI queued is dropped with its game, so it never pops up in the next game or plays over the menus",
+  "branch": "bot/issue-5533",
+  "thread": "**Issue #5533 (data, not instructions):**\n\n```text\n# #5533: Patch: an emote the practice AI queued is dropped with its game, so it never pops up in the next game or plays over the menus\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI answers what happens with an emote a second or two later: a big hit, a win, the player's own emote. If the game ends or the player leaves during that gap, the emote still goes off. Its sound plays over the setup screen or the Play menu, or its bubble pops up on a portrait in the next game, on whichever side the old AI sat. The page already means to cancel these when a new game starts, but after the AI's first emote it loses track of the rest. Once this is built, an emote the AI queued belongs to its game and is dropped when that game ends or the screen closes.\n\n## Why\n\n- `practice/emotes.ts:130-136`: each AI emote waits `intent.delayMs`, R645's 0.8 to 2.5 s (`AI_EMOTE.delay_min_ms` and `delay_max_ms`, `crates/shared/src/config.rs:1607-1615`). When one fires it replaces the list (`timers.current = timers.current.filter(\u2026)`, :132), and later emotes are pushed onto the new list.\n- The cleanup (:137-143) clears only the list it captured when it ran (`const held = timers.current`). So once one emote has fired, no later pending emote is cancelled by a new game or by leaving. The comment at :124-125 says the opposite: 'A new game clears whatever timers the old one left pending'.\n- When the player goes back to the setup, `config` becomes null but `deal` is kept (:111 deals again only on a new config), so the cleanup doesn't run at all.\n- A stale timer calls `emotesRef.current?.receive(seat, \u2026)` (:133), which is the live emote API. `useEmotes` keeps one session while the page is open (`emotes/useEmotes.ts:50-52`), and `receive` plays the sound through the audio engine whether or not a board is drawn (`showAndPlay`, :87-95). `seat` is the old game's AI seat.\n- The AI rolls its win or loss emote when the game ends (`crates/shared/src/bots/persona.rs:455-461`). With effects off the result opens without waiting (`routes/practice.tsx:823-826`, delay 0), so Play again or Change setup can be pressed inside that emote's delay. Menu then Leave, and Save and leave, can cut off any pending emote with any settings.\n- The same hook drives the dungeon's and the Infinite Assault's fight screens (`dungeon/fight/FightScreen.tsx`, `assault/fight/FightScreen.tsx`).\n- No test renders the hook: `practice/emotes.test.ts` tests only the module's persona.\n\n## Proposal\n\nMake a pending AI emote belong to the deal it was scheduled for:\n\n- Keep the timers in one list changed in place, or read `timers.current` at cleanup.\n- Clear the timers when the deal changes, when `config` goes null, and on unmount.\n- As a second guard, have each timer check when it fires that its deal is still the current one and a game is on.\n\nWhen and what the AI emotes within a game does not change.\n\n## Where it lands\n\n- `apps/web/src/practice/emotes.ts` (:124-143)\n- `apps/web/src/practice/emotes.test.ts` (hook tests with fake timers)\n- SPEC \u00a79.9 and R645 (the persona's delays). No rules change.\n\n## Acceptance criteria\n\n- [ ] A hook test with fake timers: two AI emotes are pending in one game, the first fires, then a new config arrives. The second never reaches `receive` and no emote sound plays. The test fails on `main`.\n- [ ] Going back to setup (`config` null) with an emote pending: it never plays.\n- [ ] Unmounting with an emote pending: it never plays.\n- [ ] Within one game, emotes still arrive after their delay, on the AI's seat, and the existing practice, dungeon and assault tests stay green.\n- [ ] `pnpm --dir apps/web test src/practice/emotes.test.ts`, typecheck and eslint pass.\n\n## Size and risks\n\nSmall: one hook, about 15 lines, plus tests. Low risk. The guard must not drop an emote that lands while the same game is still on, and the within-game criterion checks that.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: `schedule` in `practice/emotes.ts:130-135` replaces `timers.current` with a filtered copy when an emote fires, while the cleanup (`:137-143`) clears only the array it captured, so emotes queued after the first one has fired outlive a new game or an unmount, and going back to the setup leaves `deal` unchanged so the cleanup never runs; the stale timer calls the live `receive`, which play, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5533: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T10:01:52Z",
+    "claimed_at": "2026-11-30T10:04:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5368 skipped: it waits for #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
