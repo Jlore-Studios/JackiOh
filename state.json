@@ -45616,16 +45616,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5535": {
-        "at": "2026-11-30T10:10:16Z",
-        "why": "Confirmed on main: the unread count leaves out only a dead lobbyInvite (`notifications/store.rs:307-327`, and `invite_open` at `:513-540`), a sender's cancel marks nothing and pushes the friend only the `friends` frame (`social/friends.rs:384-406`, `nudge_friends` in `live.rs:251`), and the toast keeps its row until Dismiss (`NotificationToast.tsx:30-33`), so a withdrawn friend request or daily ch"
-      },
-      "5536": {
-        "at": "2026-11-30T10:10:18Z",
-        "why": "Confirmed on main: `game_json` takes `nextGame` from `waiting_of` (`daily/games.rs:665-668`), which drops only ended games and sorts the least time left first (`:556-567`), while `waiting_count` (`:571-577`) and `notify.rs`'s `waiting_at` (`:197-207`) both drop a move past its deadline because R3727000 says it waits on nobody, so Next game can send a player to a game they have already lost on time"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-29T10:59:37Z",
       "2026-11-29T11:54:43Z",
@@ -45648,7 +45639,9 @@
       "2026-11-30T04:18:57Z",
       "2026-11-30T04:18:57Z",
       "2026-11-30T10:01:36Z",
-      "2026-11-30T10:01:36Z"
+      "2026-11-30T10:01:36Z",
+      "2026-11-30T10:10:21Z",
+      "2026-11-30T10:10:21Z"
     ],
     "decided": [
       {
