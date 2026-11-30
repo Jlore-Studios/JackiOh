@@ -21734,15 +21734,6 @@
       "failures": 0,
       "feedback_since": "2026-11-30T03:04:38Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-11-30T06:56:45Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nPass 3: scoped phone rule with :has(.stats-fetch-live); added non-dev spec (10/10 Cypress; fails w/o :has). Only report left.\n",
-        "provider": "claude-1",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 5480,
       "kind": "review",
