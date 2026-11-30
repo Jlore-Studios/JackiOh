@@ -1,5 +1,5 @@
 // R2784000: `/dev/fx`, the motif gallery and the review surface of every card-animation pass
-// (docs/polish/9-card-animations.md). Over the fixture board it plays any drawn motif in any flavor's
+// (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md). Over the fixture board it plays any drawn motif in any flavor's
 // palette or sub-look at any gallery scale, through a director of its own as the stat showcase's, and
 // any card's table entry as that card's play through the real board's effects layer (#2793: a motif,
 // a recipe, a set piece or a Field card's aura, the card standing in the backrow; R2797000: a `death`,

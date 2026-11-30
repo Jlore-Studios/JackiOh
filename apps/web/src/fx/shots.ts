@@ -1,5 +1,5 @@
 /**
- * Flavor shots (#1442, docs/polish/8-flavor.md): what a Ranged attacker fires at its target, drawn on the
+ * Flavor shots (#1442, https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md): what a Ranged attacker fires at its target, drawn on the
  * effects canvas, never from an image (B27). Each ends exactly when its flight is up, so nothing outlives its
  * entry (R200). Glow is layered strokes under `lighter` blending; every random draw is `FxRng`'s.
  */

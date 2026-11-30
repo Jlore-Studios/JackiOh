@@ -1,5 +1,5 @@
 /* The private lobby (R3730000): its screen, its seats, its panel on /play and /together, and the invite
-   toast. Tokens only (palette, spacing, surfaces); every target at least --hit-min (docs/polish/10-menus.md). */
+   toast. Tokens only (palette, spacing, surfaces); every target at least --hit-min (https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md). */
 
 .lobby-screen {
   display: flex;

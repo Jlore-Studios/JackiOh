@@ -1,7 +1,5 @@
 // #1409: a suggestion opens with the priority label its class maps to in `.harness/config.json`
-// (`suggestions.priorities`), and approving it keeps that label.
-//
-// bot/tests/test_suggestion_priority.py, ported (#467).
+// (`suggestions.priorities`), and approving it keeps that label (ported, #467).
 package tests
 
 import (
@@ -20,7 +18,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// suggestionPrioritySurvey is survey(*entries): a survey that answers these suggestions.
 func suggestionPrioritySurvey(entries ...*pyjson.Object) *runner.FakeRunner {
 	parts := []string{}
 	for _, e := range entries {
@@ -30,7 +27,6 @@ func suggestionPrioritySurvey(entries ...*pyjson.Object) *runner.FakeRunner {
 	return workFake(map[string]any{"suggest": workReviewer(text)})
 }
 
-// suggestionPriorityIdea is idea(title, kind=None): a suggestion, of class `kind` when given.
 func suggestionPriorityIdea(title string, kind ...any) *pyjson.Object {
 	entry := pyjson.New("title", title, "body", "## Why\nx")
 	if len(kind) > 0 && kind[0] != nil {
@@ -39,7 +35,6 @@ func suggestionPriorityIdea(title string, kind ...any) *pyjson.Object {
 	return entry
 }
 
-// suggestionPriorityOpened is opened(h): the suggestions the bot opened, by title.
 func suggestionPriorityOpened(h *flowHarness) map[string]*pyjson.Object {
 	made := map[string]*pyjson.Object{}
 	for _, thread := range h.gh.Threads.Values() {
@@ -50,8 +45,8 @@ func suggestionPriorityOpened(h *flowHarness) map[string]*pyjson.Object {
 	return made
 }
 
-// oneSurvey is config.json's `suggestions` with no areas (#4026): one survey at a time, of the whole
-// repository, which may take all the room under `suggestions.max_open`.
+// oneSurvey is config.json's `suggestions` with no areas (#4026): one survey at a time, of the
+// whole repository, which may take all the room under `suggestions.max_open`.
 func oneSurvey() *pyjson.Object {
 	return pyjson.New("suggestions", testsupport.RawConfig().Obj("suggestions").Copy().Set("areas", []any{}))
 }
@@ -62,10 +57,7 @@ func suggestionPriorityWith(priorities any) *pyjson.Object {
 	return testsupport.RawConfig().Obj("suggestions").Copy().Set("priorities", priorities)
 }
 
-// ---------------------------------------------------------------------------- DeliveryTests
-
 func TestSuggestionPriority_EachClassOpensWithItsPriority(t *testing.T) {
-	// Every account's lanes spare, and one survey of everything (#4026), with room for all seven.
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Overrides: oneSurvey()})
 	testsupport.IdleFor(h.ctx)
 	r := suggestionPrioritySurvey(suggestionPriorityIdea("Fuzz", "fuzz"), suggestionPriorityIdea("Security", "security"),
@@ -91,10 +83,8 @@ func TestSuggestionPriority_EachClassOpensWithItsPriority(t *testing.T) {
 	}
 	assertIn(t, "Class: `fuzz` → `priority:low`; relabel to change it.", made["Fuzz"].Str("body"))
 	assertNotIn(t, "Class:", made["Feature"].Str("body"))
-	// The survey was told every class and the priority it sets, highest first.
 	prompt := r.Calls[0].Prompt
 	assertIn(t, "- `data`: `priority:high`\n- `security`: `priority:medium`", prompt)
-	// In pickup order: no priority comes before low, so `feature` wins a tie with `fuzz`.
 	assertIn(t, "- `polish`: `priority:medium`\n- `feature`: no priority (the owner's call)\n"+
 		"- `fuzz`: `priority:low`", prompt)
 }
@@ -119,8 +109,6 @@ func TestSuggestionPriority_ApprovingKeepsThePriority(t *testing.T) {
 	flowAsk(h, 20, "approve", 41)
 	assertEqual(t, h.gh.LabelNames(20), setOf(config.LabelBuild, "priority:low"))
 }
-
-// ---------------------------------------------------------------------------- ConfigTests
 
 func TestSuggestionPriority_TheCommittedTable(t *testing.T) {
 	cfg := config.Load("", map[string]string{})
@@ -157,8 +145,6 @@ func TestSuggestionPriority_NoTableSetsNoPriority(t *testing.T) {
 	assertEqual(t, len(cfg.SuggestionPriorities), 0)
 	assertIn(t, "- `data`: no priority", work.ClassPriorities(cfg.SuggestionPriorities))
 }
-
-// ---------------------------------------------------------------------------- PromptTests
 
 func TestSuggestionPriority_TheSurveyListsEveryClass(t *testing.T) {
 	template, err := prompts.Load("suggest", config.PromptsDir)

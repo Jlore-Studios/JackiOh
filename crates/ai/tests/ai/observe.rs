@@ -1,4 +1,4 @@
-//! What the AI may know (SPEC §9.9, R185; docs/polish/3-ai.md B9–B12; docs/v0.3.0/README.md V11).
+//! What the AI may know (SPEC §9.9, R185; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B9–B12; docs/v0.3.0/README.md V11).
 //!
 //! `redact(state, seat)` is the only code that reads a true state, and `determinize` turns what it
 //! leaves into one concrete world. The proofs here are all observable: two true states that differ

@@ -39,7 +39,6 @@ func eqStr(v any, s string) bool {
 	return ok && x == s
 }
 
-// intPtr is an `int | None` read from JSON: nil for None, else int(v).
 func intPtr(v any) *int {
 	if v == nil {
 		return nil
@@ -56,7 +55,6 @@ func intOrNone(n *int) any {
 	return *n
 }
 
-// recordOf is `state["items"].get(key, {})`.
 func recordOf(state *pyjson.Object, key string) *pyjson.Object {
 	if record := state.Obj("items").Obj(key); record != nil {
 		return record
@@ -64,12 +62,10 @@ func recordOf(state *pyjson.Object, key string) *pyjson.Object {
 	return pyjson.New()
 }
 
-// joinNonEmpty is sep.join(p for p in parts if p).
 func joinNonEmpty(sep string, parts ...string) string {
 	return strings.Join(filter(parts, func(p string) bool { return p != "" }), sep)
 }
 
-// tierRank is providers.TIER_RANK, `{name: rank for rank, name in enumerate(TIERS)}`.
 var tierRank = func() map[string]int {
 	ranks := map[string]int{}
 	for rank, name := range providers.Tiers {
@@ -78,7 +74,6 @@ var tierRank = func() map[string]int {
 	return ranks
 }()
 
-// rankOr is TIER_RANK.get(tier, def).
 func rankOr(tier string, def int) int {
 	if rank, ok := tierRank[tier]; ok {
 		return rank
@@ -86,5 +81,4 @@ func rankOr(tier string, def int) int {
 	return def
 }
 
-// difficultyIndex is DIFFICULTIES.index(difficulty).
 func difficultyIndex(difficulty string) int { return slices.Index(config.Difficulties, difficulty) }

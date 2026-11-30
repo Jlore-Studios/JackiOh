@@ -1,4 +1,4 @@
-// Rules text as a face prints it (docs/polish/6-cards.md, B10; SPEC §10.10): the one component that
+// Rules text as a face prints it (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B10; SPEC §10.10): the one component that
 // draws the spans the face model gives (jackioh-shared `face`, #3106), so every surface prints them the same
 // way. It renders what the spans say and decides nothing:
 // - glossary terms in bold (`.cf-term`), each showing its rule where the surface allows (TermTip.tsx, R2098000);

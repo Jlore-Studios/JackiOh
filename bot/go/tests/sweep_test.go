@@ -1,6 +1,5 @@
-// No request is lost: every way in either answers at once or is found again by the sweep.
-//
-// bot/tests/test_sweep.py.
+// No request is lost: every way in either answers at once or is found again by the sweep
+// (bot/tests/test_sweep.py).
 package tests
 
 import (
@@ -28,15 +27,13 @@ import (
 const sweepTrust = "jgoetzmann 3 id:95732896\nhelper 2\n"
 
 var (
-	sweepSquishy = pyjson.New("login", "squishy-squooby", "id", 334289562)
-	// sweepSquishysMarker ends everything Squishy's harness writes (`gh.WithMarker`).
+	sweepSquishy        = pyjson.New("login", "squishy-squooby", "id", 334289562)
 	sweepSquishysMarker = "\n\n<!-- jackioh-squishy -->"
 	sweepAnHourAgo      = clock.ISO(testsupport.Day.Add(-time.Hour))
 	sweepJustNow        = clock.ISO(testsupport.Day.Add(-2 * time.Minute))
 	sweepLastWeek       = clock.ISO(testsupport.Day.Add(-5 * 24 * time.Hour))
 )
 
-// sweepBase is Base's world.
 type sweepBase struct {
 	t   *testing.T
 	gh  *fakes.FakeGitHub
@@ -47,11 +44,9 @@ func newSweepBase(t *testing.T) *sweepBase {
 	gh := fakes.NewFakeGitHub()
 	gh.AddIssue(5, fakes.Issue{Title: "Make the Coin shiny"}).Set("type", pyjson.New("name", "Task")) // typed already
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day, TrustText: ptr(sweepTrust)})
-	// The repository has every label the bot uses, as it does once the sweep made them.
 	for _, name := range config.Labels.Keys() {
 		gh.Labels.Set(name, pyjson.New("name", name))
 	}
-	// The first sweep ever only sets its baseline; these tests start from a later one.
 	eventsUpdateState(ctx, "last_sweep", pyjson.New("since", "2026-09-01T00:00:00Z"))
 	return &sweepBase{t: t, gh: gh, ctx: ctx}
 }
@@ -63,15 +58,11 @@ func (w *sweepBase) lastReply(number int) string {
 	return lastOf(w.t, w.replies(number))
 }
 
-// sweepComment is add_comment(number, body, user, association="OWNER", created_at=...).
 func sweepComment(gh *fakes.FakeGitHub, number int, body string, user *pyjson.Object, association, createdAt string) *pyjson.Object {
 	return gh.AddComment(number, body, fakes.Comment{User: user, Association: association, CreatedAt: createdAt})
 }
 
-// sweepAsTask is `["type"] = {"name": "Task"}` on what add_issue returned.
 func sweepAsTask(thread *pyjson.Object) { thread.Set("type", pyjson.New("name", "Task")) }
-
-// ---------------------------------------------------------------------------- LostCommentTests
 
 func TestSweep_ACommandNobodyAnsweredIsAnsweredByTheSweep(t *testing.T) {
 	w := newSweepBase(t)
@@ -85,7 +76,7 @@ func TestSweep_ACommandNobodyAnsweredIsAnsweredByTheSweep(t *testing.T) {
 }
 
 func TestSweep_ABareApproveVoteIsAnsweredByTheSweep(t *testing.T) {
-	// #929: a vote is no command, so the sweep read past it and nobody ever answered it.
+	// #929: a vote is no command, so the sweep read past it and nobody answered it.
 	w := newSweepBase(t)
 	w.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	w.gh.AddIssue(6, fakes.Issue{Title: "A suggestion", Labels: []string{config.LabelSuggestion}})
@@ -126,8 +117,8 @@ func TestSweep_WhatTheSweepLeavesAlone(t *testing.T) {
 }
 
 func TestSweep_TheOtherBotsWordsAreNeverReportedAsAnswered(t *testing.T) {
-	// #504: a comment of Squishy's that names the night bot is no command of its own, so every
-	// sweep left it unanswered, and every sweep said it had answered it.
+	// #504: a comment of Squishy's that names the night bot is no command of its own, yet every
+	// sweep said it had answered it.
 	w := newSweepBase(t)
 	w.ctx.Trust = trust.TrustParse(sweepTrust + "squishy-squooby 3 id:334289562\n")
 	for _, body := range []string{"@jgoetzmann\n\n#5 is the night bot's (@jgoetzmann-bot): it carries the " +
@@ -162,8 +153,6 @@ func TestSweep_ALineCommentOnADiffIsAnsweredToo(t *testing.T) {
 	sweep.Sweep(w.ctx)
 	assertIn(t, config.LabelRevise, w.gh.LabelNames(9))
 }
-
-// ---------------------------------------------------------------------------- HandlerTests
 
 func TestSweep_ALineCommentEventQueuesARevisionAndReactsOnTheRightEndpoint(t *testing.T) {
 	w := newSweepBase(t)
@@ -201,10 +190,9 @@ func TestSweep_NamingTheBotMidSentenceGetsAnAnswerNotSilence(t *testing.T) {
 
 func TestSweep_AFailingCommandIsAnsweredAndItsNeighboursStillRun(t *testing.T) {
 	w := newSweepBase(t)
-	// The Python replaces `ctx.store.update` with one that raises StateConflict for every write
-	// but a claim. StateStore.Update is a method, so the same comes from below it: every write
-	// whose message is not a claim's loses its compare-and-set until the store gives up with
-	// StateConflict (without its backing off).
+	// The Python replaces `ctx.store.update` with one that raises StateConflict for every write but a
+	// claim. StateStore.Update is a method, so the same comes from below it: every write whose
+	// message is not a claim's loses its compare-and-set until the store gives up with StateConflict.
 	w.ctx.Store.Sleep = func(float64) {}
 	w.gh.Patch.PutFile = func(path, text, branch, sha, message string) {
 		if strings.HasPrefix(message, "claim") {
@@ -225,8 +213,8 @@ func TestSweep_AFailingCommandIsAnsweredAndItsNeighboursStillRun(t *testing.T) {
 
 func TestSweep_AForceThatCannotStartARunStillQueuesIt(t *testing.T) {
 	w := newSweepBase(t)
-	// The Python replaces `ctx.dispatch`; hctx.Context.Dispatch is a method, and all it does is
-	// ask the Actions client to dispatch, so the refusal comes from there.
+	// The Python replaces `ctx.dispatch`; hctx.Context.Dispatch is a method that asks the Actions
+	// client to dispatch, so the refusal comes from there.
 	w.gh.Patch.DispatchWorkflow = func(workflow, ref string, inputs map[string]string) {
 		herr.Raise(&herr.GitHubError{Msg: "dispatch refused", Status: 422})
 	}
@@ -238,8 +226,6 @@ func TestSweep_AForceThatCannotStartARunStillQueuesIt(t *testing.T) {
 	assertTrue(t, dig(t, w.ctx.Store.Load(), "items", "5", "forced"))
 	assertIn(t, "the next hourly run starts it", w.lastReply(5))
 }
-
-// ---------------------------------------------------------------------------- LostEventTests
 
 func TestSweep_AnAssignmentNothingAnsweredIsQueued(t *testing.T) {
 	w := newSweepBase(t)
@@ -285,7 +271,6 @@ func TestSweep_AReviewTheBotAlreadyAnsweredIsNotRedone(t *testing.T) {
 	assertEqual(t, sweep.Sweep(w.ctx), []string{})
 }
 
-// A failed CI run nothing answered gets its CI fix from the sweep, with no re-run first (#2948).
 func TestSweep_AFailedCIRunNothingAnsweredIsFixed(t *testing.T) {
 	w := newSweepBase(t)
 	w.gh.AddPull(9, "bot/issue-5", fakes.Pull{Labels: []string{config.LabelPR}, SHA: "s1"})
@@ -311,8 +296,8 @@ func TestSweep_ABlockedOrGreenPRIsLeftAlone(t *testing.T) {
 }
 
 // A red pull request people hold (`human required`, `human`, `tracking`) gets no CI fix and no
-// comment, from the event or from the sweep that replays it every tick: #2964 got the same "CI
-// failed … I leave it alone" comment about forty times (#3073).
+// comment, from the event or from the sweep that replays it every tick: #2964 got the same
+// comment about forty times (#3073).
 func TestSweep_ARedPRPeopleHoldGetsNoComment(t *testing.T) {
 	for _, label := range []string{config.LabelHumanRequired, config.LabelHuman, config.LabelTracking} {
 		w := newSweepBase(t)
@@ -383,8 +368,6 @@ func TestSweep_AReviewBodyCommandNobodyAnswered(t *testing.T) {
 	assertEqual(t, sweep.Sweep(w.ctx), []string{})
 }
 
-// ---------------------------------------------------------------------------- NightRunTests
-//
 // GitHub drops scheduled `bot-night` runs; the sweep starts one when work waits and none is
 // going, so a dropped hour costs ten minutes.
 
@@ -400,9 +383,8 @@ func (w *sweepBase) atNight() {
 }
 
 func TestSweep_ADueSurveyCountsAsWorkToo(t *testing.T) {
-	// #797, #3659: the first tick that finds lanes spare (`suggestions.spare_lanes`) with nothing
-	// to start starts the clock; at the next (`suggestions.idle_minutes` is 0), the survey is work
-	// and a run starts for it.
+	// #797, #3659: the first tick that finds lanes spare with nothing to start starts the clock; at
+	// the next (`suggestions.idle_minutes` is 0), the survey is work and a run starts for it.
 	w := newSweepBase(t)
 	w.everyAccount()
 	w.atNight()
@@ -482,10 +464,8 @@ func TestSweep_ARunThatCannotBeStartedIsNotedAndTriedAgainNextSweep(t *testing.T
 	assertIn(t, "night_run: could not finish", lastOf(t, notes))
 }
 
-// ---------------------------------------------------------------------------- IssueTypeTests
-//
 // Every open issue gets a type: triage types the ones people open as they open, and the sweep
-// the rest, at once.
+// the rest.
 
 func (w *sweepBase) typeOf(number int) any { return w.gh.Threads.Item(number).Get("type") }
 
@@ -533,11 +513,9 @@ func TestSweep_TheFallbackRules(t *testing.T) {
 	assertEqual(t, triage.FallbackType(pyjson.New("title", "x"), map[string]string{"Chore": "upkeep"}), "")
 }
 
-// ---------------------------------------------------------------------------- LabelTests
-//
-// The sweep creates the labels the bot uses that the repository lacks (the method labels, #307,
-// shipped in #328 without existing, waiting for a person to run `python3 -m harness setup`, so no
-// issue could be triaged) and deletes the ones it retired (#664).
+// The sweep creates the labels the bot uses that the repository lacks (#307's method labels
+// shipped in #328 without existing, so no issue could be triaged) and deletes the ones it
+// retired (#664).
 
 func TestSweep_MissingLabelsAreCreatedOncePerChangeToTheList(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
@@ -552,7 +530,6 @@ func TestSweep_MissingLabelsAreCreatedOncePerChangeToTheList(t *testing.T) {
 	assertEqual(t, sortedOf(notes), []string{"created the label `bot:build`",
 		"created the label `human`"})
 	assertEqual(t, dig(t, gh.Labels, "human", "color"), pyjson.List(config.Labels.Get("human"))[0])
-	// The list has not changed since: the next tick reads nothing.
 	calls := [][]string{}
 	gh.Patch.EnsureLabel = func(name, color, description string) bool {
 		calls = append(calls, []string{name, color, description})
@@ -581,9 +558,9 @@ func TestSweep_ARetiredLabelIsDeletedFromEveryThread(t *testing.T) {
 }
 
 // `difficulty:easy` is retired (#2748): before the sweep deletes it, every open thread that
-// carries it gets `difficulty:medium` in its place, so a person's easy label is a person's medium
-// label and a bot's rating stays the bot's. A closed thread loses it with the label. One thread
-// GitHub refuses keeps the label in the repository, and the next tick tries again.
+// carries it gets `difficulty:medium` in its place, so a person's easy label is a person's
+// medium label and a bot's rating stays the bot's. A closed thread loses it with the label. One
+// thread GitHub refuses keeps the label in the repository, and the next tick tries again.
 func TestSweep_ARetiredEasyLabelBecomesMediumBeforeItIsDeleted(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	gh.Labels = pyjson.New()
@@ -629,7 +606,7 @@ func TestSweep_EverySweepRunsIt(t *testing.T) {
 	assertIn(t, "bot:build", gh.Labels)
 }
 
-// GitHub refuses a longer one, so the label could never be created (#307's two).
+// GitHub refuses a longer one, so the label could never be created (#307).
 func TestSweep_EveryDescriptionFitsGithubsLimit(t *testing.T) {
 	tooLong := map[string]int{}
 	config.Labels.Items(func(name string, v any) bool {
@@ -662,8 +639,6 @@ func TestSweep_ALabelGithubRefusesNeverStopsTheRestAndIsTriedAgain(t *testing.T)
 	assertIn(t, "labels_synced", ctx.Store.Load())
 }
 
-// ---------------------------------------------------------------------------- DifficultyLabelTests
-//
 // A planned issue and a bot pull request never stay without a difficulty (#735).
 
 func (w *sweepBase) difficulties(number int) map[string]bool {
@@ -694,15 +669,14 @@ func TestSweep_PlannedIssuesAndBotPullsGetADifficulty(t *testing.T) {
 	assertEqual(t, w.difficulties(35), setOf("difficulty:medium"))
 	assertEqual(t, w.difficulties(36), setOf())
 	assertIn(t, "#30: planned with no difficulty, so `difficulty:medium`", notes)
-	// It is the bot's own rating, so a later planner may raise it.
 	record := dig(t, w.ctx.Store.Load(), "items", "30")
 	assertEqual(t, dig(t, record, "difficulty_by", "difficulty"), "medium")
 }
 
 // `bot:working` is retired (#2748): before the sweep deletes it, every thread that carries it,
 // closed ones too (a run goes on after its thread closes), gets the live label of the run its
-// record names, so a thread a run holds stays held: the one its claim kept (`live`), or, for a
-// claim from before, what its kind, action, revision's source and fullsend tree say.
+// record names, so a held thread stays held: the one its claim kept (`live`), or, for a claim
+// from before, what its kind, action, revision's source and fullsend tree say.
 func TestSweep_TheRetiredWorkingLabelMovesToItsRunsLiveLabel(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	gh.Labels = pyjson.New()
@@ -743,7 +717,6 @@ func TestSweep_TheRetiredWorkingLabelMovesToItsRunsLiveLabel(t *testing.T) {
 	} {
 		assertEqual(t, gh.LabelNames(number), setOf(want...), number)
 	}
-	// Every one is held still, by its live label now.
 	assertEqual(t, len(plan.WorkingThreads(ctx)), 8)
 }
 
@@ -770,8 +743,7 @@ func TestSweep_AStaleMergingLabelComesOff(t *testing.T) {
 }
 
 // The production countdown (the open issue labelled `production merge`) gets `tracking` (#2748),
-// and nothing else about it changes; the pull requests that carry `production merge` are left
-// alone, and so is a countdown that has it.
+// and nothing else changes; the pull requests that carry `production merge` are left alone.
 func TestSweep_TheProductionCountdownIsTracking(t *testing.T) {
 	w := newSweepBase(t)
 	countdown := w.gh.AddIssue(70, fakes.Issue{Title: "Merging to production in 3 hours",

@@ -1,10 +1,8 @@
 // test_skills.py: the skills under .claude/skills/ hold instructions and nothing that runs or
-// grants (#839).
-//
-// Squishy may change them (`.squishy/config.json`, `!.claude/skills/`), so a skill must not be a
-// way for a bot to give itself more: no frontmatter key that grants tools, adds hooks or picks a
-// shell or model, and no file but Markdown and a licence. This suite is in `bot/`, which no bot
-// may change.
+// grants (#839). Squishy may change them (`.squishy/config.json`, `!.claude/skills/`), so a
+// skill must not be a way for a bot to give itself more: no frontmatter key that grants tools,
+// adds hooks or picks a shell or model, and no file but Markdown and a licence. This suite is
+// in `bot/`, which no bot may change.
 package tests
 
 import (
@@ -21,7 +19,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// skillsDir is SKILLS = config.REPO_ROOT / ".claude" / "skills".
 var skillsDir = filepath.Join(config.RepoRoot, ".claude", "skills")
 
 // skillsAllowedKeys is ALLOWED_KEYS: the frontmatter keys a skill may carry: what it is called,
@@ -31,11 +28,10 @@ var skillsAllowedKeys = setOf("name", "description", "when_to_use", "argument-hi
 	"disable-model-invocation", "user-invocable", "paths", "license", "metadata",
 	"compatibility")
 
-// skillsAllowedFiles is ALLOWED_FILES.
 var skillsAllowedFiles = []string{".md", "LICENSE"}
 
 // skillsFrontmatterKeys is frontmatter_keys(): the top-level keys between the opening `---`
-// lines. It fails the test where the Python raises AssertionError.
+// lines.
 func skillsFrontmatterKeys(t *testing.T, text string) map[string]bool {
 	t.Helper()
 	lines := py.Splitlines(text)

@@ -1,4 +1,4 @@
-// Client-side preferences (docs/polish/7-mobile-ux.md S8, B19–B22); they never enforce rules (CLAUDE.md rule 7).
+// Client-side preferences (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S8, B19–B22); they never enforce rules (CLAUDE.md rule 7).
 // Storage is untrusted, so failed access uses in-memory or default settings.
 
 import { useSyncExternalStore } from "react";

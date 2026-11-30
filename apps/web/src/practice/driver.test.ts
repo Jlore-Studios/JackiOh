@@ -1,4 +1,4 @@
-// The practice core, for real: B34, B35, B38 and B39 of docs/polish/3-ai.md, and R187 / R188.
+// The practice core, for real: B34, B35, B38 and B39 of https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md, and R187 / R188.
 //
 // It drives the REAL `createPracticeDriver` with a frozen clock (`now: () => 0`, so every decision is a
 // pure function of the node budget) and the gates' smaller budget, so a whole game fits a test. The only
@@ -72,7 +72,7 @@ function driver(env: PracticeDriverEnv = ENV): Driver {
       id += 1;
       const request = { id, ...body } as PracticeRequest;
       const response = core.handle(request);
-      // A response answers the request it was given, by id (docs/polish/3-ai.md, protocol.ts).
+      // A response answers the request it was given, by id (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md, protocol.ts).
       expect(response.id, `the answer to request ${String(id)} (${body.type}) carries its id`).toBe(id);
       exchanges.push({ request, response });
       return response;

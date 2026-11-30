@@ -1,4 +1,4 @@
-// The procedural art module, tested pure (docs/polish/6-cards.md, Surface A, B1–B5; the DOM is
+// The procedural art module, tested pure (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface A, B1–B5; the DOM is
 // `CardArt.test.tsx`'s, B6). FNV-1a's and mulberry32's reference outputs are pinned, since a wrong
 // hash passes any test that checks no vector.
 

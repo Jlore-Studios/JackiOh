@@ -15,10 +15,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// ------------------------------------------------------------------ the issue
-
-// bar is one of a bar chart's bars: its name and its value, an int or a float64 (a float stays one
-// through `round(value, 1)`, so it is written "2.0").
 type bar struct {
 	name  string
 	value any
@@ -80,12 +76,10 @@ func line(title, axis string, days []string, values []int) []string {
 		fmt.Sprintf(`    y-axis "%s"`, axis), fmt.Sprintf("    line [%s]", strings.Join(shown, ", ")), "```"}
 }
 
-// Local is stats._local.
 func Local(ctx *hctx.Context, at time.Time) time.Time {
 	return at.In(clock.Zone(ctx.Cfg.Timezone))
 }
 
-// Pct is stats._pct.
 func Pct(part float64, whole float64) string {
 	if whole != 0 {
 		return fmt.Sprintf("%.0f%%", 100*part/whole)
@@ -125,7 +119,7 @@ func medianToMerge(merged []*pyjson.Object) string {
 	return clock.HumanDelta(medianDuration(took))
 }
 
-// tokensText is stats._tokens: a window's token counts as `in / out / cached`, compact (#695).
+// tokensText is a window's token counts as `in / out / cached`, compact (#695).
 func tokensText(w *Window) string {
 	tin, tout, cached := 0, 0, 0
 	for _, pid := range w.Tokens.Keys() {
@@ -180,7 +174,6 @@ func sumOf(c *py.Counter, keys []string) int {
 	return n
 }
 
-// row is one of a table's rows: its label, and its cell in a window.
 type row struct {
 	label string
 	cell  func(w *Window) string
@@ -202,7 +195,6 @@ func table(windows []*Window, rows []row) []string {
 	return lines
 }
 
-// Summary is one row per measure, one column per window.
 func Summary(windows []*Window) []string {
 	rows := []row{
 		{"Runs started", func(w *Window) string { return itoa(len(w.Starts())) }},
@@ -256,7 +248,6 @@ func Summary(windows []*Window) []string {
 	return table(windows, rows)
 }
 
-// floatsOf is a Window's minutes or cost, in order.
 func floatsOf(d *pyjson.Object) []float64 {
 	var out []float64
 	for _, pid := range d.Keys() {
@@ -266,7 +257,7 @@ func floatsOf(d *pyjson.Object) []float64 {
 	return out
 }
 
-// BySubscription is stats.by_subscription: provider id -> *py.Counter.
+// BySubscription is provider id -> *py.Counter.
 func BySubscription(w *Window, who *Credits) *pyjson.Object {
 	counts := pyjson.New()
 	kinds := outcomeKinds()
@@ -295,8 +286,6 @@ func BySubscription(w *Window, who *Credits) *pyjson.Object {
 	return counts
 }
 
-// order is stats._order: the subscriptions with anything in the window: the busiest first, the
-// unrecorded last.
 func order(w *Window, counts *pyjson.Object) []string {
 	seen := map[string]bool{}
 	var pids []string
@@ -356,7 +345,7 @@ func nameOf(pid string) string {
 }
 
 // Section is one window, folded: what each subscription did in it, its tokens and cost, and bar
-// charts of runs and lines by subscription (all time adds model hours and what runs ended in).
+// charts by subscription.
 func Section(ctx *hctx.Context, w *Window, who *Credits, facts *Facts) []string {
 	counts := BySubscription(w, who)
 	order := order(w, counts)
@@ -476,7 +465,7 @@ func Section(ctx *hctx.Context, w *Window, who *Credits, facts *Facts) []string 
 	return append(lines, "</details>", "")
 }
 
-// OverTime is the last two weeks day by day: runs started, pull requests merged and lines added.
+// OverTime is the last two weeks day by day.
 func OverTime(ctx *hctx.Context, w *Window) []string {
 	now := ctx.Now()
 	var days []string
@@ -528,7 +517,7 @@ func builtText(built string) string {
 }
 
 // MergedTable is every pull request merged, newest first, with who planned, built, revised and
-// approved it, folded.
+// approved it.
 func MergedTable(ctx *hctx.Context, merged []*pyjson.Object, who *Credits, shown int) []string {
 	if len(merged) == 0 {
 		return []string{"_No pull request has merged yet._", ""}
@@ -562,7 +551,6 @@ func MergedTable(ctx *hctx.Context, merged []*pyjson.Object, who *Credits, shown
 	return append(lines, "", "</details>", "")
 }
 
-// Modes is Squishy's modes (#60), one row each, one column per window.
 func Modes(windows []*Window) []string {
 	rows := []row{
 		{"One-shot builds started", func(w *Window) string { return itoa(countStarts(w, "oneshot")) }},
@@ -594,7 +582,6 @@ var (
 	SectionEnd   = "<!-- /jackioh-bot:statistics-section -->"
 )
 
-// SectionMerges is how many of its merged pull requests a bot's section lists.
 var SectionMerges = 10
 
 func windowsOf(now time.Time, facts *Facts) []*Window {
@@ -605,9 +592,8 @@ func windowsOf(now time.Time, facts *Facts) []*Window {
 	return windows
 }
 
-// BotSection is this bot's section of the night bot's statistics (#60): Squishy's record, drawn by
-// its own process from its own comments, pull requests, runs and state, and folded in the status
-// issue.
+// BotSection is this bot's section of the statistics (#60): Squishy's record, drawn by its own
+// process and folded in the status issue.
 func BotSection(ctx *hctx.Context) string {
 	facts := Collect(ctx)
 	now := ctx.Now()
@@ -646,10 +632,9 @@ func BotSection(ctx *hctx.Context) string {
 	return strings.Join(append(lines, "</details>", "", SectionEnd), "\n")
 }
 
-// Block is the statistics block of the status issue, between its markers: the four windows side
-// by side, the last two weeks, which set's cards win most (`cards`, `cardsets.section`), each
-// window folded, the merged pull requests folded, and the other bots' sections (`extra`,
-// `bot_section`) folded at the end.
+// Block is the statistics block of the status issue, between its markers: the four windows side by
+// side, the last two weeks, which set's cards win most (`cards`, `cardsets.section`), each window
+// and the merged pull requests folded, and the other bots' sections (`extra`) at the end.
 func Block(ctx *hctx.Context, facts *Facts, shown int /* = MERGES_SHOWN */, extra []string /* = () */, cards string /* = "" */) string {
 	now := ctx.Now()
 	who := Credits_(facts.Events, facts.Pulls)
@@ -687,8 +672,8 @@ func Block(ctx *hctx.Context, facts *Facts, shown int /* = MERGES_SHOWN */, extr
 	if endingsText == "" {
 		endingsText = "none yet"
 	}
-	// Under the heading, a dropdown that starts open (dashboard.fold, which this module cannot
-	// import: dashboard imports it).
+	// Under the heading, a dropdown that starts open (dashboard imports this package, so it cannot
+	// import dashboard.fold).
 	lines := []string{BlockStart, "## 📊 What it has done", "",
 		"<details open><summary>Runs, pull requests, lines and model time, over the last 6 " +
 			"hours, day, week and all time</summary>", "",
@@ -722,7 +707,6 @@ func Block(ctx *hctx.Context, facts *Facts, shown int /* = MERGES_SHOWN */, extr
 	return strings.Join(append(lines, "", "</details>", BlockEnd), "\n")
 }
 
-// Kept is the statistics block a rewrite of the status issue keeps between counts, or "" (None).
 func Kept(body string) string {
 	start, end := strings.Index(body, BlockStart), strings.Index(body, BlockEnd)
 	if start < 0 || end < start {
@@ -731,13 +715,11 @@ func Kept(body string) string {
 	return body[start : end+len(BlockEnd)]
 }
 
-// Due is stats.due.
 func Due(ctx *hctx.Context, state *pyjson.Object) bool {
 	last := clock.ParseISOValue(state.Obj("statistics").Get("at"))
 	return last.IsZero() || ctx.Now().Sub(last) >= StatsEvery
 }
 
-// Counted notes in the state file that the statistics were counted now.
 func Counted(ctx *hctx.Context) {
 	at := clock.ISO(ctx.Now())
 	ctx.Store.Update(func(s *pyjson.Object) any {

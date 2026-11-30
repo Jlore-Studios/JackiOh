@@ -1,9 +1,7 @@
 // #317 part 3: a revision cut off by a usage cap keeps its work, and pauses add up.
-//
-// `deliver._interrupted` published only a build's work. A revision cut off mid-call lost
-// everything but its notes, so #143 had 16 Opus revision runs end "Paused: … stops mid-call" while
-// its branch never moved, and a usage pause never counted towards blocking it.
-// (bot/tests/test_wip.py)
+// `deliver._interrupted` published only a build's work, so #143 had 16 Opus revision runs end
+// "Paused: … stops mid-call" while its branch never moved, and a usage pause never counted
+// towards blocking it (bot/tests/test_wip.py).
 package tests
 
 import (
@@ -27,7 +25,6 @@ func wipCapped(request *runner.RunRequest) *runner.RunResult {
 	return result
 }
 
-// wipPull is pull(h, number=40): a bot pull request asked to revise, its branch on origin.
 func wipPull(h *flowHarness) string {
 	start := fakes.PushBranch(h.origin, h.root, "bot/issue-12", map[string]string{"src/game.txt": "v2\n"})
 	fakes.Git(h.clone, "fetch", "-q", "origin")
@@ -36,13 +33,12 @@ func wipPull(h *flowHarness) string {
 	return start
 }
 
-// wipRecord is h.ctx.store.load()["items"]["40"].
 func wipRecord(h *flowHarness) *pyjson.Object {
 	return h.ctx.Store.Load().Obj("items").Obj("40")
 }
 
 // wipInterruptions is int(record.get("interruptions", 0)), or record["interruptions"] when
-// `present` (a KeyError when it is not there).
+// `present`.
 func wipInterruptions(t *testing.T, record *pyjson.Object, present bool) int {
 	t.Helper()
 	if present && !record.Has("interruptions") {
@@ -69,7 +65,6 @@ func TestWip_ACutOffRevisionKeepsItsWorkBesideThePullRequest(t *testing.T) {
 	assertIn(t, "The work so far is on `bot/wip/40`", said[len(said)-1])
 	assertEqual(t, wipInterruptions(t, record, false), 0) // it moved on: no strike
 
-	// The next revision starts from it, is told so, and finishes the job.
 	seen := map[string]string{}
 	finishing := func(request *runner.RunRequest) *runner.RunResult {
 		seen["file"] = mustReadText(filepath.Join(request.Cwd, "src", "game.txt"))
@@ -122,8 +117,8 @@ func TestWip_PausesThatGetNowhereBlockItAfterThree(t *testing.T) {
 	assertIn(t, "cut off 3 runs in a row without its work moving on", said[len(said)-1])
 }
 
-// A revision that resumes from `bot/wip/<pr>` pushes it again every time; only a commit of its own
-// past the kept head is progress, so pauses with none still add up.
+// A revision that resumes from `bot/wip/<pr>` pushes it again every time; only a commit of its
+// own past the kept head is progress, so pauses with none still add up.
 func TestWip_AResumedRevisionThatGetsNowhereStillCounts(t *testing.T) {
 	h := newFlowHarness(t)
 	wipPull(h)

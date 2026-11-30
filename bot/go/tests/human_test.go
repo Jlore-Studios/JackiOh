@@ -1,9 +1,7 @@
 // #793: `human required`. An item only a person can do (a change to `bot/` or `.github/`, a
 // secret, a dashboard, an account) gets the label and a comment naming the people, and the bot
-// leaves it alone until a person takes the label off. Since #3009 it is never a question, and the
-// bot archives its work on it.
-//
-// bot/tests/test_human.py.
+// leaves it alone until a person takes the label off. Since #3009 it is never a question, and
+// the bot archives its work on it (bot/tests/test_human.py).
 package tests
 
 import (
@@ -31,10 +29,8 @@ const humanPeople = "@MaxGoetzmann @jgoetzmann"
 
 var humanBotFiles = []string{"bot/harness/events.py", "bot/README.md", "bot/tests/test_flow.py"}
 
-// humanForbidden is FORBIDDEN = config_mod.load(env={}).forbidden_paths.
 func humanForbidden() []string { return config.Load("", map[string]string{}).ForbiddenPaths }
 
-// humanBlocked is blocked(question, *, human_required).
 func humanBlocked(question string, humanRequired bool) string {
 	flag := ""
 	if humanRequired {
@@ -49,8 +45,6 @@ func humanPlanBody(files []string, head ...string) string {
 	_, rest, _ := strings.Cut(ratingRatedPlan("medium", files, ""), "\n")
 	return strings.Join(head, "") + rest
 }
-
-// ---------------------------------------------------------------------------- PlanNeedsTests
 
 func TestHuman_APlanThatTouchesOnlyForbiddenPathsNeedsAPerson(t *testing.T) {
 	why := human.PlanNeeds(humanPlanBody(humanBotFiles), humanForbidden())
@@ -74,14 +68,11 @@ func TestHuman_ThePlannersOwnLineBeforeTheGoalSaysIt(t *testing.T) {
 	said := "Human required: set `VITE_FLAG` in Cloudflare.\n\n"
 	assertEqual(t, human.PlanNeeds(humanPlanBody(game, said), forbidden),
 		"set `VITE_FLAG` in Cloudflare.")
-	// Past the Goal the words are the plan's own, not the planner's verdict.
 	late := humanPlanBody(game) + "\n**Human required:** nothing, really.\n"
 	assertEqual(t, human.PlanNeeds(late, forbidden), "")
-	// A planner that says nobody is needed is not taken at its word the other way.
 	for _, nobody := range []string{"**Human required:** none.\n\n", "Human required: no\n\n"} {
 		assertEqual(t, human.PlanNeeds(humanPlanBody(game, nobody), forbidden), "")
 	}
-	// With no Goal heading, only the plan's opening lines count.
 	bare := strings.Repeat("1. Edit `src/game.txt`.\n", 6) + "Human required: a dashboard.\n"
 	assertEqual(t, human.PlanNeeds(bare, forbidden), "")
 	assertEqual(t, human.PlanNeeds("Human required: a dashboard.\n"+bare, forbidden),
@@ -92,7 +83,6 @@ func TestHuman_TheCommentNamesThePeopleAndTheWayBack(t *testing.T) {
 	text := human.Ask("Add the secret.", "jgoetzmann-bot", "build this", " Planned on a run.", "branch `b`.", "")
 	assertTrue(t, strings.HasPrefix(text, humanPeople+" this needs a person: I cannot build this "+
 		"myself, so I stopped. Planned on a run."))
-	// What a person must do, where the work is, what the bot did, and how to give it back (#3009).
 	assertIn(t, "**What a person must do or check:** Add the secret.", text)
 	assertIn(t, "**Where my work is:** branch `b`.", text)
 	assertIn(t, "assigned you and labelled it `"+config.LabelHumanRequired+"`, and I archived my work on it", text)
@@ -100,8 +90,6 @@ func TestHuman_TheCommentNamesThePeopleAndTheWayBack(t *testing.T) {
 	assertIn(t, "I start again from the issue and its branch's history", text)
 	assertIn(t, "**Where my work is:** nowhere", human.Ask("Q", "jgoetzmann-bot", "build this", "", "", ""))
 }
-
-// ---------------------------------------------------------------------------- ReportTests
 
 func TestHuman_OnlyABlockedReportWithATrueFlagCounts(t *testing.T) {
 	report := verdicts.BuildReport_(humanBlocked("Add the secret.", true))
@@ -115,12 +103,9 @@ func TestHuman_OnlyABlockedReportWithATrueFlagCounts(t *testing.T) {
 		`<!-- bot: {"status": "blocked", "human_required": "yes"} -->`).HumanRequired)
 }
 
-// ---------------------------------------------------------------------------- FlowTests
-
-// humanHandedToPeople is FlowTests.handed_to_people: the item is people's, as `human` makes it:
-// `human required` on, none of the bot's labels that say it has the item (`bot:blocked`
-// included), the bot unassigned and both people assigned, and its last comment names them.
-// Returns that comment.
+// humanHandedToPeople is the item as `human` makes it people's: `human required` on, none of
+// the bot's labels that say it has the item (`bot:blocked` included), the bot unassigned and both
+// people assigned, and its last comment names them. Returns that comment.
 func humanHandedToPeople(t *testing.T, h *flowHarness, number int) string {
 	t.Helper()
 	labels := h.gh.LabelNames(number)
@@ -141,14 +126,12 @@ func humanHandedToPeople(t *testing.T, h *flowHarness, number int) string {
 	assertTrue(t, strings.HasPrefix(said, humanPeople), said)
 	assertIn(t, "**What I did:** it is yours now. I took my labels off, unassigned myself", said)
 	assertTrue(t, dig(t, h.ctx.Store.Load(), "items", fmt.Sprint(number), "question"))
-	// A hand-over is no question (#3009), and the bot archives its work on it.
 	assertNotIn(t, config.LabelNeedsDecision, labels)
 	assertTrue(t, queue.ArchivedOf(state.Item(h.ctx.Store.Load(), number)) != nil)
 	return said
 }
 
 func TestHuman_APlanThatTouchesOnlyBotFilesIsHandedToPeopleUnbuilt(t *testing.T) {
-	// #760: its plan's every file was under bot/, and two build runs found the same wall.
 	h := ratingDayHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}, Body: "Bring back suggestions."})
 	h.gh.AddAssignees(12, []string{"jgoetzmann-bot"}) // #760 was assigned to the bot
@@ -178,7 +161,6 @@ func TestHuman_APlannerThatSaysOnlyAPersonCanDoItIsBelieved(t *testing.T) {
 func TestHuman_ABuilderThatSaysOnlyAPersonCanDoItHandsItOn(t *testing.T) {
 	h := newFlowHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
-	// #796: GitHub had made the label grey and bare when it was first put on.
 	h.gh.Labels.Set(config.LabelHumanRequired, pyjson.New("name", config.LabelHumanRequired, "color", "ededed",
 		"description", ""))
 	_, result := h.night(workFake(map[string]runner.Handler{
@@ -233,7 +215,6 @@ func TestHuman_ARevisionOnlyAPersonCanMakeHandsThePullRequestOn(t *testing.T) {
 			true)),
 		"review": workReviewer(workApprove)}))
 	assertEqual(t, dig(t, result, "status"), "blocked")
-	// `bot:pr` stays, and `needs decision` never goes on (#3009): a hand-over is no question.
 	assertEqual(t, h.gh.LabelNames(40), setOf(config.LabelPR, config.LabelHumanRequired))
 	said := lastOf(t, h.gh.BotComments(40))
 	assertTrue(t, strings.HasPrefix(said, humanPeople+" this needs a person: I cannot revise this"))
@@ -249,9 +230,9 @@ func TestHuman_ARevisionOnlyAPersonCanMakeHandsThePullRequestOn(t *testing.T) {
 
 // A hand-over archives the bot's work (#3009, section 2): its open pull request goes back to a
 // draft with auto-merge off and no queue label, one summary on the item and on the pull request
-// says where the work is and what a person must do, and the records forget the item, so no CI fix,
-// conflict revision or merge-queue requeue takes it up again; a person who takes the label off and
-// queues it brings the bot back.
+// says where the work is and what a person must do, and the records forget the item, so no CI
+// fix, conflict revision or merge-queue requeue takes it up again; a person who takes the label
+// off and queues it brings the bot back.
 func TestHuman_AHandOverArchivesTheBotsWork(t *testing.T) {
 	h := newFlowHarness(t)
 	start := fakes.PushBranch(h.origin, h.root, "bot/issue-12", map[string]string{"src/game.txt": "v2\n"})
@@ -272,18 +253,15 @@ func TestHuman_AHandOverArchivesTheBotsWork(t *testing.T) {
 		"review": workReviewer(workApprove)}))
 	assertEqual(t, []any{dig(t, result, "status"), dig(t, result, "human_required")}, []any{"blocked", true})
 	said := humanHandedToPeople(t, h, 12)
-	// The pull request: a draft, auto-merge off, no queue label; the branch kept.
 	pull := h.gh.GetPull(40)
 	assertTrue(t, pull.Truthy("draft"))
 	assertNotIn(t, "PR_40", h.gh.AutoMerge)
 	assertEqual(t, h.gh.LabelNames(40), setOf(config.LabelPR))
 	assertTrue(t, h.gh.Branches["bot/issue-12"])
-	// One summary, on the issue and on its pull request.
 	assertIn(t, "**What a person must do or check:** Add `CLOUDFLARE_API_TOKEN` to GitHub's secrets.", said)
 	assertIn(t, fmt.Sprintf("**Where my work is:** branch `bot/issue-12`, pull request #40, its head `%s`. "+
 		"The pull request is a draft now, with auto-merge off; its branch is kept.", start[:12]), said)
 	assertEqual(t, lastOf(t, h.gh.BotComments(40)), said)
-	// The records forget it, and keep an `archived` entry.
 	s := h.ctx.Store.Load()
 	issue, pr := state.Item(s, 12), state.Item(s, 40)
 	archived := queue.ArchivedOf(issue)
@@ -294,7 +272,6 @@ func TestHuman_AHandOverArchivesTheBotsWork(t *testing.T) {
 		assertFalse(t, issue.Has(key) || pr.Has(key), key)
 	}
 	assertEqual(t, queue.OwnerOf(s, 12), "")
-	// No CI fix, conflict revision or merge-queue requeue takes it up.
 	run := pyjson.New("name", "CI", "conclusion", "failure", "head_branch", "bot/issue-12", "head_sha", start,
 		"id", 99, "run_attempt", 1, "html_url", "u", "pull_requests", []any{pyjson.New("number", 40)})
 	assertEqual(t, events.Handle(h.ctx, "workflow_run", pyjson.New("action", "completed", "sender", fakes.Bot,
@@ -303,7 +280,6 @@ func TestHuman_AHandOverArchivesTheBotsWork(t *testing.T) {
 	plan.Housekeeping(h.ctx, h.ctx.Store.Load())
 	assertEqual(t, h.gh.LabelNames(40), setOf(config.LabelPR))
 	assertEqual(t, plan.Make(h.ctx, false, nil, "auto", nil).Get("action"), "none")
-	// A person did their part, took the label off and queued it: the bot has it back.
 	h.gh.RemoveLabel(12, config.LabelHumanRequired)
 	flowAsk(h, 12, "/harness build", 52)
 	assertIn(t, "Queued #12", lastOf(t, h.gh.BotComments(12)))
@@ -318,12 +294,10 @@ func TestHuman_TheBotLeavesItAloneUntilTheLabelComesOff(t *testing.T) {
 	flowAsk(h, 12, "@jgoetzmann-bot exception for this issue", 51)
 	assertIn(t, "#12 is labelled `"+config.LabelHumanRequired+"`", lastOf(t, h.gh.BotComments(12)))
 	assertNotIn(t, config.LabelBuild, h.gh.LabelNames(12))
-	// A queue label put on by hand is not picked up while it is on.
 	h.gh.AddLabels(12, []string{config.LabelBuild})
 	skipped := []string{}
 	assertEqual(t, queue.Candidates(h.ctx, h.ctx.Store.Load(), &skipped, nil), []*queue.Candidate{})
 	assertIn(t, "#12 skipped: labelled `"+config.LabelHumanRequired+"`", skipped[0])
-	// A person did their part and took it off: the next request queues it.
 	h.gh.RemoveLabel(12, config.LabelHumanRequired)
 	flowAsk(h, 12, "/harness build", 52)
 	assertIn(t, "Queued #12", lastOf(t, h.gh.BotComments(12)))
@@ -341,7 +315,6 @@ func TestHuman_APersonsHumanRequiredHandsTheIssueToPeopleAsHumanDoes(t *testing.
 	decided := triage.Decide("human", thread, false, "jgoetzmann-bot", nil, true)
 	assertEqual(t, []any{decided.Assignees, decided.Unassign, decided.Remove},
 		[]any{[]string{"MaxGoetzmann", "jgoetzmann"}, []string{"jgoetzmann-bot"}, []string{config.LabelBuild}})
-	// The bot's own hand-over is the bot's to make: triage leaves it alone.
 	payload.Set("sender", pyjson.New("login", "jgoetzmann-bot"))
 	step, _ = triage.Gate(payload, trust.TrustParse(""), "jgoetzmann-bot", false)
 	assertEqual(t, step, "")

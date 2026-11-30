@@ -1,4 +1,4 @@
-// R2784000: the generic rows #2786 folds into motifs (docs/polish/9-card-animations.md): each
+// R2784000: the generic rows #2786 folds into motifs (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md): each
 // delegated recipe plans exactly its motif with default parameters, so one thing is never drawn
 // two ways. Hidden cards stay hidden (R202): `tithe` glints by count on backs, and `snap` looks
 // the same for every Trap until the view names the card (R154, R202).

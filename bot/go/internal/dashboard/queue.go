@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ the queue
-
 import (
 	"fmt"
 	"sort"
@@ -17,8 +15,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
 )
 
-// DifficultyLegend is difficulty_legend: what each difficulty may be built by, in one line above
-// the queue (#2748: medium and hard).
+// DifficultyLegend is what each difficulty may be built by, in one line above the queue (#2748).
 func DifficultyLegend(pool *providers.Pool) string {
 	names := map[string]string{}
 	for _, tier := range []string{"medium", "strong"} {
@@ -33,17 +30,14 @@ func DifficultyLegend(pool *providers.Pool) string {
 		"revision that answers a strong audit stays strong.</sub>"
 }
 
-// Step is STEP: what a run does to a queued item, as the queue says it.
 var Step = map[string]string{"plan": "plan", "build": "build", "revise": "revise", "review": "review run"}
 
-// startsOf is a row's `starts`: the assignment that takes it at the next run, or nil.
 func startsOf(row *waiting.Row) *plan.Assignment {
 	var starts any = row.Starts
 	a, _ := starts.(*plan.Assignment)
 	return a
 }
 
-// startsText is _starts_text.
 func startsText(assignment *plan.Assignment) string {
 	var seat *providers.Seat
 	switch assignment.Action {
@@ -66,8 +60,8 @@ func startsText(assignment *plan.Assignment) string {
 		seat.Tier + ")"
 }
 
-// QueueTable is queue_table: the queue in the planner's order: what the next run does to each
-// item, its difficulty and the tier that needs, and what takes it next or what it waits for.
+// QueueTable is the queue in the planner's order: what the next run does to each item, its
+// difficulty and the tier that needs, and what takes it next or what it waits for.
 func QueueTable(ctx *hctx.Context, explained *waiting.Explained, issues []*pyjson.Object) []string {
 	rows := explained.Rows
 	modes := map[int]string{}
@@ -124,12 +118,10 @@ func QueueTable(ctx *hctx.Context, explained *waiting.Explained, issues []*pyjso
 	return out
 }
 
-// ModeKind is MODE_KIND: a queued issue's kind in a bot with modes (#60).
 var ModeKind = map[string]string{"oneshot": "one-shot (fullsend)", "split": "split",
 	"split-bot": "split for the night bot"}
 
-// WaitingForPeople is waiting_for_people: the items waiting for a person (`bot:blocked`), in a
-// line, or "".
+// WaitingForPeople is the items waiting for a person (`bot:blocked`), in a line, or "".
 func WaitingForPeople(issues []*pyjson.Object) string {
 	blocked := config.LabelBlocked
 	var numbers []string
@@ -144,8 +136,8 @@ func WaitingForPeople(issues []*pyjson.Object) string {
 	return "👤 **Waiting for a person:** " + strings.Join(numbers, ", ") + "."
 }
 
-// Headline is headline: one line: how many runs go, what the queue waits on, and which
-// subscriptions can start work now.
+// Headline is one line: how many runs go, what the queue waits on, and which subscriptions can
+// start work now.
 func Headline(ctx *hctx.Context, live *pyjson.Object, explained *waiting.Explained) string {
 	var queued []*waiting.Row
 	for _, r := range explained.Rows {

@@ -1,4 +1,4 @@
-// Polish 6, slice D: the deck builder's filter and sort semantics, pure (docs/polish/6-cards.md,
+// Polish 6, slice D: the deck builder's filter and sort semantics, pure (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
 // B31–B36; the DOM half is browse.test.tsx). The inline catalog has every cost shape the Surface
 // names and all five types.
 

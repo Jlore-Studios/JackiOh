@@ -1,4 +1,4 @@
-// Polish 6: the pixel half of the card faces (docs/polish/6-cards.md, behaviors B15 and B21). jsdom has no layout, so
+// Polish 6: the pixel half of the card faces (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, behaviors B15 and B21). jsdom has no layout, so
 // apps/web/src/cards/CardFace.test.tsx can only check the DOM; whether a name and a rules box fit their boxes, and
 // whether the board fits BUILD M5-T1's two viewports with the real catalog's names, is measured here, in Chrome:
 //   B15  every catalog card, base and radiant face, as a full CardFace 270 px and 170 px wide.

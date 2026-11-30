@@ -1,12 +1,10 @@
 package tests
 
 // bot/tests/test_failed_calls.py: #317 part 1: a model call that fails in seconds is the
-// subscription's failure, not the item's.
-//
-// A weak subscription's CLI failed every call in seconds from 2026-10-05 07:30Z. Each failed
-// builder call was committed as a pass, checked, self-checked and delivered as "Revision done",
-// and each failed review call was read as an unreadable answer, so the items were charged and
-// blocked while the broken subscription kept getting work.
+// subscription's failure, not the item's. A weak subscription's CLI failed every call in
+// seconds from 2026-10-05 07:30Z; each failed builder call was committed as a pass and
+// delivered as "Revision done", and each failed review call was read as an unreadable answer,
+// so the items were charged and blocked while the broken subscription kept getting work.
 
 import (
 	"fmt"
@@ -20,8 +18,6 @@ import (
 	ts "github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// ---------------------------------------------------------------------------- the file's own
-
 // failedCallsFailing is failing(seconds, error, text=""): the handler of a call that fails after
 // `seconds`.
 func failedCallsFailing(seconds float64, error_ string) runner.Handler {
@@ -31,8 +27,6 @@ func failedCallsFailing(seconds float64, error_ string) runner.Handler {
 		return result
 	}
 }
-
-// ---------------------------------------------------------------------------- InstantFailureTests
 
 func TestFailedCalls_ACallThatFailsInSecondsBacksTheSubscriptionOffAndSparesTheItem(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, At: ts.Day, Machine: ts.Machine})
@@ -52,7 +46,6 @@ func TestFailedCalls_ACallThatFailsInSecondsBacksTheSubscriptionOffAndSparesTheI
 	assertEqual(t, both, setOf(config.LabelBuild))
 	comments := h.gh.BotComments(12)
 	assertIn(t, "That is not this item's fault", comments[len(comments)-1])
-	// The subscription is left alone: the next run goes elsewhere.
 	planned, _ = h.night(workFake(map[string]runner.Handler{
 		"build":  workBuilder(map[string]string{"src/game.txt": "v2\n"}),
 		"review": workReviewer(workApprove)}))
@@ -82,7 +75,6 @@ func TestFailedCalls_ThreeInARowAskAPerson(t *testing.T) {
 	}
 }
 
-// failedCallsPyStr is str(v): None is "None".
 func failedCallsPyStr(v any) string {
 	if v == nil {
 		return "None"
@@ -106,7 +98,6 @@ func TestFailedCalls_ABuilderThatFailsAfterWorkingAWhileButChangedNothingFailsTh
 	assertEqual(t, failures, 1)
 }
 
-// Claude's turn limit ends a long session `ok: false`: its work is still a pass.
 func TestFailedCalls_ABuilderThatFailedAfterDoingWorkKeepsIt(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, At: ts.Day, Machine: ts.Machine})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
@@ -137,8 +128,6 @@ func TestFailedCalls_AReviewCallThatFailsNamesItsError(t *testing.T) {
 	assertIn(t, "the reviewer's call failed: overloaded", comments[len(comments)-1])
 	assertNotIn(t, "could not be read", comments[len(comments)-1])
 }
-
-// ---------------------------------------------------------------------------- StderrTests
 
 func TestFailedCalls_AJSONErrorBodyGivesItsMessage(t *testing.T) {
 	stderr := "Welcome\n{\n  \"error\": {\n    \"type\": \"rate\",\n" +

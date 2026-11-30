@@ -23,16 +23,12 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// TrustedAssociations = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 var TrustedAssociations = map[string]bool{"OWNER": true, "MEMBER": true, "COLLABORATOR": true}
 
-// MaxLevel = 3
 var MaxLevel int = 3
 
-// LevelNames = {0: "nobody", 1: "asker", 2: "maintainer", 3: "operator"}
 var LevelNames = map[int]string{0: "nobody", 1: "asker", 2: "maintainer", 3: "operator"}
 
-// LevelName is `LEVEL_NAMES.get(level, level)` as an f-string writes it.
 func LevelName(level int) string {
 	if name, ok := LevelNames[level]; ok {
 		return name
@@ -46,7 +42,6 @@ var (
 	idPattern = regexp.MustCompile(`^[iIıİ][dD]:([1-9][0-9]{0,19})$`)
 )
 
-// Entry is trust.Entry.
 type Entry struct {
 	Login  string
 	Level  int
@@ -56,13 +51,12 @@ type Entry struct {
 	idTooBig bool
 }
 
-// Trust is trust.Trust. Entries is keyed by the lowercased login.
+// Trust is trust.Trust; Entries is keyed by the lowercased login.
 type Trust struct {
-	Entries  map[string]*Entry // default: field(default_factory=dict)
-	Problems []string          // default: ()
+	Entries  map[string]*Entry
+	Problems []string
 }
 
-// TrustParse is Trust.parse.
 func TrustParse(text string) *Trust {
 	entries := map[string]*Entry{}
 	problems := []string{}
@@ -119,8 +113,7 @@ func TrustParse(text string) *Trust {
 }
 
 // TrustLoad is Trust.load. A missing file is a Trust that refuses everyone; any other error
-// reading it raises (panics with) the error, as Python's OSError and UnicodeDecodeError go
-// uncaught.
+// reading it panics with the error, as Python's OSError goes uncaught.
 func TrustLoad(path string) *Trust {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -135,8 +128,7 @@ func TrustLoad(path string) *Trust {
 	return TrustParse(string(data))
 }
 
-// Level is the level GitHub and the file together grant this account. 0 when either refuses.
-// `userID` nil is None; `association` "" is None.
+// Level is the level GitHub and the file together grant this account; 0 when either refuses.
 func (x *Trust) Level(login string, userID *int /* = None */, association string /* = None */) int {
 	entry, ok := x.Entries[py.Lower(strings.TrimLeft(login, "@"))]
 	if !ok {

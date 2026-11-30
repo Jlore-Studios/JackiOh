@@ -26,7 +26,7 @@ export const COACH_VIEWPORT_MARGIN_PX = 8;
 /** Re-measure animated or hovered cards, which need not emit a resize. */
 export const COACH_TRACK_INTERVAL_MS = 250;
 
-/** Dock on phone layouts so the bubble cannot cover board cards (docs/polish/7-mobile-ux.md S7). */
+/** Dock on phone layouts so the bubble cannot cover board cards (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S7). */
 export const COACH_DOCK_QUERY = PHONE_SHEET_QUERY;
 
 /** Preserve room for a floating bubble's title and actions. */

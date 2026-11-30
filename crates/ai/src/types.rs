@@ -1,4 +1,4 @@
-//! The AI's shared types (docs/polish/3-ai.md §Surface, SPEC §9.9). Every name here is exact: the
+//! The AI's shared types (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md §Surface, SPEC §9.9). Every name here is exact: the
 //! harness, the web worker and the tests write against these.
 //!
 //! `NodeCounter`'s methods take `&self` because one counter is shared by the lethal solver, the beam,

@@ -1,5 +1,5 @@
 //! Setup and the mulligan when a question is asked during it (SPEC §2.1, §2.4, §9.3, §10.1, §10.6, R9,
-//! R151, R158, R224, R635). Found by the polish-4 edge-case hunt (docs/polish/4-edge-cases.md).
+//! R151, R158, R224, R635). Found by the polish-4 edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md).
 //!  - R224: setup owes the rest of itself behind a question, and the answer finishes it (R113, R122).
 //!    What asks is a start-of-game clause run as its card arrives in a hand (R151, R635).
 //!  - §10.6: the mulligan's `promptAnswered` names the prompt, not the word "mulligan".
