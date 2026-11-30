@@ -1877,14 +1877,15 @@ describe("R1966000 the Sets tab", () => {
 
   it("R5449000 the Sets previous-patch read asks again while the server loads the statistics", async () => {
     let previousReads = 0;
-    let loadingReads = 0;
+    // The order of the loading and previous-patch reads, to see the ask between the two previous-patch reads.
+    const order: string[] = [];
     let finish: (() => void) | undefined;
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
         const url = new URL(String(input), window.location.origin);
         if (url.pathname === "/api/stats/loading") {
-          loadingReads += 1;
+          order.push("loading");
           const load: StatsLoading = { loading: true, step: 3, steps: 3, elapsedMs: 50_000, expectedMs: null, loadedAgoMs: null };
           return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
         }
@@ -1893,6 +1894,7 @@ describe("R1966000 the Sets tab", () => {
           return Promise.resolve(new Response(JSON.stringify(NOW), { status: 200 }));
         }
         previousReads += 1;
+        order.push("previous");
         if (previousReads === 1) return Promise.reject(new TypeError("Failed to fetch"));
         return new Promise<Response>((resolve) => {
           finish = () => resolve(new Response(JSON.stringify(BEFORE), { status: 200 }));
@@ -1906,8 +1908,11 @@ describe("R1966000 the Sets tab", () => {
     const table = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
     expect(within(table).queryByText("+2.3%")).toBeNull();
     expect(screen.queryByText("The set statistics didn't load.")).toBeNull();
-    // R5481000: the header's last-updated chip asks the same route while the load runs, so at least one ask is the read's.
-    expect(loadingReads).toBeGreaterThanOrEqual(1);
+    // The header's last-updated chip (R5481000) asks the same route, so count only an ask between the two reads:
+    // one landing there can only make this pass wrongly if the read did not ask, and a read that asks always lands one.
+    const first = order.indexOf("previous");
+    const second = order.indexOf("previous", first + 1);
+    expect(order.slice(first, second)).toContain("loading");
 
     await act(async () => {
       if (finish === undefined) throw new Error("The repeated previous-patch read has not started");
