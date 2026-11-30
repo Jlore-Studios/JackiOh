@@ -21649,11 +21649,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-30T04:18:19Z",
+        "at": "2026-11-30T04:45:22Z",
         "difficulty": "hard",
-        "provider": "muse",
-        "tier": "medium",
-        "why": "L3 lives in crates/engine/src/validator.rs, which is engine-rules code, and engine, server, web and spec must agree"
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Engine rules (crates/engine/src/validator.rs L3) plus design across crates: engine, server, wasm-core and web must agree on one rule-made set"
       },
       "failures": 0,
       "forced": false,
