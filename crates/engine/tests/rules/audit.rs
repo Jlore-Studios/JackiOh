@@ -1,5 +1,5 @@
-//! C+ #44 Simplicity Audit and #45 Complexity Audit's sweep (SPEC §8.7 rows 44 and 45, E36), through
-//! test-only definitions carrying their own `loc`.
+//! C+ #44 and #45's audit sweep (SPEC §8.7 rows 44 and 45, E36), through test-only definitions carrying their
+//! own `loc`.
 
 use jackioh_engine::subsystems::audit::{AuditArgs, audit_targets, lines_of_code};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};

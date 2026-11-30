@@ -1,5 +1,5 @@
-//! Combat resolution (BUILD M2-T4): the First Strike step, the simultaneous step, hero targets and
-//! forced attacks. SPEC §4.2's forced-attack paragraph, §4.3, §4.5, R53 and R59.
+//! Combat resolution (BUILD M2-T4): the First Strike step, the simultaneous step, hero targets and forced
+//! attacks; SPEC §4.2's forced-attack paragraph, §4.3, §4.5, R53, R59.
 
 use jackioh_engine::combat::resolve_combat;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -10,7 +10,7 @@ use crate::rules::fixtures::harness::{
     events_of_type, live, live_mut, new_game, put, run_on_sink as run, sink_for, slot,
 };
 
-/// p1's main phase on turn 4, so nothing placed with `put` is summoning sick (§4.1).
+/// p1's main phase on turn 4, so nothing `put` is summoning sick (§4.1).
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     state.turn = 4;
@@ -242,8 +242,8 @@ mod combat_resolution_m2_t4 {
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
         assert_eq!(refused, None);
 
-        // No state check runs between one combat's two hits (§4.5, R59), so both deaths land after
-        // both hits: the attacker's kill never cancels the strike back.
+        // No state check runs between one combat's two hits (§4.5, R59), so both deaths land after both hits:
+        // the attacker's kill never cancels the strike back.
         let kinds: Vec<GameEventType> = events
             .iter()
             .map(|event| event.event_type())
@@ -385,7 +385,6 @@ mod r53_forced_attacks_m2_t4 {
         let turn = state.turn;
         live_mut(&mut state, &sick.id).summoned_turn = Some(turn);
 
-        // Every one of the three is refused by §4.2 steps 1 to 3.
         assert!(
             unit_view(&state, &live(&state, &guard.id))
                 .keywords
@@ -420,7 +419,6 @@ mod r53_forced_attacks_m2_t4 {
         );
         assert!(declared.iter().all(|(.., forced)| *forced));
 
-        // All three struck for their full 3, the Defense-Position one included.
         assert_eq!(live(&state, &flame.id).damage, 9);
         assert_eq!(live(&state, &defending.id).damage, 0); // Moths' 1 is eaten by the Defense Armor
         assert_eq!(live(&state, &sick.id).damage, 1);
@@ -467,7 +465,7 @@ mod r53_forced_attacks_m2_t4 {
             ExertionKind::Attack
         ));
 
-        // The exertion is still there, so the same unit can still make its own attack this turn.
+        // The exertion is still there: the same unit can still make its own attack this turn.
         assert_eq!(declare(&mut sink, &forced.id, Some(&third.id)), None);
         assert!(live(sink.state, &forced.id).exertion.attacked);
         assert_eq!(
@@ -540,7 +538,6 @@ mod r53_forced_attacks_m2_t4 {
             force_attacks_on(sink, &attackers, &on_target, None)
         });
 
-        // Two 3-attack hits finish a 5-health target, so the third attacker is never pulled in.
         let declared: Vec<String> = attack_declared(&events)
             .into_iter()
             .map(|(attacker, ..)| attacker)
@@ -562,7 +559,7 @@ mod r53_forced_attacks_m2_t4 {
 mod r1750000_trample_is_for_the_attack_alone {
     use super::*;
 
-    /// §4.4 steps 5 and 9, R1750000: the unit that is attacked takes no Trample onto its attacker's hero.
+    /// §4.4 steps 5 and 9, R1750000: the unit attacked takes no Trample onto its attacker's hero.
     #[test]
     fn r1750000_a_defender_with_trample_strikes_back_without_trampling_into_the_attacker_s_hero() {
         let mut state = board("r1750000-strike-back");
@@ -615,9 +612,9 @@ mod r1750000_trample_is_for_the_attack_alone {
         assert_eq!(state.players[P2].hero.health, hero_before - 3);
     }
 
-    /// A Trample unit attacking an ally, as Traitorous Blood's re-aimed attack has it do (R1122), sends
-    /// its excess to the target's controller's hero, its own (§4.4 step 9); a forced attack never has
-    /// an ally for its target (R173), so the combat is resolved as that redirect leaves it.
+    /// A Trample unit attacking an ally, as Traitorous Blood's re-aimed attack does (R1122), sends its excess
+    /// to the target's controller's hero, its own (§4.4 step 9); a forced attack never has an ally as target
+    /// (R173), so the combat is resolved as that redirect leaves it.
     #[test]
     fn r1750000_an_attack_on_an_ally_tramples_into_its_own_hero() {
         let mut state = board("r1750000-ally");

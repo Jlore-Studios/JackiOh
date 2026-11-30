@@ -1,6 +1,5 @@
-//! The effects that ask the controller something (BUILD M3-T1; SPEC §6.3, §10.6, §5.1, R50, R81):
-//! the six choose factories and the two scope readers beside them, and what each does with nothing
-//! to offer.
+//! The effects that ask the controller something (BUILD M3-T1; SPEC §6.3, §10.6, §5.1, R50, R81): the six
+//! choose factories and the two scope readers beside them, and what each does with nothing to offer.
 
 use std::collections::BTreeSet;
 
@@ -59,11 +58,10 @@ fn caller() -> CardDef {
         }),
     )
 }
-/// A backrow card, for a backrow scope and for `excludeSelf` on one.
 fn field_card() -> CardDef {
     def("field", "Field Spell", 1302, json!({}))
 }
-/// A Discover pool of exactly four, one of which is the card that generates it (§5.1).
+/// A Discover pool of exactly four, one the card that generates it (§5.1).
 fn fruit_generator() -> CardDef {
     fruit("fruit-generator", 1303)
 }
@@ -101,8 +99,8 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// A context for p1 over a fresh sink (rng at the state's cursor, never written back) with `extra`,
-/// handed to `f`; `self_` is read back from the state.
+/// A context for p1 over a fresh sink (rng at the state's cursor, never written back) with `extra`, handed to
+/// `f`; `self_` is read back from the state.
 fn with_ctx<R>(
     state: &mut GameState,
     self_: Option<&CardInstance>,
@@ -147,7 +145,7 @@ fn run(state: &mut GameState, self_: Option<&CardInstance>, effects: Vec<Effect>
     run_with(state, self_, |_ctx| {}, effects)
 }
 
-/// Only one prompt may be open at a time (§10.1), so a probe clears the last one first.
+/// One prompt may be open at a time (§10.1), so a probe clears the last first.
 fn clear_prompt(state: &mut GameState) {
     state.pending = None;
 }
@@ -250,7 +248,7 @@ mod target_scopes_s10_6_r13 {
             json!({}),
         );
 
-        // §3.2 and R13: a card dormant under a Stack is not on the field, so it is never offered.
+        // §3.2, R13: a card dormant under a Stack is not on the field, so never offered.
         let buried = put(
             &mut state,
             &plain.id,
@@ -336,7 +334,7 @@ mod target_scopes_s10_6_r13 {
                     selection_ids(&targets_in_scope(ctx, Some(&scope(json!({ "of": ["backrow"] }))))),
                     vec![my_backrow.id.clone(), their_backrow.id.clone()]
                 );
-                // Within one side the kinds come units, backrow, then the hero.
+                // Within a side the kinds come units, backrow, then the hero.
                 assert_eq!(
                     targets_in_scope(
                         ctx,
@@ -532,7 +530,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
             json!([{ "type": "promptOpened", "player": "p1", "choiceId": choice_id, "kind": "mode" }])
         );
 
-        // Its own prompt text, the radiant face and the data a chain has captured all carry through.
+        // Its own prompt text, the radiant face and a chain's captured data all carry through.
         clear_prompt(&mut state);
         find_instance_mut(&mut state, &self_card.id)
             .expect("the caller")
@@ -700,7 +698,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
             vec!["zone:p1:units:1".to_string(), "zone:p2:units:1".to_string()]
         );
 
-        // A cell prompt the enemy holds names the cells to them: p1's are "Enemy", p2's are "Your".
+        // A cell prompt the enemy holds names the cells to them: p1's are "Enemy", p2's "Your".
         clear_prompt(&mut state);
         run(
             &mut state,
@@ -771,7 +769,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
             assert!(!selection_ids(&option_selections(&state)).contains(&theirs.id));
         }
 
-        // A count above the hand size asks for the whole hand rather than for an impossible number.
+        // A count above the hand size asks for the whole hand, not an impossible number.
         clear_prompt(&mut state);
         run(
             &mut state,
@@ -792,8 +790,8 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         );
     }
 
-    /// `fruit_a`'s Legacy card, naming it (`snapshotOf`) as the catalogs shipped from v0.5.5 to
-    /// v0.5.7 named their snapshots (`marked`), or not, as the build's catalog names none.
+    /// `fruit_a`'s Legacy card, naming it (`snapshotOf`) as the catalogs of v0.5.5 to v0.5.7 named their
+    /// snapshots (`marked`), or not, as the build's catalog names none.
     fn legacy_of_fruit_a(marked: bool) -> CardDef {
         let mut legacy = def(
             "fruit-a-legacy",
@@ -812,7 +810,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         legacy
     }
 
-    /// One Discover from the catalog over the Fruit pool with `legacy` in it, under seed `n`.
+    /// One Discover over the Fruit pool with `legacy` in it, under seed `n`.
     fn fruit_offer(legacy: &CardDef, n: usize) -> Vec<String> {
         let mut state = game(&format!("r2204001-{n}"));
         let mut catalog = registered_catalog().clone();
@@ -834,8 +832,8 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         mode_options(&state)
     }
 
-    /// R2511001: a Legacy card is its own card, so the pool keeps it beside its Core card and one
-    /// offer may show both: four in the pool, three offered, both together on some seeds.
+    /// R2511001: a Legacy card is its own card, so the pool keeps it beside its Core card and one offer may
+    /// show both: four in the pool, three offered, both together on some seeds.
     #[test]
     fn r2511001_one_discover_may_offer_a_core_card_and_its_legacy_card_both() {
         let legacy = legacy_of_fruit_a(false);
@@ -851,10 +849,10 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         );
     }
 
-    /// R2204001, kept for replays by R2511001: under a catalog that names the Core card a snapshot
-    /// copied (`snapshotOf`, those shipped from v0.5.5 to v0.5.7, which a replay of their games
-    /// folds under, R767000), the pool keeps both but one offer shows at most one of the pair: the
-    /// shuffle draws as before and the other of a pair is passed over.
+    /// R2204001, kept for replays by R2511001: under a catalog naming the Core card a snapshot copied
+    /// (`snapshotOf`, v0.5.5 to v0.5.7, which a replay of their games folds under, R767000), the pool keeps
+    /// both but one offer shows at most one of the pair: the shuffle draws as before and the other of a pair
+    /// is passed over.
     #[test]
     fn r2204001_r2511001_under_a_catalog_that_pairs_them_one_discover_never_offers_both() {
         let snapshot = legacy_of_fruit_a(true);
@@ -912,7 +910,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
             offered.iter().map(|id| format!("mode:{id}")).collect::<Vec<_>>()
         );
 
-        // The same seed and the same pool offer them in the same order (§10.7).
+        // The same seed and pool offer them in the same order (§10.7).
         let mut twin = game("discover-catalog");
         let twin_self = put(
             &mut twin,
@@ -929,7 +927,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         );
         assert_eq!(option_keys(&twin), option_keys(&state));
 
-        // A narrower count offers fewer, and a pool with nothing in it opens no prompt (it fizzles).
+        // A narrower count offers fewer; a pool with nothing in it opens no prompt (it fizzles).
         clear_prompt(&mut state);
         run(
             &mut state,
@@ -958,8 +956,8 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         assert!(state.pending.is_none());
         assert_eq!(fizzle, Vec::<GameEvent>::new());
 
-        // No query: the whole catalog; no instance running the script: no generating card to exclude
-        // (§5.1's exclusion is the card's own index).
+        // No query: the whole catalog; no instance running the script: no generating card to exclude (§5.1's
+        // exclusion is the card's own index).
         clear_prompt(&mut state);
         run(
             &mut state,
@@ -1004,7 +1002,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         );
         let cards = mode_options(&by_card);
 
-        // The same seed and pool, offered as numbers: the draw is untouched, only what each option is.
+        // The same seed and pool offered as numbers: the draw is untouched, only what each option is.
         let mut by_number = game("discover-numbers");
         let number_self = put(
             &mut by_number,
@@ -1104,8 +1102,8 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
             json!({ "kind": "discover", "prompt": "Discover a card from your graveyard" }),
         );
         let offered = selection_ids(&option_selections(&state));
-        // R50: the options are the actual instances there, so a spell token in the graveyard is
-        // eligible, and the opponent's graveyard is never offered.
+        // R50: the options are the actual instances there, so a spell token in the graveyard is eligible, and
+        // the opponent's graveyard never offered.
         assert_eq!(
             sorted(offered.clone()),
             sorted(mine.iter().map(|card| card.id.clone()).collect())

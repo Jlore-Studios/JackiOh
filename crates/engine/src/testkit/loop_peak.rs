@@ -1,14 +1,12 @@
-//! R3925000: the measurement seam behind `RESOLUTION_EVENT_CAP`'s value. `loop_cap.rs` notes each
-//! interaction as it closes; this keeps the most events any one emitted in the process, with its turn and
-//! kind, and how many reached the cap, which stay out of the high-water mark. `cargo jackioh` prints it
-//! when `JACKIOH_LOOP_PEAK` is set (crates/tools/README.md). Process-wide atomics, so a run over many
-//! threads keeps one mark; the rules never read it.
+//! R3925000: measures `RESOLUTION_EVENT_CAP`: the most events one interaction emitted (turn, kind) as
+//! `loop_cap.rs` closes each, and how many hit the cap, which the mark skips. Printed under
+//! `JACKIOH_LOOP_PEAK`; process-wide atomics the rules never read.
 
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 use crate::wire::ActionType;
 
-/// The high-water mark, packed `events << 24 | turn << 8 | kind` so `fetch_max` keeps the most events.
+/// Packed `events << 24 | turn << 8 | kind`, so `fetch_max` keeps the most events.
 static PEAK: AtomicU64 = AtomicU64::new(0);
 
 /// The interactions that reached the cap.
@@ -19,13 +17,13 @@ static CAPPED: AtomicUsize = AtomicUsize::new(0);
 pub struct LoopPeak {
     pub events: usize,
     pub turn: i32,
-    /// The interaction's kind; `None` for the setup and a Glitch's reset.
+    /// `None` for the setup and a Glitch's reset.
     pub kind: Option<ActionType>,
     /// How many interactions reached the cap.
     pub capped: usize,
 }
 
-/// An interaction closes with `events` emitted, on `turn`.
+/// Notes an interaction closing with `events` emitted.
 pub fn note(events: usize, turn: i32, kind: Option<ActionType>, capped: bool) {
     if capped {
         CAPPED.fetch_add(1, Ordering::Relaxed);

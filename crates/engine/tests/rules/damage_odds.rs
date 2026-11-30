@@ -1,10 +1,9 @@
-// R2521001 (issue #2521): `damage_all`'s weighted roll, `odds` and `lucky` (Stinkyscape #53, #57, #61
-// Flak). With `odds`, each target rolls its own amount just before its hit, the units in `cardsInScope`
-// order and then the heroes, as Hearthstone's Lightning Storm rolls each minion apart; Lucky X rolls each
-// X more times and keeps the highest (§6.1). Without `odds` the sweep draws nothing. R3559000 (issue
-// #3559, S+ #35 Scatter): with `keywordInstead`, a Unit that has the keyword takes the stated amount in
-// place of its roll and draws nothing. The fixture ids (`odds-`, indexed from 252100) collide with no
-// other file's.
+// R2521001 (#2521): `damage_all`'s weighted roll, `odds` and `lucky` (Stinkyscape #53, #57, #61). With
+// `odds`, each target rolls its own amount just before its hit, the units in `cardsInScope` order then the
+// heroes, as Hearthstone's Lightning Storm does; Lucky X rolls X more times and keeps the highest (§6.1).
+// Without `odds` the sweep draws nothing. R3559000 (#3559, S+ #35): with `keywordInstead`, a Unit with the
+// keyword takes the stated amount in place of its roll and draws nothing. The fixture ids (`odds-`, from 252100)
+// collide with no other file's.
 
 use std::collections::BTreeSet;
 
@@ -37,16 +36,16 @@ const RADIANT_LUCKY: i32 = 1;
 const PLAIN_AMOUNT: i32 = 2;
 const SEEDS: usize = 60;
 
-/// A 0/4 Unit: "Activate: Deal a random 1 to 3 damage to each enemy (60%, 30%, 10%, lowest first)."
-/// Radiant: the same with Lucky 1.
+/// A 0/4 Unit: "Activate: Deal a random 1 to 3 damage to each enemy (60%, 30%, 10%, lowest first)." Radiant:
+/// Lucky 1.
 const FLAK: &str = "odds-flak";
-/// A 0/40 Unit with no text: nothing here brings it down, so every sweep hits it.
+/// A 0/40 Unit, no text: nothing brings it down, so every sweep hits it.
 const WALL: &str = "odds-wall";
-/// A 1/1 Unit with no text, to draw.
+/// A 1/1 Unit, no text, to draw.
 const PLAIN: &str = "odds-plain";
-/// A 0/40 Unit whose printed keywords are Flying: R3559000's sweep deals it the stated amount.
+/// A 0/40 Flying Unit: R3559000's sweep deals it the stated amount.
 const FLYER: &str = "odds-flyer";
-/// What a Flying Unit takes in R3559000's sweep, in place of a roll (Scatter's `damage2`).
+/// What a Flying Unit takes in R3559000's sweep in place of a roll (Scatter's `damage2`).
 const FLYER_AMOUNT: i32 = 8;
 
 fn card(index: u32, id: &str, stats: (i32, i32), radiant_keywords: Value) -> CardDef {
@@ -66,14 +65,14 @@ fn card(index: u32, id: &str, stats: (i32, i32), radiant_keywords: Value) -> Car
     }))
 }
 
-/// `card`, with `Flying` among its printed (base) keywords.
+/// `card` with `Flying` among its printed keywords.
 fn flying_card(index: u32, id: &str, stats: (i32, i32)) -> CardDef {
     let mut def = card(index, id, stats, json!([]));
     def.base.keywords = vec![Keyword::Flying];
     def
 }
 
-/// The flak's Activate, written as a card script writes it: the odds and the card's Lucky stated.
+/// The flak's Activate as a card script writes it: the odds and Lucky stated.
 fn volley() -> ActivationDecl {
     ActivationDecl {
         id: "volley".to_string(),
@@ -125,8 +124,8 @@ fn register_odds_fixtures() {
     register_scripts(scripts);
 }
 
-/// `p1`'s turn 9: the flak (Radiant or not) against two walls, plain cards to draw, and no turn that
-/// ends by itself (R345).
+/// `p1`'s turn 9: the flak (Radiant or not) against two walls, plain cards to draw, no turn that ends by
+/// itself (R345).
 fn board(seed: &str, radiant: bool) -> Scenario {
     register_odds_fixtures();
     let mut s = scenario(json!({
@@ -163,8 +162,8 @@ fn read_roll(rng: &mut Rng) -> i32 {
     }
 }
 
-/// What the flak's Activate deals on `s`, read off a copy of the match rng: p2's walls in lane order,
-/// then p2's hero, each its own roll with `lucky` more kept at the highest; and the cursor left.
+/// What the flak's Activate deals on `s`, read off a copy of the match rng: p2's walls in lane order, then
+/// p2's hero, each its own roll with `lucky` more kept at the highest; and the cursor left.
 fn foreseen(s: &Scenario, lucky: i32) -> (Vec<(String, i32)>, u32) {
     let mut targets: Vec<String> = (1..=UNIT_ZONES)
         .filter_map(|lane| s.unit(P2, lane))
@@ -179,7 +178,7 @@ fn foreseen(s: &Scenario, lucky: i32) -> (Vec<(String, i32)>, u32) {
     (hits, rng.cursor())
 }
 
-/// Activates the flak on `s` and holds every hit to what `foreseen` read; the hits.
+/// Activates the flak on `s`, holding every hit to what `foreseen` read; returns the hits.
 fn volley_as_foreseen(s: &mut Scenario, lucky: i32) -> Vec<(String, i32)> {
     let (expected, cursor) = foreseen(s, lucky);
     let health = s.state().players[P2].hero.health;
@@ -200,7 +199,7 @@ fn volley_as_foreseen(s: &mut Scenario, lucky: i32) -> Vec<(String, i32)> {
     hits
 }
 
-/// p2's two walls and nothing else, in a game in its setup: `run_effect` runs a verb straight on it.
+/// p2's two walls in a game in its setup: `run_effect` runs a verb straight on it.
 fn wall_game(seed: &str) -> (GameState, [CardInstance; 2]) {
     let mut state = new_game(seed, None);
     register_odds_fixtures();
@@ -378,8 +377,8 @@ mod r2521001_without_odds_nothing_changes {
 mod r3559000_a_keyword_takes_its_own_amount {
     use super::*;
 
-    /// The sweep S+ #35 Scatter makes: each enemy rolls over `ODDS`, a Flying Unit takes
-    /// `FLYER_AMOUNT` instead, and the hero is hit too.
+    /// S+ #35 Scatter's sweep: each enemy rolls over `ODDS`, a Flying Unit takes `FLYER_AMOUNT` instead, the
+    /// hero is hit too.
     fn scatter(with_odds: bool) -> Effect {
         let mut args = json!({
             "amount": PLAIN_AMOUNT,
@@ -393,7 +392,6 @@ mod r3559000_a_keyword_takes_its_own_amount {
         damage_all(json_as(args))
     }
 
-    /// p2's WALL in lane 1 and FLYER in lane 2.
     fn wall_and_flyer(seed: &str) -> (GameState, [CardInstance; 2]) {
         let mut state = new_game(seed, None);
         register_odds_fixtures();

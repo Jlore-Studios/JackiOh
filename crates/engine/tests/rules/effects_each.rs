@@ -1,8 +1,7 @@
-//! `forEachCard`: one effect for each card of a set a clause reads off the board (R113, R66).
-//! A list a prompt split is continued by building it again and skipping what already ran, which is
-//! exact only for a list whose shape does not hang on the board. A clause over a board set reads it
-//! once, as the list reaches it, and a pause inside it resumes over that same set (`EffectPart.memo`).
-//! #94 Genn's Greed and #30 radiant use it.
+//! `forEachCard`: one effect for each card of a set a clause reads off the board (R113, R66). A list a prompt
+//! split is continued by building it again and skipping what already ran, exact only for a list whose shape
+//! does not hang on the board. A clause over a board set reads it once, and a pause inside resumes over that
+//! same set (`EffectPart.memo`). #94 and #30 radiant use it.
 
 use std::sync::OnceLock;
 
@@ -32,11 +31,10 @@ fn drawer() -> CardDef {
     }))
 }
 
-/// Which card the question follows, set once the library's ids are known: unset for "never".
 type AsksAfter = Arc<OnceLock<String>>;
 
-/// "Draw every card in your library", the first draw followed by a question: by the answer the first
-/// card has left the library, so a list rebuilt from the board would, resumed by index, skip a card.
+/// "Draw every card in your library", the first draw followed by a question: by the answer the first card has
+/// left the library, so a list rebuilt from the board would, resumed by index, skip a card.
 fn script(asks_after: AsksAfter) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -85,7 +83,7 @@ fn board(seed: &str, asks_after: AsksAfter) -> (GameState, Vec<CardInstance>) {
     register_scripts(registry);
     state.active = PlayerId::P1;
     state.phase = Phase::Main;
-    // A copy: the library array itself empties as the cards are drawn.
+    // A copy: the library array itself empties as cards are drawn.
     let library = set_library(
         &mut state,
         PlayerId::P1,
@@ -136,7 +134,7 @@ mod for_each_card_r113_r66 {
         };
         assert_eq!(ids(&state.players[PlayerId::P1].hand), vec![first.clone()]);
 
-        // The continuation is data, so it survives the round trip a stored game makes (§9.3).
+        // The continuation is data, so it survives a stored game's round trip (§9.3).
         let mut stored: GameState =
             serde_json::from_value(serde_json::to_value(&state).expect("the state serializes"))
                 .expect("and parses");

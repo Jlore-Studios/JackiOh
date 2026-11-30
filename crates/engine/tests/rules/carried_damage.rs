@@ -1,7 +1,7 @@
-//! R446: a Unit a carrier holds is a Unit for every rule, so a hit lands on it — targeted
-//! or swept — as on any acting Unit (`zones::acts_on_field`, which knows carried Units; the damage
-//! pipeline asks it rather than "the top of its unit zone"). And R53,
-//! R446: it can't attack or be attacked, so a forced attack on "a random enemy" never draws it.
+//! R446: a Unit a carrier holds is a Unit for every rule, so a hit lands on it, targeted or swept, as on any
+//! acting Unit (`zones::acts_on_field` knows carried Units; the damage pipeline asks it, not "the top of its
+//! unit zone"). And R53, R446: it can't attack or be attacked, so a forced attack on "a random enemy" never
+//! draws it.
 
 use jackioh_engine::effects::combat::forced_attack_random;
 use jackioh_engine::effects::damage::damage_all;

@@ -1,6 +1,6 @@
-//! The random legal-action policy of SPEC §10.7 (BUILD M3-T7, R44): determinism from the seed, a choice that
-//! is always one `legalActions` offered, the end-of-turn rule, uniform prompt answers and a playout that
-//! always terminates. The endless fixture card lives here, not in a shared fixture (BUILD §0).
+//! The random legal-action policy of SPEC §10.7 (BUILD M3-T7, R44): seed determinism, a choice always one
+//! `legalActions` offered, the end-of-turn rule, uniform prompt answers, a terminating playout. The endless
+//! fixture card lives here (BUILD §0).
 
 use jackioh_engine::effects::choose_mode;
 use jackioh_engine::subsystems::ai_policy::{
@@ -13,8 +13,8 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 use crate::rules::fixtures::combat::{big_body, plain};
 use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put, slot};
 
-/// No Core counterpart: answering its prompt re-opens the same prompt, so the policy is never offered an
-/// `endTurn`. It proves the playout guard, since nothing else in the engine can loop forever.
+/// Answering its prompt re-opens it, so the policy is never offered an `endTurn`: it proves the playout
+/// guard, nothing else in the engine loops forever.
 fn endless_question() -> CardDef {
     json_as(json!({
         "id": "ai-endless-question",
@@ -80,7 +80,7 @@ fn busy_board(seed: &str) -> GameState {
     state
 }
 
-/// A resume nothing can service: answering the prompt then just clears it (§10.6).
+/// A resume nothing can service: answering the prompt just clears it (§10.6).
 fn inert_resume() -> Resume {
     Resume {
         def_id: "ai-no-script".into(),
@@ -175,7 +175,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
             assert!(!AI_SKIPPED_ACTIONS.contains(&chosen.action_type()));
         }
 
-        // The filter is doing work: `legalActions` does offer those, and `skip: []` is the literal set.
+        // The filter works: `legalActions` does offer those, and `skip: []` is the literal set.
         assert!(action_types(&offered).contains(&ActionType::Concede));
         assert!(action_types(&offered).contains(&ActionType::OfferDraw));
         assert!(
@@ -355,7 +355,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
         );
         assert!(sink.state.result.is_none());
 
-        // Nonces are unique, so no action was silently deduped into an earlier one's events.
+        // Nonces are unique, so no action was deduped into an earlier one's events.
         let nonces: IndexSet<&str> = result
             .actions
             .iter()

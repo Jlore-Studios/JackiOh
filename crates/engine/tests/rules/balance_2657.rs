@@ -1,10 +1,9 @@
-//! Issue #2657 (Stinkyscape balance changes II): the engine's new rules. R2657000 Can't Defend, R2657003 a
-//! Trade that never draws its own card back while the deck holds another, R2657005 the Buff's and the
-//! Nerf's new keyword changes, and R2657006 the numbers KY's Constant reads on top of a Nerf's and a
-//! Buff's. R2657001, R2657002 and R2657004 are proven where their cards and verbs are tested
-//! (`may_attack_again_sick.rs`, `effects_statuses.rs` and the card files).
+//! #2657 (Stinkyscape balance II): R2657000 Can't Defend, R2657003 a Trade never drawing its own card back
+//! while the deck holds another, R2657005 the Buff's and Nerf's keyword changes, R2657006 the numbers KY's
+//! Constant reads on top of a Nerf's and Buff's. R2657001, R2657002, R2657004 are proven with their cards and
+//! verbs (`may_attack_again_sick.rs`, `effects_statuses.rs`, the card files).
 //!
-//! Fixtures are this file's own: `fx-` defs indexed from 26570 (BUILD §0).
+//! Fixtures: this file's `fx-` defs from 26570 (BUILD §0).
 
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, set_number, tune_once};
 use jackioh_engine::testkit::PlayerId::P1;
@@ -115,7 +114,7 @@ fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) {
     state.rng_cursor = rng.cursor();
 }
 
-/// The keyword kinds the card has now, its tuning included.
+/// The keyword kinds the card has now, tuning included.
 fn kinds_of(s: &Scenario, id: &str) -> Vec<KeywordKind> {
     card_keywords(s.state(), s.card(id))
         .iter()
@@ -149,7 +148,7 @@ mod r2657000_cant_defend {
     fn r2657000_one_standing_in_defense_switches_to_attack_at_the_state_check() {
         let mut s = board("r2657000-stand", json!({ "field": [defender().id] }));
         let held = s.unit_at(P1, 1).id;
-        // Put there as an effect that ignored the keyword would, then the next state check runs.
+        // Put there as an effect ignoring the keyword would, then the next state check runs.
         s.card_mut(held.as_str()).position = Some(Position::Def);
         s.end_turn();
         assert_eq!(s.card(held.as_str()).position, Some(Position::Atk));
@@ -233,8 +232,8 @@ mod r2657005_the_buffs_and_the_nerfs_keywords {
             (grounded(), KeywordKind::CantAttack),
             (defender(), KeywordKind::CantDefend),
         ] {
-            // The removal is one item among the row's additions (the combat pool and Flashback), so
-            // it lands about once in two dozen Buffs.
+            // The removal is one item among the row's additions (the combat pool and Flashback), so it lands
+            // about once in two dozen Buffs.
             let mut lost = false;
             for n in 0..200 {
                 let mut s = board(&format!("r2657005-off-{n}"), json!({ "field": [def.id] }));

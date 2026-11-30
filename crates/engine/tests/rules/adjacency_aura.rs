@@ -1,6 +1,6 @@
-//! R2197001: an adjacency aura (TG #21 Flame Tongue Totem) read through §10.4's layer 5 on fixture
-//! scripts: only a pile's top projects or receives an aura (R13), a source standing in the backrow reaches
-//! only standing Units (R1081000), and the bonus follows the zones as they stand, stored nowhere.
+//! R2197001: an adjacency aura (TG #21) through §10.4's layer 5: only a pile's top projects or receives one
+//! (R13), a backrow source reaches only standing Units (R1081000), and the bonus follows the zones as they
+//! stand, stored nowhere.
 
 use jackioh_engine::testkit::*;
 

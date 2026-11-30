@@ -1,10 +1,10 @@
-//! A prompt opened by a cast-on-draw card, inside §2.4's two draw loops (SPEC §2.4, §9.3, §10.6;
-//! R3, R4, R58, R70, R113, R117, R122).
+//! A prompt opened by a cast-on-draw card, inside §2.4's two draw loops (SPEC §2.4, §9.3, §10.6; R3, R4, R58,
+//! R70, R113, R117, R122).
 //!
-//! §2.4's "Cast on draw" fires a whole play from inside a draw, and a play can ask (#7 Jewelosco
-//! Scarab's Discover), so neither draw loop may draw on past the prompt: the rest is owed to
-//! `state.work` (§9.3, R113), with the chain's counter, so resuming cannot evade the cap (R58).
-//! Fixtures: defs prefixed `dr-`, indexed from 2700, so they cannot collide with another file (BUILD §0).
+//! §2.4's "Cast on draw" fires a whole play from inside a draw, and a play can ask (#7's Discover), so
+//! neither draw loop may draw on past the prompt: the rest is owed to `state.work` (§9.3, R113), with the
+//! chain's counter, so resuming cannot evade the cap (R58). Fixtures: defs prefixed `dr-`, from 2700, so they
+//! collide with no other file (BUILD §0).
 
 use jackioh_engine::draw::{
     DRAW_CHAIN_WORK, DRAW_COUNT_WORK, DrawOutcome, draw, draw_one, owed_draw_chain_of, owed_draw_count_of,
@@ -37,22 +37,22 @@ fn def(name: &str, type_: &str, index: i32) -> CardDef {
     }))
 }
 
-/// The note sink: a Field Spell parked in p1's backrow lane 5, whose memory records the order.
+/// The note sink: a Field Spell in p1's backrow lane 5 whose memory records the order.
 fn log_card() -> CardDef {
     def("log", "Field Spell", 2701)
 }
 
-/// §2.4: a cast-on-draw Spell whose Cry asks its controller something — #7's shape through a draw.
+/// §2.4: a cast-on-draw Spell whose Cry asks its controller something, #7's shape through a draw.
 fn ask_on_draw() -> CardDef {
     def("ask-on-draw", "Spell", 2702)
 }
 
-/// The same, cast on draw, with nothing to ask: the rest of a chain, and the control.
+/// The same with nothing to ask: the rest of a chain, and the control.
 fn quiet_on_draw() -> CardDef {
     def("quiet-on-draw", "Spell", 2703)
 }
 
-/// An ordinary card: drawn to hand, and the end of any chain that reaches it (R58).
+/// An ordinary card: drawn to hand, ending any chain that reaches it (R58).
 fn plain() -> CardDef {
     def("plain", "Spell", 2704)
 }
@@ -110,7 +110,7 @@ fn note(entry: &str) -> Effect {
     Effect::new("dr:note", move |ctx| write(&mut *ctx.state, &entry))
 }
 
-/// §10.6: a prompt for the card's own controller, with one answer, so answering is trivial.
+/// §10.6: a prompt for the card's own controller with one answer.
 fn ask_controller() -> Effect {
     Effect::new("dr:ask", |ctx| {
         let resume = resume_self(ctx, "asked", Default::default());
@@ -182,7 +182,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past the mulligans, in p1's main phase, with the note log parked in p1's backrow lane 5.
+/// Past the mulligans, p1's main phase, the note log in p1's backrow lane 5.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|c| c.id.clone()).collect();
@@ -228,8 +228,8 @@ fn answer(state: &GameState) -> ReduceResult {
     result
 }
 
-/// The `drawn` events of one player: `state.counters.drawn` is both players' (R55), and an `answer`
-/// that auto-ends p1's turn brings p2's start-of-turn draw into the same action.
+/// The `drawn` events of one player: `state.counters.drawn` is both players' (R55), and an `answer` that
+/// auto-ends p1's turn brings p2's start-of-turn draw into the same action.
 fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<String> {
     events_of_type(events, GameEventType::Drawn)
         .iter()
@@ -305,7 +305,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
 
         // R113, R117: one more draw is owed at the chain's count, as plain data (§9.3).
         let parked = only(&owed_work(&state, Some(DRAW_CHAIN_WORK)));
-        // R217: the chain is the draw's own, so the item that finishes it closes it (`owns`).
+        // R217: the chain is the draw's own, so the item finishing it closes it (`owns`).
         let owed = owed_draw_chain_of(&parked.resume).expect("an owed draw chain");
         assert_eq!(owed.player, PlayerId::P1);
         assert_eq!(owed.chain, 2);
@@ -314,8 +314,8 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
             serde_json::from_value(serde_json::to_value(&parked).expect("a work item serializes"))
                 .expect("and parses");
         assert_eq!(reparsed, parked);
-        // R113's order, innermost first: the effects of the Cry after the one that asked, then the
-        // cast's own tail (§10.5 steps 6 and 7), and only last the draw the chain still owes.
+        // R113's order, innermost first: the effects of the Cry after the asker, then the cast's own tail
+        // (§10.5 steps 6, 7), and last the draw the chain still owes.
         assert_eq!(
             hooks_of(&state),
             vec![
@@ -325,7 +325,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
             ]
         );
 
-        // §10.1: the paused game survives a round trip and resumes from the round-tripped copy.
+        // §10.1: the paused game survives a round trip and resumes from the copy.
         let round = round_trip(&state);
         let owed = owed_draw_chain_of(&only(&owed_work(&round, Some(DRAW_CHAIN_WORK))).resume)
             .expect("an owed draw chain");
@@ -357,7 +357,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
     #[test]
     fn r58_resumes_a_chain_at_the_count_it_had_so_the_cap_cannot_be_evaded_by_pausing() {
         let mut state = playing("draw-chain-cap");
-        // Two casts short of the cap: the asker, then one more cast, then one the cap must refuse.
+        // Two casts short of the cap: the asker, one more cast, then one the cap must refuse.
         set_library(
             &mut state,
             PlayerId::P1,
@@ -384,8 +384,8 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
         );
 
         let done = answer(&round_trip(&state)).state;
-        // One more cast fits under the cap; the next cast-on-draw card is at the cap, so it goes to the
-        // hand uncast and ends the chain (R58).
+        // One more cast fits under the cap; the next cast-on-draw card is at it, so it goes to the hand
+        // uncast and ends the chain (R58).
         assert_eq!(
             notes(&done),
             ["ask", "answered", "ask:tail", "quiet"]
@@ -412,7 +412,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
         set_library(&mut state, PlayerId::P1, &[ask_on_draw().id, plain().id]);
 
         draw_one(&mut Bench::new(&state).sink(&mut state), PlayerId::P1, None);
-        // R58: a cast-on-draw card is cast even with a full hand, and nothing has burned yet.
+        // R58: a cast-on-draw card is cast even with a full hand; nothing has burned yet.
         assert_eq!(state.counters.drawn, 1);
         assert_eq!(
             state
@@ -448,12 +448,12 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
         set_library(&mut state, PlayerId::P1, &[ask_on_draw().id]);
 
         draw_one(&mut Bench::new(&state).sink(&mut state), PlayerId::P1, None);
-        // The pause happens before the empty-library draw, so no fatigue has been taken yet.
+        // The pause comes before the empty-library draw: no fatigue yet.
         assert_eq!(state.players.p1.fatigue_count, 0);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH);
 
         let done = answer(&round_trip(&state));
-        // The owed draw found nothing and dealt R3's first point of fatigue, exactly once.
+        // The owed draw found nothing and dealt R3's first point of fatigue, once.
         assert_eq!(done.state.players.p1.fatigue_count, 1);
         assert_eq!(done.state.players.p1.hero.health, HERO_HEALTH - 1);
         let amounts: Vec<Value> = events_of_type(&done.events, GameEventType::Damage)
@@ -485,7 +485,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
         assert_eq!(library_of(&state), Vec::<String>::new());
         assert_eq!(events_of_type(&events, GameEventType::CardPlayed).len(), 2);
         assert_eq!(state.pending, None);
-        // Nothing was parked: the machinery only engages at a pause (R117).
+        // Nothing parked: the machinery engages only at a pause (R117).
         assert_eq!(state.work, Vec::<WorkItem>::new());
     }
 }
@@ -512,8 +512,8 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_draw_n_loop {
         assert_eq!(library_of(&state), vec![plain().id, plain().id]);
         assert_eq!(hand_of(&state), Vec::<String>::new());
 
-        // R113: the cast's own tail, then the interrupted chain, then the whole draws still to come.
-        // §9.3: all plain data.
+        // R113: the cast's own tail, then the interrupted chain, then the draws still to come. §9.3: all
+        // plain data.
         assert_eq!(
             hooks_of(&state),
             vec![

@@ -1,6 +1,6 @@
-//! Cost rules (docs/classic-sets.md B5 E15, E39; R65, R363, R396, R455): the auras and player
-//! modifiers that price a play, the `mana.effectiveCost` ladder, the (N)+ Cost ban, the
-//! return-after-resolve enchantment and its floor, and R396's cost reader.
+//! Cost rules (docs/classic-sets.md B5 E15, E39; R65, R363, R396, R455): the auras and player modifiers that
+//! price a play, the `mana.effectiveCost` ladder, the (N)+ Cost ban, the return-after-resolve enchantment and
+//! its floor, R396's cost reader.
 
 use jackioh_engine::effects::{CastNewArgs, CastNewDef, add_cost_rule, cast, cast_new, discard};
 use jackioh_engine::mana::{cost_now, effective_cost, play_cost};
@@ -165,7 +165,6 @@ mod r455_e15_price_rules_from_auras {
             .expect("the monkey stands")
             .radiant = true;
         assert_eq!(cost(&state, &mine), 3);
-        // A Vanilla card lays no aura (§6.3, R115).
         find_instance_mut(&mut state, &monkey_card.id)
             .expect("the monkey stands")
             .vanilla = true;
@@ -209,8 +208,8 @@ mod r455_e15_price_rules_from_auras {
             cost_discount(3, None),
         );
         assert_eq!(cost(&state, &three), 2); // 3 + 2 − 3 = 2, under the threshold
-        // Curvature and #68 each read the number the flat rules left (R363): a (3) card meets #68's
-        // (3)+ and not Curvature's (4)+, though #68 then takes it to 4.
+        // Curvature and #68 each read the number the flat rules left (R363): a (3) card meets #68's (3)+ but
+        // not Curvature's (4)+, though #68 then takes it to 4.
         let mut fresh = pb_playing("r455-threshold-curvature");
         put(
             &mut fresh,
@@ -258,7 +257,6 @@ mod r455_e15_price_rules_from_auras {
             .map(|play| play["x"].clone())
             .collect();
         assert_eq!(xs, vec![json!(1), json!(2)]);
-        // The price is what bans: a discount under 3 lifts it.
         let turn = state.turn;
         add_modifier_to(
             &mut state,
@@ -325,7 +323,6 @@ mod r455_e15_price_rules_on_a_player {
                 .iter()
                 .any(|modifier| modifier.id == rule.id)
         );
-        // It waits across turns ("next" has no "this turn").
         after = act(&after, json!({ "type": "endTurn", "playerId": "p1" }));
         after = act(&after, json!({ "type": "endTurn", "playerId": "p2" }));
         assert!(
@@ -471,7 +468,6 @@ mod r455_e39_return_after_resolving_and_its_floor {
                 .iter()
                 .any(|modifier| matches!(modifier.kind, ModifierKind::EnchantNextSpell { .. }))
         );
-        // The floor: a (1) Spell costs (2), after every discount.
         assert_eq!(cost(&after, &back), 2);
         let turn = after.turn;
         add_modifier_to(
@@ -496,7 +492,6 @@ mod r455_e39_return_after_resolving_and_its_floor {
         find_instance_mut(&mut state, &spell.id)
             .expect("the hand card")
             .enchantments = Some(vec![Enchantment::ReturnAfterResolve { floor: 1 }]);
-        // Discarded: not played, so nothing resolves and nothing returns.
         {
             let mut bench = Bench::new(&state);
             let mut sink = bench.sink(&mut state);
@@ -595,7 +590,6 @@ mod r396_an_x_card_on_the_field_costs_its_x {
         let on_field = only(after.players.p1.units[0].as_deref().unwrap_or(&[]));
         assert_eq!(on_field.x, Some(3));
         assert_eq!(cost_now(&after, &on_field), 3);
-        // A summon with no chosen X: 0 (R65).
         let summoned = put(
             &mut after,
             &x_unit().id,
@@ -603,7 +597,6 @@ mod r396_an_x_card_on_the_field_costs_its_x {
             Default::default(),
         );
         assert_eq!(cost_now(&after, &summoned), 0);
-        // An embiggen card on the field paid its bigger price, and still costs its base (R65).
         let big = put(
             &mut after,
             &embiggen_field().id,
@@ -617,7 +610,6 @@ mod r396_an_x_card_on_the_field_costs_its_x {
             .expect("the embiggen card stands")
             .clone();
         assert_eq!(cost_now(&after, &big), 2);
-        // Any other card: R65's cost as it stands, a hand card at its hand cost.
         let spell = hand_card(&mut after, &grave_spell().id, PlayerId::P1);
         put(
             &mut after,
@@ -631,9 +623,9 @@ mod r396_an_x_card_on_the_field_costs_its_x {
     }
 }
 
-// R4577003: a price rule for Created cards (Infinite Assault #18 Prompt Engineer) reaches a Created
-// card and passes a dealt one by, and its floor ("but not less than (1)") holds however many such
-// rules there are, while a card already below it keeps its price.
+// R4577003: a price rule for Created cards (Infinite Assault #18) reaches a Created card and passes a dealt
+// one by; its floor ("but not less than (1)") holds however many such rules there are, and a card already
+// below it keeps its price.
 mod r4577003_a_rule_for_created_cards_and_its_floor {
     use super::*;
 

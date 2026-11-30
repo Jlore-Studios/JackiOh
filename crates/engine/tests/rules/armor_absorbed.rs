@@ -1,8 +1,7 @@
-//! What Armor takes off a hit, reported (docs/meditative-set.md M8, MN05; SPEC §4.4, §6.1's Armor and
-//! Pierce rows, §10.3, §10.8). R1360: the `damage` event carries the Armor's part of the hit, `absorbed`,
-//! left off the wire at 0 (D14). R1361: a hit the Armor takes whole is reported by `damageAbsorbed`, and
-//! R63's zero rule still holds for every rule that reads damage (the quest half is in `quests.rs`, the
-//! fatigue half, R1362, in the cards' `turn_stages.rs`).
+//! What Armor takes off a hit, reported (docs/meditative-set.md M8, MN05; SPEC §4.4, §6.1's Armor and Pierce
+//! rows, §10.3, §10.8). R1360: the `damage` event carries the Armor's part, `absorbed`, off the wire at 0
+//! (D14). R1361: a hit the Armor takes whole is reported by `damageAbsorbed`, and R63's zero rule still holds
+//! for every rule that reads damage (quests in `quests.rs`, fatigue, R1362, in the cards' `turn_stages.rs`).
 
 use jackioh_engine::effects::{heal, plague};
 use jackioh_engine::testkit::*;
@@ -182,7 +181,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
             ]
         );
 
-        // And a piercing hit the Armor would have taken whole is no `damageAbsorbed`: it lands.
+        // A piercing hit the Armor would have taken whole is no `damageAbsorbed`: it lands.
         let (dealt, events) = hit_alone(
             &mut state,
             None,
@@ -299,7 +298,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
         assert_eq!(state.players.p1.hero.health, 20);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
 
-        // A hero's Armor that takes a hit whole reports it the same way, and its Lifesteal heals nothing.
+        // A hero's Armor taking a hit whole reports it the same way, and its Lifesteal heals nothing.
         state.players.p2.hero.armor = 5;
         let (dealt, events) = hit_alone(&mut state, Some(&leech.id), Aim::Hero(P2), 3, None);
         assert_eq!(dealt, 0);
@@ -347,8 +346,8 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
         assert!(events.is_empty());
     }
 
-    /// A Unit gaining a Plague Counter whenever it is hit (Fed Fauci's shape, §4.4 step 6) and a Trap
-    /// that heals its hero 5 when that Unit is hit, each listening for the report as well as the hit.
+    /// A Unit gaining a Plague Counter whenever hit (Fed Fauci's shape, §4.4 step 6) and a Trap healing its
+    /// hero 5 when that Unit is hit, both listening for the report too.
     fn register_listeners() -> (CardDef, CardDef) {
         let unit: CardDef = json_as(json!({
             "id": "ab-listener",

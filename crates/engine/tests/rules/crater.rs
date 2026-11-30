@@ -1,7 +1,7 @@
-//! Crater (#783, R783010, R783011, R1850006, R4693000): a Unit Locks its zone as it arrives, however
-//! it arrives, before its Cry; a Trap as it is revealed; a Field Spell as it enters; a GIGA card the
-//! four zones it fills. The Lock is R688's: it refuses plays, a Stack play included, and outlasts the
-//! card. `fixtures/keywords_783.rs` stands in for #781's cards, `fixtures/giga.rs` for GIGA ones.
+//! Crater (#783, R783010, R783011, R1850006, R4693000): a Unit Locks its zone as it arrives, however it does, before
+//! its Cry; a Trap as it is revealed; a Field Spell as it enters; a GIGA card the four zones it fills. The
+//! Lock is R688's: it refuses plays, a Stack play included, and outlasts the card. `fixtures/keywords_783.rs`
+//! stands in for #781's cards, `fixtures/giga.rs` for GIGA ones.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::is_locked;
@@ -122,7 +122,6 @@ mod r783010_crater_arrivals {
         assert!(unit_in(&recruited, 1).is_some());
         assert!(is_locked(&recruited, unit_zone(1)));
 
-        // Back through Reborn into the zone it died in.
         let mut reborn = playing("r783010-reborn");
         let body = put(&mut reborn, &crater_reborn().id, unit_zone(3), json!({}));
         assert!(!is_locked(&reborn, unit_zone(3)));
@@ -130,7 +129,6 @@ mod r783010_crater_arrivals {
         assert!(unit_in(&reborn, 3).is_some(), "Reborn brought it back");
         assert!(is_locked(&reborn, unit_zone(3)));
 
-        // Flickered: it re-enters its zone.
         let mut flickered = playing("r783010-flicker");
         put(&mut flickered, &crater_unit().id, unit_zone(4), json!({}));
         assert!(!is_locked(&flickered, unit_zone(4)));
@@ -155,7 +153,7 @@ mod r783010_crater_arrivals {
                 "playerId": "p1",
             }),
         );
-        // Set face-down, it is no Unit and has no Crater to use.
+        // Face-down it is no Unit and has no Crater to use.
         assert_eq!(locked_count(&state), 0);
         let set = must(state.players.p1.backrow[1].clone(), "the set card");
         state = act(
@@ -178,7 +176,7 @@ mod r783010_crater_arrivals {
             json!({ "type": "play", "instanceId": card.id, "zone": { "row": "units", "lane": 1 }, "playerId": "p1" }),
         );
         let placed = must(unit_in(&state, 1), "the Crater Unit in lane 1");
-        // Offered into the other zones, never onto the Crater Unit's.
+        // Offered into the other zones, never the Crater Unit's.
         let offered: Vec<Value> = plays_in(&state, P1, &stack.id)
             .iter()
             .map(|play| serde_json::to_value(play).expect("a play serializes"))
@@ -191,7 +189,7 @@ mod r783010_crater_arrivals {
         );
         assert!(play_into(&state, &stack.id, "units", 1).error.is_some());
 
-        // The Crater Unit leaves; the zone stays Locked, and a play into it is still refused.
+        // The zone stays Locked after the Unit leaves; a play into it is still refused.
         destroy(&mut state, &placed);
         assert!(unit_in(&state, 1).is_none());
         assert!(is_locked(&state, unit_zone(1)));
@@ -223,7 +221,7 @@ mod r783011_crater_traps {
         assert!(is_locked(&result.state, slot(P2, Row::Backrow, 3)));
         assert_eq!(locked_count(&result.state), 1);
 
-        // One that fires as it replaces an event (§5.1, R33) Locks its zone the same way.
+        // One firing as it replaces an event (§5.1, R33) Locks its zone the same way.
         let mut moon = playing("r783011-replacement");
         put(&mut moon, &crater_moon().id, slot(P2, Row::Backrow, 4), json!({}));
         moon.players.p1.hero.health -= 5;
@@ -256,7 +254,6 @@ mod r783011_crater_traps {
         // Crater on a Spell does nothing (a Field Spell's is R1850006's).
         let mut spells = playing("r783011-spell");
         let spell = in_hand(&mut spells, &crater_spell().id, P1);
-        // A card still to play, as above.
         in_hand(&mut spells, &plain_unit().id, P1);
         let spells = act(
             &spells,
@@ -313,7 +310,6 @@ mod r1850006_crater_field_spells {
         assert!(is_locked(&flickered, backrow_zone(4)));
         assert_eq!(locked_count(&flickered), 1);
 
-        // A Field Spell without Crater locks nothing.
         let mut plain = playing("r1850006-plain");
         apply_now(
             &mut plain,
@@ -334,8 +330,7 @@ mod r4693000_giga_craters {
     };
     use super::super::fixtures::harness::{live, run_effect, run_on_sink};
 
-    /// p1's main phase with `hand` in hand (each given Crater there, as a Nerf may) and `field` on
-    /// the board.
+    /// p1's main phase with `hand` (each given Crater, as a Nerf may) and `field` on the board.
     fn board(seed: &str, hand: Value, field: Value) -> Scenario {
         register_giga_fixtures();
         let mut s = scenario(json!({
@@ -357,7 +352,7 @@ mod r4693000_giga_craters {
         s
     }
 
-    /// Both rows of lanes `lane` and `lane + 1`: the four zones a GIGA anchored in `lane` fills.
+    /// The four zones a GIGA anchored in `lane` fills: both rows of `lane` and `lane + 1`.
     fn span(lane: i32) -> [ZoneSlot; 4] {
         [
             slot(P1, Row::Units, lane),

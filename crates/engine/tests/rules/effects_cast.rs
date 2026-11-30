@@ -1,5 +1,5 @@
-//! Casts from anywhere and random casts (docs/classic-sets.md B5 E12, E39; R70, R452, R453): how a
-//! cast's choices are made (its caster's, or the rng's, narrowed to enemies when it targets them).
+//! Casts from anywhere and random casts (docs/classic-sets.md B5 E12, E39; R70, R452, R453): how a cast's
+//! choices are made (its caster's, or the rng's, narrowed to enemies when it targets them).
 
 use std::collections::BTreeSet;
 
@@ -16,7 +16,7 @@ use crate::rules::fixtures::play_pipeline_b::{
 };
 use crate::rules::fixtures::prompts::{BACK_BUDGET, back_from_gy, moder, register_prompt_fixtures, rewind};
 
-// Inline cards for the chain cap and the nested cases, indexed clear of the shared fixtures.
+// Inline cards for the chain cap and nested cases, indexed clear of the shared fixtures.
 fn spell(name: &str, index: u32) -> CardDef {
     json_as(json!({
         "id": format!("pbc-{name}"),
@@ -38,10 +38,10 @@ const PING_B: &str = "pbc-ping-b";
 const ECHO_TARGET: &str = "pbc-echo-target";
 const CASTS_NAMED: &str = "pbc-casts-named";
 const CASTS_DISCOVER: &str = "pbc-casts-discover";
-// R656: a helpful Spell — its target declaration aims "help", so a cast that targets enemies
-// prefers friends for it.
+// R656: a helpful Spell (its target declaration aims "help"), so a cast targeting enemies prefers friends for
+// it.
 const HEAL_FRIEND: &str = "pbc-heal-friend";
-// R452: a Unit whose Cry aims at any unit or hero, triggered by a random cast of Rewind.
+// R452: a Unit whose Cry aims at any unit or hero, triggered by a random Rewind cast.
 const CRY_ANY: &str = "pbc-cry-any";
 // R452, R656, R4353002: a Spell whose Cry opens a target prompt for a unit.
 const ASK_UNIT_TARGET: &str = "pbc-ask-unit-target";
@@ -185,7 +185,8 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Apply effects as p1's own card would, then run the resolution loop as a Cry's list is; its events.
+/// Applies effects as p1's own card would, then runs the resolution loop as a Cry's list is; returns the
+/// events.
 fn run(state: &mut GameState, effects: Vec<Effect>, self_id: Option<&str>) -> Vec<GameEvent> {
     let self_ = self_id.and_then(|id| {
         state.players[PlayerId::P1]
@@ -325,7 +326,7 @@ fn set_damage(state: &mut GameState, id: &str, damage: i32) {
     find_instance_mut(state, id).expect("the unit").damage = damage;
 }
 
-/// R452: p2 has two Units; p1's one Unit is CRY_ANY, whose Cry a cast of the fixture Rewind triggers.
+/// R452: p2 has two Units; p1's one is CRY_ANY, whose Cry a cast of the fixture Rewind triggers.
 fn cry_board(state: &mut GameState) -> CardInstance {
     register_prompt_fixtures();
     put(state, "fx-3", slot(PlayerId::P2, Row::Units, 2), json!({}));
@@ -353,7 +354,7 @@ mod e12_casts_from_anywhere_r70_r453 {
         let card = only(in_hand(&mut state, &tyrant().id, PlayerId::P1, 1));
         let before = state.players[PlayerId::P2].hero.health;
 
-        // The Tyrant's Cry casts the first (no choices), then asks for the Mode Spell's mode (R70).
+        // The Tyrant's Cry casts the first (no choices), then asks the Mode Spell's mode (R70).
         let paused = act(
             &state,
             json!({ "type": "play", "instanceId": card.id, "zone": { "row": "units", "lane": 2 }, "playerId": "p1" }),
@@ -388,7 +389,7 @@ mod e12_casts_from_anywhere_r70_r453 {
         let enemy_hero = answer_hero(&next, PlayerId::P1, PlayerId::P2);
         let done = act(&next, body_of(&enemy_hero, PlayerId::P1));
         assert!(done.pending.is_none());
-        // 1 + 2 + 3 damage to the enemy hero, each cast counted as a play paying 0 (R70).
+        // 1 + 2 + 3 damage to the enemy hero, each cast a play paying 0 (R70).
         assert_eq!(done.players[PlayerId::P2].hero.health, before - 6);
         assert_eq!(
             last_n(&done.players[PlayerId::P1].turn_log.played_ids, 3),
@@ -569,7 +570,7 @@ mod e12_casts_from_anywhere_r70_r453 {
             }
         )));
 
-        // Fill the backrow: the next cast Field Spell finds no zone and fizzles.
+        // Backrow full: the next cast Field Spell finds no zone and fizzles.
         let mut full = playing("r453-fizzle");
         for lane in [1, 2, 3, 4, 5] {
             put(
@@ -586,7 +587,7 @@ mod e12_casts_from_anywhere_r70_r453 {
             vec![cast_new(json_as(json!({ "def": cast_field().id })))],
             None,
         );
-        // Counted as played, no Cry, and step 7 puts it in the graveyard (R138's landing).
+        // Counted as played, no Cry, and step 7 graveyards it (R138's landing).
         assert_eq!(full.counters.played, played + 1);
         assert_eq!(full.players[PlayerId::P2].hero.health, health);
         let landed = only(
@@ -662,7 +663,7 @@ mod e12_random_casts_r452 {
         let after = &result.state;
         assert!(after.pending.is_none());
         assert!(after.casts_resolving.is_none());
-        // Three casts, each a play for 0 (R70), none of them Jogg's Box itself (B4.1, R387).
+        // Three casts, each a play for 0 (R70), none Jogg's Box itself (B4.1, R387).
         let casts: Vec<(String, String, i32)> = played_events(&result.events)
             .into_iter()
             .filter(|(instance_id, _, _)| *instance_id != jogg.id)
@@ -813,7 +814,7 @@ mod e12_random_casts_r452 {
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
         );
         assert_eq!(result.error, None);
-        // The played Ping A's two random casts each start a chain of at most the cap.
+        // Ping A's two random casts each start a chain of at most the cap.
         let plays = events_of_type(&result.events, GameEventType::CardPlayed).len();
         assert_eq!(plays, 1 + 2 * RANDOM_CAST_CHAIN_CAP as usize);
         assert_eq!(
@@ -930,7 +931,7 @@ mod e12_random_casts_r452 {
             assert!(state.pending.is_none(), "seed {seed}");
             assert!(events_of_type(&events, GameEventType::PromptOpened).is_empty());
             assert_eq!(hash_state(&again), hash_state(&state));
-            // "hit" deals its damage to the enemy its forModes target drew; "heal" deals none.
+            // "hit" damages the enemy its forModes target drew; "heal" none.
             let hits = damage_targets(&events);
             assert!(hits.len() <= 1, "seed {seed}: {hits:?}");
             assert!(
@@ -942,8 +943,8 @@ mod e12_random_casts_r452 {
         assert_eq!(modes, BTreeSet::from(["heal", "hit"]));
     }
 
-    /// R1862004: a random cast of the target Spell aimed by `aim` (handed the p2 Unit and the p2 Trap it
-    /// may name), on a board of four Units and a Trap.
+    /// R1862004: a random cast of the target Spell aimed by `aim` (given the p2 Unit and p2 Trap it may
+    /// name), on a board of four Units and a Trap.
     fn aimed_at(
         seed: &str,
         aim: impl FnOnce(&CardInstance, &CardInstance) -> String,
@@ -995,7 +996,8 @@ mod e12_random_casts_r452 {
     fn r1862004_an_aim_the_cast_card_cannot_take_is_passed_and_its_pick_is_random() {
         let mut hit: BTreeSet<String> = BTreeSet::new();
         for seed in 1..=8 {
-            // The target Spell takes a Unit or a hero, never a backrow card: the aim at the trap is passed.
+            // The target Spell takes a Unit or a hero, never a backrow card: the aim at the trap is passed
+            // over.
             let (state, _, events) = aimed_at(&format!("r1862004-trap-{seed}"), |_, trap| trap.id.clone());
             assert!(state.pending.is_none());
             assert!(events_of_type(&events, GameEventType::PromptOpened).is_empty());

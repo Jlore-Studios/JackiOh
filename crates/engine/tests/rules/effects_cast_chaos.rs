@@ -1,6 +1,6 @@
-//! R28 meets R452: a Call to Chaos that a random cast makes (Classic+ #47 Jogg's Box's `castRandom`) is a
-//! cast of the Call to Chaos chain, the first, so its own recursion stops at CALL_TO_CHAOS_CHAIN_CAP casts
-//! in all. Through fixture cards.
+//! R28 meets R452: a Call to Chaos made by a random cast (Classic+ #47's `castRandom`) is a cast of the Call
+//! to Chaos chain, the first, so its recursion stops at CALL_TO_CHAOS_CHAIN_CAP casts in all. Through fixture
+//! cards.
 
 use std::sync::mpsc;
 
@@ -47,7 +47,7 @@ fn box_def() -> CardDef {
     spell(BOX, json!({ "rarity": "Legendary", "cost": 4 }))
 }
 
-/// A game whose only Call to Chaos runs `cry`, and where the box's pool is that card alone.
+/// A game whose only Call to Chaos runs `cry`, the box's pool that card alone.
 fn game(seed: &str, cry: Hook) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();

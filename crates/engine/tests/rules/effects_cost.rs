@@ -1,5 +1,5 @@
-//! The two cost-changing effects (BUILD M3-T1): R65's order of their inputs, asserted through
-//! `effectiveCost` (the only reader) rather than recomputed, and R78's rule that both travel with the card.
+//! The two cost-changing effects (BUILD M3-T1): R65's order of their inputs, asserted through `effectiveCost`
+//! (the only reader), and R78's rule that both travel with the card.
 
 use jackioh_engine::effects::{PlayerModifierSpec, set_cost_mod, set_cost_override};
 use jackioh_engine::testkit::*;
@@ -17,7 +17,6 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// The card is looked up again by id, so the context sees it as it stands now.
 fn run(sink: &mut EngineSink<'_>, effect: Effect, options: RunOptions) {
     let RunOptions {
         self_,
@@ -95,7 +94,7 @@ mod set_cost_mod_s6_3_cost_r65_m3_t1 {
             json!([{ "type": "costChanged", "instanceId": card.id, "cost": 0 }])
         );
 
-        // #31: each application adds, and the event carries the cost after R65's floor at 0.
+        // #31: each application adds; the event carries the cost after R65's floor at 0.
         run(
             &mut sink.sink(&mut state),
             set_cost_mod(json_as(json!({ "target": { "of": "chosen" }, "amount": 3 }))),
@@ -134,7 +133,7 @@ mod set_cost_mod_s6_3_cost_r65_m3_t1 {
             },
         );
 
-        // printed 1 + costMod 4 − discount 2 = 3.
+        // Printed 1 + costMod 4 − discount 2 = 3.
         assert_eq!(live(&state, &card).cost_mod, 4);
         assert_eq!(
             json_of(events_of_type(&sink.events, GameEventType::CostChanged)),
@@ -252,7 +251,7 @@ mod set_cost_override_s6_3_cost_r65_m3_t1 {
             },
         );
         assert_eq!(live(&state, &dear).cost_override, Some(0));
-        // R65 starts from the override and still adds the instance's costMod.
+        // R65: starts from the override, still adds costMod.
         assert_eq!(
             effective_cost(&state, &live(&state, &dear), CostOptions::default()),
             3
@@ -308,8 +307,9 @@ mod set_cost_override_s6_3_cost_r65_m3_t1 {
             },
         );
 
-        // 6 (override) − 1 (costMod) − 1 (discount) = 4, which Curvature then takes to 3. The override
-        // alone was 6 − 1 = 5, which Curvature already reached (R363: 4 or more), so 4.
+        // 6 (override) − 1 (costMod) − 1 (discount) = 4, which Curvature takes to 3 (R363: 4 or more); the
+        // override
+        // alone, 6 − 1 = 5, already reached it.
         assert_eq!(
             effective_cost(&state, &live(&state, &card), CostOptions::default()),
             3
@@ -386,7 +386,7 @@ mod set_cost_override_s6_3_cost_r65_m3_t1 {
             Default::default(),
         );
 
-        // R766: a graveyard takes both cost layers with the buffs, so it costs its printed (1) there.
+        // R766: a graveyard takes both cost layers with the buffs, so it costs its printed 1.
         let after = live(&state, &unit);
         assert_eq!(after.cost_mod, 0);
         assert_eq!(after.cost_override, None);
@@ -407,8 +407,7 @@ mod a_price_for_a_card_in_a_hand_in_hand_only_r4 {
         state.players.p1.graveyard.push(burned.clone());
         let mut sink = Bench::new(&state);
 
-        // #31's, #37r's, #72's and #72r's prices, written after the move: each is a hand card's price,
-        // and a card the move burned keeps its cost.
+        // Prices written after the move: each is a hand card's, and a card the move burned keeps its cost.
         for card in [&in_hand, &burned] {
             run(
                 &mut sink.sink(&mut state),

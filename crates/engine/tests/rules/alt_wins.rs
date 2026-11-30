@@ -1,5 +1,5 @@
-//! ME-WIN's held wins (SPEC §2.5, R848–R850): Meditative #8 and #20's systems, proved here
-//! through fixture-free effects so the engine owns them.
+//! ME-WIN's held wins (SPEC §2.5, R848–R850): Meditative #8 and #20's systems, proved through fixture-free
+//! effects.
 
 use jackioh_engine::effects::{alt_win, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
@@ -62,7 +62,7 @@ mod r848_held_conditions {
         assert_eq!(result.winner, Winner::P1);
         assert_eq!(result.reason, GameOverReason::AltWin);
 
-        // Several kept conditions win on any one of them: an unmet graveyard need beside a met one.
+        // Several kept conditions win on any one: an unmet graveyard need beside a met one.
         let mut state = new_game("alt-win-two", None);
         hold(&mut state, "graveyard", 100, PlayerId::P1);
         assert!(state.result.is_none(), "an unmet condition wins nothing");

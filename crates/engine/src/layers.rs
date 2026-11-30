@@ -581,8 +581,9 @@ fn compute_layers_on(
     let mut attack = printed.attack;
     let mut max_health = printed.health;
 
-    // Layer 2: #92 (R39) adds your Felinors' layer-4 stats, each sum floored at 0: the ONE floor (R132,
-    // R150), per stat (R116). Vanilla keeps printed stats (§6.1).
+    // Layer 2: #92 (R39) adds your Felinors' layer-4 stats, each sum floored at 0 by R39's "never below
+    // printed": the ONE floor (R132, R150), per stat (R116), as the contributors reach the hook unfloored.
+    // Vanilla keeps printed stats (§6.1).
     if !instance.vanilla {
         let script = crate::scripts::script_of(state, instance);
         if let Some(set_stat) = script.set_stat.as_ref() {

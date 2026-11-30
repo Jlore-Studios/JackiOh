@@ -329,12 +329,12 @@ mod r1282_wide_tribute {
         let church_updated = find_instance(&state, &church.id).unwrap();
 
         let offered = legal_tribute_units(&state, P1, church_updated);
-        // Cost of bp-cheap-unit is 1, cheap param is 0, so enemy cheap unit is NOT offered
+        // bp-cheap-unit costs 1, cheap param is 0, so the enemy cheap unit is NOT offered.
         assert!(!offered.iter().any(|c| c.controller == P2));
     }
 
-    /// R4555000 (fuzz seed 6138): a Dormant card in either backrow is neither offered, nor in a listed
-    /// set, nor accepted by the reducer, while an awake cheap permanent beside it still pays.
+    /// R4555000 (fuzz seed 6138): a Dormant card in either backrow is not offered, not in a listed set, not
+    /// accepted by the reducer, while an awake cheap permanent beside it still pays.
     #[test]
     fn r4555000_a_wide_tribute_never_takes_a_dormant_backrow_card() {
         let mut state = board("r4555000-dormant-field");
@@ -462,7 +462,8 @@ mod r1283_lane_strike {
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, &bunker.id));
         assert_eq!(refused, None);
 
-        // Multiplier is 1 because different lanes! Bunker deals 5 damage, attacker survives and strikes back for 4 (reduced to 1 by Bunker's Armor 3)
+        // Multiplier 1 across lanes: Bunker deals 5, the attacker survives and strikes back for 4 (1 after
+        // Bunker's Armor 3).
         let damage = hits(&events);
         assert_eq!(damage.len(), 2);
         assert_eq!(damage[0], (Some(bunker.id.clone()), attacker.id.clone(), 5, true));
@@ -550,8 +551,8 @@ mod r1283_lane_strike {
         let enemy_same = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1), json!({})); // 4 health
         let enemy_diff = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 2), json!({})); // 4 health
 
-        // Cleaver has 2 attack, Trample, multiplier 3 across lane:
-        // Across lane 1: hit is 2 * 3 = 6. Trample excess over 4 health is 2 to defending hero.
+        // Cleaver: 2 attack, Trample, multiplier 3 across the lane. Across lane 1: 2 * 3 = 6, Trample excess
+        // over 4 health is 2 to the hero.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_same)), 2);
         // Different lane: hit is 2 * 1 = 2. No excess over 4 health, so 0 to defending hero.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_diff)), 0);

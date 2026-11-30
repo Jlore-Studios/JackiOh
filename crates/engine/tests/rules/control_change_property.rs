@@ -19,7 +19,7 @@ const PROPERTY_SEED: u32 = 20260922;
 const BOOKKEEPING_RUNS: u32 = 300;
 const ORACLE_RUNS: u32 = 300;
 const FORCED_RUNS: u32 = 150;
-/// P3 calls `reduce` for every attacker and target, and each call clones the state.
+/// P3 calls `reduce` for every attacker and target, each cloning the state.
 const AGREEMENT_RUNS: u32 = 60;
 
 fn bodies() -> Vec<CardDef> {
@@ -185,7 +185,7 @@ fn playing() -> GameState {
     state
 }
 
-/// Built once per test, on its own thread: `new_game`'s fixture registries are thread-local (SURFACE §8).
+/// Built once per test on its own thread: `new_game`'s fixture registries are thread-local (SURFACE §8).
 fn base() -> GameState {
     playing()
 }
@@ -213,7 +213,7 @@ fn dormant_cards(state: &GameState) -> IndexSet<String> {
         .collect()
 }
 
-/// Every card on the field, dormant pile cards and backrow cards included.
+/// Every card on the field, dormant and backrow included.
 fn field_cards(state: &GameState) -> Vec<CardInstance> {
     PLAYER_IDS
         .into_iter()
@@ -312,7 +312,7 @@ fn effect_of(state: &GameState, verb: &Verb) -> Option<Effect> {
     }
 }
 
-/// Apply the verbs in order, each for its actor, and return every event with the crossed ids.
+/// Apply the verbs in order, each for its actor; return every event and the crossed ids.
 fn apply(state: &mut GameState, verbs: &[Verb]) -> (Vec<GameEvent>, IndexSet<String>) {
     let mut events: Vec<GameEvent> = Vec::new();
     for verb in verbs {
@@ -398,8 +398,8 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
                     assert_eq!(card.summoned_turn, Some(turn), "run {case}: {} crossed", card.id);
                     assert_eq!(card.exertion, FRESH, "run {case}: {} crossed", card.id);
                 } else if before.dormant && !dormant.contains(&card.id) {
-                    // R1829000: a steal took the card above it and no verb here covers one again, so
-                    // it was uncovered; a swap or a rotation lifts whole piles and uncovers nothing.
+                    // R1829000: a steal took the card above it and no verb here covers one again, so it was
+                    // uncovered; a swap or rotation lifts whole piles and uncovers nothing.
                     assert_eq!(
                         card.summoned_turn,
                         Some(turn),
@@ -423,7 +423,7 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
             for (id, before) in &start {
                 let card = find_instance(&state, id);
                 // R747: a card a bounce took off the field is in its controller's hand and theirs now (R12);
-                // every other card is still its first owner's.
+                // every other card is its first owner's.
                 match card {
                     Some(card) if card.zone.z() == ZoneName::Hand => {
                         assert_eq!(card.owner, card.zone.player(), "run {case}: {id} owner in a hand");

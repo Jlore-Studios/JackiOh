@@ -1,13 +1,10 @@
-//! Positions, exertion, attack validation and combat resolution (SPEC §4.1, §4.2, §4.3; BUILD M2-T1, M2-T2,
-//! M2-T4). It orders §4.4's damage pipeline (`damage.rs`) and §4.5's state check (`state_check.rs`), never
-//! re-implementing them.
+//! Positions, exertion, attack validation and combat (SPEC §4.1, §4.2, §4.3; BUILD M2-T1, M2-T2, M2-T4),
+//! ordering §4.4's damage pipeline and §4.5's state check.
 //!
-//! Nothing here is random or asks the player directly; refusals are strings handed back untouched (CLAUDE.md
-//! rule 4). §4.2 step 4's trap window can prompt, and a prompt is state (§9.3), so `declare_attack` is
-//! resumable: the declaration sits in `state.declared_attack` and a paused window owes step 5's combat to
-//! `state.work` under `ATTACK_WINDOW_WORK` (R113, R117). The resume holds only ids, re-read as the state
-//! stands now, since the window can replace every instance (R44's AI turn drives `reduce`, which clones).
-//! `work.rs` calls the `run_owed_*` handlers and `traps.rs` `declared_attack_stands` directly (SURFACE §6.6).
+//! Pure (rule 4). §4.2 step 4's trap window can prompt (§9.3), so `declare_attack` resumes: the declaration
+//! sits in `state.declared_attack` and a paused window owes step 5 to `state.work` under `ATTACK_WINDOW_WORK`
+//! (R113, R117), by ids only, as the window can replace every instance (R44). `work.rs` and `traps.rs` call
+//! in directly (SURFACE §6.6).
 
 use indexmap::IndexMap;
 use serde::de::DeserializeOwned;
@@ -26,10 +23,10 @@ use crate::wire::{GameEvent, Keyword, KeywordKind, PLAYER_IDS, PlayerId, has_key
 use crate::work::{PausedStep, WorkPlan, engine_resume, owe, paused as is_paused, paused_of};
 use crate::zones::live_or;
 
-/// What an attack can be declared on (§4.2 step 2), the damage pipeline's own target type.
+/// What an attack can be declared on (§4.2 step 2).
 pub type AttackTarget = DamageTarget;
 
-/// The two halves of a unit's turn (§4.1). A unit has one of them; Deft Duelist has both (R49).
+/// The two halves of a unit's turn (§4.1); Deft has both (R49).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum ExertionKind {
@@ -37,12 +34,12 @@ pub enum ExertionKind {
     Switch,
 }
 
-/// Every entry point returns the §4.2 refusal reason, or nothing when it went through (SURFACE §4.4.9).
+/// The §4.2 refusal reason, or nothing (SURFACE §4.4.9).
 pub type CombatResult = Result<(), EngineError>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct SwitchPositionOptions {
-    /// False for a switch that is an effect rather than the player's action (R20).
+    /// False for an effect's switch (R20).
     pub spend_exertion: Option<bool>,
     /// Where to put the unit; by default it flips.
     pub to: Option<Position>,
@@ -59,7 +56,7 @@ pub enum AttackAmong {
 
 // Live reads and private copies of `scripts.rs`'s readers (fullsend rule 5).
 
-/// The card as it stands in the state now, or `None` once it is nowhere (it ceased to exist).
+/// The card as it stands now, or `None` once it ceased to exist.
 fn live_card(state: &GameState, card: &CardInstance) -> Option<CardInstance> {
     find_instance(state, &card.id).cloned()
 }
@@ -88,8 +85,7 @@ fn combat_flags() -> Option<DamageFlags> {
     })
 }
 
-/// Flags of the attacker's hit and its Cleave's: combat and `attacking` (Trample applies, no strike back's,
-/// R1750000), plus `poisonous` when an attack modifier grants it (MD-D4, R1120).
+/// The hit's and Cleave's flags: combat, `attacking` (Trample, R1750000) and `poisonous` (MD-D4, R1120).
 fn attack_flags(poisonous: bool) -> Option<DamageFlags> {
     Some(DamageFlags {
         combat: Some(true),
@@ -99,7 +95,7 @@ fn attack_flags(poisonous: bool) -> Option<DamageFlags> {
     })
 }
 
-/// R2783001: `flags` with `via` for the hit's route, the flags as they are with none.
+/// R2783001: `flags` with `via`, the hit's route.
 fn with_via(flags: Option<DamageFlags>, via: Option<KeywordKind>) -> Option<DamageFlags> {
     match via {
         None => flags,
@@ -110,8 +106,8 @@ fn with_via(flags: Option<DamageFlags>, via: Option<KeywordKind>) -> Option<Dama
     }
 }
 
-/// R2783001: unit `id` fell to a First Strike hit (§4.3 step 1) and struck nothing back; its `destroyed` says
-/// so, absent when the hit marked it for exile (R1124).
+/// R2783001: `id` fell unanswered to First Strike (§4.3 step 1), noted on its `destroyed` unless exiled
+/// (R1124).
 fn note_first_strike_kill(sink: &mut EngineSink<'_>, id: &str) {
     let dies = find_instance(sink.state, id).is_some_and(|card| card.marked_exiled != Some(true));
     if dies {
@@ -119,14 +115,13 @@ fn note_first_strike_kill(sink: &mut EngineSink<'_>, id: &str) {
     }
 }
 
-/// What an attack hook owes while it waits (R113): JSON under `KEY` in a `WORK` item of step `"hook"`, which
-/// `work.rs` hands back to its `run_owed_*`.
+/// What an attack hook owes while it waits (R113), as JSON under `KEY` in a `WORK` item of step `"hook"`.
 trait OwedHook: Serialize + DeserializeOwned {
     const WORK: &'static str;
     const KEY: &'static str;
 }
 
-/// The `WORK` item holding `owed`: what a pause owes, and the plan a question in the hook parks under.
+/// The `WORK` item holding `owed`, which a pause owes and a hook's question parks under.
 fn hook_resume<T: OwedHook>(owed: &T) -> Resume {
     let mut data = IndexMap::new();
     data.insert(T::KEY.to_string(), to_json(owed));
@@ -138,15 +133,14 @@ fn owe_engine_hook<T: OwedHook>(sink: &mut EngineSink<'_>, owed: &T) {
     owe(sink, hook_resume(owed));
 }
 
-/// The state an owed item of `T` holds, or `None` where it holds none of `T`'s shape.
+/// The `T` an owed item holds, if any.
 fn owed_of<T: OwedHook>(data: &IndexMap<String, Value>) -> Option<T> {
     serde_json::from_value(data.get(T::KEY)?.clone()).ok()
 }
 
-/// R113: `card`'s attack hook, run as `controller` with `facts` as `ctx.data`; a question parks the rest
-/// beside `owed`. A split hook (`paused`) gets back only `exits_from` and `summoned` (#3503). Under the
-/// testkit the run is reported to the fuzz's I18 first (R5453000), as no marker shows an attack hook
-/// (R2783000).
+/// R113: `card`'s attack hook as `controller`, `facts` as `ctx.data`; a question parks the rest beside
+/// `owed`, a split hook (`paused`) getting back only `exits_from` and `summoned`. Reported to the fuzz's I18
+/// (R5453000), as no marker shows it (R2783000).
 fn run_engine_hook<T: OwedHook>(
     sink: &mut EngineSink<'_>,
     hook: Hook,
@@ -165,7 +159,7 @@ fn run_engine_hook<T: OwedHook>(
     run_engine_hook_unreported(sink, hook, card, controller, owed, facts, paused)
 }
 
-/// `run_engine_hook`'s run with no report, which Frenzy's own step takes alone (R3543003).
+/// `run_engine_hook` unreported, for Frenzy's own step (R3543003).
 fn run_engine_hook_unreported<T: OwedHook>(
     sink: &mut EngineSink<'_>,
     hook: Hook,
@@ -197,19 +191,17 @@ fn run_engine_hook_unreported<T: OwedHook>(
     crate::prompts::run_resumable_list(&mut ctx, &plan, effects, paused)
 }
 
-/// R49: Deft gives two exertions, one attack and one switch, read through §10.4's layers so a granted Deft
-/// counts as a printed one.
+/// R49: Deft gives an attack and a switch, read through §10.4's layers so a granted Deft counts.
 fn has_two_exertions(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
     auras.unit_has(unit, KeywordKind::Deft)
 }
 
-/// R636: attacks the unit may declare a turn, two with Windfury, one otherwise, read through the layers
-/// (§10.4) so a mid-turn grant or loss counts at once.
+/// R636: attacks a turn, two with Windfury, through the layers (§10.4) so a mid-turn grant counts at once.
 pub fn attacks_per_turn(state: &GameState, unit: &CardInstance) -> i32 {
     attacks_per_turn_in(&AuraTable::per_read(state), unit)
 }
 
-/// `attacks_per_turn` read through a sweep's `AuraTable` (#892).
+/// `attacks_per_turn` through a sweep's `AuraTable`.
 pub fn attacks_per_turn_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
     let windfury = if auras.unit_has(unit, KeywordKind::Windfury) {
         WINDFURY_ATTACKS
@@ -225,8 +217,7 @@ pub fn attacks_per_turn_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
     windfury.max(printed)
 }
 
-/// R3550001 (Stinkyscape+ #37): whether two Units stand in each other's lane on opposite sides,
-/// `lane_multiplier_for`'s "across its lane".
+/// R3550001 (Stinkyscape+ #37): two Units across each other's lane, on opposite sides.
 pub fn stands_across(state: &GameState, a: &CardInstance, b: &CardInstance) -> bool {
     let Some(a_slot) = crate::zones::slot_of(state, a) else {
         return false;
@@ -234,28 +225,25 @@ pub fn stands_across(state: &GameState, a: &CardInstance, b: &CardInstance) -> b
     let Some(b_slot) = crate::zones::slot_of(state, b) else {
         return false;
     };
-    // R1081000: a Unit in a backrow zone is in that zone's lane. R3546001: a GIGA meets a lane in either of
-    // its lanes.
+    // R1081000: a backrow zone's Unit is in its lane; R3546001: a GIGA is in both its lanes.
     crate::zones::in_units_row_or_standing(state, a)
         && crate::zones::in_units_row_or_standing(state, b)
         && a_slot.player != b_slot.player
         && crate::giga::lanes_meet(a, b)
 }
 
-/// §4.1: one exertion per turn, attack or switch (R6); Deft spends the two independently (R49). R636:
-/// Windfury attacks again up to `attacks_per_turn`, its first attack already spending the switch.
+/// §4.1: one exertion a turn, attack or switch (R6); Deft has both (R49); Windfury, `attacks_per_turn`
+/// (R636).
 pub fn has_exertion(state: &GameState, unit: &CardInstance, kind: ExertionKind) -> bool {
     has_exertion_in(&AuraTable::per_read(state), unit, kind)
 }
 
-/// `has_exertion` through a sweep's `AuraTable` (#892). A Frozen Unit has neither half (R1174000), nor has a
-/// Dormant card until it awakens (R1839000).
+/// `has_exertion` through an `AuraTable`. Frozen (R1174000) or Dormant (R1839000), a card has neither half.
 pub fn has_exertion_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: ExertionKind) -> bool {
     unit.frozen.is_none() && unit.slumber.is_none() && exertion_unspent_in(auras, unit, kind)
 }
 
-/// R1174000: the unspent half of the unit's exertion, Frozen or not, which a freeze landing now takes away.
-/// Every other reader asks `has_exertion`.
+/// R1174000: whether the half is unspent, Frozen or not, for a freeze landing to take.
 pub fn exertion_unspent(state: &GameState, unit: &CardInstance, kind: ExertionKind) -> bool {
     exertion_unspent_in(&AuraTable::per_read(state), unit, kind)
 }
@@ -275,14 +263,13 @@ pub fn exertion_unspent_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: Exe
     !spent.attacked && !spent.switched
 }
 
-/// §4.1: a unit that entered the field this turn is sick, a Reborn body (R83), a changed controller's (R171)
-/// and one a Stack pile uncovers (R1829000) alike, so this is the one comparison.
+/// §4.1: entered the field this turn, a Reborn body (R83), new controller (R171) or uncovered card (R1829000)
+/// too.
 pub fn is_sick(state: &GameState, unit: &CardInstance) -> bool {
     unit.summoned_turn == Some(state.turn) || stays_sick(state, unit)
 }
 
-/// R5237004: a Unit whose own text keeps it sick while its hook holds (`Script.stays_sick`, FvH #37), on the
-/// field. A Vanilla has no text.
+/// R5237004 (FvH #37): its own text keeps it sick while `Script.stays_sick` holds, on the field.
 fn stays_sick(state: &GameState, unit: &CardInstance) -> bool {
     if !matches!(unit.zone, crate::wire::Zone::Field { .. }) {
         return false;
@@ -299,19 +286,16 @@ fn stays_sick(state: &GameState, unit: &CardInstance) -> bool {
         })
 }
 
-/// §4.1, §6.1: sick with neither Rush nor Charge, §4.2 step 1's refusal and `UnitView.sick` (R849000).
-/// `keywords` are the unit's viewed keywords.
+/// §4.1, §6.1: sick with neither Rush nor Charge in `keywords` (§4.2 step 1, `UnitView.sick`, R849000).
 pub fn is_asleep(state: &GameState, unit: &CardInstance, keywords: &[Keyword]) -> bool {
     is_sick(state, unit)
         && !has_keyword(keywords, KeywordKind::Rush)
         && !has_keyword(keywords, KeywordKind::Charge)
 }
 
-/// R171: a card whose controller changes has entered its new side this turn (§4.1, for `is_sick`), with a
-/// fresh exertion. Every control change on the field calls this, for each card changing sides (dormant and
-/// backrow included) and nothing else. A player modifier a permanent installed and still owns (#79,
-/// `sourceId`) is its lasting effect (§5.1) whose "you" is the controller (§8), so it follows the card to its
-/// new side.
+/// R171: a card changing controller entered its new side this turn (§4.1), exertion fresh; every control
+/// change on the field calls this, per card. A player modifier it installed and owns (`sourceId`) is its
+/// lasting effect (§5.1), "you" being its controller (§8), so it follows the card.
 pub fn enter_new_side(sink: &mut EngineSink<'_>, card: &CardInstance, from: PlayerId) {
     let turn = sink.state.turn;
     let mut controller = card.controller;
@@ -329,20 +313,19 @@ pub fn enter_new_side(sink: &mut EngineSink<'_>, card: &CardInstance, from: Play
     crate::modifiers::move_sourced_modifiers(sink, &card.id, from, controller);
 }
 
-/// §3.2: the card that acts in a zone is its Stack pile's top. One dormant underneath is not on the field for
-/// anything: it neither acts nor can be targeted (R13).
+/// §3.2: a zone's pile top acts; one dormant beneath neither acts nor can be targeted (R13).
 pub fn is_active_on_field(state: &GameState, unit: &CardInstance) -> bool {
     // R446: a Unit a carrier holds acts from its backrow zone, with the carrier acting beneath it.
     crate::zones::acts_on_field(state, unit)
 }
 
-/// R446: a Unit on a carrier (Classic+ #33) can neither attack nor be attacked, declared or forced (R53 never
-/// waives this), so its Taunt binds no attacker (§4.2 step 3).
+/// R446: a carried Unit (Classic+ #33) is out of all combat, even forced (R53); its Taunt binds no one (§4.2
+/// step 3).
 fn carried_out_of_combat(state: &GameState, unit: &CardInstance) -> bool {
     crate::zones::is_carried(state, unit)
 }
 
-/// §4.1: the position the player's own switch puts a unit in (a unit with none is in Attack Position).
+/// §4.1: where the player's own switch puts the unit (none is Attack Position).
 pub fn position_after_switch(unit: &CardInstance) -> Position {
     if unit.position.unwrap_or(Position::Atk) == Position::Atk {
         Position::Def
@@ -351,9 +334,8 @@ pub fn position_after_switch(unit: &CardInstance) -> Position {
     }
 }
 
-/// §4.1, R49, R1174000: why the unit could not switch to `to`, or `Ok`. `switch_position` and `legal_actions`
-/// (`reduce::can_switch`) both read it, so they never disagree. `spend_exertion` is false for an effect's
-/// switch (R20).
+/// §4.1, R49, R1174000: why the unit cannot switch to `to`, for `reduce::can_switch` too; R20 for
+/// `spend_exertion`.
 pub fn why_cannot_switch(
     state: &GameState,
     unit: &CardInstance,
@@ -384,10 +366,8 @@ pub fn why_cannot_switch_in(
     if spend_exertion && !has_exertion_in(auras, unit, ExertionKind::Switch) {
         return Err(EngineError::new("that unit has already acted this turn"));
     }
-    // §4.1: no switch to Defense Position, by action or effect, for a Unit with Can't Defend (R2657000; it
-    // took over `never_defense`, as #65.1 printed it), any Unit while an aura forbids it (R1849006,
-    // Stinkyscape #23), an Indestructible one (R2179000) or an Evasive one, which implies Can't Defend
-    // (R3543002).
+    // §4.1: no switch to Defense under Can't Defend (R2657000), an aura (R1849006), Indestructible
+    // (R2179000), Evasive (R3543002).
     if to == Position::Def
         && (crate::scripts::flags_of(auras.state(), unit).never_defense == Some(true)
             || auras.unit_has(unit, KeywordKind::CantDefend)
@@ -400,9 +380,8 @@ pub fn why_cannot_switch_in(
     Ok(())
 }
 
-/// Flip a unit between Attack and Defense Position (§4.1). The player's action spends the exertion; an
-/// effect's (#48) spends nothing (R20). Defense Position's Taunt and Armor +1 are layers that follow from
-/// `position` alone (§10.4).
+/// Flip a unit's position (§4.1); only the player's action spends the exertion (R20). Defense's buffs are
+/// layers (§10.4).
 pub fn switch_position(
     sink: &mut EngineSink<'_>,
     unit: &CardInstance,
@@ -423,8 +402,7 @@ pub fn switch_position(
     let from = unit.position.unwrap_or(Position::Atk);
     let to = options.to.unwrap_or_else(|| position_after_switch(&unit));
 
-    // R91: asking for the position held "does nothing: no error, no event and no exertion spent", read before
-    // the exertion as there is no switch to refuse.
+    // R91: the position held does nothing, checked before the exertion as there is no switch to refuse.
     if to == from {
         return Ok(());
     }
@@ -444,13 +422,11 @@ pub fn switch_position(
     Ok(())
 }
 
-/// R1174000: why a Frozen Unit may neither declare an attack, switch its own position nor (R2246000) use an
-/// Activate.
+/// R1174000: why a Frozen Unit may not attack, switch itself or (R2246000) Activate.
 pub const FROZEN_REFUSAL: &str = "that Unit is Frozen";
 
-/// §4.2 step 1 in the step's order (exertion, Attack Position, sickness unless Rush or Charge, attack above
-/// 0, no "Can't attack"), after §3.2's "on the field": the order picks the reason a unit failing several ways
-/// reports, so R6's exertion is read before its position.
+/// §4.2 step 1 in order, after §3.2's "on the field": the order picks which reason a unit failing several
+/// reports (R6).
 pub fn why_cannot_declare(state: &GameState, attacker: &CardInstance) -> Result<(), EngineError> {
     why_cannot_declare_in(&AuraTable::per_read(state), attacker)
 }
@@ -467,7 +443,7 @@ pub fn why_cannot_declare_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> 
     if carried_out_of_combat(state, attacker) {
         return Err(EngineError::new("a Unit on a carrier cannot attack"));
     }
-    // R1174000: a Frozen Unit has lost its attack, which it is told ahead of what it spent.
+    // R1174000: told it is Frozen ahead of what it spent.
     if attacker.frozen.is_some() {
         return Err(EngineError::new(FROZEN_REFUSAL));
     }
@@ -494,9 +470,8 @@ pub fn why_cannot_declare_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> 
     Ok(())
 }
 
-/// Every enemy unit whose Taunt (printed, granted or from Defense) forces the target (§4.2 step 3), among
-/// those this attacker may attack at all (B5 E35): a lane-bound Taunt (Classic+ #19.1) frees attackers in
-/// other lanes, and a carried one (R446) binds nobody.
+/// Enemy units whose Taunt forces the target (§4.2 step 3, B5 E35); lane-bound (Classic+ #19.1) or carried
+/// (R446) ones may not.
 fn taunt_wall(auras: &AuraTable<'_>, attacker: &CardInstance, enemy: PlayerId) -> Vec<CardInstance> {
     let state = auras.state();
     crate::zones::active_units_of(state, enemy)
@@ -517,8 +492,7 @@ fn taunt_wall(auras: &AuraTable<'_>, attacker: &CardInstance, enemy: PlayerId) -
         .collect()
 }
 
-/// Steps 1 to 3 of §4.2 as the refusal reason, or `Ok`: the `attack` action's error and `attack_targets`'s
-/// filter, so the two never disagree.
+/// §4.2 steps 1 to 3's refusal, shared by the `attack` action and `attack_targets` so they agree.
 pub fn why_cannot_attack(
     state: &GameState,
     attacker: &CardInstance,
@@ -557,8 +531,7 @@ pub fn why_cannot_attack_in(
             if carried_out_of_combat(state, instance) {
                 return Err(EngineError::new("a Unit on a carrier cannot be attacked"));
             }
-            // R5: attacks are not lane-restricted; flipping the constant restricts a unit to its own lane,
-            // the only reading §3.1's lanes give.
+            // R5: attacks are lane-free; the constant restricts a unit to its own lane (§3.1).
             if LANE_RESTRICTED_ATTACKS {
                 let from = crate::zones::slot_of(state, attacker);
                 let to = crate::zones::slot_of(state, instance);
@@ -573,8 +546,7 @@ pub fn why_cannot_attack_in(
     // B5 E35: the unit restrictions, which a forced attack obeys as well (`force_attack`).
     crate::restrictions::attack_restriction_in(auras, attacker, target)?;
 
-    // §6.1: Rush lifts sickness for unit targets only, Charge for the hero too; step 1 has established a sick
-    // attacker has one.
+    // §6.1: Rush lifts sickness for units only, Charge for the hero too; step 1 ensured one.
     if matches!(target, DamageTarget::Hero { .. })
         && is_sick(state, attacker)
         && !auras.unit_has(attacker, KeywordKind::Charge)
@@ -582,8 +554,7 @@ pub fn why_cannot_attack_in(
         return Err(EngineError::new("Rush cannot hit the hero on its summon turn"));
     }
 
-    // Step 3: while an enemy unit this attacker may attack has Taunt, the target must be one; one that
-    // Ignores Taunt skips it (R3560007, S+ #121).
+    // Step 3: an attackable Taunt must be the target, unless it Ignores Taunt (R3560007, S+ #121).
     let ignores = crate::scripts::flags_of(state, attacker).ignores_taunt == Some(true);
     let wall = if ignores {
         Vec::new()
@@ -609,8 +580,7 @@ pub fn can_attack_in(auras: &AuraTable<'_>, attacker: &CardInstance, target: &At
     why_cannot_attack_in(auras, attacker, target).is_ok()
 }
 
-/// Every target this attacker may legally declare on (§4.2), enemy units in lane order then the hero, for the
-/// action layer and the AI to read.
+/// Every legal target (§4.2), enemy units in lane order then the hero.
 pub fn attack_targets(state: &GameState, attacker: &CardInstance) -> Vec<AttackTarget> {
     attack_targets_in(&AuraTable::per_read(state), attacker)
 }
@@ -632,14 +602,14 @@ pub fn attack_targets_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> Vec<
 /// §4.2 step 2's two targets as one id: an enemy unit's instance id or `hero-<player>`.
 pub(crate) const HERO_TARGET_PREFIX: &str = "hero-";
 
-/// The seat a `hero-<player>` target id names, or None for any other id.
+/// The seat a `hero-<player>` id names.
 pub fn hero_seat_of(target_id: &str) -> Option<PlayerId> {
     let named = target_id.strip_prefix(HERO_TARGET_PREFIX)?;
     PLAYER_IDS.into_iter().find(|seat| seat.as_str() == named)
 }
 
-/// The inverse of `attack_target_id`: the target an `attackDeclared` event (#96) or an open `declaredAttack`
-/// (§4.2 step 5) names. Only this module parses `hero-<player>`.
+/// The inverse of `attack_target_id`, for `attackDeclared` or `declaredAttack` (§4.2 step 5); only here
+/// parses `hero-<player>`.
 pub fn attack_target_of(state: &GameState, target_id: &str) -> Option<AttackTarget> {
     if target_id.starts_with(HERO_TARGET_PREFIX) {
         return hero_seat_of(target_id).map(|player| DamageTarget::Hero { player });
@@ -650,8 +620,8 @@ pub fn attack_target_of(state: &GameState, target_id: &str) -> Option<AttackTarg
     })
 }
 
-/// §4.3's "if D is destroyed here it deals nothing", asked ahead of §4.5 step 1's state check: 0 or less
-/// health or a destroy mark, while an Indestructible unit falls only to max health 0 or less (R69).
+/// §4.3's "destroyed here deals nothing", ahead of §4.5 step 1; Indestructible only at max health 0 or less
+/// (R69).
 fn has_fallen(state: &GameState, unit: &CardInstance) -> bool {
     // R4205000: nor does a unit a steal had no room for, Indestructible or not.
     if !is_active_on_field(state, unit) || unit.unpreventable_destroy == Some(true) {
@@ -672,9 +642,8 @@ fn has_fallen_now(state: &GameState, id: &str) -> bool {
     }
 }
 
-/// MD-D4, R1120: what the board's combat-only attack modifiers add to this attacker's strike on this
-/// defender: every acting card's `attack_mods` summed (attacks added, Poisonous or-ed) over §10.4's aura
-/// sources, each with its own face. R5113000: an Immutable attacker takes only its own.
+/// MD-D4, R1120: combat-only `attack_mods` on this strike over §10.4's aura sources. R5113000: Immutable
+/// takes only its own.
 pub fn attack_mod_for(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> AttackMod {
     let mut out = AttackMod::default();
     for source in crate::layers::aura_sources(state) {
@@ -700,9 +669,8 @@ pub fn attack_mod_for(state: &GameState, attacker: &CardInstance, defender: &Car
     out
 }
 
-/// R3554008 (S+ #107): the weight a sweep of `striker` puts on `struck`: `sweepLane` for lanes that meet,
-/// `sweepAdjacent` (default 1) for lanes one apart, else none; only for a sweeper, on opposite sides, both in
-/// unit rows or standing.
+/// R3554008 (S+ #107): `striker`'s sweep weight on an opposing `struck`: `sweepLane`, `sweepAdjacent`
+/// (default 1) or none.
 pub fn sweep_weight(state: &GameState, striker: &CardInstance, struck: &CardInstance) -> Option<i32> {
     let flags = crate::scripts::flags_of(state, striker);
     let lane = flags.sweep_lane?;
@@ -744,8 +712,7 @@ pub fn lane_multiplier_for(state: &GameState, striker: &CardInstance, struck: &C
     strike_back_multiplier_for(state, striker, struck)
 }
 
-/// R4156000: a strike back's multiplier, lane strike's alone (MD-F14, R1283: across its lane, whichever side
-/// attacked); a sweep's weight is for the sweeper's own attacks (R3554008).
+/// R4156000: a strike back's multiplier, lane strike's (MD-F14, R1283), never a sweep's weight (R3554008).
 pub fn strike_back_multiplier_for(state: &GameState, striker: &CardInstance, struck: &CardInstance) -> i32 {
     let Some(printed) = crate::scripts::flags_of(state, striker).lane_multiplier else {
         return 1;
@@ -756,8 +723,7 @@ pub fn strike_back_multiplier_for(state: &GameState, striker: &CardInstance, str
     let Some(struck_slot) = crate::zones::slot_of(state, struck) else {
         return 1;
     };
-    // R1081000: a Unit in a backrow zone is in that zone's lane. R3546001: a GIGA meets a lane in either of
-    // its lanes.
+    // R1081000: a backrow zone's Unit is in its lane; R3546001: a GIGA is in both its lanes.
     if crate::zones::in_units_row_or_standing(state, striker)
         && crate::zones::in_units_row_or_standing(state, struck)
         && striker_slot.player != struck_slot.player
@@ -769,9 +735,8 @@ pub fn strike_back_multiplier_for(state: &GameState, striker: &CardInstance, str
     }
 }
 
-/// §4.4 step 10: Cleave hits each unit adjacent to the target for the attack, as separate instances.
-/// Belonging to the attack, not the hit, it lands even when Divine Shield, Indestructible or the zero rule
-/// stopped the hit (R63); adjacency never crosses sides (§3.1).
+/// §4.4 step 10: Cleave hits each unit beside the target, even if the hit was stopped (R63); never across
+/// sides (§3.1).
 fn cleave(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -819,8 +784,7 @@ fn cleave(
     }
 }
 
-/// The attacker's hit and Cleave, the attacker read as it strikes. `via` is the main hit's route (R2783001:
-/// First Strike's), never Cleave's.
+/// The attacker's hit and Cleave, read as it strikes; `via` routes the main hit only (R2783001).
 fn strike(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -846,8 +810,8 @@ fn strike(
     sweep(sink, &source, target, cleave_amount, poisonous);
 }
 
-/// R3554008: a sweep's other hits: each other enemy Unit with a weight takes `cleave_amount * weight` as its
-/// own instance, over all `active_units_of`, which no half narrows (R3554003).
+/// R3554008: each other weighted enemy Unit takes `cleave_amount * weight`, among `active_units_of`
+/// (R3554003).
 fn sweep(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -912,17 +876,14 @@ fn strike_back(
     );
 }
 
-/// R783000: whether `attacker` takes the strike back: always, unless it is Ranged and the defender is not.
-/// Read once per combat beside R94's reads, by combat and the lethal projection alike.
+/// R783000: always, unless `attacker` is Ranged and the defender is not; read once per combat, beside R94's.
 pub fn takes_strike_back(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> bool {
     !crate::layers::unit_has(state, attacker, KeywordKind::Ranged)
         || crate::layers::unit_has(state, defender, KeywordKind::Ranged)
 }
 
-/// §4.3's exchange, without validation, exertion or state check: the First Strike step, then the simultaneous
-/// step, both attacks read before either lands. A hero never strikes back; a Defense-Position defender
-/// strikes back with full attack. The caller runs the state check, so both hits land before anything dies
-/// (R59).
+/// §4.3's exchange, unvalidated: First Strike step then simultaneous step, both attacks read before either
+/// lands; a Defense defender strikes back in full. The caller's check comes after both (R59).
 pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target: &AttackTarget) {
     let Some(attacker) = live_card(sink.state, attacker) else {
         return;
@@ -951,11 +912,9 @@ pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target
         return;
     };
 
-    // R94: both attacks are read here, before either lands, so a First Strike survivor is struck back with
-    // the defender's pre-hit attack.
+    // R94: both read before either lands: a First Strike survivor strikes back with its pre-hit attack.
     let strike_back_attack = crate::layers::unit_view(sink.state, &defender).attack;
-    // MD-D4, R1120: combat-only modifiers on this strike, read once beside R94's; the strike back never gets
-    // them.
+    // MD-D4, R1120: combat-only modifiers, read once beside R94's; never on the strike back.
     let bonus = attack_mod_for(sink.state, &attacker, &defender);
     let attack = attack + bonus.attack;
 
@@ -964,8 +923,8 @@ pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target
     let strike_back_attack =
         strike_back_attack * strike_back_multiplier_for(sink.state, &defender, &attacker);
 
-    // R783000: a Ranged attacker's strike lands alone, with no strike back (First Strike's included) unless
-    // the defender is Ranged too. Its Cleave splashes as ever (R783001).
+    // R783000: a Ranged attacker takes no strike back unless the defender is Ranged; its Cleave still
+    // splashes (R783001).
     if !takes_strike_back(sink.state, &attacker, &defender) {
         strike(sink, &attacker, target, hit, attack, bonus.poisonous, None);
         return;
@@ -980,8 +939,8 @@ pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target
         KeywordKind::FirstStrike,
     );
 
-    // Step 1: a lone First Strike hits first; the other side answers in step 2 only if it survives. R2783001:
-    // the strike says First Strike, and a death it caused says nothing struck back.
+    // Step 1: a lone First Strike hits first, answered in step 2 only by a survivor; its kill says so
+    // (R2783001).
     let first = Some(KeywordKind::FirstStrike);
     if attacker_first && !defender_first {
         strike(sink, &attacker, target, hit, attack, bonus.poisonous, first);
@@ -1002,38 +961,33 @@ pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target
         return;
     }
 
-    // Two First Strikers strike together in step 1, two ordinary units in step 2; either way the first death
-    // does not cancel the exchange (R59).
+    // Two First Strikers strike together in step 1, others in step 2; the first death cancels nothing (R59).
     strike(sink, &attacker, target, hit, attack, bonus.poisonous, None);
     strike_back(sink, &defender, &attacker, strike_back_attack, None);
 }
 
-// §4.2 step 4: the trap window between the declaration and the damage (R44, R100, R113, R117)
+// §4.2 step 4: the trap window before the damage (R44, R100, R113, R117)
 
-/// R113: the `resume.hook` of this module's one parked work item, an attack whose step 4 window a prompt
-/// interrupted; no `Script` can hold the name. `work::run_work_item` raises on an unknown hook, since an
-/// unresumable attack spent an exertion and never became damage.
+/// R113: the `resume.hook` of an attack whose step 4 window a prompt interrupted; no `Script` can hold the
+/// name. `work::run_work_item` raises on an unknown hook, as the exertion was spent.
 pub const ATTACK_WINDOW_WORK: &str = "@attackWindow";
 
 /// The window's one owed step: §4.2 step 5's combat.
 const ATTACK_COMBAT_STEP: &str = "combat";
 
-/// R100: "an event the window is scheduled to deliver is not also offered to the immediate trap check". The
-/// window delivers `attackDeclared` itself, so moving §10.3's frontier cursor past it keeps a Field Trap from
-/// answering twice. Per declaration, not per type: a forced attack opens no window (R121). A test's sink may
-/// have its cursor behind the event, and moving it would drop the events between.
+/// R100: the window delivers `attackDeclared` itself, so §10.3's frontier skips it lest a Field Trap answer
+/// twice; a forced attack opens no window (R121). A test's sink may lag the event: moving it would drop the
+/// events between.
 fn withhold_from_frontier(sink: &mut EngineSink<'_>, at: usize) {
-    // Every sink over the action's list shares the frontier, so a loop on another sink (a cast's step-4
-    // window inside the window's traps, R70) sees the cursor move.
+    // Every sink over the action's list shares the frontier, so a nested loop (R70) sees the move.
     if crate::triggers::dispatched(sink) == at {
         crate::triggers::set_dispatched(sink, at + 1);
     }
 }
 
-/// The declaration's ordinary triggers in R68's order (`triggers::dispatch_event`'s second half; step 4's
-/// window replaces the first); they pop after the combat. R212: the board is read after the window, so a card
-/// that moved zones since is on a stay that did not see the declaration (R174), and one whose controller
-/// changed answers for its controller then (R171).
+/// The declaration's ordinary triggers in R68's order (the window replaces `triggers::dispatch_event`'s first
+/// half), popping after combat. R212: the board is read after the window, so moved cards are on new stays
+/// (R174), changed controllers answer (R171).
 fn queue_declaration_triggers(sink: &mut EngineSink<'_>, event: &GameEvent, since: &[GameEvent]) {
     let mut later: Option<crate::stays::LaterMoves> = None;
     for holder in crate::triggers::holders_answering(sink.state, event.event_type()) {
@@ -1061,10 +1015,8 @@ fn queue_declaration_triggers(sink: &mut EngineSink<'_>, event: &GameEvent, sinc
     }
 }
 
-/// Park the rest of the attack (R113) at `state.work_cursor`, past the traps the window still owes, so the
-/// window finishes first; only ids are held. R117: only when the window pauses, never in advance, so a loop
-/// inside the window (My Pawn's AI playout) can neither take nor re-run the combat; pre-parking made a Cry
-/// fire twice (R1).
+/// Park the attack's rest (R113) by id at `state.work_cursor` past the window's traps. R117: only when the
+/// window pauses, so a loop inside can neither take nor re-run combat; pre-parking fired a Cry twice (R1).
 fn owe_declared_attack(sink: &mut EngineSink<'_>, id: &str) {
     let mut data = IndexMap::new();
     data.insert("declaredAttack".to_string(), json!(id));
@@ -1079,10 +1031,9 @@ fn close_window(state: &mut GameState, id: &str) -> Option<DeclaredAttack> {
     }
 }
 
-/// R220: whether a declaration still stands, asked by §4.2 step 5 and the window's later traps. Aimed at the
-/// declared stays (R174), so a departed attacker or target is gone even if a Reborn body (R83) stands there;
-/// the attacker must still be the declarer's and the target its enemy (R173). Otherwise, as in Hearthstone,
-/// it is over: no combat, exertion spent (R44).
+/// R220: whether a declaration stands, for §4.2 step 5 and later traps: the declared stays (R174, so not a
+/// Reborn body, R83), the attacker still the declarer's and the target its enemy (R173). Else it is over,
+/// exertion spent (R44).
 pub fn declared_attack_stands(state: &GameState, open: &DeclaredAttack) -> bool {
     if open.cancelled {
         return false;
@@ -1113,8 +1064,7 @@ pub fn declared_attack_stands(state: &GameState, open: &DeclaredAttack) -> bool 
             return false;
         }
     }
-    // MD-D19, R1122: a redirected attack fights the ally it was re-aimed at; anything else must still be the
-    // attacker's enemy (R173).
+    // MD-D19, R1122: a redirected attack fights its ally; anything else must be an enemy (R173).
     if open.redirected == Some(true)
         && matches!(&target, DamageTarget::Unit { instance } if instance.controller == attacker.controller)
     {
@@ -1123,12 +1073,11 @@ pub fn declared_attack_stands(state: &GameState, open: &DeclaredAttack) -> bool 
     is_enemy_of(attacker, &target)
 }
 
-/// §4.2 step 5 after step 4's window: the combat and state check, if the declaration still stands (R220).
-/// Read back by id, since the window can replace every instance (R44's AI turn); R94's attack read is
-/// `resolve_combat`'s, after the window.
+/// §4.2 step 5 after the window, if the declaration stands (R220), by id as the window can replace instances
+/// (R44); R94 reads after it.
 fn resolve_declared_attack(sink: &mut EngineSink<'_>, id: &str) {
-    // A window opened inside this one owns the field, and this declaration is over either way; in Core only
-    // My Pawn's AI hand-off, which cancels first (R44).
+    // A window opened inside this one owns the field and this declaration is over (R44: My Pawn's AI
+    // hand-off).
     let Some(open) = close_window(sink.state, id) else {
         return;
     };
@@ -1167,8 +1116,7 @@ fn resolve_declared_attack(sink: &mut EngineSink<'_>, id: &str) {
     defend_and_fight(sink, open, since, bounce);
 }
 
-/// §4.2 step 5 once the attacker has answered (R2285000): the defender's side's "one of your Units is
-/// attacked" (R1849008), then the combat.
+/// §4.2 step 5 after the attacker's hook (R2285000): the defender's side's hooks (R1849008), then the combat.
 fn defend_and_fight(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, bounce: bool) {
     // R1849008: the defender's side answers "one of your Units is attacked" before the combat.
     if declared_attack_stands(sink.state, &open) {
@@ -1187,8 +1135,7 @@ fn defend_and_fight(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32,
     fight_declared(sink, open, since, bounce);
 }
 
-/// §4.2 step 5 after the window (and R1849008's hooks): the combat if it still stands (R220), else only the
-/// substitute's bounce.
+/// §4.2 step 5 after the window and R1849008's hooks: the combat if it stands (R220), else only the bounce.
 fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, bounce: bool) {
     if sink.state.result.is_some() {
         return;
@@ -1258,9 +1205,8 @@ fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, b
     }
 }
 
-/// R1202, R1203: the combat a replacement or rider parked (`attack_summon::run_owed`). A standing declared
-/// attack fights; one whose target left first is canceled (`attackCancelled`, MD-E15, exertion spent). A
-/// forced attack fights when attacker and target still act since `since`. Then any substitute's bounce home.
+/// R1202, R1203: a parked combat (`attack_summon::run_owed`): a declared attack fights if it stands, else is
+/// canceled (MD-E15); a forced one fights if both act since `since`. Then any substitute's bounce.
 pub(crate) fn prime_combat(sink: &mut EngineSink<'_>, owed: &crate::attack_summon::OwedAttackSummon) {
     if let Some(open) = &owed.declared {
         if declared_attack_stands(sink.state, open) {
@@ -1305,10 +1251,9 @@ fn target_acts_since(state: &GameState, target: &AttackTarget, since: u32) -> bo
     }
 }
 
-/// §10.3, §4.2 step 4: the traps answer the window before step 5. A trap's events reach the traps at once and
-/// resolve in step 4, before damage (one destroying the attacker leaves no step 5, R220); ordinary triggers
-/// wait for the loop after combat. A trap that asks pauses step 4 again, the combat owed behind it (R113).
-/// False when the combat must not resolve now.
+/// §10.3, §4.2 step 4: the traps answer before step 5, their events reaching the traps at once (an attacker
+/// destroyed leaves no step 5, R220); ordinary triggers wait for combat. A trap that asks pauses again
+/// (R113). False when combat must not resolve now.
 fn window_answered(sink: &mut EngineSink<'_>, id: &str) -> bool {
     crate::triggers::dispatch_pending(sink);
     if sink.state.result.is_some() {
@@ -1339,12 +1284,9 @@ pub fn run_owed_attack(sink: &mut EngineSink<'_>, item: &WorkItem) {
     resolve_declared_attack(sink, &id);
 }
 
-/// The player's attack: §4.2 steps 1 to 5, validation, step 4 (exertion, trap window), then step 5's combat
-/// and state check; a Windfast attack's substitute makes it (R1202). The declaration goes into
-/// `state.declared_attack` (which `cancel_attack` marks, §6.3, R44) before `traps::run_trap_window` (§2.2)
-/// offers it to the traps with R68's side order and R113's parking. A pausing window (R117) owes the combat
-/// behind its traps: queued by `triggers::dispatch_event` it would fire after the damage they exist to
-/// pre-empt.
+/// The player's attack, §4.2 steps 1 to 5, or its Windfast substitute's (R1202). `state.declared_attack`
+/// (§6.3, R44) is set before `traps::run_trap_window` (§2.2) offers it in R68's order. A paused window (R117)
+/// owes combat behind its traps, which must pre-empt the damage (R113).
 pub fn declare_attack(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -1354,9 +1296,8 @@ pub fn declare_attack(
     let chosen = live_target_or_given(sink.state, chosen);
     why_cannot_attack(sink.state, &attacker, &chosen)?;
 
-    // B5 E5, E9: before the trap window, "a friendly unit is targeted": a defender's hand card that
-    // interposes is summoned and takes the attack (`replacements::answer_targeting`). An attack has no source
-    // card, so a `by: "spell"` card (Classic #33, R651) never answers one.
+    // B5 E5, E9: a defender's hand card answering "a friendly unit is targeted" interposes; with no source
+    // card, an attack never meets a `by: "spell"` one (Classic #33, R651).
     let interposer = match &chosen {
         DamageTarget::Unit { instance } => {
             crate::replacements::answer_targeting(sink, instance, attacker.controller, TargetedWhat::Attack)
@@ -1368,9 +1309,8 @@ pub fn declare_attack(
         Some(instance) => DamageTarget::Unit { instance },
     };
 
-    // Step 4's first sentence; R44 never gives it back. R636: only a repeat attack writes `attacks`, keeping
-    // an ordinary exertion's two-flag shape. R1202: the declarer's exertion, Windfast's, whose substitute
-    // emits no declaration.
+    // Step 4's first sentence (R44). R636: only a repeat writes `attacks`. R1202: Windfast's substitute
+    // declares nothing.
     if let Some(live) = find_instance_mut(sink.state, &attacker.id) {
         let attacks = live
             .exertion
@@ -1397,10 +1337,8 @@ pub fn declare_attack(
     declare_instead(sink, &attacker, &target, None, false)
 }
 
-/// R1202: `declare_attack` after its exertion for `attacker`, which may be a substitute. A substitute attacks
-/// only when the unit restrictions allow, else goes home (`substitute_barred`); its declaration carries
-/// `bounce_after` and a post-summon `exits_from`, its event `instead_of` and `forced: false`, so it opens its
-/// trap window like any declared attack.
+/// R1202: `declare_attack` past its exertion for a possible substitute, which attacks only as restrictions
+/// allow (`substitute_barred`), carrying `bounce_after`, `exits_from`, `instead_of` and `forced: false`.
 pub(crate) fn declare_instead(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -1441,9 +1379,7 @@ pub(crate) fn declare_instead(
     let at = sink.events.len();
     sink.events.push(event.clone());
     withhold_from_frontier(sink, at);
-    // The interposer's `summoned` and `redirected` stay on the frontier (R100); the declaration is the
-    // window's. Marked unconditionally: where a replacement parked behind a prompt the cursor has moved on,
-    // and elsewhere marking changes nothing.
+    // The interposer's events stay on the frontier (R100). Marked always: harmless where the cursor moved on.
     let declaration = sink.events[at].clone();
     crate::triggers::mark_dispatched(sink, &[declaration]);
 
@@ -1459,7 +1395,7 @@ pub(crate) fn declare_instead(
     queue_declaration_triggers(sink, &event, &since);
 
     if sink.state.result.is_some() {
-        // The window ended the game; there is no step 5 and nothing to resume into.
+        // The window ended the game; no step 5.
         close_window(sink.state, &declared_id);
         return Ok(());
     }
@@ -1475,9 +1411,8 @@ pub(crate) fn declare_instead(
     Ok(())
 }
 
-/// R1202: a substitute attacks only if §4.2 step 2's restrictions let it attack `target`, declared or forced.
-/// Barred, it makes no attack (Windfast's is spent all the same) and the base face bounces it home, "whether
-/// or not it fought". True when barred.
+/// R1202: a substitute barred by §4.2 step 2 makes no attack (Windfast's spent) and bounces home. True when
+/// barred.
 fn substitute_barred(
     sink: &mut EngineSink<'_>,
     substitute: &CardInstance,
@@ -1496,18 +1431,15 @@ fn substitute_barred(
     true
 }
 
-/// A forced attack (§4.2's last paragraph, R53): it skips steps 1 to 3 and spends no exertion; the target
-/// still strikes back, and its own state check follows. R121: it opens no trap window, so
-/// `state.declared_attack` stays null, nothing cancels it (§6.3; #96's `when` refuses `forced`) and no prompt
-/// splits a card's effect list (§10.3's one unit of work). Its `attackDeclared` still reaches the immediate
-/// check.
+/// A forced attack (§4.2's last paragraph, R53) skips steps 1 to 3 and spends no exertion; the target strikes
+/// back and a check follows. R121: no trap window, so `state.declared_attack` stays null, nothing cancels it
+/// (§6.3) and no prompt splits an effect list (§10.3); `attackDeclared` still reaches the immediate check.
 pub fn force_attack(sink: &mut EngineSink<'_>, attacker: &CardInstance, target: &AttackTarget) {
     force_attack_with(sink, attacker, target, false);
 }
 
-/// `force_attack` with `allies` set for R1848005's melee, whose compulsion reaches the attacker's own side
-/// ("allies can attack each other"), the one change to R173 a melee makes; R5238012: and for a
-/// `forced_attack` naming an ally.
+/// `force_attack` with `allies` for R1848005's melee, its one change to R173, and R5238012's `forced_attack`
+/// on an ally.
 pub(crate) fn force_attack_with(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -1558,12 +1490,12 @@ fn force_attack_with_now(
     {
         return;
     }
-    // R173: the compulsion waives position, sickness and Taunt (R53), never sides: an attacker whose target
-    // is not its enemy is passed over in silence, as R96 passes one gone.
+    // R173: R53 waives position, sickness and Taunt, never sides; a non-enemy target is passed over, as R96
+    // passes one gone.
     if !allies && !is_enemy_of(&attacker, &target) {
         return;
     }
-    // B5 E35: nor the unit restrictions; such an attack is passed over in silence the same way.
+    // B5 E35: nor the unit restrictions, passed over the same way.
     if crate::restrictions::attack_restriction(sink.state, &attacker, &target).is_err() {
         return;
     }
@@ -1573,8 +1505,8 @@ fn force_attack_with_now(
     let (attacker, instead_of, bounce) = match crate::attack_summon::replace_attacker(sink, &attacker) {
         crate::attack_summon::Replaced::By(unit) => {
             let bounce = crate::scripts::flags_of(sink.state, &attacker).bounce_attacker == Some(true);
-            // R1202, R1849005: the substitute faces §4.2 step 2 as Windfast did, before a Prime substitute's
-            // joiners, so `prime_combat` only ever resumes a checked combat.
+            // R1202, R1849005: the substitute faces §4.2 step 2 before a Prime's joiners, so `prime_combat`
+            // resumes checked combat.
             if substitute_barred(sink, &unit, &target, bounce, since) {
                 return;
             }
@@ -1611,8 +1543,7 @@ fn force_attack_with_now(
     }
 }
 
-/// R1202: a forced attack past the replacement (the substitute's own, or one continued after its pick or
-/// joiners), declared with `instead_of`, then its combat and state check.
+/// R1202: a forced attack past the replacement, declared with `instead_of`, then its combat and state check.
 pub(crate) fn force_attack_instead(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -1629,9 +1560,8 @@ pub(crate) fn force_attack_instead(
     forced_combat(sink, attacker, target);
 }
 
-/// A forced attack's combat and state check (R53), after its attacker's "When this attacks" (R2285000),
-/// fought only while attacker and target still act on the stays the attack began on (R174). A question in the
-/// hook owes the rest, combat included (R113), and a run that made this attack owes its own rest behind it.
+/// A forced attack's combat and check (R53) after "When this attacks" (R2285000), while both act on their
+/// starting stays (R174). A question in the hook owes the rest (R113), a run's behind it.
 fn forced_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target: &AttackTarget) {
     if !has_when_attacks(sink.state, attacker) {
         fight(sink, attacker, target, true, None);
@@ -1674,17 +1604,16 @@ pub(crate) fn is_enemy_of(attacker: &CardInstance, target: &AttackTarget) -> boo
     }
 }
 
-/// R53: the named units attack the named target one at a time in the order given (lane order), each its own
-/// combat and state check, stopping once the target is off the field; R174 counts a target that left and came
-/// back (a Reborn body, R83) as gone, and an attacker so returned is passed over in silence (R96). `since:
-/// None` is the mark now.
+/// R53: the units attack the target one at a time in lane order, each with its own check, until it leaves;
+/// R174 counts a returned target (R83) as gone, and R96 passes over a returned attacker. `since: None` is
+/// now.
 pub fn force_attacks_on(
     sink: &mut EngineSink<'_>,
     attackers: &[CardInstance],
     target: &AttackTarget,
     since: Option<u32>,
 ) {
-    // R5432000: the attacks' events are the game's, in the fuzz monitor's run record (R4508002).
+    // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attacks_on_now(sink, attackers, target, since);
@@ -1711,8 +1640,7 @@ fn force_attacks_on_now(
                 return;
             }
         }
-        // R53, R113: the last combat's check (R59) collected a Death that asks; the attackers still to come
-        // are owed, and the answer's drain brings them.
+        // R53, R113: the last check (R59) collected a Death that asks; the attackers still to come are owed.
         if is_paused(sink) {
             owe_forced_run(sink, &attackers[at..], target, since);
             return;
@@ -1724,12 +1652,10 @@ fn force_attacks_on_now(
     }
 }
 
-/// R113: the `resume.hook` of a forced run a Death's prompt stopped between two combats, held by id since
-/// R44's AI turn can replace every instance before the answer.
+/// R113: the `resume.hook` of a forced run a Death's prompt stopped, held by id (R44).
 pub const FORCED_RUN_WORK: &str = "@forcedRun";
 
-/// Park the rest of a run with the mark it began at, so the answer's departures count against the run's stays
-/// too (R174).
+/// Park the rest of a run with its starting mark, so the answer's departures count too (R174).
 fn owe_forced_run(sink: &mut EngineSink<'_>, rest: &[CardInstance], target: &AttackTarget, since: u32) {
     if sink.state.result.is_some() {
         return;
@@ -1757,7 +1683,7 @@ fn owe_forced_run(sink: &mut EngineSink<'_>, rest: &[CardInstance], target: &Att
     owe(sink, engine_resume(FORCED_RUN_WORK, "run", data));
 }
 
-/// `work.rs`'s handler for a forced run a prompt stopped: the same run, where it stopped (R53).
+/// `work.rs`'s handler for a stopped forced run, resumed where it stopped (R53).
 pub fn run_owed_forced_run(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(owed) = item.resume.data.get("run").and_then(Value::as_object) else {
         return;
@@ -1797,9 +1723,8 @@ pub fn run_owed_forced_run(sink: &mut EngineSink<'_>, item: &WorkItem) {
 
 // B5 E35: forced attacks on "a random enemy" and on the unit's own hero
 
-/// B5 E35: what a forced attack on "a random enemy" draws from: enemy units in lane order, then the enemy
-/// hero for "an enemy". R53 waives position, sickness and Taunt; the unit restrictions and carriers (R446)
-/// still narrow it, so no roll lands on a carried Unit.
+/// B5 E35: enemy units in lane order, then the hero for "an enemy"; R53 waives Taunt, but restrictions and
+/// R446 narrow it.
 pub fn random_attack_targets(
     state: &GameState,
     attacker: &CardInstance,
@@ -1824,10 +1749,9 @@ pub fn random_attack_targets(
         .collect()
 }
 
-/// B5 E35: `times` forced attacks (R53), each on a target drawn from the match rng among those the attacker
-/// may attack then (Classic #78, Classic+ #19.2), each its own combat and state check, stopping once the
-/// attacker has left its stay or has nothing to attack. A Death between two that asks owes the rest
-/// (`FORCED_RANDOM_WORK`, R113).
+/// B5 E35: `times` forced attacks (R53) on targets drawn from the match rng (Classic #78, Classic+ #19.2),
+/// each with its own check, until the attacker leaves or has no target. A Death that asks owes the rest
+/// (R113).
 pub fn force_attacks_random(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -1835,7 +1759,7 @@ pub fn force_attacks_random(
     times: i32,
     since: Option<u32>,
 ) {
-    // R5432000: the attacks' events are the game's, in the fuzz monitor's run record (R4508002).
+    // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attacks_random_now(sink, attacker, among, times, since);
@@ -1877,7 +1801,7 @@ fn force_attacks_random_now(
     }
 }
 
-/// R113: the `resume.hook` of a random forced run a Death's question stopped between two attacks.
+/// R113: the `resume.hook` of a random forced run a Death's question stopped.
 pub const FORCED_RANDOM_WORK: &str = "@forcedRandom";
 
 fn owe_forced_random(sink: &mut EngineSink<'_>, attacker: &str, among: AttackAmong, left: i32, since: u32) {
@@ -1890,7 +1814,7 @@ fn owe_forced_random(sink: &mut EngineSink<'_>, attacker: &str, among: AttackAmo
     owe(sink, engine_resume(FORCED_RANDOM_WORK, "run", data));
 }
 
-/// `work.rs`'s handler for a random forced run a prompt stopped: the same run, where it stopped.
+/// `work.rs`'s handler for a stopped random forced run.
 pub fn run_owed_forced_random(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(owed) = item.resume.data.get("run").and_then(Value::as_object) else {
         return;
@@ -1915,11 +1839,10 @@ pub fn run_owed_forced_random(sink: &mut EngineSink<'_>, item: &WorkItem) {
     force_attacks_random(sink, &attacker, among, left as i32, Some(since as u32));
 }
 
-/// B5 E35: a forced attack on the unit's OWN hero (Classic+ #19.5 while Berserk), the one change to R53's
-/// compulsion that R173 never allows elsewhere. A hero never strikes back (§4.3), the combat has its own
-/// state check, and the unit restrictions hold.
+/// B5 E35: a forced attack on its OWN hero (Classic+ #19.5), excepting R173 under R53; no strike back (§4.3),
+/// restrictions hold.
 pub fn force_attack_own_hero(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
-    // R5432000: the attack's events are the game's, in the fuzz monitor's run record (R4508002).
+    // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attack_own_hero_now(sink, attacker);
@@ -1952,14 +1875,13 @@ fn force_attack_own_hero_now(sink: &mut EngineSink<'_>, attacker: &CardInstance)
     forced_combat(sink, &attacker, &target);
 }
 
-// R1848005: the melee, every Unit on the field attacking another until one is left
+// R1848005: the melee, Units attacking each other until one is left
 
-/// R1848005 (Stinkyscape #120, "allies can attack each other, max 20 attacks"): up to `attacks` forced
-/// attacks (R53), each between a pair drawn from the match rng among the Units acting on the field (active
-/// player's first; none beneath a Stack, R13, nor carried, R446), never a hero. Each is its own combat and
-/// state check; a question owes the rest (R113).
+/// R1848005 (Stinkyscape #120): up to `attacks` forced attacks (R53) between pairs drawn from the match rng
+/// among acting Units (none beneath a Stack, R13, nor carried, R446), never a hero, each with its own check;
+/// a question owes the rest (R113).
 pub fn run_melee(sink: &mut EngineSink<'_>, attacks: i32) {
-    // R5432000: the melee's attacks are the game's, in the fuzz monitor's run record (R4508002).
+    // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     run_melee_now(sink, attacks);
@@ -1985,9 +1907,8 @@ fn run_melee_now(sink: &mut EngineSink<'_>, attacks: i32) {
     }
 }
 
-/// R1848005: a melee's next pair, the attacker drawn among fighters that have a target, then its target, or
-/// `None` when at most one Unit is left or none may attack another. Two draws per attack, none without a
-/// pair.
+/// R1848005: an attacker drawn among those with a target, then its target; two draws per attack, none without
+/// a pair.
 fn melee_pair(sink: &mut EngineSink<'_>) -> Option<(CardInstance, AttackTarget)> {
     let pairs: Vec<(CardInstance, Vec<AttackTarget>)> = {
         let state = &*sink.state;
@@ -2021,7 +1942,7 @@ fn melee_pair(sink: &mut EngineSink<'_>) -> Option<(CardInstance, AttackTarget)>
     Some((attacker, target))
 }
 
-/// R113: the `resume.hook` of a melee a combat's question stopped between two attacks.
+/// R113: the `resume.hook` of a melee a question stopped.
 pub const MELEE_WORK: &str = "@melee";
 
 /// (`{ left }`: the attacks the melee may still make.)
@@ -2034,7 +1955,7 @@ fn owe_melee(sink: &mut EngineSink<'_>, left: i32) {
     owe(sink, engine_resume(MELEE_WORK, "run", data));
 }
 
-/// `work.rs`'s handler for a melee a prompt stopped: the same melee, with the attacks it has left.
+/// `work.rs`'s handler for a stopped melee, with the attacks it has left.
 pub fn run_owed_melee(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(left) = item.resume.data.get("left").and_then(Value::as_i64) else {
         return;
@@ -2042,14 +1963,13 @@ pub fn run_owed_melee(sink: &mut EngineSink<'_>, item: &WorkItem) {
     run_melee(sink, left as i32);
 }
 
-// "When this attacks": the attacker's `whenAttacks` hook, before any damage of its attack (R2285000)
+// "When this attacks": `whenAttacks`, before any damage (R2285000)
 
-/// R113: the `resume.hook` of an attacker's `whenAttacks` owed before its combat (its rest after its own
-/// question, or its state check), then the rest of the attack.
+/// R113: the `resume.hook` of a `whenAttacks` owed before combat (its rest, or its check), then the attack's
+/// rest.
 pub const WHEN_ATTACKS_WORK: &str = "@whenAttacks";
 
-/// The facts an attack hands its attacker's `whenAttacks` hook in `ctx.data`: the target (a unit's id or
-/// `hero-<player>`) and whether it was forced (R53).
+/// `ctx.data` for a `whenAttacks` hook: the target (unit id or `hero-<player>`) and whether forced (R53).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct WhenAttacksFacts {
@@ -2065,9 +1985,8 @@ pub fn when_attacks_of(ctx: &crate::script::EffectContext<'_>) -> Option<WhenAtt
     Some(WhenAttacksFacts { target_id, forced })
 }
 
-/// What an owed `@whenAttacks` carries, all JSON: the declaration a declared attack stands on, or a forced
-/// one's (`declared: None`) attacker, target and starting stays, by id (R44's AI turn can replace every
-/// instance).
+/// An owed `@whenAttacks`: the declaration, or a forced attack's (`declared: None`) ids and starting stays
+/// (R44).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct OwedWhenAttacks {
@@ -2076,8 +1995,8 @@ struct OwedWhenAttacks {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     declared: Option<DeclaredAttack>,
     since: u32,
-    /// How far it got: `None` before the hook is done, `"check"` once only its state check is owed,
-    /// `"attack"` once only the attack's rest is.
+    /// How far it got: `None` mid-hook, `"check"` with only its check owed, `"attack"` with only the
+    /// attack's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     stage: Option<String>,
 }
@@ -2095,10 +2014,8 @@ fn has_when_attacks(state: &GameState, card: &CardInstance) -> bool {
     crate::scripts::script_of(state, card).when_attacks.is_some()
 }
 
-/// R2285000: the attacker's hook (from `paused` when a question split it), then its state check (R59), for
-/// the attacker's controller, a new one only while the attacker still acts. Returns the attack to go on with,
-/// retargeted when the hook transformed its target (R2285002); `None` when the game ended or a question
-/// stopped it, its rest owed on `state.work` (R113).
+/// R2285000: the hook (from `paused` if split), then its check (R59). Returns the attack to go on with,
+/// retargeted after a Transform (R2285002); `None` when the game ended or a question stopped it (R113).
 fn answer_when_attacks(
     sink: &mut EngineSink<'_>,
     owed: &OwedWhenAttacks,
@@ -2129,13 +2046,13 @@ fn answer_when_attacks(
     let mut followed = retargeted(owed, &followed_target(sink, &owed.target_id, from));
     match status {
         crate::prompts::ListStatus::Done => check_after_when_attacks(sink, &followed),
-        // The hook's last effect asked: the hook is done, and its check waits for the answer.
+        // The hook's last effect asked: its check waits for the answer.
         crate::prompts::ListStatus::Asked => {
             followed.stage = Some(CHECK_STAGE.to_string());
             owe_engine_hook(sink, &followed);
             None
         }
-        // Parked: the hook's rest is on `state.work`, and takes the target the hook already transformed.
+        // Parked: the hook's rest is on `state.work`, with the transformed target.
         crate::prompts::ListStatus::Parked => {
             if followed.target_id != owed.target_id {
                 repark_retargeted(sink, owed, &followed);
@@ -2146,7 +2063,7 @@ fn answer_when_attacks(
     }
 }
 
-/// The state check after the hook (R59); a Death's question there owes the rest of the attack.
+/// The check after the hook (R59); a Death's question owes the rest.
 fn check_after_when_attacks(sink: &mut EngineSink<'_>, owed: &OwedWhenAttacks) -> Option<OwedWhenAttacks> {
     crate::state_check::state_check(sink);
     if is_paused(sink) {
@@ -2160,8 +2077,7 @@ fn check_after_when_attacks(sink: &mut EngineSink<'_>, owed: &OwedWhenAttacks) -
     Some(owed.clone())
 }
 
-/// R2285002: the Unit an attack's target became, following each `transformed` since `from`: §6.3's Transform
-/// puts a new instance in the same place, and the attack goes on against it.
+/// R2285002: the Unit the target became, following each `transformed` since `from` (§6.3).
 fn followed_target(sink: &EngineSink<'_>, target_id: &str, from: usize) -> String {
     let mut id = target_id.to_string();
     for event in sink.events.get(from..).unwrap_or(&[]) {
@@ -2187,8 +2103,7 @@ fn retargeted(owed: &OwedWhenAttacks, target_id: &str) -> OwedWhenAttacks {
     owed
 }
 
-/// R2285002: an item parked mid-hook carries the attack as the hook began; re-park it against the target's
-/// new instance.
+/// R2285002: re-park a mid-hook item against the target's new instance.
 fn repark_retargeted(sink: &mut EngineSink<'_>, was: &OwedWhenAttacks, now: &OwedWhenAttacks) {
     let parked = sink.state.work.iter_mut().find(|item| {
         item.resume.hook == WHEN_ATTACKS_WORK
@@ -2201,8 +2116,7 @@ fn repark_retargeted(sink: &mut EngineSink<'_>, was: &OwedWhenAttacks, now: &Owe
     }
 }
 
-/// `work.rs`'s handler: the hook (or its rest, or its check) where the pause left it, then the attack's rest:
-/// a declared one's defenders and combat, a forced one's combat (R113).
+/// `work.rs`'s handler: the hook, rest or check where it paused, then the attack's rest (R113).
 pub fn run_owed_when_attacks(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(owed) = owed_of::<OwedWhenAttacks>(&item.resume.data) else {
         return;
@@ -2222,17 +2136,14 @@ pub fn run_owed_when_attacks(sink: &mut EngineSink<'_>, item: &WorkItem) {
     }
 }
 
-// "After this attacks": the attacker's `afterAttack` hook, once the combat's state check has closed
+// "After this attacks": `afterAttack`, once the combat's check has closed
 
-/// R113: the `resume.hook` of an attacker's `afterAttack` owed behind its combat's closing check (a Death
-/// there asked), or of its rest after its own question, with the check after it.
+/// R113: the `resume.hook` of an `afterAttack` owed behind its combat's check, or its rest after its
+/// question.
 pub const AFTER_ATTACK_WORK: &str = "@afterAttack";
 
-/// The facts a combat hands its attacker's `afterAttack` hook in `ctx.data`: the target (a unit's id or
-/// `hero-<player>`), the units the attacker's lethal hits destroyed (R42's killer: the attacked unit and
-/// Cleave's kills), whether the attacker still stands on its stay once the check has closed (false only for a
-/// "Whenever this attacks" whose attacker died or left, R2396000; R2285001), and whether the attack was
-/// forced (R53).
+/// `ctx.data` for an `afterAttack` hook: the target, the attacker's kills (R42, Cleave's too), whether it
+/// still stands (false only for "Whenever this attacks", R2396000; R2285001), and `forced` (R53).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AfterAttackFacts {
@@ -2242,7 +2153,7 @@ pub struct AfterAttackFacts {
     pub forced: bool,
 }
 
-/// The combat facts an `afterAttack` hook was handed, or `None` outside one.
+/// The facts an `afterAttack` hook was handed.
 pub fn after_attack_of(ctx: &crate::script::EffectContext<'_>) -> Option<AfterAttackFacts> {
     let data = &ctx.data;
     let target_id = data.get("targetId")?.as_str()?.to_string();
@@ -2260,17 +2171,17 @@ pub fn after_attack_of(ctx: &crate::script::EffectContext<'_>) -> Option<AfterAt
     })
 }
 
-/// What an owed `afterAttack` carries, all JSON: the combat's facts and the attacker as it fought.
+/// What an owed `afterAttack` carries: the facts and the attacker as it fought.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct OwedAfterAttack {
     attacker_id: String,
-    /// The attacker just before the check that closed its combat (R78, R89): whose it was in that combat.
+    /// The attacker before its combat's closing check (R78, R89).
     snapshot: CardInstance,
     target_id: String,
     destroyed_ids: Vec<String>,
     forced: bool,
-    /// The field's departures before that check, to tell a survivor from a Reborn body (R174).
+    /// Departures before that check, to tell a survivor from a Reborn body (R174).
     since: u32,
     /// Judged once, as the hook first runs, when the check has closed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2278,7 +2189,7 @@ struct OwedAfterAttack {
     /// R3543003: whether Frenzy answers, judged once with survived.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     frenzy: Option<bool>,
-    /// The hook is done and only the state check that follows it is owed. Only ever `Some(true)`.
+    /// Only its check is owed. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     check_only: Option<bool>,
 }
@@ -2290,11 +2201,10 @@ impl OwedHook for OwedAfterAttack {
     const KEY: &'static str = AFTER_ATTACK_KEY;
 }
 
-/// R113: the `resume.hook` of a combat's Radiant copies (MD-D20, R1123) that a Death hook's question stopped
-/// before they were summoned.
+/// R113: the `resume.hook` of a combat's Radiant copies (MD-D20, R1123) a Death's question stopped.
 pub const COMBAT_COPIES_WORK: &str = "@combatCopies";
 
-/// One fresh copy MD-D20 owes: by definition and face (R409's reading), for `player`.
+/// One copy MD-D20 owes, by definition and face (R409), for `player`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 struct CombatCopy {
@@ -2302,7 +2212,7 @@ struct CombatCopy {
     radiant: bool,
 }
 
-/// What an owed `@combatCopies` item carries, all JSON.
+/// What an owed `@combatCopies` carries.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 struct OwedCombatCopies {
@@ -2312,8 +2222,8 @@ struct OwedCombatCopies {
 
 const COMBAT_COPIES_KEY: &str = "copies";
 
-/// MD-D20, R1123: the fresh copies this combat owes `player`, one per `Destroyed` since `from` whose killer
-/// was a combatant, by definition and face, in event order; a Death hook's victim is no copy.
+/// MD-D20, R1123: copies owed `player`, one per `Destroyed` since `from` by a combatant, none for a Death
+/// hook's.
 fn combat_copies(
     sink: &EngineSink<'_>,
     attacker_id: &str,
@@ -2343,8 +2253,7 @@ fn combat_copies(
         .collect()
 }
 
-/// MD-D20, R1123: summon the owed copies for `player` left to right (R64), a full board taking fewer: fresh
-/// cards by definition and face, no Cry, sick, as R409 reads copies.
+/// MD-D20, R1123: summon the copies left to right (R64) as room allows: fresh, no Cry, sick (R409).
 fn apply_combat_copies(sink: &mut EngineSink<'_>, player: PlayerId, copies: &[CombatCopy]) {
     use crate::effects::summon::{SummonArgs, summon};
     use crate::effects::targets::PlayerSpec;
@@ -2377,7 +2286,7 @@ fn owe_combat_copies(sink: &mut EngineSink<'_>, player: PlayerId, copies: &[Comb
     owe(sink, engine_resume(COMBAT_COPIES_WORK, "copies", data));
 }
 
-/// `work.rs`'s handler for owed Radiant copies: the same copies, where the pause left them (R113).
+/// `work.rs`'s handler for owed Radiant copies (R113).
 pub fn run_owed_combat_copies(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(raw) = item.resume.data.get(COMBAT_COPIES_KEY) else {
         return;
@@ -2391,16 +2300,12 @@ pub fn run_owed_combat_copies(sink: &mut EngineSink<'_>, item: &WorkItem) {
     apply_combat_copies(sink, owed.player, &owed.copies);
 }
 
-/// The state check that closes a combat (§4.2 step 5, §4.3 step 3, R53), then the attacker's `afterAttack`
-/// hook (Classic+ #73.1, Stinkyscape #91): only for an attacker still on its stay (R2285001), or for a
-/// "Whenever this attacks" (Core #32) whatever became of it (R2396000). A called-off attack (R44, R220) never
-/// gets here. The hook is a whole effect, so a check follows it (R59); a question in it, or in the check
-/// before it, owes the rest to `state.work` (R113).
+/// The check closing a combat (§4.2 step 5, §4.3 step 3, R53), then `afterAttack` (Classic+ #73.1) for an
+/// attacker still on its stay (R2285001) or any "Whenever this attacks" (Core #32, R2396000); not for a
+/// called-off attack (R44, R220). A check follows the hook (R59); a question owes the rest (R113).
 ///
-/// MD-D20, R1123: when `copies_for` names a player, their fresh copies of what the combatants destroyed come
-/// right after the check, before `afterAttack`. R4591003: one call fights the combat (`resolve_combat`, then
-/// `close_combat` over the same event window), so the defender's `afterAttacked` facts sum this combat's
-/// hits.
+/// MD-D20, R1123: `copies_for`'s copies follow the check. R4591003: one event window, so `afterAttacked` sums
+/// the hits.
 fn fight(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -2422,7 +2327,7 @@ fn close_combat(
     fought_from: usize,
 ) {
     let snapshot = live_or(sink.state, attacker);
-    // MD-C26: the defender as it fought, before the closing check; a pure read (no rng), so replays hold.
+    // MD-C26: the defender before the check; a pure read (no rng), so replays hold.
     let defender_snapshot = match target {
         DamageTarget::Unit { instance } => Some(live_or(sink.state, instance)),
         DamageTarget::Hero { .. } => None,
@@ -2443,8 +2348,7 @@ fn close_combat(
     if sink.state.result.is_some() {
         return;
     }
-    // R2199000: the attacker's side's "after one of your Units attacks" cards, read as the check closes, run
-    // after the combatants' own hooks.
+    // R2199000: "after one of your Units attacks", read at the check, run after the combatants' hooks.
     let allies = OwedAllyAttack {
         attacker_id: snapshot.id.clone(),
         target_id: crate::reduce::attack_target_id(target),
@@ -2473,9 +2377,8 @@ fn close_combat(
     }
 }
 
-/// R4591003 (IA #156): the damage the defender took in its combat, the sum of `Damage` the combat's `window`
-/// (its fight, before the closing check) landed on it after Armor (Divine Shield lands none). `None` when
-/// nothing landed, so such a combat owes no new JSON (D14).
+/// R4591003 (IA #156): `Damage` in `window` on the defender after Armor; `None` if none, owing no new JSON
+/// (D14).
 fn damage_taken_in(sink: &EngineSink<'_>, defender_id: &str, window: &std::ops::Range<usize>) -> Option<i32> {
     let end = window.end.min(sink.events.len());
     let taken: i32 = sink.events[window.start.min(end)..end]
@@ -2490,8 +2393,7 @@ fn damage_taken_in(sink: &EngineSink<'_>, defender_id: &str, window: &std::ops::
     (taken > 0).then_some(taken)
 }
 
-/// MD-C26: the attacker's `afterAttack`, then the defender's `afterAttacked`, each if it has one. `fought` is
-/// the combat's event window from its fight (R4591003) to its closing check.
+/// MD-C26: `afterAttack`, then `afterAttacked`; `fought` spans the fight (R4591003) to the check.
 fn combatant_hooks(
     sink: &mut EngineSink<'_>,
     snapshot: CardInstance,
@@ -2531,20 +2433,20 @@ fn combatant_hooks(
             check_only: None,
         };
         if is_paused(sink) {
-            // R1026, R113: owed behind the check, and the defender's `afterAttacked` is owed after it below.
+            // R1026, R113: owed behind the check, the defender's owed after it.
             owe_engine_hook(sink, &owed);
         } else {
             run_after_attack(sink, &owed, None);
         }
     }
-    // MD-C26: then the defender's `afterAttacked`, once per combat it was attacked in (never a hero).
+    // MD-C26: the defender's `afterAttacked`, once per combat (never a hero).
     if let Some(defender) = defender_snapshot
         && crate::scripts::script_of(sink.state, &defender)
             .after_attacked
             .is_some()
     {
-        // R4591003: named only in a game holding an Infinite Assault card (`recursion_log::kept`), so no
-        // other game's owed hook or data moves (D14).
+        // R4591003: only in an Infinite Assault game (`recursion_log::kept`), so no other game's data moves
+        // (D14).
         let damage_taken = crate::recursion_log::kept(sink.state)
             .then(|| damage_taken_in(sink, &defender.id, &fought))
             .flatten();
@@ -2567,7 +2469,7 @@ fn combatant_hooks(
     }
 }
 
-/// The attacker's hook, from `paused` when a question split it, then the check that follows it.
+/// The attacker's hook (from `paused` if split), then its check.
 fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: Option<PausedStep>) {
     let script = crate::scripts::script_of(sink.state, &owed.snapshot);
     let hook = script.after_attack.clone();
@@ -2581,7 +2483,7 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
                 && !crate::stays::left_field_after(sink.state, owed.since, &live.id)
         })
     });
-    // R3543003: judged once, as `survived` is: Frenzy as the check closes, and its target among its kills.
+    // R3543003: judged once, as `survived` is, with its target among its kills.
     let frenzy = owed.frenzy.unwrap_or_else(|| {
         survived
             && owed.destroyed_ids.contains(&owed.target_id)
@@ -2592,11 +2494,10 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
     if hook.is_none() && !frenzy {
         return;
     }
-    // R5453000: a step running Frenzy's "may attack again" alone runs no text of the card's.
+    // R5453000: Frenzy's step alone runs none of the card's text.
     let own_text = hook.is_some();
-    // R2285001, R2396000: an "After this attacks" for a gone attacker does nothing and owes no check; a
-    // "Whenever this attacks" runs as the snapshot it fought with (as `run_after_attacked` runs a dead
-    // defender), and once, a Reborn body not being it.
+    // R2285001, R2396000: "After this attacks" needs a live attacker; "Whenever this attacks" runs once as
+    // its snapshot.
     let self_card = match (live, survived) {
         (Some(live), true) => live,
         _ if script.after_attack_even_if_gone => owed.snapshot.clone(),
@@ -2616,9 +2517,9 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
     if !survived {
         data.insert(crate::prompts::SELF_KEY.to_string(), to_json(&owed.snapshot));
     }
-    // R426: its controller in that combat, though a Death in the check took it since.
+    // R426: its controller in that combat, though a Death took it since.
     let controller = owed.snapshot.controller;
-    // R3543003: Frenzy's "this may attack again" runs first, before the card's own "After this attacks".
+    // R3543003: Frenzy's "may attack again" runs before the card's own text.
     let hook: Hook = std::sync::Arc::new(move |ctx: &mut crate::script::EffectContext<'_>| {
         let mut effects = Vec::new();
         if frenzy {
@@ -2642,7 +2543,7 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
     };
     match status {
         crate::prompts::ListStatus::Done => crate::state_check::state_check(sink),
-        // The hook's last effect asked: the hook is done, and the check after it waits for the answer.
+        // The hook's last effect asked: its check waits for the answer.
         crate::prompts::ListStatus::Asked => {
             judged.check_only = Some(true);
             owe_engine_hook(sink, &judged);
@@ -2651,7 +2552,7 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
     }
 }
 
-/// `work.rs`'s handler: the hook (or its rest), then the check, where the pause left them (R113).
+/// `work.rs`'s handler: the hook or rest, then the check (R113).
 pub fn run_owed_after_attack(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(owed) = owed_of::<OwedAfterAttack>(&item.resume.data) else {
         return;
@@ -2663,15 +2564,14 @@ pub fn run_owed_after_attack(sink: &mut EngineSink<'_>, item: &WorkItem) {
     run_after_attack(sink, &owed, paused_of(&item.resume.data));
 }
 
-// "After this is attacked": the defender's `afterAttacked` hook (Meditative #49.3, MD-C26, R1026)
+// "After this is attacked": `afterAttacked` (Meditative #49.3, MD-C26, R1026)
 
-/// R113: the `resume.hook` of a defender's `afterAttacked` owed behind its combat's closing check, or of its
-/// rest after its own question, with the check after it.
+/// R113: the `resume.hook` of an `afterAttacked` owed behind its combat's check, or its rest after its
+/// question.
 pub const AFTER_ATTACKED_WORK: &str = "@afterAttacked";
 
-/// The facts a combat hands its defender's `afterAttacked` hook in `ctx.data`: the attacker's id, whether the
-/// attack was forced (R53), whether the attacker survived the closing check, and the defender's damage taken
-/// (R4591003, 0 when none landed). The attacker's hook runs first (MD-C26).
+/// `ctx.data` for `afterAttacked`: attacker id, `forced` (R53), attacker survived, damage taken (R4591003);
+/// after MD-C26's.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AfterAttackedFacts {
@@ -2681,7 +2581,7 @@ pub struct AfterAttackedFacts {
     pub damage_taken: i32,
 }
 
-/// The combat facts an `afterAttacked` hook was handed, or `None` outside one.
+/// The facts an `afterAttacked` hook was handed.
 pub fn after_attacked_of(ctx: &crate::script::EffectContext<'_>) -> Option<AfterAttackedFacts> {
     let data = &ctx.data;
     let attacker_id = data.get("attackerId")?.as_str()?.to_string();
@@ -2696,28 +2596,27 @@ pub fn after_attacked_of(ctx: &crate::script::EffectContext<'_>) -> Option<After
     })
 }
 
-/// What an owed `afterAttacked` carries, all JSON: the combat's facts and the defender as it fought.
+/// What an owed `afterAttacked` carries: the facts and the defender as it fought.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct OwedAfterAttacked {
     defender_id: String,
-    /// The defender just before the check that closed its combat (R78, R89): its self if it died.
+    /// The defender before the closing check (R78, R89): its self if it died.
     snapshot: CardInstance,
     attacker_id: String,
     forced: bool,
-    /// The field's departures before that check, to tell a survivor from a Reborn body (R174).
+    /// Departures before that check, to tell a survivor from a Reborn body (R174).
     since: u32,
     /// Judged once, as the hook first runs, when the check has closed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     defender_survived: Option<bool>,
-    /// Judged once, beside it: whether the attacker is still on the field it attacked from.
+    /// Judged beside it: whether the attacker is still where it attacked from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     attacker_survived: Option<bool>,
-    /// R4591003: the defender's damage taken in the combat, judged as the hook first runs; set only above 0,
-    /// so a hitless combat owes no new JSON (D14).
+    /// R4591003: damage taken, judged as the hook first runs; only above 0, so no new JSON (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     damage_taken: Option<i32>,
-    /// The hook is done and only the state check that follows it is owed. Only ever `Some(true)`.
+    /// Only its check is owed. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     check_only: Option<bool>,
 }
@@ -2729,15 +2628,14 @@ impl OwedHook for OwedAfterAttacked {
     const KEY: &'static str = AFTER_ATTACKED_KEY;
 }
 
-/// Whether this card still stands on the stay it fought from: live, acting, not left since the check's mark,
-/// as `run_after_attack` judges its attacker.
+/// Whether this card still stands on its stay since the check's mark, as `run_after_attack` judges.
 fn fought_on(state: &GameState, since: u32, id: &str) -> bool {
     find_instance(state, id).is_some_and(|live| {
         is_active_on_field(state, live) && !crate::stays::left_field_after(state, since, &live.id)
     })
 }
 
-/// The defender's hook, from `paused` when a question split it, then the check that follows it.
+/// The defender's hook (from `paused` if split), then its check.
 fn run_after_attacked(sink: &mut EngineSink<'_>, owed: &OwedAfterAttacked, paused: Option<PausedStep>) {
     let Some(hook) = crate::scripts::script_of(sink.state, &owed.snapshot)
         .after_attacked
@@ -2760,8 +2658,7 @@ fn run_after_attacked(sink: &mut EngineSink<'_>, owed: &OwedAfterAttacked, pause
         attacker_survived: Some(attacker_survived),
         ..owed.clone()
     };
-    // A survivor is itself; one that died is the snapshot it fought with, which a continuation reads back too
-    // (`prompts::SELF_KEY`, R89).
+    // A survivor is itself; a dead one its snapshot, read back by a continuation (`prompts::SELF_KEY`, R89).
     let self_card = match (&live, defender_survived) {
         (Some(live), true) => live.clone(),
         _ => owed.snapshot.clone(),
@@ -2777,12 +2674,12 @@ fn run_after_attacked(sink: &mut EngineSink<'_>, owed: &OwedAfterAttacked, pause
     if !defender_survived {
         data.insert(crate::prompts::SELF_KEY.to_string(), to_json(&owed.snapshot));
     }
-    // MD-C26: its controller in that combat, though a Death in the check took it since.
+    // MD-C26: its controller in that combat, though a Death took it since.
     let controller = owed.snapshot.controller;
     let status = run_engine_hook(sink, hook, &self_card, controller, &judged, data, paused);
     match status {
         crate::prompts::ListStatus::Done => crate::state_check::state_check(sink),
-        // The hook's last effect asked: the hook is done, and the check after it waits for the answer.
+        // The hook's last effect asked: its check waits for the answer.
         crate::prompts::ListStatus::Asked => {
             judged.check_only = Some(true);
             owe_engine_hook(sink, &judged);
@@ -2791,7 +2688,7 @@ fn run_after_attacked(sink: &mut EngineSink<'_>, owed: &OwedAfterAttacked, pause
     }
 }
 
-/// `work.rs`'s handler: the hook (or its rest), then the check, where the pause left them (R113).
+/// `work.rs`'s handler: the hook or rest, then the check (R113).
 pub fn run_owed_after_attacked(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(owed) = owed_of::<OwedAfterAttacked>(&item.resume.data) else {
         return;
@@ -2803,14 +2700,12 @@ pub fn run_owed_after_attacked(sink: &mut EngineSink<'_>, item: &WorkItem) {
     run_after_attacked(sink, &owed, paused_of(&item.resume.data));
 }
 
-// "When one of your Units is attacked": `allyAttacked` hooks (Stinkyscape #14 Arm of the Jempire, R1849008)
+// "When one of your Units is attacked": `allyAttacked` (Stinkyscape #14, R1849008)
 
-/// R113: the `resume.hook` of the `allyAttacked` hooks a declared attack still owes before its combat, and
-/// the combat, from wherever a question stopped them.
+/// R113: the `resume.hook` of `allyAttacked` hooks a declared attack owes before its combat, and the combat.
 pub const ALLY_ATTACKED_WORK: &str = "@allyAttacked";
 
-/// The facts an `allyAttacked` hook is handed in `ctx.data`: the attacker's and the attacked Unit's ids, as
-/// the attack stands after its trap window.
+/// `ctx.data` for an `allyAttacked` hook: the attacker's and attacked Unit's ids after the trap window.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AllyAttackedFacts {
@@ -2818,7 +2713,7 @@ pub struct AllyAttackedFacts {
     pub defender_id: String,
 }
 
-/// The facts an `allyAttacked` hook was handed, or `None` outside one.
+/// The facts an `allyAttacked` hook was handed.
 pub fn ally_attacked_of(ctx: &crate::script::EffectContext<'_>) -> Option<AllyAttackedFacts> {
     let data = &ctx.data;
     let attacker_id = data.get("attackerId")?.as_str()?.to_string();
@@ -2829,14 +2724,13 @@ pub fn ally_attacked_of(ctx: &crate::script::EffectContext<'_>) -> Option<AllyAt
     })
 }
 
-/// What an owed `@allyAttacked` carries, all JSON: the declaration its combat resolves and the holders still
-/// to answer in R68's order, a pause standing in the first.
+/// What an owed `@allyAttacked` carries: the declaration and the holders still to answer in R68's order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct OwedAllyAttacked {
     declared: DeclaredAttack,
     holders: Vec<String>,
-    /// The first holder's hook is done; only its state check is owed. Only ever `Some(true)`.
+    /// The first holder's hook is done; only its check is owed. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     check_only: Option<bool>,
 }
@@ -2848,8 +2742,8 @@ impl OwedHook for OwedAllyAttacked {
     const KEY: &'static str = ALLY_ATTACKED_KEY;
 }
 
-/// R1849008: the cards answering this declaration: every card acting on the attacked Unit's side with an
-/// `allyAttacked` hook (the Unit included), in R68's order; none for an attack on a hero.
+/// R1849008: cards acting on the attacked Unit's side with an `allyAttacked` hook, in R68's order; none for a
+/// hero.
 fn ally_attacked_holders(state: &GameState, open: &DeclaredAttack) -> Vec<String> {
     let Some(DamageTarget::Unit { instance }) = attack_target_of(state, &open.target_id) else {
         return Vec::new();
@@ -2861,10 +2755,8 @@ fn ally_attacked_holders(state: &GameState, open: &DeclaredAttack) -> Vec<String
         .collect()
 }
 
-/// R1849008: the holders' hooks in turn, each a whole effect then its state check (R59), from `paused` when a
-/// question split the first. A holder no longer acting is passed over, and no hook starts once the
-/// declaration no longer stands (R220). True when the combat may go on now; false when the game ended or a
-/// question stopped it, its rest owed on `state.work` (R113).
+/// R1849008: each holder's hook then check (R59), from `paused` if split, skipping non-acting holders and
+/// stopping once the declaration falls (R220). False when the game ended or a question stopped it (R113).
 fn answer_ally_attacked(
     sink: &mut EngineSink<'_>,
     mut owed: OwedAllyAttacked,
@@ -2884,8 +2776,7 @@ fn answer_ally_attacked(
         if sink.state.result.is_some() {
             return false;
         }
-        // A split hook finishes whatever became of the attack; a new one starts only on an attack that
-        // stands.
+        // A split hook finishes regardless; a new one starts only while the attack stands.
         let resumed = paused.take();
         if resumed.is_none() && !declared_attack_stands(sink.state, &owed.declared) {
             return true;
@@ -2915,20 +2806,20 @@ fn answer_ally_attacked(
                     return false;
                 }
             }
-            // The hook's last effect asked: the hook is done, and its check waits for the answer.
+            // The hook's last effect asked: its check waits for the answer.
             crate::prompts::ListStatus::Asked => {
                 owed.check_only = Some(true);
                 owe_engine_hook(sink, &owed);
                 return false;
             }
-            // Parked: the rest of the hook went to `state.work` as this sequence's own item.
+            // Parked: the hook's rest is on `state.work` as this sequence's item.
             crate::prompts::ListStatus::Parked | crate::prompts::ListStatus::Over => return false,
         }
     }
     true
 }
 
-/// `work.rs`'s handler: the hooks still owed, where the pause left them, then the combat (R113).
+/// `work.rs`'s handler: the hooks still owed, then the combat (R113).
 pub fn run_owed_ally_attacked(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(owed) = owed_of::<OwedAllyAttacked>(&item.resume.data) else {
         return;
@@ -2944,14 +2835,12 @@ pub fn run_owed_ally_attacked(sink: &mut EngineSink<'_>, item: &WorkItem) {
     fight_declared(sink, declared, since, bounce);
 }
 
-// "After one of your Units attacks": `allyAttack` hooks (Training Grounds #31 Level Up!, R2199000)
+// "After one of your Units attacks": `allyAttack` (Training Grounds #31, R2199000)
 
-/// R113: the `resume.hook` of the `allyAttack` hooks a combat still owes after its check and its combatants'
-/// hooks, from wherever a question stopped them.
+/// R113: the `resume.hook` of `allyAttack` hooks a combat owes after its check and combatants' hooks.
 pub const ALLY_ATTACK_WORK: &str = "@allyAttack";
 
-/// The facts an `allyAttack` hook is handed in `ctx.data`: the attacker's id, the target, `forced` (R53),
-/// whether the attacker stands as the hook starts, and whether it destroyed an enemy Unit in the combat
+/// `ctx.data` for `allyAttack`: attacker id, target, `forced` (R53), whether it stands, and its kill
 /// (R3951000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -2960,12 +2849,11 @@ pub struct AllyAttackFacts {
     pub target_id: String,
     pub forced: bool,
     pub survived: bool,
-    /// R3951000: the closing check destroyed an opposing Unit with the attacker its killer (R42), the
-    /// defender or one its Cleave hit.
+    /// R3951000: the check destroyed an opposing Unit, the attacker its killer (R42), by hit or Cleave.
     pub destroyed_enemy: bool,
 }
 
-/// The facts an `allyAttack` hook was handed, or `None` outside one.
+/// The facts an `allyAttack` hook was handed.
 pub fn ally_attack_of(ctx: &crate::script::EffectContext<'_>) -> Option<AllyAttackFacts> {
     let data = &ctx.data;
     Some(AllyAttackFacts {
@@ -2977,10 +2865,10 @@ pub fn ally_attack_of(ctx: &crate::script::EffectContext<'_>) -> Option<AllyAtta
     })
 }
 
-/// R3951000: the key of `AllyAttackFacts::destroyed_enemy` in a hook's data, written only when true.
+/// R3951000: the key of `AllyAttackFacts::destroyed_enemy`, written only when true.
 const DESTROYED_ENEMY_KEY: &str = "destroyedEnemy";
 
-/// R3951000: whether the events since `from` hold an opposing Unit's death whose R42 killer was `attacker`.
+/// R3951000: an opposing Unit died since `from` with `attacker` its R42 killer.
 fn destroyed_an_enemy(sink: &EngineSink<'_>, attacker: &CardInstance, from: usize) -> bool {
     sink.events
         .get(from.min(sink.events.len())..)
@@ -2992,25 +2880,23 @@ fn destroyed_an_enemy(sink: &EngineSink<'_>, attacker: &CardInstance, from: usiz
         })
 }
 
-/// What an owed `@allyAttack` carries, all JSON: the combat's facts and the holders still to answer in R68's
-/// order, a pause standing in the first.
+/// What an owed `@allyAttack` carries: the facts and the holders still to answer in R68's order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct OwedAllyAttack {
     attacker_id: String,
     target_id: String,
     forced: bool,
-    /// The field's departures before the closing check, to tell a survivor from a Reborn body (R174).
+    /// Departures before the check, to tell a survivor from a Reborn body (R174).
     since: u32,
     holders: Vec<String>,
-    /// The first holder's `survived`, judged once as its hook starts, so a pause re-reads the same.
+    /// The first holder's `survived`, judged once so a pause re-reads it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     survived: Option<bool>,
-    /// R3951000: the attacker destroyed an enemy Unit, read as the closing check ends. Only ever
-    /// `Some(true)`.
+    /// R3951000: read as the check ends. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     destroyed_enemy: Option<bool>,
-    /// The first holder's hook is done; only its state check is owed. Only ever `Some(true)`.
+    /// The first holder's hook is done; only its check is owed. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     check_only: Option<bool>,
 }
@@ -3022,8 +2908,7 @@ impl OwedHook for OwedAllyAttack {
     const KEY: &'static str = ALLY_ATTACK_KEY;
 }
 
-/// R2199000: the cards answering a combat of `player`'s attacker: every card acting on their side with an
-/// `allyAttack` hook, the attacker included, in R68's order.
+/// R2199000: cards acting on `player`'s side with an `allyAttack` hook, the attacker too, in R68's order.
 fn ally_attack_holders(state: &GameState, player: PlayerId) -> Vec<String> {
     crate::damage::acting_texts_of(state, player)
         .into_iter()
@@ -3032,8 +2917,7 @@ fn ally_attack_holders(state: &GameState, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// R2199000: the holders' hooks in turn, each a whole effect then its state check (R59), from `paused` when a
-/// question split the first; one no longer acting is passed over (R113 for a pause).
+/// R2199000: each holder's hook then check (R59), from `paused` if split, skipping non-acting ones (R113).
 fn answer_ally_attack(sink: &mut EngineSink<'_>, mut owed: OwedAllyAttack, mut paused: Option<PausedStep>) {
     if owed.check_only.take() == Some(true) && !owed.holders.is_empty() {
         owed.holders.remove(0);
@@ -3089,19 +2973,19 @@ fn answer_ally_attack(sink: &mut EngineSink<'_>, mut owed: OwedAllyAttack, mut p
                     return;
                 }
             }
-            // The hook's last effect asked: the hook is done, and its check waits for the answer.
+            // The hook's last effect asked: its check waits for the answer.
             crate::prompts::ListStatus::Asked => {
                 owed.check_only = Some(true);
                 owe_engine_hook(sink, &owed);
                 return;
             }
-            // Parked: the rest of the hook went to `state.work` as this sequence's own item.
+            // Parked: the hook's rest is on `state.work` as this sequence's item.
             crate::prompts::ListStatus::Parked | crate::prompts::ListStatus::Over => return,
         }
     }
 }
 
-/// `work.rs`'s handler: the hooks still owed, where the pause left them (R113).
+/// `work.rs`'s handler: the hooks still owed (R113).
 pub fn run_owed_ally_attack(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(owed) = owed_of::<OwedAllyAttack>(&item.resume.data) else {
         return;

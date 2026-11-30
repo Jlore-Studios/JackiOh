@@ -1,6 +1,6 @@
-// Anomalies, the board swap, and the Scanning Probes (issue #1855): `replace_board` (R1855000, R1855001,
-// R1855002) and `scan_for_anomaly` (R1855003), each through a fixture script (`fixtures/anomalies.rs`):
-// Stinkyscape's Anomaly Found!, its ten boards and the Scanning Probes (S20, R1879001, R1879002).
+// Anomalies, the board swap and the Scanning Probes (#1855): `replace_board` (R1855000–R1855002) and
+// `scan_for_anomaly` (R1855003), through `fixtures/anomalies.rs`: Stinkyscape's Anomaly Found!, its ten
+// boards and the Probes (S20, R1879001, R1879002).
 
 use jackioh_engine::effects::{AnomalyScan, anomaly_chances, anomaly_scan_of};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -15,8 +15,8 @@ use crate::rules::fixtures::anomalies::{
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::resources::{ASTEROID, ASTEROID_YIELD, MYTHIC};
 
-/// `p1`'s turn 9, its main phase; each side's setup as given, with plain cards to draw so no turn ends
-/// by itself (§2.5).
+/// `p1`'s turn 9, main phase; each side's setup as given, with plain cards to draw so no turn ends by itself
+/// (§2.5).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_anomaly_fixtures();
     let mut p1 = p1;
@@ -29,7 +29,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
 }
 
-/// The `summoned` events of the last step, as (definition, row, lane).
+/// The last step's `summoned` events, as (definition, row, lane).
 fn summoned(events: &[GameEvent]) -> Vec<(String, Row, i32)> {
     events
         .iter()
@@ -42,7 +42,7 @@ fn summoned(events: &[GameEvent]) -> Vec<(String, Row, i32)> {
         .collect()
 }
 
-/// The `damage` events of the last step, as (source, amount).
+/// The last step's `damage` events, as (source, amount).
 fn damage_dealt(events: &[GameEvent]) -> Vec<(Option<String>, i32)> {
     events
         .iter()
@@ -737,12 +737,12 @@ mod r1879002_a_stacked_preset_entry_tops_the_card_laid_before_it {
     }
 }
 
-/// R3337000: a replacement that lays an Anomaly names its code on `boardReplaced`, which both seats read;
-/// any other names none, and an older log's event, which names none, folds as it was written.
+/// R3337000: a replacement laying an Anomaly names its code on `boardReplaced`, read by both seats; any other
+/// names none, and an older log's event, naming none, folds as written.
 mod r3337000_board_replaced_names_its_anomaly {
     use super::*;
 
-    /// The `boardReplaced` events `events` holds.
+    /// The `boardReplaced` events in `events`.
     fn replaced(events: &[GameEvent]) -> Vec<GameEvent> {
         events
             .iter()

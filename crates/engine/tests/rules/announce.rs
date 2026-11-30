@@ -1,6 +1,6 @@
-//! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): §10.5 gains a step between 3
-//! and 4, where the paid-for card waits in its player's resolving zone while Counters answer it, traps
-//! first. Fixtures have the shapes of Classic #4, #10, #17, #72, #87 and AI Refusal.
+//! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): §10.5 gains a step between 3 and
+//! 4, where the paid-for card waits in its player's resolving zone while Counters answer it, traps first.
+//! Fixtures have the shapes of Classic #4, #10, #17, #72, #87 and AI Refusal.
 
 use jackioh_engine::announce::open_announces;
 use jackioh_engine::testkit::*;

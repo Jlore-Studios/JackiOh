@@ -1,17 +1,13 @@
-//! Every rules constant lives here (BUILD §2). The engine never hard-codes these numbers.
-//! Rows SPEC §11 marks "decide" (R1, R2, R4, R5, R14, R26, R39) are flipped here in one line. A
-//! constant the engine plays at one value only (R1, R9, R14, R36, R39) is asserted at compile time
-//! where its rule is played, so flipping it stops the build at the code to change, and
-//! `crates/tools/tests/acceptance.rs` fails on a constant here that no code reads (#1640).
+//! Every rules constant (BUILD §2); the engine hard-codes none. SPEC §11's "decide" rows (R1, R2, R4, R5,
+//! R14, R26, R39) flip here in one line. A constant played at one value only (R1, R9, R14, R36, R39) is
+//! asserted at compile time where its rule is played, so flipping it stops the build there;
+//! `crates/tools/tests/acceptance.rs` fails on a constant no code reads.
 //!
-//! Port of `packages/engine/src/config.ts` (part 1's type freeze, SURFACE §6.4), values verbatim,
-//! plus (CLAUDE.md rule 9) the numbers TS stated outside `config.ts` (research A §4), moved here
-//! under their TS names, and the training lanes' gate (SURFACE §14.2). A TS constant object becomes
-//! a `pub const` of a struct named after it (SURFACE §4.2).
+//! From `config.ts` (SURFACE §6.4), plus the numbers TS stated elsewhere (research A §4, rule 9) and the
+//! training lanes' gate (SURFACE §14.2). A TS constant object is a `pub const` struct (SURFACE §4.2).
 //!
-//! Integer types: a game quantity (a stat, a cost, a count of cards, a turn, a lane) is `i32`, as
-//! everywhere in the engine (SURFACE §4.3); a bound on how many times a Rust loop runs or how long a
-//! Rust collection or string may grow is `usize`, so it compares with `len()` without a cast.
+//! Integer types: a game quantity is `i32` (SURFACE §4.3); a bound on a Rust loop or collection is `usize`,
+//! so it compares with `len()` without a cast.
 
 use std::ops::Index;
 
@@ -25,8 +21,8 @@ use crate::wire::{
 
 /// §2.6, R1705000
 pub const DECK_SIZE: i32 = 25;
-/// R1705003: §2.6's deck size before #1705 raised it to DECK_SIZE. A game made then, folded again
-/// (`create_recorded_game`), holds a seat with no handicap to this.
+/// R1705003: §2.6's deck size before DECK_SIZE; a game made then, refolded, holds an unhandicapped seat to
+/// it.
 pub const EARLIER_DECK_SIZE: i32 = 20;
 /// R1705000: the cards a Medium AI seat's deck holds past DECK_SIZE (§9.9).
 pub const MEDIUM_EXTRA_DECK_CARDS: i32 = 5;
@@ -34,61 +30,54 @@ pub const MEDIUM_EXTRA_DECK_CARDS: i32 = 5;
 pub const HARD_EXTRA_DECK_CARDS: i32 = 10;
 /// §2.6, §9.4
 pub const MAX_COPIES: i32 = 1;
-/// §9.4 L1, R252: the decks a Conquest loadout (a trio) holds, exactly. The validator's L1 reads it,
-/// and so does the web's trio editor, through `engineConfig.ts`.
+/// §9.4 L1, R252: the decks a Conquest loadout (a trio) holds, exactly; the web's trio editor reads it too.
 pub const LOADOUT_DECKS: usize = 3;
 /// §2.3
 pub const MAX_MANA: i32 = 4;
-/// §2.3, R5148000: the most mana a player may hold, current or maximum, temporary mana included, and
-/// the most X an X-cost card may choose or count. Costs are not capped: a card may cost more, which
-/// only infinite mana (R3548004) or a credit line (R1223) pays.
+/// §2.3, R5148000: the most mana a player may hold (current, maximum or temporary) and the most X an X-cost
+/// card may choose or count. Costs are uncapped: only infinite mana (R3548004) or a credit line (R1223) pays
+/// past it.
 pub const MANA_CEILING: i32 = 15;
 /// §2
 pub const HERO_HEALTH: i32 = 30;
 
-/// BUILD M1-T1 (`createGame` yields `turn = 0`): the turn number §2.1's setup runs at. Setup is no
-/// player's turn — p1 takes the first turn after it (§2.1 step 5) — so nothing played during it
-/// belongs to a turn of its controller's (R155, R241).
+/// BUILD M1-T1: the turn §2.1's setup runs at. Setup is no player's turn (p1 takes the first, §2.1 step 5),
+/// so nothing played in it belongs to its controller's turn (R155, R241).
 pub const SETUP_TURN: i32 = 0;
-/// §2.5, R2, R389 (patch v0.2.0, docs/classic-sets.md B4.3): the cap counts player-turns, so 60 means
-/// 30 each. Two 25-card decks that do nothing fatigue out at player-turn 58 (§2.4, R3, R2368000), so the
-/// cap is a backstop for games that heal, gain Armor or refill a deck, and fatigue is a long game's usual
-/// end.
+/// §2.5, R2, R389 (patch v0.2.0, B4.3): counts player-turns, 30 each. Two idle 25-card decks fatigue out at
+/// player-turn 58 (§2.4, R3, R2368000), so this backstops games that heal, gain Armor or refill a deck.
 pub const TURN_CAP_PLAYER_TURNS: i32 = 60;
-/// §2.4, R4 (decide): a card drawn or added to a full hand is burned. A player's own hand size, once an
-/// effect sets one (Meditative #79, R1143), is read in its place (`query::hand_cap_of`). Whether a hand
-/// is full is `query::room_in`'s test, the one every rule reads.
+/// §2.4, R4 (decide): a card drawn or added to a full hand is burned. A hand size an effect sets (Meditative
+/// #79, R1143) is read in its place (`query::hand_cap_of`); every rule tests fullness through
+/// `query::room_in`.
 pub const HAND_CAP: i32 = 10;
-/// R1143: the most a set hand size may be (Meditative #79's `handSize` param's max), the most cards the
-/// client lays out in one hand.
+/// R1143: the most a set hand size may be (Meditative #79's `handSize` max), and the most cards the client
+/// lays out in one hand.
 pub const HAND_CAP_MAX: i32 = 14;
 
-/// §2.1, R2368000: indexed by seat, each seat's opening draw: three for the first, four for the second
-/// (issue #2368, Hearthstone's split, as before issue #1156's four for both, R1156000).
+/// §2.1, R2368000: each seat's opening draw, by seat: Hearthstone's split (R1156000 gave both four).
 pub const OPENING_DRAW: &[i32] = &[3, 4];
 
-/// §2.1, R244: indexed by seat like `OPENING_DRAW`, the copies of The Coin each seat is dealt once both
-/// mulligans are answered. Hearthstone's rule: the player going second gets one, the first none.
+/// §2.1, R244: by seat, the copies of The Coin dealt once both mulligans are answered (Hearthstone's: the
+/// second player gets one).
 pub const OPENING_COINS: &[i32] = &[0, 1];
 /// §7, R245: the catalog id of The Coin, the one token a rule deals rather than a card.
 pub const COIN_DEF_ID: &str = "core-t-coin";
 
-/// R2652001: a coin flip is reported as a two-sided die (`rolled.sides`), face 1 heads and face 2
-/// tails, so a coin and a die are one shape on the wire.
+/// R2652001: a coin flip is reported as a two-sided die (`rolled.sides`), 1 heads and 2 tails, so coin and
+/// die share one wire shape.
 pub const ROLL_COIN_SIDES: i32 = 2;
 /// R2652001: the face a coin reports when it lands heads.
 pub const ROLL_HEADS: i32 = 1;
 /// R2652001: the face a coin reports when it lands tails.
 pub const ROLL_TAILS: i32 = 2;
 
-/// MD-D1 (Meditative #50 CN Tech): the games a card needs in the game's win-rate table before it
-/// can lead it. A thinner row never leads, so a new patch's first games cannot crown a card. The
-/// trailer Meditative+ #2 NA Tech reads has the same floor (R1183000).
+/// MD-D1 (Meditative #50): the games a card needs in the win-rate table to lead it, so a new patch's first
+/// games crown no card. Meditative+ #2's trailer has the same floor (R1183000).
 pub const CN_TECH_MIN_GAMES: i32 = 20;
 
-/// R3049001: the numerator of the normal quantile the win-rate table's ends are ranked by, a 95%
-/// Wilson bound: `WIN_RATE_BOUND_Z_NUM / WIN_RATE_BOUND_Z_DEN` is 1.96, `STATS_INTERVAL_Z` as a
-/// fraction, so the ranking stays in integers.
+/// R3049001: the numerator of the 95% Wilson bound's normal quantile that ranks the win-rate table's ends:
+/// NUM / DEN is `STATS_INTERVAL_Z`'s 1.96 as a fraction, keeping the ranking in integers.
 pub const WIN_RATE_BOUND_Z_NUM: u128 = 49;
 
 /// R3049001: the denominator of that quantile (49/25 = 1.96).
@@ -97,67 +86,56 @@ pub const WIN_RATE_BOUND_Z_DEN: u128 = 25;
 /// R3049001: the parts of one a Wilson bound is counted in (a millionth), rounded down.
 pub const WIN_RATE_BOUND_SCALE: u128 = 1_000_000;
 
-/// R3049000: the rows a game keeps of the win-rate snapshot it is handed, at each end: the most a
-/// pick can pass over (NA Tech's trailer skips NA Tech and the leader) and one more, so every pick
-/// the game makes reads the same card off what it keeps as off the whole snapshot.
+/// R3049000: the rows a game keeps at each end of the win-rate snapshot it is handed: the most a pick can
+/// pass over, plus one, so every pick reads the same card as off the whole snapshot.
 pub const WIN_RATE_SNAPSHOT_ENDS: usize = 4;
 
-/// R3538000 (S+ #164 KPIs): the fewest games a win-rate row needs before it is a card's winrate of
-/// record. A thinner row is no record, so a new patch's first games cannot move the tiers.
+/// R3538000 (S+ #164): the fewest games a win-rate row needs to be a card's winrate of record, so a new
+/// patch's first games cannot move the tiers.
 pub const WIN_RATE_RECORD_MIN_GAMES: i32 = CN_TECH_MIN_GAMES;
 
-/// R3538000 (S+ #164 KPIs): the winrate a card with no record counts as, the owner's 50%
-/// (2026-11-09): an even game.
+/// R3538000 (S+ #164): the winrate a card with no record counts as, 50% (an even game).
 pub const NO_RECORD_WIN_RATE: f64 = ADJUSTED_WIN_RATE_CENTER;
 
-/// R1183004 (Meditative+ #25 KY's Intuition): the most lines a card's code block shows, its script's
-/// first lines of code. `crates/cards/build.rs` reads this line to cut the blocks it compiles in.
+/// R1183004 (Meditative+ #25): the most lines a card's code block shows; `crates/cards/build.rs` reads this
+/// line.
 pub const CODE_BLOCK_MAX_LINES: usize = 12;
 
-/// R1846000: a card is BUSTED when its script has more code lines than this, the designer's number
-/// (Stinkyscape #109 xxFreshJack's pool). `crates/cards/build.rs` reads this line to compile the list in.
+/// R1846000: a card is BUSTED past this many script code lines (Stinkyscape #109's pool);
+/// `crates/cards/build.rs` reads this line.
 pub const BUSTED_CODE_LINES: usize = 100;
 
-/// R1846000: a card is complicated when its script has more code lines than this (Stinkyscape #111
-/// Shockwave447's pool). `crates/cards/build.rs` reads this line to compile the list in.
+/// R1846000: a card is complicated past this many script code lines (Stinkyscape #111's pool);
+/// `crates/cards/build.rs` reads this line.
 pub const COMPLICATED_CODE_LINES: usize = 60;
 
-/// R5239009 (FvH #114 Kethspiracy): a card is simple when its script has at most this many code lines,
-/// counted as `COMPLICATED_CODE_LINES` counts them (`catalog::is_simple`).
+/// R5239009 (FvH #114): a card is simple at or under this many code lines, counted as for
+/// `COMPLICATED_CODE_LINES` (`catalog::is_simple`).
 pub const SIMPLE_CODE_LINES: usize = 10;
 
-/// R1183003 (Meditative+ #18 Cognitive Offloading): the most actions the autopilot takes in one turn,
-/// a prompt's answer counted as one. Past it, the rest of the turn is a timeout's (R79): its open
-/// prompts answered by the random policy, then the turn ended. A turn rarely takes a third of it; the
-/// bound keeps a card that refills the hand, and every search that reaches the autopilot, finite.
+/// R1183003 (Meditative+ #18): the most actions the autopilot takes in a turn, a prompt's answer counting
+/// one; past it the turn is a timeout's (R79). A turn rarely uses a third; the bound keeps a hand-refilling
+/// card, and every search reaching the autopilot, finite.
 pub const AUTOPILOT_MAX_ACTIONS: i32 = 30;
 
-/// R1183003: the answers to one prompt the autopilot tries on its copy of the board, in the order
-/// `legal_actions` lists them; the rest are not considered.
+/// R1183003: the answers to one prompt the autopilot tries on its board copy, in `legal_actions` order.
 pub const AUTOPILOT_ANSWERS_TRIED: usize = 8;
 
-/// R1421: a pool named by one of these tags also holds that tag's tokens. A Prime pool ("a random Prime
-/// card") holds the Prime tokens, since every Prime card is a token a Catalyst's Death shuffles in, and
-/// an AI pool ("a random AI generated card") holds the AI generated cards, every one a token. A Fruit
-/// pool is not one of these: it holds only the five Grapes of its tokens (`GRAPE_ODDS`, R382), the
-/// Fruit Tokens "that can be generated by any Fruit card", which appear in no other pool but one that
-/// takes every token (`withTokens`). R1837000: no shipped card draws a pool by #1837's five tags, so
-/// none of them is here yet; Other-Origins is carried by tokens alone (Classic+ #32.1 to #32.3), and the
-/// card that first names its pool decides.
+/// R1421: a pool named by one of these tags also holds that tag's tokens: every Prime card is a token a
+/// Catalyst's Death shuffles in, and every AI generated card a token. Not Fruit: its pool holds only the five
+/// Grapes (`GRAPE_ODDS`, R382), in no other pool but `withTokens`. R1837000: no shipped card draws a pool by
+/// #1837's five tags yet, so the first that does decides (Other-Origins is tokens alone, Classic+ #32.1 to
+/// #32.3).
 pub const POOL_TOKEN_TAGS: &[Tag] = &[Tag::Prime, Tag::Ai];
 
-/// R1424: the tribal tags, the tags that name a people or a faction. "A card with a Tribal tag" has
-/// one of them, a card with all of them is "All Tribes" (Meditative #87 Tatches the Totem, and the
-/// card frame says so), and "tribal tag based hate" is an effect that picks its cards by having or
-/// lacking one. Book, Fruit, Pancake, AI, Plague, Catalyst, Prime, Acclaimed, Call to Chaos,
-/// Quickdraw, Wincon, Potion (Meditative+, R1178000), Terminus, Quest, Otherworldly, Other-Origins,
-/// Jelly Bean (#1837, R1837000), Drone Core, Weapon, War Doctrine, Swarm (the Stinkyscape set,
-/// R1857000), Resource and Faction (#2521: the six Resources, and the five Faction cards themselves,
-/// not their members) and Token name families and mechanics, not tribes.
+/// R1424: the tribal tags, naming a people or a faction. "A card with a Tribal tag" has one, a card with all
+/// is "All Tribes" (Meditative #87), and "tribal tag based hate" picks cards by having or lacking one. Name
+/// families and mechanics are not tribes: Book, Fruit, AI, …, Potion (R1178000), Jelly Bean (R1837000), Swarm
+/// (R1857000), Resource and Faction (#2521), Token.
 pub const TRIBAL_TAGS: &[Tag] = &[Tag::Human, Tag::Felinor, Tag::Ky, Tag::Cn, Tag::Jlockeed];
 
-/// R1176000: the tag every card in Chinese has. A card instance whose `chinese` flag is set (R1300)
-/// carries it wherever an instance's tags are read (`query::tags_of`), as a granted tag is (R923).
+/// R1176000: the tag every card in Chinese has; an instance with `chinese` set (R1300) carries it wherever
+/// tags are read (`query::tags_of`), as a granted tag (R923).
 pub const CHINESE_TAG: Tag = Tag::Cn;
 
 /// §3
@@ -166,12 +144,12 @@ pub const UNIT_ZONES: i32 = 5;
 pub const BACKROW_ZONES: i32 = 5;
 /// R3546000: the lanes a GIGA permanent spans in each row.
 pub const GIGA_LANES: i32 = 2;
-/// Classic #18 Glitch in the System's number choice (SPEC §8.6 row 18, BUILD §2): the numbers 0 to 10,
-/// the same eleven options every time, so the options reveal nothing about any hand or deck.
+/// Classic #18's number choice (SPEC §8.6 row 18, BUILD §2): the same eleven options every time, revealing
+/// nothing about any hand or deck.
 pub const GLITCH_NUMBERS: &[i32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 // The Glitch Easter egg (SPEC §7, issue #170; R673–R679).
-/// R673: the "… in the System" cards — Classic #18 Glitch in the System and Classic #25 Lag in the System.
+/// R673: the "… in the System" cards, Classic #18 Glitch and #25 Lag in the System.
 pub const SYSTEM_CARD_DEF_IDS: &[&str] = &["classic-018", "classic-025"];
 /// R673, R674: the catalog id of Glitch, the hidden token a generated card may become.
 pub const GLITCH_DEF_ID: &str = "classic-t-glitch";
@@ -179,7 +157,7 @@ pub const GLITCH_DEF_ID: &str = "classic-t-glitch";
 pub const GLITCH_ODDS_PER_SYSTEM_PLAY: i32 = 1;
 /// R673: "a 1/10000 chance".
 pub const GLITCH_ODDS_DENOMINATOR: i32 = 10000;
-/// R676: Glitch's four outcomes, in the order the issue lists them; one is drawn uniformly by the match rng.
+/// R676: Glitch's four outcomes in the issue's order, one drawn uniformly by the match rng.
 pub const GLITCH_OUTCOMES: &[GlitchOutcome] = &[
     GlitchOutcome::Reset,
     GlitchOutcome::Swap,
@@ -206,31 +184,27 @@ pub const DRAW_OFFERS_PER_TURN: i32 = 1;
 /// §2.5, R36: a declined offer blocks that player for this many of their turns.
 pub const DRAW_OFFER_BLOCK_TURNS: i32 = 3;
 
-/// §6.1 Tradable, R1838000: the Trades a player may make each turn, counted over all their Tradable
-/// cards. A player's own figure, once an effect sets one, is read in its place (`trade::trades_per_turn_of`).
+/// §6.1 Tradable, R1838000: the Trades a player may make each turn over all their Tradable cards; a figure an
+/// effect sets is read in its place (`trade::trades_per_turn_of`).
 pub const TRADES_PER_TURN: i32 = 1;
-/// §6.1 Tradable, R1838000: the mana a Trade costs — none, as the designer wrote the keyword.
+/// §6.1 Tradable, R1838000: the mana a Trade costs: none, as the designer wrote it.
 pub const TRADE_COST: i32 = 0;
-/// §2.5, R79: the most prompts one `timeout` answers for the active player. A chain of prompts is a
-/// handful (KY's Private Tutor asks three times), after which the turn ends. This only bounds a card
-/// that would keep asking, so one `timeout` always returns: if a prompt is still open after this many
-/// answers, the timeout stops there with the turn still running, and the next expiry carries on. No
-/// Core card can reach it.
+/// §2.5, R79: the most prompts one `timeout` answers for the active player. A chain is a handful (KY's
+/// Private Tutor asks three); this bounds only a card that keeps asking, so `timeout` always returns: past it
+/// the turn stays running and the next expiry carries on.
 pub const TIMEOUT_ANSWER_CAP: usize = 500;
 
 /// R28
 pub const CALL_TO_CHAOS_CHAIN_CAP: i32 = 20;
 /// R58: cast-on-draw cards one draw may cast before the next one goes to hand uncast.
 pub const CAST_ON_DRAW_CHAIN_CAP: i32 = 20;
-/// R2067000: cast-on-draw cards one action may cast over all its chains, before the next one goes to
-/// hand uncast as R58's 21st does. A trigger's draw begins a chain of its own (R217), so a trigger
-/// that draws for each cast's discard (Classic #64 Malzahar's Recycler under #21 Hinder) beside a
-/// library that refills as it is drawn (#33 Unstable Clone Machine) began chains without end. A whole
-/// library's worth, so an action that does not refill its library as it draws never reaches it.
+/// R2067000: cast-on-draw casts one action may make over all its chains before the next goes to hand uncast,
+/// as R58's 21st does. A trigger's draw starts its own chain (R217), so a draw per cast's discard (Classic
+/// #64 under #21) beside a self-refilling library (#33) chained without end. A library's worth, so a
+/// non-refilling action never reaches it.
 pub const CAST_ON_DRAW_ACTION_CAP: i32 = LIBRARY_CAP;
-/// R3558007: deck casts one action may queue over every settled check, held to the same whole-library
-/// bound as the cast-on-draw cap above, so a card that returns itself to its deck is cast no more
-/// than once per card it could hold.
+/// R3558007: deck casts one action may queue over every settled check, bounded like the cap above, so a card
+/// returning itself to its deck is cast at most once per card it could hold.
 pub const DECK_CAST_ACTION_CAP: i32 = LIBRARY_CAP;
 
 /// `{ base, radiant }`: a number by the face that prints it.
@@ -247,12 +221,11 @@ impl ByFace {
     }
 }
 
-/// §8 #73: largest single damage instance a hero with Anti-oneshot Armor takes (the base face's 5 until
-/// #2657).
+/// §8 #73: the largest single damage instance a hero with Anti-oneshot Armor takes.
 pub const ANTI_ONESHOT_CAP: ByFace = ByFace { base: 4, radiant: 3 };
 
-/// `{ normal, embiggened }`: #84 Going Long's Armor by the version played, its normal version at the
-/// cheaper price or its Embiggened version at its Embiggened cost (R1175000).
+/// `{ normal, embiggened }`: #84's Armor by the version played, normal at the cheaper price or Embiggened at
+/// its Embiggened cost (R1175000).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct HeroArmorPrice {
     pub normal: i32,
@@ -280,11 +253,9 @@ impl HeroArmor {
     }
 }
 
-/// §8 #84 Going Long: the Armor it gives its controller's hero (§4.4 step 2), by face and by which
-/// version was played — "Armor 2. Embiggened (4): Armor 4", radiant "Armor 4. Embiggened (4): Armor 8"
-/// (patch v0.1.1, R1175000). `normal` is the normal version's, at the printed cost 2, `embiggened` the
-/// Embiggened version's, at its Embiggened cost 4 (R81 records which on the instance): 5 and 10 since
-/// #2657, 4 and 8 before.
+/// §8 #84: the Armor it gives its controller's hero (§4.4 step 2), by face and version (patch v0.1.1,
+/// R1175000): `normal` at the printed cost 2, `embiggened` at its Embiggened cost 4 (R81 records which on the
+/// instance).
 pub const HERO_ARMOR: HeroArmor = HeroArmor {
     base: HeroArmorPrice {
         normal: 2,
@@ -295,28 +266,21 @@ pub const HERO_ARMOR: HeroArmor = HeroArmor {
         embiggened: 10,
     },
 };
-/// §8 #38 Quickstriker, R281: the multiple of X each granted Combo deals to the enemy hero, by the
-/// granting card's face — "Combo X: deal X damage", radiant "deal 2X damage", one hit either way.
+/// §8 #38, R281: the multiple of X each granted Combo deals the enemy hero, by the granting card's face; one
+/// hit either way.
 pub const QUICKSTRIKER_COMBO_MULTIPLE: ByFace = ByFace { base: 1, radiant: 2 };
 
 /// R636: the attacks a Unit with Windfury may declare in one turn, where every other Unit has one.
 pub const WINDFURY_ATTACKS: i32 = 2;
 
-/// R1200 (Meditative #86 Mayor Medinamogger, ME-RANDOMTARGETS): the target an `attack` action
-/// names while a Mayor acts — the engine draws the attack's target from the attacker's legal
-/// ones, so the action lists one attack per attacker under this sentinel.
+/// R1200 (Meditative #86, ME-RANDOMTARGETS): the target an `attack` names while a Mayor acts; the engine
+/// draws the real one from the attacker's legal targets, so one attack per attacker is listed.
 pub const RANDOM_ATTACK_TARGET: &str = "random";
 
-/// R21: the combat keyword pool, which Plastic Surgery, Zao Gao, the Conjure Rush Tokens, a Buff's
-/// keyword row and Keymaster Keenus's Aura draw from; a unit never gets a keyword it has. R346: patch
-/// v0.1.1 added Pierce, R636 Windfury and R49 (patch v0.2.4) Deft. Patch v0.3.7 (R781005) made it the
-/// designer's combat keyword pool, in the designer's order, adding Flying, Ranged, Indestructible and
-/// Spell Damage +1; the order picks which keyword a seeded draw returns. Patch v0.3.Y (R1025000)
-/// took Armor 1 and Spell Damage +1 out again, and issue #1615 (R1615000) Charge and Indestructible,
-/// as too swingy a random grant, leaving fourteen entries in the same relative order.
-/// Temporary (R637) stays out, since a card on the field is never in a hand to be discarded.
-/// S01 (R3551004) appends Frenzy, the pool's fifteenth entry.
-/// (Keyword keys, as `keyword_key` writes them.)
+/// R21: the combat keyword pool (Plastic Surgery, Zao Gao, a Buff's keyword row, …); a unit never gets a
+/// keyword it has. Built by R346, R636, R49, R781005 (the designer's order, which picks a seeded draw's
+/// keyword), R1025000, R1615000 and R3551004. Temporary (R637) stays out: a card on the field is never in
+/// hand to discard. Keys as `keyword_key` writes them.
 pub const RANDOM_KEYWORD_POOL: &[&str] = &[
     "Taunt",
     "Rush",
@@ -335,16 +299,15 @@ pub const RANDOM_KEYWORD_POOL: &[&str] = &[
     "Frenzy",
 ];
 
-/// R349: a Unit that prints no Radiant form (the Ghoul Token) is, made Radiant, its base face with
-/// its attack and health multiplied by this — a summon's X/X included (§7).
+/// R349: a Unit printing no Radiant form (the Ghoul Token), made Radiant, is its base face with attack and
+/// health times this, a summon's X/X included (§7).
 pub const RADIANT_FALLBACK_FACTOR: i32 = 2;
 
-/// R348: the least X a player may choose for an X-cost card whose X is theirs to choose (#24, #74).
-/// Heroic Power's X is its power's and never chosen (R43), so this does not reach it.
+/// R348: the least X a player may choose for an X-cost card; Heroic Power's X is never chosen (R43).
 pub const MIN_CHOSEN_X: i32 = 1;
 
-/// R5482005: the least X for an X-cost card whose face says its X can be 0 (`StaticFlags.x_can_be_zero`,
-/// FvH #112 Jilliax Deluxe), which R348's `MIN_CHOSEN_X` would refuse.
+/// R5482005: the least X for an X-cost card with `StaticFlags.x_can_be_zero` (FvH #112), which R348's
+/// `MIN_CHOSEN_X` would refuse.
 pub const LEAST_X_CAN_BE_ZERO: i32 = 0;
 
 /// R25: KY's Math Equation; the index clamps at 11.
@@ -355,12 +318,11 @@ pub fn fib(index: i32) -> i32 {
     FIB.get(clamped as usize).copied().unwrap_or(0)
 }
 
-/// FvH #91 KY's Log Exp of the FFT (issue #5239): its damage at N points, ⌊N·√(log₂ N)⌋ for N = 0 to
-/// `KY_FFT_MAX_POINTS`, worked out offline so no float runs in a game (FV2 #91); N = 1 is 0, as log₂ 1 is.
+/// FvH #91 (issue #5239): its damage at N points, ⌊N·√(log₂ N)⌋ for N = 0 to `KY_FFT_MAX_POINTS`, precomputed
+/// so no float runs in a game (FV2 #91).
 pub const KY_FFT_DAMAGE: &[i32] = &[0, 0, 2, 3, 5, 7, 9, 11, 13, 16, 18, 20, 22, 25, 27, 29, 32];
 
-/// FvH #91: the most points `KY_FFT_DAMAGE` is read at; a larger X (or a Radiant face's padded one) reads
-/// this row.
+/// FvH #91: the most points `KY_FFT_DAMAGE` is read at; a larger X reads this row.
 pub const KY_FFT_MAX_POINTS: i32 = 16;
 
 // The table holds one row for each point count from 0 to the cap.
@@ -372,8 +334,7 @@ pub fn ky_fft_damage(points: i32) -> i32 {
     KY_FFT_DAMAGE.get(clamped as usize).copied().unwrap_or(0)
 }
 
-/// R80: a library holds at most this many cards. Whether a library is full is `query::room_in`'s test,
-/// the one every rule reads.
+/// R80: the most cards a library holds; every rule tests fullness through `query::room_in`.
 pub const LIBRARY_CAP: i32 = 60;
 
 /// §6.3
@@ -389,16 +350,14 @@ pub const NONCE_HISTORY: usize = 64;
 
 /// §2.4: the draws each start of turn makes before any handicap (R183).
 pub const DRAWS_PER_TURN: i32 = 1;
-/// R3582000: the fewest cards a seat's opening draw deals when its handicap's `fewerOpeningCards`
-/// takes cards off it, so the seat always has a hand to mulligan (§2.1 step 3).
+/// R3582000: the fewest cards a seat's opening draw deals under `fewerOpeningCards`, so it always has a hand
+/// to mulligan (§2.1 step 3).
 pub const MIN_OPENING_HAND: i32 = 1;
-/// R3582000: a handicap's `drawEvery` when it sets none, and the least it may set: the seat takes
-/// its start-of-turn draws on every one of its turns.
+/// R3582000: a handicap's `drawEvery` when unset, and its least value: draws on every turn.
 pub const DRAW_EVERY_TURN: i32 = 1;
 
-/// §9.9, R180: the resources one seat plays with. Every field is a non-negative integer (`drawEvery`
-/// a positive one). The type lives here because `config.ts` imports nothing; `state.rs` stores it on a
-/// `PlayerState`.
+/// §9.9, R180: the resources one seat plays with, each a non-negative integer (`drawEvery` positive). It
+/// lives here because `config.ts` imports nothing; `state.rs` stores it on a `PlayerState`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -417,55 +376,48 @@ pub struct Handicap {
     pub extra_opening_cards: i32,
     /// R183: separate draws after DRAWS_PER_TURN at each start of turn.
     pub extra_draws_per_turn: i32,
-    /// R290: the health this seat's hero starts the game with, in place of HERO_HEALTH. Absent means
-    /// HERO_HEALTH, which is why the three practice tiers never set it and hash exactly as before the
-    /// field existed. Only the tutorial's handicap (`AI_TUTORIAL`) sets it, and only lower.
+    /// R290: the hero's starting health in place of HERO_HEALTH. The practice tiers leave it absent, so they
+    /// hash as before the field existed; only `AI_TUTORIAL` sets it, and only lower.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_health: Option<i32>,
-    /// R2201000: the least health this seat's hero can fall to, so the seat cannot lose the game.
-    /// Absent means none, which is why no tier sets it and every other game hashes as before the
-    /// field existed. Only a lesson's human (`TUTORIAL_HUMAN`) sets it.
+    /// R2201000: the least health this seat's hero can fall to, so it cannot lose. Only a lesson's human
+    /// (`TUTORIAL_HUMAN`) sets it; absent, games hash as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_floor: Option<i32>,
-    /// R2201001: while either seat's handicap sets it, every random pool the game draws from leaves
-    /// out Legendary and Mythic cards. Absent means no hold, so every other game hashes as before.
-    /// Only a lesson before the last sets it (§9.10).
+    /// R2201001: while either seat sets it, every random pool leaves out Legendary and Mythic cards. Only a
+    /// lesson before the last sets it (§9.10); absent, games hash as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub pool_hold: Option<bool>,
-    /// R2533000 (replacing R2433000's `coreOnly`): this seat plays only the tutorial's cards, those of
-    /// TUTORIAL_CARD_SET whose rarity is none of TUTORIAL_BARRED_RARITIES. It never plays, sets or
-    /// casts another card, from its hand or its graveyard, however the card got there. Absent means
-    /// no bar, so every other game hashes as before the field existed. Only the tutorial opponent
-    /// sets it.
+    /// R2533000 (replacing R2433000's `coreOnly`): this seat plays, sets or casts only TUTORIAL_CARD_SET
+    /// cards of no rarity in TUTORIAL_BARRED_RARITIES, however a card reached its hand or graveyard. Only the
+    /// tutorial opponent sets it; absent, games hash as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tutorial_cards_only: Option<bool>,
-    /// R2433001: the most copies of one card id this seat's deck may hold, in place of MAX_COPIES.
-    /// Absent means MAX_COPIES, so every other game hashes as before the field existed. Only a
-    /// lesson's two seats set it (`TUTORIAL_HUMAN`, and `AI_TUTORIAL` since R2533001).
+    /// R2433001: the most copies of one card id this seat's deck may hold, in place of MAX_COPIES. Only a
+    /// lesson's two seats set it (`TUTORIAL_HUMAN`, and `AI_TUTORIAL` since R2533001); absent, games hash as
+    /// before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_copies: Option<i32>,
-    /// R2922000: the Armor this seat's hero starts the game with, on the hero as any Armor it gains
-    /// (§4.4 step 2, R124), so each hit it takes something off wears 1 off it (R5183000). Absent or 0
-    /// means none, so every other game hashes as before the field existed. A dungeon run's fight sets
-    /// it for its human (R2922001) and the Infinite Assault's Hardened Shell for its enemy (§16.3).
+    /// R2922000: the Armor this seat's hero starts with, held as any Armor it gains (§4.4 step 2, R124), each
+    /// hit wearing 1 off (R5183000). A dungeon fight sets it for its human (R2922001), Hardened Shell for its
+    /// enemy (§16.3); absent or 0, games hash as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_armor: Option<i32>,
-    /// R3582000: cards taken off this seat's opening draw (§2.1's entry plus `extraOpeningCards`),
-    /// never below MIN_OPENING_HAND. Absent or 0 means none, so every other game hashes as before the
-    /// field existed. No tier or lesson sets it; the dungeon run's early enemies will (#3581).
+    /// R3582000: cards taken off this seat's opening draw (§2.1's entry plus `extraOpeningCards`), never
+    /// below MIN_OPENING_HAND. Absent or 0, games hash as before; the dungeon run's early enemies will set it
+    /// (#3581).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fewer_opening_cards: Option<i32>,
-    /// R3582000: this seat takes its start-of-turn draws (R183) only on its own turns whose count
-    /// (`turnsStarted`) is a multiple of this: with 2, its 2nd, 4th and 6th turns. Absent or
-    /// DRAW_EVERY_TURN means every turn, so every other game hashes as before the field existed. No
-    /// tier or lesson sets it; the dungeon run's early enemies will (#3581).
+    /// R3582000: this seat takes its start-of-turn draws (R183) only on turns whose `turnsStarted` is a
+    /// multiple of this (with 2: its 2nd, 4th, 6th). Absent or DRAW_EVERY_TURN, games hash as before; the
+    /// dungeon run's early enemies will set it (#3581).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub draw_every: Option<i32>,
@@ -520,9 +472,8 @@ impl Index<Difficulty> for AiDifficulty {
     }
 }
 
-/// §9.9's table (R180): the AI seat's handicap per tier. The AI itself is identical at every tier;
-/// only these resources differ. Easy is a human's resources exactly, so an Easy game stores no
-/// handicap and hashes like any other game.
+/// §9.9's table (R180): the AI seat's handicap per tier; the AI itself is identical at every tier. Easy is a
+/// human's resources, so an Easy game stores no handicap and hashes like any other.
 pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
     easy: HUMAN_HANDICAP,
     medium: Handicap {
@@ -557,14 +508,11 @@ pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
     },
 };
 
-/// §9.10, R290: the tutorial opponent's handicap, the one below Easy. It is a handicap like the
-/// three tiers (R180) and lowers the AI seat's resources instead of raising them: a 12-card deck
-/// (each lesson's own list, R291, so it runs out and fatigues sooner), at most 3 mana crystals, and
-/// a hero that starts at 20 health; it plays only Training Grounds cards that are not Legendary or
-/// Mythic (R2533000), and its deck may hold TUTORIAL_DECK_COPIES copies of a card (R2533001). The AI's search,
-/// evaluation and budget are the ones every tier plays with, but with the learned evaluation on this
-/// seat keeps the hand eval (R1012003). It is not in `DIFFICULTIES`: nobody picks it, the tutorial
-/// deals it.
+/// §9.10, R290: the tutorial opponent's handicap, below Easy, lowering resources (R180): a 12-card deck (each
+/// lesson's list, R291, fatiguing sooner), at most 3 crystals, a 20-health hero, only Training Grounds cards
+/// not Legendary or Mythic (R2533000), and TUTORIAL_DECK_COPIES copies of a card (R2533001). Search and
+/// budget are every tier's, but with the learned evaluation on, this seat keeps the hand eval (R1012003). Not
+/// in `DIFFICULTIES`: the tutorial deals it.
 pub const AI_TUTORIAL: Handicap = Handicap {
     deck_size: 12,
     mana_bonus: 0,
@@ -574,8 +522,7 @@ pub const AI_TUTORIAL: Handicap = Handicap {
     hero_health: Some(20),
     hero_floor: None,
     pool_hold: None,
-    // R2533000: the tutorial opponent plays only Training Grounds cards that are not Legendary or
-    // Mythic, whatever reaches its hand.
+    // R2533000: only Training Grounds cards not Legendary or Mythic, whatever reaches its hand.
     tutorial_cards_only: Some(true),
     // R2533001: lesson 1's opponent holds copies of the set's vanilla units, as its human does.
     deck_copies: Some(TUTORIAL_DECK_COPIES),
@@ -584,12 +531,9 @@ pub const AI_TUTORIAL: Handicap = Handicap {
     draw_every: None,
 };
 
-/// §9.10, R1705005: the human seat's handicap in a lesson, whose fixed deal (R291) holds
-/// EARLIER_DECK_SIZE cards. It is a human's resources but for the deck's size, so a lesson's deal
-/// stays the one each lesson was written for while every other seat with no handicap holds
-/// DECK_SIZE. A seat stores it (it is not a human's), so a lesson folds as it was played. R2201000:
-/// its hero never falls below TUTORIAL_HERO_FLOOR, so a lesson cannot be lost. R2433001: its deck may
-/// hold TUTORIAL_DECK_COPIES copies of a card.
+/// §9.10, R1705005: a lesson's human handicap: a human's resources but a deck of EARLIER_DECK_SIZE, the size
+/// its fixed deal (R291) was written for. Stored on the seat, so a lesson folds as played. R2201000: its hero
+/// never falls below TUTORIAL_HERO_FLOOR. R2433001: its deck may hold TUTORIAL_DECK_COPIES copies of a card.
 pub const TUTORIAL_HUMAN: Handicap = Handicap {
     deck_size: EARLIER_DECK_SIZE,
     hero_floor: Some(TUTORIAL_HERO_FLOOR),
@@ -597,34 +541,34 @@ pub const TUTORIAL_HUMAN: Handicap = Handicap {
     ..HUMAN_HANDICAP
 };
 
-/// §9.10, R2433001, R2533001: the most copies of one card a lesson's deck holds, the human's and the
-/// opponent's. Lesson 1 is mostly vanilla Units, and Training Grounds has only three with no text.
+/// §9.10, R2433001, R2533001: the most copies of one card either seat of a lesson holds: lesson 1 is mostly
+/// vanilla Units, and Training Grounds has only three.
 pub const TUTORIAL_DECK_COPIES: i32 = 4;
 
 /// R2533000: the set a seat whose handicap sets `tutorialCardsOnly` plays from: the tutorial's own.
 pub const TUTORIAL_CARD_SET: SetName = SetName::TrainingGrounds;
 
-/// R2533000: the rarities of TUTORIAL_CARD_SET that such a seat never plays. A token is judged by
-/// its printed rarity (TG #39.1 Training-Grounds Golem prints Legendary).
+/// R2533000: the rarities of TUTORIAL_CARD_SET such a seat never plays; a token goes by its printed rarity
+/// (TG #39.1 prints Legendary).
 pub const TUTORIAL_BARRED_RARITIES: &[Rarity] = &[Rarity::Legendary, Rarity::Mythic];
 
 /// §9.10, R2201000: the least health a lesson's human hero can fall to.
 pub const TUTORIAL_HERO_FLOOR: i32 = 1;
 
 // ---------------------------------------------------------------------------------------------
-// Patch v0.2.0 (docs/classic-sets.md B3–B5). Every number the new rules state, by workstream.
+// Patch v0.2.0 (classic-sets B3–B5): every number its rules state, by workstream.
 // ---------------------------------------------------------------------------------------------
 
 // ---- v0.2.0 constants: instance data (B3.3 Brittle, B3.4 Degrade and Upgrade) ----
 
-/// B3.3, R385 (the designer's B9 #41: t + 2): a Brittle count started on player-turn t first ticks at
-/// the first start of its controller's turn numbered t + this or later, so the card lives through the
-/// rest of the turn it got the count on and a whole turn of the other player's first.
+/// B3.3, R385 (the designer's B9 #41: t + 2): a Brittle count started on player-turn t first ticks at its
+/// controller's first turn start numbered t + this or later, so the card outlives its own turn and the
+/// opponent's next.
 pub const BRITTLE_FIRST_TICK_TURNS: i32 = 2;
 /// B3.3 rule 2: how much one start-of-turn tick takes off a Brittle count.
 pub const BRITTLE_TICK: i32 = 1;
-/// B3.3 rule 5, B3.4: how far one Degrade or Upgrade moves a numbered keyword, a Brittle count or an
-/// X-cost card's X — one step of "one X on the card gets 1 worse / better".
+/// B3.3 rule 5, B3.4: one Degrade or Upgrade step on a numbered keyword, a Brittle count or an X-cost card's
+/// X.
 pub const TUNE_X_STEP: i32 = 1;
 /// B3.4 rule 3: how far one Degrade or Upgrade moves a card's cost (`costMod`).
 pub const TUNE_COST_STEP: i32 = 1;
@@ -632,18 +576,16 @@ pub const TUNE_COST_STEP: i32 = 1;
 pub const TUNE_COST_CAP: i32 = 4;
 /// B3.4 rule 3: an Upgrade never takes a cost below this.
 pub const TUNE_COST_FLOOR: i32 = 0;
-/// B3.4 rule 3, the designer's "reduces the stats … by a total of 4": the split one stats change
-/// rolls, k in 0 to this to attack and the rest to health.
+/// B3.4 rule 3, the designer's "reduces the stats … by a total of 4": a stats change rolls k in 0 to this to
+/// attack, the rest to health.
 pub const TUNE_STAT_TOTAL: i32 = 4;
 /// B3.4 rule 3: "attack floors at 0".
 pub const TUNE_ATTACK_FLOOR: i32 = 0;
 /// B3.4 rule 3, the designer's "not below 1 health": a Degrade never takes current health below this.
 pub const TUNE_HEALTH_FLOOR: i32 = 1;
-/// B3.4 rule 3: the keywords a Degrade never removes, because losing them would help the card. R1220:
-/// Untributable is harmful the same way — losing it would let a Tribute take the card. R2657005: so are
-/// Can't Defend, which took over from the static flag "Cannot be in Defense Position" (§8 #65.1), and
-/// Crater, which a Nerf may add (`TUNE_NERF_HAND_KEYWORDS`). R5236005, R5236011, R5236021: so are
-/// Durability, whose loss would lift its cap on uses, Fragile and Unlucky.
+/// B3.4 rule 3: the keywords a Degrade never removes, since losing them helps the card: Untributable (R1220),
+/// Can't Defend, once a static flag (§8 #65.1), and Crater (R2657005), and Durability, Fragile and Unlucky
+/// (R5236005, R5236011, R5236021).
 pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::CantAttack,
     KeywordKind::Brittle,
@@ -654,40 +596,36 @@ pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::Fragile,
     KeywordKind::Unlucky,
 ];
-/// R2657005: the harmful keywords a Buff's keyword row may take off a card that has them of its own, in
-/// this order. A Nerf never adds the first two. R5236011: Fragile, which a Nerf may add to a Unit
-/// (`TUNE_NERF_UNIT_KEYWORDS`).
+/// R2657005: the harmful keywords a Buff's keyword row may take off a card that has them of its own, in this
+/// order; a Nerf never adds the first two. R5236011: Fragile, which a Nerf may add to a Unit.
 pub const TUNE_BUFF_REMOVES: &[KeywordKind] = &[
     KeywordKind::CantAttack,
     KeywordKind::CantDefend,
     KeywordKind::Fragile,
 ];
-/// R5236011: the harmful keywords a Nerf's keyword row may add to a Unit that lacks them, where R3888000's
-/// table calls them live, after `TUNE_NERF_HAND_KEYWORDS`. Never in R21's random pool.
+/// R5236011: the harmful keywords a Nerf may add to a Unit lacking them, where R3888000's table calls them
+/// live, after `TUNE_NERF_HAND_KEYWORDS`. Never in R21's random pool.
 pub const TUNE_NERF_UNIT_KEYWORDS: &[KeywordKind] = &[KeywordKind::Fragile];
-/// R2657005: the keywords a Buff's keyword row may add to a card of any type that lacks them, after the
-/// row's other keywords.
+/// R2657005: the keywords a Buff may add to a card of any type lacking them, after the row's others.
 pub const TUNE_BUFF_ANY_KEYWORDS: &[KeywordKind] = &[KeywordKind::Flashback];
-/// R2657005: the harmful keywords a Nerf's keyword row may add to a Unit, a Field Spell, a Trap or a
-/// Field Trap that lacks them, where R3888000's table calls them live.
+/// R2657005: the harmful keywords a Nerf may add to a Unit, Field Spell, Trap or Field Trap lacking them,
+/// where R3888000's table calls them live.
 pub const TUNE_NERF_HAND_KEYWORDS: &[KeywordKind] = &[KeywordKind::Crater];
-/// R2727000: the keywords a Buff's keyword row may add to a Unit, a Spell or a Field Spell that lacks them
-/// of its own, where R3888000's table calls them live, after the row's other additions. Never to a Trap
-/// or a Field Trap.
+/// R2727000: the keywords a Buff may add to a Unit, Spell or Field Spell lacking them, where R3888000's table
+/// calls them live, after the row's others. Never to a Trap or Field Trap.
 pub const TUNE_BUFF_HAND_KEYWORDS: &[KeywordKind] = &[KeywordKind::Cloaked];
-/// R2727001: the harmful keywords a Buff's keyword row may also take off a card of any type that has them
-/// of its own, where R3888000's table calls them live, beside `TUNE_BUFF_REMOVES`.
+/// R2727001: harmful keywords a Buff may also take off any card having them of its own, where R3888000's
+/// table calls them live, beside `TUNE_BUFF_REMOVES`.
 pub const TUNE_BUFF_HAND_REMOVES: &[KeywordKind] = &[KeywordKind::Crater];
-/// R3888000: the keywords that act only from a hand (Cloaked's face-down play, R2577000; a Trade; a
-/// Temporary count), so a Buff or a Nerf changes them only on a card in a deck or a hand.
+/// R3888000: keywords that act only from a hand (Cloaked's face-down play, R2577000; a Trade; a Temporary
+/// count), so a tune changes them only in a deck or hand.
 pub const TUNE_ACTS_IN_HAND: &[KeywordKind] = &[
     KeywordKind::Cloaked,
     KeywordKind::Tradable,
     KeywordKind::Temporary,
 ];
-/// R3888000: the keywords that act only as the card is played or enters the field (Crater's Lock, an
-/// Equip, a Stack, a GIGA's size, a Woozy count, a Flexible placement), so a Buff or a Nerf changes them
-/// only before the card is face-up on the field.
+/// R3888000: keywords that act only as the card is played or enters the field (Crater's Lock, an Equip, a
+/// GIGA's size, …), so a tune changes them only before it is face-up on the field.
 pub const TUNE_ACTS_AT_PLAY: &[KeywordKind] = &[
     KeywordKind::Crater,
     KeywordKind::Equip,
@@ -696,22 +634,19 @@ pub const TUNE_ACTS_AT_PLAY: &[KeywordKind] = &[
     KeywordKind::Woozy,
     KeywordKind::Flexible,
 ];
-/// R3888000: the keywords that act only on the turn a Unit enters the field (§4.1's summoning
-/// sickness), so on the field a Buff or a Nerf changes them only that turn, or on a Unit whose Reborn
-/// would bring it back sick (R83).
+/// R3888000: keywords that act only on a Unit's entry turn (§4.1's summoning sickness), so on the field a
+/// tune changes them only that turn, or on a Unit whose Reborn would return it sick (R83).
 pub const TUNE_ACTS_ON_ENTRY_TURN: &[KeywordKind] = &[KeywordKind::Rush, KeywordKind::Charge];
-/// R3888000: the keywords that act only from a graveyard (Flashback's play, R783012), so a Buff or a
-/// Nerf changes them anywhere but an exile pile, and never on a unit token, which no graveyard keeps
-/// (R11).
+/// R3888000: keywords that act only from a graveyard (Flashback's play, R783012), so a tune changes them
+/// anywhere but an exile pile, and never on a unit token, which no graveyard keeps (R11).
 pub const TUNE_ACTS_FROM_GRAVEYARD: &[KeywordKind] = &[KeywordKind::Flashback];
-/// R1748001: the keywords a Buff's keyword row may add to a Field Spell, in this order; R2436000 added
-/// Immutable after Indestructible.
+/// R1748001: the keywords a Buff may add to a Field Spell, in this order (R2436000 added Immutable).
 pub const TUNE_FIELD_SPELL_KEYWORDS: &[KeywordKind] = &[KeywordKind::Indestructible, KeywordKind::Immutable];
-/// R1748001: the keywords a Buff's keyword row may add to a Spell or a Field Spell that deals damage
+/// R1748001: the keywords a Buff may add to a Spell or Field Spell that deals damage
 /// (`CardDef.deals_damage`).
 pub const TUNE_DAMAGE_KEYWORDS: &[KeywordKind] = &[KeywordKind::Pierce, KeywordKind::Lifesteal];
-/// R1748002: the Plague Counters one Buff places on, or one Nerf removes from, a card that uses its
-/// own (`CardDef.uses_plague`).
+/// R1748002: Plague Counters a Buff adds to, or a Nerf takes from, a card using its own
+/// (`CardDef.uses_plague`).
 pub const TUNE_PLAGUE_STEP: i32 = 1;
 
 /// `{ upTo, step }`: one band of `PARAM_DEFAULT_STEP`.
@@ -731,28 +666,26 @@ pub struct ParamDefaultStep {
     pub large_divisor: i32,
 }
 
-/// B3.4 rule 5: a declared number's default step — 1 for a number up to `small.upTo`, 2 up to
-/// `medium.upTo`, and above that a quarter of it, rounded (`largeDivisor`), never less than 1.
+/// B3.4 rule 5: a declared number's default step: 1 up to `small.upTo`, 2 up to `medium.upTo`, then a rounded
+/// quarter (`largeDivisor`), at least 1.
 pub const PARAM_DEFAULT_STEP: ParamDefaultStep = ParamDefaultStep {
     small: ParamStepBand { up_to: 5, step: 1 },
     medium: ParamStepBand { up_to: 12, step: 2 },
     large_divisor: 4,
 };
-/// B3.4 rule 5, R386: "an amount never drops below 1" — a tuned number's floor: a declared number that
-/// names no `min`, an X, a numbered keyword (Activate X, Tribute X, Armor …) and a Brittle count a
-/// Degrade lowers.
+/// B3.4 rule 5, R386: a tuned number's floor: a declared number naming no `min`, an X, a numbered keyword
+/// (Activate X, Armor …) and a Brittle count a Degrade lowers.
 pub const TUNE_MIN_AMOUNT: i32 = 1;
-/// R5236021: the least a tuned Unlucky comes to: a Buff takes an Unlucky 1 off, where every other
-/// numbered keyword floors at `TUNE_MIN_AMOUNT`.
+/// R5236021: a tuned Unlucky's floor: a Buff takes an Unlucky 1 off, where other numbered keywords floor at
+/// `TUNE_MIN_AMOUNT`.
 pub const UNLUCKY_TUNED_FLOOR: i32 = 0;
-/// R5236000: the Durability one use spends (the `activate` action's, or a `run_activation` with
-/// `spend_use`, however many per-turn uses that run takes).
+/// R5236000: the Durability one use spends (an `activate`, or a `run_activation` with `spend_use`, whatever
+/// its per-turn uses).
 pub const DURABILITY_PER_USE: i32 = 1;
-/// R5236001: the Durability left at which a card's Activates are refused, and at which a card that is no
-/// Unit leaves the field (R5236002).
+/// R5236001: the Durability at which a card's Activates are refused and a non-Unit leaves the field
+/// (R5236002).
 pub const DURABILITY_SPENT_OUT: i32 = 0;
-/// R1160 (Meditative #84 Volatility, ME-TUNEMULT): no tune multiplier — one Buff or Nerf
-/// application moves each row once.
+/// R1160 (Meditative #84, ME-TUNEMULT): no multiplier: a Buff or Nerf moves each row once.
 pub const TUNE_MULTIPLIER_NONE: i32 = 1;
 /// R1160: Volatility's base face makes Buffs and Nerfs twice as effective on it.
 pub const VOLATILITY_TUNE_MULTIPLIER: i32 = 2;
@@ -763,47 +696,39 @@ pub const VOLATILITY_RADIANT_BUFF_MULTIPLIER: i32 = 3;
 
 // ---- v0.2.0 constants: play pipeline (E1, E11, E12, E15) ----
 
-// play pipeline B (E11, E12, E15; R452–R455). A cast's X is its caster's current mana, at least
-// MIN_CHOSEN_X (R348, R453); the other numbers of these rules are cards' own (`params`).
+// play pipeline B (E11, E12, E15; R452–R455). A cast's X is its caster's current mana, at least MIN_CHOSEN_X
+// (R348, R453); these rules' other numbers are the cards' `params`.
 
-/// B5 E11, R454: the fewest Plague Counters a play from the graveyard that pays with tokens spends
-/// (Classic #74 Corpse Plantation: "each such play spends at least 1 counter").
+/// B5 E11, R454: the fewest Plague Counters a graveyard play paying with tokens spends (Classic #74).
 pub const MIN_PLAGUE_PAYMENT: i32 = 1;
 /// B5 E11, R454: what one Plague Counter spent as mana pays of a price ("each counter pays (1)").
 pub const PLAGUE_TOKEN_MANA: i32 = 1;
-/// §6.1 Flashback, R4285000: the least a play by Flashback from the graveyard costs, after every discount,
-/// at each of an embiggen card's prices ("You must spend at least (1) to cast a card from your graveyard by
-/// Flashback", Stinkyscape+ Balance Changes IV, #4285). A field permission's play and a `graveyardPrice`
-/// play take no such floor.
+/// §6.1 Flashback, R4285000: the least a Flashback play from the graveyard costs after every discount, at
+/// each embiggen price (#4285). A field permission's or `graveyardPrice` play has no floor.
 pub const FLASHBACK_MIN_PRICE: i32 = 1;
-/// B5 E12, R452: how many casts one random cast and every cast made inside its resolution may make in
-/// all (Classic+ #47 Jogg's Box, #38.1 Solarius Prime), as R28 caps a Call to Chaos chain and R58 a
-/// cast-on-draw chain: a random cast whose casts cast at random cannot multiply without end.
+/// B5 E12, R452: the casts one random cast and all casts inside it may make in all (Classic+ #47, #38.1), as
+/// R28 caps a Call to Chaos chain and R58 a cast-on-draw chain, so random casts cannot multiply without end.
 pub const RANDOM_CAST_CHAIN_CAP: i32 = 20;
 
-/// B5 E4, R451: the tags whose cards a player's "last face-up card played" record passes over — the
-/// AI generated cards (B8), so two Autocompletes can't copy each other for ever.
+/// B5 E4, R451: tags a player's "last face-up card played" record skips: AI generated cards (B8), so two
+/// Autocompletes can't copy each other for ever.
 pub const LAST_FACE_UP_SKIPPED_TAGS: &[Tag] = &[Tag::Ai];
 
 // ---- v0.2.0 constants: activate and turn (B3.2, B4.3, E3, E10) ----
 
-/// B3.2 rule 7, R384: "Activate ♾️" is any number of uses of each ability per turn, bounded here so a game
-/// still ends (a fuzz game's random policy may keep activating). Every ♾️ card in the sets is bounded
-/// by a resource too (units to Tribute, Plague Counters to consume).
-/// R884000: an "Activate N" a Buff or KY's Constant took past it counts this many uses too.
+/// B3.2 rule 7, R384: "Activate ♾️" uses per ability per turn, bounded so a fuzz game still ends; every ♾️
+/// card is bounded by a resource too. R884000: an "Activate N" tuned past it counts this many.
 pub const ACTIVATE_UNLIMITED_CAP: i32 = 100;
 
-/// R4079000: the most a doubling or tripling of a Unit's stat takes it to (S #119 Unsecure System, S #10.2
-/// Divine Spirit). R4423001: the most Core #89 Corpse Eater's and TG #56 Legacy: Corpse Eater's gain takes
-/// their Attack and max Health to.
+/// R4079000: the most a doubling or tripling takes a Unit's stat to (S #119, S #10.2). R4423001: also the cap
+/// on Core #89's and TG #56's gain to Attack and max Health.
 pub const MULTIPLIED_STAT_CAP: i32 = 999;
 
 // ---- v0.2.0 constants: damage and combat (E5, E6, E35, E37) ----
 
-/// B5 E5, E9, R460: how many times one hit may be redirected before it lands where it stands. Each
-/// Trap that redirects is spent as it fires, so two players' backrows bound a chain of Traps by
-/// themselves; the cap is for a Field Trap, which stays and could send a hit back and forth for ever.
-/// (`u32`, the type of the per-call `EngineSink::converting` counter it bounds.)
+/// B5 E5, E9, R460: the redirects one hit may take before it lands where it stands. A redirecting Trap is
+/// spent as it fires, so backrows bound Trap chains; the cap is for a Field Trap, which stays. (`u32`, the
+/// type of the `EngineSink::converting` counter it bounds.)
 pub const DAMAGE_REDIRECT_CAP: u32 = 2 * BACKROW_ZONES as u32;
 
 /// `BERSERK_MARK`'s shape: a mark and its color key (R437).
@@ -820,8 +745,8 @@ pub const BERSERK_MARK: MarkSpec = MarkSpec {
     color: "red",
 };
 
-/// R1174000: the mark a Unit is announced Frozen with (`added: true`) and thawed with (`added:
-/// false`), public in both views (R437's reusable mark), and its color key: the client's frost.
+/// R1174000: the mark announcing a Unit Frozen (`added: true`) and thawed (`added: false`), public in both
+/// views (R437), with the client's frost color key.
 pub const FROZEN_MARK: MarkSpec = MarkSpec {
     mark: "frozen",
     color: "cyan",
@@ -829,16 +754,15 @@ pub const FROZEN_MARK: MarkSpec = MarkSpec {
 
 // ---- Stinkyscape's spell verbs (issue #1848, R1848000–R1848006) ----
 
-/// R1848000 (Stinkyscape #2 Absolute Zero, "Freeze a Unit forever"): the thaw a forever freeze is
-/// stamped with (`CardInstance.frozen`), a turn no game reaches (R2's cap is `TURN_CAP_PLAYER_TURNS`),
-/// so no cleanup ever thaws it; only leaving the field and a Vanilla take it off.
+/// R1848000 (Stinkyscape #2): the thaw a forever freeze is stamped with (`CardInstance.frozen`), a turn no
+/// game reaches (R2's `TURN_CAP_PLAYER_TURNS`), so only leaving the field or a Vanilla thaws it.
 pub const FROZEN_FOREVER: i32 = i32::MAX;
 /// R1848005 (Stinkyscape #120 Wild System, "max 20 attacks"): the most attacks one melee makes.
 pub const MELEE_MAX_ATTACKS: i32 = 20;
 /// R1848006 (Stinkyscape #153 Stimmycheck): the printed chance, in percent, that Inflation hits a card.
 pub const INFLATION_CHANCE: i32 = 15;
-/// R1848006, R3142000: how much a Stimmycheck's chance grows on the copy it makes ("Its Inflation chance
-/// goes up by 5%"; 10 through v0.5.11r, `INFLATION_CHANCE_STEP_V0_5_11O`).
+/// R1848006, R3142000: how much a Stimmycheck copy's chance grows (10 through v0.5.11r,
+/// `INFLATION_CHANCE_STEP_V0_5_11O`).
 pub const INFLATION_CHANCE_STEP: i32 = 5;
 /// R3142000, R767000: the step through v0.5.11r, which the Stimmycheck script kept for those replays reads.
 pub const INFLATION_CHANCE_STEP_V0_5_11O: i32 = 10;
@@ -849,32 +773,30 @@ pub const INFLATION_COST: i32 = 1;
 
 // ---- Stinkyscape's staged Quests (issue #1854, R1854000–R1854004) ----
 
-/// R1854000: the number of a staged quest's first stage, the one that opens as the card enters (its
-/// stages count from it: `completed_stage_of`, `open_stage`, `QuestMemory.stage`).
+/// R1854000: a staged quest's first stage number, opening as the card enters (`completed_stage_of`,
+/// `open_stage`, `QuestMemory.stage` count from it).
 pub const FIRST_QUEST_STAGE: u32 = 1;
 
 // ---- v0.2.0 constants: prompts and generation (E18, E19, E23–E25) ----
 
 // generation (E19, E23–E25), below A6a's prompts constants:
-/// R468: the longest ingredient list a fused id spells out (`t-<n>:<a>+<b>`, R179), in characters of
-/// the part after `t-<n>:`. A longer one — a card fused onto again and again, Classic+ #74 — is named
-/// by a digest of that list instead (`t-<n>:#<hex>`), and its definition keeps the whole list.
+/// R468: the longest ingredient list a fused id spells out (`t-<n>:<a>+<b>`, R179), counted after `t-<n>:`.
+/// Past it (a card fused again and again, Classic+ #74) the id is a digest (`t-<n>:#<hex>`), the definition
+/// keeping the list.
 pub const FUSED_ID_CAP: usize = 120;
 /// R471: the placement multiplier of a card that doubles nothing (the Plague Counters placed as written).
 pub const PLAGUE_MULTIPLIER_NONE: i32 = 1;
-/// R820: the extra runs of a player under no trigger multiplier (Meditative #9 Joint Filing, #10 Double
-/// Counting): each of their hooks runs once, as written.
+/// R820: a player's extra runs under no trigger multiplier (Meditative #9, #10): each hook runs once.
 pub const TRIGGER_EXTRA_NONE: i32 = 0;
 
 // ---- v0.2.0 constants: Core patches (R423, R426–R431) ----
-/// R423: how many different effects a Radiant Call to Chaos rolls from its list — "Three different
-/// random effects, resolved in the order listed" (Core #95's Radiant face since patch v0.2.0, and
-/// Classic+ #73's). The base face rolls one.
+/// R423: the different effects a Radiant Call to Chaos rolls from its list, resolved in listed order (Core
+/// #95, Classic+ #73); the base face rolls one.
 pub const CALL_TO_CHAOS_RADIANT_EFFECTS: i32 = 3;
 
 // ---- v0.2.0 constants: Classic+ cards #1–#39 (cards-plus-c) ----
-/// R59, §8.7 C+ #32.3 Blade Storm: the printed round cap, "up to 30 times". The card reads its declared
-/// `rounds` (R386), which the catalog prints as this and a Degrade or Upgrade moves on that card only.
+/// R59, §8.7 C+ #32.3: the printed round cap. The card reads its declared `rounds` (R386), printed as this,
+/// which a tune moves on that card only.
 pub const BLADE_STORM_ROUNDS: i32 = 30;
 /// C+ #35 Rollback (R419): the most player-turns it goes back ("Choose 1, 2 or 3").
 pub const ROLLBACK_MAX_TURNS: i32 = 3;
@@ -915,27 +837,26 @@ pub struct IntRange {
 pub const KY_TEST_EASY_ADDENDS: IntRange = IntRange { min: 10, max: 99 };
 /// R420: an Easy problem's three wrong sums are a + b moved by three different ones of these.
 pub const KY_TEST_EASY_MISSES: &[i32] = &[1, -1, 2, -2, 10, -10];
-/// R2179003: since issue #2179 an Easy problem is a + b or a − b with each operand four digits, in
-/// this range, inclusive (`KY_TEST_EASY_ADDENDS` and `KY_TEST_EASY_MISSES` stay v0.5.2's).
+/// R2179003: an Easy problem's four-digit operands, inclusive, for a + b or a − b (`KY_TEST_EASY_ADDENDS` and
+/// `KY_TEST_EASY_MISSES` stay v0.5.2's).
 pub const KY_TEST_FOUR_DIGIT_OPERANDS: IntRange = IntRange { min: 1000, max: 9999 };
-/// R2179003: its three wrong answers are the answer moved by three different ones of these, a slip in
-/// one column of a four-digit sum or difference.
+/// R2179003: its wrong answers are the answer moved by three different ones of these, a slip in one column.
 pub const KY_TEST_FOUR_DIGIT_MISSES: &[i32] = &[1, -1, 10, -10, 100, -100];
 
 // Meditative+ #20 KY's Competition's question sequence (SPEC §8.9 row 20, R1184000).
 
-/// R1184000: the most right answers one sequence counts; the question that brings the streak to it
-/// is its last, and the Kenny is summoned at once.
+/// R1184000: the most right answers a sequence counts; the question reaching it is the last, and the Kenny is
+/// summoned at once.
 pub const KY_COMPETITION_MAX: i32 = 30;
-/// R1563006: the seconds a sequence has from its first question, in every hosted game (the server's
-/// match, the practice host); then its host answers Stop for its player (R1184001's answer).
+/// R1563006: the seconds a sequence has from its first question in every hosted game; then the host answers
+/// Stop for its player (R1184001).
 pub const KY_COMPETITION_SECONDS: i32 = 60;
 /// R1184000: a question's two operands on the base face: three-digit numbers.
 pub const KY_COMPETITION_OPERANDS: IntRange = IntRange { min: 100, max: 999 };
 /// R1184000: a question's two operands on the Radiant face: one- and two-digit numbers.
 pub const KY_COMPETITION_EASY_OPERANDS: IntRange = IntRange { min: 1, max: 99 };
-/// R1184000: the base face's three wrong options are the answer moved by three different ones of
-/// these, a slip in one column of a three-digit sum, never below 0.
+/// R1184000: the base face's three wrong options: the answer moved by three different ones of these (a
+/// one-column slip), never below 0.
 pub const KY_COMPETITION_MISSES: &[i32] = &[1, -1, 10, -10, 100, -100];
 /// R1184000: the Radiant face's wrong options, C+ #42's Easy misses (R580), never below 0.
 pub const KY_COMPETITION_EASY_MISSES: &[i32] = KY_TEST_EASY_MISSES;
@@ -957,12 +878,10 @@ pub enum KyTestRewardCount {
     Fill,
 }
 
-/// R420: one reward a difficulty may roll (BUILD §2 `KY_TEST_REWARDS`). `label` is the reward as the
-/// card's text prints it, which the first prompt shows beside its difficulty. A reward is cards: the
-/// one card the text names (`defId`: The Coin, KY's Gift), or random cards from a pool of non-token
-/// cards of every set (`pool`, R380; never KY's Test itself, R387; repeats allowed, R60). `count` is
-/// how many, or `"fill"`: as many as the hand has room for under the player's hand cap (`hand_cap_of`).
-/// `costOverride` is the cost the text sets each card to ("which costs (0)", "which cost (1)").
+/// R420: one reward a difficulty may roll (BUILD §2 `KY_TEST_REWARDS`). `label` is the card text's wording,
+/// shown beside its difficulty. A reward is cards: the one the text names (`defId`), or random ones from a
+/// pool of non-token cards of every set (`pool`, R380; never KY's Test itself, R387; repeats allowed, R60).
+/// `count` is how many or `"fill"`; `costOverride` is the cost the text sets each to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct KyTestReward {
     pub id: &'static str,
@@ -1085,8 +1004,7 @@ pub const KY_TEST_REWARDS: KyTestRewards = KyTestRewards {
 pub const PAPAYA_ROWS: i32 = 4;
 /// R422: the most cells a curve is drawn through — four fix a cubic, the highest degree it may have.
 pub const PAPAYA_MAX_CELLS: i32 = 4;
-/// R831003: how many random cells each Discover of the curve offers (patch v0.3.10): the Radiant
-/// face's, and both faces' through v0.4.0f.
+/// R831003: the cells each Discover of the curve offers on the Radiant face (both faces' through v0.4.0f).
 pub const PAPAYA_OFFERS: i32 = 3;
 /// R1704000: how many random cells each Discover of the curve offers on the base face.
 pub const PAPAYA_BASE_OFFERS: i32 = 2;
@@ -1100,14 +1018,12 @@ pub struct GrapeOdds {
     pub percent: i32,
 }
 
-/// R960: one entry of any weighted roll table: the def id it names and its chance in percent. The
-/// table runs from worst to best, so a roll with Lucky keeps the later of its draws.
+/// R960: one entry of a weighted roll table: a def id and its chance in percent. Tables run worst to best, so
+/// a roll with Lucky keeps the later of its draws.
 pub type RollOdds = GrapeOdds;
 
-/// R960: Auspicious Rock's table (Meditative #39.1, MD-C1): Dud 20, Jade 75, Red Jade 5 (patch
-/// v0.3.10, #831; Jade 70 and Red Jade 10 before), ordered
-/// worst to best (Dud < Jade < Red Jade). A distribution, so config and not params: the odds must
-/// add to 100.
+/// R960: Auspicious Rock's table (Meditative #39.1, MD-C1, patch v0.3.10), worst to best. A distribution, so
+/// config, not params: the odds must add to 100.
 pub const AUSPICIOUS_ROCK_ODDS: &[RollOdds] = &[
     RollOdds {
         def_id: "meditative-039-3",
@@ -1123,9 +1039,8 @@ pub const AUSPICIOUS_ROCK_ODDS: &[RollOdds] = &[
     },
 ];
 
-/// R1106 (MD-D10): Meditative #54 Money Machine's hidden roll for the card it shuffles into its
-/// controller's deck: The Coin 89, Jade 10, Red Jade 1, ordered worst to best. Unprinted, as R673's
-/// Glitch odds are; a distribution, so config and not params: the odds must add to 100.
+/// R1106 (MD-D10): Meditative #54's hidden roll for the card it shuffles into its controller's deck, worst to
+/// best. Unprinted, as R673's Glitch odds are; a distribution, so config, not params: the odds must add to 100.
 pub const MONEY_MACHINE_ODDS: &[RollOdds] = &[
     RollOdds {
         def_id: "core-t-coin",
@@ -1141,19 +1056,16 @@ pub const MONEY_MACHINE_ODDS: &[RollOdds] = &[
     },
 ];
 
-/// R1180003 (Meditative+ #7 Life Mage's Radiant face, issue #1180): "healing is twice as effective" —
-/// what each such text acting on a player's side multiplies a heal of their hero or Units by. Several
-/// multiply: two Radiant Life Mages make a heal four times as large.
+/// R1180003 (Meditative+ #7's Radiant face): what each "healing is twice as effective" on a player's side
+/// multiplies heals of their hero or Units by; two make a heal four times as large.
 pub const HEAL_MULTIPLIER: i32 = 2;
 
-/// R1180006 (Meditative+ #17 Dogpile, issue #1180): answers one chain of R1180005 may name — the Spell
-/// that started it answered, then each answer's own cast — before the next targeted resolution calls
-/// nothing. A deck that refills itself with answering cards would otherwise answer forever.
+/// R1180006 (Meditative+ #17): the answers one chain of R1180005 may name before the next targeted resolution
+/// calls nothing, so a self-refilling deck of answering cards cannot answer forever.
 pub const SPELL_ANSWER_CHAIN_CAP: i32 = 20;
 
-/// R1870002 (Stinkyscape #4.2 KY's Last Exam, issue #1870): the most Echo repeats one play of a card may
-/// give itself (`effects::gain_echo`). A run of right guesses is one in four each, but a Spell that gains
-/// a repeat with every resolution would otherwise be owed one more for as long as the guesses held.
+/// R1870002 (Stinkyscape #4.2): the most Echo repeats one play may give itself (`effects::gain_echo`), so a
+/// Spell gaining a repeat each resolution is not owed one for as long as one-in-four guesses hold.
 pub const SELF_ECHO_GAIN_CAP: i32 = 20;
 
 /// R962: the Jade Counter a summon of Jade Beauty (Meditative #39.5) is crossed at (ME-JADE).
@@ -1163,8 +1075,8 @@ pub const JADE_ASCEND_AT: i32 = 10;
 /// R962: the definition ME-JADE summons and ascends (Meditative #39.5 Jade Beauty).
 pub const JADE_BEAUTY_DEF_ID: &str = "meditative-039-5";
 
-/// R382: each Grape's chance in percent, in Lucky's order from worst to best (Rotten < Normal < Large <
-/// Golden < Mythic): a roll with Lucky keeps the later of its two.
+/// R382: each Grape's chance in percent, worst to best (Rotten < Normal < Large < Golden < Mythic): a roll
+/// with Lucky keeps the later of its two.
 pub const GRAPE_ODDS: &[GrapeOdds] = &[
     GrapeOdds {
         def_id: "classicplus-065-1",
@@ -1199,8 +1111,8 @@ pub const CHAOS_PLUS_CLASSIC_CARDS: i32 = 3;
 pub const CHAOS_PLUS_COST: i32 = 0;
 /// §8.7 row 73 entry 5: "Buff every card in your hand and deck twice" (Buff is the engine's Upgrade, R1320).
 pub const CHAOS_PLUS_UPGRADES: i32 = 2;
-/// §8.7 row 73 entry 7: "Nerf every card on your opponent's field and in their hand three times" (Nerf is the
-/// engine's Degrade, R1320).
+/// §8.7 row 73 entry 7: Nerf every card on the opponent's field and in their hand three times (Degrade,
+/// R1320).
 pub const CHAOS_PLUS_DEGRADES: i32 = 3;
 
 // Meditative #95 Call to Chaos (Meditative Edition) (SPEC §8.8 row 95, R423): its table's numbers.
@@ -1210,21 +1122,19 @@ pub const CHAOS_MED_FUSE_COPIES: i32 = 1;
 pub const CHAOS_MED_CN_CARDS: i32 = 2;
 /// §8.8 row 95 entry 3: "Add 2 random Prime cards to your hand" (R1421).
 pub const CHAOS_MED_PRIME_CARDS: i32 = 2;
-/// §8.8 row 95 entry 4: "Your hero gains 3 Armor" (8 through patch v0.3.7b, #1149; 6 through v0.5.11r, #3135,
-/// R3135001; 5 through v0.6.6h, `CHAOS_MED_HERO_ARMOR_V0_6_6H`, #4154, R4154305; 4 through v0.6.7k,
-/// `CHAOS_MED_HERO_ARMOR_V0_6_7K`, #4285, R4285005).
+/// §8.8 row 95 entry 4: "Your hero gains 3 Armor" (8 through v0.3.7b; 6 through v0.5.11r, R3135001; 5 through
+/// v0.6.6h, R4154305; 4 through v0.6.7k, R4285005).
 pub const CHAOS_MED_HERO_ARMOR: i32 = 3;
-/// §8.8 row 95 entry 4: "and you heal it 3" (8 through patch v0.3.7b, #1149; 6 through v0.5.11r, #3135,
-/// R3135001; 5 through v0.6.6h, `CHAOS_MED_HEAL_V0_6_6H`, #4154, R4154305; 4 through v0.6.7k,
-/// `CHAOS_MED_HEAL_V0_6_7K`, #4285, R4285005).
+/// §8.8 row 95 entry 4: "and you heal it 3" (8 through v0.3.7b; 6 through v0.5.11r, R3135001; 5 through
+/// v0.6.6h, R4154305; 4 through v0.6.7k, R4285005).
 pub const CHAOS_MED_HEAL: i32 = 3;
-/// R4285005, R767000: entry 4's Armor through v0.6.7k, which the table the M #95 script kept for those
-/// replays builds (`CHAOS_MED_EFFECTS_V0_6_7K`) reads.
+/// R4285005, R767000: entry 4's Armor through v0.6.7k, for the M #95 replay table
+/// `CHAOS_MED_EFFECTS_V0_6_7K`.
 pub const CHAOS_MED_HERO_ARMOR_V0_6_7K: i32 = 4;
 /// R4285005, R767000: entry 4's heal through v0.6.7k (`CHAOS_MED_EFFECTS_V0_6_7K`).
 pub const CHAOS_MED_HEAL_V0_6_7K: i32 = 4;
-/// R4154305, R767000: entry 4's Armor through v0.6.6h, which the table the M #95 script kept for those
-/// replays builds (`CHAOS_MED_EFFECTS_V0_6_6H`) reads.
+/// R4154305, R767000: entry 4's Armor through v0.6.6h, for the M #95 replay table
+/// `CHAOS_MED_EFFECTS_V0_6_6H`.
 pub const CHAOS_MED_HERO_ARMOR_V0_6_6H: i32 = 5;
 /// R4154305, R767000: entry 4's heal through v0.6.6h (`CHAOS_MED_EFFECTS_V0_6_6H`).
 pub const CHAOS_MED_HEAL_V0_6_6H: i32 = 5;
@@ -1232,28 +1142,26 @@ pub const CHAOS_MED_HEAL_V0_6_6H: i32 = 5;
 pub const CHAOS_MED_ACCLAIMED: i32 = 2;
 /// §8.8 row 95 entry 7: "then Nerf each card bounced", once each (R1244).
 pub const CHAOS_MED_NERFS: i32 = 1;
-/// §8.8 row 95 entries 1, 2 and 3: the cards "cost (1)" (`costOverride`; (0) through v0.6.7k,
-/// `CHAOS_MED_COST_V0_6_7K`, #4285, R4285005).
+/// §8.8 row 95 entries 1, 2 and 3: the cards "cost (1)" (`costOverride`; (0) through v0.6.7k, R4285005).
 pub const CHAOS_MED_COST: i32 = 1;
-/// R4285005, R767000: entries 1, 2 and 3's price through v0.6.7k, which the tables the M #95 scripts kept
-/// for those replays build (`CHAOS_MED_EFFECTS_V0_6_7K`, `CHAOS_MED_EFFECTS_V0_6_6H`) read.
+/// R4285005, R767000: entries 1 to 3's price through v0.6.7k, for the M #95 replay tables
+/// (`CHAOS_MED_EFFECTS_V0_6_7K`, `CHAOS_MED_EFFECTS_V0_6_6H`).
 pub const CHAOS_MED_COST_V0_6_7K: i32 = 0;
-/// §8.8 row 95 entry 9, R1241: the most rest-of-game "cast a random Call to Chaos" effects one player
-/// holds; a roll of the entry for a player at the cap resolves into nothing.
+/// §8.8 row 95 entry 9, R1241: the most rest-of-game "cast a random Call to Chaos" effects a player holds; a
+/// roll at the cap resolves into nothing.
 pub const CALL_TO_CHAOS_ETERNAL_CAP: i32 = 3;
 
-// Stinkyscape #150 Call to Chaos (Stinky Edition) and #151 (Scape Edition) (SPEC §8.10 rows 150 and
-// 151, issue #1882): their tables' numbers, as printed.
+// Stinkyscape #150 and #151 Call to Chaos (SPEC §8.10 rows 150 and 151, issue #1882): their tables' numbers,
+// as printed.
 /// §8.10 row 150 entry 2 and row 151 entries 5 and 8: the cards "cost (0)" (`costOverride`).
 pub const CHAOS_STINKYSCAPE_COST: i32 = 0;
 /// §8.10 row 150 entry 3: "summon 3 random Quest or Wincon Field Spells" (R1882001).
 pub const CHAOS_STINKY_FIELD_SPELLS: i32 = 3;
-/// §8.10 row 150 entry 8, R1882004: the most rest-of-game Acclaimed death rules one player holds, bounded
-/// as M #95's entry 9 is (`CALL_TO_CHAOS_ETERNAL_CAP`, R1241); a roll at the cap resolves into nothing.
+/// §8.10 row 150 entry 8, R1882004: the most rest-of-game Acclaimed death rules a player holds, bounded as
+/// `CALL_TO_CHAOS_ETERNAL_CAP` (R1241); a roll at the cap resolves into nothing.
 pub const CHAOS_STINKY_DEATH_WATCH_CAP: i32 = 3;
-/// §8.10 row 150 entry 8, R2176001: the most Calls to Chaos the death watch casts for one player in one
-/// turn, its terminator (REVIEW A3.6): each cast is a chain with R28's cap of its own, and a cast that
-/// kills an Acclaimed Unit starts another, so an Acclaimed death past this many that turn casts nothing.
+/// §8.10 row 150 entry 8, R2176001: the death watch's casts per player per turn, its terminator (REVIEW
+/// A3.6): each cast has R28's cap, but one killing an Acclaimed Unit starts another.
 pub const CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN: i32 = 5;
 /// §8.10 row 151 entry 2: "summon 2 Drone Corvettes" (3 through v0.5.11r, #3135, R3135001).
 pub const CHAOS_SCAPE_CORVETTES: i32 = 2;
@@ -1261,37 +1169,35 @@ pub const CHAOS_SCAPE_CORVETTES: i32 = 2;
 pub const CHAOS_SCAPE_SYSTEMS: i32 = 2;
 /// §8.10 row 151 entry 5: "add 3 random Starship Pieces to your hand" (4 through v0.5.11r, #3135, R3135001).
 pub const CHAOS_SCAPE_HAND_PIECES: i32 = 3;
-/// §8.10 row 151 entry 7: "fuse 3 random Starship Pieces into your Dormant Starship" (R1882008; 4 through
-/// v0.5.11r, #3135, R3135001).
+/// §8.10 row 151 entry 7: fuse 3 Starship Pieces into the Dormant Starship (R1882008; 4 through v0.5.11r,
+/// R3135001).
 pub const CHAOS_SCAPE_FUSED_PIECES: i32 = 3;
 /// §8.10 row 151 entry 8: "add 2 random Radiant Weapons to your hand".
 pub const CHAOS_SCAPE_WEAPONS: i32 = 2;
-/// §8.10 row 151 entry 9, R1882009: the Marketplace's Call to Chaos "for 20 Credits", a price that never
-/// moves (R1853005).
+/// §8.10 row 151 entry 9, R1882009: the Marketplace's Call to Chaos price, which never moves (R1853005).
 pub const CHAOS_SCAPE_LOT_PRICE: i32 = 20;
 
-// Training Grounds #39 Call to Chaos (Training-Grounds Edition) (SPEC §8.11 row 39, issue #2200, #3135): its
-// table's numbers, as printed. The through-v0.5.11r numbers are in each doc (R3135000), and the through-v0.6.6h
-// ones issue #4154 cut are the `_V0_6_6H` constants after them, which the table the TG #39 script kept for those
-// replays builds (`CHAOS_TG_EFFECTS_V0_6_6H`) reads (R4154304, R767000).
+// Training Grounds #39 Call to Chaos (SPEC §8.11 row 39, issue #2200): its table's numbers, as printed. Each
+// doc holds the through-v0.5.11r numbers (R3135000); the `_V0_6_6H` constants after them are the
+// through-v0.6.6h ones, for the TG #39 replay table `CHAOS_TG_EFFECTS_V0_6_6H` (R4154304, R767000).
 /// §8.11 row 39 entry 1: "Summon 2 Rush Tokens", base faces (3 through v0.6.6h).
 pub const CHAOS_TG_RUSH_TOKENS: i32 = 2;
 /// §8.11 row 39 entry 2: "replenish 2 mana" (§6.3 Replenish, R364; 4 through v0.5.11r, 3 through v0.6.6h).
 pub const CHAOS_TG_REFRESH: i32 = 2;
 /// §8.11 row 39 entry 3: "add 3 random Training Grounds cards to your hand" (R2200000; 4 through v0.6.6h).
 pub const CHAOS_TG_CARDS: i32 = 3;
-/// §8.11 row 39 entries 3 and 6: the added cards "cost (1)" (`costOverride`; (0) through v0.5.11r), apart from
-/// the price of any Call to Chaos entry 9 adds, which costs what it prints (R3135000).
+/// §8.11 row 39 entries 3 and 6: the added cards "cost (1)" (`costOverride`; (0) through v0.5.11r), but a
+/// Call to Chaos entry 9 adds costs what it prints (R3135000).
 pub const CHAOS_TG_CARD_COST: i32 = 1;
 /// §8.11 row 39 entry 3: "and gain 2 mana", after the cards are added (R3135000).
 pub const CHAOS_TG_CARDS_MANA: i32 = 2;
 /// §8.11 row 39 entry 4: "gain 4 mana", which may pass max (§2.3; 8 through v0.5.11r, 6 through v0.6.6h, 5
-/// before issue #5347, R5347013).
+/// before R5347013).
 pub const CHAOS_TG_MANA: i32 = 4;
 /// §8.11 row 39 entry 4: "and draw 2 cards".
 pub const CHAOS_TG_DRAW: i32 = 2;
-/// §8.11 row 39 entry 5: "summon 3 random Training Grounds permanents" (R2200000; 6 through v0.5.11r, 5
-/// through v0.6.6h, 4 before issue #5347, R5347013).
+/// §8.11 row 39 entry 5: "summon 3 random Training Grounds permanents" (R2200000; earlier 6, 5 and 4,
+/// R5347013).
 pub const CHAOS_TG_PERMANENTS: i32 = 3;
 /// §8.11 row 39 entry 6: "add 2 random Radiant Training Grounds cards to your hand".
 pub const CHAOS_TG_RADIANT_CARDS: i32 = 2;
@@ -1299,13 +1205,11 @@ pub const CHAOS_TG_RADIANT_CARDS: i32 = 2;
 pub const CHAOS_TG_RADIANT_MANA: i32 = 1;
 /// §8.11 row 39 entry 7: "summon 2 Rush Tokens", base faces (5 through v0.5.11r, 3 through v0.6.6h).
 pub const CHAOS_TG_ARMY_TOKENS: i32 = 2;
-/// §8.11 row 39 entry 9, R2200002, R3135000: "at the start of every turn of yours": the entry adds on the
-/// caster's own turns whose count since the entry resolved is a multiple of this (every second turn, 2,
-/// through v0.5.11r).
+/// §8.11 row 39 entry 9, R2200002, R3135000: the entry adds on the caster's own turns whose count since it
+/// resolved is a multiple of this (2 through v0.5.11r).
 pub const CHAOS_TG_EVERY: i32 = 1;
-/// §8.11 row 39 entry 9, R2200002: the most rest-of-game start-of-turn adds one player holds, its
-/// terminator (REVIEW A3.6), bounded as M #95's entry 9 is (`CALL_TO_CHAOS_ETERNAL_CAP`, R1241); a roll at
-/// the cap resolves into nothing.
+/// §8.11 row 39 entry 9, R2200002: the most rest-of-game start-of-turn adds a player holds, its terminator
+/// (REVIEW A3.6), bounded as `CALL_TO_CHAOS_ETERNAL_CAP` (R1241); a roll at the cap resolves into nothing.
 pub const CHAOS_TG_ALTERNATE_CAP: i32 = 3;
 /// R4154304, R767000: entry 1's Rush Tokens through v0.6.6h (`CHAOS_TG_EFFECTS_V0_6_6H`).
 pub const CHAOS_TG_RUSH_TOKENS_V0_6_6H: i32 = 3;
@@ -1325,24 +1229,23 @@ pub const CHAOS_TG_MANA_BEFORE_5347: i32 = 5;
 pub const CHAOS_TG_PERMANENTS_BEFORE_5347: i32 = 4;
 
 // §8.12 row 142 S+ #142 Call to Chaos (Mindustrial-Swarm Edition), R3570000–R3570005.
-/// §8.12 row 142 entries 1, 2 and 6, R3570000: the price the cards the edition adds cost, `costOverride` (R65);
-/// entry 6's only under a definition that declares no `toxopidCost`, as every one through v0.6.13h (R4783032).
+/// §8.12 row 142 entries 1, 2 and 6, R3570000: the price of the cards the edition adds (`costOverride`, R65);
+/// entry 6's only under a definition declaring no `toxopidCost` (all through v0.6.13h, R4783032).
 pub const CHAOS_MS_CARD_COST: i32 = 0;
 /// §8.12 row 142 entry 1: "Refresh 2 mana" after the Paperclip cards (§6.3 Refresh, R364).
 pub const CHAOS_MS_PAPERCLIP_REPLENISH: i32 = 2;
 /// §8.12 row 142 entry 3: "Summon two random Radiant units, make them GIGA".
 pub const CHAOS_MS_GIGA_UNITS: i32 = 2;
 /// §8.12 row 142 entry 5: "Refresh 4 mana" after the Terminus cards (§6.3 Refresh, R364), under a definition
-/// that declares no `replenish`, as every one through v0.6.13h (R4783032).
+/// declaring no `replenish` (R4783032).
 pub const CHAOS_MS_TERMINUS_REPLENISH: i32 = 4;
 /// §8.12 row 142 entry 8: the cost of the Weapon the launch watch summons, "a random (2) cost Weapon".
 pub const CHAOS_MS_WEAPON_COST: i32 = 2;
-/// §8.12 row 142 entry 8, R3570004: the most rest-of-game launch watches one player holds, bounded as
-/// S #150's death watch is (`CHAOS_STINKY_DEATH_WATCH_CAP`, R1882004); a roll of it at the cap resolves into nothing.
+/// §8.12 row 142 entry 8, R3570004: the most rest-of-game launch watches a player holds, bounded as
+/// `CHAOS_STINKY_DEATH_WATCH_CAP` (R1882004); a roll at the cap resolves into nothing.
 pub const CHAOS_MS_LAUNCH_WATCH_CAP: i32 = 3;
-/// §8.12 row 142 entry 8, R3570004: the most answers the launch watch gives one player in one turn, its
-/// terminator (REVIEW A3.6, R2176001's shape): the Scape entries cast Starships that launch, and a launch
-/// the watch answers starts another, so a launch past this many in a turn answers nothing.
+/// §8.12 row 142 entry 8, R3570004: the launch watch's answers per player per turn, its terminator (REVIEW
+/// A3.6, R2176001's shape): a launch it answers can start another.
 pub const CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN: i32 = 5;
 
 // T-AI-4 Chain of Thought (SPEC §8.7, BUILD §2).
@@ -1350,8 +1253,8 @@ pub const CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN: i32 = 5;
 pub const CHAIN_OF_THOUGHT_REPEATS: i32 = 4;
 
 // ---------------------------------------------------------------------------------------------
-// Moved here in v0.3.0 (CLAUDE.md rule 9; research A §4): the numbers TS stated outside
-// `config.ts`, under their TS names. Each names the module that reads it.
+// The numbers TS stated outside `config.ts` (rule 9; research A §4), under their TS names, each naming the
+// module that reads it.
 // ---------------------------------------------------------------------------------------------
 
 /// §10.8, §10.10: how many of the most recent events the view carries for animation (`view_for`).
@@ -1363,8 +1266,8 @@ pub const SHEEP_TRIBUTE_VALUE: i32 = 2;
 
 /// §6.3 Discover: "choose 1 of 3" (`effects::choose`, `effects::last_board`, `subsystems::scorer`).
 pub const DISCOVER_OPTIONS: i32 = 3;
-/// #2646, R2739000: the most options a `mode`, `reward` or `answer` prompt has and is still drawn as
-/// cards (`view_for`'s `optionCount`, and the client's card picker).
+/// #2646, R2739000: the most options a `mode`, `reward` or `answer` prompt may have and still be drawn as
+/// cards (`view_for`'s `optionCount`).
 pub const PROMPT_CARD_OPTION_LIMIT: usize = 4;
 /// C+ #29: "It costs (0)", "Each costs (0)" — a `costOverride` (R65) (`effects::last_board`).
 pub const LAST_BOARD_CARD_COST: i32 = 0;

@@ -1,6 +1,6 @@
-//! R89: the `destroyed` event says what the unit was as it died, its Radiant face included — the one
-//! fact a unit token that has ceased to exist can no longer tell (C+ #12.8 Frostspatula remembers each
-//! Unit it killed by definition and face, R409). Absent on a base face, so nothing else moves.
+//! R89: the `destroyed` event says what the unit was as it died, its Radiant face included, the one fact a
+//! ceased unit token can no longer tell (C+ #12.8 remembers each Unit it killed by definition and face,
+//! R409). Absent on a base face, so nothing else moves.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::P2;

@@ -1,6 +1,5 @@
-//! Destroy and Sacrifice (SPEC §6.3, §4.5, R11, R12, R46, R78, R2618000, BUILD M3-T1).
-//! The fixture defs and scripts these tests need are registered here, on top of the shared fixture
-//! catalog, so no shared fixture has to grow for them (CLAUDE.md, BUILD §0).
+//! Destroy and Sacrifice (SPEC §6.3, §4.5, R11, R12, R46, R78, R2618000, BUILD M3-T1). The fixtures are
+//! registered here on top of the shared catalog, so no shared fixture has to grow (CLAUDE.md, BUILD §0).
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::effects::destroy::{destroy, sacrifice};
@@ -12,7 +11,6 @@ use crate::rules::fixtures::harness::{
     Bench, both, events_of_type, ids, live, live_mut, new_game, put, slot,
 };
 
-// Fixture cards.
 
 fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
     let mut def = json!({
@@ -53,7 +51,7 @@ fn warded_dier() -> CardDef {
     )
 }
 
-/// #22-style: its Death hook reads what it remembered while on the field (R78).
+/// #22-style: its Death hook reads what it remembered on the field (R78).
 fn rememberer() -> CardDef {
     unit_def_of("rememberer", 753, json!({}))
 }
@@ -140,8 +138,8 @@ struct RunOptions {
     self_: Option<CardInstance>,
 }
 
-/// `effect` run on the bench's sink, so one test can run an effect and then the state check
-/// (`check`) on the same events. The state is lent to each call, so the test reads it in between.
+/// `effect` run on the bench's sink, so a test can run an effect and then the state check (`check`) on the
+/// same events, reading the state in between.
 fn apply(
     runner: &mut Bench,
     state: &mut GameState,
@@ -194,7 +192,6 @@ fn pluck<T: serde::Serialize>(events: &T, key: &str) -> Vec<Value> {
     }
 }
 
-// destroy
 
 mod destroy_m3_t1 {
     use super::*;
@@ -471,7 +468,6 @@ mod destroy_m3_t1 {
     }
 }
 
-// sacrifice
 
 mod sacrifice_m3_t1 {
     use super::*;

@@ -10,7 +10,6 @@ use crate::rules::fixtures::harness::{
     events_of_type, live, live_mut, new_game, next_nonce, past_the_mulligans as playing, put, slot,
 };
 
-/// An attack action from p1.
 fn attack_via(state: &GameState, attacker_id: &str, target_id: &str) -> ReduceResult {
     let action: Action = json_as(json!({
         "type": "attack", "attackerId": attacker_id, "targetId": target_id, "playerId": "p1", "nonce": next_nonce()
@@ -50,7 +49,7 @@ fn names(state: &GameState, attacker_id: &str) -> Vec<String> {
         .collect()
 }
 
-/// `why_cannot_attack` with the attacker as it stands now: its refusal, or `None`.
+/// `why_cannot_attack` with the attacker as it stands: its refusal, or `None`.
 fn why(state: &GameState, attacker_id: &str, target: &AttackTarget) -> Option<String> {
     why_cannot_attack(state, &live(state, attacker_id), target)
         .err()
@@ -187,7 +186,6 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         assert_eq!(why(&state, &sick_rusher.id, &unit(&state, &defender.id)), None);
         assert_eq!(why(&state, &sick_charger.id, &unit(&state, &defender.id)), None);
 
-        // A granted keyword counts the same as a printed one (§10.4).
         live_mut(&mut state, &granted.id)
             .granted_keywords
             .push(Keyword::Rush);
@@ -254,7 +252,6 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
             );
             assert!(targets_of(&state, unit_id).is_empty());
 
-            // Not even with the sickness exemptions or a fresh turn's exertion.
             let refreshed = live_mut(&mut state, unit_id);
             refreshed.granted_keywords.push(Keyword::Rush);
             refreshed.granted_keywords.push(Keyword::Charge);
@@ -403,7 +400,6 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
             vec![defender.id.clone(), "hero-p2".to_string()]
         );
 
-        // The next turn the Rush unit is no longer sick and may go face.
         live_mut(&mut state, &sick_rusher.id).summoned_turn = None;
         assert_eq!(why(&state, &sick_rusher.id, &on_hero(P2)), None);
     }
@@ -431,7 +427,7 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
         assert_eq!(why(&state, &attacker.id, &unit(&state, &wall.id)), None);
         assert_eq!(names(&state, &attacker.id), vec![wall.id.clone()]);
 
-        // A granted Taunt filters exactly the same way, and a Taunt on your own side does not.
+        // A granted Taunt filters the same way; a Taunt on your own side does not.
         let own = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default());
         live_mut(&mut state, &own.id)
             .granted_keywords
@@ -524,7 +520,6 @@ fn r13_refuses_a_dormant_card_under_a_stack_as_a_target_too_3_2() {
         json_as(json!({ "stack": true }))
     ));
 
-    // The pile's top is a legal target; the card underneath is not (§3.2 "not targetable").
     assert_eq!(why(&state, &attacker.id, &unit(&state, &top.id)), None);
     assert_eq!(
         why(&state, &attacker.id, &unit(&state, &buried.id)),
@@ -617,7 +612,7 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
         let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
         let enemy = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
 
-        // The hero never strikes back (§4.3), so the attacker is still there for the second attempt.
+        // The hero never strikes back (§4.3), so the attacker is still there for the second try.
         let first = attack_via(&state, &attacker.id, "hero-p2");
         assert_eq!(first.error, None);
         assert_eq!(
@@ -691,7 +686,6 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
             assert_eq!(why(&state, attacker_id, &target), None);
         }
 
-        // The other direction: every pair the validator allows is offered.
         let attackers: Vec<CardInstance> = (0..5)
             .filter_map(|lane| {
                 state.players.p1.units[lane]

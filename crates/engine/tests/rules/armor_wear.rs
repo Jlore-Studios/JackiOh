@@ -1,7 +1,7 @@
-//! A hero's Armor wears (issue #5183; SPEC §4.4 step 2, §6.1's Armor row). R5183000: each hit on a
-//! hero that its Armor takes something off, a hit it takes whole included, wears 1 off the Armor the
-//! hero holds itself, reported by `armorWorn`; a Pierce hit wears nothing, nor a hit a lethal
-//! replacement moves, and a projection's hits wear it one by one as the pipeline does.
+//! A hero's Armor wears (#5183; SPEC §4.4 step 2, §6.1). R5183000: each hit on a hero that its Armor takes
+//! something off, a whole stop included, wears 1 off the Armor the hero holds itself, reported by
+//! `armorWorn`; a Pierce hit wears nothing, nor does a hit a lethal replacement moves, and a projection's
+//! hits wear it one by one as the pipeline does.
 
 use jackioh_engine::damage::{ProjectedPools, project_hit};
 use jackioh_engine::state::{ModifierExpiry, ModifierKind, PlayerModifier};
@@ -16,8 +16,8 @@ fn game(seed: &str) -> GameState {
     new_game(seed, None)
 }
 
-/// One hit of `amount` on `player`'s hero, from no source, alone in its sink: what it dealt and the
-/// events it emitted, as the wire writes them.
+/// One hit of `amount` on `player`'s hero, from no source, alone in its sink: what it dealt and the events,
+/// as the wire writes them.
 fn hit_hero(state: &mut GameState, player: PlayerId, amount: i32, flags: Option<Value>) -> (i32, Vec<Value>) {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -74,7 +74,7 @@ fn r5183000_each_hit_the_armor_meets_wears_1_off_the_heros_own_armor_until_none_
         ]
     );
 
-    // The last point goes with the next hit, and the one after lands whole with nothing to wear.
+    // The last point goes with the next hit; the one after lands whole with nothing to wear.
     let (dealt, events) = hit_hero(&mut state, P2, 4, None);
     assert_eq!(dealt, 3);
     assert_eq!(
@@ -135,7 +135,7 @@ fn r5183000_a_projection_wears_the_armor_hit_by_hit_as_the_pipeline_does() {
 }
 
 /// R5228000: `count` reads of a hit of `amount` on `player`'s hero through one worn count, from 0: what each
-/// dealt, and the count after them.
+/// dealt, and the count after.
 fn wearing_reads(
     state: &GameState,
     player: PlayerId,
@@ -224,9 +224,9 @@ fn r5228000_a_hero_immune_to_damage_wears_nothing() {
     assert_eq!(state.players.p2.hero.armor, 3);
 }
 
-/// R5183000, R2201000: the cap a hit on a floored hero meets is the one before it lowers the hero's
-/// health, so a hit that takes the hero to its floor wears its Armor, as the projections read it; a hit
-/// on a hero already at its floor (a cap of 0) touches nothing and wears nothing.
+/// R5183000, R2201000: the cap a hit on a floored hero meets is the one before it lowers its health, so a hit
+/// taking the hero to its floor wears its Armor, as the projections read it; a hit on a hero at its floor
+/// (cap 0) touches and wears nothing.
 #[test]
 fn r5183000_a_hit_that_takes_a_floored_hero_to_its_floor_wears_its_armor() {
     let mut state = game("r5183000-floor");

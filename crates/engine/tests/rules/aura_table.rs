@@ -1,7 +1,7 @@
-//! #892: `layers::AuraTable` asks each aura source's hook once a sweep, and a unit read through it is the
-//! unit `layers::unit_view` reads alone (§10.4 layer 5): the same sources in the same order (each side's
-//! acting units by lane, its carried Units, then its backrow by lane), Vanilla (§6.1, §6.3), Stack (§3.2,
-//! R13) and carried Units (R446) included. `legal_actions` and `view_for` each build one table.
+//! #892: `layers::AuraTable` asks each aura source's hook once a sweep, and a unit read through it equals the
+//! one `layers::unit_view` reads alone (§10.4 layer 5): same sources, same order (each side's acting units by
+//! lane, carried Units, then backrow by lane), Vanilla (§6.1, §6.3), Stack (§3.2, R13) and carried Units
+//! (R446) included. `legal_actions` and `view_for` each build one table.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
@@ -13,7 +13,7 @@ use crate::rules::fixtures::combat::{big_dfender, plain, spikey_pillow, stacker,
 use crate::rules::fixtures::field::{FIELD_DEFS, FIELD_SCRIPTS, tower};
 use crate::rules::fixtures::harness::setup_catalog;
 
-// Local Field Spells, indexed from 9501 so they collide with no other file's catalog (BUILD §0).
+// Local Field Spells, indexed from 9501 to collide with no other file's catalog (BUILD §0).
 
 fn def(id: &str, index: u32) -> CardDef {
     json_as(json!({

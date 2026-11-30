@@ -1,6 +1,6 @@
-//! Stinkyscape's "the AI at the wheel" (issue #1844, part of #1836): the autopilot aura (R1844000),
-//! the Pareto hint (R1844001) and the helpful cast (R1844002), each through `fixtures::ai_wheel`. No
-//! card reaches them yet: Stinkyscape #46, #47, #147 and #147.2 come with the set.
+//! Stinkyscape's "AI at the wheel" (#1844, of #1836): the autopilot aura (R1844000), Pareto hint (R1844001)
+//! and helpful cast (R1844002), through `fixtures::ai_wheel`. No card reaches them yet (Stinkyscape #46, #47,
+//! #147, #147.2 come with the set).
 
 use jackioh_engine::effects::{HelpfulCastArgs, autopilot, helpful_cast, pareto_hint};
 use jackioh_engine::subsystems::autopilot::{AuraReach, aura_reach, due};
@@ -100,7 +100,7 @@ mod r1844000_the_autopilot_aura {
         );
         s.end_turn().end_turn();
         assert_eq!(plays_by(s.last_events(), P1), HALF_ACTIONS as usize);
-        // Each counted play asked p1 for a target, and the autopilot answered: the enemy hero, twice.
+        // Each counted play asked p1 for a target and the autopilot answered: the enemy hero, twice.
         s.expect_health("p2", HERO_HEALTH - HALF_ACTIONS * ASK_DAMAGE);
         assert!(s.state().pending.is_none(), "the last play's prompt was answered");
         assert_eq!(s.state().players[P1].autopilot, None);
