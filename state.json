@@ -21135,6 +21135,8 @@
       "runs_on": "night-vm-gpt",
       "started_at": "2026-11-30T01:19:03Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1
     },
