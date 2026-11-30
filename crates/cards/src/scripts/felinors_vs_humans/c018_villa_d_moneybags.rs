@@ -52,8 +52,8 @@ mod tests {
     use crate::{next_turn_of, weapon_board};
 
     const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
-    /// The Moneybags' own (3).
-    const COST: i32 = 3;
+    /// The Moneybags' own (4), (3) until issue #5482 (R5482008).
+    const COST: i32 = 4;
 
     /// p1 holds the Moneybags (`radiant` its face) and nothing else; `mana` p1's current mana.
     fn moneybags(seed: &str, radiant: bool, mana: i32) -> Scenario {
