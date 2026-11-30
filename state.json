@@ -21307,7 +21307,16 @@
       "feedback_since": "2026-11-30T00:34:35Z",
       "issue": 5476,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse",
+        "rejections": [],
+        "reviews": [],
+        "sha": "996146fa75df08ffc007093ee6bf753a61177ccc",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
