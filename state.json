@@ -21527,6 +21527,7 @@
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 695,
       "started_at": "2026-11-30T05:47:03Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -45192,9 +45193,33 @@
         "title": "Patch: a match that ends while its player is on the menus, Abandon from the banner included, shows what it paid there: the wallet, quests, rank and card proficiency read again, as a finished board doe",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "984f8d1bbde44b7ecade62459431e7befab166c6",
+        "issue": 5313,
+        "merged_at": "2026-11-30T06:46:06Z",
+        "n": 695,
+        "pr": 5495,
+        "queued_at": "2026-11-30T06:46:06Z",
+        "sha": "501dd72d434e17c98d39f201355358713456b518",
+        "status": "queued",
+        "title": "Patch: archive finished reports and audits out of the tree",
+        "tries": 0
       }
     ],
-    "count": 694
+    "count": 695
   },
   "statistics": {
     "at": "2026-11-30T06:44:43Z"
