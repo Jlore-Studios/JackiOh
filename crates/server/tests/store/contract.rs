@@ -16279,6 +16279,41 @@ mod r4039000_notifications {
         );
     }
 
+    /// R5476000: `notifications_invitees` lists every profile whose feed holds a `lobbyInvite`
+    /// about one lobby code, read or not, and none holding another kind or another code about.
+    async fn r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby(harness: &StoreHarness) {
+        let ana = active_profile(harness, None).await;
+        let bo = active_profile(harness, None).await;
+        let cy = active_profile(harness, None).await;
+        let at = harness.now();
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at), 100));
+        q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at), 100));
+        // Bo reads the feed, Ana does not: both still hold the tab invite.
+        q!(harness, t => t.notifications_mark_read(&bo.id, None, at + 1));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&cy.id), "LOBBAB", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "OTHER", at + 3), 100));
+        let mut holding = vec![ana.id.clone(), bo.id.clone()];
+        holding.sort();
+        assert_eq!(
+            q!(harness, t => t.notifications_invitees("LOBBAB")),
+            holding,
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.notifications_invitees("OTHER")),
+            vec![ana.id.clone()],
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.notifications_invitees("MISSING")),
+            Vec::<String>::new(),
+            "{}",
+            harness.name
+        );
+    }
+
     both_stores!(
         r4039000_add_replaces_an_unread_row_and_keeps_the_newest,
         r4039000_page_reads_newest_first_before_an_id,
@@ -16288,5 +16323,6 @@ mod r4039000_notifications {
         r4233000_mark_subject_marks_only_matching_kind_subject_and_actor,
         r4233000_unread_leaves_out_a_dead_lobby_invite,
         r4348000_delete_between_removes_only_the_pairs_rows_either_way,
+        r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby,
     );
 }

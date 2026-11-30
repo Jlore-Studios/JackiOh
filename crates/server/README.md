@@ -553,7 +553,7 @@ Each signed-in tab holds one socket at `/ws/social` (`social::live`, R3214000), 
 what changed instead of the tab polling `GET /api/social` every `SOCIAL_POLL_MS` and an open conversation every
 `CHAT_POLL_MS`; the tab polls only while it is down, and older tabs poll as before. It signs in as `/ws/match`
 does (the subprotocol, R1379000; one request against the account's budget, 4429 past it, R2478000; §9.4's gate,
-4403), with every refusal one `error forbidden` frame and a close. It is sent six frames, each only what its own
+4403), with every refusal one `error forbidden` frame and a close. It is sent seven frames, each only what its own
 account may read:
 
 - `social {incoming, outgoing, unread, dailyWaiting, notificationsUnread}`: exactly what that account's `GET
@@ -568,6 +568,8 @@ account may read:
   setting, the Start, the lobby closed; R3730000); the tab reads `GET /api/lobbies/:code` itself;
 - `lobbyInvite {code, format, from}`: a friend invites it into their lobby's empty seat (R3730005), a toast; the
   feed keeps a `lobbyInvite` row of it too;
+- `lobbyInviteGone {code}`: a lobby whose invite the account holds closed or started (R5476000), so the tab
+  drops the invite's toast, bell and inbox row;
 - `notification {notification}`: a row of its notification feed, as `GET /api/notifications` lists it, as it is
   written (R4039000), with a `social` frame after it.
 
@@ -578,9 +580,10 @@ recipient) and a read that marked one (`social` to the reader alone); a friend r
 or canceled (`friends` to both); a friendship ended (`friends` and `social` to both); a block (`friends` to the
 blocker, and to the blocked with a `social` to both only when the block ended a friendship, a request or a
 challenge between them, so a blocked stranger is told nothing) and an unblock (`friends` to the blocker); a feed
-row written (`notification` and `social` to its recipient) and a read of the feed marked (`social` to the reader). An
-account with no social socket costs no read; a read that fails is logged as `social.live.read_failed` and
-dropped.
+row written (`notification` and `social` to its recipient) and a read of the feed marked (`social` to the reader);
+a lobby closed or its game started (`lobbyInviteGone` and a new-count `social` to every invited friend who is
+not a member, R5476000). An account with no social socket costs no read; a read that fails is logged as
+`social.live.read_failed` and dropped.
 
 The socket takes one frame, `{type: "hello"}`, answered with a `social` frame at most once a
 `WATCH_HELLO_INTERVAL_MS`, so the tab's wake probe (R1441) hears a live socket; anything else is answered
