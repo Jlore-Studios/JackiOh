@@ -47406,15 +47406,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "ai",
-        "count": 2,
-        "last_run": "2026-11-30T09:42:00Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "46393017799",
-        "taken_asks": []
-      },
       "2": {
         "area": "server",
         "count": 2,
