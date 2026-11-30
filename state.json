@@ -21605,17 +21605,18 @@
       "merge_owner": "muse",
       "merged": true,
       "pending_request": false,
-      "provider": "muse",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-11-30T12:01:12Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "46415083139",
-      "runs_on": "night-vm-muse",
+      "run_id": "pending:8f6efa9e-1796047458",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check": true,
       "spot_check_n": 705,
-      "started_at": "2026-11-30T12:04:19Z",
+      "started_at": "2026-11-30T14:05:03Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -23072,9 +23073,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T13:00:18Z",
+    "at": "2026-11-30T14:05:03Z",
     "url": "",
-    "what": "build #5543 on claude-3"
+    "what": "spot-check #5496 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-30T13:55:59Z",
@@ -46158,7 +46159,15 @@
         "n": 705,
         "pr": 5496,
         "queued_at": "2026-11-30T13:38:27Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:8f6efa9e-1796047458",
         "sha": "c9312bf1804f1864365563dfe8a1cf3be83abf5d",
+        "started_at": "2026-11-30T14:05:03Z",
         "status": "queued",
         "title": "Patch: a Logic Bomb that is summoned, copied or brought back counts down and goes off, as a played one does",
         "tries": 0
