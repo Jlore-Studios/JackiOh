@@ -1,5 +1,5 @@
-//! Transform and Vanilla (SPEC §6.3, BUILD M3-T1): replaced in place with no Cry (R1), the old card gone
-//! (R35), Immutable refusing both (R23), Vanilla clearing printed keywords only (§6.3, §10.4). Fixtures live
+//! Transform and Vanilla (SPEC §6.3, BUILD M3-T1): replaced in place, no Cry (R1), the old card gone
+//! (R35), Immutable refusing both (R23), Vanilla clearing only printed keywords (§6.3, §10.4). Fixtures
 //! here (BUILD §0).
 
 use jackioh_engine::effects::{damage, transform, vanilla};
@@ -19,7 +19,7 @@ fn crier() -> CardDef {
     )
 }
 
-/// A Death that shows if the replaced card reaches a graveyard (§6.2, R35).
+/// A Death showing if the replaced card reaches a graveyard (§6.2, R35).
 fn mourner() -> CardDef {
     catalog_fx::unit_def(
         722,
@@ -41,7 +41,7 @@ fn immutable() -> CardDef {
     )
 }
 
-/// #41's Sheep Token: what a Transform turns a played unit into.
+/// #41's Sheep Token, a Transform's result.
 fn sheep() -> CardDef {
     catalog_fx::unit_def(
         724,
@@ -135,7 +135,7 @@ fn game() -> GameState {
     state
 }
 
-/// One effect's events; the rng starts at the state's cursor, as reduce does.
+/// One effect's events, rng from the state's cursor as in reduce.
 fn run(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -200,13 +200,13 @@ mod transform_s6_3_r23_r35_m3_t1 {
                 lane: 3,
             }
         );
-        // A fresh instance: no old damage, a sick body.
+        // A fresh instance: no old damage, sick.
         assert_eq!(now.damage, 0);
         assert!(!now.radiant);
         assert!(is_sick(&state, &now));
         assert_eq!(unit_view(&state, &now).attack, 2);
 
-        // R1: a Transform result fires no Cry; the enemy hero is untouched.
+        // R1: a Transform result fires no Cry.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
     }
 
@@ -265,7 +265,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         let mut state = game();
         state.active = PlayerId::P1;
         let turn = state.turn;
-        // On the field since an earlier turn, exertions unspent: ready.
+        // Fielded an earlier turn, exertions unspent: ready.
         let old = put(
             &mut state,
             &combat_fx::plain.id,
@@ -281,7 +281,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert_eq!(now.summoned_turn, Some(state.turn));
         assert!(is_sick(&state, &now));
 
-        // The opponent's unit, transformed on their turn, is sick that turn too.
+        // The opponent's unit transformed on their turn is sick too.
         state.active = PlayerId::P2;
         let theirs = put(
             &mut state,
@@ -317,7 +317,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert!(state.players.p1.graveyard.is_empty());
         assert!(state.players.p1.exile.is_empty());
         assert_eq!(state.counters.destroyed, 0);
-        // §6.2: a transform fires no Death; the enemy hero takes nothing.
+        // §6.2: a transform fires no Death.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
         assert!(events_of_type(&events, GameEventType::Destroyed).is_empty());
         assert!(events_of_type(&events, GameEventType::EnteredGraveyard).is_empty());
@@ -374,7 +374,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert_eq!(live(&state, &printed.id).def_id, immutable().id);
         assert_eq!(live(&state, &granted.id).def_id, combat_fx::plain.id.clone());
 
-        // Without Immutable the same spot is replaced, so the refusal is the keyword's.
+        // Without Immutable the same spot is replaced.
         let open = put(
             &mut state,
             &combat_fx::plain.id,
@@ -419,7 +419,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         );
         assert_eq!(public.as_ref().and_then(|card| card.face_up), Some(true));
 
-        // The other way round: a Trap replacement is hidden until it fires.
+        // Conversely, a Trap replacement is hidden until it fires.
         let spell = put(
             &mut state,
             &field_spell().id,
@@ -485,7 +485,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
                 .contains(&Keyword::Indestructible)
         );
 
-        // The same plain unit without Indestructible is not Immutable.
+        // Without Indestructible, no Immutable.
         let plain = put(
             &mut state,
             &combat_fx::plain.id,
@@ -546,7 +546,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
             by(PlayerId::P1),
         );
 
-        // "Same counts" per zone (R35): one card out, one card in.
+        // "Same counts" per zone (R35): one out, one in.
         assert_eq!(state.players.p1.hand.len(), 3);
         assert!(find_instance(&state, &hand[1].id).is_none());
         assert_eq!(
@@ -584,7 +584,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
             by(PlayerId::P2),
         );
 
-        // A library is ordered: the replacement takes the old card's place.
+        // The replacement takes the old card's library place.
         assert_eq!(
             def_ids_of(&state.players.p2.library),
             vec![plain_id, sheep().id, crier_id]
@@ -605,7 +605,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
             json!({}),
         );
 
-        // A Spell is never a permanent; a Trap belongs to the backrow, not a unit zone.
+        // A Spell is no permanent; a Trap is backrow-only.
         assert!(
             run(
                 &mut state,
@@ -673,7 +673,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
 
         let now = at(&state, PlayerId::P1, Row::Units, 1).expect("the replacement");
         assert!(now.radiant);
-        // The fixture's radiant face doubles printed stats.
+        // Its radiant face doubles printed stats.
         assert_eq!(unit_view(&state, &now).attack, 4);
         assert_eq!(unit_view(&state, &now).max_health, 4);
     }
@@ -708,9 +708,9 @@ mod vanilla_s6_3_r23_m3_t1 {
         let now = live(&state, &unit.id);
         assert!(now.vanilla);
         assert!(!unit_has(&state, &now, KeywordKind::Taunt));
-        // A granted keyword is a layer, not printed text, so it survives (§10.4).
+        // A granted keyword is a layer, not text: it survives (§10.4).
         assert!(unit_has(&state, &now, KeywordKind::Rush));
-        // R781003: back to its printed 2/5, its +1/+1 gone; its 2 damage stays.
+        // R781003: back to its printed 2/5, +1/+1 gone, 2 damage kept.
         let view = unit_view(&state, &now);
         assert_eq!(view.attack, 2);
         assert_eq!(view.max_health, 5);
@@ -719,7 +719,7 @@ mod vanilla_s6_3_r23_m3_t1 {
         assert_eq!(now.damage, 2);
         assert_eq!(now.def_id, combat_fx::taunter.id.clone());
 
-        // No instance is made, no def changes: both sides name the same card.
+        // No new instance or def: both name the same card.
         assert_eq!(
             json_of(&events),
             json!([

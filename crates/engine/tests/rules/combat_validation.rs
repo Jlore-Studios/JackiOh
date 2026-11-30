@@ -1,4 +1,4 @@
-//! Attack validation: §4.2 steps 1 to 3, §4.1, §6.1 and R5, R6, R7 (M2-T2).
+//! Attack validation: §4.2 steps 1-3, §4.1, §6.1, R5, R6, R7 (M2-T2).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -28,7 +28,7 @@ fn on_hero(player: PlayerId) -> AttackTarget {
     AttackTarget::Hero { player }
 }
 
-/// §4.1: a unit that entered this turn is summoning sick.
+/// §4.1: a unit entering this turn is sick.
 fn make_sick(state: &mut GameState, unit: CardInstance) -> CardInstance {
     let turn = state.turn;
     let live = live_mut(state, &unit.id);
@@ -50,7 +50,7 @@ fn names(state: &GameState, attacker_id: &str) -> Vec<String> {
         .collect()
 }
 
-/// `why_cannot_attack` on the live attacker: its refusal, or `None`.
+/// `why_cannot_attack` on the live attacker.
 fn why(state: &GameState, attacker_id: &str, target: &AttackTarget) -> Option<String> {
     why_cannot_attack(state, &live(state, attacker_id), target)
         .err()
@@ -187,7 +187,7 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         assert_eq!(why(&state, &sick_rusher.id, &unit(&state, &defender.id)), None);
         assert_eq!(why(&state, &sick_charger.id, &unit(&state, &defender.id)), None);
 
-        // A granted keyword counts as a printed one (§10.4).
+        // Granted counts as printed (§10.4).
         live_mut(&mut state, &granted.id)
             .granted_keywords
             .push(Keyword::Rush);
@@ -216,7 +216,7 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         );
         assert!(targets_of(&state, &zero.id).is_empty());
 
-        // A 3/3 dragged to 0 attack is refused too (§10.4 layer 4).
+        // A 3/3 at 0 attack is refused too (§10.4 layer 4).
         live_mut(&mut state, &drained.id).buffs.attack = -3;
         assert_eq!(
             why(&state, &drained.id, &unit(&state, &defender.id)),
@@ -431,7 +431,7 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
         assert_eq!(why(&state, &attacker.id, &unit(&state, &wall.id)), None);
         assert_eq!(names(&state, &attacker.id), vec![wall.id.clone()]);
 
-        // A granted Taunt filters the same; your own side's does not.
+        // A granted Taunt filters alike; your own side's does not.
         let own = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default());
         live_mut(&mut state, &own.id)
             .granted_keywords
@@ -600,7 +600,7 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
             refused("a Taunt unit must be attacked first")
         );
 
-        // A friendly target never reaches the validator: the action looks among the enemy's.
+        // A friendly target never reaches the validator, which looks among the enemy's.
         assert_eq!(
             attack_via(&other, &free.id, "hero-p1").error,
             refused("no target hero-p1")
@@ -617,7 +617,7 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
         let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
         let enemy = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
 
-        // The hero never strikes back (§4.3): the attacker survives for the second try.
+        // The hero never strikes back (§4.3), so the attacker survives to try again.
         let first = attack_via(&state, &attacker.id, "hero-p2");
         assert_eq!(first.error, None);
         assert_eq!(
@@ -691,7 +691,7 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
             assert_eq!(why(&state, attacker_id, &target), None);
         }
 
-        // Conversely, every pair the validator allows is offered.
+        // And every pair the validator allows is offered.
         let attackers: Vec<CardInstance> = (0..5)
             .filter_map(|lane| {
                 state.players.p1.units[lane]

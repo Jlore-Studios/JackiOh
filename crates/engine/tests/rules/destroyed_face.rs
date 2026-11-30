@@ -1,6 +1,6 @@
-//! R89: the `destroyed` event carries the dead unit's Radiant face, which a token that ceased to exist no
-//! longer can (C+ #12.8 Frostspatula remembers kills by definition and face, R409). Absent on a base face,
-//! so nothing else changes.
+//! R89: the `destroyed` event carries the dead unit's Radiant face, which a vanished token no longer can
+//! (C+ #12.8 Frostspatula remembers kills by definition and face, R409). Absent on a base face: nothing else
+//! changes.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::P2;

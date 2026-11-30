@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::{big_body, plain};
 use crate::rules::fixtures::harness::{Bench, events_of_type, live, live_mut, new_game, put, slot};
 
-/// `self_` is the card under this id as it stands when the run starts.
+/// `self_` is this id's card as it stands at the run's start.
 #[derive(Default)]
 struct RunOptions {
     self_: Option<String>,
@@ -101,7 +101,7 @@ mod heal_x_r19_m3_t1 {
         assert_eq!(live(&state, &unit.id).damage, 2);
         assert_eq!(health_of(&state, &unit.id), 8);
 
-        // A heal bigger than the damage stops at the max health.
+        // A heal past the damage stops at max health.
         run(
             &mut sink,
             &mut state,
@@ -365,7 +365,7 @@ mod heal_to_full_and_heal_up_to_n_m3_t1 {
         assert_eq!(health_of(&state, &unit.id), 6);
         assert_eq!(live(&state, &unit.id).damage, 4);
 
-        // Past the max health, the heal removes only the damage left (§6.3).
+        // Above max health the heal removes only the damage left (§6.3).
         run(
             &mut sink,
             &mut state,

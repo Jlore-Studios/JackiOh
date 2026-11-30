@@ -1,6 +1,6 @@
-//! An attack hook whose last effect asks: nothing to park, so the sequence owes only the check after it
-//! (`ListStatus::Asked` in `combat.rs`). One card's five hooks each end on a prompt and run once; the attack
-//! goes on, through a JSON round trip and a replay.
+//! An attack hook ending on a prompt parks nothing: the sequence owes only the check after it
+//! (`ListStatus::Asked` in `combat.rs`). One card's five hooks each do so and run once; the attack goes on,
+//! through a JSON round trip and a replay.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -10,11 +10,10 @@ use crate::rules::fixtures::damage_combat::{
 };
 use crate::rules::fixtures::harness::{input, put, slot};
 
-/// More answers than either test needs: a hook asking again after its answer stops here.
+/// Room to spare: a hook that re-asks after its answer stops here.
 const MOST_ANSWERS: usize = 8;
 
-/// Answers each prompt off a JSON round trip, so owed items are read from the save: the count (at most
-/// `MOST_ANSWERS`), the state.
+/// Answers each prompt off a JSON round trip, owed items read from the save: (count, state).
 fn answer_all(mut state: GameState) -> (usize, GameState) {
     let mut asked = 0;
     while state.pending.is_some() && asked < MOST_ANSWERS {
@@ -24,7 +23,7 @@ fn answer_all(mut state: GameState) -> (usize, GameState) {
     (asked, state)
 }
 
-/// Answers every prompt in the recorded game, which must replay to the same state.
+/// Answers every prompt in the recorded game; it must replay to the same state.
 fn answer_live(game: &mut Recorder) {
     while let Some(pending) = game.state().pending.clone() {
         game.play(input(json!({

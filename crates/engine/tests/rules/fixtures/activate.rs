@@ -1,6 +1,6 @@
-//! Test-only Activate cards (docs/classic-sets.md B3.2, R384), as the engine cannot depend on the cards
-//! crate: each one Classic or Classic+ Activate shape. A fused card reads each ability in its ingredient's
-//! place (R102). Ids `act-` from 4100, clear of other fixtures.
+//! Test-only Activate cards (docs/classic-sets.md B3.2, R384; the engine cannot depend on the cards crate),
+//! each a Classic or Classic+ Activate shape; a fused card reads each ability in its ingredient's place
+//! (R102). Ids `act-` from 4100, clear of other fixtures.
 
 #![expect(
     non_upper_case_globals,
@@ -17,8 +17,8 @@ use jackioh_engine::subsystems::hero_power::{
 };
 use jackioh_engine::testkit::*;
 
-/// A cost-0 Core Common, a 2/2 Unit unless `extra` sets `attack` or `health` (doubled Radiant); `extra`'s
-/// `keywords` go on both faces, its other keys overwrite the def.
+/// A cost-0 Core Common, a 2/2 Unit unless `extra` sets `attack` or `health` (Radiant doubled); `extra`'s
+/// `keywords` go on both faces, other keys overwrite the def.
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut rest = if extra.is_object() { extra } else { json!({}) };
     let mut take = |key: &str| rest.as_object_mut().and_then(|object| object.remove(key));
@@ -60,7 +60,7 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
 // The note log: a Field Spell whose memory records what ran, in order.
 
 pub static log_card: LazyLock<CardDef> = LazyLock::new(|| def("log", 4101, "Field Spell", json!({})));
-/// The note log's p2 backrow lane, clear of every card under test.
+/// The note log's p2 backrow lane, clear of the cards under test.
 pub const LOG_LANE: i32 = 5;
 
 fn steps_of(memory: &IndexMap<String, Value>) -> Vec<String> {
@@ -271,13 +271,13 @@ pub const PICK_KEY: &str = "pick";
 pub static mourner: LazyLock<CardDef> =
     LazyLock::new(|| def("mourner", 4113, "Unit", json!({ "attack": 1, "health": 1 })));
 
-/// A Trap with an ability, which nobody can use face-down.
+/// A Trap with an ability no one can use face-down.
 pub static trapper: LazyLock<CardDef> = LazyLock::new(|| def("trapper", 4114, "Trap", json!({})));
 
 /// "Activate ♾️" with no cost, to reach the cap.
 pub static endless: LazyLock<CardDef> = LazyLock::new(|| def("endless", 4115, "Field Spell", json!({})));
 
-/// Heroic Power wired as Core #98 (R752), so `activate` and its alias reach the real power.
+/// Heroic Power wired as Core #98 (R752): `activate` and its alias reach the real power.
 pub static heroic: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "heroic",
@@ -308,7 +308,7 @@ pub static zapper: LazyLock<CardDef> = LazyLock::new(|| {
         }),
     )
 });
-/// The same number, smaller, with no ability: fused ahead of a zapper (R102).
+/// The same number, smaller, no ability: fused ahead of a zapper (R102).
 pub static spark: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "spark",
@@ -318,8 +318,8 @@ pub static spark: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Two cards asking the same step, each answering its own declared number, so their fusion shows which
-/// ingredient a stored question returns to (R102, R113).
+/// Two cards asking the same step, each answering its own number, so their fusion shows which ingredient a
+/// stored question returns to (R102, R113).
 pub const LOW_TELL: i32 = 1;
 pub const HIGH_TELL: i32 = 5;
 pub static low_teller: LazyLock<CardDef> = LazyLock::new(|| {
@@ -339,8 +339,8 @@ pub static high_teller: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// R3061000, R703: "Activate: Deal 1 damage to two enemy Units", both picks required: under two enemy Units
-/// offer nothing; two Ghosts (B5 E5, R450) cost 4 discards.
+/// R3061000, R703: "Activate: Deal 1 damage to two enemy Units", both picks required: fewer than two enemy
+/// Units offer nothing; two Ghosts (B5 E5, R450) cost 4 discards.
 pub static pairer: LazyLock<CardDef> = LazyLock::new(|| def("pairer", 4122, "Field Spell", json!({})));
 
 /// The tellers' script: "Activate: ask; the answer notes {tell}", read by the re-entered step.

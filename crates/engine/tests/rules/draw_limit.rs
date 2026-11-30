@@ -1,7 +1,7 @@
-//! Draws counted per turn and limited (B5 E3, E4, R457), the cast-on-draw enchantment, and a Unit cast on
-//! draw with nowhere to stand (B5 E39, Classic+ #26, R459). Every draw counts for its player on the turn it
+//! Draws counted per turn and limited (B5 E3, E4, R457), the cast-on-draw enchantment, a Unit cast on draw
+//! with nowhere to stand (B5 E39, Classic+ #26, R459). Every draw counts for its player on the turn it
 //! happens, whoever's; `drawn` carries its number, however late a trap reads it (Classic #9); a draw past a
-//! limit does not happen, and says so in a public `drawLimited`.
+//! limit does not happen, saying so in a public `drawLimited`.
 
 use jackioh_engine::draw::{DrawOutcome, draw_blocked, draw_limit_of, draw_one, draws_this_turn};
 use jackioh_engine::effects::draw_from_library;
@@ -24,7 +24,7 @@ fn register() {
     register_scripts(all);
 }
 
-/// Past both mulligans, p1's main phase of turn 1, the note log in p2's backrow.
+/// p1's turn-1 main phase, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(&format!("draw-limit-{seed}"), None)).state;
     register();
@@ -171,7 +171,7 @@ mod r457_b5_e4_draws_counted_per_player_per_turn {
             PlayerId::P2,
             &strings(&["fx-25", "fx-26", "fx-27", "fx-28"]),
         );
-        // p2's turn: the start-of-turn draw is the 1st and sets nothing off.
+        // p2's turn: the turn draw, the 1st, sets nothing off.
         let mut started = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(notes(&started), Vec::<String>::new());
         // One effect draws two more: both `drawn` reach the trigger after it, counting 3; the 2nd's fires.

@@ -1,5 +1,5 @@
 //! §6.3's library-and-hand family: Add to hand (create OR move), the catalog add, the two library exiles,
-//! and Discover with the library as the pool (R50, R57, R78). Fixture defs here (BUILD §0).
+//! Discover from the library (R50, R57, R78). Fixture defs here (BUILD §0).
 
 use jackioh_engine::effects::add_to_hand::{add_random_from_catalog, add_to_hand};
 use jackioh_engine::effects::choose::{discover_from_catalog, discover_from_library};
@@ -32,7 +32,7 @@ fn make_def(name: &str, index: u32, overrides: Value) -> CardDef {
     json_as(def)
 }
 
-/// Three plain cards, so which instance moved shows by def as well as by id.
+/// Three plain cards: which instance moved shows by def and id.
 fn alpha() -> CardDef {
     make_def("alpha", 1801, json!({}))
 }
@@ -43,7 +43,7 @@ fn gamma() -> CardDef {
     make_def("gamma", 1803, json!({}))
 }
 
-/// Printed cost 4, so an override standing in place of it is visible (R65).
+/// Printed cost 4, so an override in its place shows (R65).
 fn pricey() -> CardDef {
     make_def("pricey", 1804, json!({ "cost": 4 }))
 }
@@ -61,7 +61,7 @@ fn generator() -> CardDef {
     )
 }
 
-/// R11: a unit-token card can sit in a library (#75, and the copies of §3.2).
+/// R11: a unit-token card can sit in a library (#75, §3.2's copies).
 fn unit_token() -> CardDef {
     make_def(
         "token",
@@ -86,7 +86,7 @@ fn solo() -> CardDef {
     make_def("solo", 1810, json!({ "set": "Boss-X" }))
 }
 
-// The filter fixtures for `discoverFromLibrary` (#51's type options and cost brackets).
+// Filter fixtures for `discoverFromLibrary` (#51's type options and cost brackets).
 fn non_unit(name: &str, index: u32, type_: &str, cost: Value) -> CardDef {
     make_def(
         name,
@@ -262,7 +262,7 @@ mod add_to_hand_moves_an_existing_card_51_72 {
             None,
         );
 
-        // One instance each, in the hand and nowhere else: a move, not a copy.
+        // One instance each, only in the hand: a move, not a copy.
         assert_eq!(
             ids(&state.players[PlayerId::P1].hand),
             vec![library.id.clone(), buried.id.clone()]
@@ -320,7 +320,7 @@ mod add_to_hand_moves_an_existing_card_51_72 {
             .into_iter()
             .next();
         let carried = must(library_card, "the library card");
-        // Already discounted: the verb stacks with it, not clobbers it.
+        // Already discounted: the verb stacks, not clobbers.
         find_instance_mut(&mut state, &carried.id)
             .expect("the card is in the state")
             .cost_mod = -2;
@@ -429,7 +429,7 @@ mod add_random_from_catalog_54_57_59 {
         let mut state = game("pool-repeats");
         let self_ = resolving_self(&mut state, &generator().id, PlayerId::P1);
 
-        // A one-card pool drawn three times gives three cards: with replacement (#57).
+        // A one-card pool drawn thrice gives three cards: with replacement (#57).
         run(
             &mut state,
             vec![add_random_from_catalog(json_as(
@@ -521,7 +521,7 @@ mod add_random_from_catalog_54_57_59 {
             assert!(def_of(Some(&state), &card.def_id).base.keywords.is_empty());
         }
 
-        // A full hand burns the card, and a burned card is given nothing (§2.4, R4).
+        // A full hand burns the card, which is given nothing (§2.4, R4).
         let mut full = game("pool-keywords-burned");
         let self_ = resolving_self(&mut full, &generator().id, PlayerId::P1);
         in_hand(&mut full, &beta().id, PlayerId::P1, HAND_CAP);
@@ -636,7 +636,7 @@ mod exile_random_from_library_34_42 {
         assert_eq!(state.players[PlayerId::P1].exile.len(), 2);
         assert_eq!(state.counters.exiled, 2);
 
-        // An empty library fizzles, and the card still resolves (§6.3).
+        // An empty library fizzles; the card still resolves (§6.3).
         let again = run(
             &mut state,
             vec![exile_random_from_library(json_as(json!({ "count": 8 })))],
@@ -669,7 +669,7 @@ mod exile_random_from_library_34_42 {
         assert!(find_instance(&state, &token.id).is_none());
         assert!(!ids(&state.players[PlayerId::P1].exile).contains(&token.id));
         assert_eq!(state.players[PlayerId::P1].exile.len(), 2);
-        // Only the cards that got there count; the event names all three, so §10.10 can animate them.
+        // Only cards that got there count; the event names all three for §10.10 to animate.
         assert_eq!(state.counters.exiled, 2);
         assert_eq!(events_of_type(&events, GameEventType::Exiled).len(), 3);
     }
@@ -732,7 +732,7 @@ mod exile_bottom_of_library_40_65 {
         assert_eq!(events, Vec::<GameEvent>::new());
         assert_eq!(state.players[PlayerId::P1].exile.len(), 0);
         assert_eq!(state.counters.exiled, 0);
-        // Fatigue is the price of a DRAW from an empty library; this verb never draws.
+        // Fatigue prices a DRAW from an empty library; this verb never draws.
         assert_eq!(state.players[PlayerId::P1].fatigue_count, before);
         assert_eq!(state.players[PlayerId::P1].hero.health, health);
         assert_eq!(events_of_type(&events, GameEventType::Damage).len(), 0);
@@ -762,7 +762,7 @@ mod exile_bottom_of_library_40_65 {
 mod discover_from_library_51_ky_s_private_tutor {
     use super::*;
 
-    /// #51's library: one match per bracket, plus the cards the filter must leave alone.
+    /// #51's library: one match per bracket, plus cards the filter must leave alone.
     fn tutor_library(state: &mut GameState) -> Vec<CardInstance> {
         set_library(
             state,
@@ -996,7 +996,7 @@ mod discover_from_library_51_ky_s_private_tutor {
     }
 }
 
-/// R3951001: "discard your deck": the whole library to the graveyard, top first, no draw and no discard.
+/// R3951001: "discard your deck": the whole library to the GY, top first, no draw or discard.
 mod r3951001_discard_library {
     use super::*;
 

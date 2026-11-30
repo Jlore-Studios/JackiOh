@@ -1,6 +1,6 @@
-//! Cross-cutting items and the core verbs with no file of their own (BUILD M3-T1, SPEC §6.3): R70's cast,
-//! R78's reset, draw, addToHand, shuffleInto, loseHealth, mana, memory, position. Steal (R15), summon (R64),
-//! fuse (R77), bounce, Immutable (R23) and recruit have their own.
+//! Cross-cutting items and core verbs without a file (BUILD M3-T1, SPEC §6.3): R70's cast, R78's reset, draw,
+//! addToHand, shuffleInto, loseHealth, mana, memory, position. Steal (R15), summon (R64), fuse (R77), bounce,
+//! Immutable (R23) and recruit have files.
 
 use jackioh_engine::effects::{
     TargetSpec, add_random_from_graveyard, add_to_hand, damage, draw, gain_mana, lose_health, next_turn_mana,
@@ -212,7 +212,7 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
 
         cast_card(&mut sink.sink(&mut state), &card, Default::default());
 
-        // "A cast is free": no mana moved, and the event says costPaid 0.
+        // "A cast is free": no mana moved, the event's costPaid 0.
         assert_eq!(state.players.p1.mana.current, 3);
         let played = events_of_type(&sink.events, GameEventType::CardPlayed);
         assert_eq!(played.len(), 1);
@@ -311,11 +311,11 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
         assert_eq!(after.divine_shield_spent, None);
         assert_eq!(after.marked_destroyed, None);
         assert_eq!(after.last_damaged_by, None);
-        // R2618000, R78: p2 controlled it, so it lands in p2's graveyard as p2's own.
+        // R2618000, R78: p2 controlled it, so it lands in p2's GY as p2's own.
         assert_eq!((after.owner, after.controller), (P2, P2));
         assert_eq!(after.zone, Zone::Graveyard { player: P2 });
 
-        // Radiant persists in every zone; R766 drops both cost layers in a graveyard.
+        // Radiant persists in every zone; R766 drops both cost layers in a GY.
         assert_eq!(after.cost_mod, 0);
         assert_eq!(after.cost_override, None);
         assert!(after.radiant);
@@ -874,7 +874,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
             Some(&json!({ "attack": 3, "health": 3 }))
         );
 
-        // A second write replaces the first; another key lives beside it.
+        // A second write replaces the first; another key lives beside.
         run(
             &mut state,
             vec![

@@ -1,12 +1,12 @@
-//! Test-only cards for board geometry and damage routing (#3554, R3554000–R3554009), each described below,
-//! so the engine never imports `crates/cards`. Ids `geo-` from 35540, clear of every other fixture file's.
+//! Test-only cards for board geometry and damage routing (#3554, R3554000–R3554009), so the engine never
+//! imports `crates/cards`. Ids `geo-` from 35540, clear of other fixture files'.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// A (0) 1/3 Unit with no text.
+/// A (0) 1/3 textless Unit.
 pub const PLAIN: &str = "geo-plain";
 /// A (0) 1/6 Unit with Armor 2.
 pub const ARMORED: &str = "geo-armored";
@@ -32,15 +32,15 @@ pub const BOLT: &str = "geo-bolt";
 pub const CRIER: &str = "geo-crier";
 /// A (0) 1/3 Unit whose Cry summons a plain one.
 pub const MOTHER: &str = "geo-mother";
-/// A (0) 2/4 Unit with Flexible whose Cry draws a line to a Discovered enemy tile.
+/// A (0) 2/4 Flexible Unit whose Cry draws a line to a Discovered enemy tile.
 pub const LANCER: &str = "geo-lancer";
-/// A (0) 2/4 Unit whose Cry draws the line to any enemy tile, with Cleave, as a laser.
+/// A (0) 2/4 Unit whose Cry draws a Cleave laser line to any enemy tile.
 pub const VELA: &str = "geo-vela";
-/// A (0) 1/5 Unit whose Cry deals 2 to a Unit, chaining at random to adjacent Units.
+/// A (0) 1/5 Unit whose Cry deals 2 to a Unit, chaining at random to adjacent ones.
 pub const ARC: &str = "geo-arc";
-/// A (0) 2/20 Unit with Ranged: its attack hits its lane 5 times, adjacent lanes 3 times.
+/// A (0) 2/20 Ranged Unit hitting its lane 5 times, adjacent lanes 3 times.
 pub const FUSE: &str = "geo-fuse";
-/// A (0) 1/20 Unit with no text: what a sweep lands on without dying.
+/// A (0) 1/20 textless Unit a sweep lands on without killing.
 pub const BULWARK: &str = "geo-bulwark";
 
 /// The resume step the slash lane answer re-enters.
@@ -168,7 +168,7 @@ fn mother_script() -> Script {
     }
 }
 
-/// The arc: 2 to the chosen Unit, chaining at random to adjacent Units.
+/// The arc: 2 to the chosen Unit, chaining at random to adjacent ones.
 fn arc_script() -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))],

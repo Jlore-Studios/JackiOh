@@ -1,8 +1,7 @@
-//! Meditative #95's table (`subsystems/call_to_chaos_meditative.rs`), rolled by Core #95's subsystem (R28,
-//! R87, R423, R436), on fixture pools: the third edition pooled (R1240, R1420), the rest-of-game entry and
-//! cap (R1241), hand fusion and `add_to_hand { copyOf }` (R1242), the Acclaimed pool (R1243), Bounce then
-//! Nerf (R1244), `shuffle_into { memory }` through JSON (R1246), the Radiant's three entries and three tuned
-//! numbers (R3135001).
+//! Meditative #95's table (`subsystems/call_to_chaos_meditative.rs`) via Core #95's subsystem (R28, R87,
+//! R423, R436) on fixture pools: third edition pooled (R1240, R1420), rest-of-game entry and cap (R1241),
+//! hand fusion and `add_to_hand { copyOf }` (R1242), Acclaimed pool (R1243), Bounce then Nerf (R1244),
+//! `shuffle_into { memory }` via JSON (R1246), the Radiant's three entries and tuned numbers (R3135001).
 
 use jackioh_engine::catalog::query;
 use jackioh_engine::effects::add_to_hand::{AddToHandArgs, add_to_hand};
@@ -39,8 +38,8 @@ fn scripts(cry: Hook) -> CardScripts {
     }
 }
 
-/// The three editions' cries: this table on MED; C+ #73's and Core #95's stand-ins, cast by the recursion, do
-/// nothing unless a test says.
+/// The editions' cries: this table on MED; C+ #73's and Core #95's stand-ins, cast by the recursion, do
+/// nothing unless told.
 fn register(med_cry: Option<Hook>, other_cry: Option<Hook>) {
     register_catalog(chaos_med_catalog(chaos_plus_catalog(
         registered_catalog().clone(),
@@ -75,7 +74,7 @@ fn med_table() -> CallToChaosArgs {
     }
 }
 
-/// A Meditative #95 mid-resolution, as `self` is while its script runs (§10.5).
+/// A Meditative #95 mid-resolution, as `self` in its script (§10.5).
 fn med_card(state: &mut GameState, radiant: bool, chain: Option<i32>) -> CardInstance {
     let mut card = new_instance(&mut *state, &MED.id, P1, Zone::Resolving { player: P1 });
     if radiant {
@@ -95,7 +94,7 @@ fn entry(name: &str) -> Effect {
     (found.build)()
 }
 
-/// Run `effect` as p1 with `self_` (a fresh Meditative #95 if `None`), then the check.
+/// Runs `effect` as p1 with `self_` (fresh if `None`), then the check.
 fn run(state: &mut GameState, effect: Effect, self_: Option<CardInstance>) -> Vec<GameEvent> {
     let self_ = self_.unwrap_or_else(|| med_card(state, false, None));
     let mut events: Vec<GameEvent> = Vec::new();
@@ -169,7 +168,7 @@ fn sorted(mut ids: Vec<String>) -> Vec<String> {
     ids
 }
 
-/// The Call to Chaos pool, as a set-less pool reads it (R28, R380).
+/// Call to Chaos's pool, read set-less (R28, R380).
 fn chaos_pool() -> Vec<String> {
     sorted(
         query(&json_as(json!({ "tags": ["Call to Chaos"] })))
@@ -243,8 +242,8 @@ mod r1240_meditative_95s_table {
         );
     }
 
-    /// R4285005, R767000: the table through v0.6.7k keeps entries 1 to 3 at (0) and entry 4 at 4 and 4, the
-    /// same ten in order; v0.6.6h's has the (0) prices too.
+    /// R4285005, R767000: through v0.6.7k entries 1-3 stay at (0), entry 4 at 4 and 4, the ten in order;
+    /// v0.6.6h's has the (0) prices too.
     #[test]
     fn r4285005_the_v0_6_7k_table_keeps_the_old_prices_and_armor() {
         use jackioh_engine::config::{
@@ -379,7 +378,7 @@ mod r1240_meditative_95s_table {
         let events = run(&mut state, call_to_chaos(med_table()), Some(me.clone()));
         let roll = roll_chaos_effects(&mut Rng::new(&seed, 0), true, Some(CHAOS_MED_EFFECTS));
         let expected = labels_of(&roll);
-        // R4707000: each rolled entry's table place and the table's size.
+        // R4707000: each roll's table place and the table size.
         let indices: Vec<usize> = roll
             .iter()
             .filter_map(|rolled| {
@@ -467,7 +466,7 @@ mod r1241_the_rest_of_game_entry {
             data: IndexMap::new(),
         };
         assert!(script_step_for(&Script::default(), &resume).is_some());
-        // Any other `@` hook no script holds goes unanswered.
+        // Any other unscripted `@` hook goes unanswered.
         let other = Resume {
             hook: "@elsewhere".to_string(),
             ..resume
@@ -483,7 +482,7 @@ mod r1241_the_rest_of_game_entry {
     fn r1241_from_the_casters_next_turn_each_start_of_turn_casts_a_random_call_to_chaos_as_a_new_chain() {
         let recast = || hook(|_ctx| vec![cast_random_call_to_chaos()]);
         let mut state = begin_game(&new_game("eternal-turns", None)).state;
-        // Every edition's stand-in recasts, the Meditative one too: it is pooled (R1240).
+        // Each edition's stand-in recasts, Meditative's too: it is pooled (R1240).
         register(Some(recast()), Some(recast()));
         for player in [P1, P2] {
             let keep = ids_of(&state.players[player].hand);
@@ -496,7 +495,7 @@ mod r1241_the_rest_of_game_entry {
         state.players.p1.auto_end_turn = Some(false);
         state.players.p2.auto_end_turn = Some(false);
         let caster = state.active;
-        // The entry resolves on the caster's turn: nothing cast yet.
+        // Resolved on the caster's turn: nothing cast yet.
         let mut events: Vec<GameEvent> = Vec::new();
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         {
@@ -510,8 +509,8 @@ mod r1241_the_rest_of_game_entry {
         }
         state.rng_cursor = rng.cursor();
         assert!(played(&events).is_empty());
-        // The opponent's turn casts nothing; the caster's next turn casts one chain from depth 1, run to the
-        // cap by the stand-ins (R28).
+        // Nothing on the opponent's turn; the caster's next casts one chain from depth 1, run to the cap by
+        // the stand-ins (R28).
         let theirs = act_ok(&state, json!({ "type": "endTurn", "playerId": caster }));
         assert!(played(&events_of(&theirs)).is_empty());
         let back = act_ok(
@@ -549,7 +548,7 @@ mod r1242_the_hand_fusion {
         );
         let result = fused["resultInstanceId"].as_str().unwrap_or_default().to_string();
         let hand = state.players.p1.hand.clone();
-        // The Immutable card, the fusion and its one copy.
+        // Immutable card, fusion, its one copy.
         assert_eq!(hand.len(), 3);
         assert_eq!(hand[0].id, kept[0].id);
         assert_eq!(hand[1].id, result);
@@ -565,12 +564,12 @@ mod r1242_the_hand_fusion {
                 CHAOS_MED_COST
             );
         }
-        // The Immutable card keeps its own cost (R23); the ingredients ceased to exist.
+        // The Immutable card keeps its cost (R23); the ingredients are gone.
         assert_eq!(effective_cost(&state, &hand[0], CostOptions::default()), 1);
         assert!(find_instance(&state, &first[0].id).is_none());
         assert!(find_instance(&state, &spell[0].id).is_none());
         assert_eq!(state.players.p2.hand[0].id, theirs[0].id);
-        // R470: a hand's fusion is hidden from the opponent like the hand.
+        // R470: a hand fusion is hidden like the hand.
         state.applied = vec![AppliedAction {
             nonce: "fuse".into(),
             events,
@@ -659,10 +658,10 @@ mod r1242_the_hand_fusion {
         assert_eq!(made.stats_override, before.stats_override);
         assert_eq!(made.armor_override, before.armor_override);
         assert_eq!(made.tuning, before.tuning);
-        // The price is the copy's own rider, not the source's.
+        // The price is the copy's rider, not the source's.
         assert_eq!(made.cost_mod, 0);
         assert_eq!(made.cost_override, Some(CHAOS_MED_COST));
-        // A copy of a field card leaves it there; a copy of no card is nothing.
+        // Copying a field card leaves it there; copying no card is nothing.
         let unit = put(&mut state, "fx-5", slot(P1, Row::Units, 2), json!({}));
         run(
             &mut state,
@@ -719,7 +718,7 @@ mod the_other_entries {
         assert_eq!(state.players.p2.hero.armor, 0);
     }
 
-    /// R4154305, R767000: v0.6.6h's kept table still gives 5 Armor and heals 5.
+    /// R4154305, R767000: v0.6.6h's kept table still gives 5 Armor, heals 5.
     #[test]
     fn r4154305_the_v0_6_6h_table_s_entry_armor_gives_5_hero_armor_and_heals_5() {
         let mut state = game("armor-v0-6-6h", None, None);
@@ -746,7 +745,7 @@ mod the_other_entries {
             field_of(&golem, GameEventType::Summoned, "defId"),
             vec![json!(GOLEM.id.clone())]
         );
-        // The Jade Beauty is its base face (no Jade Counter touched).
+        // The Jade Beauty's base face (no Jade Counter touched).
         let summoned = field_of(&jade, GameEventType::Summoned, "instanceId");
         assert!(!live(&state, summoned[0].as_str().unwrap_or_default()).radiant);
     }
@@ -796,7 +795,7 @@ mod the_other_entries {
             sorted(vec![unit.id.clone(), face_down.id.clone()])
         );
         assert_eq!(nerfed.len() as i32, 2 * CHAOS_MED_NERFS);
-        // Hidden in their hand (R177, R440): the Nerfs read to the caster as no card.
+        // Hidden in their hand (R177, R440): to the caster the Nerfs name no card.
         state.applied = vec![AppliedAction {
             nonce: "bounce".into(),
             events,
@@ -834,7 +833,7 @@ mod the_other_entries {
         let round: GameState = serde_json::from_value(json_of(&state)).unwrap();
         assert_eq!(round, state);
         assert_eq!(hash_state(&round), hash_state(&state));
-        // Without it, a card shuffled in remembers nothing.
+        // Without it, a shuffled-in card remembers nothing.
         run(
             &mut state,
             shuffle_into(json_as(json!({ "defId": "fx-6", "count": 1 }))),
@@ -857,7 +856,7 @@ mod r874000_the_fusion_cap {
     use super::*;
     use jackioh_engine::subsystems::fuse::fused_card_count;
 
-    /// Fuse p1's hand `times` times from two plain cards, each taking the last one and its copy (R1242,
+    /// Fuses p1's hand `times` times from two plain cards, each taking the last and its copy (R1242,
     /// R3135001): 2, 4, 8, 16, 32 cards.
     fn fused_again(seed: &str, times: usize) -> GameState {
         let mut state = game(seed, None, None);
@@ -897,7 +896,7 @@ mod r874000_the_fusion_cap {
 
     #[test]
     fn r874000_r3135001_a_fusion_of_exactly_the_cap_is_made_and_one_card_more_is_not() {
-        // Five fusions leave two 32-card cards; one of them and thirty-two plain cards make 64.
+        // Five fusions leave two 32-card cards; one plus 32 plain cards make 64.
         for (extra, made) in [(FUSED_CARDS_CAP - 32, true), (FUSED_CARDS_CAP - 32 + 1, false)] {
             let mut state = fused_again(&format!("fuse-edge-{extra}"), 5);
             state.players.p1.hand.truncate(1);

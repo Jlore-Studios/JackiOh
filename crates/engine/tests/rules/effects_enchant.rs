@@ -1,6 +1,6 @@
-//! Enchantments riding a card (B5 E39; R443): `enchant` on a card or scope, never twice the same, kept in
-//! every zone and off the field (R78's reset spares them), carried by a copy and a Fuse, gone with a
-//! Transform, shown where the card is read.
+//! Enchantments riding a card (B5 E39; R443): `enchant` on a card or scope, never twice the same, kept on and
+//! off the field (R78's reset spares them), carried by a copy and a Fuse, gone with a Transform, shown where
+//! the card is read.
 
 use jackioh_engine::effects::{enchant, shuffle_into, summon_copy, transform};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -51,7 +51,7 @@ fn enchant_one(id: &str, enchantment: Enchantment) -> Effect {
     enchant(json_as(json!({ "instanceId": id, "enchantment": enchantment })))
 }
 
-/// The current enchantments of the card `id`.
+/// Card `id`'s enchantments now.
 fn on(state: &GameState, id: &str) -> Vec<Enchantment> {
     enchantments_of(&live(state, id)).to_vec()
 }
@@ -101,7 +101,7 @@ mod b5_e39_enchant_r443 {
             &live(&state, &deck_card.id),
             EnchantmentKind::TargetEnemies
         ));
-        // Two differing of one kind are both kept, for their reader to combine.
+        // Two differing of one kind both stay, for their reader to combine.
         let card = find_instance_mut(&mut state, &deck_card.id).expect("the card is in the state");
         assert!(add_enchantment(card, &RETURN));
         assert!(add_enchantment(

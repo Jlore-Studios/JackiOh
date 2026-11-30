@@ -1,5 +1,5 @@
-//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana up to the limit, repayment
-//! with forgiveness (R1224), and the shared line.
+//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana to the limit, repayment
+//! with forgiveness (R1224), the shared line.
 
 use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
 use jackioh_engine::testkit::*;
@@ -64,7 +64,7 @@ mod r1223_borrowing {
         assert_eq!(credit_available(&after, PlayerId::P1), 1);
         assert_eq!(spendable_mana(&after, PlayerId::P1), 1);
 
-        // The second body needs 3, 1 is spendable: hidden from the listing, refused by the reducer.
+        // The second body needs 3, 1 spendable: unlisted, refused by the reducer.
         let second = after
             .players
             .p1
@@ -134,7 +134,7 @@ mod r1223_borrowing {
             json!({}),
         );
         state.players.p1.mana.current = 1;
-        // A mana-2 Activate is usable on 1 mana, borrowing the other 1.
+        // A mana-2 Activate works on 1 mana, borrowing 1.
         assert!(why_cannot_activate_ability(&state, PlayerId::P1, &tapper.id, Some("tap")).is_ok());
         let after = act(
             &state,
@@ -233,7 +233,7 @@ mod r1224_repayment {
             slot(PlayerId::P1, Row::Backrow, 1),
             json!({}),
         );
-        // P2 to act; P1 still borrows, repaid from P1's own refreshes.
+        // P2 to act; P1 still borrows, repaid from its own refreshes.
         state.active = PlayerId::P2;
         state.players.p1.mana.current = 1;
         assert_eq!(pay_on(&mut state, PlayerId::P1, 3), 2);

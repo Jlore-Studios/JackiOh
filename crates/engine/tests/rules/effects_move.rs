@@ -1,5 +1,5 @@
-//! Exile, Bounce, Discard, Counter and a plain move to the graveyard (SPEC §6.3, §2.4, §3.2, R11, R12, R16,
-//! R78, R3044000, BUILD M3-T1). Fixtures here (BUILD §0).
+//! Exile, Bounce, Discard, Counter and a plain move to the GY (SPEC §6.3, §2.4, §3.2, R11, R12, R16, R78,
+//! R3044000, BUILD M3-T1); fixtures here (BUILD §0).
 
 use jackioh_engine::testkit::*;
 
@@ -36,7 +36,7 @@ fn unit_def_of(name: &str, index: i32) -> CardDef {
     }))
 }
 
-/// A unit with both a Cry and a Death hook: Exile and Counter must fire neither.
+/// A unit with a Cry and a Death hook: Exile and Counter fire neither.
 fn noisy() -> CardDef {
     unit_def_of("noisy", 801)
 }
@@ -180,7 +180,7 @@ fn at(state: &GameState, player: PlayerId, row: Row, lane: i32) -> Option<String
     card_at(state, slot(player, row, lane)).map(|card| card.id.clone())
 }
 
-/// A unit p1 controls that `player` owns: made in `player`'s hand, placed on p1's unit lane 1.
+/// A unit p1 controls and `player` owns: made in `player`'s hand, put in p1's unit lane 1.
 fn placed_from_hand_of(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
     assert!(place_on_field(
@@ -768,7 +768,7 @@ mod r16_discard_s6_3_m3_t1 {
 
 // counter
 
-/// B5 E1, R448: §10.5's announce, for a Counter: the card out of hand in the resolving zone, announce open.
+/// B5 E1, R448: §10.5's announce for a Counter: the card in the resolving zone, announce open.
 fn announced(state: &mut GameState, card: Option<CardInstance>) -> CardInstance {
     let Some(mut card) = card else {
         panic!("no card to announce");

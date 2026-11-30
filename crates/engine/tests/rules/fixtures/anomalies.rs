@@ -1,7 +1,7 @@
 //! Test-only cards for Anomalies, the board swap and the Scanning Probes (#1855): a Spell exiling its
 //! caster's board to lay a preset (`replace_board`, R1855000–R1855002) and one scanning for an Anomaly
-//! (`scan_for_anomaly`, R1855003), via the engine's own verbs so the engine never imports `crates/cards`.
-//! Ids `an-`, from 18580.
+//! (`scan_for_anomaly`, R1855003), on the engine's own verbs so it never imports `crates/cards`. Ids `an-`,
+//! from 18580.
 
 #![expect(
     non_upper_case_globals,
@@ -64,7 +64,7 @@ pub static wall: LazyLock<CardDef> = LazyLock::new(|| card(18581, "wall", "Unit"
 pub static aimer: LazyLock<CardDef> = LazyLock::new(|| card(18582, "aimer", "Unit", Some((1, 3)), json!([])));
 /// "Cry: choose one — deal 2 to the enemy hero, or 3".
 pub static modal: LazyLock<CardDef> = LazyLock::new(|| card(18583, "modal", "Unit", Some((1, 3)), json!([])));
-/// "Cry: choose left or right; then deal 4 to the enemy hero" (a prompt its text opens).
+/// "Cry: choose left or right; then deal 4 to the enemy hero" (its text's prompt).
 pub static asker: LazyLock<CardDef> = LazyLock::new(|| card(18584, "asker", "Unit", Some((1, 3)), json!([])));
 /// "Cry: exile your other permanents".
 pub static banisher: LazyLock<CardDef> =
@@ -81,7 +81,7 @@ pub static ward: LazyLock<CardDef> = LazyLock::new(|| {
 });
 pub static trap: LazyLock<CardDef> = LazyLock::new(|| card(18587, "trap", "Trap", None, json!([])));
 pub static field: LazyLock<CardDef> = LazyLock::new(|| card(18588, "field", "Field Spell", None, json!([])));
-/// No script: a preset entry that is no permanent.
+/// No script: a preset entry, no permanent.
 pub static spell: LazyLock<CardDef> = LazyLock::new(|| card(18589, "spell", "Spell", None, json!([])));
 /// No script: what a scan finds (Anomaly Found!'s place).
 pub static found: LazyLock<CardDef> = LazyLock::new(|| card(18590, "found", "Spell", None, json!([])));
@@ -103,7 +103,7 @@ pub static wipe: LazyLock<CardDef> = LazyLock::new(|| card(18593, "wipe", "Spell
 pub static anomaly: LazyLock<CardDef> = LazyLock::new(|| card(18594, "anomaly", "Spell", None, json!([])));
 /// Every entry fits nowhere: wrong row, a Spell, lanes off the row.
 pub static misfit: LazyLock<CardDef> = LazyLock::new(|| card(18595, "misfit", "Spell", None, json!([])));
-/// The aimer, the modal and the asker in lanes 1 to 3.
+/// The aimer, modal and asker in lanes 1 to 3.
 pub static crowd: LazyLock<CardDef> = LazyLock::new(|| card(18596, "crowd", "Spell", None, json!([])));
 /// The banisher in lane 1 and the aimer in lane 2.
 pub static exodus: LazyLock<CardDef> = LazyLock::new(|| card(18597, "exodus", "Spell", None, json!([])));
@@ -141,7 +141,7 @@ pub static flier: LazyLock<CardDef> = LazyLock::new(|| {
 });
 /// The flier in backrow 1, the grunt (no Flying) in 2, a Radiant Defense-Position flier in 3 (R1879001).
 pub static hangar: LazyLock<CardDef> = LazyLock::new(|| card(18608, "hangar", "Spell", None, json!([])));
-/// A pile in unit zone 2 (wall under grunt), and a lone grunt in zone 4 though named as a pile's (R1879002).
+/// A pile in unit zone 2 (wall under grunt), a lone grunt in zone 4 though named a pile's (R1879002).
 pub static fleet: LazyLock<CardDef> = LazyLock::new(|| card(18609, "fleet", "Spell", None, json!([])));
 /// The grunt in lane 1, laid as [`CHARTED_ANOMALY`] names (R3337000).
 pub static charted: LazyLock<CardDef> = LazyLock::new(|| card(18611, "charted", "Spell", None, json!([])));

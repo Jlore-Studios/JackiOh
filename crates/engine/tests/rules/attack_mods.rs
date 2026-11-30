@@ -1,7 +1,6 @@
-//! MD-D4, MD-D5 (docs/meditative-set.md M5): combat-only attack modifiers and `conditionTargets`. R1120: an
-//! `attack_mods` hook adds to an attacker's strike in its own combat with a Unit, its Poisonous marking the
-//! hit (SPEC §4.4 step 7). R1121: `UnitView.condition_targets` names the enemy Units a modifier would apply
-//! to now.
+//! MD-D4, MD-D5 (docs/meditative-set.md M5), combat-only attack modifiers. R1120: an `attack_mods` hook adds
+//! to an attacker's strike on a Unit in its own combat, its Poisonous marking the hit (SPEC §4.4 step 7).
+//! R1121: `UnitView.condition_targets` names the Units a modifier applies to now.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -10,7 +9,7 @@ use crate::rules::fixtures::combat::{big_body, cleaver, plain, trampler};
 use crate::rules::fixtures::combat_judge::{combat_judge_game, herald, herald_poison};
 use crate::rules::fixtures::harness::{live, put, run_on_sink as run, slot};
 
-/// Turn 4, P1's main phase, combat-judge fixtures registered.
+/// Turn 4, P1's main phase, combat-judge fixtures.
 fn board(seed: &str) -> GameState {
     let mut state = combat_judge_game(seed, None);
     state.turn = 4;
@@ -19,7 +18,7 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-/// `declare_attack` on the live attacker: its refusal, if any.
+/// `declare_attack` on the live attacker: any refusal.
 fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target: AttackTarget) -> Option<String> {
     let attacker = live(sink.state, attacker_id);
     declare_attack(sink, &attacker, &target)
@@ -115,7 +114,7 @@ mod attack_mods_r1120 {
             (Some(attacker.id.clone()), neighbour.id.clone(), 5)
         );
 
-        // Trample: 6 + 2 over 3 health sends 5 on; its `damage` reads 3 (§4.4 step 5, R63), bonus in the 5.
+        // Trample: 6 + 2 over 3 health sends 5 on; `damage` reads 3 (§4.4 step 5, R63), the bonus in the 5.
         let mut state = board("r1120-trample");
         put(
             &mut state,
@@ -142,7 +141,7 @@ mod attack_mods_r1120 {
             (Some(attacker.id.clone()), "hero-p2".to_string(), 5)
         );
 
-        // A hero takes the listed attack, no bonus.
+        // A hero: the listed attack.
         let mut state = board("r1120-hero");
         put(
             &mut state,
@@ -176,13 +175,13 @@ mod attack_mods_r1120 {
             slot(P2, Row::Units, 1),
             Default::default(),
         );
-        // The listed attack never sees the modifier.
+        // The listed attack: no modifier.
         assert_eq!(unit_view(&state, &live(&state, &attacker.id)).attack, 3);
         let (_, events) = run(&mut state, |sink| {
             declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
         });
         assert_eq!(unit_view(&state, &live(&state, &attacker.id)).attack, 3);
-        // The strike back is the defender's own 5.
+        // The defender strikes back its own 5.
         assert_eq!(
             hits(&events)[1],
             (Some(defender.id.clone()), attacker.id.clone(), 5)
@@ -191,7 +190,7 @@ mod attack_mods_r1120 {
 
     #[test]
     fn r1120_hook_poisonous_marks() {
-        // A 1-attack hit with the Poisonous rider destroys a 5/10 (step 7).
+        // A 1-attack Poisonous-rider hit destroys a 5/10 (step 7).
         let mut state = board("r1120-poisonous");
         put(
             &mut state,
@@ -225,7 +224,7 @@ mod attack_mods_r1120 {
     #[test]
     fn r1120_lethal_reads_bonus() {
         // My Pawn projects the defending hero's damage (R44): a 6/4 Trample +2 on a 3/3 carries 8 - 3 = 5
-        // (the listed 6 alone, 3); at the hero, the listed 6.
+        // (the listed 6, 3); at the hero, 6.
         let mut state = board("r1120-lethal");
         put(
             &mut state,
@@ -297,7 +296,7 @@ mod attack_mods_r1121 {
         assert_eq!(condition_targets(&state, P2, &foe.id), None);
         state.active = P2;
         assert_eq!(condition_targets(&state, P1, &attacker.id), None);
-        // With a prompt open `can_act` is false, so the hook is never asked.
+        // A prompt open makes `can_act` false: no hook asked.
         state.active = P1;
         state.pending = Some(json_as(json!({
             "id": "q1",

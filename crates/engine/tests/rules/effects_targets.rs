@@ -1,6 +1,6 @@
-//! The target and scope vocabulary of other verbs' arguments (SPEC §3.1, §3.2, §6.3, §10.6, R13, R68, R81):
-//! `{ of: "instance" }`, the TargetSpec naming a card by a held id, and the board scope board-wide verbs walk
-//! (not a `TargetSpec`, which resolves to one target). Fixtures live here (BUILD §0).
+//! Target and scope vocabulary of verbs' arguments (SPEC §3.1, §3.2, §6.3, §10.6, R13, R68, R81):
+//! `{ of: "instance" }`, the TargetSpec naming a card by a held id, and the board scope board-wide verbs
+//! walk (no `TargetSpec`: that resolves to one target). Fixtures here (BUILD §0).
 
 use jackioh_engine::effects::{
     BoardScope, TargetSpec, adjacent_to, cards_in_scope, instance_of, matches_scope, resolve_target,
@@ -53,7 +53,7 @@ fn game() -> GameState {
     state
 }
 
-/// p1 controls the context; it borrows the state, so the test's reads run inside `f`.
+/// A p1 context borrowing the state: the test's reads run inside `f`.
 fn with_ctx<R>(
     state: &mut GameState,
     self_: Option<&CardInstance>,
@@ -118,7 +118,7 @@ mod target_spec_of_instance {
             slot(PlayerId::P1, Row::Units, 1),
             json!({}),
         );
-        // The card dies; a Resume's captured id must still find it in the graveyard.
+        // The card dies; a Resume's captured id still finds it in the graveyard.
         let mut dead = live(&state, &card.id);
         state.players.p1.units[0] = None;
         dead.zone = Zone::Graveyard { player: PlayerId::P1 };
@@ -262,7 +262,7 @@ mod cards_in_scope {
                 &scope(json!({ "side": "self", "rows": ["units", "backrow"] })),
             ))
         });
-        // Rows walk in the given order: every unit lane, then every backrow lane.
+        // Rows walk in order given: unit lanes, then backrow lanes.
         assert_eq!(found, vec![unit.id, backrow.id]);
     }
 
@@ -694,7 +694,7 @@ mod matches_scope {
     }
 }
 
-// R3806001: a hand pick an earlier effect of its run put away is gone for the effects after it.
+// R3806001: a hand pick its run's earlier effect put away is gone for the later ones.
 
 mod r3806001_a_hand_pick_put_away_by_its_own_run {
     use jackioh_engine::effects::{DiscardArgs, discard, grant_keyword};
@@ -703,7 +703,7 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
     use super::super::fixtures::harness::in_hand;
     use super::*;
 
-    /// Runs `effects` as one p1 run whose first choice is hand card `picked`; its events.
+    /// `effects` as one p1 run, its first choice hand card `picked`; its events.
     fn run_on(state: &mut GameState, picked: &str, effects: Vec<Effect>) -> Vec<GameEvent> {
         let mut events = Vec::new();
         let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
@@ -771,7 +771,7 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
         let mut state = game();
         let card = in_hand(&mut state, &human().id, PlayerId::P1, 1).remove(0);
         run_on(&mut state, &card.id, vec![discard(DiscardArgs::default())]);
-        // A later run (a graveyard pick's) still finds it: only its own run put it away.
+        // A later run (a graveyard pick's) still finds it.
         let found = with_ctx(&mut state, None, |ctx| {
             ctx.targets = vec![Selection::Instance {
                 instance_id: card.id.clone(),

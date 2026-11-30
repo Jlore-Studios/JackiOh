@@ -1,5 +1,5 @@
-//! R667: a hand card view's counter warning (`counter_warning.rs`, `view_for`), on `cw-` fixtures indexed
-//! above 1480 (BUILD §0); Classic #87 Plague Chalice's test proves the real card.
+//! R667: a hand card view's counter warning (`counter_warning.rs`, `view_for`) on `cw-` fixtures above 1480
+//! (BUILD §0); Classic #87 Plague Chalice's test has the real card.
 
 use jackioh_engine::testkit::*;
 
@@ -26,7 +26,7 @@ fn counter_field() -> CardDef {
     def("counter-field", "Field Spell", 1, 1481)
 }
 
-/// The same counter as a Trap: it answers through `traps.rs`, so warns of nothing.
+/// The same as a Trap, answering through `traps.rs`: no warning.
 fn counter_trap() -> CardDef {
     def("counter-trap", "Trap", 1, 1482)
 }
@@ -90,7 +90,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Past the mulligans, p1's main phase, each hand holding a (2) and a (1) Spell.
+/// p1's main phase, each hand holding a (2) and a (1) Spell.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|c| c.id.clone()).collect();
@@ -156,7 +156,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
                 .filter(|card| card.def_id != two().id)
                 .all(|card| card.countered_on_play.is_none())
         );
-        // R97: the opponent's hand is a count, with nothing on it.
+        // R97: the opponent's hand is a bare count.
         assert_eq!(
             view_for(&state, PlayerId::P1).opponent.hand,
             HandView::Count {
@@ -188,7 +188,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
         in_hand(&mut held, &counter_field().id, PlayerId::P2, 1);
         assert_eq!(warned(&view_for(&held, PlayerId::P1)), Vec::<String>::new());
 
-        // A Trap answers through `traps.rs`, not the trigger dispatch; face-down, it is unreadable (R97).
+        // A Trap answers through `traps.rs`, not the trigger dispatch, and face-down is unreadable (R97).
         let mut trapped = playing("r658-trap");
         put(
             &mut trapped,

@@ -1,5 +1,5 @@
 //! Call to Chaos (BUILD M3-T7; SPEC §8 #95, §7's tokens, R28's capped recursion): the ten effects, base and
-//! radiant rolls, the chain cap, the ten against a full board, full hand and empty library.
+//! radiant rolls, the chain cap, and the ten on a full board, full hand, empty library.
 
 use jackioh_engine::subsystems::call_to_chaos::{
     CHAOS_CHAIN_KEY, CHAOS_EFFECTS, CHAOS_RECURSION, CallToChaosArgs, ChaosEffectDef,
@@ -35,7 +35,7 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(out)
 }
 
-/// #95 itself: the Spell the recursion draws its pool from (§8, §5).
+/// #95, the Spell the recursion pools from (§8, §5).
 fn chaos() -> CardDef {
     def(
         "chaos",
@@ -109,7 +109,7 @@ fn five_cost() -> CardDef {
     )
 }
 
-/// Effect 9's backrow pool: a Trap, a Field Trap and a Field Spell (§3.2, R33).
+/// Effect 9's backrow pool: Trap, Field Trap, Field Spell (§3.2, R33).
 fn trap() -> CardDef {
     def("trap", 907, "Trap", json!({ "cost": 2 }))
 }
@@ -134,7 +134,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// `chaos_cry`: what the cast #95 copy does on resolving; by default the real card's (§8).
+/// `chaos_cry`: the cast #95 copy's resolution, by default the real card's (§8).
 fn game(seed: &str, chaos_cry: Option<Hook>) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -161,12 +161,12 @@ fn game(seed: &str, chaos_cry: Option<Hook>) -> GameState {
     state.turn = 4;
     state.active = P1;
     state.phase = Phase::Main;
-    // Each test sets its own library: the dealt deck is noise.
+    // Each test sets its library; the dealt deck is noise.
     set_library(&mut state, P1, &[] as &[&str]);
     state
 }
 
-/// A #95 mid-resolution, as `self` is while its script runs (§10.5).
+/// A #95 mid-resolution, as `self` is in its script (§10.5).
 fn chaos_card(state: &mut GameState, radiant: bool, chain: Option<i32>) -> CardInstance {
     let mut card = new_instance(&mut *state, &chaos().id, P1, Zone::Resolving { player: P1 });
     if radiant {
@@ -265,8 +265,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
 
     #[test]
     fn r3563000_the_three_summoned_units_are_distinct_while_the_pool_lasts() {
-        // With `UNIQUE_RANDOM_DRAWS` on (no R60 repeats), the three picks are one run's: no repeat while the
-        // pool holds three.
+        // With `UNIQUE_RANDOM_DRAWS` on (no R60 repeats), the three picks never repeat while the pool holds
+        // three.
         for seed in ["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"] {
             let mut state = game(&format!("chaos-repeat-{seed}"), None);
             let mut events: Vec<GameEvent> = Vec::new();
@@ -336,8 +336,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         });
 
         assert!(state.players.p1.hand.iter().all(|card| card.radiant));
-        // §6.3: set once, never unset; the cue names all three, as naming the changed alone would reveal a
-        // hidden hand face (R177, R97).
+        // §6.3: set once, never unset; the cue names all three, lest naming the changed reveal a hidden hand
+        // face (R177, R97).
         assert_eq!(
             field_of(&events, GameEventType::RadiantSet, "instanceId"),
             vec![json!(first.id), json!(second.id), json!(third.id)]
@@ -364,7 +364,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
             assert!(token.is_some());
             let Some(token) = token else { continue };
             assert_eq!(def_of(Some(&state), &token.def_id).index, "T-rush");
-            // No `statsOverride`: #95 summons the token's own Radiant face, the catalog's 6/6.
+            // No `statsOverride`: the token's own Radiant face, the catalog's 6/6.
             assert!(token.radiant);
             assert_eq!(token.stats_override, None);
             let view = unit_view(&state, token);
@@ -389,7 +389,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         assert_eq!(now(&pricey.id).cost_mod, -2);
         assert_eq!(now(&in_library.id).cost_mod, -2);
         assert_eq!(now(&enemy.id).cost_mod, 0); // "your" hand and library only
-        // R65 floors it at 0; the discount travels with the card (R78).
+        // R65 floors it at 0; the discount moves with the card (R78).
         assert_eq!(effective_cost(&state, &now(&cheap.id), CostOptions::default()), 0);
         assert_eq!(
             effective_cost(&state, &now(&pricey.id), CostOptions::default()),
@@ -458,7 +458,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
             }
         }
 
-        // All three types are pooled, Field Traps too (§8 #95).
+        // All three types pooled, Field Traps too (§8 #95).
         assert!(seen.contains(&CardType::FieldSpell));
         assert!(seen.contains(&CardType::Trap));
         assert!(seen.contains(&CardType::FieldTrap));
@@ -466,7 +466,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
 
     #[test]
     fn r70_casts_a_random_call_to_chaos_free_counted_as_a_play_and_its_script_resolves() {
-        // The cast card's script is one of #95's effects, so its resolution shows.
+        // The cast card's script is a #95 effect, so its resolution shows.
         let mut state = game("chaos-cast", Some(hook(|_ctx| vec![heal_hero_thirty()])));
         let mut events: Vec<GameEvent> = Vec::new();
         state.players.p1.mana.current = 2;
@@ -498,7 +498,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         assert_eq!(cast.map(|card| card.def_id.clone()), Some(chaos().id));
         // R28: a Radiant Call still casts the *base* card.
         assert_eq!(cast.map(|card| card.radiant), Some(false));
-        // R215: the chain's first cast, landed (R87) as the printed card, unlinked.
+        // R215: the chain's first cast, landed (R87) as printed, unlinked.
         assert_eq!(chaos_chain_of(cast), 0);
     }
 
@@ -562,7 +562,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
                 with_recursion += 1;
             }
         }
-        // Every entry rolls, the recursion too: about three rolls in ten (R423, R28).
+        // Every entry rolls, the recursion too: ~3 in 10 (R423, R28).
         assert_eq!(reached.len(), CHAOS_EFFECTS.len());
         assert!(with_recursion > 0);
         assert!(with_recursion < 300);
@@ -577,7 +577,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
 
     #[test]
     fn r423_a_radiant_call_to_chaos_runs_all_three_rolled_effects_the_recursion_only_when_rolled() {
-        // Heal, Golem and recursion visible at once.
+        // Heal, Golem and recursion all visible.
         let seed = (0..3000)
             .map(|i| format!("chaos-radiant-run-{i}"))
             .find(|candidate| {
@@ -591,7 +591,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         assert!(seed.is_some());
         let Some(seed) = seed else { return };
 
-        // The cast copy resolves into nothing: every change left is the caster's.
+        // The copy resolves into nothing: every change left is the caster's.
         let mut state = game(&seed, Some(hook(|_ctx| vec![])));
         let mut events: Vec<GameEvent> = Vec::new();
         let me = chaos_card(&mut state, true, None);
@@ -684,7 +684,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
             events.first().map(|event| event.event_type()),
             Some(GameEventType::ChaosRolled)
         );
-        // Each label is a clause of the printed list, readable alone.
+        // Each label is a printed clause, readable alone.
         assert!(
             expected
                 .iter()
@@ -717,8 +717,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
 
     #[test]
     fn r28_caps_the_recursion_at_call_to_chaos_chain_cap_casts() {
-        // Every cast copy recurses, the worst case for the cap; each reports its link down a channel (a hook
-        // is `Fn + Send + Sync`).
+        // Every cast copy recurses, the cap's worst case; each reports its link down a channel (a hook is
+        // `Fn + Send + Sync`).
         let (sender, receiver) = std::sync::mpsc::channel::<i32>();
         let mut state = game(
             "chaos-chain",
@@ -745,7 +745,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         assert_eq!(state.players.p1.graveyard.len() as i32, CALL_TO_CHAOS_CHAIN_CAP);
 
         assert_eq!(depths, (1..=CALL_TO_CHAOS_CHAIN_CAP).collect::<Vec<i32>>());
-        // R215: each landed in the graveyard (§10.5 step 7, R87) as printed.
+        // R215: each landed in the GY (§10.5 step 7, R87) as printed.
         assert!(
             state
                 .players
@@ -777,7 +777,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
     }
 
     /// R28: one link short of `CALL_TO_CHAOS_CHAIN_CAP` a cast still resolves; its copy, the cap's, resolves
-    /// into nothing: one more play.
+    /// to nothing: one more play.
     #[test]
     fn r28_a_cast_one_short_of_the_cap_plays_exactly_one_more() {
         let mut state = game(
@@ -813,7 +813,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         }
 
         assert_eq!(state.counters.played, CALL_TO_CHAOS_CHAIN_CAP * 2);
-        // §9.3: the counter is on the instance, so a serialized game resumes the chain.
+        // §9.3: the counter lives on the instance; a serialized game resumes the chain.
         assert_eq!(
             serde_json::from_value::<GameState>(json_of(&state)).unwrap(),
             state
@@ -969,7 +969,7 @@ mod r28_r87_r423_what_r28_leaves_open_m3_t7 {
     #[test]
     fn r87_r423_resolves_the_rolled_effects_in_written_order_leaves_a_cast_card_in_the_graveyard_and_rolls_no_substitute_at_the_cap()
      {
-        // The recursion is the last entry: rolled, it resolves last.
+        // The recursion, the last entry, resolves last.
         for seed in 0..50 {
             let names = names_of(&roll_chaos_effects(
                 &mut Rng::new(&format!("r87-{seed}"), 0),
@@ -1044,7 +1044,7 @@ mod r28_r87_r423_what_r28_leaves_open_m3_t7 {
         });
         assert!(events_of_type(&capped_events, GameEventType::CardPlayed).is_empty());
         assert_eq!(capped.counters.played, 0);
-        // R436: the announcement names all three; the recursion resolved into nothing.
+        // R436: the announcement names all three; the recursion resolved to nothing.
         assert_eq!(
             events_of_type(&capped_events, GameEventType::ChaosRolled)
                 .first()
@@ -1052,11 +1052,11 @@ mod r28_r87_r423_what_r28_leaves_open_m3_t7 {
             Some(json!(labels_of(&rolled)))
         );
 
-        // The other two are left: a twin running only those gives the same events.
+        // The other two: a twin running only those gives the same events.
         let mut alone = game(&seed, Some(radiant_call()));
         let mut alone_events: Vec<GameEvent> = Vec::new();
         sink_events(&mut alone, &mut alone_events, |sink| {
-            // The twin takes the roll's draws first, so the two effects meet the rng where they did.
+            // The twin takes the roll's draws first, so the effects meet the rng as before.
             roll_chaos_effects(sink.rng, true, Some(CHAOS_EFFECTS));
             let twin = chaos_card(sink.state, true, Some(CALL_TO_CHAOS_CHAIN_CAP));
             for effect in &others {

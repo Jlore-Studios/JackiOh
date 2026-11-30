@@ -227,7 +227,7 @@ mod draw_m1_t7 {
         assert_eq!(state.players.p1.hand.len(), HAND_CAP as usize);
         assert_eq!(state.players.p2.mana.next_turn_mod, -1); // it was cast, not burned
         assert_eq!(events_json(&events, GameEventType::CardPlayed).len(), 1);
-        // The card behind it had nowhere to go: it burned.
+        // The card behind it burned.
         assert_eq!(events_json(&events, GameEventType::Burned).len(), 1);
         assert!(def_ids(&state.players.p1.graveyard).contains(&hinder().id));
     }
@@ -317,7 +317,7 @@ mod r1061_named_draw_radiant_rider {
     fn r1061_a_named_draw_s_radiant_rider_makes_the_card_radiant_in_the_hand_and_not_a_card_the_hand_cap_burns()
      {
         let mut state = new_game("r1061-radiant", None);
-        // One short of the cap: the first named draw fits, the second burns.
+        // One short of the cap: the first fits, the second burns.
         state.players.p1.hand.clear();
         for _ in 0..HAND_CAP - 1 {
             in_hand_draw_filler(&mut state);
@@ -365,7 +365,7 @@ mod r3555002_named_draw_keywords_rider {
     fn r3555002_a_named_draw_s_keywords_rider_gives_the_card_its_keywords_in_the_hand_and_not_a_card_the_hand_cap_burns()
      {
         let mut state = new_game("r3555002-keywords", None);
-        // One short of the cap: the first named draw fits, the second burns.
+        // One short of the cap: the first fits, the second burns.
         state.players.p1.hand.clear();
         for _ in 0..HAND_CAP - 1 {
             in_hand_draw_filler(&mut state);

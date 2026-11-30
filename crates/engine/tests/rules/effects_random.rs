@@ -1,9 +1,9 @@
-//! The rng verbs and the two subsystem wrappers (SPEC §6.1 Lucky X, §6.3 Fuse/Rotate/Make Radiant, §3.1's
+//! The rng verbs and two subsystem wrappers (SPEC §6.1 Lucky X, §6.3 Fuse/Rotate/Make Radiant, §3.1's
 //! rotation topology, §10.4, §10.7; R14, R32, R60, R77, R88, R102; BUILD M3-T1).
 //!
-//! `flipCoins` and `radiantChance` own randomness, so tests count DRAWS as well as outcomes: the cursor is
-//! state (§10.7), and a draw taken only sometimes breaks §9.3's replay. `fuseCards` and `rotate` own nothing
-//! (R77, R14 are their subsystems'); each test leans on a rule ONLY the subsystem implements.
+//! `flipCoins` and `radiantChance` own randomness, so tests count draws too: the cursor is state (§10.7),
+//! and a sometimes-taken draw breaks §9.3's replay. `fuseCards` and `rotate` own nothing (R77, R14 are
+//! their subsystems'): each test leans on a rule only the subsystem implements.
 //!
 //! Golden numbers: the named seeds' sequences at cursor 0 (no test begins the game).
 
@@ -23,7 +23,7 @@ use jackioh_engine::zones::{card_at, lock_zone};
 use super::fixtures::feng_shui::{FS, register_feng_shui};
 use super::fixtures::harness::{events_json, live, new_game, put, set_library, slot};
 
-// Fixture cards, indexed above 1600, clear of other files' locals.
+// Fixture cards, indexed above 1600 to clear other files'.
 
 fn unit_def_of(name: &str, index: i32, overrides: Value) -> CardDef {
     let mut def = json!({
@@ -47,7 +47,7 @@ fn unit_def_of(name: &str, index: i32, overrides: Value) -> CardDef {
     json_as(def)
 }
 
-/// #4 Gary: a 1/1 with a 2/2 radiant face, so a coin buff reads on top of it.
+/// #4 Gary: a 1/1 with a 2/2 radiant face, a coin buff read on top.
 fn gary() -> CardDef {
     unit_def_of("gary", 1601, json!({}))
 }
@@ -56,7 +56,7 @@ fn body() -> CardDef {
     unit_def_of("body", 1602, json!({}))
 }
 
-/// A backrow card for the rotation's second ring: a Unit never stands in a backrow zone (§3.2, R446).
+/// A backrow card for the second ring: no Unit stands in a backrow zone (§3.2, R446).
 fn backdrop() -> CardDef {
     unit_def_of(
         "backdrop",
@@ -69,7 +69,7 @@ fn backdrop() -> CardDef {
     )
 }
 
-/// #99's two Discover picks: distinct costs, stats, keywords and tags, so every R77 sum shows.
+/// #99's two Discover picks, distinct in every field R77 sums.
 fn alpha() -> CardDef {
     unit_def_of(
         "alpha",
@@ -221,7 +221,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         let buffs = live(&state, &unit.id).buffs;
         assert_eq!(buffs, AttackHealth { attack: 4, health: 1 });
         assert_eq!(buffs.attack + buffs.health, 5);
-        // §10.4: the buff is layer 4, totalled on read on top of the printed 1/1.
+        // §10.4: a layer-4 buff, totalled on read over the printed 1/1.
         assert_eq!(stats_of(&state, &unit), (5, 2));
         // One `buffed` event with the whole result (§10.10).
         assert_eq!(
@@ -230,7 +230,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         );
     }
 
-    /// R1440: Lucky 1 (R1438) flips each coin twice, heads if either: five coins take ten draws, Gary's two.
+    /// R1440: Lucky 1 (R1438) flips each coin twice, heads if either: five coins, ten draws.
     #[test]
     fn r1440_a_flipper_with_lucky_1_takes_two_draws_a_coin_and_keeps_heads() {
         let mut state = game("coins-known");
@@ -311,7 +311,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
                 health: 4
             }
         );
-        // On the 2/2 radiant face (§5.2), read through the layers.
+        // On the 2/2 radiant face (§5.2), through the layers.
         assert_eq!(stats_of(&state, &unit), (12, 6));
     }
 
@@ -340,7 +340,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         assert_eq!(draws(&no_pick), 0);
         assert_eq!(state.rng_cursor, 0);
 
-        // A fizzle is total: a unit arriving afterwards gets the saved draws.
+        // A fizzle is total: a later unit gets the saved draws.
         let unit = put(
             &mut state,
             &gary().id,
@@ -383,13 +383,13 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
 
         assert_eq!(flips("coins-a", 0), flips("coins-a", 0));
         assert_ne!(flips("coins-a", 0), flips("coins-b", 0));
-        // The cursor is the pair's other half: the same seed further on reads other draws.
+        // The cursor is the pair's other half: later, the same seed draws others.
         assert_eq!(flips("coins-a", 0), AttackHealth { attack: 2, health: 3 });
         assert_eq!(flips("coins-a", 5), AttackHealth { attack: 3, health: 2 });
     }
 
-    /// R2652001: the five coins are one `rolled` batch, each coin's face (1 heads, 2 tails) and the one kept,
-    /// before the `buffed` they decided; a face-up unit's batch has no `faceDown`.
+    /// R2652001: five coins, one `rolled` batch of faces (1 heads, 2 tails) and kept ones, before their
+    /// `buffed`; a face-up unit's has no `faceDown`.
     #[test]
     fn r2652001_flip_coins_reports_every_coin_once_before_its_buff() {
         let mut state = game("coins-known");
@@ -422,11 +422,11 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         );
         let order: Vec<GameEventType> = ran.events.iter().map(GameEvent::event_type).collect();
         assert_eq!(order, vec![GameEventType::Rolled, GameEventType::Buffed]);
-        // The report changes no draw: still five.
+        // Still five draws.
         assert_eq!(draws(&ran), 5);
     }
 
-    /// R1440, R2652001: under Lucky 1 each coin reports both draws in order, keeping the first heads or face.
+    /// R1440, R2652001: under Lucky 1 a coin reports both draws, keeping the first heads or face.
     #[test]
     fn r2652001_with_lucky_1_each_coin_reports_both_draws_and_keeps_the_first_heads() {
         let mut state = game("coins-known");
@@ -465,12 +465,12 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         let rolled = events_json(&ran.events, "rolled");
         assert_eq!(rolled.len(), 1);
         assert_eq!(rolled[0]["rolls"], Value::Array(expected));
-        // "coins-known" starts T H: the first coin kept its second draw, heads.
+        // "coins-known" starts T H: the first coin keeps its second draw.
         assert_eq!(rolled[0]["rolls"][0], json!({ "faces": [2, 1], "kept": 1 }));
         assert_eq!(live(&state, &unit.id).buffs.attack, heads);
     }
 
-    /// R2652001, §10.7: a verb with no target draws nothing, so reports nothing.
+    /// R2652001, §10.7: no target, no draw, no report.
     #[test]
     fn r2652001_a_missing_target_reports_nothing() {
         let mut state = game("coins-known");
@@ -502,7 +502,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
             json!({}),
         );
 
-        // Heads only: "coins-a" flips H H T T T, two heads, three ignored tails.
+        // Heads only: "coins-a" flips H H T T T, the tails ignored.
         let ran = run(
             &mut state,
             &[coins(
@@ -544,7 +544,7 @@ mod r32_r130_flip_coin_keyword_s8_1_c4_s10_4_s10_7 {
 
         let ran = run(&mut state, &[rider()], with_self(&unit));
 
-        // "coins-known" at cursor 0 flips T H H H H: the first flip is tails.
+        // "coins-known" at cursor 0 flips T H H H H: tails first.
         assert_eq!(draws(&ran), 1);
         assert_eq!(live(&state, &unit.id).granted_keywords, vec![Keyword::Rush]);
         // §10.4: a granted keyword, cued by one `keywordGranted` (§10.10).
@@ -554,7 +554,7 @@ mod r32_r130_flip_coin_keyword_s8_1_c4_s10_4_s10_7 {
         );
     }
 
-    /// R2652001: the rider's one coin is a batch of its own, before the keyword it decided.
+    /// R2652001: the rider's coin is its own batch, before its keyword.
     #[test]
     fn r2652001_flip_coin_keyword_reports_its_one_coin_before_the_keyword() {
         let mut state = game("coins-known");
@@ -589,7 +589,7 @@ mod r32_r130_flip_coin_keyword_s8_1_c4_s10_4_s10_7 {
 
         let ran = run(&mut state, &[rider()], with_self(&unit));
 
-        // The stream's second flip is heads; the sink cursor is absolute, so one draw from 1 ends at 2.
+        // The stream's second flip is heads; the sink cursor is absolute: one draw from 1 ends at 2.
         assert_eq!(draws(&ran) - 1, 1);
         assert_eq!(
             live(&state, &unit.id).granted_keywords,
@@ -630,7 +630,7 @@ mod r32_r130_flip_coin_keyword_s8_1_c4_s10_4_s10_7 {
 
 // radiantChance (#42 Selective Breeding)
 
-/// The library cards that came out Radiant, by index in the library as set up.
+/// Library cards that came out Radiant, by their set-up index.
 fn radiant_at(state: &GameState, cards: &[CardInstance]) -> Vec<usize> {
     cards
         .iter()
@@ -675,7 +675,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
     fn r177_s8_c42_rolls_every_remaining_card_a_radiant_one_too_and_cues_every_success_on_a_hidden_card() {
         let mut state = game("eug-b");
         let library = set_library(&mut state, PlayerId::P1, &bodies(6));
-        // Flag two up front: #42 is no random pick (R60), so they roll like the rest.
+        // Two flagged up front: #42 is no random pick (R60), so they roll too.
         let already_radiant: [usize; 2] = [0, 2];
         for at in already_radiant {
             if let Some(card) = library.get(at) {
@@ -691,9 +691,9 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
             as_p1(),
         );
 
-        // Six rolls: the draw count does not hang on how many hidden cards were Radiant (§9.1).
+        // Six rolls, however many hidden cards were Radiant (§9.1).
         assert_eq!(draws(&ran), 6);
-        // A library card is hidden from both seats, so every success is cued, changed or not (R177).
+        // The library is hidden from both seats: every success is cued, changed or not (R177).
         assert!(library.iter().all(|card| live(&state, &card.id).radiant));
         assert_eq!(
             ids_of_type(&ran.events, "radiantSet"),
@@ -727,7 +727,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
         let (base_ran, base_state, base_library) = plain();
         let (face_ran, face_state, face_library) = lucky();
 
-        // The draw count is the hard property: (lucky + 1) rolls per card, twice as many.
+        // The hard property: (lucky + 1) rolls per card, twice the draws.
         assert_eq!(draws(&base_ran), 6);
         assert_eq!(draws(&face_ran), 12);
 
@@ -742,7 +742,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
         let mut state = game("eug-c");
         let library = set_library(&mut state, PlayerId::P1, &bodies(4));
 
-        // Nothing hits at chance 0, however many rolls are kept, and the rolls still happen.
+        // Chance 0 hits nothing however many rolls are kept, yet rolls.
         let ran = run(
             &mut state,
             &[chance(json!({ "zone": "library", "chance": 0, "lucky": 10 }))],
@@ -760,7 +760,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
         let library = set_library(&mut state, PlayerId::P1, &bodies(6));
         let doomed = library.get(2).cloned().expect("expected a third library card");
 
-        // #42's order: exile, then chance over what is LEFT (§4.5, R59: the state check waits for the list).
+        // #42's order: exile, then chance over the rest (§4.5, R59: the state check waits for the list).
         let ran = run(
             &mut state,
             &[
@@ -774,7 +774,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
 
         let doomed_now = live(&state, &doomed.id);
         assert_eq!(doomed_now.zone, Zone::Exile { player: PlayerId::P1 });
-        // Five cards left, five rolls: the exiled card cost a draw too.
+        // Five cards left, five rolls: none for the exiled card.
         assert_eq!(draws(&ran), 5);
         assert!(!doomed_now.radiant);
         assert!(state.players.p1.library.iter().all(|card| card.radiant));
@@ -818,7 +818,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
     fn r987_luck_adds_a_roll_to_radiant_chance_for_its_controller_only() {
         let run_for = |controller: PlayerId| -> Ran {
             let mut state = game("eug-luck");
-            // After `game()`: `new_game` resets the registry, so the judge registers here.
+            // After `game()`, whose `new_game` resets the registry.
             register_feng_shui();
             set_library(&mut state, PlayerId::P1, &bodies(6));
             set_library(&mut state, PlayerId::P2, &bodies(6));
@@ -892,13 +892,13 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             as_p1(),
         );
 
-        // R77: each target is its own fusion with its own transient definition. The played card ceased to
-        // exist in the first, but an ingredient gives only its DEFINITION, so the second still fuses.
+        // R77: one fusion and transient definition per target; an ingredient gives only its definition, so
+        // the second fuses with the played card gone.
         let mut keys = transient_ids(&state);
         keys.sort();
         assert_eq!(keys, vec!["t-1:rn-alpha+rn-beta", "t-2:rn-alpha+rn-beta"]);
 
-        // Both targets survive fused, in their own lanes (R77 keeps the instance).
+        // Both targets survive fused in their lanes (R77 keeps the instance).
         let kept_first = card_at(&state, slot(PlayerId::P1, Row::Units, 2)).cloned();
         let kept_second = card_at(&state, slot(PlayerId::P1, Row::Units, 3)).cloned();
         assert_eq!(kept_first.as_ref().map(|c| c.id.clone()), Some(first.id.clone()));
@@ -913,7 +913,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             kept_second.as_ref().map(|c| c.def_id.clone())
         );
 
-        // Both fusions summed alpha onto beta, so both read the same R77 total (2+1 / 3+1).
+        // Both fusions summed alpha onto beta: the same R77 total (2+1 / 3+1).
         for kept in [kept_first, kept_second] {
             let kept = kept.expect("expected a kept instance");
             let view = unit_view(&state, &kept);
@@ -921,7 +921,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             assert_eq!(view.max_health, 4);
         }
 
-        // The played permanent is gone exactly once, with no death (R77).
+        // The played permanent goes exactly once, with no death (R77).
         assert!(find_instance(&state, &played.id).is_none());
         assert!(events_json(&run(&mut state, &[], as_p1()).events, "destroyed").is_empty());
     }
@@ -948,7 +948,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             json!({}),
         );
 
-        // Building the effect takes no draw: the pick is inside apply (§9.3, §10.7).
+        // Building the effect draws nothing: the pick is in apply (§9.3, §10.7).
         let effect = fusing(json!({
             "instanceIds": [played.id],
             "targetInstanceIds": [first.id, second.id],
@@ -983,7 +983,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             json!({}),
         );
         let gone_id = victim.id.clone();
-        // The target leaves before the fusion resolves (R61: the trap fired and did nothing).
+        // The target leaves before the fusion resolves (R61: the trap fired, did nothing).
         state.players.p1.units[1] = None;
 
         let ran = run(
@@ -1014,7 +1014,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             as_p1(),
         );
 
-        // The transient definition is in match state, where `defOf` finds it (§10.1).
+        // The transient definition is in match state for `defOf` (§10.1).
         assert_eq!(transient_ids(&state), vec!["t-1:rn-alpha+rn-beta"]);
         let fused = state
             .transient_defs
@@ -1022,7 +1022,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             .cloned()
             .expect("expected a transient def");
 
-        // R77's sums, on BOTH faces, so Make Radiant still works on the result (§5.2).
+        // R77's sums on both faces, so Make Radiant works on it (§5.2).
         assert_eq!((fused.base.attack, fused.base.health), (Some(3), Some(4)));
         assert_eq!((fused.radiant.attack, fused.radiant.health), (Some(6), Some(8)));
         let mut kinds: Vec<&str> = fused.base.keywords.iter().map(|k| k.kind().as_str()).collect();
@@ -1031,14 +1031,14 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
         let mut tags: Vec<&str> = fused.tags.iter().map(|tag| tag.as_str()).collect();
         tags.sort();
         assert_eq!(tags, vec!["Felinor", "Human"]);
-        // R77's cap: 3 + 2 = 5 is over FUSE_COST_CAP, so the definition costs 4.
+        // R77's cap: 3 + 2 = 5 exceeds FUSE_COST_CAP, so it costs 4.
         assert_eq!(
             serde_json::to_value(fused.cost).expect("a cost serializes"),
             json!(FUSE_COST_CAP)
         );
 
-        // "the result costs 0 and goes to your hand": a fresh, non-Radiant instance with an override; the
-        // definition keeps 4, R65 reads 0 off the card.
+        // "the result costs 0 and goes to your hand": a fresh non-Radiant instance; the definition keeps 4,
+        // R65 reads the override's 0.
         assert_eq!(state.players.p1.hand.len(), 1);
         let result = state
             .players
@@ -1101,7 +1101,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             assert!(find_instance(&state, id).is_none());
         }
 
-        // No zone event names one: only the crafted result entered a zone.
+        // Only the crafted result entered a zone.
         let zone_events: Vec<GameEvent> = ran
             .events
             .iter()
@@ -1148,7 +1148,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             as_p1(),
         );
 
-        // R77: the fused card IS the target, in its own zone, with its damage intact.
+        // R77: the fused card is the target, in its zone, damage intact.
         let now = live(&state, &victim.id);
         assert_eq!(now.def_id, "t-1:rn-beta+rn-alpha");
         assert_eq!(
@@ -1171,7 +1171,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
     fn s6_3_fizzles_and_changes_nothing_when_the_subsystem_refuses_the_fusion() {
         let mut state = game("fuse-fizzle");
 
-        // R77: "Fewer is not a fusion", and a call with no target and no hand has nowhere to put one.
+        // R77: "Fewer is not a fusion"; no target and no hand leaves nowhere to put one.
         let too_few = run(
             &mut state,
             &[fusing(json!({ "defIds": [alpha().id], "toHand": "self" }))],
@@ -1236,7 +1236,7 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
         assert_eq!(where_is(&state, &lane5), "p2 units 5");
         assert_eq!(live(&state, &lane1.id).controller, PlayerId::P1);
         assert_eq!(live(&state, &lane5.id).controller, PlayerId::P2);
-        // R14: both rings turn together, so the backrow moved too.
+        // R14: the backrow ring turned too.
         assert_eq!(where_is(&state, &trap), "p2 backrow 5");
 
         assert_eq!(
@@ -1260,7 +1260,7 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
             json!({}),
         );
 
-        // Right moves p1's lane 1 to lane 2 for p1, the other way for p2: the ring is the rotator's seat's.
+        // Right is lane 1 to 2 for p1, the other way for p2: the ring is the rotator's.
         run(&mut state, &[turning("right")], as_p1());
         assert_eq!(where_is(&state, &mine), "p1 units 2");
 
@@ -1288,7 +1288,7 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
 
         let ran = run(&mut state, &[turning("right")], as_p1());
 
-        // Only `subsystems/rotation.rs` knows: a Lock refuses plays, not a rotation (R831000); none bounced.
+        // Only `subsystems/rotation.rs` knows: a Lock refuses plays, not a rotation (R831000); none bounce.
         assert_eq!(where_is(&state, &blocked), "p1 units 2");
         assert!(ids_of_type(&ran.events, "bounced").is_empty());
     }
@@ -1309,7 +1309,7 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
             json!({}),
         );
 
-        // The faces share one hook passing only the direction: radiance comes from `ctx.radiant`.
+        // One hook for both faces, given only the direction; radiance is `ctx.radiant`.
         let ran = run(
             &mut state,
             &[turning("right")],
@@ -1330,13 +1330,13 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
     }
 }
 
-/// `enemy_permanent_pool`, the one pool every "random enemy permanent" draws from.
+/// `enemy_permanent_pool`: every "random enemy permanent" draws from it.
 mod enemy_permanent_pool_draws {
     use super::*;
     use jackioh_engine::effects::enemy_permanent_pool;
     use jackioh_engine::state::Slumber;
 
-    /// The pool's ids under a context p1 controls, `self_` the source; it rolls nothing.
+    /// The pool's ids for p1, `self_` the source; it rolls nothing.
     fn pool_ids(state: &mut GameState, self_: Option<&CardInstance>) -> (Vec<String>, u32) {
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         let mut events = Vec::new();
@@ -1358,8 +1358,8 @@ mod enemy_permanent_pool_draws {
         (ids, rng.cursor())
     }
 
-    /// p2: Units in lanes 1 and 2, a face-up backrow card in lane 1, a face-down one in lane 2; p1: a Unit
-    /// and a backrow card. Returns p2's ids, in R68 order.
+    /// p2: Units in lanes 1-2, backrow cards face-up in lane 1 and face-down in lane 2; p1: a Unit and a
+    /// backrow card. p2's ids, R68 order.
     fn mixed_board(state: &mut GameState) -> Vec<String> {
         put(state, &gary().id, slot(PlayerId::P1, Row::Units, 1), json!({}));
         put(
@@ -1394,7 +1394,7 @@ mod enemy_permanent_pool_draws {
         let expected = mixed_board(&mut state);
         let (ids, cursor) = pool_ids(&mut state, None);
         assert_eq!(ids, expected);
-        // R60: a shuffle of it draws distinct cards, as each one is in it once.
+        // R60: a shuffle draws distinct cards: each is in it once.
         let mut unique = ids.clone();
         unique.sort();
         unique.dedup();
@@ -1420,7 +1420,7 @@ mod enemy_permanent_pool_draws {
     fn a_dormant_card_is_never_in_it() {
         let mut state = game("enemy-pool-dormant");
         let expected = mixed_board(&mut state);
-        // R4322000: Dormant cards, a Unit and a backrow card, stamped by hand (white-box).
+        // R4322000: a Dormant Unit and backrow card, stamped by hand (white-box).
         let sleeper = put(
             &mut state,
             &body().id,
@@ -1480,7 +1480,7 @@ mod enemy_permanent_pool_draws {
         let source = live(&state, &source.id);
         let (ids, _) = pool_ids(&mut state, Some(&source));
         assert_eq!(ids, vec![near.id, near_back.id]);
-        // With no source on the board, both halves are in it.
+        // No source on the board: both halves are in it.
         let (unsourced, _) = pool_ids(&mut state, None);
         assert_eq!(unsourced.len(), 4);
     }

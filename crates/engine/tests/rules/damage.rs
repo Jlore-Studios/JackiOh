@@ -19,7 +19,7 @@ fn game() -> GameState {
     new_game("engine-test", None)
 }
 
-/// Where a hit lands; a unit by id, so the hit meets the card as the state then holds it.
+/// Where a hit lands; a unit by id, so the hit meets the card as it then stands.
 enum Aim<'a> {
     Unit(&'a str),
     Hero(PlayerId),
@@ -146,7 +146,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(lost, vec![target.id.clone()]);
             assert_eq!(events_of_type(sink.events, GameEventType::Damage).len(), 0);
 
-            // The second hit is normal; step 5 does not cap it at the target's 2 health.
+            // The second hit is normal: step 5 does not cap it at 2 health.
             assert_eq!(hit(sink, None, on_unit(&target.id), 10, None), 10);
             let now = live(sink.state, &target.id);
             assert_eq!(now.damage, 10);
@@ -384,7 +384,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             );
             let now = live(sink.state, &target.id);
             assert_eq!(now.damage, 3);
-            // R42: the unit stood, so nothing was killed and no killer credited.
+            // R42: the unit stood: no kill, no killer credited.
             assert_eq!(now.last_damaged_by, None);
 
             sink.state.players[P2].hero.armor = 1;
@@ -450,7 +450,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
                 8
             );
             assert_eq!(sink.state.players[P1].hero.health, 28);
-            // The keyword is not granted: a hit without the flag heals nothing.
+            // Not granted: a hit without the flag heals nothing.
             assert_eq!(hit(sink, Some(&source.id), on_hero(P2), 2, None), 2);
             assert_eq!(sink.state.players[P1].hero.health, 28);
 
@@ -740,7 +740,7 @@ mod r18_r19_heal_and_lose_health_s6_3_m2_t3 {
     }
 }
 
-/// §8 #91 Fed Fauci, step 6's half: a trigger on its own hit's `damage` event (the mana half is M4's script).
+/// §8 #91 Fed Fauci, step 6's half: a trigger on its own hit's `damage` event (the mana half: M4's script).
 fn fed_fauci() -> CardDef {
     json_as(json!({
         "id": "dm-fed-fauci",

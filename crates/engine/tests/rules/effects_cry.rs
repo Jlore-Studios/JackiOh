@@ -1,6 +1,6 @@
-//! Trigger a Cry (B5 E13, R467; Classic #54 Rewind): a Unit's Cry run again, on the field or from a
-//! graveyard, for the triggering controller, who chooses (R70). Its declared choices (R81) are prompts, as
-//! no play carries them, and a Cry that asks parks its tail ahead of what the triggering list owes (R113).
+//! Trigger a Cry (B5 E13, R467; Classic #54 Rewind): a Unit's Cry run again, on the field or from a GY, for
+//! the triggering controller, who chooses (R70). Its declared choices (R81) are prompts, no play carrying
+//! them; a Cry that asks parks its tail ahead of what the triggering list owes (R113).
 
 use jackioh_engine::effects::{has_triggerable_cry, trigger_cry};
 use jackioh_engine::testkit::*;
@@ -20,7 +20,7 @@ use super::fixtures::prompts::{
 };
 use crate::rules::fixtures::harness::{act_logged, json_of, live};
 
-/// Rewind resolving with its declared target (R81), as the play pipeline hands it over.
+/// Rewind resolving with its declared target (R81), as the play pipeline hands it.
 fn rewind_on(state: &mut GameState, target: &CardInstance, player: PlayerId, radiant: bool) -> Vec<String> {
     let mut sink = Bench::new(state);
     let card = resolving_card(state, &rewind().id, player, radiant);
@@ -337,8 +337,8 @@ mod e13_trigger_a_cry {
     }
 }
 
-// R1873003 (Stinkyscape #6 Tylannt): a face-up Field Spell's Cry is triggered where it stands, as
-// itself; from a graveyard only a Unit's is.
+// R1873003 (Stinkyscape #6 Tylannt): a face-up Field Spell's Cry is triggered where it stands, as itself;
+// from a GY only a Unit's is.
 mod r1873003_a_field_spell_on_the_field {
     use super::*;
     use jackioh_engine::Row::Backrow;

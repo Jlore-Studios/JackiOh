@@ -13,7 +13,7 @@ use crate::rules::fixtures::play_pipeline_b::{
     pb_playing, tax, three_spell, toe_cracker, trickster, two_field, x_spell, x_unit, zero_spell,
 };
 
-/// R345: no automatic turn ends: tests walk their turns.
+/// R345: auto turn end off; tests walk their turns.
 fn manual_turns(state: &GameState) -> GameState {
     let one = act(
         state,
@@ -496,7 +496,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
         find_instance_mut(&mut state, &spell.id)
             .expect("the hand card")
             .enchantments = Some(vec![Enchantment::ReturnAfterResolve { floor: 1 }]);
-        // Discarded: not played, so nothing resolves or returns.
+        // Discarded, not played: nothing resolves or returns.
         {
             let mut bench = Bench::new(&state);
             let mut sink = bench.sink(&mut state);
@@ -517,7 +517,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
         }
         assert!(ids(&state.players.p1.graveyard).contains(&spell.id));
 
-        // Cast with "then exile it": it resolves into exile and returns from there (R410).
+        // Cast with "then exile it": resolves into exile, returns from there (R410).
         let other = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
         find_instance_mut(&mut state, &other.id)
             .expect("the graveyard card")
@@ -631,9 +631,8 @@ mod r396_an_x_card_on_the_field_costs_its_x {
     }
 }
 
-// R4577003: a price rule for Created cards (Infinite Assault #18 Prompt Engineer) reaches a Created card, not
-// a dealt one; its floor ("but not less than (1)") holds however many apply; a card already below keeps its
-// price.
+// R4577003: a Created-card price rule (Infinite Assault #18 Prompt Engineer) reaches Created cards, not dealt
+// ones; its floor ("but not less than (1)") holds however many apply; a card already below keeps its price.
 mod r4577003_a_rule_for_created_cards_and_its_floor {
     use super::*;
 
@@ -654,7 +653,7 @@ mod r4577003_a_rule_for_created_cards_and_its_floor {
         live.clone()
     }
 
-    /// A card minted mid-game is Created (R943); this one is put back as dealt.
+    /// A card minted mid-game is Created (R943); this one is put back dealt.
     fn mark_dealt(state: &mut GameState, card: &CardInstance) -> CardInstance {
         let live = find_instance_mut(state, &card.id).expect("the hand card");
         live.created = None;
@@ -704,7 +703,7 @@ mod r4577003_a_rule_for_created_cards_and_its_floor {
         let two = only(&in_hand(&mut state, &two_field().id, PlayerId::P1, 1));
         let two = mark_created(&mut state, &two);
         assert_eq!(cost(&state, &two), 1); // 2 − 1, then held at (1)
-        // A flat discount first leaves the floor in place.
+        // A flat discount first keeps the floor.
         add_modifier_to(
             &mut state,
             PlayerId::P1,

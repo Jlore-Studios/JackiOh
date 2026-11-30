@@ -1,6 +1,6 @@
-//! Test-only cards for Stinkyscape's "the AI at the wheel" (#1844): the autopilot aura (R1844000), the
-//! Pareto hint (R1844001) and the helpful cast (R1844002), each cut to its named property (the real ones:
-//! Stinkyscape #46, #47, #147, #147.2). The catalog is the vanilla Core units and these, as
+//! Test-only cards for Stinkyscape's "the AI at the wheel" (#1844): the autopilot aura (R1844000), the Pareto
+//! hint (R1844001) and the helpful cast (R1844002), each cut to its named property (the real ones are
+//! Stinkyscape's #46, #47, #147 and #147.2). The catalog is the vanilla Core units plus these, as
 //! `perfect_hand.rs`'s, so `CHARGER` is the perfect pool's only Charge card. Ids `aw-`, from 18440.
 
 use std::sync::LazyLock;
@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 use super::catalog::vanilla_catalog;
 use super::harness::{both, setup_catalog, spread};
 
-/// `HALFCYCLER`'s count: the autopilot plays a turn's first this-many actions.
+/// `HALFCYCLER`'s count of a turn's first actions the autopilot plays.
 pub const HALF_ACTIONS: i32 = 2;
 /// `HALFCYCLER_MORE`'s, larger.
 pub const MORE_ACTIONS: i32 = 3;
@@ -95,7 +95,7 @@ pub static CHARGER: LazyLock<CardDef> = LazyLock::new(|| {
 pub static DEAR: LazyLock<CardDef> =
     LazyLock::new(|| def("dear", 18448, "Unit", 4, unit_faces("dear", 1, 1, json!([]))));
 
-/// Asks its caster for any Unit or hero and deals it 3 (`outside_data`'s zap).
+/// Asks its caster for any Unit or hero, dealing it 3 (`outside_data`'s zap).
 pub static ASK: LazyLock<CardDef> = LazyLock::new(|| def("ask", 18449, "Spell", 1, json!({})));
 
 /// Its question goes to the opponent (`outside_data`'s ask-enemy).

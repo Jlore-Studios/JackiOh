@@ -16,7 +16,7 @@ use crate::rules::fixtures::play_pipeline_b::{
 };
 use crate::rules::fixtures::prompts::{BACK_BUDGET, back_from_gy, moder, register_prompt_fixtures, rewind};
 
-// Inline cards for the chain cap and nested cases, indexed clear of the shared fixtures.
+// Inline cards for the chain cap and nesting, indexed clear of shared fixtures.
 fn spell(name: &str, index: u32) -> CardDef {
     json_as(json!({
         "id": format!("pbc-{name}"),
@@ -38,9 +38,9 @@ const PING_B: &str = "pbc-ping-b";
 const ECHO_TARGET: &str = "pbc-echo-target";
 const CASTS_NAMED: &str = "pbc-casts-named";
 const CASTS_DISCOVER: &str = "pbc-casts-discover";
-// R656: a helpful Spell aiming "help", so a cast that targets enemies prefers friends for it.
+// R656: a helpful Spell aiming "help": a cast targeting enemies prefers friends for it.
 const HEAL_FRIEND: &str = "pbc-heal-friend";
-// R452: a Unit whose Cry aims at any unit or hero, set off by a random cast of Rewind.
+// R452: a Unit whose Cry aims at any unit or hero, set off by a random Rewind cast.
 const CRY_ANY: &str = "pbc-cry-any";
 // R452, R656, R4353002: a Spell whose Cry opens a target prompt for a unit.
 const ASK_UNIT_TARGET: &str = "pbc-ask-unit-target";
@@ -184,7 +184,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Effects applied as p1's own card would, then the resolution loop as for a Cry; its events.
+/// Effects applied as p1's card would, then the resolution loop as for a Cry; its events.
 fn run(state: &mut GameState, effects: Vec<Effect>, self_id: Option<&str>) -> Vec<GameEvent> {
     let self_ = self_id.and_then(|id| {
         state.players[PlayerId::P1]
@@ -324,7 +324,7 @@ fn set_damage(state: &mut GameState, id: &str, damage: i32) {
     find_instance_mut(state, id).expect("the unit").damage = damage;
 }
 
-/// R452: p2 has two Units; p1's one Unit is CRY_ANY, whose Cry a cast of the fixture Rewind sets off.
+/// R452: p2 has two Units; p1's one is CRY_ANY, whose Cry a cast of fixture Rewind sets off.
 fn cry_board(state: &mut GameState) -> CardInstance {
     register_prompt_fixtures();
     put(state, "fx-3", slot(PlayerId::P2, Row::Units, 2), json!({}));
@@ -401,7 +401,7 @@ mod e12_casts_from_anywhere_r70_r453 {
                 .map(|costs| last_n(costs, 3)),
             Some(vec![0, 0, 0])
         );
-        // "Then exile them": each resolved into exile, none to the graveyard.
+        // "Then exile them": each resolved into exile, none to the GY.
         let exiled = ids(&done.players[PlayerId::P1].exile);
         for id in [&first.id, &second.id, &third.id] {
             assert!(exiled.contains(id));
@@ -458,7 +458,7 @@ mod e12_casts_from_anywhere_r70_r453 {
                 .collect::<Vec<_>>()
         );
         assert_eq!(events_of_type(&events, GameEventType::PromptOpened).len(), 1);
-        // The other seat sees only that a prompt is open.
+        // The other seat sees only an open prompt.
         assert_eq!(
             serde_json::to_value(&view_for(&state, PlayerId::P2).pending).unwrap(),
             json!({ "forYou": false, "pendingFor": "p1" })
@@ -994,7 +994,7 @@ mod e12_random_casts_r452 {
     fn r1862004_an_aim_the_cast_card_cannot_take_is_passed_and_its_pick_is_random() {
         let mut hit: BTreeSet<String> = BTreeSet::new();
         for seed in 1..=8 {
-            // The target Spell takes a Unit or hero, never a backrow card: the aim at the trap is passed.
+            // The target Spell takes a Unit or hero, never a backrow card: the trap aim is passed.
             let (state, _, events) = aimed_at(&format!("r1862004-trap-{seed}"), |_, trap| trap.id.clone());
             assert!(state.pending.is_none());
             assert!(events_of_type(&events, GameEventType::PromptOpened).is_empty());

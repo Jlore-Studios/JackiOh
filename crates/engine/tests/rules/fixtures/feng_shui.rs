@@ -1,6 +1,5 @@
-//! Fixture cards for Meditative #40 Feng Shui (R980–R987): the element cycle, the judgement and Luck, on
-//! cards of its shape (the engine never imports the cards crate). Ids `fs-*`, indices from 8600, put over the
-//! shared fixture catalog by `with_feng_shui`.
+//! Fixtures of Meditative #40 Feng Shui's shape (R980–R987): the element cycle, judgement and Luck. Ids
+//! `fs-*` from 8600, added by `with_feng_shui`.
 
 use std::sync::LazyLock;
 
@@ -48,7 +47,7 @@ fn def(index: u32, id: &str, type_: &str, extra: Value) -> CardDef {
     json_as(card)
 }
 
-/// Indices end in 1–5 on purpose: 水 火 木 金 土 in Hetu order (R980); the Trap's in 2 (火), the judge's in 0 (土).
+/// Indices end in 1–5 for 水 火 木 金 土 in Hetu order (R980); the Trap's in 2 (火), the judge's in 0 (土).
 pub struct Fs {
     /// A Unit per element (8601–8605: Water, Fire, Wood, Metal, Earth).
     pub water: CardDef,
@@ -56,9 +55,9 @@ pub struct Fs {
     pub wood: CardDef,
     pub metal: CardDef,
     pub earth: CardDef,
-    /// A Trap (Fire): a face-down play, never judged or recorded (R982).
+    /// Trap (Fire): face down, never judged or recorded (R982).
     pub trap: CardDef,
-    /// A Field Spell (Earth) that judges plays and grants Luck 1 (R981, R987).
+    /// Field Spell (Earth): judges plays, grants Luck 1 (R981, R987).
     pub judge: CardDef,
 }
 

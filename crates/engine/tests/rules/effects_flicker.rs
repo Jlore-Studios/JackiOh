@@ -427,7 +427,7 @@ mod b5_e22_flicker {
         let old_id = trap.id.clone();
         let mut sink = Bench::new(&state);
         flicker_by_id(&mut sink, &mut state, &trap.id);
-        // The trap re-entered under a fresh id: read it from its zone.
+        // Re-entered under a fresh id: read it from its zone.
         let trap = card_at(&state, slot(PlayerId::P2, Row::Backrow, 2))
             .cloned()
             .expect("the trap is back in its zone");

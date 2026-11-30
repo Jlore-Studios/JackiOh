@@ -1,4 +1,4 @@
-//! ME-WIN's held wins (SPEC §2.5, R848–R850), Meditative #8 and #20's, through fixture-free effects.
+//! ME-WIN's held wins (SPEC §2.5, R848–R850), Meditative #8 and #20, via fixture-free effects.
 
 use jackioh_engine::effects::{alt_win, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
@@ -9,7 +9,7 @@ use jackioh_engine::triggers::{SettleOptions, settle};
 
 use crate::rules::fixtures::harness::{new_game, put, slot};
 
-/// Apply, then settle: drain prompts, run the state check to its game-end point.
+/// Apply, drain prompts, run the state check to its game-end point.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -92,7 +92,7 @@ mod r849_board_condition {
 
     #[test]
     fn r849_the_board_needs_both_totals() {
-        // One 2/2: attack and health both short of 3.
+        // One 2/2: attack and health short of 3.
         let mut attack_short = new_game("alt-win-board-attack", None);
         put(
             &mut attack_short,
@@ -103,7 +103,7 @@ mod r849_board_condition {
         hold(&mut attack_short, "board", 3, PlayerId::P1);
         assert!(attack_short.result.is_none(), "2 attack is short of 3");
 
-        // Two 2/2s: both totals at 4 meet a 4 threshold.
+        // Two 2/2s: both totals 4 meet a 4 threshold.
         let mut both_met = new_game("alt-win-board-both", None);
         for lane in [1, 2] {
             put(
@@ -127,7 +127,7 @@ mod r850_the_game_end_point {
     fn r850_a_hero_at_0_loses_even_holding_a_win() {
         let mut state = new_game("alt-win-loss-first", None);
         state.players.p1.hero.health = 0;
-        // A held win, even an outright one, loses to the hero check, run first.
+        // The hero check runs first, beating even an outright held win.
         run_settled(&mut state, &[win_game(json_as(json!({})))], PlayerId::P1);
         assert_eq!(state.players.p1.won_by_effect, Some(true), "the win is held");
         let result = state.result.expect("a hero at 0 ends the game");
@@ -137,7 +137,7 @@ mod r850_the_game_end_point {
 
     #[test]
     fn r850_two_winners_draw() {
-        // Both hold a met win at one check: a draw. The grants run back to back, as one list's.
+        // Both hold a met win at one check: a draw. The grants run back to back, as one list.
         let mut state = new_game("alt-win-draw-both", None);
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         let mut events = Vec::new();

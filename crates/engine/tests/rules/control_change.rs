@@ -1,8 +1,7 @@
-//! R171 and R172 at the verb level (SPEC §4.1, §11;
-//! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md
-//! behaviors 7, 8 and 10 to 14). A change of control on the field is an entry (this turn as `summonedTurn`, a
-//! fresh exertion) on every control-changing path, no other. R172: a stolen unit dies as its controller's.
-//! `control_change_property.rs` checks it over random boards.
+//! R171 and R172 at the verb level (SPEC §4.1, §11; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md behaviors 7, 8 and
+//! 10 to 14). A change of control on the field is an entry (this turn as `summonedTurn`, a fresh
+//! exertion) on every control-changing path, no other. R172: a stolen unit dies as its controller's.
+//! Random boards: `control_change_property.rs`.
 
 use std::collections::BTreeSet;
 
@@ -54,7 +53,7 @@ fn reborner_script() -> Script {
     }
 }
 
-/// Past both mulligans, p1's main phase, empty board, this file's fixtures.
+/// p1's main phase, mulligans done, empty board, fixtures registered.
 fn playing(seed: &str) -> GameState {
     let fresh = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -222,7 +221,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         );
         assert!(attack_targets(&state, &victim).is_empty());
         assert_eq!(offered_attacks(&state, &victim), Vec::<String>::new());
-        // §4.1: a sick unit may switch, and legalActions offers it.
+        // §4.1: a sick unit may switch; legalActions offers it.
         assert!(offers_switch(&state, &victim));
     }
 
@@ -356,7 +355,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             P1,
         );
 
-        // p1's received unit entered this turn: sick, Rush and Charge as usual.
+        // p1's received unit entered this turn: sick, Rush and Charge apply.
         assert!(attack_targets(&state, &live(&state, &their_plain)).is_empty());
         assert!(offered_attacks(&state, &live(&state, &their_charge)).contains(&"hero-p2".to_string()));
         assert!(!offered_attacks(&state, &live(&state, &their_rush)).contains(&"hero-p2".to_string()));
@@ -438,7 +437,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
      {
         let mut state = playing("cc-rotate-radiant");
         let turn = state.turn;
-        // Rotate right from p1: p1 lane 5 bounces, not crosses (R14); p2 lane 1 crosses as on the base face.
+        // Rotate right from p1: p1 lane 5 bounces, not crosses (R14); p2 lane 1 crosses as on base.
         let along = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
         let along = exhausted(&mut state, along, turn - 1);
         let their_along = put(&mut state, &plain.id, slot(P2, Row::Units, 3), json!({}));
@@ -566,7 +565,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         let other = put(&mut state, &plain.id, slot(P2, Row::Units, 5), json!({}));
         ready(&mut state, other, turn - 1);
 
-        // p1 is active, so the inactive player steals: it enters p2's side on turn T.
+        // p1 active, the inactive player steals: it enters p2's side on turn T.
         run_effect(&mut state, steal(json_as(json!({ "instanceId": victim.id }))), P2);
         let now = live(&state, &victim);
         assert_eq!(now.controller, P2);
@@ -648,7 +647,7 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
 
-        // It died as p1's card into p1's graveyard (R2618000) and returned where it died.
+        // It died as p1's into p1's GY (R2618000) and returned there.
         let destroyed: Vec<(String, PlayerId)> = events_of_type(&events, GameEventType::Destroyed)
             .iter()
             .map(|event| match event {

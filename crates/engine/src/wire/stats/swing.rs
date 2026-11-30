@@ -1,22 +1,15 @@
 //! R4552000–R4552002 (SPEC §9.11): how far a card's plays move its player's chance of winning.
 //!
-//! A record since R4552000 carries per seat a row per turn (`SwingTurn`): the turn counter, the AI's
-//! evaluation of the seat less its opponent's at the turn's start (whole state: nothing is hidden from a
-//! statistic), and each field's acting cards. The AI's fold writes them (`crates/ai/src/swing_turns.rs`), as
-//! the engine cannot call the AI.
+//! R4552000: the AI's fold (`crates/ai/src/swing_turns.rs`; the engine cannot call the AI) writes a row
+//! per seat and turn (`SwingTurn`) off the whole state: nothing is hidden from a statistic.
 //!
-//! A turn's `Δ` is the seat's calibrated win probability (`win_probability`, fit by `cargo jackioh stats
-//! calibrate`) at its next turn's start less at this one's (the last ends at the result), so it holds the
-//! opponent's reply and a card is never credited for being played from ahead. Each `Δ`, in whole thousandths,
-//! folds into the cards played in the turn, those acting for the seat and (as the opponent's) those acting
-//! against it, beside an ordinary turn's (`GameTotal.swing`). Integer tallies and a fixed reading order make
-//! the figures the same bit for bit in any fold order.
+//! A turn's `Δ` is the seat's win probability (`win_probability`, fit by `cargo jackioh stats
+//! calibrate`) at its next turn less at this one, so it holds the opponent's reply and a card is never
+//! credited for being played from ahead. Integer tallies and a fixed reading order make the figures
+//! bit-identical in any fold order.
 //!
-//! The figures (`swing_report`): a play term `b` and board term `a` (Board swing), each the mean of what an
-//! ordinary turn (`α`) leaves, shrunk as R2777000 shrinks a lift, the prior read as R3022000 reads it. Swing
-//! is `b` plus the board terms of the turns it and its made cards then act. Decisiveness is the RMS of its
-//! play turns' unexplained part plus `b`, shrunk toward the typical card's. Only Decisiveness is shown
-//! (R4552001, R4552003).
+//! `swing_report`'s play term `b` and board term `a` are means beyond an ordinary turn (`α`), shrunk as
+//! R2777000 shrinks a lift with R3022000's prior. Only Decisiveness is shown (R4552001, R4552003).
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -34,12 +27,10 @@ use crate::config::{
 };
 use crate::wire::catalog_types::{PLAYER_IDS, PerPlayer, PlayerId};
 
-// ---------------------------------------------------------------------------
-// The record (R4552000)
-// ---------------------------------------------------------------------------
+// --- The record (R4552000) ---
 
-/// R4552000: a seat's turn at its start: the counter (§2.5), the AI's evaluation less the opponent's in
-/// thousandths (`SWING_EVAL_SCALE`), and each field's acting cards.
+/// R4552000: a seat's turn at its start: the counter (§2.5) and the AI's evaluation less the opponent's
+/// (`SWING_EVAL_SCALE`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SwingTurn {
@@ -54,8 +45,7 @@ pub struct SwingTurn {
     pub facing: Vec<ActingCard>,
 }
 
-/// R4552000, R4552002: an acting card: a dealt card by id, or a Created one (R943) with the card that put it
-/// onto the field or cast it.
+/// R4552000, R4552002: an acting card: dealt, by id, or Created (R943), with its maker.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum ActingCard {
@@ -63,8 +53,8 @@ pub enum ActingCard {
     Created(CreatedActing),
 }
 
-/// R4552002: a Created card acting; no `maker` when a hand held it first (The Coin, …), as its play was the
-/// seat's decision.
+/// R4552002: a Created card acting; no `maker` when a hand held it first (The Coin), as the seat chose
+/// its play.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CreatedActing {
@@ -73,13 +63,10 @@ pub struct CreatedActing {
     pub maker: Option<String>,
 }
 
-// ---------------------------------------------------------------------------
-// The tallies (R4552001)
-// ---------------------------------------------------------------------------
+// --- The tallies (R4552001) ---
 
-/// R4552001: a card's turns of one kind as whole sums of `q` (`Δ` in `SWING_PERMILLE`): per bucket
-/// (`swing_bucket`) turns and `Σq`, then `Σq²`, `Σq³`, `Σq⁴`, and `Σ` over games of each game's turns squared
-/// (`n_eff = n² / cluster`).
+/// R4552001: a card's turns of one kind as whole sums of `q` (`Δ` in `SWING_PERMILLE`): per bucket turns
+/// and `Σq`, then `Σq²` to `Σq⁴`, and over games each game's turns squared (`n_eff = n² / cluster`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct SwingSums {
@@ -121,15 +108,14 @@ impl SwingSums {
         self.cluster = self.cluster.saturating_add(other.cluster);
     }
 
-    /// Closes a game: its turns squared are its cluster.
     fn close_game(&mut self) {
         let rows = self.rows();
         self.cluster = rows.saturating_mul(rows);
     }
 }
 
-/// R4552001, R4552002: one card's turns under a key: played on (once however many copies), acting for its
-/// seat, acting against the other (that seat's `Δ`), and per Created card it made, that card's acting turns.
+/// R4552001, R4552002: one card's turns under a key: played (once however many copies), acting for its
+/// seat, facing (the other seat's `Δ`), and each made card's acting turns.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct SwingTally {
@@ -141,8 +127,7 @@ pub struct SwingTally {
     pub facing: SwingSums,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub made_acting: IndexMap<String, i64>,
-    /// R4552002: a Created card's acting turns from a copy a hand held (played, not made onto the field),
-    /// which its own Swing counts per play. A deck card keeps none: its acting turns all follow plays.
+    /// R4552002: a Created card's acting turns from hand-held copies, which its Swing counts per play.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub held_acting: i64,
 }
@@ -189,7 +174,7 @@ impl SparsePart for SwingTally {
     }
 }
 
-/// R4552001: a records key's turns per bucket: turns, `Σq`, `Σq²`, which `α` and the spread are read off.
+/// R4552001: a records key's turns, `Σq` and `Σq²` per bucket, for `α` and the spread.
 pub type SwingRows = IndexMap<i32, [i64; 3]>;
 
 /// Adds `other`'s turns, bucket by bucket.
@@ -202,9 +187,7 @@ pub fn add_swing_rows(into: &mut SwingRows, other: &SwingRows) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// The fold (R4552000, R4552001, R4552002)
-// ---------------------------------------------------------------------------
+// --- The fold (R4552000, R4552001, R4552002) ---
 
 /// R4552000: the seat's chance of winning at a turn's start, `σ(β₀ + β₁·eval + β₂·turn + β₃·[went first])`,
 /// `eval` back in the AI's units.
@@ -216,8 +199,7 @@ pub fn win_probability(eval: i64, turn: i32, first: bool) -> f64 {
     1.0 / (1.0 + (-z).exp())
 }
 
-/// R4552001: the bucket of a seat's `index`th turn (from 0): its turn number capped at `SWING_TURN_BUCKETS`,
-/// negative for the seat going second.
+/// R4552001: the bucket of a seat's `index`th turn (from 0), negative for the seat going second.
 pub fn swing_bucket(index: usize, first: bool) -> i32 {
     let own = i32::try_from(index + 1)
         .unwrap_or(i32::MAX)
@@ -230,8 +212,7 @@ fn quantum(delta: f64) -> i64 {
     (delta * SWING_PERMILLE).round() as i64
 }
 
-/// R4552000, R4552001: the seat's result at its last turn's end, the fit's target: win 1, loss 0, draw ½
-/// (R1843004: a fled game is the fleer's win).
+/// R4552000, R4552001: the seat's result, the fit's target (R1843004: a fled game is the fleer's win).
 pub fn seat_result(game: &GameSummary, seat: PlayerId) -> f64 {
     match outcome_for(game, seat) {
         Outcome::Win => 1.0,
@@ -240,8 +221,7 @@ pub fn seat_result(game: &GameSummary, seat: PlayerId) -> f64 {
     }
 }
 
-/// One seat's tallies of one game before closing: deck and Created cards apart, as `CardStats.swing` and
-/// `created_swing` keep them.
+/// One seat's tallies of one game before closing.
 #[derive(Default)]
 struct SeatSwing {
     deck: IndexMap<String, SwingTally>,
@@ -259,16 +239,14 @@ impl SeatSwing {
 }
 
 impl StatsTotals {
-    /// R4552000–R4552002: folds a record's turn rows into its key's `GameTotal.swing` and into each card's
-    /// `swing` (dealt) or `created_swing` (Created) of the turn's seat:
-    ///  - `played`: cards played in the turn, from hand or (R4279000) by an effect, each once; a Created card
-    ///    played from hand (`createdPlayed`) as its own;
-    ///  - `acting`: the seat's acting cards at the turn's start; one an effect made adds to its maker's
-    ///    `made_acting`, with no play of its own;
-    ///  - `facing`, under the opponent's key: the opponent's acting cards.
+    /// R4552000–R4552002: folds a record's turn rows into its key's `GameTotal.swing` and each card's `swing`
+    /// or (Created) `created_swing`:
+    ///  - `played`: each card played in the turn once, from hand or (R4279000) by an effect; a Created card
+    ///    from hand (`createdPlayed`) as its own;
+    ///  - `acting`: the seat's acting cards; one an effect made adds to its maker's `made_acting`;
+    ///  - `facing`, under the opponent's key: the opponent's.
     ///
-    /// A play goes to the seat's last turn begun by then, so a cast on the opponent's turn counts with the
-    /// turn it replied to.
+    /// A play goes to the seat's last turn begun by then: a reply counts with the turn it answered.
     pub(super) fn fold_swing(&mut self, record: &GameRecord) {
         let seats = &record.game.seats;
         let mut game: PerPlayer<SeatSwing> = PerPlayer::new(SeatSwing::default(), SeatSwing::default());
@@ -427,8 +405,7 @@ impl StatsTotals {
     }
 }
 
-/// R4552001: every turn a filter reads, selected as `game_figures_of` selects games: sources, mode, patch,
-/// and a key with a counted pilot.
+/// R4552001: every turn a filter reads, selected as `game_figures_of` selects games.
 pub fn swing_rows_of(totals: &StatsTotals, filter: &CardStatsFilter) -> SwingRows {
     let sources = sources_of(filter.source);
     let mut rows = SwingRows::new();
@@ -444,12 +421,10 @@ pub fn swing_rows_of(totals: &StatsTotals, filter: &CardStatsFilter) -> SwingRow
     rows
 }
 
-// ---------------------------------------------------------------------------
-// The figures (R4552001, R4552002)
-// ---------------------------------------------------------------------------
+// --- The figures (R4552001, R4552002) ---
 
-/// R4552001: an ordinary turn's gain, `α` per bucket, and `σ²`, the turns' variance pooled: one turn's noise,
-/// which shrinks every term.
+/// R4552001: an ordinary turn's gain `α` per bucket, and `σ²`, the turns' pooled variance, which shrinks
+/// every term.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SwingBaseline {
     pub alpha: IndexMap<i32, f64>,
@@ -544,7 +519,6 @@ impl Read {
         self.sum / self.rows as f64
     }
 
-    /// The variance of `y` over its turns.
     fn variance(&self) -> f64 {
         let mean = self.mean();
         (self.squares / self.rows as f64 - mean * mean).max(0.0)
@@ -610,8 +584,8 @@ fn shrunk(mean: f64, rows: i64, spread: f64, noise: f64) -> f64 {
     mean * prior / (prior + sampling)
 }
 
-/// R4552001: Decisiveness's reference: the typical card's (`typical`), real cards' spread about it, and how
-/// many (0 for the prior).
+/// R4552001: Decisiveness's reference: the typical card's, real cards' spread about it, and how many (0
+/// for the prior).
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DecisivenessField {
@@ -629,8 +603,7 @@ impl DecisivenessField {
     };
 }
 
-/// R4552001: one card's figures. Only `decisiveness` is shown (R4552003); the rest are for `stats report
-/// --swing` and `stats-cards --swing`.
+/// R4552001: one card's figures; only `decisiveness` is shown (R4552003).
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SwingFigures {
@@ -670,16 +643,14 @@ struct Terms {
     play: Option<f64>,
     board: Option<f64>,
     rms: Option<f64>,
-    /// The turns `rms` was read over.
     rms_rows: i64,
     noise: Option<f64>,
 }
 
-/// R4552001: the RMS of `r = y − ȳ + term`, `√(Var y + term²)`, and its delta-method variance `Var(r²) / (4 ·
-/// mean r² · n_eff)`, off the raw moments of `d = Δ − E[Δ] + term` (`d` is `r` but for `α`'s small drift).
-/// `Var(r²)` is floored at a normal's `2 · RMS⁴`, so a few alike turns (two ±40-point plays) are not read as
-/// certain, and at an ordinary turn's `2 · σ⁴` (`row_variance`), so one turn's near-0 RMS is not certain
-/// either (S+ #61.1's one play read ±0.3%). Infinite at 0.
+/// R4552001: the RMS of `r = y − ȳ + term`, `√(Var y + term²)`, and its delta-method variance
+/// `Var(r²) / (4 · mean r² · n_eff)`, off the raw moments of `d = Δ − E[Δ] + term` (`d` is `r` but for
+/// `α`'s small drift). `Var(r²)` is floored at a normal's `2 · RMS⁴` and an ordinary turn's `2 · σ⁴`
+/// (`row_variance`), so a few alike turns or one near-0 turn are not read as certain. Infinite at 0.
 fn rms_of(read: &Read, term: f64, row_variance: f64) -> (f64, f64) {
     let rms = (read.variance() + term * term).sqrt();
     let shift = read.raw[0] - term;
@@ -729,7 +700,7 @@ fn terms_of(tally: &SwingTally, baseline: &SwingBaseline, spreads: &TermSpreads,
 }
 
 /// R4552001: a Decisiveness field, R3022000's estimate over cards with `SWING_FIELD_MIN_ROWS` turns and
-/// finite positive noise, each `(rms, noise)`; `DecisivenessField::PRIOR` below `ADJUSTED_FIELD_MIN_CARDS`.
+/// finite positive noise; `DecisivenessField::PRIOR` below `ADJUSTED_FIELD_MIN_CARDS`.
 fn decisiveness_field<'a>(terms: impl Iterator<Item = &'a Terms>) -> DecisivenessField {
     let read: Vec<(f64, f64)> = terms
         .filter(|terms| terms.rms_rows >= SWING_FIELD_MIN_ROWS)
@@ -764,9 +735,9 @@ fn decisiveness_of(terms: &Terms, field: &DecisivenessField) -> Option<f64> {
     Some(field.typical + weight * (rms - field.typical))
 }
 
-/// R4552001, R4552002: Swing, a play's worth: `b`, plus per play its acting turns times its board term (a
-/// Created card's: only hand-held copies' turns, the rest follow makers' plays), plus each made card's acting
-/// turns times its term. `None` with no play.
+/// R4552001, R4552002: Swing, a play's worth: `b`, plus per play its acting turns (a Created card's:
+/// hand-held copies' only) times its board term, plus each made card's acting turns times its term.
+/// `None` with no play.
 fn swing_of(
     terms: &Terms,
     tally: &SwingTally,
@@ -785,10 +756,9 @@ fn swing_of(
     Some(swing)
 }
 
-/// R4552001, R4552002: every card's figures: `deck` (`CardStats.swing`) and `created` (`CreatedStats.swing`)
-/// beside `baseline`, as separate fields, each with its own spreads and Decisiveness field. A rule-made card
-/// (R4082000's `made_by_the_rules`) reads against the deck cards' and counts toward neither. No turns of a
-/// kind, no figure.
+/// R4552001, R4552002: every card's figures, `deck` and `created` apart, each with its own spreads and
+/// Decisiveness field; a rule-made card (R4082000's `made_by_the_rules`) reads against the deck cards'
+/// and counts toward neither.
 pub fn swing_report<'a>(
     deck: impl IntoIterator<Item = (&'a str, &'a SwingTally)>,
     created: impl IntoIterator<Item = (&'a str, &'a SwingTally)>,
@@ -863,16 +833,14 @@ pub fn swing_report<'a>(
 }
 
 /// R5036000: a row that is no card's own (a play version's, R4675001): its turns, and whether they are a
-/// rule-made card's Created copies', read as `swing_report` reads such a card (R4552002), counting toward
-/// neither.
+/// rule-made card's Created copies' (R4552002).
 #[derive(Clone, Copy, Debug)]
 pub struct DecisivenessRow<'a> {
     pub tally: &'a SwingTally,
     pub made: bool,
 }
 
-/// R5036000: each row's Decisiveness, the field read over non-rule-made rows as `swing_report` reads deck
-/// cards (R4552001).
+/// R5036000: each row's Decisiveness, the field read over non-rule-made rows as for deck cards (R4552001).
 pub fn decisiveness_rows(
     rows: &[DecisivenessRow<'_>],
     baseline: &SwingBaseline,
@@ -899,7 +867,7 @@ pub fn format_decisiveness(value: Option<f64>) -> String {
 }
 
 /// R4552001: the report as text (`stats report --swing`, `stats-cards --swing`): each field's typical
-/// Decisiveness, then deck and Created cards, most decisive first, with each figure. `name_of` names an id.
+/// Decisiveness, then the cards, most decisive first.
 pub fn format_swing(report: &SwingReport, name_of: impl Fn(&str) -> Option<String>) -> String {
     let named = |card: &str| match name_of(card) {
         None => card.to_string(),
@@ -966,8 +934,7 @@ pub fn format_swing(report: &SwingReport, name_of: impl Fn(&str) -> Option<Strin
     lines.join("\n")
 }
 
-// R4552000–R4552002: hand-written records, each turn's probability set by `eval_for`, so every change is
-// known.
+// R4552000–R4552002: hand-written records with `eval_for`'s probabilities, so every change is known.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -978,7 +945,7 @@ mod tests {
     };
     use serde_json::json;
 
-    /// A card's swing tally, empty while it has none.
+    /// A card's swing tally, or an empty one.
     fn held_swing(part: &Sparse<SwingTally>) -> SwingTally {
         part.get().cloned().unwrap_or_default()
     }
@@ -990,7 +957,6 @@ mod tests {
         pilot: PilotFilter::Unified,
     };
 
-    /// The evaluation that reads `p`.
     fn eval_for(p: f64, turn: i32, first: bool) -> i64 {
         let logit = (p / (1.0 - p)).ln();
         let rest = logit
@@ -1005,8 +971,7 @@ mod tests {
         2 * i32::try_from(index).unwrap() + if first { 1 } else { 2 }
     }
 
-    /// A seat holding `deck` whose turns begin at the given probabilities, each with its plays and acting
-    /// cards.
+    /// A seat holding `deck`, its turns beginning at the given probabilities.
     fn seat(deck: &[&str], first: bool, turns: &[(f64, Vec<&str>, Vec<ActingCard>)]) -> SeatSummary {
         let mut seat = SeatSummary {
             deck: deck.iter().map(|card| card.to_string()).collect(),
@@ -1080,9 +1045,10 @@ mod tests {
         format!("filler-{index:02}")
     }
 
-    /// Game `n`: p1 plays `quiet` turn one (no change) and `wild` turn two (±40 points). p2 plays sixteen
-    /// `FILLERS`, each on its own turn moving p2's chance ± its size (2 to 16 points), a quiet turn bringing
-    /// it back, so the field reads real spread.
+    /// Game `n`: p1 plays `quiet` turn one (no change) and `wild` turn two (±40 points); p2 plays sixteen
+    /// `FILLERS`, each on its own turn moving its chance ± its size (2 to 16 points), a quiet turn bringing
+    /// it
+    /// back, so the field has real spread.
     fn swing_game(n: usize, wild: &str, quiet: &str) -> GameRecord {
         let won = n.is_multiple_of(2);
         let after = if won { 0.9 } else { 0.1 };
@@ -1194,7 +1160,7 @@ mod tests {
             report.deck_field
         );
         let typical = report.deck_field.typical;
-        // Within the fillers' 2 to 16 points (`swing_game`).
+        // Within the fillers' 2 to 16 points.
         assert!(
             typical > 0.02 && typical < 0.16 && typical != DECISIVENESS_PRIOR_CENTER,
             "typical {typical}"
@@ -1216,8 +1182,8 @@ mod tests {
 
     #[test]
     fn r4552001_a_card_played_from_ahead_that_changes_nothing_reads_no_swing() {
-        // p1 holds `ahead`: even games, ahead at turn two (85%), plays it and wins; odd games, never plays it
-        // and loses from even.
+        // p1 holds `ahead`: even games it plays it at 85% on turn two and wins; odd games it never does and
+        // loses from even.
         let records: Vec<GameRecord> = (0..60)
             .map(|n| {
                 let played = n % 2 == 0;
@@ -1300,7 +1266,7 @@ mod tests {
     #[test]
     fn r4552001_a_dozen_plays_keep_little_of_their_distance_from_the_typical_card() {
         // A stat-stick's dozen plays read 17 points raw against typical 12: cards' RMS spread about 2 points,
-        // so noise is most of it (#4552's 4-mana 7/7 kept 0.6 under a 4.5-point prior and read decisive).
+        // so noise is most of it.
         let records: Vec<GameRecord> = (0..12)
             .map(|n| {
                 let delta = if n % 2 == 0 { 0.17 } else { -0.17 };
@@ -1357,7 +1323,7 @@ mod tests {
 
     /// Game `n` of the order test: `swing_game`'s, but every fourth from the second has an old p1 seat with
     /// no rows, and every fourth from the fourth p1 plays `quiet` on a twelfth turn, so record order decides
-    /// the buckets' meeting order.
+    /// the meeting order.
     fn order_game(n: usize) -> GameRecord {
         let mut game = swing_game(n, "wild", "quiet");
         let p1 = &mut game.game.seats[PlayerId::P1];
@@ -1470,8 +1436,8 @@ mod tests {
 
     #[test]
     fn r4552001_a_sum_over_buckets_or_made_cards_takes_them_in_one_order() {
-        // Another fold order meets the buckets in another order: whole sums agree, but float addition is not
-        // associative, so every read takes one order. In meeting order these differ in the last bit.
+        // Whole sums agree in any fold order, but float addition is not associative, so every read takes one
+        // order; in meeting order these differ in the last bit.
         let turns: [(i32, &[i64]); 3] = [
             (1, &[-215, -295, 195, 184]),
             (2, &[-208, -19, -301, 160]),
@@ -1531,9 +1497,8 @@ mod tests {
 
     #[test]
     fn r4552001_turns_one_game_gave_are_one_cluster() {
-        // Twelve turns as twelve one-turn games or three four-turn games: games cluster turns (`n_eff = n² /
-        // Σ turns a game gave²`), so the second has a quarter the effective turns and four times the noise,
-        // same RMS.
+        // Twelve turns as twelve one-turn games or three four-turn games (`n_eff = n² / Σ turns a game
+        // gave²`): the second has a quarter the effective turns, four times the noise, the same RMS.
         let qs: [i64; 12] = [120, -80, 200, -150, 40, -260, 90, -30, 170, -110, 60, -220];
         let turns: Vec<(i32, i64)> = qs.iter().map(|q| (1, *q)).collect();
         let games = |size: usize| SwingTally {
@@ -1631,8 +1596,8 @@ mod tests {
         let board = &held_swing(&person["board"].stats.swing);
         assert_eq!(board.acting.buckets, buckets(&[(3, [20, 0]), (4, [20, 6000])]));
 
-        // Facing cards go under the opponent's key with p1's turns' change and buckets, each game's two turns
-        // one cluster.
+        // Facing cards go under the opponent's key with p1's change and buckets, a game's two turns one
+        // cluster.
         let wall = &held_swing(&ai["wall"].stats.swing);
         assert_eq!(wall.facing.buckets, buckets(&[(2, [20, 4000]), (3, [20, 0])]));
         assert_eq!(wall.facing.cluster, 20 * 2 * 2);

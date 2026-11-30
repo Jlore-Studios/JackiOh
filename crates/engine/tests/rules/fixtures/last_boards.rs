@@ -1,5 +1,5 @@
-//! Fixture cards for B5 E30's last boards (SPEC §8.7 C+ #29, R417, R564), since the engine never imports
-//! `crates/cards`: C+ #29's two faces in the smallest script, and a Trap and a Field Trap to set face-down.
+//! Fixtures for B5 E30's last boards (SPEC §8.7 C+ #29, R417, R564): C+ #29's two faces, and a Trap and Field
+//! Trap to set face-down.
 
 use std::sync::LazyLock;
 
@@ -9,9 +9,9 @@ use jackioh_engine::testkit::*;
 use super::catalog::{spell_def, vanilla_deck};
 use super::harness::{act_logged, setup_catalog};
 
-/// C+ #29: base Discovers from the caster's last board, Radiant adds 3 random; each costs (0).
+/// C+ #29: base Discovers from the caster's last board, Radiant adds 3 random, all at (0).
 pub const PORTAL: &str = "lb-portal";
-/// How many the Radiant face adds (the real card reads `param(ctx, "cards")`).
+/// Radiant's extra cards (the real card's `param(ctx, "cards")`).
 pub const PORTAL_RADIANT_CARDS: i32 = 3;
 pub const TRAP: &str = "lb-trap";
 pub const FIELD_TRAP: &str = "lb-field-trap";
@@ -46,7 +46,7 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
                         ))]
                     }),
                 )]),
-                // R2739000: as C+ #29's: the last board is in no view, so neither is its count.
+                // R2739000: no view shows the last board or its count.
                 secret_option_counts: true,
                 ..Script::default()
             },
@@ -64,17 +64,17 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
     table
 }
 
-/// This file's definitions, by id.
+/// Defs by id.
 pub fn catalog() -> CardDefs {
     defs().into_iter().map(|card| (card.id.clone(), card)).collect()
 }
 
-/// This file's scripts, by id.
+/// Scripts by id.
 pub fn scripts() -> IndexMap<String, CardScripts> {
     scripts_table()
 }
 
-/// The vanilla fixture catalog plus this file's cards.
+/// The vanilla fixtures plus these cards.
 pub fn register_last_boards() {
     setup_catalog();
     let mut all_defs = registered_catalog().clone();
@@ -98,8 +98,7 @@ pub struct PortalGame {
     pub log: Vec<Action>,
 }
 
-/// A real game from the first seed off `seed_base` that deals the Portal to p1's hand, past both mulligans
-/// (all kept), in p1's first main phase.
+/// A game on the first seed off `seed_base` dealing p1 the Portal, mulligans kept, at p1's first main phase.
 pub fn portal_game(seed_base: &str, last_boards: Option<LastBoardInput>) -> PortalGame {
     register_last_boards();
     for at in 0..200 {

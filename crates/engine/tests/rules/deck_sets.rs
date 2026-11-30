@@ -1,6 +1,6 @@
-//! R4595000: setup may name, per seat, the sets its deck is dealt from (`deckSets`), kept by the state, a
-//! fold and a Glitch reset and shown in both views; a deck with another set's card is refused; naming none
-//! stores nothing and hashes as before. Fixtures: the vanilla decks `fx-1`… and `fx-21`…, Core Units.
+//! R4595000: setup may name each seat's deck sets (`deckSets`), kept by the state, a fold and a Glitch reset
+//! and shown in both views; a deck with another set's card is refused; naming none stores nothing, hashing as
+//! before. Fixtures: vanilla decks `fx-1`… and `fx-21`…, Core Units.
 
 use jackioh_engine::subsystems::glitch::reset_match;
 use jackioh_engine::testkit::*;
@@ -27,7 +27,7 @@ fn on_p2(list: Vec<SetName>) -> Sets {
     }
 }
 
-/// R4595000: a seat's sets are kept and shown to both seats; the other seat's are not
+/// R4595000: a seat's sets are kept and shown to both; the other seat's are not
 #[test]
 fn r4595000_named_sets_are_kept_and_shown_to_both_seats() {
     let state = begin_game(&create_game(&options(
@@ -79,7 +79,7 @@ fn r4595000_a_glitch_reset_keeps_the_named_sets() {
     assert_eq!(state.players.p2.deck_sets, Some(vec![SetName::Core]));
 }
 
-/// R4595000: a deck with a card of an unnamed set is refused, with the reason
+/// R4595000: a deck holding an unnamed set's card is refused, with the reason
 #[test]
 fn r4595000_a_card_outside_the_named_sets_is_refused() {
     let opts = options("ds-refused", Some(on_p2(vec![SetName::Classic])));

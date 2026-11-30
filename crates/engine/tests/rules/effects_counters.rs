@@ -20,7 +20,7 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// The card is looked up by id, so the context sees it as it stands.
+/// Looked up by id, so the context sees the card as it stands.
 fn run(sink: &mut EngineSink<'_>, effect: Effect, options: RunOptions) {
     let RunOptions {
         self_,
@@ -130,7 +130,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
         );
         assert_eq!(live(&state, &card).counters.plague, Some(1));
 
-        // Removing more than the card has floors it at 0.
+        // Removing more than it has floors at 0.
         run(
             &mut sink.sink(&mut state),
             plague(json_as(json!({ "target": { "of": "self" }, "amount": -9 }))),

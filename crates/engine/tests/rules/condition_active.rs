@@ -1,11 +1,11 @@
-//! R195 (SPEC §10.8, §10.9): the yellow glow, `conditionActive`, in `viewFor`. B10 (SPEC's wording vs the
-//! rulings index) is untested: `spec check` reads ids and test names. Hooks are test-only `ConditionHook`s
-//! built per test (`Hooks::new`; thread-local, SURFACE §8).
+//! R195 (SPEC §10.8, §10.9): the yellow glow `conditionActive` in `viewFor`. B10 (SPEC's wording vs the
+//! rulings index) is untested, as `spec check` reads ids and test names. Hooks: test-only `ConditionHook`s
+//! per test (`Hooks::new`; thread-local, SURFACE §8).
 //!
-//! First match wins (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, S2): game over;
-//! a field card not the viewer's; a hand card outside the viewer's main phase or with a prompt open; a
-//! hookless face -> false. Else the hook's answer; absent, never `false`. R196 too, via a real `fuse` (R77):
-//! a fused card's hooks are its ingredients', or-ed.
+//! First match wins (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, S2): game over; a field card not the viewer's; a
+//! hand card outside the viewer's main phase or with a prompt open; a hookless face -> false. Else the
+//! hook's answer; absent, never `false`. R196 too, via a real `fuse` (R77): a fused card's hooks are its
+//! ingredients', or-ed.
 
 use std::cell::Cell;
 use std::sync::Arc;
@@ -51,7 +51,7 @@ fn stack_face(attack: i32, health: i32) -> Value {
     json!({ "attack": attack, "health": health, "keywords": [{ "kind": "Stack" }], "text": "stack" })
 }
 
-// Hooked cards, one per place a card can sit.
+// Hooked cards, one per place a card sits.
 fn glow_unit() -> CardDef {
     unit_def("glow-unit", 1951, json!({}))
 }
@@ -83,7 +83,7 @@ fn plain_stack() -> CardDef {
         json!({ "base": stack_face(1, 1), "radiant": stack_face(2, 2) }),
     )
 }
-/// A registered script that declares no `conditionMet`.
+/// A registered script without `conditionMet`.
 fn quiet_unit() -> CardDef {
     unit_def("quiet-unit", 1958, json!({}))
 }
@@ -91,7 +91,7 @@ fn quiet_unit() -> CardDef {
 fn unscripted_unit() -> CardDef {
     unit_def("unscripted-unit", 1959, json!({}))
 }
-/// A scriptless transient def: only in `state.transientDefs`, no registry.
+/// A scriptless def only in `state.transientDefs`.
 fn transient_unit() -> CardDef {
     unit_def("transient-unit", 1960, json!({}))
 }
@@ -127,7 +127,7 @@ enum Which {
     B,
 }
 
-/// One question asked of a hook: its `ConditionContext`'s values, state by address.
+/// One question to a hook: its `ConditionContext`'s values, state by address.
 #[derive(Clone, Debug)]
 struct Asked {
     which: Which,
@@ -140,7 +140,7 @@ struct Asked {
     your_turn: bool,
 }
 
-/// One test's four hooks: each one's answer and questions since its last clear.
+/// A test's four hooks: each answer and the questions since its last clear.
 struct Hooks {
     base_answer: Arc<AtomicBool>,
     radiant_answer: Arc<AtomicBool>,
@@ -314,7 +314,7 @@ fn has_key<T: serde::Serialize>(card: &T, key: &str) -> bool {
     json_of(card).get(key).is_some()
 }
 
-/// The view's flag: absent is `false`; a present key must be `true` (R195: absent, never `false`).
+/// The view's flag: absent is `false`; present must be `true` (R195).
 fn glows<T: serde::Serialize>(card: Option<&T>) -> bool {
     let Some(card) = card else {
         panic!("no card at that place in the view");
@@ -406,7 +406,7 @@ mod r195_condition_active_in_the_viewer_s_hand_b1 {
 
         assert!(!has_key(&card, "conditionActive"));
         assert!(!view_json_mentions(&view, "conditionActive"));
-        // Asked and said no: the absence is its answer, not a skipped question.
+        // Asked and said no: absence is its answer, not a skipped question.
         assert!(!hooks.asked_about(&spell.id).is_empty());
     }
 
@@ -711,7 +711,7 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
         assert!(glows(with_prompt.you.units[0].as_ref()));
         assert!(glows(with_prompt.you.backrow[0].as_ref()));
 
-        // The end-of-turn window: not main; the field is still asked.
+        // The end-of-turn window is not main; the field is still asked.
         state.phase = Phase::End;
         let at_end = view_for(&state, P1);
         assert!(glows(at_end.you.units[0].as_ref()));
@@ -883,7 +883,7 @@ mod r195_condition_active_is_the_viewer_s_alone_b4 {
         find_instance_mut(&mut state, &fired_field_trap.id)
             .expect("in the backrow")
             .face_up = Some(true);
-        // p2's own hooked unit, for p2's view to ask of.
+        // p2's own hooked unit, for p2's view.
         let their_unit = put(&mut state, &glow_unit().id, slot(P2, Row::Units, 2), json!({}));
 
         let mine = view_for(&state, P1);

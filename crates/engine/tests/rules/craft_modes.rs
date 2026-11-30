@@ -1,4 +1,4 @@
-//! ME-CRAFT's two Meditative+ modes via `fixtures/craft.rs`'s Spells: Jazakus's potion frame
+//! ME-CRAFT's Meditative+ modes via `fixtures/craft.rs`'s Spells: Jazakus's potion frame
 //! (`pm-potion-crafter`, `pm-huge-potion-crafter`; R1182000, R1182001; a statless Spell, R1563008), Scratch
 //! Pad's canvas (`pm-scratch-crafter`, R1182002), the offer (R1563007) and the retired Armor verb (R1563009).
 
@@ -39,7 +39,7 @@ fn crafting(seed: &str, def_id: &str, radiant: bool) -> GameState {
     state
 }
 
-/// R1563007: the offer widened to every block, for tests of other things.
+/// R1563007: the offer widened to every block, for other tests.
 fn any_block(mut state: GameState) -> GameState {
     if let Some(pending) = state.pending.as_mut() {
         pending.craft_offer = Some(whole_palette());
@@ -58,7 +58,7 @@ fn presets(state: &GameState) -> Vec<CraftRecipe> {
         .collect()
 }
 
-/// The craft prompt answered with `recipe`, as the editor sends it.
+/// The craft prompt answered with `recipe` as the editor sends it.
 fn answered(state: &GameState, recipe: Value) -> ReduceResult {
     let pending = must(state.pending.clone(), "a craft prompt");
     reduce(
@@ -136,7 +136,7 @@ fn r1182000_r1563007_r1563008_a_potion_crafter_opens_a_potion_prompt_at_cost_1_w
                 "{recipe:?}"
             );
         }
-        // The holder's view has the mode and offer; the opponent's, only an open prompt.
+        // The holder's view has the mode and offer; the opponent's only an open prompt.
         match view_for(&state, P1).pending {
             Some(PendingView::ForYou(view)) => {
                 assert_eq!(view.craft_mode, Some(CraftMode::Potion));
@@ -688,7 +688,7 @@ fn r3043000_one_point_over_meditative_17s_budget_is_refused_there_and_crafted_fr
             &format!("over the budget of {whole}"),
         );
     }
-    // R1563008 holds: a Potion has fewer points than Meditative #17 at its cost.
+    // R1563008: a Potion has fewer points than Meditative #17 at its cost.
     assert!(
         points_budget(
             Some(CraftFrame::Potion),
@@ -727,7 +727,7 @@ fn r1182002_the_random_policy_and_a_timeout_answer_from_scratch_with_a_preset() 
 fn r1563008_r1563009_a_potion_crafted_before_1563_still_compiles_as_it_did() {
     use jackioh_engine::subsystems::craft::{compile_crafted_def, compile_crafted_scripts};
 
-    // An Activate gaining Armor: no prompt takes it, but an older game's recipe still builds its card.
+    // An Activate gaining Armor: no prompt takes it, but an older game's recipe still builds.
     let old: CraftRecipe = json_as(json!({
         "cost": 1, "type": "Unit", "adjective": "Pure", "noun": "Closure",
         "attack": 2, "health": 2, "keywords": [], "echo": 0,

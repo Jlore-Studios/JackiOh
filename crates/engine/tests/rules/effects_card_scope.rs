@@ -1,6 +1,6 @@
 //! Card scopes (B3.3, B3.4, B5 E38, E39): the cards a verb reaches on the field, in hands and decks, in
-//! R242's order (public, the owner's hidden, then decks), with its filters; a hidden pile kept whole for a
-//! verb that cues it (R440); who may read a card where it sits (R97, R177).
+//! R242's order (public, the owner's hidden, decks), with filters; a hidden pile kept whole for a verb cueing
+//! it (R440); who may read a card where it sits (R97, R177).
 
 use jackioh_engine::effects::{
     CardScope, CardScopeOptions, buff_all_units, cards_in_card_scope, readers_of, switch_all_positions,
@@ -275,7 +275,7 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
             .push(Keyword::ImmuneToSpells);
     }
 
-    /// A Spell resolving for P1, the source of every Spell's walk below.
+    /// A Spell resolving for P1, the source of every walk below.
     fn spell(state: &mut GameState) -> CardInstance {
         new_instance(state, &echo_bolt.id, P1, Zone::Resolving { player: P1 })
     }

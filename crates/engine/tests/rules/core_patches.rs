@@ -1,8 +1,8 @@
 //! The engine half of the Core patches and cosmetics (docs/classic-sets.md B0), a section per ruling: R429,
 //! §10.5 step 4 counting a card's plays if its script asks (`StaticFlags.countsPlays`, #31 KY's Math
 //! Equation); R766, step 7 noting the price of a Spell whose return keeps it
-//! (`StaticFlags.returnKeepsPrice`); R433, a dealt library listed as unknown; R434 and R437. R426 (#32 Prem
-//! Panther) rides `Script.afterAttack`. Fixtures here; `crates/cards` proves the real cards.
+//! (`StaticFlags.returnKeepsPrice`); R433, a dealt library listed as unknown; R434, R437. R426 (#32 Prem
+//! Panther) rides `Script.afterAttack`. Real cards: `crates/cards`.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::marks::marks_on;
@@ -230,7 +230,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
         let card = lying(&state, &id);
         // R155: step 7 flagged its end-of-turn return.
         assert_eq!(card.return_to_hand_at_end_of_turn, Some(true));
-        // R766: in the graveyard it is its printed card, price too.
+        // R766: in the GY it is its printed card, price too.
         assert_eq!(card.cost_mod, 0);
         assert_eq!(effective_cost(&state, &card, Default::default()), 1);
         // R429: the climb, not the surcharge, waits for the return and survives JSON (§9.3).
@@ -259,7 +259,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
 
     #[test]
     fn r766_r155_the_note_goes_with_the_flag_as_the_card_leaves_the_graveyard_and_as_the_turn_ends() {
-        // Leaving the graveyard (a return, #72's Discover, a play from there) spends the note.
+        // Leaving the GY (a return, #72's Discover, a play from there) spends the note.
         let (mut state, id) = play_at("r766-leaves", &priced_return, 2, 2);
         let mut card = lying(&state, &id);
         move_to_zone(
@@ -337,8 +337,7 @@ mod r427_r174_a_resolved_plays_card_that_something_answering_the_play_has_since_
         );
         assert!(left_field_since_resolved(&state, &event));
 
-        // A card its own resolution took (R427): the event's mark follows the departure, so nothing took it
-        // since.
+        // Taken by its own resolution (R427): the mark follows the departure, so nothing took it since.
         let mut later = json_of(resolved_now(&state));
         later["permanent"] = json!(false);
         assert!(!left_field_since_resolved(&state, &json_as(later)));
@@ -629,7 +628,7 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
         assert_eq!(json_of(marks_on(&state, &target.id)), json!([mark()]));
         assert_eq!(unit_view_of(&state, P1, "opponent", 1)["marks"], json!([mark()]));
         assert_eq!(unit_view_of(&state, P2, "you", 1)["marks"], json!([mark()]));
-        // No other card has one; an unmarked card has no key.
+        // No other card has one: no key.
         assert!(unit_view_of(&state, P2, "you", 2).get("marks").is_none());
         // Both seats read the event (a public target).
         for viewer in [P1, P2] {
@@ -689,7 +688,7 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
             .apply)(&mut ctx);
         }
         state_check(&mut sink.sink(&mut state));
-        // The loop's next event collection reports the removal.
+        // The loop's next collection reports the removal.
         let after = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(
             json_of(events_of_type(&after.events, GameEventType::Marked)),

@@ -1,7 +1,7 @@
 //! The delayed kinds (B5 E27, E28, R458): a destroy at your next turn's start, of a unit (Classic #20) or a
 //! scope (its Radiant); your hand discarded at the end of this or your *next* turn (Classic #37); `delay`'s
-//! `next`; a start-of-turn effect for the rest of the game (Classic+ #52), in R62's delayed stage in creation
-//! order, once a turn, stacking; its end-of-turn form (Stinkyscape #39, R1861002).
+//! `next`; a rest-of-game start-of-turn effect (Classic+ #52), in R62's delayed stage in creation order, once
+//! a turn, stacking; its end-of-turn form (Stinkyscape #39, R1861002).
 
 use jackioh_engine::effects::delay::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::effects::discard_hand_at_turn_end;
@@ -229,7 +229,7 @@ mod b5_e27_your_hand_discarded_at_the_end_of_this_turn_or_your_next_r458 {
         let discarded = discarded_of(&events, P1);
         assert_eq!(discarded.len(), held);
         assert!(after.players.p1.hand.is_empty());
-        // p2 drew for their turn; nothing of theirs was discarded.
+        // p2 drew for their turn, discarding nothing.
         assert!(after.players.p2.hand.len() >= other);
     }
 
@@ -476,7 +476,7 @@ mod b5_e28_for_the_rest_of_the_game_at_the_start_of_your_turn_r458 {
                 json!({ "type": "mulligan", "keep": keep, "playerId": player }),
             );
         }
-        // An action-built game has no note log, so this reads the prompt and the work.
+        // An action-built game has no note log: read the prompt and the work.
         let held = state
             .players
             .p1
@@ -527,7 +527,7 @@ mod b5_e28_for_the_rest_of_the_game_at_the_start_of_your_turn_r458 {
         );
         assert_eq!(state.phase, Phase::Main);
         assert!(state.pending.is_none());
-        // It ran once: after the answer the turn went on to its draw.
+        // It ran once: answered, the turn went on to its draw.
         assert_eq!(state.players.p1.hand.len(), hand + 1);
 
         let replayed = fold(&json_as(json!({ "seed": seed, "decks": decks, "log": log })));

@@ -130,7 +130,7 @@ mod r1281_stack_base {
 
         let unit = give_hand(&mut state, "bp-cheap-unit", P1);
         state.players.p1.mana.current = 5;
-        // P1's playable zones are all on P1's side.
+        // P1's playable zones are all its own.
         let offered = legal_zones_for(&state, P1, &unit, &[]);
         assert!(!offered.is_empty());
     }
@@ -160,7 +160,6 @@ mod r1281_stack_base {
 
     #[test]
     fn r1281_the_radiant_base_buffs_the_unit_once_before_its_cry_the_base_face_never() {
-        // Radiant base
         let mut state = board("r1281-radiant-buff");
         register_blueprint();
         let _plot = put(
@@ -192,7 +191,6 @@ mod r1281_stack_base {
             1
         );
 
-        // Base face never buffs
         let mut state_base = board("r1281-base-nobuff");
         register_blueprint();
         let _plot_base = put(&mut state_base, "bp-plot", slot(P1, Row::Units, 1), json!({}));
@@ -228,7 +226,7 @@ mod r1282_wide_tribute {
         let b_cheap = put(&mut state, "bp-cheap-field", slot(P1, Row::Backrow, 1), json!({}));
         let eb_cheap = put(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, 1), json!({}));
 
-        // Dormant card under a stack: top on field, plot beneath it
+        // Dormant card under a stack: plot beneath the top
         let top = put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 3), json!({}));
         let plot = give_hand(&mut state, "bp-plot", P1);
         let mut plot_card = find_instance(&state, &plot.id).unwrap().clone();
@@ -329,12 +327,12 @@ mod r1282_wide_tribute {
         let church_updated = find_instance(&state, &church.id).unwrap();
 
         let offered = legal_tribute_units(&state, P1, church_updated);
-        // bp-cheap-unit costs 1, cheap param 0: the enemy cheap unit is NOT offered
+        // bp-cheap-unit costs 1 over cheap param 0: the enemy unit is not offered
         assert!(!offered.iter().any(|c| c.controller == P2));
     }
 
-    /// R4555000: a Dormant card in either backrow is never offered, listed or accepted; an awake cheap
-    /// permanent beside it still pays.
+    /// R4555000: a Dormant card in either backrow is never offered, listed or accepted; an awake cheap one
+    /// beside it still pays.
     #[test]
     fn r4555000_a_wide_tribute_never_takes_a_dormant_backrow_card() {
         let mut state = board("r4555000-dormant-field");
@@ -437,7 +435,7 @@ mod r1283_lane_strike {
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, &bunker.id));
         assert_eq!(refused, None);
 
-        // Bunker hits first for 5 * 3 = 15, killing the attacker before it hits back
+        // Bunker's 5 * 3 = 15 kills the attacker before it hits back
         let damage = hits(&events);
         assert_eq!(damage.len(), 1);
         assert_eq!(
@@ -462,7 +460,7 @@ mod r1283_lane_strike {
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, &bunker.id));
         assert_eq!(refused, None);
 
-        // Multiplier 1 (another lane): Bunker deals 5, the attacker survives and hits back 4 (1 past Armor 3)
+        // Another lane, multiplier 1: Bunker deals 5; the survivor hits back 4 (1 past Armor 3)
         let damage = hits(&events);
         assert_eq!(damage.len(), 2);
         assert_eq!(damage[0], (Some(bunker.id.clone()), attacker.id.clone(), 5, true));
@@ -518,13 +516,13 @@ mod r1283_lane_strike {
 
         let (_, events) = run(&mut state, |sink| force(sink, &cleaver.id, &e2.id));
         let damage = hits(&events);
-        // Main target e2 in lane 2 takes 2 * 3 = 6
+        // e2 in lane 2 takes 2 * 3 = 6
         assert!(
             damage
                 .iter()
                 .any(|h| h.0 == Some(cleaver.id.clone()) && h.1 == e2.id && h.2 == 6)
         );
-        // Cleave targets e1 and e3 take 2 (not multiplied)
+        // Cleaved e1 and e3 take 2, unmultiplied
         assert!(
             damage
                 .iter()
@@ -550,9 +548,9 @@ mod r1283_lane_strike {
         let enemy_same = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1), json!({})); // 4 health
         let enemy_diff = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 2), json!({})); // 4 health
 
-        // Cleaver, 2 attack with Trample, multiplier 3 in its lane: 2 * 3 = 6, 2 past 4 health to the hero.
+        // A 2-attack Trample Cleaver, multiplier 3 in its lane: 2 * 3 = 6, 2 past 4 health to the hero.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_same)), 2);
-        // Different lane: 2 * 1 = 2, no excess over 4 health, 0 to the hero.
+        // Another lane: 2 * 1 = 2, nothing past 4 health to the hero.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_diff)), 0);
     }
 

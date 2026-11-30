@@ -1,6 +1,6 @@
-//! ME-CRAFT (Meditative #17 True Craft a Card, R880–R883) through `pm-crafter`, the fixture Spell running the
-//! card's chain (`fixtures/craft.rs`): a `number` prompt for the cost, a `craft` prompt, the mint;
-//! `crates/cards` proves the card.
+//! ME-CRAFT (Meditative #17 True Craft a Card, R880–R883) via `pm-crafter`, the fixture Spell running the
+//! card's chain (`fixtures/craft.rs`): a `number` prompt for cost, a `craft` prompt, the mint; the card's
+//! tests: `crates/cards`.
 
 use jackioh_engine::effects::degrade;
 use jackioh_engine::subsystems::craft::{
@@ -169,7 +169,7 @@ fn r880_an_invalid_recipe_is_refused_and_the_prompt_stays_open() {
 #[test]
 fn r880_a_free_recipe_within_budget_is_crafted() {
     let mut state = crafting("craft-free", "mode:0");
-    // A 1/1 Unit: 1 point, within a budget of 2.
+    // A 1/1 Unit: 1 point, within budget 2.
     let refused = answer_recipe(&mut state, unit_recipe(0, 1, 1));
     assert_eq!(refused.error, None);
     assert_eq!(state.pending, None);
@@ -235,7 +235,7 @@ fn r880_a_crafted_units_stats_past_the_budget_are_refused_however_large() {
 #[test]
 fn r880_r883_a_recipe_with_every_number_at_i32_max_is_refused_and_its_preview_saturates() {
     // Every recipe number at its largest: each refused in its own words, points saturating at `i32::MAX`, the
-    // preview compiling without a panic.
+    // preview not panicking.
     let max = i32::MAX;
     let recipe = json!({
         "cost": 0, "type": "Unit", "adjective": "Pure", "noun": "Closure",
@@ -347,7 +347,7 @@ fn r880_the_opponent_sees_only_an_open_prompt_then_a_hidden_card() {
 
     let view = view_for(&state, P2);
     assert_eq!(view.pending, None);
-    // p1's hand is a count to p2; the crafted definition goes nowhere readable.
+    // p1's hand is a count to p2; the crafted def is nowhere readable.
     let held = state.players.p1.hand.len() as i32;
     assert!(matches!(view.opponent.hand, HandView::Count { count } if count == held));
     assert!(
@@ -704,7 +704,7 @@ fn r883_each_hat_compiles_to_its_hook_and_a_reveal_hat_fires_on_its_event() {
         &state,
         json!({ "type": "play", "playerId": "p1", "instanceId": crafted, "zone": { "row": "backrow", "lane": 1 } }),
     );
-    // With nothing left to do, p1's turn may have ended itself.
+    // With nothing left to do, p1's turn may have auto-ended.
     if state.active == P1 {
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
     }

@@ -1,7 +1,7 @@
-//! A prompt opened by a cast-on-draw card inside §2.4's two draw loops (SPEC §2.4, §9.3, §10.6; R3, R4, R58,
-//! R70, R113, R117, R122). §2.4's cast on draw is a whole play, which can ask (#7 Jewelosco Scarab's
-//! Discover), so neither loop draws past the prompt: the rest is owed to `state.work` (§9.3, R113) with the
-//! chain's counter, so resuming cannot evade the cap (R58). Fixtures: `dr-` defs from index 2700 (BUILD §0).
+//! A prompt opened by a cast-on-draw card in §2.4's two draw loops (SPEC §2.4, §9.3, §10.6; R3, R4, R58, R70,
+//! R113, R117, R122). §2.4's cast on draw is a whole play, which can ask (#7 Jewelosco Scarab's Discover), so
+//! neither loop draws past the prompt: the rest is owed to `state.work` (§9.3, R113) with the chain's
+//! counter, so resuming cannot evade the cap (R58). Fixtures: `dr-` from 2700 (BUILD §0).
 
 use jackioh_engine::draw::{
     DRAW_CHAIN_WORK, DRAW_COUNT_WORK, DrawOutcome, draw, draw_one, owed_draw_chain_of, owed_draw_count_of,
@@ -179,7 +179,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past the mulligans, p1's main phase, the note log in p1's backrow lane 5.
+/// p1's main phase, the note log in p1's backrow lane 5.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|c| c.id.clone()).collect();
@@ -372,7 +372,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
         );
 
         assert!(state.pending.is_some());
-        // The owed count is the one the chain would pass on, not zero.
+        // The owed count is the chain's, not zero.
         assert_eq!(
             owed_draw_chain_of(&only(&owed_work(&state, Some(DRAW_CHAIN_WORK))).resume)
                 .map(|owed| owed.chain),
@@ -443,7 +443,7 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
         set_library(&mut state, PlayerId::P1, &[ask_on_draw().id]);
 
         draw_one(&mut Bench::new(&state).sink(&mut state), PlayerId::P1, None);
-        // The pause precedes the empty-library draw: no fatigue yet.
+        // The pause precedes the empty-library draw: no fatigue.
         assert_eq!(state.players.p1.fatigue_count, 0);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH);
 

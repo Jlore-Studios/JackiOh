@@ -1,6 +1,6 @@
-//! Fuzz seed 6180's board shape (R4318000, R4379000): an attack's other hit, a Cleave neighbour's
-//! (§4.4 step 10) or a sweep's (R3554008), kills the Unit whose aura holds its target up, so the target
-//! falls a state-check pass later (§4.5 step 1). The combat fixtures' cards; scripts over the engine's.
+//! Fuzz seed 6180's board shape (R4318000, R4379000): an attack's other hit, a Cleave neighbour's (§4.4
+//! step 10) or a sweep's (R3554008), kills the Unit whose aura holds its target up, so the target falls a
+//! state-check pass later (§4.5 step 1). Combat fixtures' cards, scripts over the engine's.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -31,8 +31,8 @@ pub fn register_sweeper(def_id: &str) {
 }
 
 /// p1's turn-4 main phase: `attacker_def` in p1's lane 1 facing a Big Body with 8 damage, and a 3/3 Charger
-/// in p2's lane `aura_lane` giving p2's other Units +2 Health, so the 5/12 Big Body has 4 left only while
-/// the Charger lives. R345: p1's turn stays open after the attack. Returns the three ids.
+/// in p2's lane `aura_lane` giving p2's other Units +2 Health, so the 5/12 Big Body has 4 left only while the
+/// Charger lives. R345: p1's turn stays open after the attack. The three ids.
 pub fn aura_board(seed: &str, attacker_def: &str, aura_lane: i32) -> (GameState, String, String, String) {
     let mut state = new_game(seed, None);
     state.turn = 4;

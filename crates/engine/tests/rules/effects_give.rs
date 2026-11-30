@@ -1,6 +1,6 @@
 //! Cards between the players' piles (B5 E16, E2's hand and deck half; Classic #9, #58, Classic+ #12.3): a
-//! card taken becomes the taker's, owner and controller. R466 is the hidden half; a card taken out of a
-//! library leaves the rest unknown to its owner (R310).
+//! card taken becomes the taker's, owner and controller. R466 is the hidden half; a card taken from a library
+//! leaves the rest unknown to its owner (R310).
 
 use jackioh_engine::effects::{draw_from_opponent, give_from_hand, take_from_library};
 use jackioh_engine::testkit::*;
@@ -342,7 +342,7 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
     fn r1140_give_from_hand_by_ids_in_hand_order() {
         let mut state = board("give-ids");
         let theirs = in_hand(&mut state, &plain.id, PlayerId::P2, 3);
-        // Named out of hand order, and one id in no hand at all.
+        // Out of hand order, one id in no hand.
         run(
             &mut state,
             give_from_hand(json_as(json!({
@@ -376,7 +376,7 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
             assert!(ids(&mine).contains(&card.id));
             assert_eq!(card.owner, PlayerId::P2);
         }
-        // p1 held them and p2 holds them now: both read the `stolen` events.
+        // p1 held them, p2 holds them: both read the `stolen` events.
         assert!(
             event_instance_ids(&stolen_seen_by(&state, PlayerId::P1))
                 .iter()
@@ -629,7 +629,7 @@ mod e2_e16_the_change_of_owner_itself {
             let events = serde_json::to_string(&view_for(&state, viewer).events).expect("events serialize");
             assert!(!events.contains("readableFrom"));
         }
-        // The other way round: p2 takes p1's top card, the rest of p1's deck turning unknown to p1.
+        // Reversed: p2 takes p1's top card, the rest of p1's deck turning unknown to p1.
         set_library(&mut state, PlayerId::P1, &[plain.id.clone(), grunt().id]);
         let own = state.players[PlayerId::P1].library[0].clone();
         run(
@@ -649,7 +649,7 @@ mod e16_and_e3_a_draw_from_the_other_player_s_deck_is_the_drawer_s_draw_for_thei
     fn e3_a_draw_past_the_drawer_s_limit_takes_no_card_from_the_other_deck_draw_limited_and_nothing_moves() {
         let mut state = board("resources-limited");
         let library = set_library(&mut state, PlayerId::P2, &[grunt().id, plain.id.clone()]);
-        // p2's permanent limits p1 to 1 draw a turn (B5 E3), and p1 has drawn once this turn.
+        // p2's permanent limits p1 to 1 draw a turn (B5 E3); p1 has drawn once.
         let limiter_id = "give-limiter";
         let mut catalog = registered_catalog().clone();
         catalog.insert(

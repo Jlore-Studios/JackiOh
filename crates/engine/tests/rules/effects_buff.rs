@@ -1,5 +1,5 @@
-//! The buff and grantKeyword effects (BUILD M3-T1): §10.4 layer 4, under layer 5's auras; §6.1's keyword
-//! set, Armor summing across sources, R21's random keyword pool. Fixture unit here (BUILD §0).
+//! The buff and grantKeyword effects (BUILD M3-T1): §10.4 layer 4, under layer 5's auras; §6.1's keyword set,
+//! Armor summing across sources, R21's random keyword pool; a fixture unit (BUILD §0).
 
 use jackioh_engine::effects::{
     buff, buff_all_units, grant_keyword, grant_random_keywords, random_pool_keywords,
@@ -9,7 +9,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::{indestructible, plain, shielded, spikey_pillow, taunter, zero_attack};
 use crate::rules::fixtures::harness::{Bench, events_of_type, live, live_mut, new_game, put, slot};
 
-/// A unit holding every keyword in R21's pool, so the pool can run dry.
+/// A unit holding all of R21's pool, so the pool can run dry.
 fn pool_keywords() -> Value {
     // R781005: the engine's combat keyword pool, never restated.
     serde_json::to_value(random_pool_keywords()).expect("keywords serialize")
@@ -146,7 +146,7 @@ mod buff_s10_4_layer_4_m3_t1 {
             json!([{ "type": "buffed", "instanceId": unit.id, "attack": 2, "health": 3 }])
         );
 
-        // A second buff accumulates; a damaged unit keeps its damage (health = max − damage).
+        // A second buff adds up; the unit keeps its damage (health = max − damage).
         hit_unit(&mut b, &mut state, &unit.id, 4);
         let me = Some(live(&state, &unit.id));
         run(
@@ -970,7 +970,7 @@ mod r3778000_combat_keywords_follow_their_number {
             apply_now(&mut state, upgrade(json_as(on(&id))));
             (state, id, first)
         };
-        // The Buff draws one row of its menu (B3.4 rule 3); the seed picks the Number's row.
+        // The Buff draws one row of its menu (B3.4 rule 3), the seed picking the Number's.
         let seed = seed_where("bf-aura-buff", |seed| {
             let (state, id, _) = buffed(seed);
             number(&state, &id) == 4

@@ -1,6 +1,6 @@
-//! ME-EMOTE (docs/meditative-set.md M5, MD-D29): emotes as engine actions (R1127). An `Emote` action with an
-//! `emoted` event, legal for either seat on either turn only while the other seat controls an acting card
-//! that hears it, never with a prompt or mulligan open.
+//! ME-EMOTE (docs/meditative-set.md M5, MD-D29): emotes as engine actions (R1127): `Emote` and its `emoted`
+//! event, legal for either seat on any turn while the other controls an acting card hearing it, never with a
+//! prompt or mulligan open.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -19,7 +19,7 @@ fn emote_action(player: PlayerId, nonce: &str) -> Action {
     )
 }
 
-/// P1's main phase with no judge yet.
+/// P1's main phase, no judge yet.
 fn main_phase(seed: &str) -> GameState {
     let mut state = combat_judge_game(seed, None);
     state.turn = 4;
@@ -28,7 +28,7 @@ fn main_phase(seed: &str) -> GameState {
     state
 }
 
-/// P1's main phase, the hearing judge on `judge_side`'s backrow, so the other seat is heard.
+/// P1's main phase, the judge on `judge_side`'s backrow hearing the other seat.
 fn heard_against(seed: &str, judge_side: PlayerId) -> GameState {
     let mut state = main_phase(seed);
     put(
@@ -52,7 +52,7 @@ fn listed(state: &GameState, player: PlayerId) -> Vec<EmoteId> {
 
 #[test]
 fn r1127_legal_either_seat_only_while_heard() {
-    // Each seat in turn faces the judge: P2 off its turn, P1 on its own.
+    // Each seat faces the judge in turn: P2 off-turn, P1 on.
     for (judge_side, emoter) in [(P1, P2), (P2, P1)] {
         let mut state = heard_against("r1127-heard", judge_side);
         // No auto turn end after the emote.
@@ -97,7 +97,7 @@ fn r1127_refused_unheard_in_prompt_or_mulligan() {
         assert!(out.events.is_empty());
     }
 
-    // Heard, with a prompt open: refused and unlisted, like all but its answer and the endings (BUILD M1-T3).
+    // Heard, a prompt open: refused and unlisted, like all but its answer and the endings (BUILD M1-T3).
     let mut state = heard_against("r1127-prompt", P1);
     state.pending = Some(json_as(json!({
         "id": "q1",
@@ -151,7 +151,7 @@ fn r1127_policy_never_emotes_auto_end_ignores() {
         jackioh_engine::subsystems::ai_policy::AI_SKIPPED_ACTIONS.contains(&ActionType::Emote),
         "the random policy skips emotes"
     );
-    // The emote does not hold up a due auto-end.
+    // No hold on a due auto-end.
     let mut state = heard_against("r1127-policy", P2);
     state.players[P1].hand.clear();
     state.players[P1].mana.current = 0;

@@ -1,6 +1,7 @@
-//! "After this is attacked" (`Script.afterAttacked`): the defender's hook, after the closing state check of
-//! each combat it was the target of (§4.2 step 5; forced, R53), on its snapshot if it died (R78, R89); never
-//! for a Cleave splash or a hero attack. The attacker's runs first. Meditative #49.3 (MD-C26, R1026).
+//! "After this is attacked" (`Script.afterAttacked`): the defender's hook after the closing state check of
+//! each
+//! combat it was the target of (§4.2 step 5; forced, R53), on its snapshot if it died (R78, R89); never for a
+//! Cleave splash or hero attack. The attacker's runs first. Meditative #49.3 (MD-C26, R1026).
 
 use jackioh_engine::combat::{AFTER_ATTACK_WORK, AFTER_ATTACKED_WORK, ALLY_ATTACK_WORK};
 use jackioh_engine::effects::forced_attacks_on;
@@ -52,7 +53,7 @@ mod script_after_attacked {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
         })));
-        // The defender died; the hook ran on its snapshot (zone: field), its killer alive.
+        // The defender died: the hook ran on its snapshot (zone: field), killer alive.
         assert_eq!(
             notes(game.state()),
             vec![format!("attacked:{}:false:true:field", striker.id)]
@@ -100,7 +101,7 @@ mod script_after_attacked {
             Default::default(),
         );
         let middle = put(&mut state, &grunt.id, slot(P2, Row::Units, 2), Default::default());
-        // Beside the target: splashed by the Cleave, never attacked.
+        // Splashed by the Cleave, never attacked.
         put(
             &mut state,
             &defender.id,
@@ -111,7 +112,7 @@ mod script_after_attacked {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": middle.id, "playerId": "p1"
         })));
-        // The splashed unit's hook never ran: a splash is damage, not an attack.
+        // A splash is damage, not an attack: no hook.
         assert!(
             notes(game.state())
                 .iter()
@@ -215,7 +216,7 @@ mod script_after_attacked {
             slot(P2, Row::Units, 2),
             Default::default(),
         );
-        // Beside the target, the Cleave kills it; its Death asks in the closing check.
+        // The Cleave kills it; its Death asks in the closing check.
         let doomed = put(
             &mut state,
             &death_asker.id,

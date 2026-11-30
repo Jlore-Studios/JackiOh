@@ -1,6 +1,6 @@
 //! B5 E6's damage-pipeline additions (SPEC §4.4; R463): Spell Damage at step 0, the hero's divisors after
-//! Armor and the lowest hit cap at step 3, Trample on a Spell, and every hit projection (R44's lethal one,
-//! the Zephyrs scorer) reading the hit's own steps.
+//! Armor and the lowest hit cap at step 3, Trample on a Spell, every hit projection (R44's lethal one, the
+//! Zephyrs scorer) reading the hit's steps.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::subsystems::lethal::projected_hero_damage;
@@ -111,7 +111,7 @@ mod e6_spell_damage_s4_4_step_0 {
             0
         );
         assert_eq!(sink.state.players[P2].hero.health, 26);
-        // A Spell resolving or in hand is the Spell all the same.
+        // Resolving or in hand, it is the same Spell.
         assert_eq!(
             deal_damage(
                 &mut sink,

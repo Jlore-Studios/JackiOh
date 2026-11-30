@@ -1,10 +1,9 @@
-//! R171 over random boards (SPEC §4.1, §11;
-//! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md
-//! "fast-check properties"): one to three random control changes by either player, inactive or not. P1: only
-//! a crossed card takes this turn and a fresh exertion, an uncovered one (R1829000) this turn and its own;
-//! P2: the §6.1 sickness oracle; P3: `legalActions` agrees with `reduce`; P4 R53: a crossed unit's forced
-//! attack happens, spending nothing. Runs reproduce from PROPERTY_SEED (CLAUDE.md rules 4, 9); a failure
-//! names its run.
+//! R171 over random boards (SPEC §4.1, §11; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md "fast-check properties"):
+//! one to three random control changes by either player, active or not. P1: only a crossed card takes
+//! this turn and a fresh exertion, an uncovered one (R1829000) this turn and its own; P2: the §6.1
+//! sickness oracle; P3: `legalActions` agrees with `reduce`; P4 R53: a crossed unit's forced attack
+//! happens, spending nothing. Runs reproduce from PROPERTY_SEED (CLAUDE.md rules 4, 9); a failure names
+//! its run.
 
 use jackioh_engine::effects::{SwapArgs, rotate, steal, swap};
 use jackioh_engine::testkit::*;
@@ -95,7 +94,7 @@ struct Case {
     verbs: Vec<Verb>,
 }
 
-// The arbitraries: seeded `Rng` draws, as the workspace has no fast-check (SURFACE §2)
+// Arbitraries: seeded `Rng` draws; the workspace has no fast-check (SURFACE §2)
 
 fn option<T>(rng: &mut Rng, arb: impl FnOnce(&mut Rng) -> T) -> Option<T> {
     if rng.int(5) == 0 { None } else { Some(arb(rng)) }
@@ -169,7 +168,7 @@ fn case_arb(run: u32) -> Case {
 
 // Building and running a case
 
-/// Past both mulligans, p1's main phase of turn 1, an empty board.
+/// p1's turn-1 main phase, mulligans done, an empty board.
 fn playing() -> GameState {
     let mut state = begin_game(&new_game("control-change-property", None)).state;
     for player in PLAYER_IDS {
@@ -214,7 +213,7 @@ fn dormant_cards(state: &GameState) -> IndexSet<String> {
         .collect()
 }
 
-/// Every field card, dormant and backrow ones included.
+/// Every field card, dormant and backrow too.
 fn field_cards(state: &GameState) -> Vec<CardInstance> {
     PLAYER_IDS
         .into_iter()
@@ -313,7 +312,7 @@ fn effect_of(state: &GameState, verb: &Verb) -> Option<Effect> {
     }
 }
 
-/// Applies the verbs in order, each for its actor: all events and the crossed ids.
+/// Applies the verbs in order, each for its actor: (events, crossed ids).
 fn apply(state: &mut GameState, verbs: &[Verb]) -> (Vec<GameEvent>, IndexSet<String>) {
     let mut events: Vec<GameEvent> = Vec::new();
     for verb in verbs {

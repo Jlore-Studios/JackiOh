@@ -1,7 +1,7 @@
-//! Stinkyscape balance changes II: R2657000 Can't Defend, R2657003 a Trade never drawing its own card back
-//! while the deck holds another, R2657005 the Buff's and Nerf's keyword changes, R2657006 the numbers KY's
-//! Constant reads atop a Nerf's and a Buff's. R2657001, R2657002 and R2657004: `may_attack_again_sick.rs`,
-//! `effects_statuses.rs` and the card files. Fixtures: `fx-` defs from 26570 (BUILD §0).
+//! Stinkyscape balance changes II: R2657000 Can't Defend; R2657003 a Trade never draws its own card back
+//! while the deck holds another; R2657005 Buff and Nerf keyword changes; R2657006 KY's Constant's numbers
+//! atop a Nerf or Buff. R2657001, R2657002, R2657004: `may_attack_again_sick.rs`, `effects_statuses.rs`, the
+//! card files. Fixtures `fx-` from 26570 (BUILD §0).
 
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, set_number, tune_once};
 use jackioh_engine::testkit::PlayerId::P1;
@@ -25,7 +25,7 @@ fn grounded() -> CardDef {
     unit_def(26572, json!({ "keywords": [{ "kind": "Can't attack" }] }))
 }
 
-/// A (1) Spell that deals no damage.
+/// A (1) Spell dealing no damage.
 fn quiet() -> CardDef {
     spell_def(26573, json!({}))
 }
@@ -36,7 +36,7 @@ fn tradable() -> CardDef {
     spell_def(26574, json!({ "base": face, "radiant": face }))
 }
 
-/// A 2/2 whose script sets the legacy `never_defense`, as v0.5.9f's kept scripts do.
+/// A 2/2 setting the legacy `never_defense`, as v0.5.9f's kept scripts do.
 fn flagged() -> CardDef {
     unit_def(26576, json!({}))
 }
@@ -80,7 +80,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// p1's main phase, `p1` over a hand of two plain Units and a three-card deck; p2 holds one.
+/// p1's main phase over `p1`: two plain hand Units, three deck cards; p2 holds one.
 fn board(seed: &str, p1: Value) -> Scenario {
     register();
     let filler = plain().id;
@@ -98,7 +98,7 @@ fn board(seed: &str, p1: Value) -> Scenario {
     s
 }
 
-/// One Buff or Nerf on `id`, drawn from the match rng at the cursor.
+/// One Buff or Nerf on `id`, drawn at the cursor.
 fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) {
     let card = s.card(id).clone();
     let state = s.state_mut();
@@ -112,7 +112,7 @@ fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) {
     state.rng_cursor = rng.cursor();
 }
 
-/// The card's keyword kinds now, tuning included.
+/// Its keyword kinds now, tuning included.
 fn kinds_of(s: &Scenario, id: &str) -> Vec<KeywordKind> {
     card_keywords(s.state(), s.card(id))
         .iter()
@@ -146,7 +146,7 @@ mod r2657000_cant_defend {
     fn r2657000_one_standing_in_defense_switches_to_attack_at_the_state_check() {
         let mut s = board("r2657000-stand", json!({ "field": [defender().id] }));
         let held = s.unit_at(P1, 1).id;
-        // Put there as a keyword-ignoring effect would; then the state check runs.
+        // As a keyword-ignoring effect would put it, then the state check.
         s.card_mut(held.as_str()).position = Some(Position::Def);
         s.end_turn();
         assert_eq!(s.card(held.as_str()).position, Some(Position::Atk));
@@ -158,7 +158,7 @@ mod r2657000_cant_defend {
 
     #[test]
     fn r2657000_the_legacy_flag_still_holds_a_unit_out_of_defense() {
-        // R767000: v0.5.9f's kept scripts set `never_defense`, the flag the keyword replaced.
+        // R767000: v0.5.9f's kept scripts set the keyword's old flag.
         let mut s = board("r2657000-flag", json!({ "field": [flagged().id] }));
         let held = s.unit_at(P1, 1).id;
         s.expect_refused_with(|s| s.switch_position(held.as_str()), "Defense Position");
@@ -212,7 +212,7 @@ mod r2657005_the_buffs_and_the_nerfs_keywords {
             let id = s.card(quiet().id.as_str()).id.clone();
             tune(&mut s, &id, TuneDirection::Upgrade);
             let kinds = kinds_of(&s, &id);
-            // R2727000: in a hand a Spell may take Cloaked instead.
+            // R2727000: in hand a Spell may take Cloaked instead.
             assert!(
                 kinds
                     .iter()
@@ -230,7 +230,7 @@ mod r2657005_the_buffs_and_the_nerfs_keywords {
             (grounded(), KeywordKind::CantAttack),
             (defender(), KeywordKind::CantDefend),
         ] {
-            // One item among the row's additions (combat pool, Flashback): about one Buff in 24.
+            // One of the row's additions (combat pool, Flashback): ~1 Buff in 24.
             let mut lost = false;
             for n in 0..200 {
                 let mut s = board(&format!("r2657005-off-{n}"), json!({ "field": [def.id] }));
@@ -257,7 +257,7 @@ mod r2657005_the_buffs_and_the_nerfs_keywords {
             let id = s.card(plain().id.as_str()).id.clone();
             tune(&mut s, &id, TuneDirection::Degrade);
             let kinds = kinds_of(&s, &id);
-            // R5236011: a Nerf may also give a Unit Fragile, in hand or on the field.
+            // R5236011: a Nerf may also give a Unit Fragile, in hand or field.
             assert!(
                 kinds
                     .iter()

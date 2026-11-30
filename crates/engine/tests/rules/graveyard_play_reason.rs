@@ -1,10 +1,8 @@
-//! R1571000 (#1571): a card in the viewer's own graveyard that a permission admits but has no listed play
-//! says why (`CardView.play_reason`, §10.8), as a hand card does (R979000): R979000's first refusal in a
-//! fixed order, the price step asked of the graveyard permissions
-//! (`graveyard_play::why_graveyard_price_unpaid`). The client only reads the field (CLAUDE.md rule 7).
-//!
-//! Fixtures from play pipeline B (docs/classic-sets.md B5): Second Wind (any card), Radiant Second Wind (a
-//! price of (1) or more), Corpse Plantation (Units, paid with its Plague Counters).
+//! R1571000 (#1571): an own-graveyard card a permission admits, with no listed play, says why
+//! (`CardView.play_reason`, §10.8) as a hand card does (R979000): R979000's first refusal in order, then the
+//! permissions' price step (`graveyard_play::why_graveyard_price_unpaid`); the client only reads it
+//! (CLAUDE.md rule 7). Fixtures from play pipeline B (docs/classic-sets.md B5): Second Wind, Radiant Second
+//! Wind (price (1)+), Corpse Plantation (Units, in Plague Counters).
 
 use jackioh_engine::testkit::*;
 
@@ -14,7 +12,7 @@ use crate::rules::fixtures::play_pipeline_b::{
     zero_spell,
 };
 
-/// What `viewer` reads as this graveyard card's `playReason`.
+/// `viewer`'s `playReason` for this graveyard card.
 fn reason_of(state: &GameState, viewer: PlayerId, instance_id: &str) -> Option<String> {
     view_for(state, viewer)
         .you
@@ -26,7 +24,7 @@ fn reason_of(state: &GameState, viewer: PlayerId, instance_id: &str) -> Option<S
         .clone()
 }
 
-/// A refusal's text (`""` if not refused).
+/// A refusal's text (`""` if none).
 fn refusal_of(state: &GameState, body: Value) -> String {
     act_result(state, body).error.unwrap_or_default()
 }
@@ -189,7 +187,7 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
 
     #[test]
     fn r1571000_no_reason_when_a_play_is_listed_no_permission_admits_it_or_the_viewer_may_not_act() {
-        // A play is listed: the card says nothing.
+        // A play is listed: no reason.
         let mut state = pb_playing("r1571000-listed");
         put(
             &mut state,
@@ -201,12 +199,12 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
         assert!(!plays_in(&state, PlayerId::P1, &spell.id).is_empty());
         assert_eq!(reason_of(&state, PlayerId::P1, &spell.id), None);
 
-        // No permission admits the card: no play to explain.
+        // No permission admits the card: nothing to say.
         let mut state = pb_playing("r1571000-bare");
         let bare = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
         assert_eq!(reason_of(&state, PlayerId::P1, &bare.id), None);
 
-        // The permission admits Units only: a Spell says nothing.
+        // Units-only permission: a Spell says nothing.
         let mut state = pb_playing("r1571000-units-only");
         put(
             &mut state,
@@ -269,7 +267,7 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
         );
         in_graveyard(&mut state, &three_spell().id, PlayerId::P2);
 
-        // P2 may not act (P1's turn), and the opponent's piles carry no key either way.
+        // P2 may not act on P1's turn; the opponent's piles carry no key either way.
         assert!(
             view_for(&state, PlayerId::P2)
                 .you
@@ -313,7 +311,7 @@ mod r2975000_i13_holds_the_graveyard_to_its_reason {
 
     #[test]
     fn r2975000_i13_asks_a_reason_of_an_admitted_card_and_none_of_an_unadmitted_one() {
-        // R1571000: a permission admits the Spell, its price out of reach, so it says why.
+        // R1571000: a permission admits the Spell, price out of reach: it says why.
         let mut state = pb_playing("r2975000-grave");
         put(
             &mut state,
@@ -341,7 +339,7 @@ mod r2975000_i13_holds_the_graveyard_to_its_reason {
             "{found:?}"
         );
 
-        // No permission admits this one: a reason on it is stray.
+        // No permission admits this one: any reason is stray.
         let mut state = pb_playing("r2975000-grave-bare");
         let bare = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
         let mut stray = view_for(&state, PlayerId::P1);

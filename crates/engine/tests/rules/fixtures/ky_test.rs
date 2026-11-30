@@ -1,6 +1,6 @@
-//! Test-only cards for Classic+ #42 KY's Test's question bank (`subsystems::ky_test`, R420, R580), without
-//! `crates/cards`: a KY's Test running `ky_test_script_with` over a fixture bank, and one card per reward
-//! pool. The named rewards are stand-ins under the ids `config::KY_TEST_REWARDS` names (The Coin, KY's Gift).
+//! Cards for Classic+ #42 KY's Test's question bank (`subsystems::ky_test`, R420, R580): a KY's Test over a
+//! fixture bank (`ky_test_script_with`) and a card per reward pool, the named rewards stand-ins under
+//! `config::KY_TEST_REWARDS`' ids (The Coin, KY's Gift).
 
 use std::sync::LazyLock;
 
@@ -37,7 +37,7 @@ fn pooled(index: u32, id: &str, tags: Value, cost: i32, rarity: &str) -> CardDef
     )
 }
 
-/// Two Medium problems and one Hard one: enough to tell a bank draw from a fixed pick.
+/// Two Medium problems, one Hard: tells a bank draw from a fixed pick.
 pub static FIXTURE_BANK: LazyLock<Vec<KyTestProblem>> = LazyLock::new(|| {
     json_as(json!([
         { "id": "m1", "difficulty": "Medium", "statement": "∫₀¹ 2x dx = ?", "options": ["1", "2", "1/2", "0"], "answer": "1" },
@@ -89,7 +89,7 @@ pub fn four() -> CardDef {
     pooled(3307, "kt-four", json!([]), 4, "Common")
 }
 
-/// The fixture KY's Test with Quickdraw (§6.2), so a replayable game's opening hand holds it; in no reward pool.
+/// With Quickdraw (§6.2), so a replayable game's opening hand holds it; in no reward pool.
 pub fn ky_test_qd() -> CardDef {
     def(3308, "kt-test-qd", "Spell", json!({}))
 }
@@ -139,12 +139,12 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
     table
 }
 
-/// This file's definitions, by id.
+/// This file's defs by id.
 pub fn catalog() -> CardDefs {
     defs().into_iter().map(|card| (card.id.clone(), card)).collect()
 }
 
-/// This file's scripts, by id.
+/// This file's scripts by id.
 pub fn scripts() -> IndexMap<String, CardScripts> {
     scripts_table()
 }

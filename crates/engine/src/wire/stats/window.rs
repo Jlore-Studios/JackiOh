@@ -1,26 +1,10 @@
-//! R1367000 (amends R654): a card's statistics window, and the one function every reader of public
-//! card figures calls (`windowed_card_stats`): `GET /api/stats/cards` (and so the stats page and the
-//! win-rate snapshot a match starts with, R3049000) and `cargo jackioh stats report --window`.
+//! R1367000 (amends R654): a card's statistics window and `windowed_card_stats`, which every reader of
+//! public card figures calls (R3049000's snapshot among them).
 //!
-//! A card's window at a version runs from whichever came later: the start of its X (the newest major
-//! or patch), or the last micro whose plays hold the card's family. A major or a patch opens a new
-//! window for every card; a micro opens one only for the families it plays (#1360). R654's gate,
-//! `PUBLIC_STATS_MIN_LIVE_GAMES`, counts every live game played on the window's versions, not only
-//! the games that hold the card. A window short of it shows the card's previous window (the window
-//! the card had at the version before its own opened) when that one is not short too; only when both
-//! are do AI development games pad the current window (provisional).
-//!
-//! R1973001: a patch that a later version replaced before any game, live or development, was played on
-//! it is read as a micro over the families it plays (`collapse_gameless`): it opens no window for the
-//! cards it left alone, so a run of patches shipped back to back does not empty every card's figures.
-//! R3526000: a patch's games are its own and its micros' (a patch shipped with the micro after it has
-//! every game filed under the micro), and the newest patch keeps its tier, since a patch just shipped
-//! has had no time for games.
-//!
-//! The engine is pure (CLAUDE.md rule 4), so the patch history is an argument: each shipped version
-//! in `patches.json`'s order with its tier and play set (`PatchStep`). `jackioh_cards::patch_history`
-//! builds it from the compiled-in history. A version string is compared for equality and never
-//! parsed or ordered (R105): order is the history's.
+//! A window starts at the later of its X (the newest major or patch) and the last micro playing its
+//! family (#1360). Short of R654's gate (`PUBLIC_STATS_MIN_LIVE_GAMES`), it shows the previous window if
+//! that clears, else AI games pad it. `collapse_gameless` holds R1973001 and R3526000. Purity (CLAUDE.md
+//! rule 4) makes the history an argument; versions are never ordered (R105).
 
 use std::borrow::Cow;
 
@@ -34,7 +18,7 @@ use super::{
 };
 use crate::config::PUBLIC_STATS_MIN_LIVE_GAMES;
 
-/// R1365000: how far a shipped version moved the cards. Serialized as `patches.json` records it.
+/// R1365000: how far a shipped version moved the cards.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum PatchTier {
@@ -43,18 +27,16 @@ pub enum PatchTier {
     Micro,
 }
 
-/// R1367000: one shipped version as a card's window reads it.
+/// R1367000: one shipped version.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct PatchStep {
     pub version: String,
     pub tier: PatchTier,
-    /// The card families (`card_family`) that play differently in it. Read only for a micro: a
-    /// major or a patch opens a new window for every card.
+    /// The families (`card_family`) it plays differently; read only for a micro.
     pub plays: Vec<String>,
 }
 
 impl PatchStep {
-    /// Whether this version opens a new window for `family`, or for every card when `None`.
     fn opens(&self, family: Option<&str>) -> bool {
         match self.tier {
             PatchTier::Major | PatchTier::Patch => true,
@@ -63,8 +45,7 @@ impl PatchStep {
     }
 }
 
-/// R1365000: a card's family, its first two `-` fields: a token counts with its card
-/// (`meditative-097-6` is `meditative-097`).
+/// R1365000: a card's family, its first two `-` fields (a token's is its card's).
 pub fn card_family(id: &str) -> &str {
     match id.match_indices('-').nth(1) {
         Some((at, _)) => &id[..at],
@@ -76,44 +57,44 @@ pub fn card_family(id: &str) -> &str {
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum WindowSource {
-    /// The window's own live games: it cleared R654's gate, or the query asked for live games.
+    /// Its own live games: it cleared R654's gate, or the query asked.
     Live,
-    /// The live games of the card's previous window: its own is short and the previous one is not.
+    /// The previous window's live games, its own being short.
     Previous,
-    /// The window's own live and development games: it and the previous window are both short.
+    /// Its own live and development games: both windows short.
     Provisional,
-    /// The window's own development games, which the query asked for (below the gate only).
+    /// Its own development games, as asked (below the gate only).
     Dev,
 }
 
 /// R1367000: what a query asks of the gate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum WindowRequest {
-    /// R654's gate as amended: live, else the previous window, else provisional.
+    /// R654's gate: live, else previous, else provisional.
     Gated,
-    /// Below the gate, the window's live games alone; at or above it, as `Gated`.
+    /// Below the gate, its live games alone; else as `Gated`.
     Live,
-    /// Below the gate, the window's development games alone; at or above it, as `Gated`.
+    /// Below the gate, its development games alone; else as `Gated`.
     Dev,
 }
 
-/// R1367000: a card's window at a version, and the records its figures count.
+/// R1367000: a card's window at a version, and what it counts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CardWindow {
-    /// The window's versions, oldest first, ending at the version asked about.
+    /// Its versions, oldest first, ending at the one asked.
     pub versions: Vec<String>,
-    /// Every live game played on them, which R654's gate counts.
+    /// Their live games, which R654's gate counts.
     pub live_games: i64,
     pub source: WindowSource,
-    /// The versions whose games the figures count: `versions`, or the previous window's.
+    /// The versions counted: `versions` or the previous window's.
     pub counted: Vec<String>,
-    /// Every live game played on `counted`.
+    /// The live games on `counted`.
     pub counted_live_games: i64,
 }
 
 impl CardWindow {
-    /// Whether the window's own live games reach R654's gate.
+    /// Whether its own live games reach R654's gate.
     pub fn cleared(&self) -> bool {
         self.live_games >= PUBLIC_STATS_MIN_LIVE_GAMES
     }
@@ -128,8 +109,7 @@ impl CardWindow {
     }
 }
 
-/// The history to read and `at`'s place in it. A version the history does not hold (a made-up
-/// `?patch=`, or a run filed under an unshipped one) is a history of its own, opening its window.
+/// A version the history lacks (a made-up `?patch=`) is a history of its own.
 fn resolve<'a>(history: &'a [PatchStep], at: &str) -> (Cow<'a, [PatchStep]>, usize) {
     match history.iter().position(|step| step.version == at) {
         Some(index) => (Cow::Borrowed(history), index),
@@ -144,7 +124,6 @@ fn resolve<'a>(history: &'a [PatchStep], at: &str) -> (Cow<'a, [PatchStep]>, usi
     }
 }
 
-/// The index of the version that opened `family`'s window at `at`. The first version opens every window.
 fn window_start(history: &[PatchStep], at: usize, family: Option<&str>) -> usize {
     (0..=at)
         .rev()
@@ -199,8 +178,7 @@ fn window_in(
     }
 }
 
-/// R1367000: `family`'s window at `at` (`None`: the window every card shares, its X's), and the
-/// records its figures count under `request`. `live_games` answers a version's live games.
+/// R1367000: `family`'s window at `at` (`None`: the one every card shares) under `request`.
 pub fn card_window(
     history: &[PatchStep],
     at: &str,
@@ -212,14 +190,9 @@ pub fn card_window(
     window_in(&history, at, family, request, &live_games)
 }
 
-/// R1973001: `history` with every patch that a later version replaced before a game was played on it
-/// read as a micro over the families it plays. `games` answers every record filed under a version,
-/// live and development alike. Every major keeps its tier.
-///
-/// R3526000 (amends R1973001): a patch's games are its run's, its own version's and those of the
-/// micros after it up to the next patch or major, since a patch shipped in one commit with the micro
-/// after it never had a build of its own to file a game under. The newest patch, whose run holds the
-/// newest version, keeps its tier, as the newest version did.
+/// R1973001: each patch replaced before any game read as a micro over its plays. R3526000 (amends
+/// R1973001): its micros' games are its own (shipped in one commit, it had no build of its own); the
+/// newest patch keeps its tier.
 pub fn collapse_gameless(history: &[PatchStep], games: impl Fn(&str) -> i64) -> Vec<PatchStep> {
     history
         .iter()
@@ -243,20 +216,18 @@ pub fn collapse_gameless(history: &[PatchStep], games: impl Fn(&str) -> i64) -> 
         .collect()
 }
 
-/// R1973002: a patch as the statistics page lists it: the window every card shares, opened by a major
-/// or a patch with games, with its micros and the patches `collapse_gameless` folds into it.
+/// R1973002: a patch as the statistics page lists it, with what `collapse_gameless` folds in.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PatchWindow {
-    /// Its versions, oldest first: the first opened it, and the last is the one to ask its figures at.
+    /// Its versions, oldest first; ask its figures at the last.
     pub versions: Vec<String>,
-    /// Every record filed under them, and the live ones among them.
+    /// The records filed under them, and the live ones.
     pub games: i64,
     pub live_games: i64,
 }
 
-/// R1973002: every window the cards share over `history` as `collapse_gameless` reads it, newest
-/// first. `games` and `live_games` answer a version's records, as for `collapse_gameless` and R654.
+/// R1973002: every window the cards share, newest first, after `collapse_gameless` (R654).
 pub fn patch_windows(
     history: &[PatchStep],
     games: impl Fn(&str) -> i64,
@@ -284,15 +255,13 @@ pub fn patch_windows(
 /// R1367000: what `windowed_card_stats` reads.
 #[derive(Clone, Debug)]
 pub struct WindowQuery<'a> {
-    /// Every shipped version, in `patches.json`'s order (`jackioh_cards::patch_history`).
+    /// Every shipped version, in `patches.json`'s order.
     pub history: &'a [PatchStep],
-    /// The version the figures are for: the newest shipped one, or the one a query names.
+    /// The version the figures are for.
     pub at: &'a str,
-    /// The seats of a live record counted (R807000: `unified` is every seat, human and bot). A
-    /// development record always counts both seats (R378, R1451).
+    /// Live seats counted (R807000: `unified` is every seat); development counts both (R378, R1451).
     pub live_pilot: PilotFilter,
-    /// R377: one match type the figures count, every mode, or (R2777001) Constructed's two. R654's gate
-    /// counts every mode's live games whatever it names.
+    /// R377: one match type, every mode, or (R2777001) Constructed's two. R654's gate counts every mode.
     pub mode: ModeFilter,
     pub request: WindowRequest,
 }
@@ -303,7 +272,7 @@ pub struct WindowQuery<'a> {
 pub struct WindowedCard {
     pub window: CardWindow,
     pub stats: CardStats,
-    /// The counted records with a counted seat, and those seats: a play rate's denominator.
+    /// Counted records with a counted seat, and those seats: a play rate's denominator.
     pub games: i64,
     pub decks: i64,
 }
@@ -313,20 +282,17 @@ pub struct WindowedCard {
 #[serde(rename_all = "camelCase")]
 pub struct WindowedReport {
     pub at: String,
-    /// The window every card shares (its X's, opened by the newest major or patch): the gate a page
-    /// shows above the cards.
+    /// The window every card shares, the gate a page shows.
     pub patch: CardWindow,
     /// The games and decks `patch`'s counted records hold.
     pub games: i64,
     pub decks: i64,
     /// Every card a counted deck held, in catalog-id order.
     pub cards: Vec<WindowedCard>,
-    /// R2089000: every card a counted seat made a Created copy of, in catalog-id order, each over its
-    /// own window as a deck card is.
+    /// R2089000: every card a counted seat made a Created copy of, ordered and windowed as `cards`.
     #[serde(default)]
     pub created: Vec<WindowedCreated>,
-    /// R4676000: each card's choices (R4672003), by catalog id, over its family's window as its row is.
-    /// Absent when no card has any.
+    /// R4676000: each card's choices (R4672003) by catalog id, windowed as its row.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub choices: IndexMap<String, CardChoices>,
 }
@@ -346,7 +312,7 @@ impl WindowedReport {
     }
 }
 
-/// One version's figures from one source, as `card_stats_of` counts them.
+/// One version's figures from one source (`card_stats_of`).
 pub(super) struct Part {
     pub(super) games: i64,
     pub(super) decks: i64,
@@ -355,8 +321,7 @@ pub(super) struct Part {
     pub(super) choices: IndexMap<String, CardChoices>,
 }
 
-/// Each version's totals apart, so a version's figures read only its own keys: the records and the
-/// cards' breakdowns, by the version they are filed under.
+/// Each version's records and breakdowns apart, so a version reads only its own keys.
 pub(super) fn split_by_version(totals: &StatsTotals) -> IndexMap<&str, StatsTotals> {
     let mut by_version: IndexMap<&str, StatsTotals> = IndexMap::new();
     for (key, records) in &totals.records {
@@ -376,9 +341,7 @@ pub(super) fn split_by_version(totals: &StatsTotals) -> IndexMap<&str, StatsTota
     by_version
 }
 
-/// One version's figures from one source over `held`, that version's totals (`split_by_version`):
-/// a live record's seats as `live_pilot` names them, a development record's both (R378, R1451), in
-/// the modes `mode` reads.
+/// One version's figures from one source: live seats per `live_pilot`, development both (R378, R1451).
 pub(super) fn part_of(
     held: &StatsTotals,
     version: &str,
@@ -397,7 +360,7 @@ pub(super) fn part_of(
         created: IndexMap::new(),
         choices: IndexMap::new(),
     };
-    // R2777001: each mode the query reads, summed, as one card's records in two modes are two decks.
+    // R2777001: each mode read, summed; a card's records in two modes are two decks.
     for read in mode.modes() {
         let report = card_stats_of(
             held,
@@ -426,7 +389,7 @@ pub(super) fn part_of(
                 Some(held) => add_created(held, &stats),
             }
         }
-        // R4676000: the choices, summed the same way.
+        // R4676000: choices likewise.
         for row in report.choices {
             part.choices.entry(row.card).or_default().add(&row.choices);
         }
@@ -434,11 +397,8 @@ pub(super) fn part_of(
     part
 }
 
-/// R1367000 (amends R654): every card's figures, each over its own window at `query.at`: R377's
-/// breakdowns summed over the versions and sources its window counts (`card_window`), with the
-/// games and decks of those records. Every caller of public card figures reads them here:
-/// `GET /api/stats/cards` (and the win-rate snapshot a match starts with, R3049000) and `cargo jackioh
-/// stats report --window`.
+/// R1367000 (amends R654): every card's figures (R377's breakdowns) over its own window at `query.at`;
+/// R3049000's snapshot reads it.
 pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> WindowedReport {
     let collapsed = collapse_gameless(query.history, |version| totals.games(version));
     let (history, at) = resolve(&collapsed, query.at);
@@ -516,7 +476,7 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
             });
         }
     }
-    // R2089000: the Created cards, each over its family's window as above.
+    // R2089000: the Created cards, likewise.
     let mut ids: Vec<&str> = parts
         .values()
         .flat_map(|part| part.created.keys().map(String::as_str))
@@ -543,7 +503,7 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
             created.push(WindowedCreated { window, stats });
         }
     }
-    // R4676000: each card's choices over its family's window as above.
+    // R4676000: each card's choices, likewise.
     let mut ids: Vec<&str> = parts
         .values()
         .flat_map(|part| part.choices.keys().map(String::as_str))
@@ -588,23 +548,21 @@ pub struct PilotPairFigures {
     pub figures: GameFigures,
 }
 
-/// R1994000: the game figures at a version, over the window every card shares.
+/// R1994000: the game figures over a version's shared window.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct WindowedGames {
-    /// The window every card shares at the version: `windowed_card_stats`' `patch`.
+    /// The shared window, as `windowed_card_stats`' `patch`.
     pub window: CardWindow,
-    /// The records of its counted versions and sources, their whole games kept or not.
+    /// The counted records, whole games kept or not.
     pub records: i64,
-    /// The figures of the counted records whose whole games are kept, or `None` when none is.
+    /// The figures of those with whole games kept, if any.
     pub figures: Option<GameFigures>,
-    /// The same split by the seats' pilots, each pair with games, in `PILOTS` × `PILOTS` order.
+    /// The same per pilot pair with games, in `PILOTS` × `PILOTS` order.
     pub pairs: Vec<PilotPairFigures>,
 }
 
-/// R1994000: the game figures at `at` over the window every card shares, under R654's gate as
-/// R1367000 amends it (`windowed_card_stats` reads the same window): the counted versions' records of
-/// the sources the window counts, in the modes `mode` reads. The gate counts every mode's live games.
+/// R1994000: the game figures at `at` over the shared window (R654's gate, as R1367000 amends it).
 pub fn windowed_game_figures(
     totals: &StatsTotals,
     history: &[PatchStep],
@@ -648,9 +606,7 @@ pub fn windowed_game_figures(
     }
 }
 
-/// R4552001: every turn of the records `windowed_game_figures` counts at `at` (the window every card
-/// shares, in the modes `mode` reads), per bucket: what an ordinary turn gains is read off these
-/// (`swing_baseline`) for `GET /api/stats/cards`' Decisiveness.
+/// R4552001: per bucket, every turn `windowed_game_figures` counts at `at` (for `swing_baseline`).
 pub fn windowed_swing_rows(
     totals: &StatsTotals,
     history: &[PatchStep],
@@ -673,8 +629,7 @@ pub fn windowed_swing_rows(
     rows
 }
 
-// R1367000: windows over a history written by hand, and figures over totals folded from records
-// written by hand, so each count can be read off the test.
+// R1367000: hand-written histories and records, so each count reads off the test.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -714,7 +669,7 @@ mod tests {
         }
     }
 
-    /// A game p1 won holding `deck`, its opponent holding a card neither test reads.
+    /// A game p1 won holding `deck` against a card no test reads.
     fn game(id: &str, source: GameSource, patch: &str, deck: &[&str]) -> GameRecord {
         GameRecord {
             id: id.to_string(),
@@ -767,12 +722,11 @@ mod tests {
         assert_eq!(versions(&window(Some(A))), ["v2", "v3"]);
         assert_eq!(versions(&window(Some(B))), ["v1", "v2", "v3"]);
         assert_eq!(versions(&window(None)), ["v1", "v2", "v3"]);
-        // At the version before the micro, A's window is still its X's.
+        // Before the micro, A's window is its X's.
         assert_eq!(
             versions(&card_window(&history, "v1", Some(A), WindowRequest::Gated, none)),
             ["v1"]
         );
-        // A token is its card's family.
         assert_eq!(card_family("core-001-2"), A);
         assert_eq!(card_family(A), A);
     }
@@ -851,12 +805,12 @@ mod tests {
         // The first window has no previous one.
         let first = card_window(&history, "v1", Some(A), WindowRequest::Gated, short);
         assert_eq!(first.source, WindowSource::Provisional);
-        // A query that names a source reads that source's games of the window itself below the gate.
+        // Below the gate, a named source reads the window's own.
         let live = card_window(&history, "v2", Some(A), WindowRequest::Live, short);
         assert_eq!((live.source, counted(&live)), (WindowSource::Live, vec!["v2"]));
         let dev = card_window(&history, "v2", Some(A), WindowRequest::Dev, short);
         assert_eq!((dev.source, counted(&dev)), (WindowSource::Dev, vec!["v2"]));
-        // A version the history does not hold is a window of its own.
+        // An unknown version is a window of its own.
         let unknown = card_window(&history, "v9", Some(A), WindowRequest::Gated, short);
         assert_eq!(
             (versions(&unknown), unknown.source),
@@ -881,7 +835,7 @@ mod tests {
         assert_eq!(report.at, "v2");
         assert_eq!(versions(&report.patch), ["v1", "v2"]);
         assert_eq!(report.patch.source, WindowSource::Live);
-        // The patch window's live records: the two folded and the games added on each version.
+        // The two folded plus those added on each version.
         assert_eq!(report.games, 2 * PUBLIC_STATS_MIN_LIVE_GAMES + 2);
         let a = report.card(A).expect("A is held");
         assert_eq!(versions(&a.window), ["v2"]);
@@ -899,8 +853,7 @@ mod tests {
             [A, B, "core-099"]
         );
 
-        // v2 short: A falls back to v1's live games; v1 short too, and A's window is padded with v2's
-        // development game.
+        // v2 short: A falls back to v1's live games; v1 short too: v2's development game pads A.
         let mut short = StatsTotals::default();
         short.fold(&game("m1", GameSource::Live, "v1", &[A, B]), false);
         short.fold(&game("m2", GameSource::Live, "v2", &[A, B]), false);
@@ -924,7 +877,7 @@ mod tests {
 
     #[test]
     fn r2089000_windowed_card_stats_reads_each_created_card_over_its_own_window() {
-        // A's token is of A's family, which v2 touched; B is a deck card that is made in play too.
+        // A's token is of A's family, which v2 touched; B is a deck card also made in play.
         const TOKEN: &str = "core-001-1";
         let history = [
             step("v1", PatchTier::Major, &[]),
@@ -970,7 +923,7 @@ mod tests {
         assert_eq!(versions(&b.window), ["v1", "v2"]);
         assert_eq!(b.stats.created_played.games, 2);
         assert_eq!(b.stats.created_played_radiant.games, 2);
-        // B's deck row is its dealt copies' alone, and the token, which no deck held, has none.
+        // B's deck row counts its dealt copies alone; the token, in no deck, has none.
         let deck_b = report.card(B).expect("B is held");
         assert_eq!(deck_b.stats.in_deck.games, 2);
         assert_eq!(deck_b.stats.created_played.games, 0);
@@ -1007,7 +960,7 @@ mod tests {
         ];
         assert_eq!(collapse_gameless(&majors, none), majors);
 
-        // Over the figures: v3 had a game, so at v3 it opens every card's window as a patch does.
+        // v3 had a game, so at v3 it opens every card's window.
         let mut totals = StatsTotals::default();
         totals.fold(&game("m1", GameSource::Live, "v1", &[A, B]), false);
         totals.fold(&game("m3", GameSource::Live, "v3", &[A, B]), false);
@@ -1025,7 +978,7 @@ mod tests {
         );
         let a = report.card(A);
         assert!(a.is_none_or(|a| versions(&a.window) == ["v2"]));
-        // A development game counts as a game: v2 with one keeps its tier.
+        // A development game counts: v2 with one keeps its tier.
         totals.fold(&game("dev:v2:s:1", GameSource::Dev, "v2", &[B]), false);
         let report = windowed_card_stats(&totals, &query(&history[..3], "v2"));
         assert_eq!(versions(&report.patch), ["v2"]);
@@ -1069,8 +1022,8 @@ mod tests {
 
     #[test]
     fn r3526000_a_patch_counts_the_games_of_its_micros_and_the_newest_patch_keeps_its_tier() {
-        // As v0.5.11 and v0.5.12 shipped: each patch in one commit with the micro after it, so every
-        // build ran the micro and every game was filed under it, none under the patch.
+        // As v0.5.11 and v0.5.12 shipped: each patch with its micro in one commit, so every game was filed
+        // under the micro.
         let history = [
             step("v1", PatchTier::Major, &[]),
             step("v2", PatchTier::Patch, &[A]),
@@ -1081,8 +1034,7 @@ mod tests {
             step("v4b", PatchTier::Micro, &[]),
             step("v4c", PatchTier::Micro, &[]),
         ];
-        // v2's micro had games; v3 and its micro had none before v4 replaced them; v4, the newest
-        // patch, has none yet on any of its versions.
+        // v2's micro had games; v3 and its micro none before v4 replaced them; v4, the newest, none yet.
         let games = |version: &str| match version {
             "v1" => 4,
             "v2b" => 3,
@@ -1119,7 +1071,7 @@ mod tests {
             ]
         );
 
-        // Over the figures: at v2b every card's window opens at v2, so B no longer counts v1's game.
+        // At v2b every card's window opens at v2, so B no longer counts v1's game.
         let mut totals = StatsTotals::default();
         totals.fold(&game("m1", GameSource::Live, "v1", &[A, B]), false);
         totals.fold(&game("m2", GameSource::Live, "v2b", &[A, B]), false);
@@ -1168,7 +1120,7 @@ mod tests {
         assert_eq!(rows.keys().copied().collect::<Vec<i32>>(), [1, 2]);
         assert_eq!(rows[&1][0], 2);
         assert_eq!(rows[&2][0], 2);
-        // A mode the records are not read under counts none of them.
+        // A mode the records are not under counts none.
         assert!(
             windowed_swing_rows(
                 &totals,
@@ -1208,7 +1160,7 @@ mod tests {
             windowed_game_figures(totals, &history, "v3", mode, WindowRequest::Gated)
         };
 
-        // Two live games in v2's window and none before it: provisional, the AI game padding it.
+        // Two live games in v2's window, none before: provisional, padded by the AI game.
         let games = at(&totals, ModeFilter::All);
         assert_eq!(
             games.window,
@@ -1232,8 +1184,8 @@ mod tests {
             ]
         );
 
-        // At the gate the live games alone count: the records added without their games count in
-        // `records` and not in the figures, as a record folded before the figures were kept.
+        // At the gate live games alone count; records without games (folded before figures were kept) count
+        // in `records` only.
         add_live(&mut totals, "v2", PUBLIC_STATS_MIN_LIVE_GAMES);
         let games = at(&totals, ModeFilter::All);
         assert_eq!(games.window.source, WindowSource::Live);
@@ -1286,7 +1238,7 @@ mod tests {
         assert_eq!(random.card(A).map(|card| card.stats.in_deck.games), Some(1));
         assert_eq!(random.patch.source, WindowSource::Live);
 
-        // The pair of modes reads what each mode read on its own, summed.
+        // The pair of modes reads each mode's own figures, summed.
         let one = |mode| {
             read(ModeFilter::Only(mode))
                 .card(A)

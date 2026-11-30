@@ -1,5 +1,5 @@
-//! Reveal (R686): a backrow Trap or Field Trap shown to both players, still armed: Classic #88 Siphon Squad's
-//! "Start of Turn: Reveal" and Classic #65 Ace in the Hole's Radiant.
+//! Reveal (R686): a backrow Trap or Field Trap shown to both, still armed (Classic #88 Siphon Squad's
+//! "Start of Turn: Reveal", Classic #65 Ace in the Hole's Radiant).
 
 use jackioh_engine::testkit::*;
 
@@ -16,7 +16,7 @@ use super::fixtures::field::{doom, listener, playing};
 use super::fixtures::harness::{put, slot};
 use crate::rules::fixtures::harness::{live, matches_object};
 
-/// `reveal()` applied as `card`, the rng at the state's cursor, not written back.
+/// `reveal()` as `card`, rng at the state's cursor, not written back.
 fn reveal_as(state: &mut GameState, card: &CardInstance) {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -46,12 +46,12 @@ mod r686_reveal {
         reveal_as(&mut state, &trap);
 
         assert_eq!(live(&state, &trap.id).revealed, Some(true));
-        // The opponent sees the face, not a back.
+        // The opponent sees the face.
         assert!(matches_object(
             &backrow_seen_by(&state, PlayerId::P2, 0),
             &json!({ "faceDown": false, "defId": doom.id })
         ));
-        // …but unfired: a merely revealed Trap still answers.
+        // …unfired: a revealed Trap still answers.
         assert!(!is_spent(&state, &live(&state, &trap.id)));
     }
 

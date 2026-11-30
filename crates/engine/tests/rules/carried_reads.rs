@@ -1,8 +1,6 @@
-//! R1824000: every walk of a side's acting cards takes a carried Unit once, a Unit for every rule (R446), its
-//! text read wherever a field card's is; a Unit standing in a backrow zone (R1081000) once too, its draw
-//! limit and trigger multiplier asked once a read.
-//!
-//! Fixtures: a `cu-` carrier and `fx-` Units from 18241 (BUILD §0).
+//! R1824000: every walk of a side's acting cards takes a carried Unit once, a Unit to every rule (R446), its
+//! text read as a field card's; a backrow-standing Unit (R1081000) once too, its draw limit and trigger
+//! multiplier asked once a read. Fixtures: `cu-` carrier, `fx-` Units from 18241 (BUILD §0).
 
 use std::cell::Cell;
 
@@ -16,7 +14,7 @@ const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
 const CARRIER_LANE: i32 = 2;
-/// The lane where a Unit stands in the backrow alone (R1081000).
+/// The lane of a Unit alone in the backrow (R1081000).
 const STANDING_LANE: i32 = 4;
 const CREDIT: i32 = 3;
 const ECHO: i32 = 1;
@@ -26,7 +24,7 @@ const MANA: i32 = 10;
 
 // Fixtures.
 
-/// A Field Spell that carries a Unit (R446).
+/// A Field Spell carrying a Unit (R446).
 fn carrier() -> CardDef {
     json_as(json!({
         "id": "cu-carrier",
@@ -49,7 +47,7 @@ fn rider() -> CardDef {
 fn pricer() -> CardDef {
     unit_def(18243, json!({}))
 }
-/// Its controller may play any card from their graveyard (E11).
+/// Its controller may play any card from their GY (E11).
 fn grantor() -> CardDef {
     unit_def(18244, json!({}))
 }
@@ -61,7 +59,7 @@ fn striker() -> CardDef {
 fn drought() -> CardDef {
     unit_def(18246, json!({}))
 }
-/// Jlarna's credit line, Tributed at the end of a turn it went unused (R1223, R1225).
+/// Jlarna's credit line, Tributed at the end of a turn unused (R1223, R1225).
 fn lender() -> CardDef {
     unit_def(18247, json!({}))
 }
@@ -73,7 +71,7 @@ fn twin() -> CardDef {
 fn paranoid() -> CardDef {
     unit_def(18249, json!({}))
 }
-/// A Flying Unit in a backrow zone (R1081000), counting each ask of its draw limit and multiplier.
+/// A Flying Unit in a backrow zone (R1081000), counting asks of its draw limit and multiplier.
 fn flyer() -> CardDef {
     unit_def(18250, json!({ "keywords": [{ "kind": "Flying" }] }))
 }
@@ -181,7 +179,7 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-/// The carrier in p1's backrow, a `def_id` Unit on it: the state, carrier and Unit.
+/// p1's backrow carrier with a `def_id` Unit on it: (state, carrier, Unit).
 fn carrying(seed: &str, def_id: &str) -> (GameState, CardInstance, CardInstance) {
     let mut state = board(seed);
     let carrier = put(

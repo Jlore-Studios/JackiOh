@@ -1,5 +1,5 @@
-//! R1714000: the concealed copy dry runs (R222) and the autopilot's tries (R1183003) play on keeps no record
-//! its viewer may not read: states differing only there give the same copy and scores.
+//! R1714000: the concealed copy dry runs (R222) and autopilot tries (R1183003) play on holds nothing its
+//! viewer may not read; states differing only there give one copy and score.
 
 use jackioh_engine::effects::{answered_correctly, choose_answer, damage, guess_secret};
 use jackioh_engine::subsystems::autopilot;
@@ -17,7 +17,7 @@ use crate::rules::fixtures::outside_data::register_outside_data;
 const SNARE: &str = "cc-snare";
 const OTHER_SNARE: &str = "cc-other-snare";
 const QUIZ: &str = "cc-quiz";
-/// A vanilla Unit dealt to both seats' hands and libraries.
+/// A vanilla Unit in both seats' hands and libraries.
 const FILLER: &str = "fx-10";
 const OWN_BOARD: &str = "fx-3";
 const ANSWERED: &str = "answered";
@@ -99,7 +99,7 @@ fn entry(def_id: &str) -> LastBoardEntry {
     }
 }
 
-/// Writes into `state` every record a viewer may not read (p2's hidden secret holds `choice`).
+/// Writes every record a viewer may not read into `state` (p2's secret holds `choice`).
 fn hide_records(state: &mut GameState, deck: &str, their_board: &str, choice: SecretChoice) {
     state.opening = Some(OpeningRecord {
         decks: (vec![deck.to_string()], vec![deck.to_string()]),
@@ -201,7 +201,7 @@ mod r1714000_a_dry_runs_concealed_copy {
             .expect("the snapshot holds the trap");
         assert_eq!(real.def_id, SNARE);
 
-        // The other seat reads its own secret and board, not p1's.
+        // The other seat reads its own secret and board.
         let theirs = concealed_copy(&state, P2);
         assert_eq!(choice_of(&theirs, "secret-theirs"), Some(SecretChoice::Attack));
         assert_eq!(choice_of(&theirs, "secret-mine"), None);

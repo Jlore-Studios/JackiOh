@@ -1,7 +1,8 @@
-//! The Lock variants and Unlock (B5 E20; SPEC §3.2 Lock): a whole lane (Classic #71 Lane Eater), the zone a
-//! permanent was just played into (Classic #84 Lockdown, Classic+ #34 Memory Leak), a random unLocked zone
-//! (Classic+ #34), the firing trap's own zone (Classic+ #1 Doom Shroom), Unlock (Classic+ #77 Anti-Softlock)
-//! and a random Locked zone's (Meditative #27 Clip-Farming Lawyer, R900). Fixtures: `fixtures/field.rs`.
+//! Lock variants and Unlock (B5 E20; SPEC §3.2 Lock): a lane (Classic #71 Lane Eater), the zone a permanent
+//! was just played into (Classic #84 Lockdown, Classic+ #34 Memory Leak), a random unLocked zone
+//! (Classic+ #34), the firing trap's zone (Classic+ #1 Doom Shroom), Unlock (Classic+ #77
+//! Anti-Softlock) and a random Locked zone's (Meditative #27 Clip-Farming Lawyer, R900), on
+//! `fixtures/field.rs`.
 
 use jackioh_engine::effects::counters::{lock, unlock};
 use jackioh_engine::effects::locks::{
@@ -19,7 +20,7 @@ struct Played {
     id: String,
 }
 
-/// `def_id` played from p1's hand (Radiant when asked, mana flushed) through `reduce`, into `zone` if named.
+/// `def_id` played from p1's hand (Radiant if asked, mana flushed) via `reduce`, into `zone` if named.
 fn play(state: &mut GameState, def_id: &str, zone: Option<(Row, i32)>, radiant: bool) -> Played {
     let Some(card) = in_hand(state, def_id, PlayerId::P1, 1).into_iter().next() else {
         panic!("no card");

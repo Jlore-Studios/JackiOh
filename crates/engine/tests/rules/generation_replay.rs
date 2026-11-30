@@ -1,6 +1,6 @@
 //! Whole games on generation-fixture decks (docs/classic-sets.md B5 E19, E23–E25), played by §10.7's random
-//! policy and folded back from their logs (§9.2, §9.3): every placement prompt, fusion, digest id, transform
-//! and recruit replays to the same state, and every paused state survives a JSON round trip.
+//! policy and folded from their logs (§9.2, §9.3): prompts, fusions, digest ids, transforms and recruits
+//! replay alike; paused states survive JSON.
 
 use jackioh_engine::testkit::*;
 
@@ -11,7 +11,7 @@ use crate::rules::fixtures::generation::{
 };
 use crate::rules::fixtures::harness::{round_trip, setup_catalog};
 
-/// The generation fixtures, then vanilla units from `fx-1` up to a legal `DECK_SIZE` deck (§2.6).
+/// The generation fixtures, then `fx-1` vanillas to a legal `DECK_SIZE` (§2.6).
 fn deck() -> Vec<String> {
     let mut deck: Vec<String> = [
         plague_book.clone(),
@@ -41,7 +41,7 @@ fn deck() -> Vec<String> {
     deck
 }
 
-/// What a game reached, so the run can assert it exercised the systems it replays.
+/// What a game reached: the run asserts it hit each system.
 #[derive(Clone, Copy, Debug, Default)]
 struct Reached {
     prompts: usize,
@@ -151,7 +151,7 @@ mod e19_e23_e25_whole_games_replay_s9_3 {
             total.summons += game.reached.summons;
         }
         assert_eq!(deck().len(), DECK_SIZE as usize);
-        // Seeded end to end, so what the run reaches is fixed; it must reach every system.
+        // Seeded end to end, so the reach is fixed; it must reach every system.
         assert!(total.prompts > 0);
         assert!(total.placements > 0);
         assert!(total.fusions > 0);

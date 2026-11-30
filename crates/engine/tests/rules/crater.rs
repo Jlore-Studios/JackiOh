@@ -1,6 +1,6 @@
-//! Crater (#783, R783010, R783011, R1850006, R4693000): a Unit Locks its zone as it arrives, however, before
-//! its Cry; a Trap as revealed; a Field Spell as it enters; a GIGA card its four zones. The Lock is R688's:
-//! it refuses plays, a Stack play included, and outlasts the card.
+//! Crater (#783, R783010, R783011, R1850006, R4693000): a Unit Locks its zone on arrival, however, before its
+//! Cry; a Trap when revealed; a Field Spell on entering; a GIGA card its four zones. The Lock is R688's: it
+//! refuses plays, Stack plays too, and outlasts the card.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::is_locked;
@@ -142,7 +142,7 @@ mod r783010_crater_arrivals {
     fn r783010_a_cloaked_crater_unit_locks_the_unit_zone_it_reveals_into() {
         let mut state = playing("r783010-cloaked");
         let card = in_hand(&mut state, &crater_cloaked().id, P1);
-        // A card still to play, so the turn does not end.
+        // A card to play keeps the turn open.
         in_hand(&mut state, &plain_unit().id, P1);
         state = act(
             &state,
@@ -255,7 +255,7 @@ mod r783011_crater_traps {
         // Crater on a Spell does nothing (a Field Spell's is R1850006's).
         let mut spells = playing("r783011-spell");
         let spell = in_hand(&mut spells, &crater_spell().id, P1);
-        // A card still to play, as above.
+        // A card to play, as above.
         in_hand(&mut spells, &plain_unit().id, P1);
         let spells = act(
             &spells,
@@ -333,7 +333,7 @@ mod r4693000_giga_craters {
     };
     use super::super::fixtures::harness::{live, run_effect, run_on_sink};
 
-    /// p1's main phase, `hand` in hand (each given Crater, as a Nerf may) and `field` on the board.
+    /// p1's main phase, `hand` in hand (each given Crater, as a Nerf may), `field` on the board.
     fn board(seed: &str, hand: Value, field: Value) -> Scenario {
         register_giga_fixtures();
         let mut s = scenario(json!({

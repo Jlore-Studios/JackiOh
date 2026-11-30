@@ -1,5 +1,5 @@
-//! The two cost-changing effects (BUILD M3-T1): R65's order of inputs, read through `effectiveCost` alone,
-//! and R78: both travel with the card.
+//! The two cost-changing effects (BUILD M3-T1): R65's input order, read through `effectiveCost` alone, and
+//! R78: both travel with the card.
 
 use jackioh_engine::effects::{PlayerModifierSpec, set_cost_mod, set_cost_override};
 use jackioh_engine::testkit::*;
@@ -17,7 +17,7 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// The card is looked up by id, so the context sees it as it stands.
+/// Looked up by id, so the context sees the card as it stands.
 fn run(sink: &mut EngineSink<'_>, effect: Effect, options: RunOptions) {
     let RunOptions {
         self_,
@@ -252,7 +252,7 @@ mod set_cost_override_s6_3_cost_r65_m3_t1 {
             },
         );
         assert_eq!(live(&state, &dear).cost_override, Some(0));
-        // R65 starts from the override and still adds costMod.
+        // R65 starts from the override, still adding costMod.
         assert_eq!(
             effective_cost(&state, &live(&state, &dear), CostOptions::default()),
             3
@@ -386,7 +386,7 @@ mod set_cost_override_s6_3_cost_r65_m3_t1 {
             Default::default(),
         );
 
-        // R766: a graveyard takes both cost layers with the buffs: its printed (1).
+        // R766: a GY takes both cost layers with the buffs: its printed (1).
         let after = live(&state, &unit);
         assert_eq!(after.cost_mod, 0);
         assert_eq!(after.cost_override, None);
