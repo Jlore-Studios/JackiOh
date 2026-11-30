@@ -22646,9 +22646,11 @@
         "by": "`muse` (medium)",
         "sha": "61a5a4c92a03b7a1300f7432fad9bc818bb349c0"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-30T10:25:51Z",
+      "forced": false,
       "handoff": {
         "at": "2026-11-30T11:04:57Z",
         "family": "muse",
@@ -22658,6 +22660,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an emote the practice AI queued is dropped with its game, so it never pops up in the next game or plays over the menus\"} -->\n- ## What changed\n- [emotes.ts](/home/agent-muse/actions-runner/_work/_temp/work/item-5533/apps/web/src/practice/emotes.ts): a queued practice-AI emote now belongs to the game it was scheduled in.\n- - `schedule` removes its own timer in place (`splice`), so the timer list keeps one stable identity instead of being replaced on every fire.\n- - Each timer captures its `deal` and, at fire time, returns early unless that deal is still current and the live `config` still matches it. The config check catches going back to setup, where `deal` is kept but `config` goes null.\n- - The cleanup effect now runs on `[deal, config]` (was `[deal]`) and on unmount, clearing whatever is pending.\n- - Within one game nothing changes: same `deal`/`config` identity means timers fire on schedule, on the AI's seat.\n- [emotes.test.ts](/home/agent-muse/actions-runner/_work/_temp/work/item-5533/apps/web/src/practice/emotes.test.ts): new hook-test block (`renderHook` + fake timers). A mocked `bots` answers scripted intents per snapshot update and delegates to the real module otherwise, so the existing proving block\u2026\n- No spec, ruling, Rust, or config changes; no new ruling IDs anywhere in the new code.\n- ## How it was tested\n- - `pnpm --dir apps/web test src/practice/emotes.test.ts` \u2014 8/8 pass (4 existing + 4 new).\n- - Negative control (unfixed hook restored from HEAD, then fix re-applied): the new-game test fails (`receive` called twice \u2014 the stale emote leaks) and the back-to-setup test fails; unmount and within-game pass both ways. Repeated for the final code shape with the same result.\n- - `pnpm --dir apps/web exec vitest run --project web src/dungeon/fight/FightScreen.test.tsx src/assault/fight/FightScreen.test.tsx` \u2014 65/65 pass on the final shape.\n- - `pnpm exec eslint` on both files \u2014 clean, with no change to `eslint-suppressions.json`. `pnpm --dir apps/web typecheck` \u2014 passes (this box needs `NODE_OPTIONS=--max-old-space-size=6144`; the default 2 GB heap OOMs and core-dumps).\n- - `cargo jackioh spec check` not run: no ruling added or cited.\n- ## Decisions the issue did not settle\n- - `configRef` is assigned in a no-deps effect rather than during render as planned, and the cleanup keeps the `const held = timers.current` capture rather than a live read. Both departures were forced by the `react-hooks` lint (`refs` count suppression would have been exceeded; live read trips `exh\u2026\n- - The acceptance test queues the second emote only after the first fires. Queuing both up front does not leak even on `main` (the stale captured array still holds both IDs), so that shape cannot prove the fix; the accepted shape is the exact leak the issue describes.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5533 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5533/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5533,
       "kind": "review",
       "live": "reviewing",
