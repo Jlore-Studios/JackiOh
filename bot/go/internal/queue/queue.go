@@ -39,7 +39,6 @@ func cfgOthers(v any) []*identity.Other {
 	return v.([]*identity.Other)
 }
 
-// modeLabel is one entry of config.MODE_LABELS, read in order.
 type modeLabel struct{ label, mode string }
 
 func modeLabels() []modeLabel {
@@ -50,8 +49,7 @@ func modeLabels() []modeLabel {
 	return out
 }
 
-// difficultyLabel is config.DIFFICULTY_LABELS read for a lowercased label name, a retired one as
-// what it became (`difficulty:easy` is medium, #2748).
+// difficultyLabel reads a lowercased label name as a difficulty, a retired one as what it became.
 func difficultyLabel(lowered string) (string, bool) {
 	return config.LabelDifficulty(lowered)
 }
@@ -97,11 +95,10 @@ func LabelNames(thread *pyjson.Object) map[string]bool {
 	return names
 }
 
-// SetStateLabel leaves exactly `wanted` (or none) of the queue's state labels on the thread. A
-// pull request back in the queue is no longer ready to merge, so `ready for merge` comes off. A
-// thread that leaves the queue waits for no owner any more, so `bot:waiting` comes off unless it
-// stays queued. A thread that leaves `bot:blocked` waits for no decision any more, so
-// `needs decision` comes off (#2986).
+// SetStateLabel leaves exactly `wanted` (or none) of the queue's state labels on the thread. A pull
+// request back in the queue is no longer ready to merge (`ready for merge` comes off); a thread
+// that leaves the queue waits for no owner (`bot:waiting` comes off unless it stays queued); one
+// that leaves `bot:blocked` waits for no decision (`needs decision` comes off, #2986).
 func SetStateLabel(ctx *hctx.Context, number int, current map[string]bool, wanted string) {
 	for _, name := range StateLabels {
 		if current[name] && name != wanted {
@@ -122,7 +119,6 @@ func SetStateLabel(ctx *hctx.Context, number int, current map[string]bool, wante
 	}
 }
 
-// LiveLabelOn is the first label on the thread that says a run holds it (`config.HeldLabels`), or "".
 func LiveLabelOn(names map[string]bool) string {
 	for _, label := range config.HeldLabels {
 		if names[label] {
@@ -132,14 +128,12 @@ func LiveLabelOn(names map[string]bool) string {
 	return ""
 }
 
-// Merging marks a bot pull request whose auto-merge the bot just turned on (`bot:merging`, #2748).
 func Merging(ctx *hctx.Context, number int, current map[string]bool) {
 	if !current[config.LabelMerging] {
 		ctx.GH.AddLabels(number, []string{config.LabelMerging})
 	}
 }
 
-// NotMerging takes `bot:merging` off a pull request whose auto-merge went off, or that merged or closed.
 func NotMerging(ctx *hctx.Context, number int, current map[string]bool) {
 	if current[config.LabelMerging] {
 		ctx.GH.RemoveLabel(number, config.LabelMerging)
@@ -186,9 +180,9 @@ func haltNote(ctx *hctx.Context, s *pyjson.Object) string {
 	return ""
 }
 
-// IsHuman: labelled `human` (whatever its case), `human required` (#793: the bot found it needs
-// what only a person can do, `deliver.Deliverer._needs_person`), or, for every queue path,
-// `tracking` (#2748): people's, which the bot never queues, plans, builds or splits.
+// IsHuman: labelled `human` (whatever its case), `human required` (#793,
+// `deliver.Deliverer._needs_person`), or `tracking` (#2748): people's, which the bot never queues,
+// plans, builds or splits.
 func IsHuman(names map[string]bool) bool {
 	low := lowered(names)
 	return low[config.LabelHuman] || low[config.LabelHumanRequired] || low[config.LabelTracking]
@@ -198,7 +192,6 @@ func IsTracking(names map[string]bool) bool {
 	return lowered(names)[config.LabelTracking]
 }
 
-// KeptBy is the label that keeps the thread from the bot (`IsHuman`), in that order, or "".
 func KeptBy(names map[string]bool) string {
 	low := lowered(names)
 	for _, label := range []string{config.LabelHuman, config.LabelHumanRequired, config.LabelTracking} {
@@ -210,7 +203,7 @@ func KeptBy(names map[string]bool) string {
 }
 
 // Owning is what follows another bot's prefix on a label that makes the thread that bot's (#60):
-// its queue and state labels, its pull request, modes and trees; not a stale `planned` or `stuck`.
+// queue and state labels, pull request, modes and trees; not a stale `planned` or `stuck`.
 var Owning = slices.Concat([]string{"build", "revise", "cross-review"}, config.LiveRuns,
 	[]string{"working", "blocked", "pr-open", "pr", "merging", "waiting", "waiting-turn", "needs-plan",
 		"oneshot", "split", "split-bot", "fullsend", "tree"})
@@ -243,8 +236,7 @@ func OwnerReply(number int, other *identity.Other) string {
 		other.LabelPrefix, other.Login)
 }
 
-// ModeOf is how a queued issue is built (#60): the first of the bot's modes whose label is on it,
-// or "" for a plain build.
+// ModeOf is the first of the bot's modes whose label is on the issue (#60), or "" for a plain build.
 func ModeOf(names map[string]bool) string {
 	low := lowered(names)
 	for _, ml := range modeLabels() {
@@ -255,8 +247,7 @@ func ModeOf(names map[string]bool) string {
 	return ""
 }
 
-// SetMode leaves exactly `mode`'s label (or none, for "") of the mode labels on the issue; returns
-// the labels it has after.
+// SetMode leaves exactly `mode`'s label (or none) of the mode labels on the issue; returns the labels after.
 func SetMode(ctx *hctx.Context, number int, names map[string]bool, mode string) map[string]bool {
 	labels := modeLabels()
 	wanted := map[string]bool{}
@@ -294,30 +285,26 @@ func SetMode(ctx *hctx.Context, number int, names map[string]bool, mode string) 
 	return after
 }
 
-// ModeWords is how each mode says what it will do, for the reply that queues it.
 var ModeWords = map[string]string{"": "build it", "oneshot": "build it in one run with fullsend",
 	"split":     "split it into sub-issues I build",
 	"split-bot": "split it into sub-issues the night bot builds",
 	"fullsend": "split it into parts that land on one branch, then reconcile them into " +
 		"one pull request"}
 
-// IsFullsend: queued in that mode (`mode_of`), or its record says its tree was split for
-// fullsend (#505). Its own branch is the one its parts land on.
+// IsFullsend: queued in that mode, or its record says its tree was split for fullsend (#505).
 func IsFullsend(mode string, record *pyjson.Object) bool {
 	tree := record.Obj("tree")
 	return mode == "fullsend" || tree.Get("mode") == "fullsend"
 }
 
-// IsPart: a fullsend part (#505): its record says it lands on its tree's branch (deliver wrote it
-// when it opened the part, or `adopt` when it took in an issue).
+// IsPart: a fullsend part (#505): its record says it lands on its tree's branch.
 func IsPart(record *pyjson.Object) bool {
 	parent := py.MustInt(py.Or(record.Get("part_of"), 0))
 	return parent != 0 && record.Get("onto") == BranchForIssue(parent)
 }
 
-// PartBuilder is the subscription whose run built fullsend part `record` (#2748, section 2), the
-// one its tree's reconcile may send it back to: `built_by` (`deliver.LandPart`), or, for a part
-// landed before that was kept, its owner then. "" for none.
+// PartBuilder is the subscription whose run built fullsend part `record` (#2748, section 2), which
+// its tree's reconcile may send it back to: `built_by` (`deliver.LandPart`), or its owner then.
 func PartBuilder(record *pyjson.Object) string {
 	if builder := py.OrStr(record.Get("built_by"), ""); builder != "" {
 		return builder
@@ -339,7 +326,6 @@ func PartsReply(number int, parts []int) string {
 		"closed.", number, refs(parts), BranchForIssue(number))
 }
 
-// HumanReply is the reply to a request for a thread `IsHuman` keeps from the bot.
 func HumanReply(number int, names map[string]bool /* = frozenset() */) string {
 	low := lowered(names)
 	if KeptBy(names) == config.LabelTracking {
@@ -356,7 +342,6 @@ func HumanReply(number int, names map[string]bool /* = frozenset() */) string {
 		"label off to hand it to me.", number, config.LabelHuman)
 }
 
-// labelNote is what `difficulty:hard` on the thread changes about who takes it.
 func labelNote(names map[string]bool) string {
 	if DifficultyOf(names, "") == "hard" {
 		return " It is labelled `difficulty:hard`, so only Opus plans, builds and reviews it."
@@ -385,8 +370,7 @@ func labelled(names map[string]bool) []string {
 	return found
 }
 
-// DifficultyOf is the hardest `difficulty:*` label on the thread (whatever its case) or `carried`
-// (its issue's, kept on a bot PR's record, or a floor the bot raised it to), else `medium`.
+// DifficultyOf is the hardest `difficulty:*` label on the thread or `carried`, else `medium`.
 func DifficultyOf(names map[string]bool, carried string /* = "" */) string {
 	found := labelled(names)
 	if d := config.AsDifficulty(carried); d != "" {
@@ -395,14 +379,12 @@ func DifficultyOf(names map[string]bool, carried string /* = "" */) string {
 	return hardest(found, config.DefaultDifficulty)
 }
 
-// The hardest `difficulty:*` label on the thread, or "" for none.
 func LabelledDifficulty(names map[string]bool) string {
 	return hardest(labelled(names), "")
 }
 
-// CarriedDifficulty is what the state file carries for a thread's difficulty: a bot pull request's
-// issue's (`difficulty`) and a floor the bot raised it to (`difficulty_floor`), the harder; a
-// retired difficulty reads as what it became.
+// CarriedDifficulty is what the state file carries for a thread's difficulty: its issue's
+// (`difficulty`) or the floor the bot raised it to (`difficulty_floor`), the harder.
 func CarriedDifficulty(record *pyjson.Object) string {
 	var found []string
 	for _, key := range []string{"difficulty", "difficulty_floor"} {
@@ -415,11 +397,10 @@ func CarriedDifficulty(record *pyjson.Object) string {
 
 // RatingSource is who set the item's difficulty label: `bot` when its record's rating
 // (`difficulty_by`) names the label it carries, `person` for any other, "" for none (#317 part 8).
-// The bot never replaces a person's label.
 func RatingSource(names map[string]bool, record *pyjson.Object) string {
 	label := LabelledDifficulty(names)
 	by := record.Obj("difficulty_by")
-	// A rating from before #2748 may say easy, which reads as medium.
+	// A pre-#2748 rating may say easy, which reads as medium.
 	if label != "" && config.AsDifficulty(py.OrStr(by.Get("difficulty"), "")) == label {
 		return "bot"
 	}
@@ -429,18 +410,17 @@ func RatingSource(names map[string]bool, record *pyjson.Object) string {
 	return ""
 }
 
-// Rated: someone has said how hard it is (a `difficulty:*` label, the bot's rating, or a recorded
-// difficulty). An unrated item counts as medium for routing; a medium or strong model rates it
-// when it plans it (#317 part 8).
+// Rated: a `difficulty:*` label, the bot's rating, or a recorded difficulty. An unrated item counts
+// as medium for routing; a medium or strong model rates it when it plans it (#317 part 8).
 func Rated(names map[string]bool, record *pyjson.Object) bool {
 	return LabelledDifficulty(names) != "" || record.Truthy("difficulty_by") ||
 		CarriedDifficulty(record) != ""
 }
 
 // QueueBuild queues an issue for building and returns the reply line. `ask` is the comment that
-// asked, kept on the queued record (`asks`). `mode` is how to build it (#60): one of the bot's
-// modes, "" for a plain build (its mode labels come off), or nil to leave them. A fullsend issue
-// whose parts are still open is not queued (#505): the sweep queues its reconcile once they close.
+// asked, kept on the queued record (`asks`). `mode` is one of the bot's modes, "" for a plain
+// build (mode labels come off), or nil to leave them. A fullsend issue whose parts are still open
+// is not queued (#505): the sweep queues its reconcile once they close.
 func QueueBuild(ctx *hctx.Context, number int, by string, force bool /* = False */, labelPresent bool /* = False */, ask *asks.Ask /* = None */, mode *string /* = None */) string {
 	issue := ctx.GH.GetIssue(number)
 	if issue.Has("pull_request") {
@@ -485,7 +465,6 @@ func QueueBuild(ctx *hctx.Context, number int, by string, force bool /* = False 
 	if mode != nil {
 		asked = *mode
 	}
-	// Only a fullsend issue or a tree can have parts still landing (#505).
 	record := pyjson.New()
 	if asked == "fullsend" || names[config.LabelTree] {
 		record = recordOf(ctx.Store.Load(), number)
@@ -515,7 +494,6 @@ func QueueBuild(ctx *hctx.Context, number int, by string, force bool /* = False 
 		}
 	}
 	if asked == "" {
-		// A plain build of a parent with open sub-issues is a fullsend tree's (#2748, section 2).
 		if record.Len() == 0 {
 			record = recordOf(ctx.Store.Load(), number)
 		}
@@ -538,10 +516,9 @@ func QueueBuild(ctx *hctx.Context, number int, by string, force bool /* = False 
 		words = "reconcile its parts into one pull request" // split already (#505)
 	}
 	if labelSuggestion := config.LabelSuggestion; names[labelSuggestion] {
-		// A person queued one of my suggestions, which is their yes to it (#664). Its record remembers it
-		// was one, so if it comes to nothing it is logged as such (#797), and it joins the log of
-		// decisions the judge reads (`declined.Approved`); queued by the bot, it had no one's vote
-		// (`plan.AutoApprove`).
+		// A person queued one of my suggestions, which is their yes (#664). Its record remembers it was
+		// one, so it is logged if it comes to nothing (#797) and joins the log the judge reads
+		// (`declined.Approved`); queued by the bot it had no one's vote (`plan.AutoApprove`).
 		ctx.GH.RemoveLabel(number, labelSuggestion)
 		ctx.Store.Update(func(s *pyjson.Object) any {
 			stateItem(s, number).Set("suggestion", true)
@@ -574,13 +551,12 @@ func QueueBuild(ctx *hctx.Context, number int, by string, force bool /* = False 
 		labelNote(names))
 }
 
-// Adopt is `fullsend` on an issue whose sub-issues someone opened already, a tracker split by
-// hand: they are its parts, with no split (#505). Its branch is made at `main`'s head; each open
-// sub-issue the bot may build gets the record that sends its build there (`is_part`), and is
-// queued if it was not; the issue becomes a tree, whose reconcile the sweep queues once every
-// sub-issue has closed (`sweep._trees`). One labelled `human` or the other bot's, one a run
-// holds, or one with a pull request of mine open finishes on `main` as it is, and the reconcile
-// waits for it to close too.
+// Adopt is `fullsend` on an issue whose sub-issues someone opened already: they are its parts,
+// with no split (#505). Its branch is made at `main`'s head; each open sub-issue the bot may build
+// gets the record that sends its build there (`is_part`) and is queued if it was not; the issue
+// becomes a tree, whose reconcile the sweep queues once every sub-issue has closed
+// (`sweep._trees`). A `human` or other bot's sub-issue, one a run holds, or one with a pull request
+// of mine open finishes on `main` as it is, and the reconcile waits for it to close too.
 func Adopt(ctx *hctx.Context, number int, names map[string]bool, children []*pyjson.Object, by string) string {
 	onto := BranchForIssue(number)
 	unread := ""
@@ -681,14 +657,13 @@ func Adopt(ctx *hctx.Context, number int, names map[string]bool, children []*pyj
 	return said
 }
 
-// QueuedParent is the sub-issues of `issue`, queued for a plain build (`record` its state), when
-// this bot adopts it as a fullsend tree by itself (#2748, section 2; `fullsend_adopt`): one is
-// open, and `issue` is an open issue the bot may build that is no tree, part or sub-issue of
-// another (trees never nest), with no pull request of mine open and no run holding it. nil for
-// any other issue, and `unread` when its sub-issues could not be read. A `human` or `tracking`
-// issue, and the other bot's, are never adopted. `QueueBuild` and the claim of a queued build
-// (`plan.Claim`) ask it; GitHub's `sub_issues_summary` spares the call for an issue with no
-// sub-issue.
+// QueuedParent is the sub-issues of `issue`, queued for a plain build, when this bot adopts it as
+// a fullsend tree by itself (#2748, section 2; `fullsend_adopt`): one is open, and `issue` is an
+// open issue the bot may build that is no tree, part or sub-issue of another (trees never nest),
+// with no pull request of mine open and no run holding it. nil for any other issue, and `unread`
+// when its sub-issues could not be read. A `human`, `tracking` or other bot's issue is never
+// adopted. `QueueBuild` and `plan.Claim` ask it; `sub_issues_summary` spares the call for an issue
+// with no sub-issue.
 func QueuedParent(ctx *hctx.Context, issue *pyjson.Object, record *pyjson.Object) ([]*pyjson.Object, string) {
 	names := LabelNames(issue)
 	if !ctx.Cfg.FullsendAdopt || !slices.Contains(config.Modes, "fullsend") || issue.Has("pull_request") ||
@@ -756,8 +731,8 @@ func HoldMerge(ctx *hctx.Context, pull *pyjson.Object) {
 // RequeueCleared puts a bot pull request back in `main`'s merge queue when the queue took its
 // cleared head out and no failed build says why (`events.on_queue_ci` never heard): it conflicted
 // with a pull request ahead that then failed, or its checks ran past the queue's timeout. Only when
-// the queue's removal is the last thing that touched its auto-merge, and once for each commit
-// `main` is at. The housekeeping pass calls it. Returns a note of what it did, or "".
+// the queue's removal is the last thing that touched its auto-merge, once per commit `main` is at.
+// The housekeeping pass calls it. Returns a note, or "".
 func RequeueCleared(ctx *hctx.Context, pull *pyjson.Object, record *pyjson.Object) string {
 	head := py.OrStr(pull.Obj("head").Get("sha"), "")
 	node := py.OrStr(pull.Get("node_id"), "")
@@ -794,13 +769,12 @@ func RequeueCleared(ctx *hctx.Context, pull *pyjson.Object, record *pyjson.Objec
 }
 
 // CIRerunsLeft is how many more times CI may run again with no commit on the head a CI fix is for
-// (`ci_sha`), out of `allowed` (`ci_reruns`, #2948); each re-run is counted in `ci_reruns`, by head.
+// (`ci_sha`), out of `allowed` (`ci_reruns`, #2948), counted by head.
 func CIRerunsLeft(record *pyjson.Object, allowed int) int {
 	sha := py.OrStr(record.Get("ci_sha"), "")
 	return max(0, allowed-py.MustInt(py.Or(record.Obj("ci_reruns").Get(sha), 0)))
 }
 
-// QueueRevise queues a pull request for a revision and returns the reply line.
 func QueueRevise(ctx *hctx.Context, number int, by string, force bool /* = False */, source string /* = "request" */, labelPresent bool /* = False */, extra *pyjson.Object /* = None */, ask *asks.Ask /* = None */) string {
 	pull := ctx.GH.GetPull(number)
 	if pull.Get("state") != "open" {
@@ -822,8 +796,7 @@ func QueueRevise(ctx *hctx.Context, number int, by string, force bool /* = False
 			"with your comment.", number)
 	}
 	if waits {
-		// Its own review run has not started (#2748): the revision goes first, and chains an own review
-		// run of its own.
+		// Its own review run has not started (#2748): the revision goes first and chains an own review run.
 		ctx.Store.Update(func(s *pyjson.Object) any {
 			stateItem(s, number).Pop(OwnReviewKey)
 			return nil
@@ -901,7 +874,7 @@ func QueueReview(ctx *hctx.Context, number int, by string, floor string /* = "" 
 	return fmt.Sprintf("Queued a review run of #%d%s; I will do it %s.", number, tier, when(ctx, s))
 }
 
-// startNow starts a forced run. If GitHub refuses, the item stays queued and forced, and the next
+// startNow starts a forced run. If GitHub refuses, the item stays queued and forced; the next
 // hourly run starts it.
 func startNow(ctx *hctx.Context, number int, mode string, queued string) string {
 	if exc, ok := herr.Catch[*herr.GitHubError](func() { ctx.Dispatch(&number, true, mode) }); ok {
@@ -911,8 +884,8 @@ func startNow(ctx *hctx.Context, number int, mode string, queued string) string 
 	return fmt.Sprintf("%s and started a run now (`--force`).", queued)
 }
 
-// queued is a fresh request: it clears a stop, the failure and interruption counts and any
-// pending note, and keeps `ci_fixes`, which only a person's `forget` clears.
+// queued is a fresh request: it clears a stop, the failure and interruption counts and any pending
+// note, and keeps `ci_fixes` (only a person's `forget` clears it).
 func queued(s *pyjson.Object, number int, kind string, by string, force bool, ctx *hctx.Context, ask *asks.Ask /* = None */) {
 	record := stateItem(s, number)
 	record.Set("kind", kind).Set("queued_at", clock.ISO(ctx.Now())).Set("requested_by", by).
@@ -921,7 +894,6 @@ func queued(s *pyjson.Object, number int, kind string, by string, force bool, ct
 	asks.Note(record, ask)
 }
 
-// Remember a request that arrived while a run held the thread; deliver requeues it.
 func pending(ctx *hctx.Context, number int, by string, ask *asks.Ask /* = None */) {
 	change := func(s *pyjson.Object) any {
 		record := stateItem(s, number)
