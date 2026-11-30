@@ -47100,5 +47100,10 @@
     "issue": 2890,
     "pinned": true
   },
+  "usage_spool": {
+    "runs": [
+      "2026-11-30T06:51:25Z,46355391187,claude-8,opus,build,5497,hard,infra,infra,,,,,,,,,,41.3,claude-8,none,,"
+    ]
+  },
   "version": 1
 }
