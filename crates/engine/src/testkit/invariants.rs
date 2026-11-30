@@ -1294,8 +1294,8 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// lawful ones. Each event is the doing of what the step's run record (`log`, `testkit::seams`) says
 /// pushed it, read as I21 reads it (R5432000, R5500000): the innermost card whose effect list was
 /// running, or a game step (the state check, an attack, a turn's start or end, a turn played out inside
-/// the step), which is no card's; a list another card's runs inside, a Spell its Cry plays, is that
-/// card's until it ends (R4604013). The lawful ones:
+/// the step), which is no card's; a list run inside another's (a Spell a sweep's Cry plays) is its own
+/// card's until it ends, and the outer card's again after it (R4604013). The lawful ones:
 /// - a hull's fuse, `fused` with `starshipFused` naming the card right after it (`starship::fuse_copy_into`,
 ///   R1852000, R3539004); an Equip's (R2260000) or any other fuse onto it is not;
 /// - an `exiled` in a `BOARD_SWEEPS` card's list, a fusion's holding one or a copier's running one's

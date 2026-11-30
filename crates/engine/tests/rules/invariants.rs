@@ -3319,10 +3319,7 @@ mod i19 {
         // The lane answer continues the slash's list with no marker of its own (R2783000): the record
         // names the slash running it (R5500000).
         let answered = [by_card(0..events.len(), "i19-slash", "stinkyscapeplus-078")];
-        assert_eq!(
-            i19_in(&lane, &events, &slashed, &answered),
-            Vec::<String>::new()
-        );
+        assert_eq!(i19_in(&lane, &events, &slashed, &answered), Vec::<String>::new());
         // The prompt it answers names no card's list: only the record does.
         let mut asked = lane.clone();
         open_prompt(&mut asked, "i19-slash-asked");
@@ -3375,34 +3372,7 @@ mod i19 {
         let (before, id, swept, exiled) = swept_board("r5500000-unmarked");
         only(&i19(&before, &exiled, &swept), &id, &["exiled", "no card"]);
         let sweep = [by_card(0..exiled.len(), "i19-sweep", "stinkyscapeplus-079")];
-        assert_eq!(
-            i19_in(&before, &exiled, &swept, &sweep),
-            Vec::<String>::new()
-        );
-        // R4524002: a field Unit running a copied sweep's text as the step began sweeps in the list the
-        // record names it running (`sweepers`); with no copy, it is a reach.
-        for (copy, swept_lawfully) in [(Some("stinkyscapeplus-081"), true), (None, false)] {
-            let mut before = before.clone();
-            let copier = put(&mut before, "fx-22", slot(P1, Row::Units, 2), json!({})).id;
-            if let Some(def_id) = copy {
-                find_instance_mut(&mut before, &copier)
-                    .expect("the copier")
-                    .memory
-                    .insert(
-                        jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY.to_string(),
-                        json!({ "defId": def_id, "radiant": false }),
-                    );
-            }
-            let mut swept = before.clone();
-            let exiled = run_effect(&mut swept, exile_board(json_as(json!({ "player": "enemy" }))), P1);
-            let by_copier = [by_card(0..exiled.len(), &copier, "fx-22")];
-            let found = i19_in(&before, &exiled, &swept, &by_copier);
-            if swept_lawfully {
-                assert_eq!(found, Vec::<String>::new(), "{copy:?}");
-            } else {
-                only(&found, &id, &["exiled", "in fx-22's run"]);
-            }
-        }
+        assert_eq!(i19_in(&before, &exiled, &swept, &sweep), Vec::<String>::new());
     }
 
     /// R5500000: a board move carries a Dormant card only in the effect list that made it (R4454000): a

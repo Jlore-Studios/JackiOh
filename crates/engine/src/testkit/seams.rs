@@ -15,13 +15,14 @@
 //!   draw sites under the feature, and it keeps a draw only while a record is open. The monitor's
 //!   `before` opens one and its `after` takes it, so a run with no monitor (`cargo jackioh gate`, an
 //!   AI search; `jackioh-tools` links the testkit) keeps nothing.
-//! - The run record says what pushed each event of a step, for the fuzz monitor's I21 (#5432,
-//!   R5432000): the card whose effect list was running (every `EffectContext` spans the events pushed
-//!   while it lives), or a plain game step (the state check, an attack, a turn's start or end, a turn
-//!   played out inside the step), the innermost winning; and, for a killerless `destroyed`, the effect
-//!   lists that marked the card. `reduce` and `begin_game` open a stream over their own event list, and
-//!   a sink over any other list (a dry run's, an AI search's) records nothing. Kept, as the draws are,
-//!   only while the monitor's `before` has a record open: with none, each call is one thread-local read.
+//! - The run record says what pushed each event of a step, for the fuzz monitor's I19 and I21 (#5432,
+//!   R5432000; #5500, R5500000): the card whose effect list was running (every `EffectContext` spans
+//!   the events pushed while it lives), or a plain game step (the state check, an attack, a turn's start
+//!   or end, a turn played out inside the step), the innermost winning; and, for a killerless
+//!   `destroyed`, the effect lists that marked the card. `reduce` and `begin_game` open a stream over
+//!   their own event list, and a sink over any other list (a dry run's, an AI search's) records nothing.
+//!   Kept, as the draws are, only while the monitor's `before` has a record open: with none, each call
+//!   is one thread-local read.
 //! - `record_hook_run` keeps, for the fuzz monitor's I18 (R5453000), each attack hook, `wouldDie` or
 //!   `lethalHit` replacement and Tribute the engine runs, none of which an event marks. The record is
 //!   opened and taken as I22's is, and a dry run (the autopilot's, the scorer's) keeps nothing.
