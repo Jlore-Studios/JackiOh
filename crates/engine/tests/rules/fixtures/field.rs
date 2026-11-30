@@ -1,7 +1,8 @@
-//! Fixtures for the field workstream's systems (docs/classic-sets.md B3.1 Animated, B5 E20 Lock variants
-//! and Unlock, E21 backrow piles and carriers, E22 Flicker), test-only since the engine never imports
-//! `crates/cards`: each a Classic or Classic+ card's shape, cut to the part the engine test exercises.
-//! Defs are prefixed `fd-` and indexed from 9400, so they collide with no other file's catalog (BUILD §0).
+//! Fixtures for the field workstream (docs/classic-sets.md B3.1 Animated, B5 E20 Lock variants and Unlock,
+//! E21
+//! backrow piles and carriers, E22 Flicker), since the engine never imports `crates/cards`: each a Classic or
+//! Classic+ card's shape, cut to what the test exercises. Ids `fd-`, indices from 9400, clear of every other
+//! file's catalog (BUILD §0).
 
 #![expect(
     non_upper_case_globals,
@@ -54,7 +55,7 @@ fn on_your_turn() -> Value {
     json!({ "kind": "Animated on your turn" })
 }
 
-/// Classic #5 Tesla's shape: a 1/4 Animated Field Trap that zaps each enemy Unit arriving, then animates in Defense.
+/// Classic #5 Tesla: a 1/4 Animated Field Trap that zaps each arriving enemy Unit, then animates in Defense.
 pub static tesla: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "tesla",
@@ -68,7 +69,7 @@ pub static tesla: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A plain Animated Trap (not a Field Trap): fires once on an enemy play, then animates.
+/// A plain Animated Trap: fires once on an enemy play, then animates.
 pub static springer: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "springer",
@@ -88,7 +89,7 @@ pub static asker: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #12.8 Frostspatula's shape: an "Animated on your turn" Field Spell with Rush.
+/// Classic+ #12.8 Frostspatula: an "Animated on your turn" Field Spell with Rush.
 pub static spatula: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "spatula",
@@ -102,7 +103,7 @@ pub static spatula: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A plain Animated Field Spell, which animates as it enters the field (B3.1 rule 4).
+/// A plain Animated Field Spell: animates on entering the field (B3.1 rule 4).
 pub static golem: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "golem",
@@ -112,7 +113,7 @@ pub static golem: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A stat-less Animated Field Spell: with no stats it never animates (R2280000 of issue #2280, over R657).
+/// A stat-less Animated Field Spell, which never animates (R2280000, over R657).
 pub static wisp: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "wisp",
@@ -125,7 +126,7 @@ pub static wisp: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A carrier whose aura gives its controller's cards Stack: Classic+ #33 Ivory Tower's earlier shape.
+/// A carrier whose aura gives its side Stack (Classic+ #33 Ivory Tower's earlier shape).
 pub static tower: LazyLock<CardDef> =
     LazyLock::new(|| def("tower", 9407, "Field Spell", json!({ "cost": 2 })));
 
@@ -133,7 +134,7 @@ pub static tower: LazyLock<CardDef> =
 pub static fuser: LazyLock<CardDef> =
     LazyLock::new(|| def("fuser", 9408, "Field Spell", json!({ "cost": 2 })));
 
-/// A Field Spell that prints Stack, so it tops an occupied backrow zone without any aura (B5 E21).
+/// A Field Spell printing Stack: it tops an occupied backrow zone with no aura (B5 E21).
 pub static cover: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "cover",
@@ -146,13 +147,13 @@ pub static cover: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A Field Spell whose aura gives its controller's units +2 attack: off while it lies under a pile.
+/// A Field Spell whose aura gives its side's units +2 attack: off while under a pile.
 pub static banner: LazyLock<CardDef> = LazyLock::new(|| def("banner", 9410, "Field Spell", json!({})));
 
-/// A face-down Trap that notes every enemy play it answers: silent while it lies under a pile.
+/// A face-down Trap that notes each enemy play it answers: silent while under a pile.
 pub static watcher: LazyLock<CardDef> = LazyLock::new(|| def("watcher", 9411, "Trap", json!({})));
 
-/// A Field Trap (not Animated) that notes every enemy play, fired again and again.
+/// A Field Trap (not Animated) that notes every enemy play, each time.
 pub static listener: LazyLock<CardDef> = LazyLock::new(|| def("listener", 9412, "Field Trap", json!({})));
 
 /// An Animated Field Trap that notes every enemy play and animates: a turret on `cardPlayed`.
@@ -168,17 +169,17 @@ pub static ears: LazyLock<CardDef> = LazyLock::new(|| {
 /// A Spell that destroys its caster's backrow, then asks (a pause after a carrier has gone, R446).
 pub static wrecker: LazyLock<CardDef> = LazyLock::new(|| def("wrecker", 9414, "Spell", json!({})));
 
-/// Classic+ #34's first mode as a Spell: Lock a random zone on the opponent's side.
+/// Classic+ #34's first mode as a Spell: Lock a random enemy zone.
 pub static leak: LazyLock<CardDef> = LazyLock::new(|| def("leak", 9415, "Spell", json!({})));
 
-/// Classic #84 Lockdown's shape: after a permanent is played, Lock its zone (either player's play).
+/// Classic #84 Lockdown: after either player plays a permanent, Lock its zone.
 pub static lockdown: LazyLock<CardDef> =
     LazyLock::new(|| def("lockdown", 9416, "Field Spell", json!({ "cost": 2 })));
 
-/// Classic+ #1 Doom Shroom's shape: fires on an enemy play and Locks its own zone.
+/// Classic+ #1 Doom Shroom: fires on an enemy play and Locks its own zone.
 pub static doom: LazyLock<CardDef> = LazyLock::new(|| def("doom", 9417, "Trap", json!({})));
 
-/// Classic #71 Lane Eater's shape: Cry: Lock this lane (Radiant: the enemy side of it).
+/// Classic #71 Lane Eater: Cry: Lock this lane (Radiant: its enemy side).
 pub static eater: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "eater",
@@ -194,11 +195,10 @@ pub static mourner: LazyLock<CardDef> = LazyLock::new(|| def("mourner", 9419, "F
 /// Classic+ #77's Unlock half: Unlock every zone.
 pub static unlocker: LazyLock<CardDef> = LazyLock::new(|| def("unlocker", 9420, "Spell", json!({})));
 
-/// Classic #14's Radiant move as a Spell: flicker a chosen Unit, then ask (a pause after the flicker).
+/// Classic #14's Radiant move as a Spell: flicker a chosen Unit, then ask (a pause after it).
 pub static blink: LazyLock<CardDef> = LazyLock::new(|| def("blink", 9421, "Spell", json!({})));
 
-/// A stat-less Animated Trap that notes every enemy play: it fires and, with no stats, stays face-up in
-/// its zone (R2280000).
+/// A stat-less Animated Trap noting every enemy play: it fires and stays face-up in its zone (R2280000).
 pub static mote: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "mote",
@@ -214,8 +214,8 @@ pub static mote: LazyLock<CardDef> = LazyLock::new(|| {
 /// The Attack and Health a Plague Counter gives `bloom`.
 pub const BLOOM_STATS: i32 = 3;
 
-/// Stinkyscape+ #87 Frontier Flora's shape: a stat-less Animated Field Spell whose text gives it
-/// `BLOOM_STATS`/`BLOOM_STATS` per Plague Counter, so it has a stat line only while it carries one (R3542000).
+/// Stinkyscape+ #87 Frontier Flora: a stat-less Animated Field Spell given `BLOOM_STATS`/`BLOOM_STATS` per
+/// Plague Counter, so it has stats only while it carries one (R3542000).
 pub static bloom: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "bloom",
@@ -256,11 +256,10 @@ pub static FIELD_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// The memory key the note effects write, on the card whose script runs.
+/// The memory key `note` writes, on the running card.
 pub const NOTES: &str = "fdNotes";
 
-/// An effect that appends `name` to the running card's own notes (`memory.fdNotes`): on the card as it
-/// stands in the state, and on the context's copy of it.
+/// Appends `name` to the running card's notes (`memory.fdNotes`), in the state and on the context's copy.
 pub fn note(name: impl Into<String>) -> Effect {
     let name: String = name.into();
     Effect::new("fd:note", move |ctx| {
@@ -553,7 +552,7 @@ pub fn field_game(seed: &str) -> GameState {
     state
 }
 
-/// Past both mulligans, in p1's main phase of turn 1, with every card of the opening hands kept.
+/// Past both mulligans (every card kept), in p1's main phase of turn 1.
 pub fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&field_game(seed)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|card| card.id.clone()).collect();
@@ -569,7 +568,7 @@ pub fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Gives a player plenty of mana for a test's plays.
+/// Sets a player's mana for a test's plays.
 pub fn flush(state: &mut GameState, player: PlayerId, mana: i32) {
     state.players[player].mana.current = mana;
     state.players[player].mana.max = mana;

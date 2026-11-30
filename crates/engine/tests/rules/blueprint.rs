@@ -333,8 +333,8 @@ mod r1282_wide_tribute {
         assert!(!offered.iter().any(|c| c.controller == P2));
     }
 
-    /// R4555000 (fuzz seed 6138): a Dormant card in either backrow is neither offered, listed nor accepted,
-    /// while an awake cheap permanent beside it still pays.
+    /// R4555000 (fuzz seed 6138): a Dormant card in either backrow is never offered, listed or accepted; an
+    /// awake cheap permanent beside it still pays.
     #[test]
     fn r4555000_a_wide_tribute_never_takes_a_dormant_backrow_card() {
         let mut state = board("r4555000-dormant-field");
@@ -462,8 +462,7 @@ mod r1283_lane_strike {
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, &bunker.id));
         assert_eq!(refused, None);
 
-        // Multiplier 1 (different lanes): Bunker deals 5, attacker survives, strikes back for 4 (1 past Armor
-        // 3)
+        // Multiplier 1 (another lane): Bunker deals 5, the attacker survives and hits back 4 (1 past Armor 3)
         let damage = hits(&events);
         assert_eq!(damage.len(), 2);
         assert_eq!(damage[0], (Some(bunker.id.clone()), attacker.id.clone(), 5, true));
@@ -551,8 +550,7 @@ mod r1283_lane_strike {
         let enemy_same = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1), json!({})); // 4 health
         let enemy_diff = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 2), json!({})); // 4 health
 
-        // Cleaver: 2 attack, Trample, multiplier 3 across lane: 2 * 3 = 6, Trample excess over 4 health is 2
-        // to the hero.
+        // Cleaver, 2 attack with Trample, multiplier 3 in its lane: 2 * 3 = 6, 2 past 4 health to the hero.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_same)), 2);
         // Different lane: 2 * 1 = 2, no excess over 4 health, 0 to the hero.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_diff)), 0);

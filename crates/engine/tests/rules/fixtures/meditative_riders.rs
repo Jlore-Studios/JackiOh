@@ -1,7 +1,6 @@
-//! Test-only cards for the Meditative riders part (docs/meditative-set.md M5, R1100–R1110; MD-D9's
-//! Activate card is #54's shape, which needed #525's Jade). The engine never imports `crates/cards`.
-//! Ids are prefixed `rider-` and indexed from 4200, so they cannot collide with another fixture
-//! file's.
+//! Test-only cards for the Meditative riders part (docs/meditative-set.md M5, R1100–R1110; MD-D9's Activate
+//! card is #54's shape), since the engine never imports `crates/cards`. Ids `rider-` from 4200, clear of
+//! every other fixture file's.
 
 #![expect(
     non_upper_case_globals,
@@ -15,8 +14,7 @@ use serde_json::{Value, json};
 use jackioh_engine::effects::{fuse_generated, gain_mana, grant_ability};
 use jackioh_engine::testkit::*;
 
-/// A Core Common `rider-<name>` at cost 0; a Unit is 2/2 (its Radiant face doubles them), with
-/// `extra` over the definition.
+/// A Core Common `rider-<name>` at cost 0, a Unit 2/2 (Radiant doubled), with `extra` over it.
 fn def(name: &str, index: i32, extra: Value) -> CardDef {
     let mut rest = if extra.is_object() { extra } else { json!({}) };
     let mut take = |key: &str| rest.as_object_mut().and_then(|object| object.remove(key));
@@ -73,7 +71,7 @@ fn ability(id: &str, label: &str, cost: Option<ActivationCost>, run: Hook) -> Ac
 
 // The note log
 
-/// The note log's def: a Field Spell whose memory records what ran, in order.
+/// The note log: a Field Spell whose memory records what ran, in order.
 pub static log_card: LazyLock<CardDef> = LazyLock::new(|| def("log", 4200, json!({ "type": "Field Spell" })));
 
 /// The note log sits in p2's backrow lane 5, out of the way of every card under test.
@@ -113,8 +111,8 @@ pub fn note(entry: impl Into<String>) -> Effect {
 
 // The cards
 
-/// MD-D9: a Unit with "Activate: Spend (price). Gain 1 mana", open to either player, the price read
-/// off the declared `price` number (2) so a tuning of it reaches the cost.
+/// MD-D9: a Unit with "Activate: Spend (price). Gain 1 mana", open to either player, its price the declared
+/// `price` number (2) so a tuning reaches the cost.
 pub static open_mic: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "open",
@@ -311,7 +309,7 @@ pub static RIDER_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::ne
     ])
 });
 
-/// Every riders fixture on top of `base`.
+/// `base` with every riders fixture.
 pub fn riders_catalog(base: CardDefs) -> CardDefs {
     let mut defs = base;
     for entry in [

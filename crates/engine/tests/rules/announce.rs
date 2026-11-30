@@ -1,6 +1,6 @@
-//! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): a §10.5 step between 3 and 4,
-//! where the paid-for card waits in its resolving zone while Counters answer it, traps first. Fixtures take
-//! the shapes of Classic #4, #10, #17, #72, #87 and AI Refusal.
+//! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): a §10.5 step between 3 and 4 where
+//! the paid card waits in its resolving zone while Counters, traps first, answer it. Fixtures shaped as
+//! Classic #4, #10, #17, #72, #87 and AI Refusal.
 
 use jackioh_engine::announce::open_announces;
 use jackioh_engine::testkit::*;
@@ -568,7 +568,7 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
         assert_eq!(taken.map(|card| card.owner), Some(PlayerId::P2));
         assert_eq!(taken.map(|card| card.controller), Some(PlayerId::P2));
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH);
-        // R97: the thief reads its own hand card; the victim's read is the `stolen` redaction's rule.
+        // R97: the thief reads its own hand card; the victim's is the `stolen` redaction's rule.
         assert_eq!(
             first_field(
                 &view_for(after, PlayerId::P2).events,

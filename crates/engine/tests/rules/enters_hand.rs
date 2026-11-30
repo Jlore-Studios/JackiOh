@@ -1,7 +1,7 @@
-//! The `enters_hand` hook (docs/meditative-set.md, group B's Systems; MD-B18, R925): "When this
-//! enters your hand" runs on every arrival in a hand through §2.4's add-to-hand, after R151's
-//! start-of-game clause; a card a full hand burns never entered it, and a deck arrival never runs it.
-//! The `arrives` rider on `transform_random` runs the replacement's own arrival hooks (Meditative #37).
+//! The `enters_hand` hook (docs/meditative-set.md, group B's Systems; MD-B18, R925): "When this enters your
+//! hand" runs on every hand arrival through §2.4's add-to-hand, after R151's start-of-game clause; a card a
+//! full hand burns never entered, and a deck arrival never runs it. `transform_random`'s `arrives` rider
+//! runs the replacement's own arrival hooks (Meditative #37).
 
 use jackioh_engine::effects::{add_to_hand, bounce, draw, shuffle_into, transform_random};
 use jackioh_engine::testkit::*;
@@ -121,7 +121,7 @@ mod r925_enters_hand_md_b18 {
 
     #[test]
     fn r925_arrives_runs_the_new_card_s_arrival_hooks() {
-        // Adding the bottle replaces it in place with the opener, its start-of-game clause run (R151).
+        // Adding the bottle replaces it with the opener, whose start-of-game clause runs (R151).
         let mut state = game("enters-arrives");
         let hand_before = state.players.p1.hand.len();
         run(&mut state, add_to_hand(json_as(json!({ "defId": bottle.id }))));
@@ -133,7 +133,7 @@ mod r925_enters_hand_md_b18 {
         assert_eq!(new_card.cost_override, Some(0));
         assert_eq!(new_card.memory.get("opened"), Some(&Value::Bool(true)));
 
-        // Without `arrives`, the same replacement lands but its own clauses do not run.
+        // Without `arrives` the replacement lands, its clauses unrun.
         let mut state = game("enters-no-arrives");
         let held = first(in_hand(&mut state, &bottle.id, P1, 1));
         run(

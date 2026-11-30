@@ -2,9 +2,10 @@
 //! changes zone; effects (M3-T1) call them and emit the events.
 //!
 //! A mover taking a card off its zone (`move_to_zone`, `remove_from_any_zone`, `cease_to_exist`) first
-//! updates its `&mut CardInstance` to the state's card, so the caller holds the card as it landed;
-//! `place_on_field` stores a copy as handed; `step_into_unit_zone` and `flicker_in_place` work on the state's
-//! card. A graveyard redirect is asked of `replacements` (SURFACE §6.6).
+//! updates
+//! its `&mut CardInstance` to the state's card; `place_on_field` stores a copy as handed;
+//! `step_into_unit_zone`
+//! and `flicker_in_place` work on the state's card. Graveyard redirects ask `replacements` (SURFACE §6.6).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -29,7 +30,7 @@ use crate::wire::{
 /// A field zone.
 pub type ZoneSlot = ZoneRef;
 
-/// So a slot argument takes `slot` or `&slot` alike (`impl Into<ZoneSlot>`).
+/// Lets a slot argument take `slot` or `&slot` (`impl Into<ZoneSlot>`).
 impl From<&ZoneRef> for ZoneRef {
     fn from(slot: &ZoneRef) -> ZoneRef {
         *slot
@@ -40,7 +41,7 @@ fn lane_index(lane: i32) -> Option<usize> {
     usize::try_from(lane - 1).ok()
 }
 
-/// The state's card under `card`'s id (a caller's copy may be older), else `card`.
+/// The state's copy of `card` (the caller's may be older), else `card`.
 pub(crate) fn live_or(state: &GameState, card: &CardInstance) -> CardInstance {
     find_instance(state, &card.id)
         .cloned()
@@ -73,7 +74,7 @@ pub fn midlane_lanes(lanes: i32) -> Vec<i32> {
     }
 }
 
-/// R685: a player's own midlane lanes, for card scripts (M3-T1).
+/// R685: a player's own midlane lanes, for scripts (M3-T1).
 pub fn midlane_lanes_of(state: &GameState, player: PlayerId) -> Vec<i32> {
     midlane_lanes(state.players[player].units.len() as i32)
 }
@@ -87,7 +88,7 @@ pub fn slots_of(player: PlayerId, row: Row) -> Vec<ZoneSlot> {
     slots
 }
 
-/// §3.1: lane N-1 and N+1 on the same side and row, never across sides.
+/// §3.1: lanes N-1 and N+1 on the same side and row.
 pub fn adjacent(slot: impl Into<ZoneSlot>) -> Vec<ZoneSlot> {
     let slot = slot.into();
     let size = row_size(slot.row);
@@ -102,7 +103,7 @@ pub fn adjacent(slot: impl Into<ZoneSlot>) -> Vec<ZoneSlot> {
         .collect()
 }
 
-/// R14: one ring per row: the rotating player's lanes 1 to 5, then the opponent's 5 to 1; "right" steps on.
+/// R14: per row, the rotating player's lanes 1 to 5, then the opponent's 5 to 1; "right" steps on.
 pub fn ring_order(row: Row, perspective: PlayerId) -> Vec<ZoneSlot> {
     let size = row_size(row);
     let mine = (0..size).map(|i| ZoneSlot {
@@ -210,7 +211,7 @@ pub fn card_at(state: &GameState, slot: impl Into<ZoneSlot>) -> Option<&CardInst
 
 pub fn is_empty(state: &GameState, slot: impl Into<ZoneSlot>) -> bool {
     let slot = slot.into();
-    // R3546000, R3554002: a zone a GIGA covers or the slash voided holds no card, yet nothing enters it.
+    // R3546000, R3554002: a GIGA-covered or voided zone holds no card, yet nothing enters it.
     card_at(state, slot).is_none()
         && (slot.row == Row::Units || carried_at(state, slot).is_none())
         && crate::giga::covering(state, slot).is_none()
@@ -249,10 +250,10 @@ pub fn carried_at(state: &GameState, slot: impl Into<ZoneSlot>) -> Option<&CardI
         .and_then(Option::as_ref)
 }
 
-/// B5 E21, R446: a backrow card whose text lets a Unit be played onto it (`carrier`, or Classic+ #33's
-/// `fuses_carried`, R653); Vanilla takes it away (§6.3, R115).
+/// B5 E21, R446: a backrow card a Unit may be played onto (`carrier`, or R653's `fuses_carried`); Vanilla
+/// removes it (§6.3, R115).
 pub fn is_carrier(state: &GameState, card: &CardInstance) -> bool {
-    // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+    // R1487000: a face-down card's text sleeps until revealed.
     if crate::preview::lasting_text_dormant(state, card) {
         return false;
     }
@@ -260,8 +261,7 @@ pub fn is_carrier(state: &GameState, card: &CardInstance) -> bool {
     flags.carrier == Some(true) || flags.fuses_carried == Some(true)
 }
 
-/// R653: memory naming the Unit stacked onto a `fuses_carried` carrier this stay; R78 clears it, a Fuse keeps
-/// it (R77).
+/// R653: memory naming the Unit stacked onto a `fuses_carried` carrier; R78 clears it, Fuse keeps it (R77).
 const STACKED_KEY: &str = "__stacked";
 
 /// R653: the id of the Unit stacked onto this carrier on this stay.
@@ -269,7 +269,7 @@ pub fn stacked_onto(card: &CardInstance) -> Option<&str> {
     card.memory.get(STACKED_KEY).and_then(Value::as_str)
 }
 
-/// R446: whether this card is a Unit standing on a carrier in a backrow zone.
+/// R446: whether this card is a Unit on a backrow carrier.
 pub fn is_carried(state: &GameState, card: &CardInstance) -> bool {
     let Zone::Field {
         player,
@@ -300,7 +300,7 @@ pub fn carried_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstanc
         .collect()
 }
 
-/// R446: the backrow zones a Unit `player` plays may name, the one list `play_choices` offers and checks.
+/// R446: the backrow zones a Unit `player` plays may name; `play_choices` offers and checks this list.
 pub fn carrier_zones_for(state: &GameState, player: PlayerId) -> Vec<ZoneSlot> {
     slots_of(player, Row::Backrow)
         .into_iter()
@@ -308,7 +308,7 @@ pub fn carrier_zones_for(state: &GameState, player: PlayerId) -> Vec<ZoneSlot> {
         .collect()
 }
 
-/// R446: why a Unit played now could not name this backrow zone, or `Ok` when it can (SURFACE §4.4.9).
+/// R446: why a Unit played now cannot name this backrow zone, else `Ok` (SURFACE §4.4.9).
 pub fn why_cannot_carry(state: &GameState, slot: impl Into<ZoneSlot>) -> Result<(), EngineError> {
     let slot = slot.into();
     if slot.row != Row::Backrow {
@@ -343,8 +343,8 @@ pub struct AcceptsStackCardOptions {
     pub move_: Option<bool>,
 }
 
-/// §3.2, B5 E21: an occupied zone a Stack card may enter: not one held (R64, B3.1 rule 6) or carrying a Unit
-/// (R446), nor a Locked one for a play (R688).
+/// §3.2, B5 E21: whether a Stack card may enter this occupied zone: not if held (R64, B3.1 rule 6), carrying
+/// (R446) or, for a play, Locked (R688).
 pub fn accepts_stack_card(
     state: &GameState,
     slot: impl Into<ZoneSlot>,
@@ -357,12 +357,12 @@ pub fn accepts_stack_card(
     if options.move_ != Some(true) && is_locked(state, slot) {
         return false;
     }
-    // R3546000: nothing stacks onto a GIGA, covered zones included (`equip_host_at` reads this).
+    // R3546000: nothing stacks onto a GIGA or its covered zones (`equip_host_at` reads this).
     if crate::giga::covering(state, slot).is_some() {
         return false;
     }
-    // R3554002, R4221001: nor onto a voided zone: no Stack play is offered it, and a move there (an animated
-    // card's return to its voided home) changes nothing.
+    // R3554002, R4221001: nor onto a voided zone; a move there (an animated card's return home) changes
+    // nothing.
     if crate::geometry::is_void(state, slot) {
         return false;
     }
@@ -377,8 +377,9 @@ pub fn stack_base_at(state: &GameState, player: PlayerId, slot: &ZoneSlot) -> bo
         && accepts_stack_card(state, slot, Default::default())
 }
 
-/// Copies of a zone's cards, top first, for a move setting whole zones down whole (#52, #87, §3.2): a pile,
-/// or a carried Unit, the top card and those beneath (B5 E21, R446).
+/// Copies of a zone's cards, top first, a carried Unit included (B5 E21, R446), for a move setting whole
+/// zones
+/// down whole (#52, #87, §3.2).
 pub fn zone_contents(state: &GameState, slot: impl Into<ZoneSlot>) -> Vec<CardInstance> {
     let slot = slot.into();
     if slot.row == Row::Units {
@@ -431,10 +432,10 @@ fn set_carried(side: &mut PlayerState, lane: i32, card: Option<CardInstance>) {
     }
 }
 
-/// Whether a card's face is a Unit's (§5.2, B2.7), the one kind a carrier takes (R446); an animated one
-/// (R383) is not.
+/// Whether a card's face is a Unit's (§5.2, B2.7), the kind a carrier takes (R446); not an animated one
+/// (R383).
 pub(crate) fn is_unit_face(state: &GameState, instance: &CardInstance) -> bool {
-    // R1040: a Unit set face-down by its Cloaked stands in the backrow as a Field Trap.
+    // R1040: a Unit set face-down by Cloaked is a Field Trap.
     if instance.set_as.is_some() {
         return false;
     }
@@ -443,8 +444,9 @@ pub(crate) fn is_unit_face(state: &GameState, instance: &CardInstance) -> bool {
     face.type_.unwrap_or(def.type_) == CardType::Unit
 }
 
-/// A zone a play may take, and a summon with no named zone looks for first: empty, unlocked, unreserved
-/// (§3.2). Anything else may enter a `takes_move` zone (R688, R5380000).
+/// A zone a play may take, and an unaimed summon seeks first: empty, unlocked, unreserved (§3.2); anything
+/// else
+/// needs only `takes_move` (R688, R5380000).
 pub fn is_open(state: &GameState, slot: impl Into<ZoneSlot>) -> bool {
     let slot = slot.into();
     // R3554000: no play enters the hole.
@@ -460,8 +462,9 @@ pub fn takes_move(state: &GameState, slot: impl Into<ZoneSlot>) -> bool {
     is_empty(state, slot) && !is_reserved(state, slot)
 }
 
-/// R64: a dying Reborn unit holds its zone until it comes back; B3.1 rule 6: an animated card its backrow
-/// zone, for its return at cleanup.
+/// R64: a dying Reborn unit holds its zone till it returns; B3.1 rule 6: an animated card its backrow zone,
+/// till
+/// cleanup.
 pub fn is_reserved(state: &GameState, slot: impl Into<ZoneSlot>) -> bool {
     let slot = slot.into();
     if state
@@ -485,7 +488,7 @@ pub fn home_of<'a>(state: &'a GameState, instance_id: &str) -> Option<&'a HomeZo
         .find(|home| home.instance_id == instance_id)
 }
 
-/// B3.1 rule 6: hold a backrow zone for an animated card's return. One home per card.
+/// B3.1 rule 6: hold a backrow zone for an animated card's return, one per card.
 pub fn reserve_home(state: &mut GameState, zone: impl Into<ZoneSlot>, instance_id: &str) {
     let zone = zone.into();
     let mut homes: Vec<HomeZone> = state
@@ -549,20 +552,21 @@ pub fn first_free_zone(state: &GameState, player: PlayerId, row: Row) -> Option<
     open_zones(state, player, row).into_iter().next()
 }
 
-/// R64, R688: where a summon, recruit or move with no named zone enters: the leftmost open zone, else the
-/// leftmost empty Locked one (plays use `first_free_zone`).
+/// R64, R688: where an unaimed summon, recruit or move enters: the leftmost open zone, else the leftmost
+/// empty
+/// Locked one (plays use `first_free_zone`).
 pub fn first_entry_zone(state: &GameState, player: PlayerId, row: Row) -> Option<ZoneSlot> {
     first_entry_zone_where(state, player, row, |_| true)
 }
 
-/// `first_entry_zone` where the zone must also pass `allow` (R3554003: a summon stays on its half).
+/// `first_entry_zone` within the lanes `allow` passes (R3554003: a summon stays on its half).
 pub fn first_entry_zone_where(
     state: &GameState,
     player: PlayerId,
     row: Row,
     allow: impl Fn(i32) -> bool,
 ) -> Option<ZoneSlot> {
-    // R3554000: the hole's lane is no entry zone, open or fallback alike.
+    // R3554000: never the hole's lane, open or fallback.
     let hole = |slot: &ZoneSlot| !crate::geometry::in_hole(state, *slot) && allow(slot.lane);
     open_zones(state, player, row)
         .into_iter()
@@ -583,14 +587,14 @@ pub fn zone_of(slot: impl Into<ZoneSlot>) -> Zone {
     }
 }
 
-/// Whether this is a unit token (R11: gone off the field), a Cloaked set one included (R783008, R2855000).
+/// Whether this is a unit token (R11), a Cloaked set one included (R783008, R2855000).
 pub fn is_unit_token(state: &GameState, instance: &CardInstance) -> bool {
     let def = def_of(Some(state), &instance.def_id);
     def.token && crate::alt_play::priced_type_of(state, instance) == CardType::Unit
 }
 
-/// A token's summoned X/X (and Armor X), kept while `setStatsAll` replaces `stats_override` (R1185002);
-/// Flicker and Reborn read it before R78's reset (R175, R444).
+/// A token's summoned X/X and Armor X, kept past `setStatsAll` (R1185002); Flicker and Reborn read it before
+/// R78's reset (R175, R444).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TokenFace {
@@ -602,7 +606,7 @@ pub(crate) struct TokenFace {
 
 const TOKEN_FACE_MEMORY_KEY: &str = "__tokenFace";
 
-/// The token's summoned face, not a later Set Stats': the one saved, else its current override.
+/// The token's summoned face, not a later Set Stats': the saved one, else its override.
 pub(crate) fn summoned_token_face(state: &GameState, instance: &CardInstance) -> Option<TokenFace> {
     if !is_unit_token(state, instance) {
         return None;
@@ -623,7 +627,7 @@ pub(crate) fn summoned_token_face(state: &GameState, instance: &CardInstance) ->
     })
 }
 
-/// Save the summoned face, even an empty one (back to printed stats), before Set Stats replaces layer 1.
+/// Save the summoned face, even an empty one (printed stats), before Set Stats replaces layer 1.
 pub(crate) fn remember_summoned_token_face(state: &GameState, instance: &mut CardInstance) {
     if !is_unit_token(state, instance) || instance.memory.contains_key(TOKEN_FACE_MEMORY_KEY) {
         return;
@@ -638,13 +642,14 @@ pub(crate) fn remember_summoned_token_face(state: &GameState, instance: &mut Car
     );
 }
 
-/// R77: Fuse makes a token's current face its printed one, so the face saved for an R78 reset goes.
+/// R77: Fuse makes a token's face its printed one, so the face saved for R78 goes.
 pub(crate) fn forget_summoned_token_face(instance: &mut CardInstance) {
     instance.memory.shift_remove(TOKEN_FACE_MEMORY_KEY);
 }
 
-/// R781003, R1185002: drop the difference Set Stats left on a doubled X/X face (R349), or a Radiant Ghoul
-/// back at its summoned face (R175, R444) comes back at the set stats less its doubling.
+/// R781003, R1185002: drop Set Stats' difference on a doubled X/X face (R349), lest a Radiant Ghoul back at
+/// its
+/// summoned face (R175, R444) return at the set stats less its doubling.
 pub(crate) fn forget_set_stats(instance: &mut CardInstance) {
     if instance.memory.shift_remove(TOKEN_FACE_MEMORY_KEY).is_some() {
         crate::effects::transform::to_printed_stats(instance);
@@ -658,16 +663,16 @@ pub struct PlaceOnFieldOptions {
     pub stack: Option<bool>,
 }
 
-/// R4665000: whether this non-Unit card lies positionless on a unit zone's pile (S #9 on a Unit): a permanent
-/// filling the zone, unseen by unit walks, combat and health. Animated, it is a Unit (R383).
+/// R4665000: whether this non-Unit card lies positionless on a unit zone (S #9 on a Unit), filling it unseen
+/// by
+/// unit walks, combat and health; animated, it is a Unit (R383).
 pub fn lies_on_unit_zone(state: &GameState, card: &CardInstance) -> bool {
     card.position.is_none()
         && matches!(card.zone, Zone::Field { row: Row::Units, .. })
         && !is_unit_face(state, card)
 }
 
-/// R4665000: drop the position of a non-Unit card set atop a unit zone, so it lies there
-/// (`lies_on_unit_zone`).
+/// R4665000: drop a non-Unit card's position atop a unit zone, so it lies there (`lies_on_unit_zone`).
 pub fn lie_down(state: &mut GameState, instance_id: &str) {
     let Some(card) = find_instance(state, instance_id).cloned() else {
         return;
@@ -687,8 +692,8 @@ enum Landing {
     Backrow,
 }
 
-/// Put a card on the field; a Stack card may top an occupied unit zone, burying its card (§3.2). False,
-/// changing nothing, if the zone refuses it.
+/// Put a card on the field; a Stack card may bury a unit zone's card (§3.2). False, changing nothing, if
+/// refused.
 pub fn place_on_field(
     state: &mut GameState,
     instance: &mut CardInstance,
@@ -698,9 +703,9 @@ pub fn place_on_field(
     place_with(state, instance, slot, options, false)
 }
 
-/// R1081000: `place_on_field` for a Unit standing in a backrow zone itself: a Flying Unit played there
-/// (vetted by `play_choices`), or one standing or dormant there moved whole (a steal, a swap, …); any other
-/// needs a carrier.
+/// R1081000: `place_on_field` for a Unit standing in a backrow zone: a Flying Unit played there
+/// (`play_choices`
+/// vets it) or one moved whole from there; any other needs a carrier.
 pub fn place_standing_on_field(
     state: &mut GameState,
     instance: &mut CardInstance,
@@ -719,8 +724,7 @@ fn place_with(
 ) -> bool {
     let slot = slot.into();
     let stack = options.stack == Some(true);
-    // R688: a Lock refuses plays, never placements, and a play reaches here only with an unlocked zone
-    // (`play_choices`).
+    // R688: a Lock refuses plays, not placements; `play_choices` sends plays here only to unlocked zones.
     if is_reserved(state, slot) {
         return false;
     }
@@ -728,7 +732,7 @@ fn place_with(
     if crate::geometry::is_void(state, slot) {
         return false;
     }
-    // R3546000: a GIGA's covered zones take nothing, whatever lands there.
+    // R3546000: nor do a GIGA's covered zones.
     if let Some(found) = crate::giga::covering(state, slot)
         && found.id != instance.id
     {
@@ -740,8 +744,7 @@ fn place_with(
     } else {
         crate::giga::enters_giga(state, instance)
     };
-    // R3546000: a GIGA lands only on four free zones (a caller freeing them, as Crater's, empties them
-    // first).
+    // R3546000: a GIGA lands only on four free zones (a caller such as Crater empties them first).
     if giga && !crate::giga::fits(slot, |s| is_empty(state, s) && !is_reserved(state, s)) {
         return false;
     }
@@ -759,9 +762,11 @@ fn place_with(
         }
         Landing::Units
     } else if is_unit_face(state, instance) {
-        // R446: a Unit enters a backrow zone only atop a carrier, which keeps acting; a whole-zone move
-        // (`zone_contents`) restores it whatever the text. R1081000: a standing Unit may stand there itself
-        // (occupied: only with `stack`, nothing carried), but onto a carrier it lands carried.
+        // R446: a Unit enters a backrow zone only atop a carrier, which keeps acting, textless too on a
+        // whole-zone
+        // move (`zone_contents`). R1081000: a standing Unit may stand there itself (occupied: only with
+        // `stack`,
+        // nothing carried); onto a carrier it lands carried.
         match state.players[slot.player]
             .backrow
             .get(index)
@@ -792,8 +797,7 @@ fn place_with(
             }
         }
     } else {
-        // B5 E21: a Stack card may top an occupied backrow zone, burying its card (§3.2), but not one
-        // carrying a Unit (R446).
+        // B5 E21: a Stack card may top an occupied backrow zone (§3.2), unless it carries a Unit (R446).
         let existing = state.players[slot.player]
             .backrow
             .get(index)
@@ -806,22 +810,21 @@ fn place_with(
 
     // R638: a move from one field zone to another (a steal, a swap, a rotation) is no arrival.
     let from_off_field = instance.zone.z() != ZoneName::Field;
-    // R4665000: a card lying on a unit zone keeps lying as its pile moves whole (`lie_down` laid it there).
+    // R4665000: a card lying on a unit zone keeps lying as its pile moves whole.
     let lies = slot.row == Row::Units && lies_on_unit_zone(state, instance);
     instance.controller = slot.player;
     instance.zone = zone_of(slot);
     if (slot.row == Row::Units || is_unit_face(state, instance)) && instance.position.is_none() && !lies {
         instance.position = Some(Position::Atk);
     }
-    // B3.3 rule 1, R385, R638: a printed Brittle starts on entering the field, and a held count starts
-    // ticking.
+    // B3.3 rule 1, R385, R638: a printed Brittle starts on entering the field; a held count ticks on.
     start_brittle_on_field(state, instance, from_off_field);
     // R1839000, R3556000: a Unit (carried too, R446) or face-up Field Spell printing Dormant enters Dormant.
     let as_unit = (slot.row == Row::Units && !lies) || is_unit_face(state, instance);
     crate::slumber::start_slumber_on_field(state, instance, from_off_field);
-    // R1852000: and a Starship's hull starts its memory as it does.
+    // R1852000: a Starship's hull starts its memory.
     crate::starship::start_starship_on_field(state, instance, from_off_field, as_unit);
-    // R3546000: stamp the size the checks above read, so the stored card carries it.
+    // R3546000: the stored card carries the size checked above.
     instance.giga = giga.then_some(true);
 
     let placed = instance.clone();
@@ -864,8 +867,7 @@ fn place_with(
     true
 }
 
-/// R638, R13: place a card dormant beneath a unit pile's top or a standing backrow Unit (R1081000); no
-/// arrival.
+/// R638, R13: place a card dormant under a unit pile's top or a standing backrow Unit (R1081000); no arrival.
 pub fn place_beneath_top(state: &mut GameState, instance: &mut CardInstance, slot: ZoneSlot) -> bool {
     if slot.row == Row::Backrow {
         if !card_at(state, slot).is_some_and(|top| is_standing_unit(state, top)) {
@@ -890,8 +892,9 @@ pub fn place_beneath_top(state: &mut GameState, instance: &mut CardInstance, slo
     true
 }
 
-/// R227: whether a card placed in this row lands face-down: a Trap or Field Trap in a backrow (§3.2, R33),
-/// not a Field Spell or standing Unit (R1081000).
+/// R227: whether a card set in this row lands face-down: a backrow Trap or Field Trap (§3.2, R33), not a
+/// Field
+/// Spell or standing Unit (R1081000).
 pub fn lands_face_down(state: &GameState, instance: &CardInstance, row: Row) -> bool {
     if row != Row::Backrow {
         return false;
@@ -900,13 +903,14 @@ pub fn lands_face_down(state: &GameState, instance: &CardInstance, row: Row) -> 
     kind == CardType::Trap || kind == CardType::FieldTrap
 }
 
-/// R227: a card going face-down takes an unseen fresh id, its one protocol handle (R177); going face-down is
-/// public (§10.8), so the number leaks nothing. Call before placing it in no pile; returns the old id (R97).
+/// R227: a card going face-down takes a fresh unseen id, its one protocol handle (R177); going face-down is
+/// public (§10.8), so the number leaks nothing. Call it while the card is in no pile; returns the old id
+/// (R97).
 pub fn fresh_face_down_id(state: &mut GameState, instance: &mut CardInstance) -> String {
     let former = instance.id.clone();
     instance.id = format!("c{}", state.next_id);
     state.next_id += 1;
-    // R419: C+ #35's history names the card by the id it has now.
+    // R419: C+ #35's history names the card by its new id.
     rename_in_board_history(state, &former, &instance.id);
     crate::generators::rename_generator(state, &former, &instance.id);
     former
@@ -921,8 +925,9 @@ enum OldPlace {
 }
 
 /// §6.3 Replace on the field: the new card takes the old one's zone, pile place and controller; no summon, so
-/// no Lock (§3.2) or R64 reservation refuses it. False if the old card is off the field; else the caller
-/// retires it.
+/// no
+/// Lock (§3.2) or R64 reservation refuses it. False if the old card is off the field, else the caller retires
+/// it.
 pub fn replace_in_zone(state: &mut GameState, old: &CardInstance, replacement: &mut CardInstance) -> bool {
     let old = &live_or(state, old);
     let Zone::Field { player, row, lane } = old.zone else {
@@ -973,14 +978,14 @@ pub fn replace_in_zone(state: &mut GameState, old: &CardInstance, replacement: &
 
     replacement.controller = player;
     replacement.zone = old.zone.clone();
-    // R3546002: a Transform keeps the size (Flicker does too, `flicker_in_place`).
+    // R3546002: a Transform keeps the size, as Flicker does.
     replacement.giga = old.giga;
     let as_unit = row == Row::Units || is_unit_face(state, replacement);
     if as_unit && replacement.position.is_none() {
         replacement.position = Some(Position::Atk);
     }
-    // B3.3 rule 1, R385, R4816000: an arrival from off the field, so as in `place_with` the new card starts
-    // its printed Brittle, its printed Dormant (R1839000, R3556000) and a hull's memory (R1852000).
+    // B3.3 rule 1, R385, R4816000: an arrival from off the field, so as in `place_with` its printed Brittle,
+    // Dormant (R1839000, R3556000) and hull memory (R1852000) start.
     start_brittle_on_field(state, replacement, true);
     crate::slumber::start_slumber_on_field(state, replacement, true);
     crate::starship::start_starship_on_field(state, replacement, true, as_unit);
@@ -1025,9 +1030,8 @@ pub struct RemoveFromFieldOptions {
     pub with_pile: Option<bool>,
 }
 
-/// Take a card off the field; the card beneath a Stack resumes acting (§3.2), summoning sick (R1829000) and
-/// noted against the one that left, with no event (R212). `with_pile` (#87, #52) moves whole piles, so
-/// nothing resumes.
+/// Take a card off the field; the card beneath resumes acting (§3.2), summoning sick (R1829000) and noted
+/// against the leaver, with no event (R212). With `with_pile` (#87, #52) nothing resumes.
 pub fn remove_from_field(
     state: &mut GameState,
     instance: &CardInstance,
@@ -1117,8 +1121,8 @@ pub fn remove_from_field(
     false
 }
 
-/// R1829000: a card a pile uncovers is summoning sick as one that entered the field this turn (§4.1,
-/// R83's Reborn body), keeping its exertion; it never left its zone (R175). No event says so (R212).
+/// R1829000: a card a pile uncovers is summoning sick as if it entered this turn (§4.1, R83's Reborn body),
+/// keeping its exertion; it never left its zone (R175). No event (R212).
 fn stamp_uncovered(state: &mut GameState, instance_id: &str) {
     let turn = state.turn;
     if let Some(card) = find_instance_mut(state, instance_id) {
@@ -1126,8 +1130,8 @@ fn stamp_uncovered(state: &mut GameState, instance_id: &str) {
     }
 }
 
-/// R1829000: the card directly beneath `card` when `card` tops a unit pile or a backrow pile; `None`
-/// otherwise, a Unit a carrier holds included (R446).
+/// R1829000: the card under `card` when it tops a unit or backrow pile, else `None` (a carried Unit too,
+/// R446).
 fn next_beneath(state: &GameState, card: &CardInstance) -> Option<String> {
     let at = slot_of(state, card)?;
     if card_at(state, at).is_none_or(|top| top.id != card.id) {
@@ -1136,9 +1140,8 @@ fn next_beneath(state: &GameState, card: &CardInstance) -> Option<String> {
     beneath_at(state, at).first().map(|below| below.id.clone())
 }
 
-/// The off-field zones a card can be moved to ("hand" | "library" | "graveyard" | "exile"). Written
-/// by hand rather than with `wire::string_union!`: it is no wire type, and the macro
-/// would export it to the web's generated types (SURFACE §5.1).
+/// The off-field zones a card can move to ("hand" | "library" | "graveyard" | "exile"), not a
+/// `wire::string_union!`, which would export this non-wire type to the web (SURFACE §5.1).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1187,8 +1190,8 @@ impl OffFieldZone {
     }
 }
 
-/// The pile a card lands in; off the field it always belongs to its owner (R12), who is the player whose
-/// graveyard a card from the field or a play reaches (R2618000).
+/// The owner's pile a card lands in (R12); one reaching a graveyard from the field or a play was made its
+/// keeper's first (R2618000).
 fn pile_for(side: &mut PlayerState, zone: OffFieldZone) -> &mut Vec<CardInstance> {
     match zone {
         OffFieldZone::Hand => &mut side.hand,
@@ -1198,8 +1201,9 @@ fn pile_for(side: &mut PlayerState, zone: OffFieldZone) -> &mut Vec<CardInstance
     }
 }
 
-/// Take a card out of wherever it is, bringing `instance` up to date with it (a card leaving a graveyard
-/// loses its end-of-turn return), so the caller holds the card as it left.
+/// Take a card out of wherever it is, updating `instance` to the card as it left (one leaving a graveyard
+/// loses
+/// its end-of-turn return).
 pub fn remove_from_any_zone(state: &mut GameState, instance: &mut CardInstance) {
     *instance = live_or(state, instance);
     if remove_from_field(state, instance, RemoveFromFieldOptions::default()) {
@@ -1214,22 +1218,21 @@ pub fn remove_from_any_zone(state: &mut GameState, instance: &mut CardInstance) 
             pile.remove(at);
             // R212: a move of a card that left a pile's top ends that removal's Stack note.
             note_moved(state, &instance.id);
-            // R1140: and a card leaving a hand ends its stay there, which a hand watch was aimed at.
+            // R1140: a card leaving a hand ends the stay a hand watch aimed at.
             if zone == OffFieldZone::Hand {
                 forget_hand_watch(state, &instance.id);
             }
-            // R155: §5.1's end-of-turn return belongs to the Spell its own play landed in the graveyard
-            // (§10.5 step 7). A card that leaves the graveyard has spent that landing, so whatever puts
-            // it back there this turn — a discard (#76), a burn — is no play of its, and it stays (R153).
+            // R155: §5.1's end-of-turn return belongs to a Spell its own play landed in the graveyard
+            // (§10.5 step 7); leaving spends it, so one put back this turn (by a discard, #76) stays (R153).
             if zone == OffFieldZone::Graveyard {
                 instance.return_to_hand_at_end_of_turn = None;
-                // R429, R766: and the price noted for that return goes with it.
+                // R429, R766: and so does the return's noted price.
                 crate::resolve::forget_return_price(instance);
             }
             return;
         }
-        // §10.5 step 4 parks a card here between its play and its destination; unsearched, a Spell
-        // moved to the graveyard would be left in both piles, two live copies of one instance.
+        // §10.5 step 4 parks a card here mid-play; unsearched, a Spell sent to the graveyard would be in both
+        // piles.
         let resolving = &mut state.players[player].resolving;
         if let Some(at) = resolving.iter().position(|card| card.id == instance.id) {
             resolving.remove(at);
@@ -1239,16 +1242,18 @@ pub fn remove_from_any_zone(state: &mut GameState, instance: &mut CardInstance) 
     }
 }
 
-/// R78: leaving the field resets an instance, while costMod, costOverride and radiant persist; R215
-/// resets a hand or library card reaching a graveyard or exile, and a card done resolving. The price
-/// is `reset_price`'s (R766). `tuning`, `brittle`, `enchantments` (R385, R386, B5 E39), the `chinese`
-/// flag (R1300) and granted tags (R923) persist, save a Brittle count that crumbled its card (R441).
+/// R78: leaving the field resets an instance (costMod, costOverride and radiant persist), as R215 does a hand
+/// or
+/// library card reaching a graveyard or exile, or one done resolving; the price is `reset_price`'s (R766).
+/// `tuning`, `brittle`, `enchantments` (R385, R386, B5 E39), `chinese` (R1300) and granted tags (R923)
+/// persist,
+/// save a Brittle count that crumbled its card (R441).
 pub fn reset_instance(instance: &mut CardInstance) {
     drop_spent_brittle(instance);
     instance.damage = 0;
     instance.buffs = AttackHealth { attack: 0, health: 0 };
     instance.granted_keywords = Vec::new();
-    // ME-GRANT (MD-D13): granted Death abilities are lost with the card leaving the field (R78).
+    // ME-GRANT (MD-D13): granted Death abilities go as it leaves the field (R78).
     instance.grants = None;
     instance.vanilla = false;
     instance.counters = Counters::default();
@@ -1264,7 +1269,7 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.stats_override = None;
     instance.armor_override = None;
     instance.taunt_suppressed_turn = None;
-    // R4587000: a this-turn buff is a status of the stay on the field, gone with R78's reset.
+    // R4587000: a this-turn buff is the stay's, gone with R78's reset.
     instance.turn_buff = None;
     // R5237001: and so is a grant for N turns.
     instance.timed_buffs = None;
@@ -1278,50 +1283,51 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.marked_exiled = None;
     instance.unpreventable_destroy = None;
     instance.reborn_spent = None;
-    // B5 E35: Berserk is a status of the unit on the field, lost as it leaves (R78).
+    // B5 E35: Berserk too goes as it leaves (R78).
     instance.berserk = None;
-    // R3536000: so is Evolved; a card back after leaving the field may evolve again.
+    // R3536000: so is Evolved; a card back may evolve again.
     instance.evolved = None;
-    // R3546000: so is GIGA; a card back after leaving the field enters at its new size.
+    // R3546000: so is GIGA; a card back enters at its new size.
     instance.giga = None;
-    // R1174000: so is Frozen, which a Bounce, a death or an exile takes off with it.
+    // R1174000: so is Frozen.
     instance.frozen = None;
-    // R3548001: so is the Woozy stamp; a card back after leaving the field is stamped again.
+    // R3548001: so is the Woozy stamp; a card back is stamped again.
     instance.woozy = None;
-    // R5238001: and a secret grant's disguise, with the granted keyword it hid.
+    // R5238001: and a secret grant's disguise, with its hidden keyword.
     instance.shown_to_opponent = None;
-    // R5236004: and so is the Durability its uses spent; a card back after leaving the field is full.
+    // R5236004: and spent Durability; a card back is full.
     instance.durability_spent = None;
-    // R1839000: and so is Dormant; a card printing it starts it again as it next enters the field.
+    // R1839000: and Dormant, which a printing card starts again on its next entry.
     instance.slumber = None;
-    // R1852000: and so is a Starship's memory, which its hull starts again as it next enters the field.
+    // R1852000: and a Starship's memory, which its hull restarts on its next entry.
     instance.starship = None;
-    // R1040, R1045: a card set face-down as a Trap is its printed card again once it leaves the field.
+    // R1040, R1045: a card set as a Trap is its printed card again.
     instance.set_as = None;
     // R3554003, R3554007: so are its slash half and its damage chains.
     instance.half = None;
     instance.shared_chain = None;
     instance.split_chain = None;
-    // R4591000, R4591001: so are a set Attack and Containment, stamped on the Unit on the field.
+    // R4591000, R4591001: and a set Attack and Containment.
     instance.attack_this_turn = None;
     instance.contained = None;
 }
 
-/// R766 (#473): a card that reaches a graveyard or exile costs its printed cost again (R65), a
-/// fused card its fused definition's (R77): `costMod`, `costOverride`, the Embiggened price
-/// (R1181003) and the no-premium mark (R4350000) go. Radiant, `tuning`, counts, enchantments and tags
-/// (R1300, R923) stay.
+/// R766 (#473): a card reaching a graveyard or exile costs its printed cost again (R65), a fused card its
+/// fused
+/// definition's (R77): `costMod`, `costOverride`, the Embiggened price (R1181003) and the no-premium mark
+/// (R4350000) go; Radiant, `tuning`, counts, enchantments and tags (R1300, R923) stay.
 pub fn reset_price(instance: &mut CardInstance) {
     instance.cost_mod = 0;
     instance.cost_override = None;
     instance.embiggen_cost_override = None;
     instance.no_embiggen_premium = None;
-    // R1848003: and so does a set X, which is the card's price.
+    // R1848003: and a set X, part of the price.
     instance.fixed_x = None;
 }
 
-/// R174: drop the delayed effects aimed at a card leaving the field (`DelayedEffect.watch`): what
-/// comes back under its id is new (R78, R83), and an effect aimed at the old one fizzles (R76).
+/// R174: drop the delayed effects watching a card leaving the field (`DelayedEffect.watch`): what returns
+/// under
+/// its id is new (R78, R83), and one aimed at the old fizzles (R76).
 fn forget_watchers(state: &mut GameState, instance_id: &str) {
     if !state
         .delayed
@@ -1335,10 +1341,12 @@ fn forget_watchers(state: &mut GameState, instance_id: &str) {
         .retain(|effect| effect.watch.as_deref() != Some(instance_id));
 }
 
-/// R1140: a card leaving a hand ends its stay there: every delayed effect watching it there
-/// (`DelayedEffect.handWatch`, Meditative #76) stops, and one left watching nothing is dropped, so a
-/// card back in a hand is a new stay nobody watches (R174) and its mark goes at the next sweep
-/// (`marks::sweep_marks`). Every hand removal calls it, `play_steps::take_from_play_source` included.
+/// R1140: a card leaving a hand ends its stay there: each `DelayedEffect.handWatch` on it (Meditative #76)
+/// stops and one left watching nothing is dropped, so a card back in hand is an unwatched new stay (R174)
+/// whose
+/// mark goes at the next `marks::sweep_marks`. Every hand removal calls it,
+/// `play_steps::take_from_play_source`
+/// included.
 pub fn forget_hand_watch(state: &mut GameState, instance_id: &str) {
     if !state.delayed.iter().any(|effect| {
         effect
@@ -1361,9 +1369,9 @@ pub fn forget_hand_watch(state: &mut GameState, instance_id: &str) {
 /// The zones a queue entry names when the card answered from the field (`triggers::queue_trigger`).
 const FIELD_TRIGGER_ZONES: &[&str] = &["field", "backrow"];
 
-/// R174: drop the triggers and turn hooks this card queued on the field: a Reborn or replayed card
-/// under its id is a reset instance (R78, R83), so an entry queued before it left (#91's Plague
-/// Counter, #37's start-of-turn hook) never acts on it, as a card in a graveyard answers none (R153).
+/// R174: drop the triggers and turn hooks this card queued on the field: what returns under its id is reset
+/// (R78, R83), so an entry queued before it left (#91, #37's start-of-turn hook) never acts on it, as a
+/// graveyard card answers none (R153).
 fn forget_queued_triggers(state: &mut GameState, instance_id: &str) {
     let owned = |entry: &QueuedTrigger| {
         entry.instance_id == instance_id
@@ -1380,10 +1388,12 @@ fn forget_queued_triggers(state: &mut GameState, instance_id: &str) {
     state.trigger_queue.retain(|entry| !owned(entry));
 }
 
-/// R86: a card ceases to exist (a Transform, R35; fused away, R77; a unit token off the field, R11)
-/// and is in no pile afterwards (`{ z: "gone" }`). One that does so ON the field has left it (R174):
-/// the departure is counted, so a later trap in the same dispatch meets a play Sheepish turned into a
-/// Sheep as out of play (`traps::standing_event`), and its stay's delayed effects and triggers end.
+/// R86: a card ceases to exist (a Transform, R35; fused away, R77; a unit token off the field, R11), in no
+/// pile
+/// after (`{ z: "gone" }`). Doing so on the field is leaving it (R174): the departure counts, so a later trap
+/// in
+/// the dispatch sees a play Sheepish made a Sheep as out of play (`traps::standing_event`), and its stay's
+/// delayed effects and triggers end.
 pub fn cease_to_exist(state: &mut GameState, instance: &mut CardInstance) {
     *instance = live_or(state, instance);
     let was_on_field = instance.zone.z() == ZoneName::Field;
@@ -1396,8 +1406,9 @@ pub fn cease_to_exist(state: &mut GameState, instance: &mut CardInstance) {
     };
 }
 
-/// R174: what a card leaving the field ends: its stay, the delayed effects watching it, the
-/// triggers it queued there and (B3.1 rule 6) an animated card's held home zone.
+/// R174: what leaving the field ends: the stay, delayed effects watching it, triggers it queued and an
+/// animated
+/// card's home zone (B3.1 rule 6).
 fn left_the_field(state: &mut GameState, instance_id: &str) {
     note_field_exit(state, instance_id);
     forget_watchers(state, instance_id);
@@ -1405,20 +1416,21 @@ fn left_the_field(state: &mut GameState, instance_id: &str) {
     release_home(state, instance_id);
 }
 
-/// §2.3: X and the embiggen price are chosen at play time and stored on the played instance; outside
-/// play an X-cost card costs 0 and an embiggen card its base price (R65). So a Spell leaving the
-/// resolving zone drops the choice, as R78's reset does for a permanent leaving the field, or #24
-/// Efficiency Dividend would return to hand at the X it was last played for.
+/// §2.3: X and the embiggen price are chosen at play and stored on the instance; outside play an X card costs
+/// 0
+/// and an embiggen card its base price (R65). So a Spell leaving the resolving zone drops them, as R78's
+/// reset
+/// does a permanent's, or #24 would return to hand at its last X.
 fn end_play_choices(instance: &mut CardInstance) {
     instance.x = None;
     instance.embiggened = None;
-    // R3554003: a Spell leaving the resolving zone drops the half its cast chose, as R78's reset
-    // does for a permanent leaving the field.
+    // R3554003: and the half its cast chose, as R78's reset does.
     instance.half = None;
 }
 
-/// What `move_to_zone` did. `Replaced` (B5 E5, R460): a replacement sent a card bound for a graveyard
-/// to its exile pile or its library's bottom; `report_graveyard_landing` names where it went.
+/// What `move_to_zone` did. `Replaced` (B5 E5, R460): a replacement sent a graveyard-bound card to exile or
+/// its
+/// library's bottom (`report_graveyard_landing` says which).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
 pub enum MoveResult {
@@ -1436,9 +1448,9 @@ pub enum GraveyardRedirect {
     LibraryBottom,
 }
 
-/// One card to the exile pile, the step every exile shares (§6.3 Exile): a card that reaches the pile
-/// feeds the exile counter (R55), a unit token ceases to exist uncounted (R11), and `exiled` reports
-/// the card leaving either way. §6.3's Exile row gives no Death trigger, so none is dispatched.
+/// Exile one card, the step every exile shares (§6.3 Exile): a card reaching the pile feeds the exile counter
+/// (R55), a unit token ceases to exist uncounted (R11), and `exiled` reports either; no Death trigger (§6.3's
+/// Exile row).
 pub fn exile_to_pile(sink: &mut EngineSink<'_>, mut card: CardInstance) {
     if move_to_zone(
         sink.state,
@@ -1456,9 +1468,8 @@ pub fn exile_to_pile(sink: &mut EngineSink<'_>, mut card: CardInstance) {
     });
 }
 
-/// B5 E5: the event a move toward a graveyard reports once the card has landed: `enteredGraveyard`,
-/// `exiled` (a replacement exiled it) or `shuffledIn` (its library's bottom), none for a vanished
-/// token (R11). Every engine path that sends a card to a graveyard reports its landing here.
+/// B5 E5: the event a graveyard-bound move reports once landed: `enteredGraveyard`, `exiled` (replaced) or
+/// `shuffledIn` (library bottom), none for a vanished token (R11). Every path to a graveyard reports here.
 pub fn report_graveyard_landing(sink: &mut EngineSink<'_>, instance: &CardInstance, result: MoveResult) {
     if result == MoveResult::Vanished {
         return;
@@ -1504,8 +1515,9 @@ pub enum LibraryPosition {
     At(i32),
 }
 
-/// `move_to_zone`'s options: where in a library, `hand_left` to put a card at the left end of a
-/// hand (R3558000), and `keep_state` to skip R78's reset.
+/// `move_to_zone`'s options: where in a library, `hand_left` for a hand's left end (R3558000), `keep_state`
+/// to
+/// skip R78's reset.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct MoveToZoneOptions {
     pub position: Option<LibraryPosition>,
@@ -1513,12 +1525,11 @@ pub struct MoveToZoneOptions {
     pub keep_state: Option<bool>,
 }
 
-/// R2618000: whose graveyard a card bound for one lands in, when that is not simply its owner's: its
-/// controller's, for a card leaving the field (the side it was on) or the resolving zone (the player who
-/// played or cast it, or the thief who took it off the stack, E2, whose full hand burns it). It lands
-/// there as theirs, its owner becoming that player, as a Bounce makes a card its controller's for the
-/// hand (R747), so a replacement of the landing (B5 E5, R460) is read for that player's card. `None` for
-/// every other move, which goes to the owner's pile as R12 has it.
+/// R2618000: whose graveyard a card lands in when not its owner's: its controller's, leaving the field (the
+/// side
+/// it was on) or the resolving zone (its player, or the thief who took it off the stack, E2, whose full hand
+/// burns it). It lands as theirs, as a Bounce makes a card its controller's (R747), so a replacement (B5 E5,
+/// R460) reads that player's card. `None` for any other move: the owner's pile (R12).
 fn graveyard_keeper(instance: &CardInstance, zone: OffFieldZone) -> Option<PlayerId> {
     match (zone, &instance.zone) {
         (OffFieldZone::Graveyard, Zone::Field { .. } | Zone::Resolving { .. }) => Some(instance.controller),
@@ -1526,12 +1537,12 @@ fn graveyard_keeper(instance: &CardInstance, zone: OffFieldZone) -> Option<Playe
     }
 }
 
-/// Move a card to one of its owner's off-field zones; a unit token ceases to exist instead (R11). A card
-/// bound for a graveyard from the field or the resolving zone is its keeper's first (R2618000).
+/// Move a card to one of its owner's off-field zones; a unit token ceases to exist instead (R11). One
+/// graveyard-bound from the field or resolving zone is its keeper's first (R2618000).
 ///
-/// R151's arrival hook is deliberately NOT here: its roll needs the match rng, which one rebuilt from
-/// the state's seed and cursor mid-action would repeat. It lives on the sink-holding funnels every hand
-/// and library arrival passes through: `draw::add_to_hand` and `draw::shuffle_into_library`.
+/// R151's arrival hook is not here: its roll needs the match rng, which a mid-action rebuild from seed and
+/// cursor would repeat. It lives in the sink-holding funnels, `draw::add_to_hand` and
+/// `draw::shuffle_into_library`.
 pub fn move_to_zone(
     state: &mut GameState,
     instance: &mut CardInstance,
@@ -1544,7 +1555,7 @@ pub fn move_to_zone(
     let token = is_unit_token(state, instance);
     let keeper = graveyard_keeper(instance, zone);
     remove_from_any_zone(state, instance);
-    // R174: leaving the field ends the card's stay, whatever comes back.
+    // R174: leaving the field ends the stay.
     if was_on_field {
         left_the_field(state, &instance.id);
     }
@@ -1552,10 +1563,11 @@ pub fn move_to_zone(
         end_play_choices(instance);
     }
 
-    // R11: a unit token ceases to exist off the field, and a unit-token card when it would reach a
-    // graveyard or exile, or leave a hand or library (#75) "other than by being drawn or played": a
-    // draw is library to hand and a play never comes here. Staying put is not leaving, so a copy
-    // shuffled into the library it was made in lives (R34).
+    // R11: a unit token ceases to exist off the field, and a unit-token card when it would reach a graveyard
+    // or
+    // exile or leave a hand or library (#75) "other than by being drawn or played" (neither comes here). A
+    // copy
+    // shuffled into the library it was made in stays put and lives (R34).
     let left_hand_or_library = (from == ZoneName::Hand || from == ZoneName::Library)
         && zone.zone_name() != from
         && !(from == ZoneName::Library && zone == OffFieldZone::Hand);
@@ -1566,18 +1578,19 @@ pub fn move_to_zone(
             || zone == OffFieldZone::Exile
             || left_hand_or_library)
     {
-        // R86: it ceased to exist, so it goes to "gone" rather than looking like an exiled card.
+        // R86: it ceased to exist: "gone", not exiled.
         instance.zone = Zone::Gone {
             player: instance.owner,
         };
         return MoveResult::Vanished;
     }
 
-    // R215: a card that reaches a graveyard or an exile pile from a hand or a library gets R78's reset
-    // too, so what comes back is the printed card (#89's hand buffs, #98's rolled power, R151). So does
-    // a card landing from the resolving zone (§10.5 step 7), whose play is over: a #95 Call to Chaos cast
-    // (R87) carries no link of its chain (R28) into a play of its own.
-    // R2618000: it lands as its keeper's own card, before R78's reset hands control back to its owner.
+    // R215: a hand or library card reaching a graveyard or exile gets R78's reset too, coming back printed
+    // (#89's
+    // hand buffs, #98's rolled power, R151); so does one landing from the resolving zone (§10.5 step 7):
+    // a #95
+    // cast (R87) carries no link of its chain (R28) into a play of its own.
+    // R2618000: it lands as its keeper's own, before R78's reset returns control to its owner.
     if let Some(keeper) = keeper {
         crate::origin::note_origin(crate::recursion_log::kept(state), instance);
         instance.owner = keeper;
@@ -1585,24 +1598,27 @@ pub fn move_to_zone(
     let to_graveyard_or_exile = zone == OffFieldZone::Graveyard || zone == OffFieldZone::Exile;
     let pile_to_pile = (from == ZoneName::Hand || from == ZoneName::Library) && to_graveyard_or_exile;
     let landed = from == ZoneName::Resolving;
-    // R3920000: a card that evolved in a pile (R3566004) and goes on to a hand or a library leaves the
-    // Evolve behind: what arrives is the printed card.
+    // R3920000: a card evolved in a pile (R3566004) reaches a hand or library printed, its Evolve left
+    // behind.
     let evolved_back = (from == ZoneName::Graveyard || from == ZoneName::Exile)
         && (zone == OffFieldZone::Hand || zone == OffFieldZone::Library)
         && instance.evolved == Some(true);
     if (was_on_field || pile_to_pile || landed || evolved_back) && options.keep_state != Some(true) {
         reset_instance(instance);
     }
-    // R766 (#473): and a card that reaches a graveyard or an exile pile from elsewhere costs its printed
-    // cost again (`reset_price`). A price given on the way to a hand or a library stays (R215's hand
-    // prices, R742's gift, R78's bounce); a redirected card (below) lands as the graveyard would have it.
+    // R766 (#473): one reaching a graveyard or exile from elsewhere costs its printed cost again
+    // (`reset_price`);
+    // a price given on the way to a hand or library stays (R215, R742's gift, R78's bounce); a redirected
+    // card
+    // lands as the graveyard would have it.
     if to_graveyard_or_exile && from != zone.zone_name() && options.keep_state != Some(true) {
         reset_price(instance);
     }
 
     let owner = instance.owner;
-    // B5 E5, R460: a card bound for a graveyard may be sent elsewhere, asked once it has left its zone;
-    // it lands as reset above, and an exile counts (R55). A unit token never gets here (R11).
+    // B5 E5, R460: a graveyard-bound card may be redirected once off its zone, landing reset as above; an
+    // exile
+    // counts (R55), and no unit token gets here (R11).
     let redirect = if zone == OffFieldZone::Graveyard {
         crate::replacements::graveyard_redirect_for(state, instance)
     } else {
@@ -1617,7 +1633,7 @@ pub fn move_to_zone(
             }
             GraveyardRedirect::LibraryBottom => {
                 instance.zone = Zone::Library { player: owner };
-                // R311: it goes in openly, on its way to a pile both players read.
+                // R311: openly, into a pile both players read.
                 show_to_owner(instance);
                 state.players[owner].library.push(instance.clone());
             }
@@ -1637,31 +1653,30 @@ pub fn move_to_zone(
             pile.insert(index, placed);
         }
         (OffFieldZone::Library, _) => pile.insert(0, placed),
-        // R3558000: a card its effect sends to the left end goes first, ahead of the hand's order.
+        // R3558000: a card sent to the left end goes first.
         (OffFieldZone::Hand, _) if options.hand_left == Some(true) => pile.insert(0, placed),
         _ => pile.push(placed),
     }
     MoveResult::Moved
 }
 
-/// Every unit that acts for this player: each unit zone's top in lane order (§3.2), then its carried
-/// Units (R446), then those standing in its backrow (R1081000). A Dormant card is none (R1839000): it
-/// fills its zone (`units_on_field_of`), but no rule that reads Units sees it until it awakens.
+/// Every unit acting for this player: unit zone tops in lane order (§3.2), carried Units (R446), then those
+/// standing in its backrow (R1081000). A Dormant card is none (R1839000): it fills its zone
+/// (`units_on_field_of`), unseen by Unit reads until it awakens.
 pub fn active_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut units = units_on_field_of(state, player);
-    // R1839000: the one walk that drops a Dormant card; nothing is dropped on a board without one.
+    // R1839000: the one walk dropping Dormant cards, only when a board has one.
     if units.iter().any(|unit| unit.slumber.is_some()) {
         units.retain(|unit| unit.slumber.is_none());
     }
     units
 }
 
-/// R1839000: `active_units_of` with the Dormant cards kept, for a rule that sees a Dormant card
-/// where it lies (its countdown, `slumber::awaken_at_turn_start`). A zone's room is read off the
-/// zone itself (`is_open`, `takes_move`), so a Dormant card fills its zone either way.
+/// R1839000: `active_units_of` with Dormant cards kept, for rules that see them (the countdown,
+/// `slumber::awaken_at_turn_start`). Room is read off the zone (`is_open`, `takes_move`) either way.
 pub fn units_on_field_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
-    // Read straight off the rows, not through `slots_of` and `card_at`: the auras ask for this on every
-    // unit read (`layers::aura_sources`), so it builds nothing it does not return (#188).
+    // Read off the rows, not via `slots_of` and `card_at`: the auras ask on every unit read
+    // (`layers::aura_sources`), so it builds only what it returns (#188).
     let side = &state.players[player];
     let mut units: Vec<&CardInstance> = Vec::new();
     for lane in 1..=UNIT_ZONES {
@@ -1681,16 +1696,18 @@ pub fn units_on_field_of(state: &GameState, player: PlayerId) -> Vec<&CardInstan
     units
 }
 
-/// R1081000: whether the top card of a backrow zone is a Unit standing there (a Flying Unit played
-/// into it). A Unit on the field has a position (`place_on_field`) and a face-down card none, so the
-/// position goes first: this read, which every unit walk makes, stays off the Traps' definitions and
-/// off a redacted state's `ai:hidden` placeholder. A set Cloaked Unit is its Trap (`card_type_of`).
+/// R1081000: whether a backrow zone's top card is a Unit standing there (a Flying Unit played into it). A
+/// field
+/// Unit has a position and a face-down card none, so position is checked first: this read, on every unit
+/// walk,
+/// stays off Trap definitions and a redacted state's `ai:hidden` placeholder. A set Cloaked Unit is its Trap
+/// (`card_type_of`).
 pub fn is_standing_unit(state: &GameState, card: &CardInstance) -> bool {
     card.position.is_some() && card_type_of(state, card) == CardType::Unit
 }
 
-/// R1081000: whether `card` is a Unit standing in a backrow zone itself, never a carried one (which
-/// `is_standing_unit` alone cannot tell apart): a mover reads it to set the card down standing again.
+/// R1081000: whether `card` is a Unit standing in a backrow zone, not a carried one (`is_standing_unit` alone
+/// cannot tell), for a mover to set it down standing again.
 pub fn stands_in_backrow(state: &GameState, card: &CardInstance) -> bool {
     match card.zone {
         Zone::Field {
@@ -1704,32 +1721,33 @@ pub fn stands_in_backrow(state: &GameState, card: &CardInstance) -> bool {
     }
 }
 
-/// R1081000: whether `card` is a Unit in a zone of its own on the field (a unit zone, or standing in a
-/// backrow zone), as a "your Units" or "a Unit on the field" read asks. A carried Unit is not (R446).
+/// R1081000: whether `card` is a Unit in its own field zone (a unit zone, or standing in the backrow), as
+/// "your
+/// Units" reads ask; a carried Unit is not (R446).
 pub fn in_units_row_or_standing(state: &GameState, card: &CardInstance) -> bool {
     // R4665000: a card lying on a unit zone is no Unit.
     (matches!(card.zone, Zone::Field { row: Row::Units, .. }) && !lies_on_unit_zone(state, card))
         || stands_in_backrow(state, card)
 }
 
-/// R1081000: whether `neighbour` is adjacent to `origin` in the sense an effect or a Cleave reads: beside a
-/// Unit standing in the backrow, only another Unit standing there, never a Trap or a Field Spell (§3.1
-/// Adjacent, §4.4 step 10 hit "units adjacent"). R4665000: and never a card lying on a unit zone, which is
-/// no Unit; "the permanents beside" a pick read `is_adjacent_permanent`. `adjacent` itself only names the
-/// zones.
+/// R1081000: whether `neighbour` is adjacent to `origin` for an effect or a Cleave: beside a Unit standing in
+/// the backrow, only another standing Unit, never a Trap or Field Spell (§3.1 Adjacent, §4.4 step 10).
+/// R4665000: never a card lying on a unit zone; "the permanents beside" a pick read `is_adjacent_permanent`.
+/// `adjacent` only names zones.
 pub fn is_adjacent_card(state: &GameState, origin: &CardInstance, neighbour: &CardInstance) -> bool {
     !lies_on_unit_zone(state, neighbour) && is_adjacent_permanent(state, origin, neighbour)
 }
 
-/// §3.1, R2198003: whether `neighbour` is among "the permanents beside" `origin` (Core #34 Collateral
-/// Damage's Radiant, a Spell's Cleave on a board pick): R1081000's rule beside a Unit standing in the
-/// backrow, and a card lying on a unit zone is one, the Field Spell it is (R4665000).
+/// §3.1, R2198003: whether `neighbour` is among "the permanents beside" `origin` (Core #34's Radiant, a
+/// Spell's
+/// Cleave on a board pick): R1081000's rule beside a standing Unit; a card lying on a unit zone counts, as
+/// the
+/// Field Spell it is (R4665000).
 pub fn is_adjacent_permanent(state: &GameState, origin: &CardInstance, neighbour: &CardInstance) -> bool {
     !stands_in_backrow(state, origin) || is_standing_unit(state, neighbour)
 }
 
-/// R1081000: the Units standing in `player`'s backrow zones, in lane order; every walk of the
-/// player's Units reads these after their unit zones' and their carriers'.
+/// R1081000: the Units standing in `player`'s backrow, in lane order, walked after unit zones' and carriers'.
 pub fn standing_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     (1..=BACKROW_ZONES)
@@ -1742,8 +1760,9 @@ pub fn standing_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstan
         .collect()
 }
 
-/// R4665000: the cards lying on `player`'s unit zones, in lane order: backrow cards (Field Spells) there,
-/// no Units, which every backrow walk reads after the side's backrow lanes.
+/// R4665000: the cards (Field Spells, no Units) lying on `player`'s unit zones in lane order, walked after
+/// the
+/// backrow lanes.
 pub fn lying_on_unit_zones_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     slots_of(player, Row::Units)
         .into_iter()
@@ -1757,14 +1776,15 @@ pub fn lying_on_unit_zones_of(state: &GameState, player: PlayerId) -> Vec<&CardI
 pub enum StandingAt {
     /// Among the side's Units, after its carriers' (R68's trigger order, `triggers::holder_sites`).
     AmongUnits,
-    /// At its own backrow lane: the slot order a count, a pick or an offer has always walked.
+    /// At its own backrow lane, the slot order counts, picks and offers walk.
     ItsLane,
 }
 
-/// R68, R446, R1081000, R1824000: every card acting on `player`'s side of the field, each once: each unit
-/// zone's top in lane order, then the Units its carriers hold, then each backrow zone's top, a Unit
-/// standing there where `standing` puts it; never a dormant card (§3.2, R13). It reads no text: each
-/// caller drops what sleeps. `layers::aura_sources` walks the same `ItsLane` order off the rows (#188).
+/// R68, R446, R1081000, R1824000: every card acting on `player`'s side once: unit zone tops in lane order,
+/// carried Units, then backrow tops, a standing Unit where `standing` puts it; never a dormant card (§3.2,
+/// R13). It reads no text (callers drop what sleeps); `layers::aura_sources` walks the same `ItsLane` order
+/// off
+/// the rows (#188).
 pub fn acting_on(state: &GameState, player: PlayerId, standing: StandingAt) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let among_units = standing == StandingAt::AmongUnits;
@@ -1794,8 +1814,9 @@ pub fn acting_on(state: &GameState, player: PlayerId, standing: StandingAt) -> V
     out
 }
 
-/// §3.2, R13: the Units dormant beneath the tops of `player`'s piles: a unit zone's, lane by lane, then
-/// a backrow zone's, where a Unit that stood there lies once a Stack card is played onto it (R1081000).
+/// §3.2, R13: the Units dormant beneath `player`'s pile tops, unit zones' lane by lane, then backrow zones'
+/// (a
+/// standing Unit a Stack card buried, R1081000).
 pub fn dormant_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     side.units
@@ -1812,8 +1833,8 @@ pub fn dormant_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstanc
         .collect()
 }
 
-/// §3.2, R13: a card dormant under a Stack pile — in a unit zone and not the top of its pile. It is
-/// "not on the field for effects": nothing targets it, and an effect aimed at it fizzles (R174).
+/// §3.2, R13: a card dormant under a pile's top: nothing targets it, and an effect aimed at it fizzles
+/// (R174).
 pub fn is_buried(state: &GameState, instance: &CardInstance) -> bool {
     let Zone::Field { player, row, lane } = instance.zone else {
         return false;
@@ -1826,8 +1847,8 @@ pub fn is_buried(state: &GameState, instance: &CardInstance) -> bool {
     card_at(state, slot).is_none_or(|top| top.id != instance.id)
 }
 
-/// §3.2, R446: whether a card acts on the field: the top of a unit or backrow pile, or a carried Unit,
-/// never one beneath; a Dormant card acts only to awaken (R1839000, `slumber::acts_to_awaken`).
+/// §3.2, R446: whether a card acts on the field: a pile's top or a carried Unit, never one beneath; a Dormant
+/// card acts only to awaken (R1839000, `slumber::acts_to_awaken`).
 pub fn acts_on_field(state: &GameState, instance: &CardInstance) -> bool {
     instance.zone.z() == ZoneName::Field && instance.slumber.is_none() && !is_buried(state, instance)
 }
@@ -1849,9 +1870,11 @@ pub fn slot_of(_state: &GameState, instance: &CardInstance) -> Option<ZoneSlot> 
 
 // Moves inside the field: Animated (B3.1, R383), a carrier's Unit (R446), Flicker (B5 E22, R444)
 
-/// B3.1 rules 2 and 5, R446: move a card acting in one of its side's backrow zones (an Animated card,
-/// or a carried Unit) into an open unit zone of that side without leaving the field (no R78 reset, no
-/// departure, R174); a card beneath it resumes (§3.2). False, changing nothing, if it cannot go.
+/// B3.1 rules 2 and 5, R446: move a card acting in its side's backrow (Animated, or a carried Unit) into an
+/// open
+/// unit zone there without leaving the field (no R78 reset or departure, R174); a card beneath resumes
+/// (§3.2).
+/// False, changing nothing, if it cannot.
 pub fn step_into_unit_zone(state: &mut GameState, card: &CardInstance, to: impl Into<ZoneSlot>) -> bool {
     let to = to.into();
     let mut moving = live_or(state, card);
@@ -1868,7 +1891,7 @@ pub fn step_into_unit_zone(state: &mut GameState, card: &CardInstance, to: impl 
     if from.player != to.player || !acts_on_field(state, &moving) || !takes_move(state, to) {
         return false;
     }
-    // R1829000: the card beneath it in its pile is uncovered as it steps out alone.
+    // R1829000: stepping out alone uncovers the card beneath.
     let uncovered = next_beneath(state, &moving);
     remove_from_field(
         state,
@@ -1883,9 +1906,11 @@ pub fn step_into_unit_zone(state: &mut GameState, card: &CardInstance, to: impl 
     place_on_field(state, &mut moving, to, PlaceOnFieldOptions::default())
 }
 
-/// B3.1 rule 6: move a card acting in a unit zone into a backrow zone of its side without leaving the
-/// field. `to` must be unheld and empty, or, with `stack`, a zone a Stack card may top (B5 E21), Locked
-/// or not (R688). The caller releases the card's own home first. False, changing nothing, if not.
+/// B3.1 rule 6: move a card acting in a unit zone into its side's backrow without leaving the field. `to`
+/// must
+/// be unheld and empty or, with `stack`, a zone a Stack card may top (B5 E21), Locked or not (R688); the
+/// caller
+/// first releases the card's home. False, changing nothing, if not.
 pub fn step_into_backrow(
     state: &mut GameState,
     card: &CardInstance,
@@ -1915,7 +1940,7 @@ pub fn step_into_backrow(
     if !takes {
         return false;
     }
-    // R1829000: the card beneath it in its pile is uncovered as it steps out alone.
+    // R1829000: stepping out alone uncovers the card beneath.
     let uncovered = next_beneath(state, &moving);
     remove_from_field(
         state,
@@ -1930,11 +1955,11 @@ pub fn step_into_backrow(
     place_on_field(state, &mut moving, to, PlaceOnFieldOptions { stack: Some(stack) })
 }
 
-/// B5 E22: the card leaves the field and re-enters its zone at once, in the same place in its pile.
-/// Leaving is leaving (R174, its home released) and R78 resets it; re-entering is entering: summoning
-/// sick (R83), in Attack Position; its Brittle starts as on any arrival (R441). Passing through no other
-/// pile, a unit token comes back (R444, R175).
-/// The caller emits the events. False for a card not acting on the field.
+/// B5 E22: the card leaves the field and re-enters its zone at once, in the same pile place. Leaving is
+/// leaving
+/// (R174, home released, R78's reset); re-entering is entering: summoning sick (R83), in Attack Position, its
+/// Brittle starting (R441). Passing through no other pile, a unit token comes back (R444, R175). The caller
+/// emits the events; false for a card not acting on the field.
 pub fn flicker_in_place(state: &mut GameState, card: &CardInstance) -> bool {
     let current = live_or(state, card);
     let Zone::Field { player, row, .. } = current.zone else {
@@ -1946,7 +1971,7 @@ pub fn flicker_in_place(state: &mut GameState, card: &CardInstance) -> bool {
     left_the_field(state, &current.id);
     let turn = state.turn;
     let unit_face = row == Row::Units || is_unit_face(state, &current);
-    // R1040: a card set as a Trap re-enters as it, since no Unit or Spell face stands there alone.
+    // R1040: a card set as a Trap re-enters as one; no Unit or Spell face stands there alone.
     let set_as = current.set_as.filter(|_| row == Row::Backrow);
     // R444, R175: an X/X token's summoned face survives the reset; R1185002's later Set Stats does not.
     let token_face = summoned_token_face(state, &current);
@@ -1966,8 +1991,9 @@ pub fn flicker_in_place(state: &mut GameState, card: &CardInstance) -> bool {
             live.position = Some(Position::Atk);
         }
     }
-    // B3.3 rule 1, R441: re-entering is entering, so a printed Brittle starts afresh and a held count's
-    // turn cycle restarts, as on every arrival from off the field (`place_with`).
+    // B3.3 rule 1, R441: re-entering is entering: a printed Brittle starts afresh, a held count's cycle
+    // restarts
+    // (`place_with`).
     let mut back = live_or(state, &current);
     start_brittle_on_field(state, &mut back, true);
     if let Some(live) = find_instance_mut(state, &current.id) {

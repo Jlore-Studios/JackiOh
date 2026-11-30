@@ -1,8 +1,6 @@
-//! Test-only cards for Stinkyscape+ E8 (issue #3558, R3558000–R3558008): the hand, deck and fuse
-//! verbs — hand positions, a hand aura on the neighbours, a meeting pair, a Spell filled once with
-//! random Fruits, fusing until a cost, an end-of-turn hand fuse of a Grape, bottom starters, a deck
-//! cast and casting one card N times — each through the engine's verbs and flags, so the engine
-//! never imports `crates/cards`. Ids are `e8-` from 35580, clear of every other fixture file's.
+//! Test-only cards for Stinkyscape+ E8 (issue #3558, R3558000–R3558008), the hand, deck and fuse verbs, each
+//! through the engine's verbs and flags, so the engine never imports `crates/cards`. Ids are `e8-` from
+//! 35580, clear of every other fixture file's.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -20,9 +18,9 @@ pub const FRUIT_COST_CAP: i32 = 5;
 pub const ESSENCE: &str = "e8-essence";
 /// Doomed Ship's shape: a 0-cost Spell adding the pair to the two ends of the hand.
 pub const SHIP: &str = "e8-ship";
-/// The pair's left card: a 2-cost 1/1 Unit with no text.
+/// The pair's left card: a 2-cost 1/1 vanilla Unit.
 pub const PAIR_L: &str = "e8-pair-l";
-/// The pair's right card: a 2-cost 1/1 Unit with no text.
+/// The pair's right card: a 2-cost 1/1 vanilla Unit.
 pub const PAIR_R: &str = "e8-pair-r";
 /// Smoothie's shape: a 3-cost Fruit Spell filled once with two random Fruits on arrival.
 pub const SMOOTHIE: &str = "e8-smoothie";
@@ -38,7 +36,7 @@ pub const GREEN_GRAPE: &str = "e8-green-grape";
 pub const APPLE: &str = "e8-apple";
 /// A 0-cost Fruit Spell dealing 1 to a chosen target.
 pub const ZERO_FRUIT: &str = "e8-zero-fruit";
-/// A bottom starter: a 1-cost Spell with no text.
+/// A bottom starter: a 1-cost textless Spell.
 pub const BOTTOM_A: &str = "e8-bottom-a";
 /// Another bottom starter.
 pub const BOTTOM_B: &str = "e8-bottom-b";
@@ -104,8 +102,8 @@ fn deal_one_to_chosen() -> Vec<Effect> {
     })))]
 }
 
-/// ESSENCE: the right neighbour is Radiant at −1 while this is the leftmost card; the left
-/// neighbour costs −1 whenever this sits beside it.
+/// ESSENCE: the right neighbour is Radiant at −1 while this is leftmost; the left one costs −1 while beside
+/// it.
 fn essence() -> Script {
     Script {
         hand_aura: Some(hand_aura_hook(|args| {
@@ -238,7 +236,7 @@ fn fruit_script() -> Script {
     }
 }
 
-/// TWICE: cast BOLT twice (see the fixture list above).
+/// TWICE's cast of BOLT, twice.
 fn twice_args() -> (effects::CastNewArgs, i32) {
     (
         effects::CastNewArgs {
@@ -287,8 +285,9 @@ pub fn defs() -> Vec<CardDef> {
         unit(35583, PAIR_R, "Shockwave447", 2, 1, 1),
         spell(35584, SMOOTHIE, "Smoothie", json!(["Fruit"]), 3),
         unit(35585, DROAT, "Dingleberry Droat", 1, 4, 2),
-        // No Fruit tag: the Smoothie pool stays the four damage Fruits, so the filled card always
-        // asks two targets (R3558003); its Grape-ness is its name (R3558005).
+        // No Fruit tag, so the Smoothie pool stays the four damage Fruits and the filled card asks two
+        // targets
+        // (R3558003); its Grape-ness is its name (R3558005).
         spell(35586, FERMENTED, "Fermented Grape", json!([]), 1),
         spell(35587, RED_GRAPE, "Red Grape", json!(["Fruit"]), 1),
         spell(35588, GREEN_GRAPE, "Green Grape", json!(["Fruit"]), 2),
@@ -303,7 +302,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// `harness::setup_catalog` with these cards and scripts on top.
 pub fn register_e8_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

@@ -1,6 +1,6 @@
-//! #892: `layers::AuraTable` asks each aura source's hook once a sweep, and a unit read through it is what
-//! `layers::unit_view` reads alone (§10.4 layer 5): the same sources in order (acting units by lane, carried
-//! Units, backrow by lane), Vanilla (§6.1, §6.3), Stack (§3.2, R13) and carried Units (R446) included.
+//! #892: `layers::AuraTable` asks each aura source's hook once a sweep, and reads a unit as
+//! `layers::unit_view` alone does (§10.4 layer 5): the same sources in order (acting units by lane, carried
+//! Units, backrow by lane), with Vanilla (§6.1, §6.3), Stack (§3.2, R13) and carried Units (R446).
 //! `legal_actions` and `view_for` each build one.
 
 use std::sync::Arc;
@@ -13,7 +13,7 @@ use crate::rules::fixtures::combat::{big_dfender, plain, spikey_pillow, stacker,
 use crate::rules::fixtures::field::{FIELD_DEFS, FIELD_SCRIPTS, tower};
 use crate::rules::fixtures::harness::setup_catalog;
 
-// Local Field Spells, indexed from 9501 to collide with no other catalog (BUILD §0).
+// Local Field Spells, indexed from 9501 to clash with no catalog (BUILD §0).
 
 fn def(id: &str, index: u32) -> CardDef {
     json_as(json!({
@@ -55,7 +55,7 @@ fn field_aura(mod_: StatMod, calls: Option<Arc<AtomicUsize>>) -> CardScripts {
     }
 }
 
-/// p1's and p2's sides over the fixture catalog, the field fixtures and this file's three auras.
+/// Both sides over the fixture catalog, the field fixtures and this file's three auras.
 fn board(seed: &str, calls: &Arc<AtomicUsize>, p1: Value, p2: Value) -> Scenario {
     setup_catalog();
     let mut catalog = registered_catalog().clone();
@@ -128,7 +128,7 @@ fn a_table_reads_every_unit_as_a_single_read_does_across_sources_dormant_carried
         }),
         json!({ "field": [spikey_pillow.id, plain.id] }),
     );
-    // R446: the hand's plain body goes onto the Tower: a carried Unit, both source and target.
+    // R446: the plain body goes onto the Tower: a carried Unit, both source and target.
     s.play(plain.id.as_str(), json!({ "zone": 2, "row": "backrow" }));
     // §6.1, §6.3: the second counted aura is Vanilla'd: it projects nothing.
     let vanilla = s.backrow(P1, 3).expect("the second counted aura").id;

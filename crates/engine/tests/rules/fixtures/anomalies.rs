@@ -1,8 +1,7 @@
-//! Test-only cards for Anomalies, the board swap, and the Scanning Probes (issue #1855): a Spell that
-//! exiles its caster's board and lays a preset in its place (`replace_board`, R1855000–R1855002), and
-//! one that scans for an Anomaly (`scan_for_anomaly`, R1855003), through the engine's own verbs so the
-//! engine never imports `crates/cards`. Ids are prefixed `an-` and indexed from 18580, apart from
-//! every other fixture file's.
+//! Test-only cards for Anomalies, the board swap and the Scanning Probes (#1855): a Spell that exiles its
+//! caster's board and lays a preset (`replace_board`, R1855000–R1855002), and one that scans for an Anomaly
+//! (`scan_for_anomaly`, R1855003), via the engine's own verbs so the engine never imports `crates/cards`.
+//! Ids are `an-`, from 18580.
 
 #![expect(
     non_upper_case_globals,
@@ -21,11 +20,11 @@ use super::resources::{ASTEROID, MYTHIC, RESOURCE_SCRIPTS, resources_catalog};
 
 /// What the aimer's Cry deals its chosen target.
 pub const AIM_DAMAGE: i32 = 1;
-/// What the asker's Cry deals the enemy hero once its question is answered.
+/// What the asker's Cry deals the enemy hero once answered.
 pub const ASK_DAMAGE: i32 = 4;
 /// What the ward's Cry deals the enemy hero.
 pub const WARD_DAMAGE: i32 = 5;
-/// The two modes the modal's Cry deals to the enemy hero, by the mode chosen.
+/// What the modal's Cry deals the enemy hero, by mode.
 pub const MODE_TWO: i32 = 2;
 pub const MODE_THREE: i32 = 3;
 /// The lucky probe's printed Lucky.
@@ -100,8 +99,7 @@ pub static lucky_probe: LazyLock<CardDef> = LazyLock::new(|| {
 });
 /// Destroy every Unit.
 pub static wipe: LazyLock<CardDef> = LazyLock::new(|| card(18593, "wipe", "Spell", None, json!([])));
-/// The grunt in lane 1, a Radiant wall in Defense Position in lane 3, the trap in backrow 2 and
-/// the field in backrow 4.
+/// Grunt in lane 1, a Radiant Defense-Position wall in lane 3, the trap in backrow 2, the field in backrow 4.
 pub static anomaly: LazyLock<CardDef> = LazyLock::new(|| card(18594, "anomaly", "Spell", None, json!([])));
 /// Every entry fits nowhere: a wrong row, a Spell, lanes off the row.
 pub static misfit: LazyLock<CardDef> = LazyLock::new(|| card(18595, "misfit", "Spell", None, json!([])));
@@ -111,7 +109,7 @@ pub static crowd: LazyLock<CardDef> = LazyLock::new(|| card(18596, "crowd", "Spe
 pub static exodus: LazyLock<CardDef> = LazyLock::new(|| card(18597, "exodus", "Spell", None, json!([])));
 /// The asteroid in lane 1, its Resources restricted to the Mythic one.
 pub static mine: LazyLock<CardDef> = LazyLock::new(|| card(18598, "mine", "Spell", None, json!([])));
-/// Asks a question as it arrives (R151), and has no Cry.
+/// Asks a question on arrival (R151); no Cry.
 pub static greeter: LazyLock<CardDef> =
     LazyLock::new(|| card(18599, "greeter", "Unit", Some((1, 3)), json!([])));
 /// The greeter in lane 1 and the aimer in lane 2.
@@ -141,11 +139,9 @@ pub static flier: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Flying" }]),
     )
 });
-/// The flier in backrow 1, the grunt (no Flying) in backrow 2 and a Radiant flier in Defense Position
-/// in backrow 3 (R1879001).
+/// The flier in backrow 1, the grunt (no Flying) in 2, a Radiant Defense-Position flier in 3 (R1879001).
 pub static hangar: LazyLock<CardDef> = LazyLock::new(|| card(18608, "hangar", "Spell", None, json!([])));
-/// A pile in unit zone 2, the wall at the bottom and the grunt on top, and the grunt alone in unit
-/// zone 4 though it is named as a pile's (R1879002).
+/// A pile in unit zone 2 (wall under grunt), and a grunt alone in zone 4 though named as a pile's (R1879002).
 pub static fleet: LazyLock<CardDef> = LazyLock::new(|| card(18609, "fleet", "Spell", None, json!([])));
 /// The grunt in lane 1, laid as the Anomaly [`CHARTED_ANOMALY`] names (R3337000).
 pub static charted: LazyLock<CardDef> = LazyLock::new(|| card(18611, "charted", "Spell", None, json!([])));
@@ -329,7 +325,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
                 entry(&spell, "units", 3, json!({})),
                 entry(&grunt, "units", 6, json!({})),
                 entry(&grunt, "units", 0, json!({})),
-                // R1879001 (#3514): a lane off the backrow lays nothing, a Flying Unit standing there too.
+                // R1879001 (#3514): a lane off the backrow lays nothing, even a Flying Unit.
                 entry(&flier, "backrow", 6, json!({})),
                 entry(&flier, "backrow", 0, json!({})),
             ])),
@@ -457,7 +453,7 @@ pub static AN_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// The engine's fixture catalog with the Resources, the asteroid and these cards and scripts on top.
+/// The engine's fixture catalog plus the Resources, the asteroid and these cards and scripts.
 pub fn register_anomaly_fixtures() {
     super::harness::setup_catalog();
     let mut defs: CardDefs = resources_catalog(registered_catalog().clone());

@@ -91,7 +91,7 @@ mod r345_the_automatic_turn_end_is_each_players_to_turn_off {
 
     #[test]
     fn r345_the_default_is_r82s_and_the_preference_is_the_senders_own() {
-        // p2 turning it off for p2 leaves p1's idle turn to end itself (R82).
+        // p2 turning theirs off leaves p1's idle turn to end itself (R82).
         let result = act_ok(
             &idle_turn(),
             input(json!({ "type": "setAutoEndTurn", "enabled": false, "playerId": "p2" })),
@@ -196,7 +196,7 @@ mod r345_the_automatic_turn_end_is_each_players_to_turn_off {
 }
 
 // #188: `auto_end_due` stops `each_legal_action` at the first action holding the turn open, so a card past it
-// is never priced: the walk runs after every simulated action.
+// goes unpriced; the walk runs after every simulated action.
 fn priced_def() -> CardDef {
     spell_def(0, json!({ "id": "fx-priced", "name": "Fixture Priced Spell" }))
 }

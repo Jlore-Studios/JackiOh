@@ -1,6 +1,6 @@
 //! ME-CN's verb and flag (docs/meditative-set.md, group B's Systems, ME-CN; MD-B11, MD-B12): `translate`
-//! shows a card in Chinese from now on, over a named card or a card scope. The flag is presentation
-//! only (R1300) and public as the card is (R1301): on every view the viewer may read, on no hidden one.
+//! shows a card in Chinese from now on, over a named card or a scope. The flag is presentation only (R1300)
+//! and public as the card is (R1301): on every view that may read the card, on no hidden one.
 
 use jackioh_engine::effects::{add_library_copies, shuffle_into, summon_copy, transform, translate};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -58,7 +58,7 @@ mod r1300_the_flag_and_its_verb {
             let side = if viewer == P1 { "you" } else { "opponent" };
             assert_eq!(view[side]["units"][0]["chinese"], json!(true));
         }
-        // Already Chinese: nothing changes and nothing is reported.
+        // Already Chinese: no change, no event.
         assert_eq!(run(&mut state, translate_id(&unit.id)), Vec::<GameEvent>::new());
     }
 
@@ -85,7 +85,7 @@ mod r1300_the_flag_and_its_verb {
         }
         // The field is not in the scope.
         assert_eq!(live(&state, &unit.id).chinese, None);
-        // Nobody reads both hands and both decks, so nothing is reported.
+        // Nobody reads both hands and decks, so no event.
         assert_eq!(events, Vec::<GameEvent>::new());
     }
 
@@ -125,7 +125,7 @@ mod r1300_the_flag_and_its_verb {
         for card in cards {
             assert_eq!(card.chinese, Some(true), "{} {}", card.id, card.def_id);
         }
-        // The resolving Spell was in neither pile, so it stays as it was.
+        // The resolving Spell was in neither pile, so it is unchanged.
         assert_eq!(live(&state, &spell.id).chinese, None);
         assert!(
             !result
@@ -169,7 +169,7 @@ mod r1300_the_flag_and_its_verb {
         reset_instance(&mut card);
         reset_price(&mut card);
         assert_eq!(card.chinese, Some(true));
-        // R78: bounced to the hand, then to the graveyard and the exile pile, it stays Chinese.
+        // R78: bounced to the hand, then the graveyard and exile, it stays Chinese.
         for zone in [
             OffFieldZone::Hand,
             OffFieldZone::Graveyard,
@@ -382,7 +382,7 @@ mod r1301_who_sees_it {
         // R351: the controller reads their own face-down trap.
         assert_eq!(mine["you"]["backrow"][0]["chinese"], json!(true));
         assert_eq!(mine["pending"]["options"][0]["chinese"], json!(true));
-        // R311: the owner's library list keeps its records as they were shown.
+        // R311: the owner's library list keeps its records as shown.
         assert!(!mine["you"]["ownLibrary"].to_string().contains("chinese"));
 
         let theirs = json_of(view_for(&state, P2));
@@ -400,7 +400,7 @@ mod r1301_who_sees_it {
             sent(&mut state, events.clone(), P2),
             json!([{ "type": "translated", "instanceId": unit.id }])
         );
-        // Bounced since, it is in its owner's hand, which only the owner reads (R97).
+        // Bounced since, it is in its owner's hand, which only they read (R97).
         let mut moving = live(&state, &unit.id);
         move_to_zone(
             &mut state,

@@ -1,6 +1,6 @@
-//! Test-only cards for Meditative+ #20 KY's Competition's question sequence (`subsystems::ky_competition`,
-//! R1184000, R1184001) and `summon`'s X (R1184003), without `crates/cards`: `kc-kenny` is a token printing
-//! 0/0 with X stats 1/1 (Radiant 2/2) and Rush while its X is at least `KENNY_RUSH_AT`.
+//! Test-only cards for Meditative+ #20 KY's Competition's questions (`subsystems::ky_competition`, R1184000,
+//! R1184001) and `summon`'s X (R1184003): `kc-kenny` is a 0/0 token with X stats 1/1 (Radiant 2/2) and Rush
+//! while its X is at least `KENNY_RUSH_AT`.
 
 use jackioh_engine::subsystems::ky_competition::ky_competition_script;
 use jackioh_engine::testkit::*;

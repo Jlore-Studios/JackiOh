@@ -1,6 +1,6 @@
-//! Test-only definitions and scripts for the Classic+ Fruit verbs (C+ #65, #65.2, #65.3, #65.5, #66).
-//! The engine does not depend on `crates/cards`, so the five Grapes are stand-ins under the ids
-//! `GRAPE_ODDS` names, with the Fruit tag and the Token rarity the real ones carry.
+//! Test-only defs and scripts for the Classic+ Fruit verbs (C+ #65, #65.2, #65.3, #65.5, #66). The engine
+//! never imports `crates/cards`, so the five Grapes are stand-ins under `GRAPE_ODDS`' ids, with the real
+//! ones' Fruit tag and Token rarity.
 
 #![expect(
     non_upper_case_globals,
@@ -74,7 +74,7 @@ pub static mythic: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// The five Grape stand-ins (under `GRAPE_ODDS`' ids, in its order) and the fixtures above, on top of `base`.
+/// `base` with the five Grape stand-ins (`GRAPE_ODDS`' ids, in its order) and the fixtures above.
 pub fn fruit_catalog(base: CardDefs) -> CardDefs {
     let mut defs = base;
     for (at, odds) in GRAPE_ODDS.iter().enumerate() {

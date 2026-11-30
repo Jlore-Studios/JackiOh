@@ -1,7 +1,7 @@
-//! The target and scope vocabulary every other verb's arguments are written in (SPEC §3.1, §3.2,
-//! §6.3, §10.6, R13, R68, R81): `{ of: "instance" }`, the TargetSpec variant that names a card a
-//! script holds the id of, and the board scope that board-wide verbs walk. The scope is not a
-//! `TargetSpec` since one resolves to a single target. Fixture cards are registered here (BUILD §0).
+//! The target and scope vocabulary other verbs' arguments use (SPEC §3.1, §3.2, §6.3, §10.6, R13, R68,
+//! R81): `{ of: "instance" }`, the TargetSpec variant naming a card by a held id, and the board scope that
+//! board-wide verbs walk, not a `TargetSpec` since one resolves to a single target. Fixtures live here
+//! (BUILD §0).
 
 use jackioh_engine::effects::{
     BoardScope, TargetSpec, adjacent_to, cards_in_scope, instance_of, matches_scope, resolve_target,
@@ -11,7 +11,7 @@ use jackioh_engine::testkit::*;
 use super::fixtures::catalog as catalog_fx;
 use super::fixtures::harness::{ids_of, json_of, live, new_game, put, slot};
 
-// Fixture cards: two tags and a backrow type, so every filter has something to bite on.
+// Fixture cards: two tags and a backrow type, so every filter bites.
 
 fn human() -> CardDef {
     catalog_fx::unit_def(
@@ -120,7 +120,7 @@ mod target_spec_of_instance {
             slot(PlayerId::P1, Row::Units, 1),
             json!({}),
         );
-        // The card dies; the id a Resume captured must still find it in the graveyard.
+        // The card dies; a Resume's captured id must still find it in the graveyard.
         let mut dead = live(&state, &card.id);
         state.players.p1.units[0] = None;
         dead.zone = Zone::Graveyard { player: PlayerId::P1 };
@@ -265,7 +265,7 @@ mod cards_in_scope {
                 &scope(json!({ "side": "self", "rows": ["units", "backrow"] })),
             ))
         });
-        // Rows are walked in the order given: every unit lane, then every backrow lane.
+        // Rows walk in the order given: every unit lane, then every backrow lane.
         assert_eq!(found, vec![unit.id, backrow.id]);
     }
 
@@ -699,7 +699,7 @@ mod matches_scope {
     }
 }
 
-// R3806001: a hand pick an earlier effect of the same run put into a graveyard is gone for the effects after it.
+// R3806001: a hand pick that an earlier effect of its run put away is gone for the effects after it.
 
 mod r3806001_a_hand_pick_put_away_by_its_own_run {
     use jackioh_engine::effects::{DiscardArgs, discard, grant_keyword};
@@ -708,7 +708,7 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
     use super::super::fixtures::harness::in_hand;
     use super::*;
 
-    /// Runs `effects` as one run of p1's, its first choice the hand card `picked`; the run's events.
+    /// Runs `effects` as one p1 run whose first choice is hand card `picked`; returns its events.
     fn run_on(state: &mut GameState, picked: &str, effects: Vec<Effect>) -> Vec<GameEvent> {
         let mut events = Vec::new();
         let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
@@ -754,8 +754,8 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
         );
         assert_eq!(live(&state, &kept.id).granted_keywords.len(), 1);
 
-        // Discarded by an earlier effect of the same run, it is gone for the grant after it (R174's rule,
-        // off the field): no keyword on a graveyard card (R78), no event.
+        // Discarded earlier in its run, the later grant misses it (R174, off the field): no keyword on a
+        // graveyard card (R78), no event.
         let events = run_on(
             &mut state,
             &thrown.id,
@@ -776,7 +776,7 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
         let mut state = game();
         let card = in_hand(&mut state, &human().id, PlayerId::P1, 1).remove(0);
         run_on(&mut state, &card.id, vec![discard(DiscardArgs::default())]);
-        // A later run (a graveyard pick's) still finds it: only its own run's effects put it away.
+        // A later run (a graveyard pick's) still finds it: only its own run put it away.
         let found = with_ctx(&mut state, None, |ctx| {
             ctx.targets = vec![Selection::Instance {
                 instance_id: card.id.clone(),

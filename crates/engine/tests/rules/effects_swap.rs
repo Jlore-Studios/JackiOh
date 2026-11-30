@@ -1,6 +1,7 @@
-//! Swap (SPEC §6.3's Swap row, R73; BUILD M3-T1): #87 Pocket Chaos's three swaps — hero health,
-//! the board lane by lane, and the libraries — with R12's ownership rule and its one exception,
-//! R33's face-down trap and §3.2's Stack pile. Its fixture Trap is registered here (BUILD §0).
+//! Swap (SPEC §6.3's Swap row, R73; BUILD M3-T1): #87 Pocket Chaos's swaps of hero health, the board lane by
+//! lane and the libraries, with R12's ownership rule and exception, R33's face-down trap and §3.2's Stack
+//! pile.
+//! Its fixture Trap lives here (BUILD §0).
 
 use jackioh_engine::effects::{SwapArgs, swap, swap_library};
 use jackioh_engine::testkit::*;
@@ -48,7 +49,7 @@ fn run(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameE
     events
 }
 
-/// A Stack card pushed onto an occupied unit zone (§3.2); `put` fills empty zones only.
+/// A Stack card pushed onto an occupied unit zone (§3.2); `put` fills only empty ones.
 fn stack_onto(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
     assert!(place_on_field(
@@ -109,11 +110,11 @@ mod swap_s6_3_r73_m3_t1 {
 
         assert_eq!(state.players.p1.hero.health, 27);
         assert_eq!(state.players.p2.hero.health, 12);
-        // R73: armor stays with its hero, so only the two numbers changed places.
+        // R73: armor stays with its hero; only the health swapped.
         assert_eq!(state.players.p1.hero.armor, 3);
         assert_eq!(state.players.p2.hero.armor, 5);
 
-        // Not damage, a heal or "lose health" (R18): one event, and that is all.
+        // Not damage, heal or "lose health" (R18): one event only.
         assert_eq!(json_of(&events), json!([{ "type": "swapped", "what": "health" }]));
     }
 
@@ -202,7 +203,7 @@ mod swap_s6_3_r73_m3_t1 {
             [PlayerId::P1, PlayerId::P1, PlayerId::P2, PlayerId::P2]
         );
 
-        // Nothing left the field, so no R78 reset: damage, buffs, counters and position came along.
+        // Nothing left the field, so no R78 reset: damage, buffs, counters and position came too.
         assert_eq!(mine_now.damage, 1);
         assert_eq!(mine_now.buffs, AttackHealth { attack: 3, health: 4 });
         assert_eq!(
@@ -214,7 +215,7 @@ mod swap_s6_3_r73_m3_t1 {
             }
         );
         assert_eq!(mine_now.position, Some(Position::Def));
-        // R171: changing sides is an entry on this turn, with a fresh exertion for the new controller.
+        // R171: changing sides is an entry this turn, with a fresh exertion for the new controller.
         assert_eq!(mine_now.summoned_turn, Some(3));
         assert_eq!(
             mine_now.exertion,
@@ -357,7 +358,7 @@ mod swap_s6_3_r73_m3_t1 {
         );
 
         assert_eq!(where_is(&state, &card), "p2 units 1");
-        // The lock stayed on its zone; the card's new zone did not become Locked (R73).
+        // The lock stayed; the card's new zone is not Locked (R73).
         assert_eq!(
             state.players.p1.locks.units,
             vec![true, false, false, false, false]
@@ -418,7 +419,7 @@ mod swap_s6_3_r73_m3_t1 {
 
     #[test]
     fn r88_a_card_whose_destination_is_reserved_still_bounces_to_its_controllers_hand() {
-        // R88: a zone held for a dying Reborn unit's return (R64) takes nothing, so the card goes home.
+        // R88: a zone held for a dying Reborn unit's return (R64) takes nothing; the card goes home.
         let mut state = game();
         let blocked = put(
             &mut state,
@@ -495,7 +496,7 @@ mod swap_s6_3_r73_m3_t1 {
         let hidden_now = live(&state, &hidden.id);
         assert_eq!(hidden_now.controller, PlayerId::P2);
         assert_eq!(hidden_now.owner, PlayerId::P1);
-        // The swap never flips the card: `controller` is what decides who may read it (R33).
+        // The swap never flips the card: `controller` decides who may read it (R33).
         assert_eq!(hidden_now.face_up, None);
         assert!(matches_object(
             &json_of(view_for(&state, PlayerId::P2))["you"]["backrow"][1],
@@ -547,7 +548,7 @@ mod swap_s6_3_r73_m3_t1 {
             card_at(&state, slot(PlayerId::P2, Row::Units, 5)).map(|card| card.id.clone()),
             Some(top.id.clone())
         );
-        // The dormant card came along, kept its damage and changed control with the zone (§3.2, R73).
+        // The dormant card came along with its damage and changed control with the zone (§3.2, R73).
         assert_eq!(live(&state, &under.id).damage, 1);
         assert_eq!(live(&state, &top.id).controller, PlayerId::P2);
         assert_eq!(live(&state, &under.id).controller, PlayerId::P2);
@@ -555,7 +556,7 @@ mod swap_s6_3_r73_m3_t1 {
             control_changed_ids(&events),
             vec![top.id.clone(), under.id.clone()]
         );
-        // Nothing beneath the top resumed, so no Stack note is kept against it (R212, `with_pile`).
+        // Nothing beneath the top resumed, so no Stack note is kept (R212, `with_pile`).
         assert!(
             state
                 .field_exits
@@ -605,7 +606,7 @@ mod swap_s6_3_r73_m3_t1 {
 
         let events = run(&mut state, swap_library(), HookOptions::default());
 
-        // The piles swapped whole and in order, so each top card is still the next draw.
+        // The piles swapped whole and in order: each top card is still the next draw.
         assert_eq!(ids_of(&state.players.p1.library), ids_of(&theirs));
         assert_eq!(ids_of(&state.players.p2.library), ids_of(&mine));
 
@@ -638,7 +639,7 @@ mod swap_s6_3_r73_m3_t1 {
         assert_eq!(state.players.p1.fatigue_count, 2);
         assert_eq!(state.players.p2.fatigue_count, 0);
 
-        // R11 (decision): a unit-token card never left a library, so it is still there, now p1's.
+        // R11 (decision): a unit-token card never left a library, so it stays, now p1's.
         assert_eq!(
             find_instance(&state, &theirs[1].id).map(|card| card.zone.clone()),
             Some(Zone::Library { player: PlayerId::P1 })

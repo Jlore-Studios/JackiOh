@@ -1,9 +1,7 @@
-//! Test-only cards for Stinkyscape's "the AI at the wheel" (issue #1844, part of #1836): the
-//! autopilot aura (R1844000), the Pareto hint (R1844001) and the helpful cast (R1844002), each trimmed
-//! to the one property its name promises (the real cards, Stinkyscape #46, #47, #147, #147.2, come
-//! with the set). The catalog is the vanilla Core units and these cards only, as `perfect_hand.rs`'s
-//! is, so `CHARGER` is the only Charge card the perfect pool holds.
-//! Ids are prefixed `aw-` and indexed from 18440, clear of every other fixture file's.
+//! Test-only cards for Stinkyscape's "the AI at the wheel" (#1844): the autopilot aura (R1844000), the
+//! Pareto hint (R1844001) and the helpful cast (R1844002), each cut to the property its name promises (the
+//! real ones are Stinkyscape #46, #47, #147, #147.2). The catalog is the vanilla Core units and these, as
+//! `perfect_hand.rs`'s is, so `CHARGER` is the perfect pool's only Charge card. Ids are `aw-`, from 18440.
 
 use std::sync::LazyLock;
 
@@ -15,7 +13,7 @@ use jackioh_engine::testkit::*;
 use super::catalog::vanilla_catalog;
 use super::harness::{both, setup_catalog, spread};
 
-/// `HALFCYCLER`'s count: the autopilot plays the first this-many actions of each turn.
+/// `HALFCYCLER`'s count: the autopilot plays the first this-many actions a turn.
 pub const HALF_ACTIONS: i32 = 2;
 /// `HALFCYCLER_MORE`'s, larger.
 pub const MORE_ACTIONS: i32 = 3;
@@ -48,7 +46,7 @@ fn unit_faces(name: &str, attack: i32, health: i32, keywords: Value) -> Value {
     })
 }
 
-/// #46's aura: the autopilot plays the first `HALF_ACTIONS` actions of each turn.
+/// #46's aura: the autopilot plays each turn's first `HALF_ACTIONS` actions.
 pub static HALFCYCLER: LazyLock<CardDef> =
     LazyLock::new(|| def("halfcycler", 18440, "Field Spell", 1, json!({})));
 
@@ -75,14 +73,14 @@ pub static HINT_UNIT: LazyLock<CardDef> = LazyLock::new(|| {
 pub static HINT_FIELD: LazyLock<CardDef> =
     LazyLock::new(|| def("hint-field", 18444, "Field Spell", 1, json!({})));
 
-/// A Spell that does something helpful, the base face's way (R1844002).
+/// A Spell doing something helpful, the base face's way (R1844002).
 pub static HELPER: LazyLock<CardDef> = LazyLock::new(|| def("helper", 18445, "Spell", 1, json!({})));
 
-/// #147.2's start of turn: something helpful as its controller's turn begins.
+/// #147.2's start of turn: something helpful.
 pub static HELPER_FIELD: LazyLock<CardDef> =
     LazyLock::new(|| def("helper-field", 18446, "Field Spell", 1, json!({})));
 
-/// A 4/4 Charge for 1 (Radiant 8/8): the one card of the pool that reaches a hero at 4 this turn.
+/// A 4/4 Charge for 1 (Radiant 8/8): the pool's only card that hits a hero for 4 this turn.
 pub static CHARGER: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "charger",
@@ -201,7 +199,7 @@ pub static AI_WHEEL_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::ne
     ]
 });
 
-/// Registers the catalog the header names, with the scripts, on this thread.
+/// Registers the header's catalog and scripts on this thread.
 pub fn register_ai_wheel() {
     setup_catalog();
     let mut defs = vanilla_catalog(2 * DECK_SIZE, 1);

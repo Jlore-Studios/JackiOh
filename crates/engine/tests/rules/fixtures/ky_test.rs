@@ -1,7 +1,6 @@
-//! Test-only cards for Classic+ #42 KY's Test's question bank (`subsystems::ky_test`, R420, R580): a
-//! fixture KY's Test running `ky_test_script_with` over a fixture bank, and one card for each reward pool, so
-//! the engine is proved without `crates/cards` (CLAUDE.md). The named rewards are registered under
-//! the real ids `config::KY_TEST_REWARDS` names (The Coin, KY's Gift), as stand-ins.
+//! Test-only cards for Classic+ #42 KY's Test's question bank (`subsystems::ky_test`, R420, R580), without
+//! `crates/cards`: a KY's Test running `ky_test_script_with` over a fixture bank, and one card per reward
+//! pool. The named rewards are stand-ins under the ids `config::KY_TEST_REWARDS` names (The Coin, KY's Gift).
 
 use std::sync::LazyLock;
 

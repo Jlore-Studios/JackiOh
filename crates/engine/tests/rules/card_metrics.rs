@@ -1,7 +1,6 @@
-//! R1846000, R1846001 (#1846, Stinkyscape's card metrics): the BUSTED and complicated pools, which
-//! `crates/cards/build.rs` compiles from every script's code lines; `everySet` (Stinkyscape #109's). Fixtures
-//! only (CLAUDE.md: the engine does not depend on crates/cards); `crates/cards/tests/cross/card_metrics.rs`
-//! proves the real lists.
+//! R1846000, R1846001 (Stinkyscape's card metrics): the BUSTED and complicated pools `crates/cards/build.rs`
+//! compiles from every script's code lines, and Stinkyscape #109's `everySet`. Fixtures only, as the engine
+//! does not depend on crates/cards; `crates/cards/tests/cross/card_metrics.rs` proves the real lists.
 
 use jackioh_engine::testkit::*;
 
@@ -99,8 +98,8 @@ fn r1846000_a_card_over_a_threshold_is_in_its_list_and_one_on_it_is_not() {
 #[test]
 fn r1846000_the_query_draws_the_busted_and_complicated_pools_from_the_sets_that_ship() {
     setup();
-    // A set-less pool draws from the shipping sets (R380, R1420), so not the single-player ones, and a token
-    // joins only a pool taking tokens (§5.1).
+    // A set-less pool draws from the shipping sets (R380, R1420), not the single-player ones; a token joins
+    // only a pool taking tokens (§5.1).
     assert_eq!(pool(json!({ "busted": true })), vec!["core-001"]);
     assert_eq!(
         pool(json!({ "busted": true, "withTokens": true })),
@@ -184,9 +183,9 @@ fn r1846001_every_set_adds_the_single_player_sets() {
     clear_overrides();
 }
 
-/// R4577000: the release turns the Infinite Assault's row to `SinglePlayer` (#4597), so no set is held for
-/// single-player and its cards join the `everySet` pools; a set-less pool keeps to the shipping sets, one
-/// naming the set or its cards keeps to them.
+/// R4577000: the release turns the Infinite Assault's row to `SinglePlayer`, so no set is held and its cards
+/// join the `everySet` pools; a set-less pool keeps to the shipping sets, one naming the set or its cards to
+/// them.
 #[test]
 fn r4577000_a_released_single_player_set_joins_every_set_pool() {
     setup();
@@ -205,8 +204,8 @@ fn r4577000_a_released_single_player_set_joins_every_set_pool() {
     clear_overrides();
 }
 
-/// R2173000: a fold under a shipped version that kept its own lists reads them, not the build's; one that
-/// kept none reads the build's (here the testkit's).
+/// R2173000: a fold under a shipped version that kept its own lists reads them; one that kept none reads the
+/// build's (here the testkit's).
 mod r2173000_a_fold_reads_its_versions_own_lists {
     use super::*;
 

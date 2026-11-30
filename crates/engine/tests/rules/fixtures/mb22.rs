@@ -1,8 +1,7 @@
-//! Fixture cards for Meditative batch 22 (issue #538): Mayor Medinamogger's random targets
-//! (ME-RANDOMTARGETS, R1200, R1201), Windfast's and Windfurious Prime's attack summons
-//! (ME-ATTACKSUMMON, R1202, R1203) and Unan's lethal guard (ME-LETHALGUARD, R1204). The engine
-//! never imports `crates/cards`, so each system is proved through a card shaped like the one that
-//! will use it. Ids are `mb22-…`, indexed from 9200, so they collide with no other test file.
+//! Fixture cards for Meditative batch 22 (issue #538): Mayor Medinamogger's random targets (ME-RANDOMTARGETS,
+//! R1200, R1201), Windfast's and Windfurious Prime's attack summons (ME-ATTACKSUMMON, R1202, R1203) and
+//! Unan's lethal guard (ME-LETHALGUARD, R1204), each on a card of its user's shape (the engine never imports
+//! `crates/cards`). Ids `mb22-…` from 9200, clear of every other test file.
 
 #![expect(
     non_upper_case_globals,
@@ -84,8 +83,8 @@ fn any_target() -> Vec<TargetDecl> {
 
 // ME-RANDOMTARGETS (R1200, R1201)
 
-/// Meditative #86's shape: while this acts, every declared target, `target` prompt and attack
-/// target is drawn at random. Radiant: Lucky 1.
+/// Meditative #86: while this acts, every declared target, `target` prompt and attack target is drawn at
+/// random. Radiant: Lucky 1.
 pub static mayor: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "mayor",
@@ -106,13 +105,12 @@ pub static smite: LazyLock<CardDef> = LazyLock::new(|| def("smite", 9202, "Spell
 /// A Unit whose Cry asks its controller a `target` question (one "nothing" answer) and notes it.
 pub static asker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("asker", 9203, 1, 1));
 
-/// A Spell with a declared target, a hand pick and two modes: hand picks and modes stay choices
-/// while a Mayor acts.
+/// A Spell with a declared target, a hand pick and two modes; the last two stay choices while a Mayor acts.
 pub static tricky: LazyLock<CardDef> = LazyLock::new(|| def("tricky", 9204, "Spell", json!({})));
 
 // ME-ATTACKSUMMON (R1202, R1203)
 
-/// Meditative #91's shape: 1/1 Windfury; a Unit from hand makes each attack instead, bounced after.
+/// Meditative #91: 1/1 Windfury; a Unit from hand makes each attack instead, bounced after.
 pub static windfast: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "windfast",
@@ -124,7 +122,7 @@ pub static windfast: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Meditative #91.1's shape: 5/10; `joiners` Units from hand and deck attack first.
+/// Meditative #91.1: 5/10; `joiners` Units from hand and deck attack first.
 pub static prime: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "prime",
@@ -138,13 +136,12 @@ pub static prime: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A Trap that destroys the declared attack's target inside the window, so it has left the field
-/// before its combat.
+/// A Trap destroying the attack's target inside the window, so it has left the field before combat.
 pub static snapper: LazyLock<CardDef> = LazyLock::new(|| def("snapper", 9207, "Trap", json!({})));
 
 // ME-LETHALGUARD (R1204)
 
-/// Meditative #92's shape: 1/5 Armor 3; a lethal hit on a friendly ally goes to this instead.
+/// Meditative #92: 1/5 Armor 3; a lethal hit on a friendly ally goes to this instead.
 pub static guard: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "guard",
@@ -184,8 +181,8 @@ pub static flier: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Flying" }]),
     )
 });
-/// Moths to the Flame's shape with E35's lane lock: a 1/4 only a Unit in its lane may attack; at its
-/// controller's start of turn every enemy Unit attacks it (R53).
+/// Moths to the Flame with E35's lane lock: a 1/4 only a Unit in its lane may attack; at its controller's
+/// start of turn every enemy Unit attacks it (R53).
 pub static lane_lure: LazyLock<CardDef> = LazyLock::new(|| plain_unit("lane_lure", 9219, 1, 4));
 /// A 2/2 Divine Shield: the shield takes the hit first, so no window opens.
 pub static screen: LazyLock<CardDef> = LazyLock::new(|| {
@@ -258,8 +255,8 @@ pub static MB22_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// A `target` prompt with one "nothing" answer: a prompt answered at once still runs the Cry to
-/// its end, so the asker enters play with no prompt ever opening.
+/// A `target` prompt with one "nothing" answer: answered at once, the Cry still runs to its end, so the
+/// asker enters play with no prompt opening.
 fn ask_then_note() -> Script {
     Script {
         cry: Some(hook(move |ctx| {

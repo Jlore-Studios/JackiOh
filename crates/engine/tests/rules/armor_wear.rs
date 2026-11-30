@@ -1,7 +1,6 @@
-//! A hero's Armor wears (#5183; SPEC §4.4 step 2, §6.1's Armor row). R5183000: each hit on a hero that its
-//! Armor takes something off, whole included, wears 1 off the hero's own Armor, reported by `armorWorn`; a
-//! Pierce hit or a lethal replacement's wears nothing, and a projection's hits wear it one by one as the
-//! pipeline does.
+//! A hero's Armor wears (#5183; SPEC §4.4 step 2, §6.1's Armor row). R5183000: each hit on a hero its Armor
+//! takes any part of wears 1 off that Armor, reported by `armorWorn`; a Pierce hit or a lethal replacement's
+//! wears none, and a projection wears it hit by hit as the pipeline does.
 
 use jackioh_engine::damage::{ProjectedPools, project_hit};
 use jackioh_engine::state::{ModifierExpiry, ModifierKind, PlayerModifier};
@@ -16,7 +15,7 @@ fn game(seed: &str) -> GameState {
     new_game(seed, None)
 }
 
-/// One hit of `amount` on `player`'s hero, sourceless, alone in its sink: what it dealt and its events.
+/// One sourceless hit of `amount` on `player`'s hero in its own sink: what it dealt and its events.
 fn hit_hero(state: &mut GameState, player: PlayerId, amount: i32, flags: Option<Value>) -> (i32, Vec<Value>) {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -133,8 +132,8 @@ fn r5183000_a_projection_wears_the_armor_hit_by_hit_as_the_pipeline_does() {
     assert_eq!(dealt, projected);
 }
 
-/// R5228000: `count` reads of a hit of `amount` on `player`'s hero through one worn count from 0: each one's
-/// dealt, and the count after.
+/// R5228000: `count` reads of an `amount` hit on `player`'s hero sharing one worn count from 0: each dealt,
+/// and the count after.
 fn wearing_reads(
     state: &GameState,
     player: PlayerId,
@@ -183,7 +182,7 @@ fn r5228000_a_pierce_hit_neither_meets_nor_wears_the_armor() {
     assert_eq!(projected_hero_damage_worn(&state, P2, 2, false, &mut worn), 0);
     assert_eq!(worn, 1, "the next hit meets the whole Armor and wears it");
 
-    // The pipeline: the piercing 2 lands whole, leaving the Armor at 3 for the plain 2 to meet.
+    // The pipeline: the piercing 2 lands whole, leaving Armor 3 for the plain 2.
     assert_eq!(
         hit_hero(&mut state, P2, 2, Some(json!({ "ignoreArmor": true }))).0,
         2
@@ -223,8 +222,8 @@ fn r5228000_a_hero_immune_to_damage_wears_nothing() {
     assert_eq!(state.players.p2.hero.armor, 3);
 }
 
-/// R5183000, R2201000: a hit on a floored hero meets the cap before it lowers the health, so a hit to the
-/// floor wears its Armor; a hit on a hero already at its floor (cap 0) wears nothing.
+/// R5183000, R2201000: a hit on a floored hero meets the cap before the health, so a hit to the floor wears
+/// its Armor; one on a hero at its floor (cap 0) wears nothing.
 #[test]
 fn r5183000_a_hit_that_takes_a_floored_hero_to_its_floor_wears_its_armor() {
     let mut state = game("r5183000-floor");

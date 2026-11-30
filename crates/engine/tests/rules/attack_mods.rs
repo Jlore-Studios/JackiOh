@@ -1,7 +1,7 @@
-//! MD-D4 and MD-D5 (docs/meditative-set.md M5): combat-only attack modifiers and `conditionTargets`. R1120:
-//! an `attack_mods` hook adds to an attacker's strike in the one combat it started against a Unit, its
-//! Poisonous marking the hit (SPEC §4.4 step 7). R1121: `UnitView.condition_targets` names the enemy Units a
-//! modifier would apply to if the viewer's attacker attacked them now.
+//! MD-D4, MD-D5 (docs/meditative-set.md M5): combat-only attack modifiers and `conditionTargets`. R1120: an
+//! `attack_mods` hook adds to an attacker's strike in its own combat with a Unit, its Poisonous marking the
+//! hit (SPEC §4.4 step 7). R1121: `UnitView.condition_targets` names the enemy Units a modifier would apply
+//! to if attacked now.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -10,7 +10,7 @@ use crate::rules::fixtures::combat::{big_body, cleaver, plain, trampler};
 use crate::rules::fixtures::combat_judge::{combat_judge_game, herald, herald_poison};
 use crate::rules::fixtures::harness::{live, put, run_on_sink as run, slot};
 
-/// Turn 4, P1's main phase, the combat-judge fixtures registered.
+/// Turn 4, P1's main phase, combat-judge fixtures registered.
 fn board(seed: &str) -> GameState {
     let mut state = combat_judge_game(seed, None);
     state.turn = 4;
@@ -19,7 +19,7 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-/// `declare_attack`, both read live off the sink.
+/// `declare_attack` on the live attacker: its refusal, if any.
 fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target: AttackTarget) -> Option<String> {
     let attacker = live(sink.state, attacker_id);
     declare_attack(sink, &attacker, &target)
@@ -115,8 +115,8 @@ mod attack_mods_r1120 {
             (Some(attacker.id.clone()), neighbour.id.clone(), 5)
         );
 
-        // Trample excess: 6 + 2 over a 3-health body sends 5 on; its own `damage` reads 3 (§4.4 step 5, R63),
-        // the bonus in the 5.
+        // Trample: 6 + 2 over a 3-health body sends 5 on; its own `damage` reads 3 (§4.4 step 5, R63), the
+        // bonus in the 5.
         let mut state = board("r1120-trample");
         put(
             &mut state,
@@ -192,7 +192,7 @@ mod attack_mods_r1120 {
 
     #[test]
     fn r1120_hook_poisonous_marks() {
-        // A 1-attack hit with the Poisonous rider still destroys a 5/10 (step 7).
+        // A 1-attack hit with the Poisonous rider destroys a 5/10 (step 7).
         let mut state = board("r1120-poisonous");
         put(
             &mut state,
@@ -226,7 +226,7 @@ mod attack_mods_r1120 {
     #[test]
     fn r1120_lethal_reads_bonus() {
         // My Pawn projects an attack's damage to the defending hero (R44): a 6/4 Trample with +2 on a 3/3
-        // carries 8 - 3 = 5 on (listed 6 alone, 3); on the hero, the listed 6.
+        // carries 8 - 3 = 5 (listed 6 alone, 3); on the hero, the listed 6.
         let mut state = board("r1120-lethal");
         put(
             &mut state,

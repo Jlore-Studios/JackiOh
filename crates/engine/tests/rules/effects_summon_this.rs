@@ -1,7 +1,6 @@
-//! Deck and graveyard triggers (Classic+ #37 Wardrum, Classic #47 Recurring Felinor), and "summon this
-//! from your hand or deck" (Classic #66 EU Striker; docs/classic-sets.md B5 E26), in R68's order by
-//! R464: never by library position, which is hidden (§9.1); a library card's queue entry takes no
-//! number (R177).
+//! Deck and graveyard triggers (Classic+ #37 Wardrum, Classic #47 Recurring Felinor) and "summon this from
+//! your hand or deck" (Classic #66 EU Striker; docs/classic-sets.md B5 E26), in R68's order by R464, never by
+//! hidden library position (§9.1); a library card's queue entry takes no number (R177).
 
 use jackioh_engine::testkit::*;
 
@@ -106,7 +105,7 @@ mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {
      {
         let mut state = board("r464-order");
         let hand = in_hand(&mut state, &prompts_fx::striker().id, PlayerId::P1, 1).remove(0);
-        // Created first, then second — and laid in the library the other way round.
+        // Created first, then second; laid in the library the other way round.
         let older = new_instance(
             &mut state,
             &prompts_fx::deck_watcher().id,
@@ -243,7 +242,7 @@ mod e26_summon_this_from_your_hand_or_deck {
         let events = last_applied_events(&state);
         assert_eq!(summoned_ids(&events), vec![drum.id.clone()]);
         assert_eq!(played_ids(&events), vec![card.id.clone()]);
-        // The deck card is public once it is on the field, and not before.
+        // The deck card is public once on the field, not before.
         let seen = view_for(&state, PlayerId::P2).events;
         let first_summoned = seen.iter().find_map(|event| match event {
             GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
@@ -360,7 +359,7 @@ mod e26_summon_this_from_your_hand_or_deck {
 mod e26_graveyard_triggers_classic_47 {
     use super::*;
 
-    /// p1's Trap fires on p2's play while `recurring` waits in p1's graveyard; returns the card after it.
+    /// p1's Trap fires on p2's play while `recurring` waits in p1's graveyard; returns that card after.
     fn trap_fires(seed: &str, radiant: bool) -> (GameState, CardInstance) {
         let mut state = board(seed);
         let mut card = grave_card(&mut state, PlayerId::P1, &prompts_fx::recurring().id);
@@ -391,7 +390,7 @@ mod e26_graveyard_triggers_classic_47 {
     #[test]
     fn e26_when_one_of_your_traps_fires_the_card_in_your_graveyard_returns_to_your_hand() {
         let (state, card) = trap_fires("recur", false);
-        // (p2's play ended their turn by itself, R82, so p1 has drawn too.)
+        // p2's play ended their turn (R82), so p1 has drawn too.
         assert!(ids_of(&state.players.p1.hand).contains(&card.id));
         assert_eq!(card.zone.z(), ZoneName::Hand);
         assert_eq!(

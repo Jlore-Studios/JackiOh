@@ -1,6 +1,6 @@
-//! Test-only cards for layered summons and the lethal guard on a pile (issue #1842): several Units
-//! summoned into one unit zone as a §3.2 Stack pile, bottom first (`summon_pile`, R1842000), and
-//! R1204's lethal guard standing in such a pile (R1842001). Ids `ls-…` from 18420 are no other file's.
+//! Test-only cards for layered summons (issue #1842): several Units summoned into one unit zone as a §3.2
+//! Stack pile, bottom first (`summon_pile`, R1842000), and R1204's lethal guard in such a pile (R1842001).
+//! Ids `ls-…` from 18420 are no other file's.
 
 #![expect(
     non_upper_case_globals,
@@ -14,9 +14,9 @@ use jackioh_engine::testkit::*;
 
 use super::harness::{both, spread};
 
-/// What the bolt fixture deals: lethal to the ally and the middle, not to the guard through its Armor.
+/// The bolt's damage: lethal to the ally and the middle, not to the guard through its Armor.
 pub const BOLT: i32 = 10;
-/// What the smite fixture deals: lethal to the guard through its Armor, and to a hero at 20.
+/// The smite's damage: lethal to the guard through its Armor, and to a hero at 20.
 pub const SMITE: i32 = 30;
 pub const GUARD_ARMOR: i32 = 4;
 

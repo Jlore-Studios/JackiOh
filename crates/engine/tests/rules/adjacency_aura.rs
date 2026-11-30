@@ -1,6 +1,5 @@
-//! R2197001: an adjacency aura (TG #21 Flame Tongue Totem) through §10.4's layer 5: only a pile's top
-//! projects or receives one (R13), a backrow source reaches only standing Units (R1081000), the bonus is
-//! stored nowhere.
+//! R2197001: an adjacency aura (TG #21 Flame Tongue Totem) on §10.4's layer 5: only a pile's top gives or
+//! gets one (R13), a backrow source reaches only standing Units (R1081000), and no bonus is stored.
 
 use jackioh_engine::testkit::*;
 
@@ -35,7 +34,7 @@ fn totem() -> CardDef {
     }))
 }
 
-/// The same Totem with Flying, so it can stand in a backrow zone (R1081000).
+/// The Totem with Flying, to stand in a backrow zone (R1081000).
 fn flying_totem() -> CardDef {
     let flying = json!({ "attack": 0, "health": 4, "keywords": [{ "kind": "Flying" }], "text": "Flying" });
     def(json!({
@@ -58,7 +57,7 @@ fn flyer() -> CardDef {
     }))
 }
 
-/// A Trap with no script: a backrow card that is no Unit.
+/// A scriptless Trap: a backrow card that is no Unit.
 fn trap() -> CardDef {
     def(json!({
         "id": "aa-trap",
@@ -68,7 +67,7 @@ fn trap() -> CardDef {
     }))
 }
 
-/// R2197001: "Adjacent Units have +N Attack": the Units beside the source, on its side and row.
+/// R2197001: "Adjacent Units have +N Attack": the Units beside the source, its side and row.
 fn adjacency_aura() -> AuraHook {
     aura_hook(|a| {
         let Some(at) = zones::slot_of(a.state, a.self_) else {
@@ -217,13 +216,13 @@ mod r2197001_adjacency_aura {
         let printed = plain.base.attack.unwrap_or(0);
         assert_eq!(attack(&state, &neighbour.id), printed + BONUS);
 
-        // The neighbour moves two lanes away: the bonus goes at once.
+        // The neighbour moves two lanes off: the bonus goes at once.
         let moved = live(&state, &neighbour.id);
         zones::remove_from_field(&mut state, &moved, Default::default());
         let moved = put(&mut state, &plain.id, p1(Row::Units, 5), json!({}));
         assert_eq!(attack(&state, &moved.id), printed);
 
-        // A new neighbour has it; the source leaving takes it; nothing was written on the neighbour.
+        // A new neighbour gets it, the source leaving takes it, and the neighbour stores nothing.
         let next = put(&mut state, &plain.id, p1(Row::Units, 1), json!({}));
         assert_eq!(attack(&state, &next.id), printed + BONUS);
         let source = live(&state, &source.id);

@@ -1,6 +1,6 @@
-//! Stinkyscape's "the AI at the wheel" (#1844, of #1836): the autopilot aura (R1844000), the Pareto hint
-//! (R1844001) and the helpful cast (R1844002), through `fixtures::ai_wheel`. No card reaches them yet
-//! (Stinkyscape #46, #47, #147, #147.2 come with the set).
+//! Stinkyscape's "the AI at the wheel" (#1844): the autopilot aura (R1844000), the Pareto hint (R1844001) and
+//! the helpful cast (R1844002), through `fixtures::ai_wheel`; no card uses them yet (Stinkyscape #46, #47,
+//! #147, #147.2).
 
 use jackioh_engine::effects::{HelpfulCastArgs, autopilot, helpful_cast, pareto_hint};
 use jackioh_engine::subsystems::autopilot::{AuraReach, aura_reach, due};
@@ -21,7 +21,7 @@ fn filler(count: usize) -> Value {
     json!(vec![FILLER; count])
 }
 
-/// `effects` applied for p1 as a card's list, then settled (`effects_cast.rs`'s `run`).
+/// `effects` applied for p1 as a card's list, then settled.
 fn run(state: &mut GameState, effects: Vec<Effect>) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -58,7 +58,7 @@ fn engaged(events: &[GameEvent], player: PlayerId) -> bool {
 mod r1844000_the_autopilot_aura {
     use super::*;
 
-    /// p1 to act on turn 9, `aura` in the backrow; p2 holds a card to play, so their turn won't end.
+    /// p1 to act on turn 9, `aura` in the backrow; p2 holds a card, so their turn won't end.
     fn piloted(seed: &str, aura: &str, hand: Value, library: Value) -> Scenario {
         register_ai_wheel();
         scenario(json!({
@@ -100,7 +100,7 @@ mod r1844000_the_autopilot_aura {
         );
         s.end_turn().end_turn();
         assert_eq!(plays_by(s.last_events(), P1), HALF_ACTIONS as usize);
-        // Each counted play asked p1 for a target; the autopilot answered the enemy hero, twice.
+        // Each counted play's target prompt: the autopilot picked the enemy hero, twice.
         s.expect_health("p2", HERO_HEALTH - HALF_ACTIONS * ASK_DAMAGE);
         assert!(s.state().pending.is_none(), "the last play's prompt was answered");
         assert_eq!(s.state().players[P1].autopilot, None);
@@ -431,7 +431,7 @@ mod r1844001_the_pareto_hint {
 mod r1844002_the_helpful_cast {
     use super::*;
 
-    /// p2's health: `CHARGER`'s 4 Attack takes it, so the Charge card is the lethal pick.
+    /// p2's health: `CHARGER`'s 4 Attack is lethal, so the Charge card is the pick.
     const ENEMY_HEALTH: i32 = 4;
 
     /// p1 to act on turn 9 as `p1` sets up; p2 at `ENEMY_HEALTH`, a card to play.

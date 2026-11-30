@@ -1,8 +1,5 @@
-//! Test-only cards for GIGA (issue #3546, R3546000–R3546004): a GIGA Unit and Field Spell, a
-//! plain Unit, a Cleaver, a Stack Unit, a lane-locked Unit, a Reborn GIGA, a Crater one (R4693000),
-//! an embiggen Unit that is GIGA only embiggened, and a Tribute GIGA Field Spell and a Tribute Unit
-//! (R391), and for a Fuse's growth (R5359000, R5359001) an Indestructible Unit with a Death, a plain
-//! Trap and a Unit token, so the engine never imports `crates/cards`. Ids are `giga-` from
+//! Test-only cards for GIGA (issue #3546, R3546000–R3546004), a Crater one (R4693000), Tribute (R391) and
+//! a Fuse's growth (R5359000, R5359001), so the engine never imports `crates/cards`. Ids are `giga-` from
 //! 35460, clear of every other fixture file's.
 
 use jackioh_engine::effects::damage;
@@ -14,7 +11,7 @@ use super::harness::both;
 pub const GIGA_UNIT: &str = "giga-unit";
 /// A (0) Field Spell with GIGA.
 pub const GIGA_FIELD: &str = "giga-field";
-/// A (0) 1/3 Unit with no text.
+/// A (0) 1/3 vanilla Unit.
 pub const PLAIN: &str = "giga-plain";
 /// A (0) 3/8 Unit with Cleave.
 pub const CLEAVER: &str = "giga-cleaver";
@@ -39,7 +36,7 @@ pub const TRIBUTE_GIGA: &str = "giga-tribute-field";
 pub const TRIBUTE_PLAIN: &str = "giga-tribute-plain";
 /// A (0) 1/3 Unit with Indestructible, "Death: deal 1 damage to the enemy hero" (R5359001).
 pub const DEATH_WARDEN: &str = "giga-death-warden";
-/// A (0) Trap with no text (R5359001).
+/// A (0) textless Trap (R5359001).
 pub const PLAIN_TRAP: &str = "giga-plain-trap";
 /// A (0) 1/1 Unit token (R5359001, R11).
 pub const UNIT_TOKEN: &str = "giga-unit-token";
@@ -264,7 +261,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// `harness::setup_catalog` with these cards and scripts on top.
 pub fn register_giga_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

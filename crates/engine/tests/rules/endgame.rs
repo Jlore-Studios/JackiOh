@@ -131,7 +131,8 @@ mod ending_the_game_m1_t8 {
     fn r2_r389_ends_in_a_draw_after_the_60th_player_turn_not_the_59th() {
         let mut state = playing("cap", None);
         // R389: do-nothing decks fatigue out at player-turn 58 (§2.4, R3); #75 Infinite Reserves on both
-        // sides turns every empty-library draw into a card, so nothing but the cap ends this game.
+        // sides
+        // makes every empty-library draw a card, so only the cap ends this game.
         put(
             &mut state,
             &infinite_reserves().id,
@@ -205,7 +206,7 @@ mod ending_the_game_m1_t8 {
             next
         };
 
-        // Their next three turns are blocked, and the fourth is free again.
+        // Their next three turns are blocked; the fourth is free again.
         for turn in [2, 3, 4] {
             state = advance_to_p1_turn(state, turn);
             assert!(!offers_draw(&state, P1));

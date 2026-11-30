@@ -1,6 +1,6 @@
-//! Fixture cards for instance data (docs/classic-sets.md B2.7, B3.3, B3.4, E38, E39), each the shape of
-//! the Classic or Classic+ card its doc names, through the effects library (BUILD §0). `instance_game`
-//! registers them on top of the shared fixture catalog.
+//! Fixture cards for instance data (docs/classic-sets.md B2.7, B3.3, B3.4, E38, E39), each its doc's Classic
+//! or Classic+ card's shape, through the effects library (BUILD §0). `instance_game` registers them over the
+//! shared fixture catalog.
 
 #![expect(
     non_upper_case_globals,
@@ -53,7 +53,7 @@ pub static brittle_unit: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #74 Twice Forward One Step Backwards' shape: a Field Trap printing Brittle 3 (it never fires here).
+/// Classic+ #74 Twice Forward One Step Backwards: a Field Trap printing Brittle 3 (never fired here).
 pub static brittle_trap: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "brittle-trap",
@@ -67,8 +67,8 @@ pub static brittle_trap: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// The same as a plain Trap: printing Brittle 3, set face-down it starts no count until it reveals
-/// (R687), as a Field Trap does.
+/// The same as a plain Trap: set face-down, its Brittle 3 starts no count until it reveals (R687), as a Field
+/// Trap's.
 pub static brittle_set_trap: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "brittle-set-trap",
@@ -106,7 +106,7 @@ pub static brittle_base_only: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A plain 3/4 with no keywords, cost 2: every menu row but the keyword add has room on it.
+/// A plain (2) 3/4: every menu row but the keyword add has room on it.
 pub static body: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "body",
@@ -119,7 +119,7 @@ pub static body: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A Unit whose Death asks its controller something, so a crumble's death pauses the settle after it (R113).
+/// A Unit whose Death asks its controller, so a crumble's death pauses the settle after it (R113).
 pub static asker: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "asker",
@@ -175,7 +175,7 @@ pub static numbered: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #69 Buff Billy's shape: (X) Unit, "[3X/3X]", Radiant "[7X/7X]"; Cry: Upgrade this X (2X) times.
+/// Classic+ #69 Buff Billy: (X) Unit, "[3X/3X]", Radiant "[7X/7X]"; Cry: Upgrade this X (2X) times.
 pub static billy: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "billy",
@@ -241,7 +241,7 @@ pub static activator: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #22 Blood Moon's shape: a Trap whose Radiant face is a Field Trap (B2.7).
+/// Classic+ #22 Blood Moon: a Trap whose Radiant face is a Field Trap (B2.7).
 pub static blood_moon: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "blood-moon",
@@ -254,7 +254,7 @@ pub static blood_moon: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic #5 Tesla's shape: a Field Trap printing Animated and a 1/4 unit face (B3.1).
+/// Classic #5 Tesla: a Field Trap printing Animated and a 1/4 unit face (B3.1).
 pub static tesla: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "tesla",
@@ -295,7 +295,7 @@ pub static shackled: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #72 Book of Nerf's shape: choose a unit, then Degrade it {times} times — a prompt, then the change.
+/// Classic+ #72 Book of Nerf: choose a unit, then Degrade it {times} times (a prompt, then the change).
 pub static nerfer: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "nerfer",
@@ -309,7 +309,7 @@ pub static nerfer: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #41 KY's Constant's shape: a hand card, then a random number on it (Radiant: Discover one) to 3.
+/// Classic+ #41 KY's Constant: a hand card, then a random number on it (Radiant: Discover one) to 3.
 pub static constant: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "constant",
@@ -322,7 +322,7 @@ pub static constant: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #8 Withering Storm's shape: Degrade 4 random cards in the opponent's deck (Radiant: every one). Draw 1.
+/// Classic+ #8 Withering Storm: Degrade 4 random cards in the opponent's deck (Radiant: every one). Draw 1.
 pub static withering: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "withering",
@@ -337,7 +337,7 @@ pub static withering: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #70 Chaos Machine's shape: at your start and end of turn, Upgrade one of yours and Degrade one of theirs.
+/// Classic+ #70 Chaos Machine: at your start and end of turn, Upgrade one of yours and Degrade one of theirs.
 pub static chaos_machine: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "chaos-machine",
@@ -351,7 +351,7 @@ pub static chaos_machine: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #23 Dropshipping's shape, cut down: give every card in your hand Brittle {brittle}.
+/// Classic+ #23 Dropshipping, cut down: give every card in your hand Brittle {brittle}.
 pub static dropship: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "dropship",
@@ -392,8 +392,8 @@ pub static educator: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// R749: Classic #46 Divine Favor's and Classic #54 Rewind's shape: a number only the Radiant face prints
-/// (`times` 1 → 2, more is better), tuned on that face only.
+/// R749 (Classic #46 Divine Favor, #54 Rewind): a number only the Radiant face prints (`times` 1 → 2, more is
+/// better), tuned there only.
 pub static radiant_number: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "radiant-number",
@@ -407,8 +407,8 @@ pub static radiant_number: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// R1431: the mirror, Classic #11 Mind Melt's shape: a number only the base face prints (`cards` 2,
-/// more is better), tuned on that face only.
+/// R1431, the mirror (Classic #11 Mind Melt): a number only the base face prints (`cards` 2, more is better),
+/// tuned there only.
 pub static base_number: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "base-number",
@@ -422,8 +422,8 @@ pub static base_number: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// ME-CN, R1300: Meditative #32's "Get ready to learn Chinese": every card in both hands and both decks
-/// is shown in Chinese from now on.
+/// ME-CN, R1300: Meditative #32's "Get ready to learn Chinese": every card in both hands and decks shows in
+/// Chinese from now on.
 pub static translator: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "translator",
@@ -460,8 +460,8 @@ pub static opener: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// MD-B18, R925: Meditative #37's shape — a Spell that replaces itself in the hand with a random
-/// Radiant card, Chinese and costing (0), which then runs its own arrival hooks.
+/// MD-B18, R925: Meditative #37, a Spell replacing itself in hand with a random Radiant card, Chinese and
+/// costing (0), which then runs its own arrival hooks.
 pub static bottle: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "bottle",
@@ -474,8 +474,8 @@ pub static bottle: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// R1160 (Meditative #84 Volatility's shape): a 3/4 (Radiant 6/8) at cost 2 whose Buffs and Nerfs
-/// are twice as effective (Radiant: Buffs three times, Nerfs plain).
+/// R1160 (Meditative #84 Volatility): a (2) 3/4 (Radiant 6/8) whose Buffs and Nerfs count twice (Radiant:
+/// Buffs thrice, Nerfs once).
 pub static volatile: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "volatile",
@@ -890,7 +890,7 @@ pub fn instance_game(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> G
     })
 }
 
-/// `instance_game` on turn 5, in p1's main phase: where the instance-data effect tests start.
+/// `instance_game` on turn 5, in p1's main phase: where the effect tests start.
 pub fn instance_main_phase(seed: &str) -> GameState {
     let mut state = instance_game(seed, None);
     state.turn = 5;

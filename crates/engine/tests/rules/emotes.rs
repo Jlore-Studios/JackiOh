@@ -1,7 +1,7 @@
 //! ME-EMOTE (docs/meditative-set.md M5, MD-D29): emotes as engine actions (R1127).
 //!
 //! An emote is an `Emote` action with an `emoted` event, legal for either seat on either turn only while
-//! the other seat controls an acting card that hears it: never with a prompt or a mulligan open.
+//! the other seat controls an acting card that hears it, and never with a prompt or mulligan open.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -56,7 +56,7 @@ fn r1127_legal_either_seat_only_while_heard() {
     // Each seat in turn is the judge's opponent: P2 off its turn, P1 on its own.
     for (judge_side, emoter) in [(P1, P2), (P2, P1)] {
         let mut state = heard_against("r1127-heard", judge_side);
-        // No automatic turn end can follow the emote here.
+        // No auto turn end follows the emote.
         state.players[P1].auto_end_turn = Some(false);
         assert_eq!(
             listed(&state, emoter),
@@ -98,8 +98,8 @@ fn r1127_refused_unheard_in_prompt_or_mulligan() {
         assert!(out.events.is_empty());
     }
 
-    // Heard, but a prompt is open: refused, unlisted, as every action but the prompt's own answer
-    // and the game's ending ones is (BUILD M1-T3).
+    // Heard, with a prompt open: refused, unlisted, like all but its answer and the ending ones (BUILD
+    // M1-T3).
     let mut state = heard_against("r1127-prompt", P1);
     state.pending = Some(json_as(json!({
         "id": "q1",
@@ -118,7 +118,7 @@ fn r1127_refused_unheard_in_prompt_or_mulligan() {
     let out = jackioh_engine::reduce::reduce(&state, &emote_action(P2, "n1"));
     assert_eq!(out.error.as_deref(), Some("a prompt is open: answer it first"));
 
-    // Heard, but the mulligans are open: refused, unlisted, the same way.
+    // Heard, with mulligans open: refused and unlisted too.
     let mut state = heard_against("r1127-mulligan", P1);
     state.phase = Phase::Mulligan;
     let seat = json!({
@@ -153,7 +153,7 @@ fn r1127_policy_never_emotes_auto_end_ignores() {
         jackioh_engine::subsystems::ai_policy::AI_SKIPPED_ACTIONS.contains(&ActionType::Emote),
         "the random policy skips emotes"
     );
-    // An auto-end due is not held up by the emote: it resolves and the turn still ends by itself.
+    // The emote does not hold up a due auto-end: the turn still ends by itself.
     let mut state = heard_against("r1127-policy", P2);
     state.players[P1].hand.clear();
     state.players[P1].mana.current = 0;

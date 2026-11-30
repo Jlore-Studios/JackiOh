@@ -1,10 +1,8 @@
 //! #2727: in hand, a Buff and a Nerf move a card's Cloaked and Crater oppositely. R2727000: a Buff's keyword
 //! row may add Cloaked, last, to a Unit, Spell or Field Spell in hand lacking it; a Nerf's takes off the
 //! card's own Cloaked, never a lent one. R2727001: a Buff's row in hand may also take off a card's own
-//! Crater, any type.
-//!
-//! Cloaked and Crater cards: `fixtures/keywords_783.rs`; this file's `fx-` defs start at 27270
-//! (BUILD §0).
+//! Crater, any type. Cloaked and Crater cards are in `fixtures/keywords_783.rs`; this file's `fx-` defs start
+//! at 27270 (BUILD §0).
 
 use jackioh_engine::alt_play::is_cloaked;
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, tune_once};
@@ -27,17 +25,17 @@ const P2: PlayerId = PlayerId::P2;
 /// Buffs or Nerfs a "never" claim tries, one per cursor.
 const SAMPLES: u32 = 200;
 
-/// A (1) Field Spell that does nothing.
+/// A (1) Field Spell doing nothing.
 fn quiet_field() -> CardDef {
     spell_def(27270, json!({ "type": "Field Spell" }))
 }
 
-/// A (1) Trap that does nothing.
+/// A (1) Trap doing nothing.
 fn quiet_trap() -> CardDef {
     spell_def(27271, json!({ "type": "Trap" }))
 }
 
-/// A (1) Field Trap that does nothing.
+/// A (1) Field Trap doing nothing.
 fn quiet_field_trap() -> CardDef {
     spell_def(27272, json!({ "type": "Field Trap" }))
 }
@@ -120,7 +118,7 @@ fn reveal(state: &GameState, id: &str) -> GameState {
     )
 }
 
-/// Play this card from p1's hand into this zone; the whole result.
+/// Play this card from p1's hand into this zone.
 fn play_into(state: &GameState, id: &str, row: &str, lane: i32) -> ReduceResult {
     act_result(
         state,
@@ -195,7 +193,7 @@ fn own_kinds(state: &GameState, id: &str) -> Vec<KeywordKind> {
         .collect()
 }
 
-/// Whether its tuning (a Buff or Nerf) adds a keyword of this kind.
+/// Whether its Buff or Nerf tuning adds a keyword of this kind.
 fn tuning_adds(state: &GameState, id: &str, kind: KeywordKind) -> bool {
     live(state, id)
         .tuning

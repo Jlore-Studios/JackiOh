@@ -1,7 +1,6 @@
-//! Test-only cards for Activate (docs/classic-sets.md B3.2, R384), as the engine does not depend on
-//! the cards crate: each reproduces one shape of the Classic and Classic+ cards that use the keyword.
-//! A fused card's abilities are each read in its ingredient's place (R102). Ids are prefixed `act-`
-//! and indexed from 4100, so they cannot collide with another fixture file's.
+//! Test-only cards for Activate (docs/classic-sets.md B3.2, R384), as the engine does not depend on the
+//! cards crate: each is one shape of a Classic or Classic+ Activate card. A fused card reads each ability
+//! in its ingredient's place (R102). Ids are `act-`, from 4100, clear of other fixture files.
 
 #![expect(
     non_upper_case_globals,
@@ -18,8 +17,8 @@ use jackioh_engine::subsystems::hero_power::{
 };
 use jackioh_engine::testkit::*;
 
-/// A Core Common at cost 0; a Unit is 2/2 unless `extra` names `attack` or `health` (Radiant doubles
-/// them), `extra`'s `keywords` go on both faces, and its other keys are written over the definition.
+/// A cost-0 Core Common; a Unit is 2/2 unless `extra` sets `attack` or `health` (doubled when Radiant).
+/// `extra`'s `keywords` go on both faces; its other keys overwrite the def.
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut rest = if extra.is_object() { extra } else { json!({}) };
     let mut take = |key: &str| rest.as_object_mut().and_then(|object| object.remove(key));
@@ -61,7 +60,7 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
 // The note log: a Field Spell whose memory records what ran, in order.
 
 pub static log_card: LazyLock<CardDef> = LazyLock::new(|| def("log", 4101, "Field Spell", json!({})));
-/// The note log sits in p2's backrow lane 5, out of the way of every card under test.
+/// The note log's lane in p2's backrow, clear of every card under test.
 pub const LOG_LANE: i32 = 5;
 
 fn steps_of(memory: &IndexMap<String, Value>) -> Vec<String> {
@@ -81,7 +80,7 @@ pub fn notes(state: &GameState) -> Vec<String> {
     }
 }
 
-/// An effect that appends `entry` to the note log (nothing, while there is no log).
+/// Appends `entry` to the note log (a no-op with no log).
 pub fn note(entry: impl Into<String>) -> Effect {
     let entry: String = entry.into();
     Effect::new("act:note", move |ctx| {
@@ -94,7 +93,7 @@ pub fn note(entry: impl Into<String>) -> Effect {
     })
 }
 
-/// §10.6: a prompt for the controller with one answer, whose answer re-enters `step`.
+/// §10.6: a one-answer prompt for the controller, re-entering `step`.
 pub fn ask_controller(step: impl Into<String>) -> Effect {
     let step: String = step.into();
     Effect::new("act:ask", move |ctx| {
@@ -196,7 +195,7 @@ pub static lockdown: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic #89's shape: to target this, a player must also discard 2 cards (B5 E5, R450).
+/// Classic #89's shape: targeting this also costs 2 discards (B5 E5, R450).
 pub static ghost: LazyLock<CardDef> =
     LazyLock::new(|| def("ghost", 4107, "Unit", json!({ "attack": 5, "health": 6 })));
 
@@ -260,19 +259,19 @@ fn punish(radiant: bool) -> Script {
 pub static asker: LazyLock<CardDef> =
     LazyLock::new(|| def("asker", 4110, "Field Spell", json!({ "tags": ["Quickdraw"] })));
 
-/// Classic #7's shape: "Activate: Cast a copy of that Spell" — nothing remembered, no activation.
+/// Classic #7's shape: "Activate: Cast a copy of that Spell"; nothing remembered, no activation.
 pub static scepter: LazyLock<CardDef> = LazyLock::new(|| def("scepter", 4111, "Field Spell", json!({})));
 pub const SCEPTER_KEY: &str = "stored";
 
-/// Heroic Power's shape: a copy has the ability it rolled (`memory.pick`) and the one it always has.
+/// Heroic Power's shape: a copy has its rolled ability (`memory.pick`) and its fixed one.
 pub static chooser: LazyLock<CardDef> = LazyLock::new(|| def("chooser", 4112, "Field Spell", json!({})));
 pub const PICK_KEY: &str = "pick";
 
-/// A unit whose Death asks, so a Tribute cost that takes it pauses before the ability's effect.
+/// A unit whose Death asks, so a Tribute cost taking it pauses before the effect.
 pub static mourner: LazyLock<CardDef> =
     LazyLock::new(|| def("mourner", 4113, "Unit", json!({ "attack": 1, "health": 1 })));
 
-/// A Trap with an ability: face-down in the backrow it has no text anyone can use.
+/// A Trap with an ability: face-down, nobody can use its text.
 pub static trapper: LazyLock<CardDef> = LazyLock::new(|| def("trapper", 4114, "Trap", json!({})));
 
 /// "Activate ♾️" with no cost, to reach the cap.
@@ -292,8 +291,8 @@ pub static heroic: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic #7's shape as the real card reads it (R102): usable once its text has remembered something
-/// (`recalled`); it notes what, so a fusion shows whose memory each of its abilities reads.
+/// Classic #7's real shape (R102): usable once its text remembered something (`recalled`); it notes
+/// what, so a fusion shows whose memory each ability reads.
 pub static keeper: LazyLock<CardDef> = LazyLock::new(|| def("keeper", 4117, "Field Spell", json!({})));
 pub const KEEPER_KEY: &str = "kept";
 
@@ -319,8 +318,8 @@ pub static spark: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Two cards whose abilities ask the same step and answer with the number their own text declares,
-/// so a fusion holding both shows which ingredient a stored question comes back to (R102, R113).
+/// Two cards whose abilities ask the same step and answer with their own declared number, so a fusion
+/// of both shows which ingredient a stored question returns to (R102, R113).
 pub const LOW_TELL: i32 = 1;
 pub const HIGH_TELL: i32 = 5;
 pub static low_teller: LazyLock<CardDef> = LazyLock::new(|| {
@@ -340,8 +339,8 @@ pub static high_teller: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// R3061000, R703: "Activate: Deal 1 damage to two enemy Units", both picks required: fewer than two
-/// enemy Units offer nothing, and two Ghosts (B5 E5, R450) cost 4 discards together.
+/// R3061000, R703: "Activate: Deal 1 damage to two enemy Units", both picks required: under two enemy
+/// Units offer nothing, and two Ghosts (B5 E5, R450) cost 4 discards.
 pub static pairer: LazyLock<CardDef> = LazyLock::new(|| def("pairer", 4122, "Field Spell", json!({})));
 
 /// The tellers' script: "Activate: ask; the answer notes {tell}", read by the step it re-enters.
@@ -497,7 +496,7 @@ pub static ACTIVATE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock:
                         "leave",
                         "Tribute this",
                         ActivationUses::Count(1),
-                        // Reads the live `ctx.self`: where the card is now that its cost has moved it.
+                        // Reads the live `ctx.self`: where its cost moved the card.
                         hook(|ctx| {
                             let zone = ctx.live_self().map_or("none", |card| card.zone.z().as_str());
                             vec![note(format!("left:{zone}"))]
@@ -615,7 +614,7 @@ pub static ACTIVATE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock:
             keeper.id.clone(),
             faces(Script {
                 activations: vec![ActivationDecl {
-                    // With no part path in the data, the key is the plain one.
+                    // No part path in the data: the plain key.
                     can_activate: Some(condition_hook(|c| {
                         c.self_
                             .memory

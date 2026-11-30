@@ -1,6 +1,6 @@
-//! Equip (R1086, ME-EQUIP): the play option onto one of your acting, non-Immutable Units.
-//! An Equip card resolves in full on top of its host, then fuses into it with the host kept
-//! (R653's reading of Hearthstone's Mech fusion), separate from Stack.
+//! Equip (R1086, ME-EQUIP): the play option onto one of your acting, non-Immutable Units. An Equip card
+//! resolves in full on top of its host, then fuses into it, host kept (R653's reading of Hearthstone's Mech
+//! fusion), apart from Stack.
 
 use jackioh_engine::layers::unit_view;
 use jackioh_engine::play_choices::equip_host_at;
@@ -37,7 +37,7 @@ fn host() -> CardDef {
     def_of_kind("host", 1901, json!({}))
 }
 
-/// A 1/1 Equip Unit whose Cry pings the enemy hero for 2, so "resolves in full" is observable.
+/// A 1/1 Equip Unit whose Cry pings the enemy hero for 2, so "resolves in full" shows.
 fn mag() -> CardDef {
     def_of_kind(
         "mag",
@@ -102,8 +102,8 @@ fn immutable() -> CardDef {
     )
 }
 
-/// An enemy 2/2 that, at a play's announce (§10.5 step 3a), destroys the Unit in the zone it names: the
-/// host leaves first. (The Equip card's own Cry cannot pick the dormant host, R13, R1086.)
+/// An enemy 2/2 that destroys the Unit in a play's named zone at its announce (§10.5 step 3a): the host
+/// leaves first. (The Equip card's own Cry cannot pick the dormant host, R13, R1086.)
 fn sentry() -> CardDef {
     def_of_kind("sentry", 1905, json!({}))
 }
@@ -113,13 +113,13 @@ fn paid() -> CardDef {
     def_of_kind("paid", 1906, json!({ "cost": { "base": 1, "embiggen": 2 } }))
 }
 
-/// Stinkyscape #16 Rod of Ages's shape (R1869000): a 2/2 that lends Equip, so any Unit card may equip it.
+/// Stinkyscape #16 Rod of Ages's shape (R1869000): a 2/2 lending Equip, so any Unit card may equip it.
 fn lender() -> CardDef {
     def_of_kind("lender", 1907, json!({}))
 }
 
-/// Stinkyscape #16 Rod of Ages's own shape (#2280): a statless Animated Field Spell that lends Equip,
-/// so it hosts from its backrow zone (R1869000, R2280000).
+/// Rod of Ages's own shape (#2280): a statless Animated Field Spell lending Equip from its backrow zone
+/// (R1869000, R2280000).
 fn rod_shape() -> CardDef {
     def_of_kind(
         "rod",
@@ -233,7 +233,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Past both mulligans, p1's main phase of turn 1, this file's fixtures registered.
+/// p1's main phase of turn 1, mulligans done, this file's fixtures registered.
 fn playing(seed: &str) -> GameState {
     let state = super::fixtures::field::playing(seed);
     let mut catalog = registered_catalog().clone();
@@ -352,7 +352,7 @@ fn r1086_r23_none_onto_immutable_enemy_or_empty_and_reduce_agrees() {
         equip_host_at(&state, PlayerId::P1, &slot(PlayerId::P1, Row::Units, 4), &[]),
         None
     );
-    // And reduce agrees: the Equip play onto the Immutable host is refused.
+    // reduce agrees: an Equip play onto the Immutable host is refused.
     let result = act_result(&state, play_input(&mag.id, 1, true, Value::Null));
     assert!(result.error.is_some());
 }
@@ -378,7 +378,7 @@ fn r1086_resolves_on_top_then_fuses_host_kept() {
 
     // The Cry ran in full on top: the ping landed.
     assert_eq!(next.players.p2.hero.health, hero_before - 2);
-    // Then it fused into the host, which was kept.
+    // Then it fused into the kept host.
     assert_eq!(fused_events(&result.events).len(), 1);
     let fused = card_at(&next, slot(PlayerId::P1, Row::Units, 1)).expect("the fused host");
     assert_eq!(fused.id, host_card.id);
@@ -387,7 +387,7 @@ fn r1086_resolves_on_top_then_fuses_host_kept() {
     assert_eq!(fused.damage, 1);
     assert_eq!(fused.summoned_turn, Some(7));
     assert!(fused.exertion.attacked);
-    // The top card ceased to exist with no Death: in no pile (R86), and named by no `destroyed`.
+    // The top card ceased to exist with no Death: in no pile (R86), in no `destroyed`.
     assert!(find_instance(&next, &mag.id).is_none());
     assert!(
         events_of_type(&result.events, GameEventType::Destroyed)
@@ -502,8 +502,7 @@ fn r1086_replays_to_the_same_hash() {
     assert_eq!(run("equip-replay"), run("equip-replay"));
 }
 
-// R781000: older snapshots and logs spell Equip and the play's flag as Magnetic; both read as Equip,
-// written back under the new name only.
+// R781000: old snapshots and logs name Equip and its play flag Magnetic; both read and write back as Equip.
 mod r781000_the_old_name_reads_as_equip {
     use super::*;
 
@@ -576,8 +575,8 @@ mod r831013_an_equip_a_price_grants {
     }
 }
 
-// R1869000 (Stinkyscape #16 Rod of Ages): a host that lends Equip takes any Unit card of its
-// controller's as an Equip play while it is no fusion.
+// R1869000 (Stinkyscape #16 Rod of Ages): a host lending Equip takes any of its controller's Unit cards
+// as an Equip play while it is no fusion.
 mod r1869000_a_host_that_lends_equip {
     use super::*;
 
@@ -695,7 +694,7 @@ mod r1869000_a_host_that_lends_equip {
         let plain = in_hand(&mut state, &host().id, PlayerId::P1, 1).remove(0);
         flush(&mut state, PlayerId::P1, 10);
 
-        // With no stats it is no Unit, yet it hosts in its backrow zone: the listing names that zone.
+        // Statless, it is no Unit, yet hosts in its backrow zone, which the listing names.
         assert_eq!(
             equip_host_at(&state, PlayerId::P1, &slot(PlayerId::P1, Row::Backrow, 2), &[]),
             Some(rod.id.clone())
@@ -710,7 +709,7 @@ mod r1869000_a_host_that_lends_equip {
         assert_eq!(result.error, None);
         assert_eq!(fused_events(&result.events).len(), 1);
         assert!(find_instance(&result.state, &plain.id).is_none());
-        // The fusion gave it the Unit's stats beside its Animated: it animated at the state check.
+        // The fusion gave it the Unit's stats beside Animated, so it animated at the state check.
         assert!(card_at(&result.state, slot(PlayerId::P1, Row::Backrow, 2)).is_none());
         let animated = card_at(&result.state, slot(PlayerId::P1, Row::Units, 2)).expect("the Rod, animated");
         assert_eq!(animated.id, rod.id);

@@ -1,14 +1,14 @@
-//! Burn and Toxic (#3540, R3540000–R3540005; #4154, R4154000, R4154001; #4783, R4783001): the verbs'
-//! counters, the Toxic tick at its owner's turn start and the Burn tick at every turn's end, the riders and
-//! the conversion on a hit, a Vanilla's clearing and the view, on `fixtures/burn_toxic.rs`, no card yet.
+//! Burn and Toxic (R3540000–R3540005, R4154000, R4154001, R4783001): the verbs' counters, Toxic ticking at
+//! its owner's turn start and Burn at every turn's end, the riders and a hit's conversion, a Vanilla's
+//! clearing and the view, on `fixtures/burn_toxic.rs`.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::burn_toxic::*;
 
-/// p1's turn 9, main phase, each side's setup as given, plain cards to draw, no turn ending itself (R345):
-/// each test ends its own turns.
+/// p1's turn 9 main phase, each side as given, plain cards to draw, no turn ending itself (R345): tests end
+/// their own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_burn_toxic_fixtures();
     let mut p1 = p1;
@@ -87,8 +87,8 @@ mod r3540000_counters {
     }
 
     /// R3540000: a count goes on only for an amount above 0, in a running game, on a Unit acting in a unit
-    /// zone (or standing in the backrow). A Dormant Unit in its unit zone does not act (R1839000); neither
-    /// does a finished game's Unit or an amount of 0: each is 0, nothing set or reported.
+    /// zone (or standing in the backrow). A Dormant Unit does not act (R1839000); for it, a finished game's
+    /// Unit or an amount of 0 the result is 0, nothing set or reported.
     #[test]
     fn r3540000_a_count_goes_on_only_for_an_amount_above_0_on_an_acting_unit_in_a_game_still_going() {
         let s = board("r3540000-afflict", json!({}), json!({ "field": [PLAIN, PLAIN] }));
@@ -494,7 +494,7 @@ mod r3540002_riders {
     fn r3540002_no_rider_on_a_hero_the_hit_leaves_at_0() {
         let mut s = board("r3540002-hero-0", json!({ "field": [MACE] }), json!({}));
         let mace = id_at(&s, P1, 1);
-        // The Mace's hit takes the hero to exactly 0: no life left, so no Burn follows.
+        // The Mace's hit takes the hero to exactly 0, so no Burn follows.
         let attack = unit_view(s.state(), s.card(&mace)).attack;
         s.state_mut().players[P2].hero.health = attack;
         s.attack(&mace, "hero");

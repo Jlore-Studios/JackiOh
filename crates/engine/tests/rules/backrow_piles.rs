@@ -565,9 +565,9 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         assert!(refused.error.is_some());
     }
 
-    /// R4524003: a carried Unit uses no Activate (R446): the reducer refuses one before looking for the
-    /// ability, as the listing offers none. Fuzz handicapped seed 1186 had a carried Dormant Starship hull's
-    /// launch accepted, never listed.
+    /// R4524003: a carried Unit uses no Activate (R446): the reducer refuses one before finding the ability,
+    /// as the listing offers none (fuzz handicapped seed 1186 accepted a carried Dormant Starship hull's
+    /// unlisted launch).
     #[test]
     fn r4524003_a_carried_unit_uses_no_ability_the_reducer_refuses_one_and_the_listing_offers_none() {
         let TowerGame { state, rider, .. } = tower_game("carrier-activate");

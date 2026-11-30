@@ -1,13 +1,12 @@
 //! Small helpers shared by the engine tests: a registered fixture catalog, a sink and placement.
 //!
-//! The registries are the testkit's thread-local override, so `setup_catalog` registers for the
-//! calling test's thread only. Surface contract: docs/v0.3.0/SURFACE.md §8.
-//! `put` hands back an owned copy of the placed card; a test that changes it writes through
-//! `find_instance_mut`.
-//! The rules tests take these helpers from here rather than a copy (#1777, #1997, #2024, #2160, #2930;
-//! crates/tools/tests/acceptance.rs refuses a copy, a local `static NONCE`, a local struct of just
-//! `events` and `rng`, and a card lookup of its own under any name, by reference or by value, #3827,
-//! #5501); a file that calls one `run` or `playing` imports it under that name.
+//! The registries are the testkit's thread-local override, so `setup_catalog` registers for the calling
+//! test's thread only. Surface contract: docs/v0.3.0/SURFACE.md §8. `put` returns an owned copy of the placed
+//! card; to change it, write through `find_instance_mut`.
+//! The rules tests take these helpers from here, never a copy: crates/tools/tests/acceptance.rs refuses a
+//! copy, a local `static NONCE`, a local struct of just `events` and `rng`, and a card lookup of its own
+//! under
+//! any name (#3827, #5501). A file that calls one `run` or `playing` imports it under that name.
 
 use std::borrow::Borrow;
 use std::cell::Cell;
@@ -37,17 +36,16 @@ pub fn new_game(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> GameSt
     })
 }
 
-/// A sink whose rng starts at the state's cursor, as reduce does. Its event list starts empty, and
-/// it and the rng are leaked, so the sink borrows only the state. A test that reads the events back
-/// takes a `Bench`.
+/// A sink whose rng starts at the state's cursor, as reduce's does. Its empty event list and the rng are
+/// leaked, so it borrows only the state; a test reading the events back takes a `Bench`.
 pub fn sink_for(state: &mut GameState) -> EngineSink<'_> {
     let rng: &mut Rng = Box::leak(Box::new(Rng::new(&state.seed, state.rng_cursor)));
     let events: &mut Vec<GameEvent> = Box::leak(Box::default());
     EngineSink::new(state, events, rng)
 }
 
-/// A sink's events and rng (from the state's seed and cursor, as reduce starts one). The state stays the
-/// test's, lent with the bench to one engine call at a time, so the test reads both between calls.
+/// A sink's events and rng (seeded as reduce's). The state stays the test's, lent with the bench to one
+/// engine call at a time, so the test reads both between calls.
 pub struct Bench {
     pub events: Vec<GameEvent>,
     pub rng: Rng,
@@ -74,16 +72,16 @@ pub fn slot(player: PlayerId, row: Row, lane: i32) -> ZoneSlot {
     ZoneSlot { player, row, lane }
 }
 
-/// A new instance of `def_id`, owned by the slot's player, placed straight into the slot.
-/// `options` is `json!({})` or `json!({ "radiant": true })`.
+/// A new `def_id` owned by the slot's player, placed straight into it. `options` is `json!({})` or
+/// `json!({ "radiant": true })`.
 pub fn put(state: &mut GameState, def_id: &str, at: ZoneSlot, options: Value) -> CardInstance {
     let player = at.player;
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
     if options.get("radiant").and_then(Value::as_bool) == Some(true) {
         card.radiant = true;
     }
-    // R1081000: a Flexible Unit (Flying has it innately, R3543000) put in a backrow zone stands
-    // there, as one played into it does.
+    // R1081000: a Flexible Unit (Flying has it, R3543000) put in the backrow stands, as one played there
+    // does.
     let stands = at.row == Row::Backrow && is_flexible(state, &card);
     let options = PlaceOnFieldOptions::default();
     let placed = if stands {
@@ -107,8 +105,8 @@ pub fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId, count: i32
         .collect()
 }
 
-/// The player's library, top first, as their own deck: each card known to its owner (R311) and
-/// dealt, so not Created (R943), as the testkit scenario's setup deals its piles.
+/// The player's library, top first, as their own deck: each card known to its owner (R311) and dealt, not
+/// Created (R943), as the testkit scenario deals its piles.
 pub fn set_library(
     state: &mut GameState,
     player: PlayerId,
@@ -143,7 +141,7 @@ pub fn ids_of<C: Borrow<CardInstance>>(cards: &[C]) -> Vec<String> {
     cards.iter().map(|card| card.borrow().id.clone()).collect()
 }
 
-/// The ids of the cards `cards` yields, owned or borrowed, in order (#2930).
+/// The ids of `cards`, owned or borrowed, in order (#2930).
 pub fn ids<C: Borrow<CardInstance>>(cards: impl IntoIterator<Item = C>) -> Vec<String> {
     cards.into_iter().map(|card| card.borrow().id.clone()).collect()
 }
@@ -174,13 +172,13 @@ pub fn spread(mut base: Value, extra: Value) -> Value {
 }
 
 thread_local! {
-    /// The rules tests' one nonce counter (#1997). libtest runs each test on a thread of its own, so a
-    /// test's nonces count `act-1`, `act-2`, … on every run.
+    /// The rules tests' one nonce counter: libtest gives each test its own thread, so a test's nonces count
+    /// `act-1`, `act-2`, … on every run.
     static NONCE: Cell<u32> = const { Cell::new(0) };
 }
 
-/// The calling test's next nonce: fresh within the test, so `reduce`'s dedupe (§9.3) never hands back
-/// an earlier action's result in place of this one.
+/// The calling test's next nonce, fresh within the test so `reduce`'s dedupe (§9.3) never returns an
+/// earlier action's result.
 pub fn next_nonce() -> String {
     NONCE.with(|count| {
         count.set(count.get() + 1);
@@ -188,8 +186,8 @@ pub fn next_nonce() -> String {
     })
 }
 
-/// `body` as an action with the next nonce. `body` is an `ActionInput` or its JSON literal, `playerId`
-/// included; a nonce it carries is replaced.
+/// `body` (an `ActionInput` or its JSON, `playerId` included) as an action with the next nonce, which
+/// replaces any it carries.
 pub fn next_action(body: impl Serialize) -> Action {
     json_as::<ActionInput>(json_of(body)).with_nonce(next_nonce())
 }
@@ -253,8 +251,8 @@ fn ref_id(card: CardRef) -> String {
     }
 }
 
-/// One effect applied straight through its `apply` as `controller`'s, with no card of its own and no
-/// settle, the rng's cursor written back; the events it emitted.
+/// One effect applied as `controller`'s through its `apply`, with no card and no settle, the rng cursor
+/// written back; its events.
 pub fn run_effect(state: &mut GameState, effect: Effect, controller: PlayerId) -> Vec<GameEvent> {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -274,8 +272,7 @@ pub fn run_effect(state: &mut GameState, effect: Effect, controller: PlayerId) -
     events
 }
 
-/// `run_effect` as p1's: the effect applied for p1 on a sink over `state`, the rng cursor written
-/// back; its events.
+/// `run_effect` as p1's.
 pub fn run_as_p1(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     run_effect(state, effect, PlayerId::P1)
 }
@@ -288,8 +285,7 @@ pub fn by(player: PlayerId) -> HookOptions {
     }
 }
 
-/// One effect applied straight through its `apply` under `options`, with no card of its own and no
-/// settle, the rng's cursor written back; the events it emitted.
+/// `run_effect` under `options` in place of a controller.
 pub fn run_with_options(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameEvent> {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -386,17 +382,17 @@ pub struct RandomGame {
     pub decks: (Vec<String>, Vec<String>),
 }
 
-/// A full game played by the random policy of §10.7: uniform over the legal actions, ending the
-/// turn when it is the only option or with AI_END_TURN_PROBABILITY. Concedes and draw offers are
-/// left out, so a game ends by hero death or the turn cap (M1 gate).
+/// A full game by §10.7's random policy: uniform over the legal actions, ending the turn when it is the only
+/// option or with AI_END_TURN_PROBABILITY. With no concedes or draw offers, a game ends by hero death or the
+/// turn cap (M1 gate).
 pub fn play_random_game(seed: &str, deck_pair: Option<(Vec<String>, Vec<String>)>) -> RandomGame {
     let decks = deck_pair.unwrap_or_else(|| (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21)));
     let state = begin_game(&new_game(seed, Some(decks.clone()))).state;
     play_random_game_from(state, seed, decks)
 }
 
-/// `play_random_game` from a game already begun, for a test that registered its own catalog:
-/// `new_game` registers the harness's, which would replace it.
+/// `play_random_game` from a begun game, for a test with its own catalog (`new_game` would register the
+/// harness's over it).
 pub fn play_random_game_from(
     mut state: GameState,
     seed: &str,
@@ -464,8 +460,8 @@ pub fn round_trip<T: serde::Serialize + serde::de::DeserializeOwned>(value: &T) 
     serde_json::from_value(json_of(value)).expect("parses back")
 }
 
-/// Every key the expected object names matches, recursively; an array matches element for element
-/// and in length; anything else is equal.
+/// Every key `expected` names matches, recursively; arrays match by element and length; anything else is
+/// equal.
 pub fn matches_object(actual: &serde_json::Value, expected: &serde_json::Value) -> bool {
     use serde_json::Value;
     match (actual, expected) {

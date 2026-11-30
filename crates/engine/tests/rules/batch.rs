@@ -1,14 +1,14 @@
-// The Infinite Assault's Batch verbs (#4588), each through `fixtures/batch.rs` before a card uses it: "your
-// Units have +N Attack" and "your Units have <keyword>" this turn (R4588000), doubling a Unit's stats
-// (R4588005), a copy of the cheapest or highest-Attack Unit (R4588001).
+// The Infinite Assault's Batch verbs (#4588) via `fixtures/batch.rs`: "your Units have +N Attack" and "your
+// Units have <keyword>" this turn (R4588000), doubling a Unit's stats (R4588005), copying the cheapest or
+// highest-Attack Unit (R4588001).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::batch::*;
 
-/// `p1`'s main phase, each side's setup as given, plain cards to draw, no turn ending itself (R345): each
-/// test ends its own turns.
+/// `p1`'s main phase, each side as given, plain cards to draw, no turn ending itself (R345): tests end their
+/// own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_batch();
     let mut p1 = p1;

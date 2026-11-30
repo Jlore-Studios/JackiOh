@@ -1,6 +1,6 @@
-//! Fixture cards for a kill credited to another unit (R42, R412) and for `is_cast_on_draw` (R58),
-//! shaped like Classic+ #19.2 Jungle Loser, #19.5 Bot Loser and #26 Tommy Tempo, without `crates/cards`.
-//! Ids `kc-…`, indexed from 5800 so they collide with no other fixture file.
+//! Fixture cards for a kill credited to another unit (R42, R412) and `is_cast_on_draw` (R58), shaped like
+//! Classic+ #19.2 Jungle Loser, #19.5 Bot Loser and #26 Tommy Tempo. Ids `kc-…` from 5800, clear of every
+//! other fixture file.
 
 #![expect(
     non_upper_case_globals,
@@ -31,11 +31,12 @@ fn unit(name: &str, index: i32, attack: i32, health: i32) -> CardDef {
     }))
 }
 
-/// Classic+ #19.5's shape: "After this destroys a Unit, it gains +5 Attack."
+/// Classic+ #19.5: "After this destroys a Unit, it gains +5 Attack."
 pub static bot: LazyLock<CardDef> = LazyLock::new(|| unit("bot", 5801, 5, 5));
-/// Classic+ #19.2's shape with no roll: at end of turn it attacks a random enemy Unit; base sends the bot across Berserk, Radiant credits it the kill.
+/// Classic+ #19.2 with no roll: at end of turn it attacks a random enemy Unit; base sends the bot across
+/// Berserk, Radiant credits it the kill.
 pub static jungle: LazyLock<CardDef> = LazyLock::new(|| unit("jungle", 5802, 5, 5));
-/// Classic+ #26's shape: it casts itself on draw and remembers whether its Cry ran as that cast.
+/// Classic+ #26: it casts itself on draw and remembers whether its Cry ran as that cast.
 pub static tempo: LazyLock<CardDef> = LazyLock::new(|| unit("tempo", 5803, 1, 1));
 
 fn across_from_bots(state: &GameState, controller: PlayerId) -> Vec<KillCredit> {

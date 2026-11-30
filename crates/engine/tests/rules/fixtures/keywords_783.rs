@@ -1,6 +1,5 @@
-//! Test-only cards for #783's five keywords: Ranged, Flying, Cloaked, Crater and Flashback
-//! (R783000–R783013): the engine's proof, apart from the catalog's cards (#781's part 2).
-//! Ids are prefixed `kw-` and indexed from 7830 up, clear of every other fixture file (BUILD §0).
+//! Test-only cards for #783's five keywords, Ranged, Flying, Cloaked, Crater and Flashback (R783000–R783013),
+//! proved apart from the catalog's cards. Ids `kw-` from 7830, clear of every other fixture file (BUILD §0).
 
 use std::sync::LazyLock;
 
@@ -10,7 +9,7 @@ use jackioh_engine::testkit::*;
 use super::harness::{both, spread};
 use super::prompt_harness::board;
 
-/// A Core Common card at cost 1 whose faces both print `keywords`.
+/// A Core Common at `cost` whose faces both print `keywords`.
 fn def(index: u32, name: &str, type_: &str, cost: i32, keywords: Value) -> CardDef {
     json_as(json!({
         "id": format!("kw-{name}"),
@@ -140,8 +139,7 @@ pub fn random_targets_aura() -> CardDef {
     unit(7860, "random-targets-aura", 2, 2, 5, json!([]))
 }
 
-/// A Cloaked Field Spell at (2) whose aura gives its controller's Units +1 Attack, and whose Cry deals 1
-/// to the enemy hero.
+/// A Cloaked Field Spell at (2): its aura gives your Units +1 Attack, its Cry deals 1 to the enemy hero.
 pub fn cloaked_field() -> CardDef {
     def(
         7842,
@@ -165,8 +163,8 @@ pub fn cloak_units() -> CardDef {
 /// The Echo the Radiant `cloak_spells` adds to a Spell its controller reveals.
 pub const REVEAL_ECHO: i32 = 1;
 
-/// "Aura: The Spells in your hand have Cloaked." — Meditative #99 Paranoia's shape, its Radiant face
-/// adding "Spells you reveal have Echo +`REVEAL_ECHO`" (R1045).
+/// Meditative #99 Paranoia: "Aura: The Spells in your hand have Cloaked."; Radiant adds "Spells you reveal
+/// have Echo +`REVEAL_ECHO`" (R1045).
 pub fn cloak_spells() -> CardDef {
     def(7845, "cloak-spells", "Field Spell", 1, json!([]))
 }
@@ -180,7 +178,7 @@ pub fn plain_spell() -> CardDef {
     def(7847, "plain-spell", "Spell", 1, json!([]))
 }
 
-/// Classic #6 Cloaked Toe Cracker's shape: "Aura: Your Traps cost (0)".
+/// Classic #6 Cloaked Toe Cracker: "Aura: Your Traps cost (0)".
 pub fn toe_cracker() -> CardDef {
     unit(7848, "toe-cracker", 2, 3, 4, json!([]))
 }
@@ -235,7 +233,7 @@ pub fn summon_crater() -> CardDef {
 }
 
 /// R4327000: a Spell at (1) whose Cry summons a mourner, a token and a plain unit given Cloaked, each set
-/// face-down by its Cloaked.
+/// face-down by it.
 pub fn summon_set() -> CardDef {
     def(7876, "summon-set", "Spell", 1, json!([]))
 }
@@ -312,19 +310,19 @@ pub fn flashback_unit() -> CardDef {
     unit(7861, "flashback-unit", 2, 2, 2, json!([{ "kind": "Flashback" }]))
 }
 
-/// "You may play cards from your graveyard" (Classic #28 Second Wind's shape).
+/// "You may play cards from your graveyard" (Classic #28 Second Wind).
 pub fn second_wind() -> CardDef {
     unit(7862, "second-wind", 1, 1, 3, json!([]))
 }
 
-/// "You may play cards from your graveyard that cost (3) or more" (Radiant Second Wind's shape, at a
-/// higher floor than the Flashback cards' (2)).
+/// "You may play cards from your graveyard that cost (3) or more" (Radiant Second Wind), a floor above the
+/// Flashback cards' (2).
 pub fn picky_wind() -> CardDef {
     unit(7865, "picky-wind", 1, 1, 3, json!([]))
 }
 
 /// "You may play Units from your graveyard, paid with this card's Plague Counters" (Classic #74 Corpse
-/// Plantation's shape).
+/// Plantation).
 pub fn plague_field() -> CardDef {
     def(7866, "plague-field", "Field Spell", 1, json!([]))
 }
@@ -369,7 +367,7 @@ pub fn cloaked_charger() -> CardDef {
     )
 }
 
-/// A Cloaked 1/1 Unit token: set face-down it is still the unit token it was printed as (R11, R2855000).
+/// A Cloaked 1/1 Unit token, still a unit token when set face-down (R11, R2855000).
 pub fn cloaked_token() -> CardDef {
     json_as(spread(
         serde_json::to_value(unit(
@@ -387,8 +385,8 @@ pub fn cloaked_token() -> CardDef {
 
 // R3806000: a set Spell resolves as it is set too
 
-/// Meditative #99 Paranoia's shape: "Aura: Your Spells have Cloaked. Spells you set face-down resolve as
-/// you set them and again as you reveal them."
+/// Meditative #99 Paranoia: "Aura: Your Spells have Cloaked. Spells you set face-down resolve as you set
+/// them and again as you reveal them."
 pub fn set_resolver() -> CardDef {
     def(7871, "set-resolver", "Field Spell", 1, json!([]))
 }
@@ -398,7 +396,7 @@ pub fn cloaked_echo() -> CardDef {
     def(7872, "cloaked-echo", "Spell", 1, json!([{ "kind": "Cloaked" }]))
 }
 
-/// A Cloaked Spell at (1) whose text asks its controller a question, then deals 1 to the enemy hero.
+/// A Cloaked Spell at (1) that asks its controller a question, then deals 1 to the enemy hero.
 pub fn cloaked_asker() -> CardDef {
     def(7873, "cloaked-asker", "Spell", 1, json!([{ "kind": "Cloaked" }]))
 }
@@ -841,7 +839,7 @@ pub fn board_783(seed: &str) -> GameState {
     state
 }
 
-/// Merge this file's cards into whatever catalog and scripts the test registered first.
+/// Merge this file's cards into whatever catalog and scripts the test registered.
 pub fn register_keywords_783() {
     let mut defs = registered_catalog().clone();
     for entry in KW_DEFS.iter() {

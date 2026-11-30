@@ -1,7 +1,7 @@
 //! What Armor takes off a hit, reported (docs/meditative-set.md M8, MN05; SPEC §4.4, §6.1's Armor and Pierce
-//! rows, §10.3, §10.8). R1360: the `damage` event carries the Armor's part, `absorbed`, off the wire at 0
-//! (D14). R1361: `damageAbsorbed` reports a hit the Armor takes whole; R63's zero rule holds for every damage
-//! reader (quest half in `quests.rs`, fatigue half, R1362, in the cards' `turn_stages.rs`).
+//! rows, §10.3, §10.8). R1360: `damage` carries the Armor's part as `absorbed`, off the wire at 0 (D14).
+//! R1361: `damageAbsorbed` reports a hit Armor takes whole; R63's zero rule holds for every damage reader
+//! (quests in `quests.rs`; fatigue, R1362, in the cards' `turn_stages.rs`).
 
 use jackioh_engine::effects::{heal, plague};
 use jackioh_engine::testkit::*;
@@ -158,7 +158,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
         assert_eq!(
             events,
             vec![
-                // R2783001: and says Pierce took it past the Armor.
+                // R2783001: via Pierce, past the Armor.
                 json!({ "type": "damage", "sourceId": piercer.id, "targetId": wall.id, "amount": 5, "combat": false, "via": "Pierce" })
             ]
         );
@@ -332,7 +332,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
         assert_eq!(dealt, 0);
         assert!(events.is_empty());
 
-        // Step 1 first: a Divine Shield takes the hit, whatever Armor is behind it.
+        // Step 1 first: a Divine Shield takes the hit, whatever the Armor.
         let saint = put(&mut state, &shielded.id, slot(P2, Row::Units, 2), json!({}));
         grant(&mut state, &saint.id, Keyword::Armor { n: 5 });
         let (_, events) = hit_alone(&mut state, None, Aim::Unit(&saint.id), 3, None);
@@ -346,7 +346,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
     }
 
     /// A Unit gaining a Plague Counter when hit (Fed Fauci's shape, §4.4 step 6) and a Trap healing its hero
-    /// 5 when that Unit is hit, both also hearing the report.
+    /// 5 when it is hit, both hearing the report too.
     fn register_listeners() -> (CardDef, CardDef) {
         let unit: CardDef = json_as(json!({
             "id": "ab-listener",
@@ -573,7 +573,7 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
                 via: None,
             }
         );
-        // R63: a hit Armor took whole is, to the rules, a hit of 0: nothing answers.
+        // R63: to the rules a hit Armor took whole is a hit of 0, which nothing answers.
         let report = GameEvent::DamageAbsorbed {
             source_id: None,
             target_id: "hero-p1".into(),

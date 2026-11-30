@@ -39,8 +39,8 @@ fn scripts(cry: Hook) -> CardScripts {
     }
 }
 
-/// The three editions' cries: this edition's table on MED; C+ #73's and Core #95's stand-ins do nothing when
-/// the recursion casts them, unless a test says.
+/// The three editions' cries: this edition's table on MED; C+ #73's and Core #95's stand-ins, cast by the
+/// recursion, do nothing unless a test says.
 fn register(med_cry: Option<Hook>, other_cry: Option<Hook>) {
     register_catalog(chaos_med_catalog(chaos_plus_catalog(
         registered_catalog().clone(),
@@ -510,8 +510,8 @@ mod r1241_the_rest_of_game_entry {
         }
         state.rng_cursor = rng.cursor();
         assert!(played(&events).is_empty());
-        // The opponent's turn casts nothing; the caster's next turn start casts one chain from depth 1, which
-        // the stand-ins' recursion runs to the cap (R28).
+        // The opponent's turn casts nothing; the caster's next turn start casts one chain from depth 1, run
+        // to the cap by the stand-ins' recursion (R28).
         let theirs = act_ok(&state, json!({ "type": "endTurn", "playerId": caster }));
         assert!(played(&events_of(&theirs)).is_empty());
         let back = act_ok(
@@ -565,12 +565,12 @@ mod r1242_the_hand_fusion {
                 CHAOS_MED_COST
             );
         }
-        // The Immutable card stays at its own cost (R23); the ingredients ceased to exist.
+        // The Immutable card keeps its own cost (R23); the ingredients ceased to exist.
         assert_eq!(effective_cost(&state, &hand[0], CostOptions::default()), 1);
         assert!(find_instance(&state, &first[0].id).is_none());
         assert!(find_instance(&state, &spell[0].id).is_none());
         assert_eq!(state.players.p2.hand[0].id, theirs[0].id);
-        // R470: a hand's fusion is hidden like the hand: the opponent reads none of it.
+        // R470: a hand's fusion is hidden from the opponent like the hand.
         state.applied = vec![AppliedAction {
             nonce: "fuse".into(),
             events,

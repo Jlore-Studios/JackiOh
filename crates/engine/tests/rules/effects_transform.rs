@@ -1,6 +1,6 @@
-//! Transform and Vanilla (SPEC §6.3, BUILD M3-T1): replacement in place with no Cry (R1), the
-//! replaced card ceasing to exist (R35), Immutable refusing both (R23), and Vanilla clearing
-//! printed keywords only (§6.3, §10.4). Its fixture cards are registered here (BUILD §0).
+//! Transform and Vanilla (SPEC §6.3, BUILD M3-T1): replacement in place with no Cry (R1), the replaced card
+//! ceasing to exist (R35), Immutable refusing both (R23), Vanilla clearing printed keywords only (§6.3,
+//! §10.4). Fixtures live here (BUILD §0).
 
 use jackioh_engine::effects::{damage, transform, vanilla};
 use jackioh_engine::testkit::*;
@@ -11,7 +11,7 @@ use super::fixtures::harness::{
     by, events_of_type, in_hand, json_of, live, live_mut, new_game, put, set_library, slot,
 };
 
-/// A Cry that would be loud if a Transform ever fired one (R1).
+/// A Cry that shows if a Transform ever fires one (R1).
 fn crier() -> CardDef {
     catalog_fx::unit_def(
         721,
@@ -19,7 +19,7 @@ fn crier() -> CardDef {
     )
 }
 
-/// A Death that would be loud if the replaced card ever reached a graveyard (§6.2, R35).
+/// A Death that shows if the replaced card ever reaches a graveyard (§6.2, R35).
 fn mourner() -> CardDef {
     catalog_fx::unit_def(
         722,
@@ -206,7 +206,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert!(is_sick(&state, &now));
         assert_eq!(unit_view(&state, &now).attack, 2);
 
-        // R1: a Transform result fires no Cry: the enemy hero is untouched.
+        // R1: a Transform result fires no Cry; the enemy hero is untouched.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
     }
 
@@ -281,7 +281,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert_eq!(now.summoned_turn, Some(state.turn));
         assert!(is_sick(&state, &now));
 
-        // The opponent's unit, transformed on their turn, is sick for that turn too.
+        // The opponent's unit, transformed on their turn, is sick that turn too.
         state.active = PlayerId::P2;
         let theirs = put(
             &mut state,
@@ -317,7 +317,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert!(state.players.p1.graveyard.is_empty());
         assert!(state.players.p1.exile.is_empty());
         assert_eq!(state.counters.destroyed, 0);
-        // §6.2: Death does not fire on a transform, so the enemy hero takes nothing.
+        // §6.2: a transform fires no Death; the enemy hero takes nothing.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
         assert!(events_of_type(&events, GameEventType::Destroyed).is_empty());
         assert!(events_of_type(&events, GameEventType::EnteredGraveyard).is_empty());
@@ -584,7 +584,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
             by(PlayerId::P2),
         );
 
-        // A library is ordered, so the replacement takes the replaced card's place.
+        // A library is ordered: the replacement takes the replaced card's place.
         assert_eq!(
             def_ids_of(&state.players.p2.library),
             vec![plain_id, sheep().id, crier_id]
@@ -605,7 +605,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
             json!({}),
         );
 
-        // A Spell is never a permanent, and a Trap belongs to the backrow, not a unit zone.
+        // A Spell is never a permanent; a Trap belongs to the backrow, not a unit zone.
         assert!(
             run(
                 &mut state,
@@ -719,7 +719,7 @@ mod vanilla_s6_3_r23_m3_t1 {
         assert_eq!(now.damage, 2);
         assert_eq!(now.def_id, combat_fx::taunter.id.clone());
 
-        // No instance is created and no definition changes, so both sides name the same card.
+        // No instance is made and no def changes, so both sides name the same card.
         assert_eq!(
             json_of(&events),
             json!([

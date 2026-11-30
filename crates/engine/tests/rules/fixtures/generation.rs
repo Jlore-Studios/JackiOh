@@ -1,7 +1,6 @@
-//! Fixture cards for the generation systems (docs/classic-sets.md B5 E19, E23, E24, E25): each shape a
-//! Classic or Classic+ card will take, in the smallest script that has it (the engine never imports
-//! `crates/cards`), driven through `reduce`. Ids are `gen-*` and indexes 4601 upward, so nothing collides
-//! with another fixture file's.
+//! Fixture cards for the generation systems (docs/classic-sets.md B5 E19, E23, E24, E25): each a Classic or
+//! Classic+ card's shape in the smallest script that has it (the engine never imports `crates/cards`), driven
+//! through `reduce`. Ids `gen-*`, indices from 4601, clear of other fixture files'.
 
 #![expect(
     non_upper_case_globals,
@@ -73,23 +72,23 @@ fn unit(name: &str, index: i32, attack: i32, health: i32, extra: Value) -> CardD
 
 // E19 Plague Counters.
 
-/// Classic #70's shape: "Place 2 Plague Counters" (Radiant 3), then 1 damage to the enemy hero.
+/// Classic #70: "Place 2 Plague Counters" (Radiant 3), then 1 damage to the enemy hero.
 pub static plague_book: LazyLock<CardDef> = LazyLock::new(|| def("plague-book", 4601, "Spell", json!({})));
-/// Classic #27's shape: Plague Counters placed on this are doubled (Radiant tripled).
+/// Classic #27: Plague Counters placed on this are doubled (Radiant tripled).
 pub static slime: LazyLock<CardDef> = LazyLock::new(|| unit("slime", 4602, 1, 1, json!({})));
-/// Classic #53's shape: whenever Plague Counters are placed on this, 1 damage to the enemy hero.
+/// Classic #53: whenever Plague Counters are placed on this, 1 damage to the enemy hero.
 pub static crawler: LazyLock<CardDef> = LazyLock::new(|| unit("crawler", 4603, 2, 2, json!({})));
 /// Classic #42's aura: your Units +1/+1 per Plague Counter on them, enemy Units −1/−1 per token.
 pub static toxins: LazyLock<CardDef> = LazyLock::new(|| def("toxins", 4604, "Field Spell", json!({})));
-/// Classic #39's shape: one placement of 1 (Radiant 2) on a declared permanent.
+/// Classic #39: one placement of 1 (Radiant 2) on a declared permanent.
 pub static outbreak: LazyLock<CardDef> = LazyLock::new(|| def("outbreak", 4605, "Spell", json!({})));
-/// Classic #63's shape: one placement of 1 on each permanent on the field.
+/// Classic #63: one placement of 1 on each permanent.
 pub static dusting: LazyLock<CardDef> = LazyLock::new(|| def("dusting", 4606, "Spell", json!({})));
 /// Classic #42's Activate, as a Spell: one token on each of 2 different random Units.
 pub static scatter: LazyLock<CardDef> = LazyLock::new(|| def("scatter", 4607, "Spell", json!({})));
 /// Classic #69's self layer: +2 attack for each Plague Counter on this.
 pub static charger: LazyLock<CardDef> = LazyLock::new(|| unit("charger", 4608, 4, 2, json!({})));
-/// A face-down trap with no text, to carry tokens in the backrow.
+/// A textless face-down trap, to carry tokens in the backrow.
 pub static quiet_trap: LazyLock<CardDef> = LazyLock::new(|| def("quiet-trap", 4609, "Trap", json!({})));
 pub static body: LazyLock<CardDef> = LazyLock::new(|| unit("body", 4610, 1, 1, json!({})));
 pub static big_body: LazyLock<CardDef> = LazyLock::new(|| unit("big-body", 4611, 3, 5, json!({})));
@@ -212,7 +211,7 @@ pub static classic_spell: LazyLock<CardDef> =
 
 // E25 Recruit.
 
-/// Classic #60 Pile On's shape: Recruit every permanent in your deck.
+/// Classic #60 Pile On: Recruit every permanent in your deck.
 pub static pile_on: LazyLock<CardDef> = LazyLock::new(|| def("pile-on", 4633, "Spell", json!({ "cost": 5 })));
 /// A Field Spell that asks a question as it arrives anywhere (R151), so a Recruit can pause.
 pub static asker: LazyLock<CardDef> = LazyLock::new(|| def("asker", 4634, "Field Spell", json!({})));
@@ -252,7 +251,7 @@ fn tokens_on(card: &CardInstance) -> i32 {
     plague_on(card)
 }
 
-/// Classic #53: a placement on this card — `counterChanged` with `placed` naming it.
+/// Classic #53: a placement on this card (`counterChanged` with `placed` naming it).
 fn placed_on_self(event: &GameEvent, me: Option<&CardInstance>) -> bool {
     match (event, me) {
         (
@@ -268,8 +267,8 @@ fn placed_on_self(event: &GameEvent, me: Option<&CardInstance>) -> bool {
     }
 }
 
-/// Classic+ #30's two chained Discovers (the Stitching pattern, R352) and the fusion onto this Unit:
-/// the picks travel in the next prompt's data, and the second answer fuses both onto the card itself.
+/// Classic+ #30's two chained Discovers (the Stitching pattern, R352): the picks travel in the next prompt's
+/// data, and the second answer fuses both onto this Unit.
 fn fuser_script() -> Script {
     fn discover(step: &str, picks: Vec<String>) -> Effect {
         discover_from_catalog(json_as(json!({
@@ -316,8 +315,8 @@ fn fuser_script() -> Script {
     }
 }
 
-/// Classic #42's aura: each Unit on the field with Plague Counters on it gets `per` × its tokens, up on
-/// its controller's side and down on the other, as one entry per Unit (the amount is the Unit's own).
+/// Classic #42's aura: each Unit with Plague Counters gets `per` × its count, up on the aura's side and down
+/// on the other, one entry per Unit.
 fn toxins_aura<'a>(state: &'a GameState, me: &'a CardInstance, per: i32) -> Vec<AuraEntry<'a>> {
     let mut entries: Vec<AuraEntry<'a>> = Vec::new();
     for player in [PlayerId::P1, PlayerId::P2] {
@@ -663,7 +662,7 @@ pub fn playing(seed: &str) -> Run {
     }
 }
 
-/// Freeze the run's starting point: everything the test set up by hand is in it from here on.
+/// Freeze the run's start: everything the test set up by hand is in it from here on.
 pub fn frozen(run: &Run) -> Run {
     Run {
         start: serde_json::to_string(&run.state).expect("a state is JSON"),
@@ -687,7 +686,7 @@ pub fn advance(run: &Run, input: impl serde::Serialize) -> Run {
     }
 }
 
-/// The refusal an action meets, or `None` when it is legal (the state is left as it was).
+/// The refusal an action meets, or `None` when legal (the state is left as it was).
 pub fn refusal(run: &Run, input: impl serde::Serialize) -> Option<String> {
     reduce(&run.state, &next_action(input)).error
 }
@@ -712,7 +711,7 @@ pub fn hand_card(state: &mut GameState, def_id: &str, player: PlayerId) -> CardI
     card
 }
 
-/// Answer the open prompt with one option, picked by its selection; `None` answers as the prompt's player.
+/// Answer the open prompt with the option of `selection`; `None` answers as the prompt's player.
 pub fn answer(run: &Run, selection: Selection, player: Option<PlayerId>) -> Run {
     let Some(pending) = run.state.pending.as_ref() else {
         panic!("no prompt is open");

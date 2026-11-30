@@ -1,7 +1,6 @@
 //! E29 board snapshots (docs/classic-sets.md B5 E29; SPEC §2.2, §10.1; R419, R562, R563, R566): each turn's
-//! start record, the restore's three steps (`restore_board`), the R227 rename keeping the history on a card's
-//! current id, R563's Reborn hold, the views, and a Rollback folded from its log. The card: C+ #35's test
-//! file.
+//! start record, `restore_board`'s three steps, the R227 rename keeping history on a card's current id,
+//! R563's Reborn hold, the views, and a Rollback folded from its log. The card is tested in C+ #35's file.
 
 use jackioh_engine::subsystems::board_history::{record_board_snapshot, restore_board, snapshot_for};
 use jackioh_engine::testkit::*;
@@ -689,8 +688,8 @@ mod e29_through_reduce_s9_3 {
 mod r227_e29_a_restore_into_a_void_zone {
     use super::*;
 
-    /// p2's face-down trap in backrow lane 3 at the snapshot, exiled publicly and lane 3 voided (S+ #78's
-    /// slash, R3554002), then both sides rolled back a turn (R419). With `full_hand`, p2's hand holds 10
+    /// p2's face-down trap in backrow lane 3 at the snapshot, exiled publicly with lane 3 voided (S+ #78's
+    /// slash, R3554002), then both sides rolled back a turn (R419); with `full_hand`, p2's hand holds 10
     /// first.
     fn rolled_back_into_the_void(seed: &str, full_hand: bool) -> (GameState, String, Vec<GameEvent>) {
         let mut state = board(seed);

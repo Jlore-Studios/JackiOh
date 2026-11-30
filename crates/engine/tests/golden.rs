@@ -225,8 +225,8 @@ mod r781000_a_log_recorded_before_the_equip_rename_still_folds {
 }
 
 /// R1846003, R2173000: a fold keeps the build's card metrics, and a game playing neither reader
-/// (Stinkyscape #109, #111, the only cards asking for a BUSTED or complicated pool, R1846001) folds to one hash whatever
-/// the lists hold. Neither log plays one.
+/// (Stinkyscape #109, #111, the only cards asking for a BUSTED or complicated pool, R1846001) folds to one
+/// hash whatever the lists hold. Neither log plays one.
 mod r1846003_the_card_metrics_reach_only_the_games_that_play_a_reader {
     use super::*;
     use jackioh_engine::testkit::golden::hashed_state_text;

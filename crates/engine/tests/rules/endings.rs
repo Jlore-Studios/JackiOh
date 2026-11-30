@@ -1,6 +1,5 @@
-//! Issue #1843's two endings (SPEC §2.5, R1843000–R1843003): a player removed from the game by a full
-//! tally of votes, and a player who flees. Proved on fixture scripts (`fixtures/endings.rs`), so the
-//! engine owns both before any Stinkyscape card exists.
+//! Issue #1843's two endings (SPEC §2.5, R1843000–R1843003): removal by a full tally of votes, and fleeing.
+//! Proved on fixture scripts (`fixtures/endings.rs`), so the engine owns both before any Stinkyscape card.
 
 use jackioh_engine::effects::{FleeArgs, flee, vote_out, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
@@ -33,8 +32,7 @@ fn brains() -> Value {
     json!([melchior.id, balthasar.id, casper.id])
 }
 
-/// Each run's effects as a resolving card applies them, with no check between them, then one settle:
-/// the board settles and the state check's game-end point runs.
+/// Each run's effects as a resolving card applies them, unchecked, then one settle and game-end check.
 fn run(state: &mut GameState, runs: &[(Option<CardInstance>, PlayerId, Vec<Effect>)]) -> Vec<GameEvent> {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -122,7 +120,7 @@ mod r1843000_the_vote {
                 (casper.id.clone(), 3, VOTE_TALLY_SIZE),
             ]
         );
-        // The three agree, and then the game ends: `votedOut` just before `gameOver`.
+        // The three agree and the game ends: `votedOut` just before `gameOver`.
         assert_eq!(
             tail(&events),
             vec![GameEventType::GameOver, GameEventType::VotedOut]
@@ -164,7 +162,7 @@ mod r1843000_the_vote {
 
     #[test]
     fn r1843000_a_vote_counts_only_when_its_condition_holds_and_the_tally_is_per_turn() {
-        // At full health BALTHASAR does not vote: two of three, and the game goes on.
+        // At full health BALTHASAR abstains: two of three, the game goes on.
         let mut s = table(
             json!({ "field": ["fx-1", "fx-2"], "hand": ["fx-3"] }),
             json!({ "field": ["fx-5"], "backrow": brains(), "hand": ["fx-4"] }),
@@ -182,7 +180,7 @@ mod r1843000_the_vote {
         assert_eq!(tally.turn, s.state().turn);
         assert_eq!(defs(&tally.ballots), vec![melchior.id.clone(), casper.id.clone()]);
 
-        // p2's next start of turn counts from nothing again: 1 and 2, never 3 and 4.
+        // p2's next start of turn counts afresh: 1 and 2, never 3 and 4.
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, P2);
@@ -219,7 +217,7 @@ mod r1843000_the_vote {
                 (casper.id.clone(), 2, VOTE_TALLY_SIZE)
             ]
         );
-        // A second vote from one card in a turn adds and says nothing.
+        // One card's second vote in a turn adds and says nothing.
         let mut state = s.state().clone();
         let again = s.backrow(P2, 3).expect("CASPER");
         let events = run(
@@ -232,7 +230,7 @@ mod r1843000_the_vote {
 
     #[test]
     fn r1843000_a_vote_once_the_game_is_over_counts_nothing() {
-        // DOOM, left of the Brains, ends the game first at that start of turn (R68's lane order): no vote.
+        // DOOM, left of the Brains, ends the game first at that turn start (R68's lane order): no vote.
         let mut s = table(
             json!({ "field": ["fx-1", "fx-2"], "hand": ["fx-3"] }),
             json!({ "backrow": [doom.id, melchior.id, balthasar.id, casper.id], "health": 10, "hand": ["fx-4"] }),
@@ -242,7 +240,7 @@ mod r1843000_the_vote {
         assert!(cast(s.last_events(), P2).is_empty());
         assert_eq!(s.state().players.p2.votes, None);
 
-        // And the verb, run on the finished game, records and announces nothing.
+        // Run on the finished game, the verb records and announces nothing.
         let mut state = s.state().clone();
         let brain = s.backrow(P2, 2).expect("MELCHIOR");
         let events = run(
@@ -294,8 +292,7 @@ mod r1843000_the_vote {
 
     #[test]
     fn r1843000_the_new_state_is_absent_until_used() {
-        // D3: a player who never voted nor fled serializes without either field, so no shipped game's
-        // state or hash moves.
+        // D3: a player who never voted or fled serializes neither field: no shipped state or hash moves.
         let fresh = serde_json::to_value(create_player_state()).expect("a player serializes");
         assert!(fresh.get("votes").is_none());
         assert!(fresh.get("fled").is_none());
@@ -450,7 +447,7 @@ mod r1843002_fleeing {
 
     #[test]
     fn r1843002_the_other_hero_at_0_is_a_loss_for_them_not_a_draw() {
-        // The list kills the enemy hero, then flees: the hero check comes first, so the other player loses.
+        // It kills the enemy hero, then flees: the hero check is first, so the other player loses.
         let mut s = table(json!({ "hand": [parting_shot.id] }), json!({ "field": ["fx-1"] }));
         s.play(parting_shot.id.as_str(), json!({}));
         assert_eq!(result_of(&s), (Winner::P1, GameOverReason::HeroDeath));

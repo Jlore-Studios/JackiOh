@@ -1,7 +1,7 @@
-//! The card-on-card verbs (#1850, R1850000–R1850005) via `fixtures/card_on_card.rs`: Duo and Squad, exile
-//! auras, holding a permanent beneath a card until it leaves, a beneficial Spell cast for yourself instead,
-//! Radiant on reaching N keywords. Copying a Unit's text (R1850000) is `unit_text.rs`'s (#2273), Crater on a
-//! Field Spell (R1850006) `crater.rs`'s.
+//! The card-on-card verbs (R1850000–R1850005) via `fixtures/card_on_card.rs`: Duo and Squad, exile auras,
+//! holding a permanent beneath a card until it leaves, a beneficial Spell cast for yourself instead, Radiant
+//! on reaching N keywords. Copying a Unit's text (R1850000) is tested in `unit_text.rs`, Crater on a Field
+//! Spell (R1850006) in `crater.rs`.
 
 use jackioh_engine::reduce::{legal_actions, reduce};
 use jackioh_engine::testkit::*;
@@ -156,7 +156,7 @@ mod r1850001_duo_and_squad {
             json!({ "zone": { "row": "units", "lane": 2 } }),
         );
         // Lane order, then the backrow: face-up Radiant (`shining`) passed by, face-down marked whatever it
-        // wears, the enemy's not the player's.
+        // wears, the enemy's only.
         assert_eq!(
             duo_marks(&played.events, true),
             vec![unit.id.clone(), field.id.clone(), trap.id.clone()]
@@ -364,8 +364,7 @@ mod r1850002_exile_auras {
     }
 
     /// R1850002: a source exiles every card it reaches before the walk moves on: the cheap exiler's two go,
-    /// then the tag exiler (no Human to reach) takes the cheap exiler (#3836: one exile a source, the rest
-    /// left to the next pass, lived).
+    /// then the tag exiler (no Human to reach) takes the cheap exiler.
     #[test]
     fn r1850002_a_source_exiles_all_it_reaches_before_the_walk_comes_to_the_next() {
         let mut state = playing("walk");
@@ -718,8 +717,7 @@ mod r1850003_hold_beneath {
     }
 
     /// R1850003: a holder that found no landing zone holds nothing, so the same check returns the card: here
-    /// to the Sack's controller, zones full, so exiled (#3836: a holder had to have left the field, not just
-    /// be off it).
+    /// to the Sack's controller, zones full, so exiled.
     #[test]
     fn r1850003_a_card_whose_holder_found_no_zone_comes_back_at_once() {
         let mut state = playing("no-sack-zone");
@@ -748,7 +746,7 @@ mod r1850003_hold_beneath {
     }
 
     /// R1850003: a card returns by the standing rule, no seat's effect: its summon names no creator
-    /// (R2089000's record), though it returns for the seat off turn (#3836).
+    /// (R2089000's record), though it returns for the seat off turn.
     #[test]
     fn r1850003_a_card_back_for_the_seat_not_on_turn_names_no_creator() {
         let mut state = playing("creator");
@@ -1256,7 +1254,7 @@ mod r1850005_radiant_at_n_keywords {
     }
 
     /// R1850005: making a card Radiant is a change, restarting the state check (`standing_text` answers
-    /// true); then nothing is left to raise (#3836).
+    /// true); then nothing is left to raise.
     #[test]
     fn r1850005_raising_a_card_is_a_change_the_state_check_starts_over_after() {
         let mut state = playing("rod-step");

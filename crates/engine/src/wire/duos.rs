@@ -1,10 +1,7 @@
-//! Duos co-op's wire types (#936, fullsend SPEC S2): two ordinary 1v1 games ("duels") side by side, A1 vs B1
-//! and A2 vs B2, whose teams share a life pool, pass cards and end their turns together. Team A is `p1` in
-//! both duels (goes first, draws 3) and team B `p2` (draws 4, takes The Coin; R2368000), so every card still
-//! sees a 1v1 game.
-//!
-//! What a seat sends (`DuosAction`), sees (`DuosView`) and a step reports (`DuosEvent`). The state and
-//! reducer are `crate::duos`; the life rules `crate::duos_life`.
+//! Duos co-op's wire types (#936, fullsend SPEC S2): two 1v1 duels side by side, A1 vs B1 and A2 vs B2,
+//! whose teams share a life pool, pass cards and end turns together. Team A is `p1` in both duels and team B
+//! `p2` (R2368000), so every card still sees a 1v1 game. The state and reducer are `crate::duos`, the life
+//! rules `crate::duos_life`.
 
 use serde::{Deserialize, Serialize};
 
@@ -16,7 +13,7 @@ use crate::wire::string_union;
 use crate::wire::view::PlayerView;
 
 string_union! {
-    /// A Duos team: the humans' (`a`, `p1` in both duels) or the AI's (`b`, `p2`).
+    /// A Duos team: the humans' (`a`, `p1`) or the AI's (`b`, `p2`).
     pub enum Team {
         A = "a",
         B = "b",
@@ -24,7 +21,7 @@ string_union! {
 }
 
 string_union! {
-    /// One of a Duos game's four seats: a team and the duel it plays in.
+    /// A Duos seat: a team and the duel it plays in.
     pub enum DuosSeat {
         A1 = "a1",
         A2 = "a2",
@@ -33,10 +30,10 @@ string_union! {
     }
 }
 
-/// Every seat, team A's first, each team in duel order.
+/// Every seat, team A's first, each in duel order.
 pub const DUOS_SEATS: [DuosSeat; 4] = [DuosSeat::A1, DuosSeat::A2, DuosSeat::B1, DuosSeat::B2];
 
-/// How many duels a Duos game holds.
+/// Duels per Duos game.
 pub const DUOS_DUELS: usize = 2;
 
 /// `DuosResult.reason` (S2): a team's pool reached 0 (B16).
@@ -45,15 +42,15 @@ pub const DUOS_REASON_POOL_EMPTIED: &str = "poolEmptied";
 pub const DUOS_REASON_CONCEDE: &str = "concede";
 /// `DuosResult.reason`: a duel reached the R2 turn cap (B16).
 pub const DUOS_REASON_TURN_CAP: &str = "turnCap";
-/// `DuosResult.reason`: a duel ended by its own rules otherwise, such as an alternative win (B16).
+/// `DuosResult.reason`: a duel ended by its own rules otherwise, e.g. an alternative win (B16).
 pub const DUOS_REASON_DUEL_RESULT: &str = "duelResult";
-/// `DuosResult.reason`: the server's wall-clock ceiling (R79) ended the game as a draw.
+/// `DuosResult.reason`: the server's wall-clock ceiling (R79) drew the game.
 pub const DUOS_REASON_CEILING: &str = "ceiling";
-/// `DuosResult.reason`: a Glitch voided a duel (R679), ending the game as a draw (R1168002).
+/// `DuosResult.reason`: a Glitch voided a duel (R679), drawing the game (R1168002).
 pub const DUOS_REASON_VOIDED: &str = "voided";
 
 impl Team {
-    /// The team's `PlayerId` in both duels: team A is `p1`, team B is `p2`.
+    /// The team's `PlayerId` in both duels.
     pub fn player(self) -> PlayerId {
         match self {
             Team::A => PlayerId::P1,
@@ -69,7 +66,7 @@ impl Team {
         }
     }
 
-    /// The team whose seats are `player` in their duels.
+    /// The team that is `player` in its duels.
     pub fn of(player: PlayerId) -> Team {
         match player {
             PlayerId::P1 => Team::A,
@@ -103,12 +100,12 @@ impl DuosSeat {
         }
     }
 
-    /// The seat's player in its duel: team A is `p1`, team B is `p2`.
+    /// The seat's player in its duel.
     pub fn player(self) -> PlayerId {
         self.team().player()
     }
 
-    /// A1 ↔ A2, B1 ↔ B2: the seat across the portal, in the other duel.
+    /// A1 ↔ A2, B1 ↔ B2: across the portal, in the other duel.
     pub fn teammate(self) -> DuosSeat {
         match self {
             DuosSeat::A1 => DuosSeat::A2,
@@ -118,7 +115,7 @@ impl DuosSeat {
         }
     }
 
-    /// A1 ↔ B1, A2 ↔ B2: the seat across the board, in the same duel.
+    /// A1 ↔ B1, A2 ↔ B2: across the board, in the same duel.
     pub fn across(self) -> DuosSeat {
         match self {
             DuosSeat::A1 => DuosSeat::B1,
@@ -128,7 +125,7 @@ impl DuosSeat {
         }
     }
 
-    /// The seat playing `player` in duel `duel` (0 or 1; anything past 0 is duel 1).
+    /// The seat playing `player` in `duel` (anything past 0 is duel 1).
     pub fn of(duel: usize, player: PlayerId) -> DuosSeat {
         match (duel, player) {
             (0, PlayerId::P1) => DuosSeat::A1,
@@ -139,7 +136,7 @@ impl DuosSeat {
     }
 }
 
-/// `Record<Team, T>`: one value per team, serialized `{ "a": …, "b": … }`, as `PerPlayer` is per seat.
+/// `Record<Team, T>`, serialized `{ "a": …, "b": … }`, as `PerPlayer` is per seat.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -177,8 +174,7 @@ impl<T> std::ops::IndexMut<Team> for PerTeam<T> {
     }
 }
 
-/// A team's Duos rules (S1, B12, B19): each seat's HP, the shared pool, and what a pass costs and how many
-/// a seat may make per round.
+/// A team's Duos rules (S1, B12, B19): each seat's HP, the shared pool, a pass's cost and passes per round.
 #[derive(Copy, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, Debug)]
 #[cfg_attr(
     feature = "ts",
@@ -220,7 +216,7 @@ impl DuosDecks {
     }
 }
 
-/// §9.9's per-seat handicaps (R180); an omitted seat plays with HUMAN_HANDICAP.
+/// §9.9's per-seat handicaps (R180); an omitted seat plays HUMAN_HANDICAP.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -266,25 +262,25 @@ impl DuosHandicaps {
 pub struct DuosCreateOptions {
     pub seed: String,
     pub decks: DuosDecks,
-    /// As `CreateGameOptions.catalog`: the catalog both duels deal from.
+    /// As `CreateGameOptions.catalog`, for both duels.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub catalog: Option<CardDefs>,
-    /// Each team's rules; absent, both teams play DUOS_HUMAN_TEAM.
+    /// Each team's rules; absent, DUOS_HUMAN_TEAM for both.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub teams: Option<PerTeam<DuosTeamRules>>,
-    /// §9.9's per-seat handicaps (R180); absent, every seat plays HUMAN_HANDICAP.
+    /// §9.9's per-seat handicaps (R180); absent, HUMAN_HANDICAP for all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub handicaps: Option<DuosHandicaps>,
-    /// As `CreateGameOptions.dealt` (R433): the seats whose deck was dealt rather than built.
+    /// As `CreateGameOptions.dealt` (R433): seats whose deck was dealt, not built.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub dealt: Option<Vec<DuosSeat>>,
 }
 
-/// What a seat sends: a 1v1 action in its own duel, a pass to its teammate, or a concede (B11). JSON:
+/// A seat's action in its own duel, a pass to its teammate, or a concede (B11). JSON:
 /// `{"kind":"duel","body":{…}}` | `{"kind":"pass","instanceId":"…"}` | `{"kind":"concede"}`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
@@ -299,7 +295,7 @@ pub enum DuosActionBody {
     Concede,
 }
 
-/// One action of a Duos log: who sent it, its nonce, and what it is.
+/// One action of a Duos log: sender, nonce and action.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -331,10 +327,9 @@ string_union! {
 #[serde(rename_all = "camelCase")]
 pub struct DuosResult {
     pub outcome: DuosOutcome,
-    /// The winning team: `Some` exactly when `outcome` is `win`.
+    /// `Some` exactly when `outcome` is `win`.
     pub winner: Option<Team>,
-    /// `poolEmptied` | `concede` | `turnCap` | `duelResult` | `ceiling` | `voided` (the `DUOS_REASON_*`
-    /// constants).
+    /// `poolEmptied` | `concede` | `turnCap` | `duelResult` | `ceiling` | `voided` (`DUOS_REASON_*`).
     pub reason: String,
 }
 
@@ -347,13 +342,13 @@ pub struct DuosResult {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct DuosSideLife {
-    /// The seat's own HP, 0 once it is spent (B13).
+    /// The seat's own HP, 0 once spent (B13).
     pub own: i32,
     pub spent: bool,
 }
 
-/// One team as a seat sees it (B22, B23): pool and both seats' HP for either team, and for its own team
-/// alone who has ended this round and each seat's passes left.
+/// One team as a seat sees it (B22, B23): pool and seats' HP for either team; ended flags and passes left
+/// for its own alone.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -365,17 +360,17 @@ pub struct DuosTeamView {
     pub team: Team,
     pub pool: i32,
     pub pool_cap: i32,
-    /// [seat 1, seat 2] of that team, duel order.
+    /// [seat 1, seat 2], duel order.
     pub sides: Vec<DuosSideLife>,
-    /// [seat 1, seat 2]: has ended its turn this round (own team only; the enemy's are all false).
+    /// [seat 1, seat 2]: ended its turn this round (own team only; else all false).
     pub ended: Vec<bool>,
-    /// [seat 1, seat 2]: passes left this round (own team only; the enemy's are zeros).
+    /// [seat 1, seat 2]: passes left this round (own team only; else zeros).
     pub passes_left: Vec<i32>,
     pub pass_cost: i32,
 }
 
-/// Everything one seat may see (B23): its own duel, its teammate's duel from the teammate's seat, both
-/// teams' life, the round, its team's concede offer and the result.
+/// Everything one seat may see (B23): its duel, its teammate's from the teammate's seat, both teams' life,
+/// the round, its team's concede offer and the result.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -387,15 +382,14 @@ pub struct DuosView {
     pub seat: DuosSeat,
     /// `view_for(duels[seat.duel()], seat.player())`.
     pub own: PlayerView,
-    /// `view_for(duels[teammate.duel()], teammate.player())`: the teammate's own view.
+    /// `view_for(duels[teammate.duel()], teammate.player())`.
     pub teammate: PlayerView,
     pub team: DuosTeamView,
     pub enemy: DuosTeamView,
-    /// The 1-based team-round counter, 0 while the mulligans are open (B2).
+    /// 1-based team round, 0 while the mulligans are open (B2).
     pub round: i32,
-    /// [duel 0, duel 1]: each duel's round seat (B4, R1168001), public as each duel's turn is. Whether one
-    /// has
-    /// ended stays its team's (`team.ended`).
+    /// [duel 0, duel 1]: each duel's round seat (B4, R1168001), public; whether it has ended is its team's
+    /// (`team.ended`).
     pub round_seats: Vec<DuosSeat>,
     /// The own team's open concede offer (B11).
     pub concede_offered_by: Option<DuosSeat>,
@@ -411,10 +405,9 @@ pub struct DuosView {
 )]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DuosEvent {
-    /// An event of one duel's own reduction (or a pass's mana payment), unredacted: a server sends a seat its
-    /// views, never these.
+    /// One duel's own event (or a pass's mana payment), unredacted: a server sends a seat views, never these.
     Duel { duel: u8, event: GameEvent },
-    /// B20: a card went from `from`'s hand to the right end of `to`'s, under a new instance id.
+    /// B20: a card left `from`'s hand for the right end of `to`'s, under a new instance id.
     Passed {
         from: DuosSeat,
         to: DuosSeat,

@@ -1,7 +1,7 @@
 //! The autopilot (`subsystems/autopilot.rs`; Meditative+ #18, #1183, docs/meditative-plus-set.md MP5): "the
-//! AI plays the rest of your turn", engaged on its caster's own turn, driven by `reduce` (R1183002), each
-//! action `choose`'s pure pick (R1183003), through `fixtures::outside_data` (#2273). Stinkyscape's autopilot
-//! aura (R1844000) is `ai_wheel.rs`'s.
+//! AI plays the rest of your turn" on its caster's own turn, driven by `reduce` (R1183002), each action
+//! `choose`'s pure pick (R1183003), via `fixtures::outside_data`. Stinkyscape's autopilot aura (R1844000) is
+//! in `ai_wheel.rs`.
 
 use jackioh_engine::config::AUTOPILOT_MAX_ACTIONS;
 use jackioh_engine::effects::autopilot;
@@ -21,8 +21,8 @@ fn filler(count: usize) -> Value {
 mod r1183002_the_autopilot {
     use super::*;
 
-    /// p1 to act on turn 9, `hand` and a ready 2/2 in lane 1; p2 with an empty board and a card to play, so
-    /// their turn does not end itself.
+    /// p1 to act on turn 9 with `hand` and a ready 2/2 in lane 1; p2 with an empty board and a card, so their
+    /// turn won't end itself.
     fn board(seed: &str, hand: Value) -> Scenario {
         register_outside_data();
         scenario(json!({
@@ -155,12 +155,12 @@ mod r1183002_the_autopilot {
     fn r1183002_the_seat_waits_locked_out_while_the_other_player_answers() {
         let mut s = board("od-auto-wait", json!([offload.id, ask_enemy.id]));
         s.play(offload.id.as_str(), json!({}));
-        // The autopilot played the question for p2 and waits on its answer, still p1's turn.
+        // The autopilot played the question for p2 and waits on its answer in p1's turn.
         let pending = s.state().pending.clone().expect("p2's question is open");
         assert_eq!(pending.player_id, P2);
         assert_eq!(s.state().active, P1);
         assert!(s.state().players[P1].autopilot.is_some());
-        // Meanwhile p1's own actions are refused, end of turn included.
+        // p1's own actions are refused meanwhile, end turn included.
         s.expect_refused_with(|s| s.end_turn(), "prompt");
         assert_eq!(
             legal_actions(s.state(), P1)
