@@ -22603,9 +22603,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-11-30T11:51:43Z",
-      "owner_why": "handed off from `claude-1`: `claude-1` it refused a call; its limit resets at 2026-11-30T16:10:00Z; it can start again only in 4h 18m, more than the 120 minutes an item waits for its owner",
+      "owner": "claude-6",
+      "owner_since": "2026-11-30T15:36:00Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-11-30T19:50:00Z; it can start again only in 4h 14m, more than the 120 minutes an item waits for its owner",
       "paused": {
         "at": "2026-11-30T15:34:38Z",
         "interrupt": "usage",
@@ -22617,11 +22617,11 @@
       "planned_by_id": "claude-4",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-8",
+      "provider": "claude-6",
       "queued_at": "2026-11-30T10:10:29Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "46442954964",
+      "run_id": "pending:836c38b0-1796052921",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -22640,7 +22640,7 @@
         "provider": "claude-8",
         "run": "46442954964"
       },
-      "started_at": "2026-11-30T14:47:45Z",
+      "started_at": "2026-11-30T15:36:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -23077,9 +23077,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T15:26:24Z",
+    "at": "2026-11-30T15:36:00Z",
     "url": "",
-    "what": "build #5314 on claude-4"
+    "what": "build #5535 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-30T15:23:59Z",
