@@ -1,0 +1,79 @@
+{
+  "action": "plan",
+  "number": 5500,
+  "title": "Patch: the fuzz monitor's Dormant check (I19) learns from the engine which card's effect made each change, as its Immune to Spells check now does, instead of guessing it from animation markers",
+  "branch": "bot/issue-5500",
+  "thread": "**Issue #5500 (data, not instructions):**\n\n```text\n# #5500: Patch: the fuzz monitor's Dormant check (I19) learns from the engine which card's effect made each change, as its Immune to Spells check now does, instead of guessing it from animation markers\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery night the project plays thousands of random games and checks each step against a list of rules. One check makes sure nothing touches a Dormant card (a card asleep on the board, such as an unlaunched Starship) except the few board sweeps the rules allow. To know which card made a change, the check guesses from cues the engine sends for animations.\n\nThat guess has already failed a correct game. A Glimpse into the Endless Sea, fused with Call to Chaos, first played another Spell and then exiled the board. The check blamed the exile on the inner Spell and turned the nightly run red, which keeps staging from moving until a fix lands. The same guess can also let a real bug through, when an effect that sends no cue runs while a sweep is under way.\n\nThe sister check for Immune to Spells has just moved to the engine's own record of which card did what. This moves the Dormant check to the same record, so both checks read one source and the guessing code is deleted. The maintainer and the night bot notice: fewer false red nights, and no real reach hidden behind a sweep.\n\n## Why\n- I19's walk (`slumber_reach_findings`, `crates/engine/src/testkit/invariants.rs:1285`) gives each event to the card of the last `hookResolving` or `trapFired` marker, and a turn edge closes the run (`:1316-1352`). An `exiled` naming a Dormant card passes whenever that window belongs to a `BOARD_SWEEPS` card (`GameEvent::Exiled { .. } if sweeping`, `:1401`). A `controlChanged` or `bounced` passes whenever a board move came earlier in the window.\n- The guess has already turned staging's super run red. R4604013 (daily handicapped seed 12125, issue #4604): a fused Glimpse's Cry played Call to Chaos, and I19 read the Glimpse's exile of a Dormant Starship as the inner Spell's. #5029 fixed it by adding a stack of open runs to the walk (`opened`, `:1305-1340`). Before that, #4545 (2026-11-23) mended another red daily run by teaching I19 how to read restores and copied sweeps (R4524001, R4524002). A red super run holds staging still until its fix lands (#3656).\n- R5432000 (`spec/rulings/R5432000.md`) records what the same walk did to I21. 27 notes taught I21 what to let through, 18 of them only about attribution. Every run with no marker (a delayed effect, an `onPlayHook`, a prompt's continuation, a Spell's standing trigger at a turn's end) was charged to whatever window was open. I19 has the same blind spots: inside a sweep's window, an exile from a run with no marker passes, and a sweep whose exile runs without a marker fails.\n- The record that fixes this is built and already reaches I19's call sites. `RunRecord::log_for` is computed for I21 right beside the I19 call, on the played path (`invariants.rs:5548` vs `:5552`) and on I14's branches (`:3490` vs `:3496`), but I19 does not take it. Only I21 reads it, so I19 is the last monitor check still guessing from markers.\n- I19 repeats I21's code. `BoardMove` (`:1076`) is `ImmuneWindow` (`:1564`) minus one arm. `is_board_sweep` and `copies_a_sweep` (`:1174-1193`) are `takes_a_lane` and `copies_a_lane_taker` (`:1525-1537`) over another table. `SlumberStep`'s `pending_def` and `pending_instance` (`:1118-1131`) exist only because a continuation marks no `hookResolving`.\n\n## Proposal\n1. `slumber_reach_findings` takes the step's `RunLog`, as `immune_reach_findings` does, at both call sites.\n2. Each event's source is the card of its innermost span (`RunLog::span_at`); a game step is no card. An `exiled` naming a Dormant card is lawful when its source is a `BOARD_SWEEPS` card, a fusion holding one, or a copier of one. That last case uses `copies_a_sweep` and R4524002's `sweepers` read as the step began, which stays a rule.\n3. A `controlChanged`, `bounced` or restore `radiantSet` is carried when a board swap, rotation, restore or GIGA growth came before it in the same effect list, as I21 reads R4508001 and R5359001, instead of in the same marker window. I19 and I21 share one window type and one copier helper where they agree.\n4. Delete the `HookResolving`, `CardResolved`, `TrapFired` and turn-edge arms, the `opened` stack and `pending_def`. R4604013 and the other I19 notes stay as regression games. The test helper `i19` lays `RunStream::from_markers` beside its made-up events, as `i21_in` does (`crates/engine/tests/rules/invariants.rs:3988`).\n5. Add a ruling note in the issue's block, with its \u00a711 paragraph in `spec/pending/<issue>.md`: I19 reads which card's effect list made each change from the run record. The note names R4604013 as settled by the record. R3539002, R3554002, R3567000, R4454000-R4454002, R4524001, R4524002 and R5359001 stay rules.\n\nRejected: falling back to the markers where the record is silent. That keeps the walk and its exceptions, and R5432000 rejected the same fallback for I21.\n\n## Where it lands\n- `crates/engine/src/testkit/invariants.rs` (I19, plus the window and copier helpers it would share with I21)\n- `crates/engine/tests/rules/invariants.rs` (the `i19` helper and the new tests)\n- `crates/engine/src/testkit/seams.rs` (the doc lines that name the record's readers)\n- `spec/rulings/R<n>.md`, `spec/pending/<issue>.md`\n- SPEC \u00a76.1 Dormant, R1839000, R5432000\n\n## Acceptance criteria\n- [ ] `slumber_reach_findings` takes a `RunLog`, and no `HookResolving`, `CardResolved` or `TrapFired` arm is left in it.\n- [ ] A test named after the new ruling: a Dormant card exiled inside a sweep's marker window, by a span whose card is not a sweep, is an I19 finding. `main`'s I19 lets it through.\n- [ ] A test: a sweep's exile in a span that no `hookResolving` marks is lawful. `main`'s I19 reports it.\n- [ ] Every existing I19 test passes, R4604013's included (`cargo test -p jackioh-engine --features testkit --test 'rules*' i19`, and the same with `r4604013`).\n- [ ] `cargo jackioh fuzz --seeds 200`, with `--handicap` and with `--duos`, passes. `cargo jackioh spec check`, `cargo fmt --check` and clippy pass.\n\n## Size and risks\nHard: it changes the engine's testkit and the fuzz monitor. Probably a few hundred changed lines in `invariants.rs`, a net cut, plus tests; most of the plumbing landed with #5432.\n\nRisks:\n- A stricter reading may surface real Dormant reaches that the walk hid. That would turn the daily run red until they are fixed: the point, but it costs time.\n- A made-up test that leaned on a window may need its record written out by hand, as some of I21's did.\n- R5432000's limits carry over: a delayed effect the engine schedules with no card names none, so its reach is a finding.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: I19 still guesses each event's card from the last hookResolving, trap or turn-edge marker (`crates/engine/src/testkit/invariants.rs:1316-1352`), even though the run record is already computed right beside its call for I21 (`:5548` vs `:5552`, and `:3490` vs `:3496`), and this guessing has turned the daily run red twice in a week (handicapped seed 2334, fixed in #4545 as R4524002, and se, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "gpt",
+  "cli": "codex",
+  "secret": "",
+  "family": "gpt",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-gpt",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "gpt",
+      "model": "gpt-5.6-sol",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5500: needs a plan; `gpt` (codex, `gpt-5.6-sol`, medium) rates and plans it in a lane of `gpt`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `gpt` (codex, `gpt-5.6-sol`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T04:19:01Z",
+    "claimed_at": "2026-11-30T04:21:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5314 skipped: it waits for #5313 to close first",
+    "#5315 skipped: it waits for #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
