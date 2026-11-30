@@ -20337,9 +20337,12 @@
     "what": "revise #5580 on muse"
   },
   "last_sweep": {
-    "at": "2026-11-30T22:35:18Z",
+    "at": "2026-11-30T22:42:47Z",
     "notes": [
-      "delivered review #5580 on muse (run 46527501907): reviewed"
+      "delivered review #5578 on muse (run 46525686954): approved",
+      "started revise #5580 on muse (run 46530161233)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21045,7 +21048,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T22:35:18Z",
+  "loop_tick": "2026-11-30T22:42:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
