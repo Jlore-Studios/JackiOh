@@ -1490,8 +1490,8 @@ pub const MARKETPLACE_NERF_PRICE_PERCENT: i32 = 85;
 pub const MARKETPLACE_FIXED_LOT_STOCK: i32 = 1;
 /// R4410000, R4154206: a Credits-paying card's (`paysCredits`, Stinkyscape #89) per-turn quote range on its
 /// base face, also drawn by its play or discard while the Marketplace is closed: a Rare Resource's 3 to 10
-/// raised a quarter (#4154), 15% (R4440001) and 40% (R5347011), rounded half up: 7 to 21. Named for its hand
-/// sale until #4410 (R1861000); `buy` is unread.
+/// raised a quarter (#4154: 4 to 13), 15% (R4440001: 5 to 15) and 40% (R5347011), each step rounded half up:
+/// 7 to 21. Named for its old hand sale (R1861000); `buy` is unread.
 pub const HAND_SALE_PRICE: ResourcePrice = ResourcePrice {
     sell_min: 7,
     sell_max: 21,

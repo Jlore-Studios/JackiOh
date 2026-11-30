@@ -709,7 +709,8 @@ pub enum GameEvent {
     TurnStarted {
         player: PlayerId,
         turn: i32,
-        /// R845 (Meditative #19.1): an extra turn's banner turn; never `false`.
+        /// R845 (Meditative #19.1): an extra turn's banner turn; never `false`, so a normal turn serializes
+        /// and hashes as before.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         extra: Option<bool>,
@@ -1107,8 +1108,8 @@ pub enum GameEvent {
         player: PlayerId,
         value: i32,
     },
-    /// R1853003: `player` bought a card at the Marketplace for `credits` Credits (public); the next
-    /// `addedToHand` names it, face included (R97).
+    /// R1853003: `player` bought a card at the Marketplace for `credits` Credits (public). It names the card
+    /// as `addedToHand` does, so a view hides it, face included, where the viewer may not read it (R97).
     MarketBought {
         player: PlayerId,
         instance_id: String,

@@ -2184,7 +2184,7 @@ fn resolve_extra_cries(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
 }
 
 /// R70, R81: a cast's targets and modes by prompt, as an Echo repeat (§10.6), for step 3's face (R214),
-/// before placing (R90); named ones kept; false while waiting.
+/// before placing (R90), so a cast Unit is never its own Cry's target; named ones kept; false while waiting.
 fn cast_choices_made(sink: &mut EngineSink<'_>, run: &mut PlayRun, step: PlayStepName) -> bool {
     if run.cast_chosen == Some(true) {
         return true;
@@ -2998,8 +2998,8 @@ const STEP_TABLE: &[Step] = &[
 ];
 
 /// Run steps from `run.at` until a prompt opens, only then owing the rest (R117): step 4's nested `settle`
-/// would rerun steps 5 to 8 (R1); R113: a Cry's tail (`state.workCursor`) resumes before step 6. True when
-/// finished.
+/// drains `state.work`, so a pipeline parked in advance would run steps 5 to 8 twice (R1); R113: a Cry's
+/// tail (`state.workCursor`) resumes before step 6. True when finished.
 fn drive(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     // R452: a random or enemy-targeting cast holds while its steps run.
     let mode = cast_mode_of(run);

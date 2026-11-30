@@ -360,8 +360,8 @@ pub fn fused_ingredient_specs(state: &GameState, def_id: &str) -> Option<Vec<Fus
     }
 }
 
-/// R874000: the cards a definition holds, a fusion's counted through its ingredients (R468), up to
-/// `FUSED_CARDS_CAP`.
+/// R874000: the cards a definition holds, a fusion's counted through its ingredients (R468). It stops
+/// once past `FUSED_CARDS_CAP`, so callers can refuse a count over it.
 pub fn fused_card_count(state: &GameState, def_id: &str) -> usize {
     let Some(specs) = crate::catalog::find_def(Some(state), def_id).and_then(|def| def.ingredients.as_ref())
     else {

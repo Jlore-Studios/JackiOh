@@ -2394,7 +2394,8 @@ pub fn created_face_side(stats: &CreatedStats, face: StatsFace) -> Tally {
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct StatsField {
-    /// Mean drawn delta, read as even: not 0, as a deck seeing more of its cards does not split wins evenly.
+    /// Mean drawn delta, read as even. It need not be 0: a deck seeing more of its cards does not split wins
+    /// evenly.
     pub center: f64,
     /// τ: the spread (one standard deviation) of real card lifts.
     pub spread: f64,

@@ -359,7 +359,7 @@ fn reveal_effect() -> Effect {
             }
             // R783010: a Crater Unit Locks the unit zone it came out into, before its Cry.
             crate::crater::lock_on_arrival(ctx, &snapshot.id);
-            // R1041: still stamped, it reads as a Field Trap, so the Cry never runs.
+            // R1041: unstamped above, as a stamped card reads as a Field Trap and its Cry never runs.
             let Some(live) = find_instance(ctx.state, &snapshot.id).cloned() else {
                 return;
             };

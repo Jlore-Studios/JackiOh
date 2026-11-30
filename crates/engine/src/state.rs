@@ -8,7 +8,8 @@
 //!
 //! D14: a field added after the format froze is an `Option` left absent at its default (never stored as
 //! `0`, `false` or empty), so a state that never moved it, an older stored one included, serializes and
-//! hashes as before. A field doc citing D14 means this; storing its default would move every such hash.
+//! hashes as before. A field doc citing D14, D3, D9 or B3 means this; storing its default would move every
+//! such hash.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -536,8 +537,8 @@ pub struct CardInstance {
 pub struct SetAs {
     pub reveal: RevealAt,
     pub set_turn: i32,
-    /// R1045: the Echo stamped as it was set; none since v0.3.7 (`alt_play::reveal_echo_bonus` reads it on
-    /// reveal).
+    /// R1045: the Echo stamped as it was set; none since v0.3.7, as Radiant Paranoia's is read on reveal
+    /// (`alt_play::reveal_echo_bonus`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub echo: Option<i32>,
@@ -3061,7 +3062,8 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
     };
 
     // R223: deck numbers follow a seed-drawn order, as the server's store sorts by card id and list-order ids
-    // leaked hidden positions (§9.1, R97); the library stays in list order for §2.1's shuffle.
+    // leaked hidden positions (§9.1, R97); the library stays in list order for §2.1's shuffle. Its own
+    // stream, so the match rng's draws do not move.
     let mut numbering = Rng::new(&format!("{}{}{}", options.seed, INSTANCE_ID_STREAM, stream), 0);
     for (seat, player) in PLAYER_IDS.into_iter().enumerate() {
         let deck = deck_of(options, seat);

@@ -2,10 +2,11 @@
 //! (SURFACE §3, §6.6, §8), since a mutable static would leak cards across the tools' threads. A state's
 //! `transient_defs` win over it, and a digest id's ingredients (R468) come from its fused definition.
 //!
-//! R767000: a replay folds under its shipped catalog (`with_shipped`), which every reader here and
-//! `scripts::registered_entry` answer from first. R1329000: so do the compiled tables, except code blocks and
-//! code lines. R2173000 (R1846003's obligation): the BUSTED and complicated lists (R1846000) are the shipped
-//! catalog's when it kept them.
+//! R767000: a replay folds under its shipped catalog (`with_shipped`, for one call on the calling thread),
+//! which every reader here and `scripts::registered_entry` answer from first. R1329000: so do the compiled
+//! tables, except code blocks (no final hash holds them) and code lines (no card reads a count). R2173000
+//! (R1846003's obligation): the BUSTED and complicated lists (R1846000) are the shipped catalog's when it
+//! kept them, else the build's, which no game on it could read.
 
 use std::cell::Cell;
 use std::cmp::Ordering;

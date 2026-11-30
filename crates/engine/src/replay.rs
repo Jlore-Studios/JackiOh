@@ -134,8 +134,9 @@ pub fn hash_state(state: &GameState) -> String {
 }
 
 /// `canonical(&serde_json::to_value(value))` straight from `Serialize` (a later duplicate key wins). What it
-/// cannot write (128-bit integers, bytes, a non-scalar map key) errs to the `Value` path. A struct's key
-/// order is sorted once per set (`Out::orders`, keyed by its `&'static str` names' addresses and lengths).
+/// cannot write (128-bit integers, bytes, a map key not a string, char, bool or integer) errs to the `Value`
+/// path. A struct's key order is sorted once per set (`Out::orders`, keyed by its names' addresses and
+/// lengths).
 mod direct {
     use std::borrow::Cow;
     use std::cmp::Ordering;

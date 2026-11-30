@@ -349,9 +349,9 @@ impl RunStream {
         self
     }
 
-    /// A test's record of a fabricated list, read off its markers: a `hookResolving` or face-down `trapFired`
-    /// opens its card's span, a turn edge or the autopilot's start closes it, and a `cardPlayed` closes it
-    /// until its `cardResolved` reopens it (if the play shows, R4604003).
+    /// A test's record of a fabricated list, read off its markers: a `hookResolving` opens its card's span, a
+    /// `trapFired` its card's, marked face-down; a turn edge or the autopilot's start closes it, and a
+    /// `cardPlayed` closes it until its `cardResolved` reopens it (if the play shows, R4604003).
     pub fn from_markers(seed: &str, events: &[GameEvent]) -> RunStream {
         let mut spans: Vec<RunSpan> = Vec::new();
         let mut open: Option<(usize, RunCard)> = None;

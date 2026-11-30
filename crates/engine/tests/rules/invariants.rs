@@ -5799,8 +5799,8 @@ mod i21 {
     }
 
     /// R4604012 (handicapped fuzz seed 3928): a Nerf in a Unit's run (Meditative #49.1's Cry) takes an immune
-    /// Unit's Immune to Spells away, so a Spell's exile after is no reach; with no Nerf, or the Spell's own,
-    /// it is.
+    /// Unit's Immune to Spells away, so a Spell's exile after is no reach. Without the Nerf the exile is a
+    /// reach, and so is a Spell's own Nerf.
     #[test]
     fn r4604012_once_a_nerf_takes_a_unit_s_immune_to_spells_away_a_spell_s_later_reach_is_lawful() {
         let (state, id) = immune_board("r4604012");
