@@ -71,6 +71,9 @@ func heldBy(ctx *hctx.Context, number int, issue *pyjson.Object) string {
 
 // heldIn is `heldBy` over `comments`, the issue's comments already read.
 func heldIn(ctx *hctx.Context, issue *pyjson.Object, comments []*pyjson.Object) string {
+	if !ctx.Cfg.AutoApprove.Votes {
+		return "" // #5483: the judge's word is final, and no one holds a suggestion back
+	}
 	if issue.Obj("reactions").Int("-1") > 0 {
 		return "a 👎 on it"
 	}

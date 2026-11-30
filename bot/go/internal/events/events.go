@@ -262,6 +262,10 @@ func OnComment(ctx *hctx.Context, payload *pyjson.Object, reviewComment bool /* 
 	} else {
 		thread = payload.Obj("issue")
 	}
+	if voted != "" && !ctx.Cfg.AutoApprove.Votes && OpenSuggestion(ctx, py.MustInt(py.Or(thread.Get("number"), 0))) {
+		// #5483: people don't vote on suggestions; the judge decides each as it opens.
+		return []string{"a vote on a suggestion, which takes none: the judge decides it"}
+	}
 	if voted != "" && OpenSuggestion(ctx, py.MustInt(py.Or(thread.Get("number"), 0))) {
 		// A vote on one of my suggestions (#760). `@bot reject` would otherwise read as a request
 		// to build it, so the vote is what its line means.
