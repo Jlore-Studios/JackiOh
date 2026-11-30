@@ -35,23 +35,18 @@ var Slash = "/" + Identity.Command
 // `fullsend`; the night bot's `fullsend` (#505).
 var Modes = Identity.Modes
 
-// Others are the other bots in the repository, whose issues this one leaves alone.
 var Others = Identity.Others
 
-// BranchPrefix is what the bot's branches start with: `bot/issue-<n>`, `bot/wip/<pr>`.
 var BranchPrefix = Identity.BranchPrefix
 
-// CommitPrefix is what its commit messages start with (`bot: build pass 1 for #85`).
 var CommitPrefix = strings.TrimRight(Identity.LabelPrefix, ":")
 
 var ConfigPath = filepath.Join(Home, "config.json")
 
-// TrustPath is the identity's trust file.
 var TrustPath = filepath.Clean(Identity.Trust)
 
 var HaltPath = Home + "/HALT"
 
-// PromptsDir is `bot/prompts` under the repository root.
 var PromptsDir = filepath.Join(RepoRoot, "bot", "prompts")
 
 // Marker is carried by every comment, issue and PR body the harness writes, so the event workflow
@@ -59,12 +54,10 @@ var PromptsDir = filepath.Join(RepoRoot, "bot", "prompts")
 var Marker = Identity.Marker
 
 // SessionHandoffMarker marks a handoff a Claude session outside the harness leaves on an issue or
-// pull request (CLAUDE.md rule 14, #2748 section 10). Both bots read it: a claim puts the newest
-// trusted ones in the run's journal (`journal.SessionHandoffs`), and no command, vote or mention
-// is ever read from one (`commands.CommandLines`).
+// pull request (CLAUDE.md rule 14, #2748 section 10). Both bots read it, in a claim's journal
+// (`journal.SessionHandoffs`); no command, vote or mention is read from one (`commands.CommandLines`).
 const SessionHandoffMarker = "<!-- jackioh-session:handoff -->"
 
-// IsSessionHandoff: `body` is a session's handoff (it carries SessionHandoffMarker).
 func IsSessionHandoff(body string) bool { return strings.Contains(body, SessionHandoffMarker) }
 
 var StateBranch = Identity.StateBranch
@@ -77,7 +70,6 @@ var NightWorkflow = Identity.Workflow
 // that plans and starts the night runs (#1455).
 var StatusWorkflow string = "bot-status.yml"
 
-// ProviderSecretKey is the environment key a run's model job receives its provider's secret in.
 var ProviderSecretKey string = "HARNESS_PROVIDER_SECRET"
 
 // SecretKeys are environment keys whose values are secrets: redacted from everything the harness
@@ -103,7 +95,6 @@ var SecretKeys = append(append([]string{
 // LabelDescriptionMax: GitHub refuses (422) a label description longer than this (#307).
 var LabelDescriptionMax int = 100
 
-// LabelPrefix is the prefix of the labels that are the bot's own (`bot:`, `squishy:`).
 var LabelPrefix = Identity.LabelPrefix
 
 func said(name, text string) string {
@@ -116,7 +107,6 @@ func said(name, text string) string {
 	return strings.ReplaceAll(text, "night bot", plain)
 }
 
-// labelDef is one label: name, color, description.
 type labelDef struct{ name, color, text string }
 
 // own is the bot's own labels, by what follows the prefix. The live labels (`LiveRuns`) follow
@@ -159,7 +149,6 @@ var modeLabelDefs = []labelDef{
 // and said by the running bot (`said`); `split-bot` names both bots.
 var saidModeLabels = []string{"fullsend", "tree"}
 
-// shared are labels both bots use, kept as the night bot wrote them.
 var shared = []labelDef{
 	{"ready for merge", "0e8a16", "The night bot's reviews approved it, but auto-merge could not turn on: a person merges it"},
 	// #2986, #3009: a question a person answers and the bot carries out.
@@ -203,7 +192,6 @@ var workflowLabels = []labelDef{
 	{"tier:micro", "fef2c0", "Any card change that ships no set, whatever its size: the next letter (#1360, #3944)"},
 }
 
-// KindLabels are the labels the classifier puts on a pull request (#1370), its kind first.
 var KindLabels = []string{"kind:cards", "kind:ai", "kind:app", "kind:internal"}
 
 var TierLabels = []string{"tier:major", "tier:patch", "tier:micro"}
@@ -223,10 +211,8 @@ func defNames(defs []labelDef) []string {
 // to this list. Each value is a (color, description) two-item list.
 var Labels = labels(Identity, LabelPrefix, Modes)
 
-// LabelSpec is one label: its name, colour and description.
 type LabelSpec struct{ Name, Color, Description string }
 
-// LabelSpecs is Labels' items, in order.
 func LabelSpecs() []LabelSpec {
 	var out []LabelSpec
 	Labels.Items(func(name string, v any) bool {
@@ -263,13 +249,11 @@ func labels(id *identity.Identity, prefix string, modes []string) *pyjson.Object
 
 var LabelBuild = LabelPrefix + "build"
 
-// LiveRuns are the kinds of run that hold an item, each with its live label (`bot:building`,
-// #2748): while a run holds an item it carries exactly one, put on by the claim (`plan.Claim`) and
-// taken off as the run is delivered.
+// LiveRuns are the kinds of run that hold an item, each with its live label (#2748): a held item
+// carries exactly one, put on by the claim (`plan.Claim`) and taken off at delivery.
 var LiveRuns = []string{"planning", "splitting", "building", "revising", "fixing-ci", "resolving", "reviewing",
 	"reconciling"}
 
-// LiveLabels are the live labels, in `LiveRuns`' order.
 var LiveLabels = liveLabels()
 
 func liveLabels() []string {
@@ -280,37 +264,29 @@ func liveLabels() []string {
 	return out
 }
 
-// LabelPlanning is a planning run's live label.
 var LabelPlanning = LabelPrefix + "planning"
 
 // LabelSplitting is a split run's (a fullsend parent's split, or one of Squishy's).
 var LabelSplitting = LabelPrefix + "splitting"
 
-// LabelBuilding is a build's.
 var LabelBuilding = LabelPrefix + "building"
 
-// LabelRevising is a revision's.
 var LabelRevising = LabelPrefix + "revising"
 
-// LabelFixingCI is a revision's whose cause is a red CI run or the merge queue (`source` "ci").
 var LabelFixingCI = LabelPrefix + "fixing-ci"
 
 // LabelResolving is a revision's whose cause is a merge conflict (`source` "conflict", #2948): it
 // merges `main` and resolves it, the harness first (`resolve`).
 var LabelResolving = LabelPrefix + "resolving"
 
-// LabelReviewing is a review run's.
 var LabelReviewing = LabelPrefix + "reviewing"
 
-// LabelReconciling is a fullsend parent's build once its parts have landed: the reconcile.
 var LabelReconciling = LabelPrefix + "reconciling"
 
-// LabelWorking is what a run that held an item put on until #2748; retired (`RetiredLabels`). A
-// thread still carrying it is held as ever (`HeldLabels`), and the sweep moves it to its run's live
-// label before deleting it (`sweep.Labels`).
+// LabelWorking is what a run put on until #2748; retired (`RetiredLabels`). A thread still
+// carrying it is held as ever (`HeldLabels`); the sweep swaps it for the live label (`sweep.Labels`).
 var LabelWorking = LabelPrefix + "working"
 
-// HeldLabels are the labels that say a run holds a thread: the live labels, and `bot:working`.
 var HeldLabels = append(slices.Clone(LiveLabels), LabelWorking)
 
 // IsLive: a run holds the thread. Every reader of "a run holds it" asks this, never one label.
@@ -323,7 +299,6 @@ func IsLive(names map[string]bool) bool {
 	return false
 }
 
-// LiveLabel is the live label of a kind of run (one of `LiveRuns`).
 func LiveLabel(run string) string {
 	if !slices.Contains(LiveRuns, run) {
 		panic(fmt.Errorf("ValueError: %s is not a live run (%s)", py.Repr(run), strings.Join(LiveRuns, ", ")))
@@ -361,30 +336,25 @@ func LiveRun(kind, action, mode, source string, reconcile, pr bool) string {
 	return "building"
 }
 
-// LabelMerging is a bot pull request whose auto-merge the bot turned on (#2748): approved, and in
-// CI or `main`'s merge queue. It comes off when auto-merge goes off (`queue.HoldMerge`), when the
-// pull request merges or closes, and in the sweep once nothing keeps it merging (`sweep.Merging`).
-// A pull request a person merges (`ready for merge`, `person merges`) never carries it.
+// LabelMerging is a bot pull request whose auto-merge the bot turned on (#2748): approved, in CI or
+// `main`'s merge queue. It comes off when auto-merge goes off (`queue.HoldMerge`), on merge or
+// close, and in the sweep (`sweep.Merging`). A pull request a person merges never carries it.
 var LabelMerging = LabelPrefix + "merging"
 
 // LabelWaiting is an item held for the subscription that owns it (#2748, section 1): only its
 // owner's 5-hour session keeps that one from taking it, and it can start again within
-// `hold_minutes`. The planner and the sweep put it on and take it off (`plan.SyncHolds`, through
-// `queue.SetWaiting`), the planner gives a held item to nobody else (`plan.Owning`, `plan.Pairs`),
-// and it comes off with the queue label (`queue.SetStateLabel`) or when a person hands it off
-// (`plan.Handoff`).
+// `hold_minutes`. The planner and sweep put it on and take it off (`plan.SyncHolds`,
+// `queue.SetWaiting`); the planner gives a held item to nobody else (`plan.Owning`, `plan.Pairs`).
 var LabelWaiting = LabelPrefix + "waiting"
 
 // LabelWaitingTurn is an approved draft that waits for an overlapping pull request ahead of it to
-// merge before it goes ready (#2948, section 2): its test-merge after a pull request approved
-// earlier, and conflict-free, conflicted. A state label (`queue.StateLabels`): when that pull
-// request merges, or the wait runs out (`hold_minutes`), it is taken up again as a conflict
-// revision on the same subscription and model (`plan.TakeTurn`).
+// merge first (#2948, section 2). A state label (`queue.StateLabels`): when that pull request
+// merges, or the wait runs out (`hold_minutes`), it is taken up again as a conflict revision on
+// the same subscription and model (`plan.TakeTurn`).
 var LabelWaitingTurn = LabelPrefix + "waiting-turn"
 
 // LabelTracking is the type label of a tracker, the production countdown and the status issues
-// (#2748): the bot may comment on one but never queues, plans, builds or splits it, nor adopts it
-// as a fullsend tree: every queue path treats it as `human` (`queue.IsHuman`).
+// (#2748): the bot never queues, plans, builds, splits or adopts it (`queue.IsHuman`).
 var LabelTracking string = "tracking"
 var LabelPROpen = LabelPrefix + "pr-open"
 var LabelRevise = LabelPrefix + "revise"
@@ -395,9 +365,9 @@ var LabelPR = LabelPrefix + "pr"
 // approves it, and the label comes off (`queue.queue_build`).
 var LabelSuggestion = LabelPrefix + "suggestion"
 
-// LabelReady is a bot pull request whose head the review rule approved but which auto-merge could
-// not take (a review-only path, `main`'s protection, GitHub refusing it, or `auto_merge` off): it
-// waits for a person to merge it. It comes off when the pull request goes back into the queue.
+// LabelReady is a bot pull request the review rule approved but which auto-merge could not take
+// (a review-only path, `main`'s protection, GitHub refusing it, or `auto_merge` off): it waits for
+// a person. It comes off when the pull request goes back into the queue.
 var LabelReady string = "ready for merge"
 var LabelCross = LabelPrefix + "cross-review"
 
@@ -434,7 +404,7 @@ var LabelHuman string = "human"
 // LabelHumanRequired is the bot's hand-over (#793): it found the item needs what only a person can
 // do (a change to bot/, .harness/, .squishy/ or .github/, a secret, a dashboard or an account), so
 // it took its own labels off, unassigned itself, assigned both people and said what in a comment.
-// From then on it is `human`. A person puts it on too (`triage`); taking it off hands the item back.
+// From then on it is `human`; taking it off hands the item back.
 var LabelHumanRequired string = "human required"
 
 // LabelPersonMerges: the bot builds and reviews it, but never auto-merges its pull request (#839):
@@ -442,26 +412,22 @@ var LabelHumanRequired string = "human required"
 // carries it.
 var LabelPersonMerges string = "person merges"
 
-// RetiredLabels are labels the bot used to have; the sweep deletes them (`sweep._labels`). #664
-// took the method labels, `bot:approved`, `bot:needs-review`, `large patch` and `Info`. #2748 took
-// `difficulty:easy` (`Relabelled`) and `bot:working` (`LabelWorking`).
+// RetiredLabels are labels the sweep deletes (`sweep._labels`): #664's method labels and others,
+// #2748's `difficulty:easy` (`Relabelled`) and `bot:working` (`LabelWorking`).
 var RetiredLabels = []string{"method:manual", "method:use-bot", LabelPrefix + "approved",
 	LabelPrefix + "needs-review", "large patch", "Info", "difficulty:easy", LabelWorking}
 
-// Relabelled is a retired label whose meaning another label carries now: the sweep gives every
-// open thread that carries it the other one first (`sweep._labels`). `difficulty:easy` is
-// `difficulty:medium` (#2748); a person's easy label becomes a person's medium label.
+// Relabelled is a retired label whose meaning another carries now: the sweep gives every open
+// thread that carries it the other one first. `difficulty:easy` is `difficulty:medium` (#2748).
 var Relabelled = map[string]string{"difficulty:easy": "difficulty:medium"}
 
 // Difficulties decide which models may plan, build and review an item; no label counts as medium,
 // and with several the hardest counts. Like `human`, these match whatever their case.
 var Difficulties = []string{"medium", "hard"}
 
-// RetiredDifficulties maps a difficulty the bot no longer has to the one it reads as (`easy` went
-// in #2748).
+// RetiredDifficulties maps a retired difficulty to the one it reads as (#2748).
 var RetiredDifficulties = map[string]string{"easy": "medium"}
 
-// AsDifficulty is the difficulty `name` reads as, or "" for any other name.
 func AsDifficulty(name string) string {
 	if slices.Contains(Difficulties, name) {
 		return name
@@ -469,7 +435,6 @@ func AsDifficulty(name string) string {
 	return RetiredDifficulties[name]
 }
 
-// LabelDifficulty is the difficulty a lowercased `difficulty:*` label reads as.
 func LabelDifficulty(lowered string) (string, bool) {
 	name, ok := strings.CutPrefix(lowered, "difficulty:")
 	if !ok {
@@ -491,18 +456,17 @@ func difficultyLabels() *pyjson.Object {
 
 var DefaultDifficulty string = "medium"
 
-// MinTier is the weakest tier that may build an item of each difficulty (`providers.TIERS`).
 var MinTier = map[string]string{"medium": "medium", "hard": "strong"}
 
-// PartFloor is the weakest tier that may build a fullsend part (#505) of any difficulty once its
-// plan meets its plan floor, on a subscription with no seat of the part's own tier (Muse): a part
-// lands with no checks or review, and its tree's strong reconcile checks and reviews them all.
+// PartFloor is the weakest tier that may build a fullsend part (#505) once its plan meets its plan
+// floor, on a subscription with no seat of the part's tier: a part lands with no checks or review,
+// and its tree's strong reconcile checks and reviews them all.
 var PartFloor string = "medium"
 
 // PlanFloor is the weakest tier whose plan an item of each difficulty builds from (#317 part 6,
-// #695). An item no one has rated yet (`UNRATED_PLAN_FLOOR`) may be rated and planned by a medium
-// model, whose plan then stands only if it rates the item medium (#317 part 8); one it rates hard
-// goes on to a strong planner. The planning lane offers a medium item to medium planners first.
+// #695). An unrated item (`UNRATED_PLAN_FLOOR`) may be rated and planned by a medium model, whose
+// plan stands only if it rates the item medium (#317 part 8); a hard rating goes on to a strong
+// planner.
 var PlanFloor = map[string]string{"medium": "medium", "hard": "strong"}
 
 var UnratedPlanFloor string = "medium"
@@ -526,12 +490,11 @@ type SuggestionArea struct {
 	Focus string
 }
 
-// AutoApprove is `suggestions.auto_approve`: after a survey, a second model call (the judge,
-// `prompts/judge.md`) reads each suggestion against the recent decisions on suggestions and says
-// whether it would approve it. One it would approve goes ahead by itself once it has waited
-// `WaitHours` with no vote, no person's comment and no 👎 on it, at `priority:low`, at most
-// `PerDay` in any 24 hours (`plan.AutoApprove`, in the sweep; 0 caps none). Off, or left out, judges
-// nothing.
+// AutoApprove is `suggestions.auto_approve`: a second model call (the judge, `prompts/judge.md`)
+// reads each suggestion against the recent decisions on suggestions. One it would approve goes
+// ahead by itself once it has waited `WaitHours` with no vote, no person's comment and no 👎, at
+// `priority:low`, at most `PerDay` in any 24 hours (`plan.AutoApprove`; 0 caps none). Off, or left
+// out, judges nothing.
 type AutoApprove struct {
 	Enabled   bool
 	WaitHours int // how long a suggestion the judge would approve waits for a person first
@@ -542,9 +505,9 @@ type AutoApprove struct {
 	Votes bool
 }
 
-// SuggestionClasses are the classes a suggestion survey files each suggestion under
-// (`prompts/suggest.md`, #1409). `suggestions.priorities` maps a class to the `priority:*` level
-// its suggestions open with; a class it leaves out (`feature`, the owner's call) opens with none.
+// SuggestionClasses are the classes a survey files each suggestion under (`prompts/suggest.md`,
+// #1409). `suggestions.priorities` maps a class to the `priority:*` level it opens with; a class it
+// leaves out (`feature`) opens with none.
 var SuggestionClasses = []string{"fuzz", "checks", "telemetry", "refactor", "ai", "fairness", "security",
 	"data", "polish", "feature"}
 
@@ -578,8 +541,8 @@ type Resolver struct {
 	TimeoutMinutes int
 }
 
-// Partner is another bot on the same subscription, and the steps of its workflows that spend it.
-// Workflows maps a workflow to its step prefixes, each value a list of strings.
+// Partner is another bot on the same subscription, and the steps of its workflows that spend it
+// (Workflows: workflow to step prefixes).
 type Partner struct {
 	Repo      string
 	Workflows *pyjson.Object
@@ -607,8 +570,7 @@ type Config struct {
 	MinMinutesForACall int
 	// MaxReviewCycles: review verdict rounds per in-run review loop, by difficulty (#725): a medium
 	// item gets 3 verdicts from its lane owner, then its final audit; a hard item up to 10 from its
-	// Opus owner. Only rounds ending in a readable verdict count; pauses, infra failures, halts and
-	// stops keep the work and pause the count.
+	// Opus owner. Only readable verdicts count; pauses, infra failures, halts and stops pause the count.
 	MaxReviewCycles    *pyjson.Object
 	MaxFailures        int
 	AutoMerge          bool
@@ -624,19 +586,16 @@ type Config struct {
 	// SuggestionsSpareLanes: the spare lanes (`plan.Spare`) a survey waits for (#3659): lanes free on
 	// subscriptions that may start a build or a plan now, with nothing queued they can start.
 	SuggestionsSpareLanes int
-	// SuggestionPriorities: suggestion class -> the priority level it opens with (#1409).
-	SuggestionPriorities map[string]string
+	SuggestionPriorities  map[string]string
 	// SuggestionAreas: the parts of the repository a survey keeps to (#4026), one survey each at a
 	// time. None: one survey, of everything.
 	SuggestionAreas []SuggestionArea
-	// AutoApprove is `suggestions.auto_approve`: a judge reads each new suggestion.
-	AutoApprove    AutoApprove
-	Quiet          *Quiet
-	ForbiddenPaths []string
-	ReviewPaths    []string
-	// MigrationPaths and LockFiles are the paths that merge themselves on a condition (#2986,
-	// `merge.go`): a migration with no data-losing or access-changing statement that changes no
-	// migration `main` has, and a lock that gains no package.
+	AutoApprove     AutoApprove
+	Quiet           *Quiet
+	ForbiddenPaths  []string
+	ReviewPaths     []string
+	// MigrationPaths and LockFiles merge themselves on a condition (#2986, `merge.go`): a migration
+	// with no data-losing or access-changing statement, a lock that gains no package.
 	MigrationPaths []string
 	LockFiles      []string
 	// DecisionWaitHours: how long a question with a default waits for a trusted answer before the lane
@@ -654,8 +613,7 @@ type Config struct {
 	// one's 5-hour window keeps it from starting (#2748, section 1; `hold.go`, `plan.Owning`); 0 holds
 	// nothing.
 	HoldMinutes int
-	// HoldExempt: the subscriptions an item never waits for (`hold_exempt`).
-	HoldExempt []string
+	HoldExempt  []string
 	// SpotCheckEvery: every how many merged medium bot pull requests one gets the after-merge
 	// spot-check (#2748, section 5; `internal/spotcheck`); 0 samples none.
 	SpotCheckEvery int
@@ -666,40 +624,33 @@ type Config struct {
 	// subscription that built it (#2748, section 2); 0 sends none.
 	FullsendSendBacks int
 	// OwnReviewRun: a run that changes code hands its lane to its own review run on the same
-	// subscription, which reviews, fixes and approves it (#2748, 2026-11-02; `ownreview.go`). Off, as
-	// Squishy's is: one run builds, checks and reviews.
+	// subscription (#2748, 2026-11-02; `ownreview.go`). Off, as Squishy's is: one run does all.
 	OwnReviewRun bool
 	// OwnReviewReserveMinutes: how long the lane stays reserved for that review run (30 when left out).
 	OwnReviewReserveMinutes int
 	// UsageHistory: the status loop records every subscription's usage over time on the usage branch
 	// (#2749, `usage.go`, `internal/usage`).
-	UsageHistory bool
-	Pool         *providers.Pool
-	// Resolvers are the conflicted files the harness resolves itself when it merges `main`.
-	Resolvers []*Resolver
-	// MaxSelfCheckRounds: self checks a self-checking builder gets before its change goes to review.
+	UsageHistory       bool
+	Pool               *providers.Pool
+	Resolvers          []*Resolver
 	MaxSelfCheckRounds int
 	// Controller: the status loop plans and starts the runs (#1455): bot-night's gate and plan jobs
 	// run only while no loop is going.
-	Controller bool
-	// ControllerLoop: this process is that loop (`dashboard --controller`).
+	Controller     bool
 	ControllerLoop bool
 	BotToken       string
 	ActionsToken   string
 	Backend        string
 	DryRun         bool
 	// CLIBins is the binary of each CLI (`HARNESS_<CLI>_BIN` overrides it, for tests).
-	CLIBins     map[string]string
-	RunID       string
-	ServerURL   string
-	NowOverride string
-	// Secrets says which provider secrets the workflow has; the plan job never learns their values.
-	Secrets *providers.Secrets
-	// ProviderSecrets is the model job's one provider secret, or, run by hand, those this shell holds.
+	CLIBins         map[string]string
+	RunID           string
+	ServerURL       string
+	NowOverride     string
+	Secrets         *providers.Secrets
 	ProviderSecrets map[string]string
 }
 
-// NewConfig is a Config with the dataclass's defaults set; the caller sets the rest.
 func NewConfig() *Config {
 	return &Config{
 		Resolvers:          []*Resolver{},
@@ -730,7 +681,6 @@ func (x *Config) ClaudeBin() string {
 	return x.Bin("claude")
 }
 
-// WriteToken is the token GitHub writes use: the bot account's when present, else the job's own.
 func (x *Config) WriteToken() string {
 	if x.BotToken != "" {
 		return x.BotToken

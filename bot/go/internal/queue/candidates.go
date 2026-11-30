@@ -53,40 +53,32 @@ func PriorityTier(names map[string]bool) int {
 
 // Candidate is a queued item. Build one with NewCandidate, which sets its defaults.
 type Candidate struct {
-	Number   int
-	Kind     string // "build" | "revise" | "review" (a review run on a bot PR)
-	Title    string
-	Forced   bool
-	QueuedAt string
-	// `medium` or `hard`: which models may plan, build and review it.
+	Number     int
+	Kind       string // "build" | "revise" | "review" (a review run on a bot PR)
+	Title      string
+	Forced     bool
+	QueuedAt   string
 	Difficulty string
-	// For a review: the family of the model that built the change.
-	Builder string
-	// For a review: the subscription whose run built the change ("" when unknown or recorded before
-	// #2748). A final audit goes to it only when no other subscription of the tier is free
-	// (2026-11-02); an after-merge spot-check never does (`plan.ReviewSeat`).
+	Builder    string
+	// For a review: the subscription whose run built the change (not recorded before #2748). A final
+	// audit goes to it only when no other subscription of the tier is free; an after-merge spot-check
+	// never does (`plan.ReviewSeat`).
 	BuiltBy string
 	// Its pickup tier (GatePriority for a GateTitles build), which comes before everything but `forced`.
 	Priority int
-	// For a build: a planning session already wrote its plan.
-	Planned bool
-	// The tier of the model that wrote that plan ("" if none, or if not recorded).
+	Planned  bool
 	PlanTier string
 	// The subscription that wrote that plan, so a medium or hard build stays with it (#725).
 	PlannedBy string
-	// For a review: the families whose approval the head already has (for the reviewer's prompt).
-	Approved []string
+	Approved  []string
 	// For a review: the tiers whose approval of the head would ship it, weakest first
 	// (`review_rule.tiers`).
 	ReviewTiers []string
-	// A pull request the bot opened (`bot:pr`): one a person opened never gets a review run.
-	BotPR bool
-	// Someone has rated how hard it is (`rated`); an unrated build is rated when it is planned.
-	Rated bool
+	BotPR       bool
+	Rated       bool
 	// A revision queued because `main` left the pull request with conflicts: only a builder with its
 	// own reviewer in the run takes it (#317 part 2).
-	Conflict bool
-	// For a review: the weakest tier a person asked to review it (`/harness review strong`).
+	Conflict    bool
 	ReviewFloor string
 	// For a build: how it is built (`mode_of`, #60): "" for a plain build, or `oneshot`, `split`,
 	// `split-bot` or `fullsend`.
@@ -99,56 +91,43 @@ type Candidate struct {
 	SentBack bool
 	// For a revision: the tier of the final audit it answers (#725), at which its owner, the
 	// auditor's subscription, fixes and pushes it (#2748; "" when none has asked for changes).
-	AuditTier string
-	// Review verdict rounds already used on the item in the current owner's hands (#725).
+	AuditTier  string
 	RoundsUsed int
-	// The owner tier that used them ("" when none); a new owner starts its own count.
-	RoundTier string
+	RoundTier  string
 	// For a build or a revision: the subscription that owns the item (`OwnerOf`, #2748): the one that
 	// planned it or took it up last, until a handoff ("" for none).
-	Owner string
-	// It carries `bot:waiting`: held for its owner (`plan.Owning`).
-	Waiting bool
-	// When its hold began, while it carries `bot:waiting`: the hold ends `hold_minutes` after it.
+	Owner     string
+	Waiting   bool
 	HoldSince string
-	// It was held for its owner, and its owner has not taken it up since (its record's `hold`).
-	WasHeld bool
-	// It continues work a run left unfinished: a run was paused or cut off on it, or left its
-	// unfinished work or draft (`handoff` of kind `work` or `draft`, or a revision's `wip`). With its
-	// owner, its own work goes before new builds (`plan.Pairs`).
+	WasHeld   bool
+	// It continues work a run left unfinished (paused or cut off, or its `handoff` of kind `work` or
+	// `draft`, or a revision's `wip`); with its owner, it goes before new builds (`plan.Pairs`).
 	Continues bool
-	// For a review: an after-merge spot-check (#2748, section 5) of a merged pull request, queued in
-	// the state file, not by a label. It goes on a strong seat after every other review run.
-	SpotCheck bool
-	// For a spot-check: the subscription whose approval shipped the head, which reviews it only when
-	// no other strong seat is free.
+	// For a review: an after-merge spot-check (#2748, section 5), queued in the state file, not by a
+	// label; it goes on a strong seat after every other review run.
+	SpotCheck  bool
 	ApprovedBy string
-	// For a review: the change's own review run (#2748, 2026-11-02; `own_review_run`): a run of the
-	// subscription whose run built the head (`Owner`, `BuiltBy`), queued in the state file
-	// (`OwnReviewsWaiting`). It goes to that subscription alone, as its own work (`plan.Pairs`), held
-	// for it a while or handed off as a final audit (`plan.Owning`).
+	// For a review: the change's own review run (#2748; `own_review_run`): a run of the subscription
+	// that built the head (`Owner`, `BuiltBy`), queued in the state file (`OwnReviewsWaiting`), as its
+	// own work (`plan.Pairs`), held for it a while or handed off as a final audit (`plan.Owning`).
 	OwnReview bool
-	// For a build: its plan's delivery reserved its planner's lane for it (#2903, `BuildNextOf`): its
-	// owner's own work, taking that lane first (`plan.Pairs`), on its planner's model.
+	// For a build: its planner's lane is reserved for it (#2903, `BuildNextOf`): its owner's own work,
+	// on its planner's model.
 	BuildNext bool
-	// For a build: the model whose planning run wrote its plan (`PlanModelKey`, #2903), which builds
-	// it when its planner's subscription does.
+	// For a build: the model whose planning run wrote its plan (`PlanModelKey`, #2903).
 	PlanModel string
-	// For an own review: the model that built the head (its reservation's `model`, #2903).
-	BuiltOn string
+	BuiltOn   string
 	// For a revision: its turn came after it waited behind a pull request ahead of it (#2948,
-	// `TurnOf`): its lane is kept for it, as its owner's own work (`plan.Pairs`), on the model that
-	// approved it (`TurnModel`).
+	// `TurnOf`): its lane is kept for it, on the model that approved it (`TurnModel`).
 	TurnNext  bool
 	TurnModel string
-	// For a build or a revision taken up again from its question (`Resumes`): "answer" (a trusted
-	// person replied, #3009) or "default" (nobody answered in time, #2986); owned by the subscription
-	// and model that asked (`AskedModel`), in a fresh session.
+	// For a build or revision taken up again from its question (`Resumes`): "answer" (#3009) or
+	// "default" (nobody answered in time, #2986); owned by the subscription and model that asked
+	// (`AskedModel`), in a fresh session.
 	Resumes    string
 	AskedModel string
 }
 
-// NewCandidate is a Candidate with its defaults.
 func NewCandidate(number int, kind string, title string, forced bool, queuedAt string) *Candidate {
 	return &Candidate{Number: number, Kind: kind, Title: title, Forced: forced, QueuedAt: queuedAt,
 		Difficulty: config.DefaultDifficulty, Priority: NoPriority, Approved: []string{},
@@ -164,15 +143,13 @@ func Cleared(record *pyjson.Object) *pyjson.Object {
 	return pyjson.New()
 }
 
-// A revision queued because `main` left a cleared change with conflicts.
 func Carries(record *pyjson.Object) bool {
 	return record.Get("source") == "conflict" && Cleared(record).Len() > 0
 }
 
-// PlanOf is whether a build is planned, and by what tier: the bot's own record of its planning
-// run, or else a Plan section in the issue's description, which counts as a strong plan (a person
-// wrote it on purpose; the bot must not plan over it). A mode (#60) plans for itself: a split is
-// the planning, and a one-shot writes its own spec first.
+// PlanOf is whether a build is planned, and by what tier: the bot's own record, or a Plan section
+// in the issue's description, which counts as strong (the bot must not plan over it). A mode (#60)
+// plans for itself: a split is the planning, a one-shot writes its own spec first.
 func PlanOf(record *pyjson.Object, thread *pyjson.Object, kind string, mode string /* = "" */) *pyjson.Object {
 	if kind == "build" && mode != "" {
 		return pyjson.New("planned", true, "plan_tier", "strong", "planned_by", "")
@@ -187,9 +164,8 @@ func PlanOf(record *pyjson.Object, thread *pyjson.Object, kind string, mode stri
 	return pyjson.New("planned", false, "plan_tier", "", "planned_by", "")
 }
 
-// PlanFloor is the weakest tier whose plan this item builds from (`config.PLAN_FLOOR`): medium for
-// a medium item, strong for a hard one, and medium to rate and plan an unrated or unplanned item.
-// One planned but never rated still needs a plan from its difficulty's floor.
+// PlanFloor is the weakest tier whose plan this item builds from (`config.PLAN_FLOOR`); medium to
+// rate and plan an unrated or unplanned item. One planned but never rated needs its difficulty's floor.
 func PlanFloor(candidate *Candidate) string {
 	if !candidate.Rated && !candidate.Planned {
 		return config.UnratedPlanFloor
@@ -207,14 +183,10 @@ func PlanMeets(candidate *Candidate) bool {
 	return candidate.Planned && providers.TierAtLeast(tier, PlanFloor(candidate))
 }
 
-// NeedsPlan is the Needs plan stage: a build with no plan yet, or whose plan came from a model
-// weaker than its plan floor.
 func NeedsPlan(candidate *Candidate) bool {
 	return candidate.Kind == "build" && !PlanMeets(candidate)
 }
 
-// OwnerItem is the item whose owner a thread answers to (#2748): a bot pull request's issue (its
-// record's `issue`), or else the thread itself.
 func OwnerItem(s *pyjson.Object, number int) int {
 	if issue := py.MustInt(py.Or(recordOf(s, number).Get("issue"), 0)); issue != 0 {
 		return issue
@@ -223,8 +195,7 @@ func OwnerItem(s *pyjson.Object, number int) int {
 }
 
 // OwnerOf is the subscription that owns thread `number`'s item (#2748): its record's `owner`,
-// written by a claim for a planning run, build or revision (never a review) and cleared by a
-// handoff, or, in a record from before owners, `planned_by_id`. "" for none.
+// written by a claim (never a review) and cleared by a handoff, or `planned_by_id` in an old record.
 func OwnerOf(s *pyjson.Object, number int) string {
 	record := recordOf(s, OwnerItem(s, number))
 	if owner, ok := record.Lookup("owner"); ok {
@@ -233,18 +204,15 @@ func OwnerOf(s *pyjson.Object, number int) string {
 	return py.OrStr(record.Get("planned_by_id"), "")
 }
 
-// Continues is: a run left the item's work unfinished: paused or cut off (`paused`), or kept its
-// notes, draft (`handoff` of kind `work` or `draft`) or a revision's unfinished commits (`wip`).
+// Continues: a run left the item's work unfinished (`paused`, `handoff`, a revision's `wip`).
 func Continues(record *pyjson.Object) bool {
 	return record.Truthy("paused") || record.Truthy("wip") ||
 		py.In(record.Obj("handoff").Get("kind"), "work", "draft")
 }
 
-// KindOrder is the order of urgency after forced items, the priority tier and the difficulty
-// (`pairs` in plan.py puts harder items first, since only stronger models can take them).
+// KindOrder is the order of urgency after forced items, priority tier and difficulty.
 var KindOrder = map[string]int{"review": 0, "revise": 1, "build": 2}
 
-// blank is `[^\S\n]`: whitespace other than a newline.
 func blank(r rune) bool { return r != '\n' && py.IsSpace(r) }
 
 func skipBlank(rs []rune, i int) int {
@@ -254,7 +222,6 @@ func skipBlank(rs []rune, i int) int {
 	return i
 }
 
-// issueAt is `#(\d+)` at rs[i]: where it ends, and the number.
 func issueAt(rs []rune, i int) (int, int, bool) {
 	if i >= len(rs) || rs[i] != '#' {
 		return 0, 0, false
@@ -323,12 +290,10 @@ func blockedAt(rs []rune, p int) (int, []int, bool) {
 	return 0, nil, false
 }
 
-// NamedBlockers are the issues a description says must close first, its Plan section left out.
 func NamedBlockers(body string) map[int]bool {
 	return blockersIn(issueplan.WithoutPlan(body))
 }
 
-// blockersIn is the numbers of every _BLOCKED_BY match in `text`.
 func blockersIn(text string) map[int]bool {
 	found := map[int]bool{}
 	rs := []rune(text)
@@ -397,7 +362,6 @@ func PartOf(title string) (name string, total int, n int, ok bool) {
 	return strings.Join(py.Split(py.Lower(prefix)), " "), total, n, true
 }
 
-// ParentOf is the issue a thread is a sub-issue of, from GitHub's own link (`…/issues/<n>`), or 0.
 func ParentOf(thread *pyjson.Object) int {
 	rs := []rune(py.OrStr(thread.Get("parent_issue_url"), ""))
 	for i := range rs {
@@ -427,13 +391,11 @@ func literalAt(rs []rune, i int, lit string) (int, bool) {
 	return i, true
 }
 
-// PatchKey is the patch a part belongs to: `("parent", n)` for its parent, else its title's name.
 type PatchKey struct {
 	Parent int
 	Name   string
 }
 
-// PatchPart is `((the patch, m), n)`.
 type PatchPart struct {
 	Patch PatchKey
 	Total int
@@ -550,16 +512,13 @@ func sortedKeys(set map[int]bool) []int {
 }
 
 // Candidates are the queued threads: forced requests first, then by priority tier, then second
-// reviews, revisions, and the oldest builds.
-//
-// Read by label, so no number of open threads hides one, and a label changed since the last plan
-// counts at this one. Either queue label queues either kind of thread. A queue label is the
-// request, so a thread that failed before and was labelled again is taken again. Left out,
-// forced or not: a thread labelled `human`, `human required` or `tracking`, a fullsend issue
-// whose parts (open sub-issues) are still open (#505), and an unforced build that waits for
-// another issue (`waits_for`); each gets a line in `skipped` and in `held_back` (number -> why)
-// when the caller keeps them. A fullsend issue with no sub-issue yet is its split, which goes
-// first among the builds, as `priority:high` does (#2748).
+// reviews, revisions, and the oldest builds. Read by label, so no number of open threads hides one
+// and a label changed since the last plan counts. Either queue label queues either kind of
+// thread; a thread that failed before and was labelled again is taken again. Left out, forced or
+// not: a thread labelled `human`, `human required` or `tracking`, a fullsend issue whose open
+// sub-issues are still open (#505), and an unforced build that waits for another issue
+// (`waits_for`); each gets a line in `skipped` and in `held_back` (number -> why). A fullsend
+// issue with no sub-issue yet is its split, which goes first among the builds (#2748).
 func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None */, heldBack map[int]string /* = None */) []*Candidate {
 	found := map[int]*Candidate{}
 	var order []int            // found's insertion order
@@ -619,7 +578,6 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 					parted[number] = parts
 					continue
 				}
-				// No sub-issue at all: the run splits it (`plan.Claim`'s `children`), not reconciles.
 				split = mode == "fullsend" && len(children) == 0
 			}
 			votes := record.Obj("votes")
@@ -632,7 +590,6 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			}
 			c := NewCandidate(number, kind, py.Str(thread.GetOr("title", "")), record.Truthy("forced"),
 				py.OrStr(queuedAt, ""))
-			// A fullsend's split and its reconcile are a strong model's (#505).
 			if mode == "fullsend" {
 				c.Difficulty = "hard"
 			} else {
@@ -642,11 +599,9 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			c.BuiltBy = py.OrStr(votes.Get("built_by"), "")
 			c.Priority = PriorityTier(names)
 			if split {
-				// A fullsend split goes first among the builds, as a `priority:high` item does
-				// (#2748, section 2): its parts wait on it. No label changes; a person's stays.
+				// A fullsend split goes first among the builds (#2748, section 2): its parts wait on it.
 				c.Priority = min(c.Priority, PriorityTiers[config.LabelPriorityHigh])
 			}
-			// The super run production waits on is red: its fix goes before everything (#3275).
 			if kind == "build" && GateTitles[c.Title] {
 				c.Priority = GatePriority
 			}
@@ -697,8 +652,8 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			}
 		}
 	}
-	// The after-merge spot-checks (#2748, section 5): a review run each of a merged pull request,
-	// queued in the state file (`spotcheck.Pending`), since a closed thread is in no label's list.
+	// The after-merge spot-checks (#2748, section 5), queued in the state file (`spotcheck.Pending`),
+	// since a closed thread is in no label's list.
 	for _, entry := range spotcheck.Pending(s) {
 		number := py.MustInt(py.Or(entry.Get("pr"), 0))
 		if _, isFound := found[number]; isFound || number == 0 {
@@ -718,9 +673,8 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 		found[number] = c
 		order = append(order, number)
 	}
-	// The own review runs (#2748, 2026-11-02): each pull request whose build handed its lane to its
-	// own review, queued in the state file (`own_review`), since `bot:reviewing` keeps it out of every
-	// label's list.
+	// The own review runs (#2748), queued in the state file (`own_review`), since `bot:reviewing`
+	// keeps them out of every label's list.
 	for _, number := range OwnReviewsWaiting(s) {
 		if _, isFound := found[number]; isFound {
 			continue
@@ -813,7 +767,6 @@ func ownReviewCandidate(ctx *hctx.Context, s *pyjson.Object, number int, human, 
 	c.Priority = PriorityTier(names)
 	c.ReviewTiers = reviewrule.Shipping(c.Difficulty)
 	c.BotPR = true
-	// Its rounds go on from its build's (`own_review`'s `rounds_used`, #725).
 	c.RoundsUsed = py.MustInt(py.Or(reserved.Get("rounds_used"), py.Or(record.Get("verdict_rounds"), 0)))
 	c.RoundTier = py.OrStr(reserved.Get("round_tier"), py.OrStr(record.Get("round_tier"), ""))
 	c.Waiting = names[config.LabelWaiting]

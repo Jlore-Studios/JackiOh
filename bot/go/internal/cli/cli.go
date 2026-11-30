@@ -62,14 +62,12 @@ var (
 	Stderr io.Writer = os.Stderr
 )
 
-// Sleep is time.sleep; a variable so the tests can replace it.
 var Sleep = func(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.Second))) }
 
 var started = time.Now()
 
 var Monotonic = func() float64 { return time.Since(started).Seconds() }
 
-// SubprocessRun is subprocess.run as this module calls it; a variable for the tests.
 var SubprocessRun = subprocessRun
 
 var Sweep = sweep.Sweep
@@ -91,8 +89,7 @@ func sayErr(line string) {
 	fmt.Fprintln(Stderr, line)
 }
 
-// Args is the argparse.Namespace a command reads: every argument of every command, zero where the
-// command has none.
+// Args is the argparse.Namespace a command reads: every argument of every command.
 type Args struct {
 	Command string
 
@@ -165,8 +162,7 @@ func argsOf(ns map[string]any) *Args {
 	return a
 }
 
-// ParseArgs is parse_args: the arguments, or the exit argparse takes (its help on stdout and 0,
-// or the usage and an error on stderr and 2) and false.
+// ParseArgs is parse_args: the arguments, or the exit argparse takes and false.
 func (p *ArgumentParser) ParseArgs(argv []string) (*Args, int, bool) {
 	ns, exit := p.parse(argv)
 	if exit != nil {
@@ -177,7 +173,6 @@ func (p *ArgumentParser) ParseArgs(argv []string) (*Args, int, bool) {
 	return argsOf(ns), 0, true
 }
 
-// localToken is a logged-in `gh`'s token, for an operator running this by hand.
 func localToken() string {
 	gh, err := exec.LookPath("gh")
 	if err != nil {
@@ -210,8 +205,7 @@ func ctxFor(cfg *config.Config, write bool /* = True */) *hctx.Context {
 	return build(cfg, &token)
 }
 
-// build is `context_mod.build(cfg[, token=token])`; a nil `token` is Python's None (the config's
-// write token, with the Actions token as its fallback and for Actions calls).
+// build is `context_mod.build(cfg[, token=token])`; a nil `token` is Python's None.
 func build(cfg *config.Config, token *string) *hctx.Context {
 	t := ""
 	if token != nil {
@@ -254,7 +248,6 @@ func appendText(path, text string) {
 	herr.Must(err)
 }
 
-// bullets is `lines` as a Markdown list after a blank line, or nothing when there are none.
 func bullets(lines []string) string {
 	if len(lines) == 0 {
 		return ""
@@ -281,9 +274,8 @@ func itemArg(item string) *int {
 	return &n
 }
 
-// LockTries and LockWait (seconds): how many times, and how far apart, a plan job asks for the
-// planning lock the status loop may hold (#1455): about five minutes, well inside the plan job's
-// 15-minute timeout.
+// LockTries and LockWait (seconds): how often a plan job asks for the planning lock the status loop
+// may hold (#1455): about five minutes, inside the plan job's 15-minute timeout.
 var (
 	LockTries         = 30
 	LockWait  float64 = 10.0
@@ -306,7 +298,6 @@ func CmdPlan(cfg *config.Config, args *Args) int {
 			}
 		}()
 		if locked {
-			// `quiet_ok=None` (a run by hand) restricts nothing: plan.make reads it as ANY_QUIET.
 			planned = plan.Make(ctx, args.Force, item, args.Mode, args.QuietOK)
 		} else {
 			planned = plan.Nothing("the status loop is planning; it starts the runs (#1455)")
@@ -314,8 +305,7 @@ func CmdPlan(cfg *config.Config, args *Args) int {
 	}()
 	mkdirParent(args.Out)
 	writeText(args.Out, pyjson.DumpsIndent(planned, 2)+"\n")
-	// The provider, its CLI and its secret's name steer the model job; they come from providers.json,
-	// never from the model.
+	// The provider, its CLI and its secret's name steer the model job; they come from providers.json.
 	Output(pyjson.New("action", py.Item(planned, "action"), "number", py.Or(planned.Get("number"), ""),
 		"provider", py.Or(planned.Get("provider"), ""), "cli", py.Or(planned.Get("cli"), ""),
 		"secret", py.Or(planned.Get("secret"), ""),
@@ -369,9 +359,8 @@ func CmdPeek(cfg *config.Config, args *Args) int {
 	ctx := Ctx(cfg, false)
 	item := itemArg(args.Item)
 	if cfg.Controller && item == nil && !args.Force && args.Mode == "auto" && plan.LoopAlive(ctx) {
-		// The status loop plans and starts the runs while it goes (#1455): a run started by the schedule,
-		// or by a chain from before the loop, stops here. One a person started plans itself, under the
-		// planning lock.
+		// The status loop plans and starts the runs while it goes (#1455): a run started by the schedule
+		// stops here; one a person started plans itself, under the planning lock.
 		Output(pyjson.New("work", "false", "quiet_check", "false", "quiet_provider", "", "quiet_secret", "",
 			"fallback", "false"))
 		Summary("### Peek: the status loop plans\n\nbot-status's loop is going, and it plans the " +
@@ -436,7 +425,7 @@ func CmdQuiet(cfg *config.Config, args *Args) int {
 }
 
 // CmdWake is the wake (`wake.py`): `--wait` sleeps until the wake time, `--list` prints this bot's
-// subscriptions to wake as JSON on its last line, and `--ping` wakes one with the job's own secret.
+// subscriptions to wake as JSON, `--ping` wakes one with the job's own secret.
 func CmdWake(cfg *config.Config, args *Args) int {
 	if args.Ping != "" {
 		ok, line := wake.Wake(cfg, args.Ping)
@@ -484,8 +473,8 @@ func CmdWake(cfg *config.Config, args *Args) int {
 }
 
 // MakeProbe is between a run's steps: whether it must stop. `last_hour` gives the reset of the
-// 5-hour session whose last hour the run took (`work.Worker.last_hour`), whose cap stays lifted.
-// The probe returns nil to go on, or the reason and its kind (`work.Probe`).
+// 5-hour session whose last hour the run took (`work.Worker.last_hour`). nil goes on; else the
+// reason and kind (`work.Probe`).
 func MakeProbe(ctx *hctx.Context, number *int, provider *providers.Provider /* = None */, lastHour func() time.Time /* = lambda: None */) work.Probe {
 	if provider == nil {
 		provider = ctx.Cfg.Pool.Ordered()[0]
@@ -546,7 +535,6 @@ func MakeProbe(ctx *hctx.Context, number *int, provider *providers.Provider /* =
 	}
 }
 
-// usagePoller is a runner that `polls_usage` (agy, Muse): it reads usage with no model call.
 type usagePoller interface {
 	PollsUsage() bool
 	ReadUsage(model string) *pyjson.Object
@@ -610,13 +598,11 @@ func CmdWork(cfg *config.Config, args *Args) int {
 	worker = work.NewWorker(cfg, planned, run, cfg.Root, args.WorkDir, out,
 		MakeProbe(ctx, item, provider, func() time.Time { return worker.LastHour }),
 		keepLogin, nil, nil, nil, nil)
-	// An own review run reads its pull request's CI with the job's read-only token (#2748,
-	// `work/ci.go`; `actions: read` covers it).
+	// An own review run reads its pull request's CI with the job's read-only token (#2748).
 	worker.GH = ctx.GH
 	if login != nil {
-		// A Claude account keeps its own session and resumes the one the item's last run on it kept
-		// (#2748), out of that run's `work` artifact; nil for every other CLI and with `resume_sessions`
-		// off.
+		// A Claude account resumes the session its last run on the item kept (#2748), out of that run's
+		// `work` artifact; nil for every other CLI and with `resume_sessions` off.
 		worker.Sessions = work.NewSessions(cfg, provider, login.Secret, login.Env["CLAUDE_CONFIG_DIR"],
 			func(record *pyjson.Object) (string, error) { return sessions.Fetch(ctx.GH, record) })
 	}
@@ -645,8 +631,7 @@ func CmdWork(cfg *config.Config, args *Args) int {
 
 // CmdPlanFetch: a night run the status loop started with its plan (#1455): read the plan from the
 // state branch into `--out`. With `--check` (the model job), the runner, CLI, secret name and
-// shared flag the job was given (`PLAN_*`) must be the plan's and its subscription's in
-// providers.json, or the job stops before any step has a secret.
+// shared flag it was given must be the plan's, or it stops before any step has a secret.
 func CmdPlanFetch(cfg *config.Config, args *Args) int {
 	ctx := Ctx(cfg, false)
 	var planned *pyjson.Object
@@ -752,8 +737,6 @@ func CmdStatus(cfg *config.Config, args *Args) int {
 	return 0
 }
 
-// runCreated is when this workflow run was created, which is when GitHub fixed its list of
-// secrets; zero run by hand, or when it cannot be read.
 func runCreated(cfg *config.Config) time.Time {
 	if cfg.RunID == "" {
 		return time.Time{}
@@ -766,14 +749,11 @@ func runCreated(cfg *config.Config) time.Time {
 }
 
 // current is the loop's config as it stands now. The `bot-status` job reads `.harness/` once and
-// runs for five and a half hours, and GitHub fixes its secrets when its run is created, hours
-// earlier for a run queued behind the last loop. Each tick therefore reads the subscriptions again
-// from the default branch, and takes which secrets are set from the newest plan job's record when
-// that is newer than this run (`providers.newer_secrets`). What cannot be read stays as it was.
-//
-// None when this checkout's code refuses the default branch's subscriptions (a subscription with a
-// secret it does not know, as claude-7's was): the loop ends so the next one starts on the default
-// branch's code.
+// runs five and a half hours, and GitHub fixes its secrets when its run is created. So each tick
+// reads the subscriptions again from the default branch, and takes which secrets are set from the
+// newest plan job's record when newer than this run (`providers.newer_secrets`). What cannot be
+// read stays as it was. None when this checkout's code refuses the default branch's subscriptions
+// (a secret it does not know): the loop ends so the next one starts on the default branch's code.
 func current(cfg *config.Config, since time.Time) *config.Config {
 	pool, secrets := cfg.Pool, cfg.Secrets
 	refused := false
@@ -803,8 +783,8 @@ func current(cfg *config.Config, since time.Time) *config.Config {
 }
 
 // Companion runs `harness <argv>` as another bot (`config.OTHERS`, #60): its home, its token. One
-// process is one bot, since the labels and branches are fixed at start. The other process is this
-// binary, run from `bot/`; the error is Python's OSError or TimeoutExpired.
+// process is one bot, since labels and branches are fixed at start; here it is this binary, run
+// from `bot/`.
 func Companion(other *identity.Other, argv ...string) (*Completed, error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -820,12 +800,10 @@ func Companion(other *identity.Other, argv ...string) (*Completed, error) {
 	})
 }
 
-// CompanionTimeout is how long a companion's sweep or section may take, in seconds.
 var CompanionTimeout = 300
 
-// companions draws each other bot's section (Squishy's, #60), after its sweep when the loop
-// sweeps: its own process draws it from its own state and labels, `argv` saying which. A bot that
-// cannot be run is a warning, and the issue goes on without its section.
+// companions draws each other bot's section (#60), after its sweep when the loop sweeps, in its
+// own process, `argv` saying which. A bot that cannot be run is a warning; the issue goes on.
 func companions(cfg *config.Config, doSweep bool, argv []string /* = ("dashboard", "--section-only") */, what string /* = "section" */) []string {
 	var sections []string
 	for _, other := range config.Others {
@@ -862,27 +840,23 @@ func companions(cfg *config.Config, doSweep bool, argv []string /* = ("dashboard
 }
 
 // CmdDashboard is the pinned status issue: once, or every `--every` seconds for `--for` seconds
-// (the `bot-status` loop). With `--sweep` each tick sweeps first, so the bot does not wait hours
-// for GitHub's late schedules when its chain of runs breaks. Each tick reads the subscriptions
-// and secrets afresh (`current`) and settles the issue about the machine's disk (`disk.alert`).
-// With `--stats` the issue carries the statistics, counted afresh every 10 minutes (`dashboard.update`).
-// A failure is only a warning.
+// (the `bot-status` loop). `--sweep` sweeps first each tick, so the bot does not wait hours for
+// GitHub's late schedules. Each tick reads the subscriptions and secrets afresh (`current`) and
+// settles the issue about the machine's disk (`disk.alert`). `--stats` adds the statistics,
+// counted afresh every 10 minutes (`dashboard.update`). A failure is only a warning.
 //
-// With `--companions`, each other bot (Squishy, #60) is swept (with `--sweep`) and drawn by a
-// process of its own, and its section goes into the issue apart from the night bot's.
-// `--section-only` is that process: it prints this bot's section and writes nothing.
-// `--runners-every` redraws the runners section alone that often between rewrites;
+// `--companions`: each other bot (#60) is swept and drawn by a process of its own, its section in
+// the issue apart from the night bot's; `--section-only` is that process (prints this bot's section,
+// writes nothing). `--runners-every` redraws the runners section alone that often;
 // `--gate-every` ticks the runner gate (`cigate.Tick`) that often.
 //
-// The loop keeps one clock for each kind of work (#3675), so slow work never holds up the issue.
-// A sweep tick (config read afresh, the sweep, the other bots' sweeps and sections, the disk
-// issue) runs on a goroutine of its own, the next `--every` seconds after the last ended; so does
-// the statistics count (every `stats.StatsEvery`) and the runner gate. The loop's own thread alone
-// writes the issue: a rewrite every `--rewrite-every` seconds (as often as `--every` when unset)
-// with the newest sections and count. Each keeps its pace from when it started; one still going
-// when the next is due skips that one. While the bot's token has fewer than `RewriteRateFloor`
-// REST calls left this hour, rewrites and runner redraws come at the sweep's pace. Once `--for`
-// has passed, nothing new starts, and the loop ends when what is going ends.
+// One clock per kind of work (#3675), so slow work never holds up the issue. The sweep tick
+// (config, sweep, the other bots' sweeps and sections, disk issue), the statistics count (every
+// `stats.StatsEvery`) and the runner gate each run on a goroutine, the next `--every` seconds after
+// the last ended. The loop's own thread alone writes the issue, every `--rewrite-every` seconds
+// (`--every` when unset), with the newest sections and count. One still going when the next is due
+// skips that one. Below `RewriteRateFloor` REST calls this hour, rewrites and runner redraws come
+// at the sweep's pace. Once `--for` has passed, nothing new starts.
 func CmdDashboard(cfg *config.Config, args *Args) int {
 	if args.SectionOnly {
 		say(dashboard.Section(Ctx(cfg, false)))
@@ -899,22 +873,18 @@ func CmdDashboard(cfg *config.Config, args *Args) int {
 	return dashboardLoop(cfg, args)
 }
 
-// Background runs `f` on a goroutine: the status loop's sweep, statistics count and runner gate
-// (#3675). A variable so the tests run each in place.
+// Background runs `f` on a goroutine (#3675); the tests run each in place.
 var Background = func(f func()) { go f() }
 
-// RewriteRateFloor is how many REST calls the bot's token must have left this hour for the status
-// loop to rewrite the issue every `--rewrite-every` seconds and redraw its runners every
-// `--runners-every` (#3675, #3760); below it, the loop does both at its sweep's pace until the
-// hour's calls come back, so the issue never spends what the night runs need (GitHub gives a token
-// 5,000 REST calls an hour, and GraphQL's 5,000 points apart).
+// RewriteRateFloor is how many REST calls the bot's token must have left this hour for the loop to
+// rewrite every `--rewrite-every` seconds and redraw runners every `--runners-every` (#3675,
+// #3760); below it both come at the sweep's pace, so the issue never spends what the night runs
+// need (GitHub gives a token 5,000 REST calls an hour, and GraphQL's 5,000 points apart).
 var RewriteRateFloor = 1500
 
-// OthersRecordEvery is how often the loop's count asks the other bots for their records, in
-// seconds: every 30 minutes (as before #3675).
+// OthersRecordEvery is how often the loop's count asks the other bots for their records, in seconds.
 var OthersRecordEvery = 30 * 60.0
 
-// dashboardOnce is a single tick, as a `harness dashboard` with no `--every` makes it.
 func dashboardOnce(cfg *config.Config, args *Args) int {
 	fresh := current(cfg, runCreated(cfg))
 	if fresh == nil {
@@ -933,9 +903,8 @@ func dashboardOnce(cfg *config.Config, args *Args) int {
 	return 0
 }
 
-// loopJob is one kind of the status loop's work and its clock: due at `due`, then every `every`
-// seconds from when it started, or, with `rest`, after it ended. `away` runs it on a goroutine
-// (`Background`); `busy` is true while it runs.
+// loopJob is one kind of the loop's work and its clock: due at `due`, then every `every` seconds
+// from when it started, or, with `rest`, after it ended. `away` runs it on a goroutine.
 type loopJob struct {
 	every float64
 	due   float64
@@ -975,8 +944,7 @@ func dashboardLoop(cfg *config.Config, args *Args) int {
 	}
 
 	if cfg.RecordsUsage() {
-		// The usage history (#2749): a rewrite's view is a tick of it, at most one each `--every`
-		// seconds, and every 30 minutes its rows go to the usage branch.
+		// The usage history (#2749): a rewrite's view is a tick of it, at most one each `--every` seconds.
 		recorder := usage.NewRecorder(say)
 		was := dashboard.Looked
 		last := math.Inf(-1)
@@ -1142,7 +1110,6 @@ func dashboardLoop(cfg *config.Config, args *Args) int {
 	return 0
 }
 
-// sweepTick is the sweep, said line by line; a failure is only a warning.
 func sweepTick(cfg *config.Config) {
 	if err := herr.Try(func() {
 		notes := Sweep(Ctx(cfg, true))
@@ -1158,7 +1125,6 @@ func sweepTick(cfg *config.Config) {
 	}
 }
 
-// rewriteTick rewrites the status issue with the other bots' sections `extra`; only a warning on failure.
 func rewriteTick(cfg *config.Config, args *Args, extra []string) {
 	if err := herr.Try(func() {
 		note := dashboard.Update(Ctx(cfg, true), extra, args.Stats, statsSections(cfg, args), false,
@@ -1169,7 +1135,6 @@ func rewriteTick(cfg *config.Config, args *Args, extra []string) {
 	}
 }
 
-// diskTick settles the issue about the machine's disk; a failure is only a warning.
 func diskTick(cfg *config.Config) {
 	if err := herr.Try(func() {
 		if note := disk.Alert(Ctx(cfg, true)); note != "" {
@@ -1180,31 +1145,25 @@ func diskTick(cfg *config.Config) {
 	}
 }
 
-// RateLeft is how many REST calls a token has left this hour (`gh.Rate`, #3675); a variable for tests.
+// RateLeft is how many REST calls a token has left this hour (`gh.Rate`); a test variable.
 var RateLeft = gh.Rate.Left
 
-// GraphqlLeft is how many of GraphQL's points a token has left this hour, counted apart from REST
-// (#3760); a variable for tests.
+// GraphqlLeft is a token's GraphQL points left this hour, counted apart from REST (#3760).
 var GraphqlLeft = func(token string) (gh.RateLeft, bool) { return gh.Rate.LeftOf(token, gh.GraphQL) }
 
-// RateSpent is the REST calls a token cost this process by path since last asked, and forgets them
-// (`gh.Rate.Take`); a variable for tests.
+// RateSpent is the REST calls a token cost since last asked, by path (`gh.Rate.Take`).
 var RateSpent = func(token string) map[string]int { return gh.Rate.Take(token, gh.REST) }
 
-// RateFree is how many of a token's REST reads GitHub answered 304 Not Modified since last asked,
-// free (`gh.Rate.TakeFree`, #4059); a variable for tests.
+// RateFree is the REST reads answered 304 Not Modified since last asked (`gh.Rate.TakeFree`, #4059).
 var RateFree = func(token string) int { return gh.Rate.TakeFree(token, gh.REST) }
 
-// RateSpentShown is how many of the loop's costliest paths its hourly line names.
 var RateSpentShown = 8
 
-// rateHour is the end of the REST hour the loop's counted calls fall in; the loop's thread only.
 var rateHour time.Time
 
-// rateNote says how many REST calls the bot's token has left this hour, and GraphQL's points
-// beside them, and whether the calls are under `RewriteRateFloor`. Once REST's hour has turned, it
-// also says what this loop spent of the one before, by path (#3760). Nothing is said before any
-// answer gave them.
+// rateNote says how many REST calls the bot's token has left this hour, GraphQL's points beside
+// them, and whether the calls are under `RewriteRateFloor`. Once REST's hour has turned, it also
+// says what this loop spent of the one before, by path (#3760).
 func rateNote(cfg *config.Config, every float64) bool {
 	token := cfg.WriteToken()
 	left, ok := RateLeft(token)
@@ -1239,8 +1198,8 @@ func rateNote(cfg *config.Config, every float64) bool {
 	return low
 }
 
-// spentLine is the loop's line on what it spent of a REST hour that ended at `until`: its calls
-// and costliest paths, and the reads that came back unchanged (`free`, #4059); "" when none.
+// spentLine is the loop's line on what it spent of a REST hour that ended at `until`: calls,
+// costliest paths and reads that came back unchanged (`free`, #4059); "" when none.
 func spentLine(spent map[string]int, free int, until string) string {
 	total, top := gh.TopSpent(spent, RateSpentShown)
 	if total == 0 && free == 0 {
@@ -1260,9 +1219,8 @@ func spentLine(spent map[string]int, free int, until string) string {
 	return line
 }
 
-// gateTick is a tick of the runner gate between the loop's rewrites (`cigate.Tick`), after the
-// merge queue look (`events.EvacQueue`) whose cancelled build frees runners; only a warning on
-// failure.
+// gateTick is a tick of the runner gate between rewrites (`cigate.Tick`), after the merge queue
+// look (`events.EvacQueue`) whose cancelled build frees runners; only a warning on failure.
 func gateTick(cfg *config.Config) {
 	if err := herr.Try(func() {
 		for _, note := range events.EvacQueue(Ctx(cfg, true)) {
@@ -1280,8 +1238,7 @@ func gateTick(cfg *config.Config) {
 	}
 }
 
-// statsSections draws the other bots' records in the statistics: their own processes with
-// `--companions` (#60), nothing without. Called only when the statistics are counted.
+// statsSections draws the other bots' records in the statistics (`--companions`, #60).
 func statsSections(cfg *config.Config, args *Args) func() []string {
 	if !args.Companions {
 		return func() []string { return nil } // `tuple`: called, an empty tuple
@@ -1292,8 +1249,7 @@ func statsSections(cfg *config.Config, args *Args) func() []string {
 }
 
 // CmdStats is the statistics in the pinned status issue (stats.py): rewritten now, counted afresh
-// when due or with --force. `--section-only` prints this bot's record and writes nothing;
-// `--companions` draws the other bots' sections and records.
+// when due or with --force. `--section-only` prints this bot's record; `--companions` draws the others'.
 func CmdStats(cfg *config.Config, args *Args) int {
 	if args.SectionOnly {
 		say(stats.BotSection(Ctx(cfg, false)))
@@ -1310,8 +1266,7 @@ func CmdStats(cfg *config.Config, args *Args) int {
 
 // CmdUsage is `harness usage backfill [--since DATE]` (#2749): read the journal into the usage
 // branch's history again, as the status loop does the first time it finds the branch without a
-// backfill marker: runs and readings since the day given (2026-10-06 by default), and the
-// sessions and weeks derived, each row once (a run by its run id).
+// backfill marker: runs and readings since the day given (2026-10-06 by default), each row once.
 func CmdUsage(cfg *config.Config, args *Args) int {
 	if !cfg.RecordsUsage() {
 		sayErr(fmt.Sprintf("usage: %s keeps no usage history (`usage_history` is off, or its identity "+
@@ -1382,8 +1337,7 @@ func CmdDispatch(cfg *config.Config, args *Args) int {
 	return 0
 }
 
-// CmdProviders lists each subscription: its CLI and model, hours, limits, and whether it could
-// start now.
+// CmdProviders lists each subscription: CLI, model, hours, limits, and whether it could start now.
 func CmdProviders(cfg *config.Config, args *Args) int {
 	now := clock.Now(cfg.NowOverride)
 	st := pyjson.New()
@@ -1601,8 +1555,7 @@ func CmdDoctor(cfg *config.Config, args *Args) int {
 
 func CmdSetup(cfg *config.Config, args *Args) int {
 	ctx := Ctx(cfg, true)
-	// `LABELS` is the one list (#187): a missing label is created, and one whose colour or
-	// description someone changed by hand is brought back to it.
+	// `LABELS` is the one list (#187): a missing label is created, a changed one brought back to it.
 	for _, l := range config.LabelSpecs() {
 		if done := ctx.GH.SyncLabel(l.Name, l.Color, l.Description); done != "" {
 			say(fmt.Sprintf("%s label %s", done, l.Name))
@@ -1809,7 +1762,6 @@ var Commands = map[string]func(cfg *config.Config, args *Args) int{
 	"usage":      CmdUsage,
 }
 
-// loadConfig is `config.load()`; a variable so this package's tests can run `main` without a config.
 var loadConfig = func() *config.Config { return config.Load("", nil) }
 
 // Main is main, with `sys.exit`'s code as its result: argparse's 0 or 2, the command's, 1 for what
@@ -1851,12 +1803,12 @@ func Main(argv []string /* = None */) (code int) {
 	return result
 }
 
-// mergirafCmd is the pinned Mergiraf for the workflows (#2948, `resolve.Mergiraf`): its version and
-// the directory the machine user's cache keeps it in (`resolve.CacheDir`), as `version=` and `dir=`
-// lines a step appends to GITHUB_OUTPUT, the cache entry's key and path. With `--install` it then
-// finds the binary there, or builds it from its pinned source, and exits 1 when it can do neither:
-// bot-cache.yml builds it once from main, and the model jobs only restore it, so nothing a model ran
-// reaches a later job through the cache.
+// mergirafCmd is the pinned Mergiraf for the workflows (#2948, `resolve.Mergiraf`): its version
+// and the directory the machine user's cache keeps it in (`resolve.CacheDir`), as `version=` and
+// `dir=` lines a step appends to GITHUB_OUTPUT. With `--install` it finds the binary there or
+// builds it from its pinned source, and exits 1 when it can do neither: bot-cache.yml builds it
+// once from main, and the model jobs only restore it, so nothing a model ran reaches a later job
+// through the cache.
 func mergirafCmd(argv []string) int {
 	p := newParser("harness mergiraf", "")
 	p.flag("--install", "find or build the pinned release in the cache directory")
@@ -1886,9 +1838,8 @@ func mergirafCmd(argv []string) int {
 }
 
 // prTitle is pr-title.yml's check (#187): a pull request's title becomes its squash commit's
-// subject, so it must follow docs/issues-and-patches.md (Titles). The title, the server and the
-// repository come as `--title`, `--server-url` and `--repository` (the workflow's TITLE,
-// GITHUB_SERVER_URL and GITHUB_REPOSITORY); the step summary is the job's.
+// subject, so it must follow docs/issues-and-patches.md (Titles). `--title`, `--server-url` and
+// `--repository` are the workflow's TITLE, GITHUB_SERVER_URL and GITHUB_REPOSITORY.
 func prTitle(argv []string) int {
 	p := newParser("harness pr-title", "")
 	p.option("--title", nil, "the pull request's title").required = true
