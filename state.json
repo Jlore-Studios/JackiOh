@@ -23197,22 +23197,34 @@
       "stop_requested": false
     },
     "5562": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse",
+      "owner_since": "2026-11-30T20:11:16Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-11-30T20:10:24Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:971614a8-1796069448",
+      "runs_on": "night-vm-muse",
+      "started_at": "2026-11-30T20:11:16Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T20:02:46Z",
+    "at": "2026-11-30T20:11:16Z",
     "url": "",
-    "what": "plan #5558 on claude-7"
+    "what": "plan #5562 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T20:01:37Z",
