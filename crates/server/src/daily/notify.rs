@@ -72,7 +72,10 @@ struct Sent {
 ///
 /// Holds the profile's exclusion (`DailyState::notify_lock`) across decide, send and mark-sent, so
 /// the after-move task and the sweep never decide for one account at once: the second to arrive
-/// waits, then re-reads fresh `last_email_at`/`last_push_at` and finds nothing due (§9.13).
+/// waits, then re-reads fresh `last_email_at`/`last_push_at` and finds nothing due (§9.13). The
+/// mark covers everything the message listed: each sent channel is marked with the later of `now`
+/// and the newest `since` among the games listed, so a game whose move landed after `now` counts
+/// as announced (R5548000).
 async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, ApiError> {
     let guard = app.daily.notify_lock(profile_id);
     let _held = guard.lock().await;
@@ -140,11 +143,20 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
         sent.pushed = send_pushes(app, &subscriptions, &plan, now).await;
     }
     if sent.emailed || sent.pushed {
+        // R5548000: the mark covers everything the message listed, including a game whose move
+        // landed after `now`: the later of `now` and the newest `since` among the games listed.
+        let covered = plan
+            .games
+            .iter()
+            .map(|game| game.since)
+            .max()
+            .unwrap_or(now)
+            .max(now);
         let mut tx = app.db.begin(None).await?;
         tx.daily_notify_sent(
             profile_id,
-            sent.emailed.then_some(now),
-            sent.pushed.then_some(now),
+            sent.emailed.then_some(covered),
+            sent.pushed.then_some(covered),
         )
         .await?;
         tx.commit().await?;
