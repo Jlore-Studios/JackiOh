@@ -34,7 +34,12 @@ import { cardStatsPath, type StatsLoading } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
 import { clearReadCache, expireRead, rememberRead } from "../net/readCache.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
-import { PLAYER_SEARCH_DEBOUNCE_MS, STATS_LOADING_AFTER_MS } from "../stats/config.ts";
+import {
+  PLAYER_SEARCH_DEBOUNCE_MS,
+  STATS_LOADING_AFTER_MS,
+  STATS_LOADING_POLL_MS,
+  STATS_LOADING_TICK_MS,
+} from "../stats/config.ts";
 import { EMPTY_LOG } from "../stats/model.ts";
 import { PLAIN_TEXT_KEY } from "../stats/PlainText.tsx";
 import { recordGame, resetPlayerStats } from "../stats/store.ts";
@@ -276,6 +281,19 @@ function requested(pathname: string): URL[] {
     .mocked(fetch)
     .mock.calls.map(([input]) => new URL(String(input), window.location.origin))
     .filter((url) => url.pathname === pathname);
+}
+
+/** The card statistics' progress bar's fill, as the percentage its width draws (R5219000). */
+function barDrawn(): number {
+  const fill = screen.getByRole("progressbar").firstElementChild;
+  return fill instanceof HTMLElement ? Number.parseFloat(fill.style.width) : Number.NaN;
+}
+
+/** Moves the page's faked clock on by `ms`, letting what it wakes run. */
+async function waitOn(ms: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 }
 
 /** A key pressed wherever the focus is: the drill-down reads Escape and Tab at the window (ConfirmConcede.test.tsx). */
@@ -1277,6 +1295,65 @@ describe("R377 public statistics match type", () => {
 });
 
 describe("card statistics requests", () => {
+  it("R5186000 a Cards read that finds no answer in time while the server reports a load asks again behind the bar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let reads = 0;
+    let answerRead: (() => void) | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/loading") {
+          const load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null };
+          return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
+        }
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        reads += 1;
+        // The first read finds no answer in time; the one asked again waits until the test answers it.
+        if (reads === 1) return Promise.reject(new TypeError("Failed to fetch"));
+        return new Promise<Response>((resolve) => {
+          answerRead = () => resolve(new Response(JSON.stringify(MOCK_CARD_STATS_PROVISIONAL), { status: 200 }));
+        });
+      }),
+    );
+    render(<StatsRoute />);
+
+    await vi.waitFor(() => expect(reads).toBe(2), SLOW);
+    await waitOn(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.getByText(/^Step 2 of 3: Reading the card totals · /u)).toBeInTheDocument(), SLOW);
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
+
+    await act(async () => {
+      answerRead?.();
+    });
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
+  });
+
+  it("R5219000 the bar draws no less after the Cards tab is left and opened again while the read waits", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    render(<StatsRoute />);
+
+    await vi.waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await waitOn(STATS_LOADING_AFTER_MS + 5 * STATS_LOADING_TICK_MS);
+    const before = barDrawn();
+    fireEvent.click(screen.getByTestId(statsTestid.tabSets));
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    await waitOn(2 * STATS_LOADING_POLL_MS);
+    fireEvent.click(screen.getByTestId(statsTestid.tabCards));
+    await waitOn(0);
+    expect(barDrawn()).toBeGreaterThanOrEqual(before);
+
+    await act(async () => {
+      held[0]!.answer(MOCK_CARD_STATS_PROVISIONAL);
+    });
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
   it("a filter changed while the table loads ends on the newer figures, never on the canceled request's failure", async () => {
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);

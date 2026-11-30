@@ -22,7 +22,6 @@ import {
   withVoiceText,
 } from "./soundTables.ts";
 import {
-  effectFor,
   effectsFor,
   emoteLineFor,
   emoteVoiceDef,
@@ -661,29 +660,30 @@ describe("R655 parseCardAudio's shape errors", () => {
   });
 });
 
-describe("R655 hookFor, lineFor and effectFor", () => {
+describe("R655 hookFor, lineFor and effectsFor", () => {
   const table = parseCardAudio(fixture(), CATALOG);
 
   it("R655 reads a hook that is a line alone", () => {
     expect(hookFor(table, "core-004", "play")).toEqual({ voice: "hustler", text: "Double or nothing, baby!" });
     expect(lineFor(table, "core-004", "play")).toEqual({ text: "Double or nothing, baby!", persona: SAY });
-    expect(effectFor(table, "core-004", "play")).toBeNull();
+    expect(effectsFor(table, "core-004", "play")).toEqual([]);
   });
 
   it("R655 reads a hook that is an effect alone", () => {
     expect(hookFor(table, "core-004", "attack")).toEqual({ effect: "zip" });
     expect(lineFor(table, "core-004", "attack")).toBeNull();
-    expect(effectFor(table, "core-004", "attack")).toEqual({ name: "zip", effect: { sfx: "whoosh", pitch: 1, gain: 1 } });
-    expect(effectFor(table, "core-018", "cast")).toEqual({
-      name: "thud",
-      effect: { sfx: "impact", pitch: 0.6, gain: 1, params: { amount: 8 } },
-    });
+    expect(effectsFor(table, "core-004", "attack")).toEqual([
+      { name: "zip", effect: { sfx: "whoosh", pitch: 1, gain: 1 } },
+    ]);
+    expect(effectsFor(table, "core-018", "cast")).toEqual([
+      { name: "thud", effect: { sfx: "impact", pitch: 0.6, gain: 1, params: { amount: 8 } } },
+    ]);
   });
 
   it("R655 reads a hook that is both a line and an effect", () => {
     expect(hookFor(table, "core-004", "death")).toEqual({ voice: "hustler", text: "House always wins.", effect: "thud" });
     expect(lineFor(table, "core-004", "death")).toEqual({ text: "House always wins.", persona: SAY });
-    expect(effectFor(table, "core-004", "death")?.name).toBe("thud");
+    expect(effectsFor(table, "core-004", "death").map(({ name }) => name)).toEqual(["thud"]);
   });
 
   it("R655 reads nothing for the sentinel, an unknown id or a hook the card does not carry", () => {
@@ -691,12 +691,12 @@ describe("R655 hookFor, lineFor and effectFor", () => {
       for (const defId of [HIDDEN_DEF_ID, "core-999", "toString", "constructor"]) {
         expect(hookFor(table, defId, hook), `${defId} ${hook}`).toBeNull();
         expect(lineFor(table, defId, hook), `${defId} ${hook}`).toBeNull();
-        expect(effectFor(table, defId, hook), `${defId} ${hook}`).toBeNull();
+        expect(effectsFor(table, defId, hook), `${defId} ${hook}`).toEqual([]);
       }
     }
     expect(entryFor(table, HIDDEN_DEF_ID)).toBeNull();
     expect(hookFor(table, "core-005", "attack")).toBeNull();
-    expect(effectFor(table, "core-005", "cast")).toBeNull();
+    expect(effectsFor(table, "core-005", "cast")).toEqual([]);
     // A card the catalog holds but the file has no entry for.
     expect(entryFor(table, "core-041")).toBeNull();
   });
@@ -764,10 +764,9 @@ describe("R655 hookFor, lineFor and effectFor", () => {
     expect(draws, "a single line, or none, draws nothing").toBe(4);
   });
 
-  it("R5188000 effectsFor lists a hook's effects in order, and effectFor reads the first", () => {
+  it("R5188000 effectsFor lists a hook's effects in order", () => {
     const t = pooled();
     expect(effectsFor(t, "core-004", "attack").map(({ name }) => name)).toEqual(["zip", "thud"]);
-    expect(effectFor(t, "core-004", "attack")?.name).toBe("zip");
     expect(effectsFor(t, "core-004", "play")).toEqual([]);
     expect(effectsFor(table, "core-004", "death")).toEqual([
       { name: "thud", effect: { sfx: "impact", pitch: 0.6, gain: 1, params: { amount: 8 } } },
@@ -778,7 +777,7 @@ describe("R655 hookFor, lineFor and effectFor", () => {
   it("R655 CARD_AUDIO is the shipped card-audio.json5 with its words, parsed against the shipped catalog", () => {
     expect(CARD_AUDIO).toEqual(parseCardAudioText(shippedText(), SHIPPED_CATALOG, VOICE_TEXT));
     expect(Object.keys(CARD_AUDIO.cards)).toEqual(Object.keys(SHIPPED_CATALOG));
-    expect(effectFor(CARD_AUDIO, "core-066", "attack")?.name).toBe("rumble");
+    expect(effectsFor(CARD_AUDIO, "core-066", "attack")[0]?.name).toBe("rumble");
   });
 
   /** A table that writes no words, and the words for it, as voice-text.json holds them. */

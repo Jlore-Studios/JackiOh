@@ -91,18 +91,29 @@ export async function askAgain(cause: unknown, ask: () => Promise<StatsLoading> 
 type BarView = { share: number; words: string };
 
 /**
+ * R5219000: one read's wait as the bar has drawn it, kept by the page across the bar's mounts: when the page
+ * began to wait (`since`) and the most the bar has drawn (`share`). The page clears it once its read stops
+ * waiting, so the next read's bar starts afresh.
+ */
+export type LoadCarry = { since: number; share: number };
+
+/**
  * The progress bar, drawn while it is mounted (the page mounts it while its read waits). From
  * `STATS_LOADING_AFTER_MS` on, whether or not the server has answered, it redraws every
  * `STATS_LOADING_TICK_MS` on the page's own clock, and asks the server every `STATS_LOADING_POLL_MS`. A
  * reported load's elapsed time is carried forward between answers; with none reported, the page's own wait
- * stands in. The bar never draws less than it drew (R5219000).
+ * stands in. The bar never draws less than it drew (R5219000), mounted again or not when the page passes a
+ * `carryRef`: the page's wait and the share drawn are kept there, so a bar mounted again while the same read
+ * waits (the page's tab left and opened again) is timed from that read's wait and starts from the share drawn.
+ * Without one, the bar is timed from its own mount.
  */
-export function StatsLoadProgress(): ReactElement | null {
+export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarry | null } }): ReactElement | null {
   const [view, setView] = useState<BarView | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    const mountedAt = Date.now();
+    const carry = carryRef?.current ?? { since: Date.now(), share: 0 };
+    if (carryRef !== undefined) carryRef.current = carry;
     let heard: { answer: StatsLoading; at: number } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let ticker: ReturnType<typeof setInterval> | undefined;
@@ -119,22 +130,24 @@ export function StatsLoadProgress(): ReactElement | null {
       const now = Date.now();
       const last = heard;
       const answer = last?.answer ?? null;
-      const elapsed = last !== null && last.answer.loading ? last.answer.elapsedMs + (now - last.at) : now - mountedAt;
-      const share = loadShare(elapsed, answer?.expectedMs ?? null);
-      const words = loadWords(answer, elapsed);
-      setView((before) => ({ share: Math.max(before?.share ?? 0, share), words }));
+      const elapsed = last !== null && last.answer.loading ? last.answer.elapsedMs + (now - last.at) : now - carry.since;
+      carry.share = Math.max(carry.share, loadShare(elapsed, answer?.expectedMs ?? null));
+      setView({ share: carry.share, words: loadWords(answer, elapsed) });
     };
-    timer = setTimeout(() => {
-      void ask();
-      draw();
-      ticker = setInterval(draw, STATS_LOADING_TICK_MS);
-    }, STATS_LOADING_AFTER_MS);
+    timer = setTimeout(
+      () => {
+        void ask();
+        draw();
+        ticker = setInterval(draw, STATS_LOADING_TICK_MS);
+      },
+      Math.max(0, carry.since + STATS_LOADING_AFTER_MS - Date.now()),
+    );
     return () => {
       controller.abort();
       clearTimeout(timer);
       clearInterval(ticker);
     };
-  }, []);
+  }, [carryRef]);
 
   if (view === null) return null;
   return (
