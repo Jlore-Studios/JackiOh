@@ -20833,6 +20833,13 @@
     "5474": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T00:14:51Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: none of the five hard lines holds (no engine rules, AI, cross-crate design, migration, or ~40 files) \u2014 one web component plus its tests, one dictionary entry, one ruling and one docs row"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
