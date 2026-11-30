@@ -152,9 +152,9 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const PHOENIX: &str = "felinorsvshumans-195"; // Phoenix Protocol: Cry: Give your other Units Reborn.
-    const REDUNDANT_COPY: &str = "felinorsvshumans-133"; // Redundant Copy: when a friendly Unit dies, summon a copy of it.
-    const DEEPFAKE: &str = "felinorsvshumans-143"; // Deepfake: summon a copy of an enemy Unit for yourself.
+    const PHOENIX: &str = "felinorsvshumans-195"; // Plagiarized: Phoenix Protocol: Cry: Give your other Units Reborn.
+    const REDUNDANT_COPY: &str = "felinorsvshumans-133"; // Plagiarized: Redundant Copy: when a friendly Unit dies, summon a copy of it.
+    const DEEPFAKE: &str = "felinorsvshumans-143"; // Plagiarized: Deepfake: summon a copy of an enemy Unit for yourself.
 
     fn board(radiant: bool, seed: &str, p2_hand: Value) -> Scenario {
         scenario(json!({
