@@ -1,10 +1,8 @@
 package deliver
 
-// The merge gates on a condition (#2986, section 1; the owner's decision of 2026-11-04, amended the
-// same day; `config/merge.go`, `internal/mergegate`): what a path off `review_paths` must not hold
-// for its pull request to merge itself, read from the branch's files with no model. `autoMerge`
-// asks after the review paths, and says in its comment which conditional paths merged themselves
-// and why, or what sends the pull request to a person.
+// The merge gates on a condition (#2986, section 1; `config/merge.go`, `internal/mergegate`): what a path off
+// `review_paths` must not hold for its pull request to merge itself, read from the branch's files with no
+// model.
 
 import (
 	"fmt"
@@ -24,8 +22,6 @@ const (
 	LocksOK     = "no new package in the locks"
 )
 
-// branchRef is the ref the branch's head is read at: the deliver job's own copy (`deliver/<branch>`)
-// or GitHub's, fetched; "" when neither is there.
 func (x *Deliverer) branchRef(branch string) string {
 	x.fetch(x.Cfg.DefaultBranch, false)
 	local := "deliver/" + branch
@@ -42,10 +38,9 @@ func (x *Deliverer) branchRef(branch string) string {
 	return ref
 }
 
-// mergeGates is why the branch's change goes to a person though no review path matched: a migration
-// that loses data, changes access, or edits or deletes one `main` has; a lock that gains a package
-// `main`'s lock lacks; a Cargo manifest naming a package its lock does not hold; "" when none does.
-// `notes` says which conditional paths it changes and why each merges itself, for the comment.
+// mergeGates is why the branch's change goes to a person though no review path matched: a migration that loses
+// data, changes access, or edits or deletes one `main` has; a lock that gains a package `main`'s lock lacks; a
+// Cargo manifest naming a package its lock does not hold; "" when none does.
 func (x *Deliverer) mergeGates(branch string) (person string, notes []string) {
 	if len(x.Cfg.MigrationPaths) == 0 && len(x.Cfg.LockFiles) == 0 {
 		return "", nil
@@ -96,8 +91,6 @@ func (x *Deliverer) mergeGates(branch string) (person string, notes []string) {
 	return "", notes
 }
 
-// lockGains is why lock `p` at `ref` goes to a person (it is gone, cannot be read, or names a package
-// the lock at `base` lacks), or "".
 func (x *Deliverer) lockGains(base, ref, p string) string {
 	text, ok := x.Repo.Show(ref, p)
 	if !ok {
@@ -157,7 +150,6 @@ func (x *Deliverer) unlocked(ref, p string) string {
 	}
 }
 
-// namesOf is `a`, `b` and `c`, at most `GateNames` of them.
 func namesOf(paths []string) string {
 	shown := ticked(headN(paths, GateNames))
 	if len(paths) > GateNames {
@@ -166,7 +158,6 @@ func namesOf(paths []string) string {
 	return shown
 }
 
-// packagesOf is "the package `a`" or "the packages `a`, `b`".
 func packagesOf(names []string) string {
 	if len(names) == 1 {
 		return "the package `" + names[0] + "`"

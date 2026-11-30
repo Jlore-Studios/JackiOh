@@ -22,22 +22,14 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
 
-// ------------------------------------------------------------------ a split (#60)
-
-// SplitOut is Deliverer._split_out.
-//
-// A split's end: open its sub-issues, or close a tree whose close-out found it done.
-//
-// The tree is checked again here (`split.from_dict`), not trusted from the model job. The
-// sub-issues are opened in build order, each with its plan as the **Plan** section of its
-// description (which both bots build from without planning again), its type labels as far
-// as the repository has them, the parent's priority, its difficulty, and the queue label of
-// whoever builds it: this bot's for `split` and `fullsend`, the other bot's for `split-bot`.
-// Then they become GitHub sub-issues of the parent, linked by "blocked by", and the parent
-// becomes a tree (`squishy:tree`) with a checklist.
-//
-// A fullsend split (#505) first makes the parent's own branch from `main`'s head, the branch
-// its parts land on (`_land_part`), and each part's record says so (`onto`, `part_of`).
+// SplitOut is Deliverer._split_out: a split's end: open its sub-issues, or close a tree whose close-out found
+// it done. The sub-issues are opened in build order, each with its plan as the **Plan** section of its
+// description (which both bots build from without planning again), its type labels as far as the repository
+// has them, the parent's priority, its difficulty, and the queue label of whoever builds it: this bot's for
+// `split` and `fullsend`, the other bot's for `split-bot`. Then they become GitHub sub-issues of the parent,
+// linked by "blocked by", and the parent becomes a tree (`squishy:tree`) with a checklist. A fullsend split
+// (#505) first makes the parent's own branch from `main`'s head, the branch its parts land on (`_land_part`),
+// and each part's record says so (`onto`, `part_of`).
 func (x *Deliverer) SplitOut(number int) {
 	tree := splitmod.FromDict(x.Result.Get("tree"), splitmod.Difficulties)
 	mode := py.OrStr(x.Plan.Get("mode"), "split")
@@ -174,8 +166,8 @@ func (x *Deliverer) SplitOut(number int) {
 	x.log(fmt.Sprintf("#%d: split into %s", number, strings.Join(shown, ", ")))
 }
 
-// The branch a fullsend tree's parts land on (#505): the parent's own, made from `main`'s
-// head when GitHub does not have it yet. `(branch, problem)`.
+// The branch a fullsend tree's parts land on (#505): the parent's own, made from `main`'s head when GitHub
+// does not have it yet. `(branch, problem)`.
 func (x *Deliverer) integrationBranch(number int) (string, string) {
 	onto := queue.BranchForIssue(number)
 	defaultBranch := x.Cfg.DefaultBranch
@@ -199,16 +191,12 @@ func (x *Deliverer) integrationBranch(number int) (string, string) {
 	return onto, ""
 }
 
-// LandPart is Deliverer._land_part.
-//
-// A fullsend part's end (#505): its change lands on its tree's branch (`onto`), never on
-// `main`, with no pull request. It fast-forwards the branch, or joins the parts that landed
-// while it was built in a merge commit; the branch is never pushed with force. A part that
-// conflicts with them, or loses the race to push twice, is kept on its own branch instead
-// (`parked` on the parent's record), for the reconcile to merge. The bundle is refused as
-// `_publish` refuses one: the head the result names, descending from where the work started,
-// no forbidden path, no conflict marker. Either way the part closes as done: the reconcile
-// checks and reviews every part at once.
+// LandPart is Deliverer._land_part: a fullsend part's end (#505): its change lands on its tree's branch
+// (`onto`), never on `main`, with no pull request. It fast-forwards the branch, or joins the parts that landed
+// while it was built in a merge commit; the branch is never pushed with force. A part that conflicts with
+// them, or loses the race to push twice, is kept on its own branch instead (`parked` on the parent's record),
+// for the reconcile to merge. The bundle is refused as `_publish` refuses one: the head the result names,
+// descending from where the work started, no forbidden path, no conflict marker.
 func (x *Deliverer) LandPart(number int) {
 	onto, parent := py.Str(x.Plan.Get("onto")), py.MustInt(x.Plan.Get("part_of"))
 	sha, problem := x.land(onto, number)
@@ -241,12 +229,10 @@ func (x *Deliverer) LandPart(number int) {
 		x.Ctx.Store.Update(change, fmt.Sprintf("#%d parked for #%d", number, parent))
 	} else {
 		if x.Repo.Rev("origin/"+own) != "" {
-			// A cut-off run's work, kept there, is on `onto` now.
 			x.try(func() { x.GH.DeleteBranch(own) })
 		}
 		if slices.Contains(py.Each(x.Record(parent).Get("parked")), any(own)) {
-			// Parked before and sent back (#2748): it landed this time, so the reconcile has no
-			// branch of it to merge.
+			// Parked before and sent back (#2748): it landed this time, so the reconcile has no branch of it to merge.
 			x.Ctx.Store.Update(func(state *pyjson.Object) any {
 				entry := statemod.Item(state, parent)
 				kept := []any{}
@@ -278,8 +264,8 @@ func (x *Deliverer) LandPart(number int) {
 	x.try(func() {
 		x.GH.UpdateIssue(number, pyjson.New("state", "closed", "state_reason", "completed"))
 	})
-	// Who built it (`built_by`), whom its tree's reconcile may send it back to (#2748); the findings
-	// of a send-back it answered are answered.
+	// Who built it (`built_by`), whom its tree's reconcile may send it back to (#2748); the findings of a
+	// send-back it answered are answered.
 	x.remember(number, pyjson.New("landed", sha, "parked_on", parked, "last_findings", []any{}, "question", "",
 		"failures", 0, "forced", false, "interruptions", 0, "died", 0, "pending_request", false,
 		"built_by", x.Provider.ID))
@@ -289,15 +275,12 @@ func (x *Deliverer) LandPart(number int) {
 	}, fmt.Sprintf("#%d landed", number))
 }
 
-// SendBack is a fullsend reconcile's end when it sent parts back (#2748, section 2): it found them
-// largely wrong. Each part it named that may still go back (`plan.SendBackable`, read again here
-// from the state, never from the model job) is reopened, made the owner's of the subscription that
-// built it (`owner_why`: sent back by the reconcile), and queued as a part build onto the tree's
-// branch again, with the findings on its record (`sent_back`) for its prompt, and its count
-// (`send_backs`) one higher. The parent goes back to waiting for its parts (`bot:tree`, its mode
-// label off), and the sweep queues its reconcile again once they have closed (`sweep.Trees`).
-// Nothing of the reconcile's own run is pushed. A run that named no part that may go back fails,
-// as a run that produced nothing does.
+// SendBack is a fullsend reconcile's end when it sent parts back (#2748, section 2): it found them largely
+// wrong. Each part it named that may still go back (`plan.SendBackable`, read again here from the state, never
+// from the model job) is reopened, made the owner's of the subscription that built it (`owner_why`), and
+// queued as a part build onto the tree's branch again, with the findings on its record (`sent_back`) for its
+// prompt, and its count (`send_backs`) one higher. The parent goes back to waiting for its parts (`bot:tree`),
+// and the sweep queues its reconcile again once they have closed (`sweep.Trees`).
 func (x *Deliverer) SendBack(parent int) {
 	allowed := map[int]*pyjson.Object{}
 	for _, entry := range pyjson.Objs(planmod.SendBackable(x.Ctx, parent)) {
@@ -370,8 +353,6 @@ func (x *Deliverer) SendBack(parent int) {
 		"itself.%s", x.link(), x.builtOn(), strings.Join(sent, ", "), onto, limit, report))
 }
 
-// Push the part's bundle onto `onto`: `(sha landed, problem)`, and `("", "")` when it
-// conflicts with what is there, or the push lost the race twice.
 func (x *Deliverer) land(onto string, number int) (string, string) {
 	name := x.Result.Get("bundle")
 	branch := py.OrStr(x.Plan.Get("branch"), "")
@@ -429,14 +410,11 @@ func (x *Deliverer) land(onto string, number int) (string, string) {
 		}); !ok {
 			return target, ""
 		}
-		// Another part landed first: read the branch again, and try once more.
 		x.fetch(onto, false)
 	}
 	return "", ""
 }
 
-// A merge commit of `local` onto `tip`, made without a worktree, or "" when the two
-// conflict.
 func (x *Deliverer) mergeCommit(tip string, local string, message string) string {
 	probe := x.Repo.Run(false, 600, nil, "merge-tree", "--write-tree", "--no-messages", tip, local)
 	tree := ""
@@ -453,8 +431,6 @@ func (x *Deliverer) mergeCommit(tip string, local string, message string) string
 		"-m", message).Stdout)
 }
 
-// Keep a part that could not land on its own branch, for the reconcile: "" when it is
-// there, or the problem.
 func (x *Deliverer) park(own string) string {
 	if x.Cfg.DryRun {
 		x.log("dry run: would keep the part on " + own)
@@ -470,20 +446,15 @@ func (x *Deliverer) park(own string) string {
 	return ""
 }
 
-// CyclesCap is Deliverer._cycles_cap: in-run review verdict rounds for this item's difficulty
-// (#725).
+// CyclesCap is Deliverer._cycles_cap: in-run review verdict rounds for this item's difficulty (#725).
 func (x *Deliverer) CyclesCap() int {
 	return py.MustInt(x.Cfg.MaxReviewCycles.GetOr(py.OrStr(x.Plan.Get("difficulty"), "medium"), 3))
 }
 
-// Verdict rounds this item used with its current owner, and that owner's tier (#725),
-// for the record: usage pauses and infra never reach a verdict, so they never spend one.
 func (x *Deliverer) rounds() (int, string) {
 	return py.MustInt(py.Or(x.Result.Get("verdict_rounds"), 0)), py.OrStr(x.Result.Get("round_tier"), "")
 }
 
-// The tier of the seat that just reviewed this pull request (#725): the auditor, which owns the
-// revision that answers its findings (#2748), fixes and pushes it on its seat of that tier.
 func (x *Deliverer) auditTier() string {
 	seats := x.Plan.Obj("seats")
 	tier := ""
@@ -496,8 +467,6 @@ func (x *Deliverer) auditTier() string {
 	return x.Provider.Tier
 }
 
-// The first words of a comment on a build or revision that was not approved: the real
-// round count, and the real reason when it stopped before its last round.
 func (x *Deliverer) notApprovedHead() string {
 	rounds := pyLen(py.Or(x.Result.Get("cycles"), []any{}))
 	limit := x.CyclesCap()
@@ -512,8 +481,6 @@ func (x *Deliverer) whyMd() string {
 	return failures.Why(objList(x.Result.Get("cycles")), x.CyclesCap(), py.OrStr(x.Result.Get("reason"), ""))
 }
 
-// Label a run that used every round `bot:stuck`, for a person to review; the sentence
-// that says so, or "" for one that stopped sooner.
 func (x *Deliverer) markStuck(numbers ...int) string {
 	if !failures.Stuck(objList(x.Result.Get("cycles")), x.CyclesCap()) {
 		return ""
@@ -527,7 +494,6 @@ func (x *Deliverer) markStuck(numbers ...int) string {
 		"above before anyone tries again. ", config.LabelStuck)
 }
 
-// An approval clears `bot:stuck`.
 func (x *Deliverer) unstick(numbers ...int) {
 	for _, number := range numbers {
 		if number != 0 && x.Labels(number)[config.LabelStuck] {
@@ -536,8 +502,6 @@ func (x *Deliverer) unstick(numbers ...int) {
 	}
 }
 
-// inRunVerdicts is `sum(1 for c in self.result.get("cycles") or [] if isinstance(c.get("review"),
-// dict) and c["review"].get("verdict") in ("approve", "changes"))`.
 func (x *Deliverer) inRunVerdicts() int {
 	n := 0
 	for _, c := range objList(x.Result.Get("cycles")) {
@@ -550,7 +514,6 @@ func (x *Deliverer) inRunVerdicts() int {
 	return n
 }
 
-// What a change built without a shipping review in its run went through.
 func (x *Deliverer) selfCheckSaid() string {
 	rounds := 0
 	for _, c := range objList(x.Result.Get("cycles")) {
@@ -588,7 +551,6 @@ func (x *Deliverer) createPull(title string, branch string, body string, draft b
 	return pull
 }
 
-// Revise is Deliverer._revise.
 func (x *Deliverer) Revise(number int, status string) {
 	botPR := x.Plan.Truthy("bot_pr")
 	if status == "failed" {
@@ -613,11 +575,9 @@ func (x *Deliverer) Revise(number int, status string) {
 		x.askDecision(number, "revise", "I need a decision before I can revise this.", "", py.OrStr(question, ""))
 		return
 	}
-	// As the run found it: the source and the clearance `_carry` reads are reset below.
 	before := x.Record(number)
 	started := before.Get("started_at")
 	if status == "built" && !botPR {
-		// No review run follows on a person's pull request: unreviewed work is not pushed.
 		status = "not_approved"
 	}
 	if status != "approved" && status != "built" {
@@ -645,7 +605,6 @@ func (x *Deliverer) Revise(number int, status string) {
 		return
 	}
 	approved := status == "approved"
-	// Pushed for its own review run on this subscription (#2748, 2026-11-02), auto-merge off.
 	chained := status == "built" && botPR && x.chained()
 	pushed, problem := x.publish(approved)
 	if problem != "" {
@@ -666,14 +625,11 @@ func (x *Deliverer) Revise(number int, status string) {
 	report := py.SliceTo(py.OrStr(x.Result.Get("report"), ""), ReportChars)
 	rerun := !pushed && x.Record(number).Truthy("ci_run_id")
 	onHead := x.Record(number).Truthy("ci_on_head")
-	// The head a CI fix pushed: CI red on it is a strike (`events.on_ci`, #316).
 	fixed := pyjson.New()
 	if pushed && x.Record(number).Get("source") == "ci" {
 		fixed.Set("ci_fixed_head", py.OrStr(x.Result.Get("head"), ""))
 	}
 	rounds, roundTier := x.rounds()
-	// The audit it answered, if any, is answered: a later revision (a CI fix, a person's request)
-	// answers no audit's tier (#2748).
 	x.remember(number, pyjson.New("feedback_since", started, "failures", 0, "source", "", "last_findings", []any{},
 		"question", "", "verdict_rounds", rounds, "round_tier", roundTier,
 		"self_check_findings", py.Or(x.Result.Get("self_check_findings"), []any{}), "audit_tier", "").Update(fixed))
@@ -682,8 +638,8 @@ func (x *Deliverer) Revise(number int, status string) {
 		note = "\n\nI changed nothing: the reviewer agreed no change was needed."
 		switch {
 		case rerun && onHead:
-			// A CI fix of the head's own CI: run again with no commit while the head has re-runs
-			// left (`ci_reruns`, #2948), and a person's once it has none.
+			// A CI fix of the head's own CI: run again with no commit while the head has re-runs left (`ci_reruns`,
+			// #2948), and a person's once it has none.
 			said, ok := x.rerunHead(number, py.OrStr(x.Result.Get("start"), ""), false)
 			if !ok {
 				x.ciStuck(number, said)
@@ -698,8 +654,8 @@ func (x *Deliverer) Revise(number int, status string) {
 	mergeNote := ""
 	if botPR {
 		pull := x.GH.GetPull(number)
-		// The commit the reviewer approved: what was pushed, or with nothing pushed, where
-		// the work started. Someone may have pushed meanwhile; that head nobody reviewed.
+		// The commit the reviewer approved: what was pushed, or with nothing pushed, where the work started. Someone
+		// may have pushed meanwhile; that head nobody reviewed.
 		reviewed := py.OrStr(x.Result.Get("start"), "")
 		if pushed {
 			reviewed = py.OrStr(x.Result.Get("head"), "")
