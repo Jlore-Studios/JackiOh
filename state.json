@@ -23181,15 +23181,8 @@
       "taken_asks": []
     },
     "5564": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46505435696",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T20:41:13Z",
-        "until": "2026-11-30T21:11:13Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T20:41:02Z",
         "difficulty": "medium",
@@ -23208,10 +23201,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": " change | What changes |\n- |---|---|---|\n- | `apps/web/src/collection/OwnedCards.tsx` | change | `activeFilters` (`:192-204`): add the missing `filter.excludedCosts.size +` term |\n- | `apps/web/src/collection/collection.test.tsx` | change | Three new `it(\"R3734000 \u2026\")` tests beside the sheet test (`:412-431`), reusing `mount`, `shown`, `expected`, `narrows`, `SAMPLE` |\n- | `apps/web/src/game/deckbuilder/browse.test.tsx` | change | One guard `it(\"R5528000 \u2026\")` test plus adding `DB_FILTER_TOGGLE` to the existing `testids.ts` import |\n- Do not touch: `.github/`, `.harness/`, `.squishy/`, `bot/`, any `crates/` or `apps/` code outside these three files, `spec/` (no ruling note changes), `FilterBar.tsx`, `filters.ts`, `BrowsePanel.tsx`, or any CSS. Governing spec: \u00a710.10, R3734000 (Filters button with the chips-on count, sheet at 102\u2026\n- ## Steps\n- 1. Re-read the three code sites: `OwnedCards.tsx:192-204` (the count), `BrowsePanel.tsx:46-58` (the button text), and `FilterBar.tsx:186-219` (the deck builder's count and its \"cost chips are never folded away\" comment at `:189`). Confirm no other file sums chip sets (only these two do).\n- 2. In `OwnedCards.tsx`, in `activeFilters`, insert one line `filter.excludedCosts.size +` directly after the `filter.excludedSets.size +` line, keeping the existing one-term-per-line style. Touch nothing else in the file and add no comment (a citation-free line keeps `cargo jackioh spec check` quie\u2026\n- 3. In `collection.test.tsx`, inside `describe(\"R3734000 the Cards tab: search, filters, sorts and ownership over one grid\")` right after the existing sheet test, add `it(\"R3734000 excluding a cost chip in the sheet counts it on the Filters button\")`: `stubTabletNarrow(true)` in try/finally (copy `:\u2026\n- 4. In the same `describe`, add `it(\"R3734000 a cost chip cycles include, exclude, off on the Filters button\")`: narrow, `mount()`, open the sheet once, keep it open, and read the still-mounted `T.filtersOpen` button after each click \u2014 1st click: chip `aria-pressed=\"true\"`, button \"Filters \u00b7 1\"; 2nd\u2026\n- 5. In the same `describe`, add `it(\"R3734000 Clear filters turns the Filters button off after an excluded cost chip\")`: narrow, `mount()`, open sheet, click the cost chip twice, close the sheet, assert \"Filters \u00b7 1\", click `DB_FILTER_CLEAR` (already imported; the toolbar part is always rendered), t\u2026\n- 6. In `browse.test.tsx`, add `DB_FILTER_TOGGLE` to the existing `testids.ts` import and add `it(\"R5528000 the deck builder's Filters toggle leaves the cost chips out of its count\")`: `mount()` (the file's `DeckWorkshop` helper at `:251`), take `screen.getByTestId(DB_FILTER_TOGGLE)`, assert it reads\u2026\n- 7. Run the Tests commands below, then typecheck, eslint on the three files, and `cargo jackioh spec check`. Name no test `R5528000 \u2026` inside `collection.test.tsx` and cite no R-id in comments there: R5528000's `proven_in` does not list that file, so any such citation fails spec check; `R3734000 \u2026` \u2026\n- ## Tests\n- - `apps/web/src/collection/collection.test.tsx`: `R3734000 excluding a cost chip in the sheet counts it on the Filters button` (acceptance 1; fails before the fix, passes after); `R3734000 a cost chip cycles include, exclude, off on the Filters button` (acceptance 2); `R3734000 Clear filters turns \u2026\n- - `apps/web/src/game/deckbuilder/browse.test.tsx`: `R5528000 the deck builder's Filters toggle leaves the cost chips out of its count` (acceptance 4; passes before and after \u2014 it guards against changing the deck builder's count). Command: `pnpm --dir apps/web test src/game/deckbuilder/browse.test.t\u2026\n- - Typecheck: `pnpm --dir apps/web typecheck`. Lint the touched files: `pnpm exec eslint apps/web/src/collection/OwnedCards.tsx apps/web/src/collection/collection.test.tsx apps/web/src/game/deckbuilder/browse.test.tsx`. Spec index: `cargo jackioh spec check`.\n- ## Done when\n- - [ ] At 1024 px and under, excluding a cost chip in the Collection's sheet makes the button read \"Filters \u00b7 1\", and that test fails on today's code.\n- - [ ] Clicking an included cost chip again keeps \"Filters \u00b7 1\"; a third click returns exact \"Filters\".\n- - [ ] Clear filters returns the button to exact \"Filters\" with the full grid.\n- - [ ] The deck builder's Filters toggle still reads exact \"Filters\" with `data-active=\"false\"` after cost include and exclude.\n- - [ ] Both web test files pass, plus typecheck, eslint on the three files, and `cargo jackioh spec check`.\n- ## Risks\n- - Changing the deck builder's count by mistake (its cost exclusion is deliberate: the cost row never folds). Avoided by not touching `FilterBar.tsx` at all; the browse guard test proves its toggle still ignores costs.\n- - `cargo jackioh spec check` failing on R-id citations: a test named `R<n> \u2026` must live in a file that ruling's `proven_in` lists. Avoided by naming only `R3734000 \u2026` in `collection.test.tsx` and only `R5528000 \u2026` in `browse.test.tsx`, with no R-ids in added comments.\n- - False-pass on the button text: `toHaveTextContent(\"Filters\")` matches \"Filters \u00b7 1\". Avoided by asserting exact `textContent` for every plain-\"Filters\" expectation.\n- - No hidden-information or rules impact: the fix only counts filter state the client already holds; what cards show is unchanged (`matchesFilter` already hid excluded costs).\n- ## Open questions\n- None. The one open choice in the issue (shared helper vs one-term fix) is settled here: the one-term fix, which the issue explicitly allows, because a shared helper would touch the deck builder's deliberately different count and risks breaking acceptance item 4 for no functional gain.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5564 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5564/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T20:22:35Z",
       "owner_why": "it plans it",
@@ -23224,9 +23216,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T20:20:09Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46505435696",
+      "run_id": "pending:b9daf452-1796071395",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T20:22:35Z",
+      "started_at": "2026-11-30T20:43:42Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23234,9 +23226,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T20:43:01Z",
+    "at": "2026-11-30T20:43:42Z",
     "url": "",
-    "what": "build #5563 on muse"
+    "what": "build #5564 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T20:29:26Z",
