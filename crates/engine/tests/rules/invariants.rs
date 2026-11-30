@@ -2637,6 +2637,7 @@ mod i19 {
         RollBackArgs, RollBackSides, record_board_snapshot, roll_back,
     };
     use jackioh_engine::subsystems::rotation::{RotationArgs, RotationDirection, rotate_rings};
+    use jackioh_engine::testkit::seams::{GameStep, RunCard, RunSpan, RunStream, push_stream};
 
     use crate::rules::fixtures::combat::stacker;
     use crate::rules::fixtures::harness::run_effect;
@@ -2645,18 +2646,33 @@ mod i19 {
         rouse, starship, void, wipe,
     };
 
-    /// I19 of one step from `before` to `after`, read as the fuzz reads it.
-    fn i19(before: &GameState, events: &[GameEvent], after: &GameState) -> Vec<String> {
+    /// I19 of one fabricated step from `before` to `after`, read as the fuzz reads it, with the run record
+    /// the engine would keep of it (R5432000, R5500000): the one its markers stand for
+    /// (`RunStream::from_markers`), with the `inner` spans a list or a game step would add over it.
+    fn i19_in(before: &GameState, events: &[GameEvent], after: &GameState, inner: &[RunSpan]) -> Vec<String> {
         let mut monitor = create_invariant_monitor(before);
         monitor.before(before, before.active, &ActionBody::EndTurn);
+        push_stream(RunStream::from_markers(&after.seed, events).with_spans(inner));
         invariant("I19", monitor.after(events, after))
     }
 
-    /// I19 of the step `act` takes on `s`.
+    /// `i19_in` with the record the markers stand for alone.
+    fn i19(before: &GameState, events: &[GameEvent], after: &GameState) -> Vec<String> {
+        i19_in(before, events, after, &[])
+    }
+
+    /// I19 of the step `act` takes on `s`, read off the run record the engine kept of it (R5500000).
     fn i19_of(s: &mut Scenario, act: impl FnOnce(&mut Scenario)) -> Vec<String> {
         let before = s.state().clone();
+        let mut monitor = create_invariant_monitor(&before);
+        monitor.before(&before, before.active, &ActionBody::EndTurn);
         act(s);
-        i19(&before, s.last_events(), s.state())
+        invariant("I19", monitor.after(s.last_events(), s.state()))
+    }
+
+    /// The record of `def_id`'s list, run by the card `id`, over `range` of a fabricated list.
+    fn by_card(range: std::ops::Range<usize>, id: &str, def_id: &str) -> RunSpan {
+        RunSpan::card(range, RunCard::named(id, def_id))
     }
 
     /// `def_id` put at `at`, Dormant with two turns left: its id.
@@ -2986,17 +3002,21 @@ mod i19 {
         events
     }
 
+    /// R4454000: a board swap or a rotation carries a Dormant card whole, in the list that made it (each
+    /// list here marked by a card's hook, so the record spans it, R5500000).
     #[test]
     fn r4454000_a_board_swap_and_a_rotation_carry_a_dormant_card_and_i19_allows_it() {
         let (before, id) = dormant_board("r4454000-swap");
         let mut swapped = before.clone();
-        let events = run_effect(
-            &mut swapped,
-            swap(SwapArgs {
-                what: Some(SwapWhat::Board),
-            }),
-            P1,
-        );
+        let events: Vec<GameEvent> = std::iter::once(marker("fx-1"))
+            .chain(run_effect(
+                &mut swapped,
+                swap(SwapArgs {
+                    what: Some(SwapWhat::Board),
+                }),
+                P1,
+            ))
+            .collect();
         let card = find_instance(&swapped, &id).expect("still on the field");
         assert_eq!(
             card.zone,
@@ -3023,7 +3043,7 @@ mod i19 {
             Some(Slumber { turns: Some(1) })
         );
         assert_eq!(i19(&swapped, &counted, &mine), Vec::<String>::new());
-        // A hit inside the swap's window is still a reach.
+        // A hit inside the swap's list is still a reach.
         let mut hit = events.clone();
         hit.push(damage_event(&id, 1));
         only(
@@ -3035,7 +3055,9 @@ mod i19 {
         // A rotation carries it along its side or across the center line, still Dormant (R14).
         for direction in [RotationDirection::Left, RotationDirection::Right] {
             let mut rotated = before.clone();
-            let events = rotate(&mut rotated, direction, false);
+            let events: Vec<GameEvent> = std::iter::once(marker("fx-1"))
+                .chain(rotate(&mut rotated, direction, false))
+                .collect();
             let card = find_instance(&rotated, &id).expect("still on the field");
             assert_ne!(
                 card.zone,
@@ -3059,7 +3081,9 @@ mod i19 {
         let last = put_dormant(&mut ends, "fx-2", slot(P1, Row::Units, 5));
         for direction in [RotationDirection::Left, RotationDirection::Right] {
             let mut rotated = ends.clone();
-            let events = rotate(&mut rotated, direction, true);
+            let events: Vec<GameEvent> = std::iter::once(marker("fx-1"))
+                .chain(rotate(&mut rotated, direction, true))
+                .collect();
             let in_hand: Vec<&CardInstance> = rotated.players[P1]
                 .hand
                 .iter()
@@ -3076,8 +3100,9 @@ mod i19 {
     }
 
     /// R5359001: a Fuse's GIGA growth bounces what the kept card now covers, a Dormant card among it, and
-    /// I19 allows the bounce after the growing `fused`; with no growth before it, the bounce is a reach. A
-    /// hull's `starshipFused` after a growth's bounces still frees the hull's own fuse (R1852000).
+    /// I19 allows the bounce after the growing `fused` in the same list (R5500000); with no growth before
+    /// it, the bounce is a reach. A hull's `starshipFused` after a growth's bounces still frees the hull's
+    /// own fuse (R1852000).
     #[test]
     fn r5359001_a_giga_growth_bounces_a_dormant_card_and_i19_allows_it() {
         let (before, id) = dormant_board("r5359001-i19");
@@ -3094,7 +3119,11 @@ mod i19 {
         assert_eq!(
             i19(
                 &before,
-                &[fused_event("i19-gone", &kept, "fx-1"), bounce.clone()],
+                &[
+                    marker("fx-1"),
+                    fused_event("i19-gone", &kept, "fx-1"),
+                    bounce.clone()
+                ],
                 &after
             ),
             Vec::<String>::new()
@@ -3196,6 +3225,8 @@ mod i19 {
     /// R4604013 (handicapped fuzz seed 12125): a sweep whose Cry first plays another Spell (a fused Call to
     /// Chaos and A Glimpse into the Endless Sea, R43) has its run back once that Spell resolves, so its
     /// exile of a Dormant card is the sweep's; before the Spell resolves, the exile is the Spell's reach.
+    /// The record settles it (R5500000): the sweep's span holds the inner Spell's, so an exile after the
+    /// Spell's list ended is the sweep's, and one inside it the Spell's.
     #[test]
     fn r4604013_a_spell_a_sweep_played_resolving_gives_the_run_back_to_the_sweep() {
         let (before, id) = dormant_board("r4604013");
@@ -3229,8 +3260,19 @@ mod i19 {
             .chain(exiled.iter().cloned())
             .collect()
         };
-        assert_eq!(i19(&before, &step(&[resolved]), &swept), Vec::<String>::new());
-        only(&i19(&before, &step(&[]), &swept), &id, &["exiled", "fx-1"]);
+        // The sweep's own list, from its marker to the step's end, around the inner Spell's.
+        let outer = |events: &[GameEvent]| by_card(1..events.len(), "i19-outer", "stinkyscapeplus-079");
+        let resolved = step(&[resolved]);
+        assert_eq!(
+            i19_in(&before, &resolved, &swept, &[outer(&resolved)]),
+            Vec::<String>::new()
+        );
+        let unresolved = step(&[]);
+        only(
+            &i19_in(&before, &unresolved, &swept, &[outer(&unresolved)]),
+            &id,
+            &["exiled", "fx-1"],
+        );
     }
 
     #[test]
@@ -3274,12 +3316,124 @@ mod i19 {
             .chain(events.iter().cloned())
             .collect();
         assert_eq!(i19(&lane, &marked, &slashed), Vec::<String>::new());
-        // The Radiant face's lane answer continues the slash's run with no marker of its own (R2783000).
+        // The lane answer continues the slash's list with no marker of its own (R2783000): the record
+        // names the slash running it (R5500000).
+        let answered = [by_card(0..events.len(), "i19-slash", "stinkyscapeplus-078")];
+        assert_eq!(
+            i19_in(&lane, &events, &slashed, &answered),
+            Vec::<String>::new()
+        );
+        // The prompt it answers names no card's list: only the record does.
         let mut asked = lane.clone();
         open_prompt(&mut asked, "i19-slash-asked");
         asked.pending.as_mut().expect("a prompt").resume.def_id = "stinkyscapeplus-078".to_string();
-        assert_eq!(i19(&asked, &events, &slashed), Vec::<String>::new());
+        only(&i19(&asked, &events, &slashed), &middle, &["exiled", "no card"]);
         only(&i19(&lane, &events, &slashed), &middle, &["exiled"]);
+    }
+
+    /// p1's first main phase with an `fx-21` Dormant in p2's unit zone 1, its id, and the state after an
+    /// effect list of p1's exiles p2's board (S+ #79's `exile_board`), with the events it pushed.
+    fn swept_board(seed: &str) -> (GameState, String, GameState, Vec<GameEvent>) {
+        let (before, id) = dormant_board(seed);
+        let mut swept = before.clone();
+        let exiled = run_effect(&mut swept, exile_board(json_as(json!({ "player": "enemy" }))), P1);
+        assert!(swept.players[P2].exile.iter().any(|card| card.id == id));
+        (before, id, swept, exiled)
+    }
+
+    /// R5500000: I19 reads which card's effect list pushed each change off the run record, not off the
+    /// markers. An exile that another card's list pushes inside a sweep's marker window (a list that marks
+    /// no `hookResolving` of its own: a delayed effect, a prompt's continuation) is that card's reach, and
+    /// one a game step pushes there is no card's; the marker walk gave both to the sweep.
+    #[test]
+    fn r5500000_an_exile_another_list_pushes_inside_a_sweep_s_marker_window_is_a_reach() {
+        let (before, id, swept, exiled) = swept_board("r5500000-window");
+        let behind: Vec<GameEvent> = std::iter::once(marker("stinkyscapeplus-079"))
+            .chain(exiled)
+            .collect();
+        // The sweep's own list, as its marker stands for it.
+        assert_eq!(i19(&before, &behind, &swept), Vec::<String>::new());
+        let other = [by_card(1..behind.len(), "i19-other", "fx-1")];
+        only(
+            &i19_in(&before, &behind, &swept, &other),
+            &id,
+            &["I19 reached Dormant", "exiled", "in fx-1's run"],
+        );
+        let checked = [RunSpan::game(1..behind.len(), GameStep::StateCheck)];
+        only(
+            &i19_in(&before, &behind, &swept, &checked),
+            &id,
+            &["exiled", "no card"],
+        );
+    }
+
+    /// R5500000: a sweep's exile in a list no `hookResolving` marks (a continuation, a standing trigger) is
+    /// lawful once the record names the sweep running it; with no record of the list it is no card's, and
+    /// a reach. The marker walk reported it either way.
+    #[test]
+    fn r5500000_a_sweep_s_exile_in_a_list_no_marker_opens_is_lawful() {
+        let (before, id, swept, exiled) = swept_board("r5500000-unmarked");
+        only(&i19(&before, &exiled, &swept), &id, &["exiled", "no card"]);
+        let sweep = [by_card(0..exiled.len(), "i19-sweep", "stinkyscapeplus-079")];
+        assert_eq!(
+            i19_in(&before, &exiled, &swept, &sweep),
+            Vec::<String>::new()
+        );
+        // R4524002: a field Unit running a copied sweep's text as the step began sweeps in the list the
+        // record names it running (`sweepers`); with no copy, it is a reach.
+        for (copy, swept_lawfully) in [(Some("stinkyscapeplus-081"), true), (None, false)] {
+            let mut before = before.clone();
+            let copier = put(&mut before, "fx-22", slot(P1, Row::Units, 2), json!({})).id;
+            if let Some(def_id) = copy {
+                find_instance_mut(&mut before, &copier)
+                    .expect("the copier")
+                    .memory
+                    .insert(
+                        jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY.to_string(),
+                        json!({ "defId": def_id, "radiant": false }),
+                    );
+            }
+            let mut swept = before.clone();
+            let exiled = run_effect(&mut swept, exile_board(json_as(json!({ "player": "enemy" }))), P1);
+            let by_copier = [by_card(0..exiled.len(), &copier, "fx-22")];
+            let found = i19_in(&before, &exiled, &swept, &by_copier);
+            if swept_lawfully {
+                assert_eq!(found, Vec::<String>::new(), "{copy:?}");
+            } else {
+                only(&found, &id, &["exiled", "in fx-22's run"]);
+            }
+        }
+    }
+
+    /// R5500000: a board move carries a Dormant card only in the effect list that made it (R4454000): a
+    /// `controlChanged` the record gives to another card's list, though it follows the swap inside the
+    /// swap's marker window, is that card's reach.
+    #[test]
+    fn r5500000_a_board_move_carries_a_dormant_card_only_in_the_list_that_made_it() {
+        let (before, id) = dormant_board("r5500000-move");
+        let mut swapped = before.clone();
+        let events: Vec<GameEvent> = std::iter::once(marker("fx-1"))
+            .chain(run_effect(
+                &mut swapped,
+                swap(SwapArgs {
+                    what: Some(SwapWhat::Board),
+                }),
+                P1,
+            ))
+            .collect();
+        assert_eq!(i19(&before, &events, &swapped), Vec::<String>::new());
+        let at = events
+            .iter()
+            .position(
+                |event| matches!(event, GameEvent::ControlChanged { instance_id, .. } if *instance_id == id),
+            )
+            .expect("the swap moves the Dormant card");
+        let other = [by_card(at..at + 1, "i19-other", "fx-2")];
+        only(
+            &i19_in(&before, &events, &swapped, &other),
+            &id,
+            &["controlChanged", "fx-2"],
+        );
     }
 
     #[test]
