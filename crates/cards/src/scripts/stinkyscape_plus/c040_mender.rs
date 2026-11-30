@@ -1,7 +1,8 @@
-//! SPEC §8.12 S+ #40 Mender (R3556002; R62, R1420, R3828000):
-//! (1) Field Spell, Mindustrial, Common, a card of the Stinkyscape+ set.
-//!   Base:    "End of turn: Heal adjacent units to full."
-//!   Radiant: "End of turn: Heal adjacent units to full & give them Divine Shield."
+//! SPEC §8.12 S+ #40 Mender (R3556002, R5510000; R62, R1420, R3828000):
+//! (0) Field Spell, Mindustrial, Common, a card of the Stinkyscape+ set.
+//!   Base:    "End of turn: Heal your Units in this lane and adjacent lanes to full."
+//!   Radiant: "End of turn: Heal your Units in this lane and adjacent lanes to full and give them
+//!             Divine Shield."
 //!
 //! It printed Flexible until issue #3828, which made Flexible a Unit's keyword alone (R3828000), so it
 //! keeps to its backrow as any Field Spell does. At the end of its controller's turn (R62)
@@ -61,7 +62,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #40 Mender — SPEC §8.12 row S+ 40 (R3556002; R62, R3828000).
+// S+ #40 Mender — SPEC §8.12 row S+ 40 (R3556002, R5510000; R62, R3828000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,6 +127,20 @@ mod tests {
 
     fn shielded(s: &Scenario, id: &str) -> bool {
         s.stats(id).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::DivineShield)
+    }
+
+    /// R5510000: both faces print the reach R3556002 gives them, never a bare "adjacent Units",
+    /// which reads as §3.1's same-row neighbors.
+    #[test]
+    fn r5510000_both_faces_name_its_lane_and_the_lanes_beside_it() {
+        let def = crate::card_def(ID);
+        for (face, text) in [("base", def.base.text), ("radiant", def.radiant.text)] {
+            assert!(
+                text.starts_with("End of turn: Heal your Units in this lane and adjacent lanes to full"),
+                "{face}: {text}"
+            );
+            assert!(!text.contains("adjacent Units"), "{face}: {text}");
+        }
     }
 
     mod base {
