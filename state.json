@@ -20895,6 +20895,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5476": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -44771,6 +44774,13 @@
         "at": "2026-11-30T00:15:34Z",
         "number": 5475,
         "title": "Patch: a Logic Bomb that is summoned, copied or brought back counts down and goes off, as a played one does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-30T00:23:53Z",
+        "number": 5476,
+        "title": "Patch: a lobby invite leaves the invited friend's toast, bell and inbox as soon as its host closes or starts the lobby",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
