@@ -21364,6 +21364,11 @@
     "5492": {
       "action": "review",
       "asks": [],
+      "ci_early": false,
+      "ci_fixes": 1,
+      "ci_on_head": true,
+      "ci_run_id": 46372297670,
+      "ci_sha": "7bcfc0d2d79c511f9442f9d99fff39ad97489390",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -21384,12 +21389,13 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5481,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "muse",
       "pending_request": false,
       "provider": "muse",
-      "queued_at": "2026-11-30T07:15:21Z",
+      "queued_at": "2026-11-30T07:31:18Z",
+      "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "run_id": "46372557059",
@@ -21412,6 +21418,7 @@
         "provider": "claude-6",
         "run": "46342485075"
       },
+      "source": "ci",
       "started_at": "2026-11-30T07:17:10Z",
       "stop_requested": false,
       "taken_asks": [],
