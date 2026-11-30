@@ -22266,13 +22266,14 @@
     "what": "build #5314 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-30T07:12:44Z",
+    "at": "2026-11-30T07:23:42Z",
     "notes": [
-      "delivered plan #5508 on muse (run 46371041324): planned",
-      "delivered review #5498 on muse (run 46370953949): reviewed",
-      "delivered review #5492 on claude-6 (run 46342485075): built",
-      "started build #5508 on muse (run 46372462539)",
-      "started review #5492 on muse (run 46372557059)",
+      "CI on #5498: #5498: queued a CI fix",
+      "delivered review #5492 on muse (run 46372557059): reviewed",
+      "delivered plan #5314 on claude-3 (run 46369541357): planned",
+      "started revise #5498 on muse (run 46373788580)",
+      "started plan #5512 on muse (run 46373879761)",
+      "started build #5314 on claude-6 (run 46373971312)",
       "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -22979,7 +22980,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T07:12:44Z",
+  "loop_tick": "2026-11-30T07:23:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
