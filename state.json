@@ -18190,24 +18190,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-3",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "46222721624",
-            "tier": "medium"
-          }
-        ],
-        "sha": "dc38bf515f83c6e1afd451dccf9d7bf98a65421f",
-        "tiers": {
-          "claude": "medium"
-        }
+        "reviews": [],
+        "sha": "27850b3f5810c46b4bb36223fbcc758312871456",
+        "tiers": {}
       },
       "waiting_comment": 7247842611
     },
