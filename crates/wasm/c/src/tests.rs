@@ -596,17 +596,17 @@ fn run_exports_answer_what_the_core_bodies_answer() {
         "log": [serde_json::from_str::<Value>(&action).expect("JSON")],
     })
     .to_string();
-    assert_eq!(
-        call!(run_fold; file, content;),
-        expect(wasm_core::run_fold(&file, &content))
-    );
+    let folded = call!(run_fold; file, content;);
+    assert_eq!(folded, expect(wasm_core::run_fold(&file, &content)));
+    // Another export between the fold and the reduce, so the result buffer holds other text than the
+    // state after the move, and a reduce that answered nothing would answer that text (#5470).
+    let version = serde_json::to_string(&ok(call!(catalog_version;;))).expect("JSON");
     let reduced = call!(run_reduce; state, content, action;);
     assert_eq!(reduced, expect(wasm_core::run_reduce(&state, &content, &action)));
     let reduced: Value = serde_json::from_str(&ok(reduced)).expect("JSON");
     let after = reduced["state"].to_string();
     assert_ne!(after, "null", "{reduced}");
     // R3496000: this build's own version answers its content, like `run_content`.
-    let version = serde_json::to_string(&ok(call!(catalog_version;;))).expect("JSON");
     assert_eq!(
         call!(run_content_at; version;),
         expect(wasm_core::run_content_at(&version))
@@ -741,6 +741,9 @@ fn assault_exports_answer_what_the_core_bodies_answer() {
 
     let folded = call!(assault_fold; file, day;);
     assert_eq!(folded, expect(wasm_core::assault_fold(&file, &day)));
+    // Another export between the fold and the reduce, so the result buffer holds other text than the
+    // state after the move, and a reduce that answered nothing would answer that text (#5470).
+    let version = serde_json::to_string(&ok(call!(catalog_version;;))).expect("JSON");
 
     let reduced = call!(assault_reduce; state, day, action;);
     assert_eq!(reduced, expect(wasm_core::assault_reduce(&state, &day, &action)));
@@ -761,7 +764,6 @@ fn assault_exports_answer_what_the_core_bodies_answer() {
         expect(wasm_core::assault_fight_report("{}", human))
     );
 
-    let version = serde_json::to_string(&ok(call!(catalog_version;;))).expect("JSON");
     assert_eq!(
         call!(assault_content_at; version;),
         expect(wasm_core::assault_content_at(&version))

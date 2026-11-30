@@ -78,9 +78,9 @@
 //!      step to it, a Cleave attack's splash and a Trample attack's overflow included (R4290000); `before`
 //!      opens `seams`' record of the attack hooks, replacements and Tributes the step runs, after the
 //!      forecast, and `after` takes it (R5453000); what it skips is `foreseeable_attack`'s and
-//!      `plain_combat`'s (a hook, marked or reported, a trap, a redirect, a damage chain, a reflection, a
-//!      prompt, a turn end, or a unit of the other side in a secret grant's disguise, which the forecast
-//!      reads as its seat is shown, R5238001). 1v1 only.
+//!      `plain_combat`'s (a hook, marked or reported, a Prime's joiners, R5344005, a trap, a redirect, a
+//!      damage chain, a reflection, a prompt, a turn end, or a unit of the other side in a secret grant's
+//!      disguise, which the forecast reads as its seat is shown, R5238001). 1v1 only.
 //!   I19 nothing reaches a Dormant card (§6.1 Dormant, §3.2, R1839000; #4454): `before` notes each Dormant
 //!      field card and its record (`SLUMBER_KEPT`) and opens `seams`' run record; `after` fails an event
 //!      that changes one and names it (`reached_ids`) before its `awakened`, `starshipLaunched` or own
@@ -3910,6 +3910,10 @@ fn card_label(state: &GameState, id: &str) -> String {
 /// - no attacker card;
 /// - the attacker, a Unit target or a unit its Cleave strikes (R4290000) in a split or shared damage
 ///   chain (§4.4 steps 0b and 8b, R3554007), which R4032000 leaves unprojected;
+/// - an attacker whose attack summons joiners from its side's hand and deck (a Prime's `attack_joiners`,
+///   R1203): a joiner that cannot attack stays on the field, unmarked by an `attackDeclared`, and its
+///   aura may change the combat (Stinkyscape+ #123 Oct's damage pool, R3550004), while the forecast
+///   reads no hand or deck (R5344005; fuzz seed 15235 of the handicapped wave);
 /// - for a Unit target, a card acting for its side that reflects an attacker's strike back onto it
 ///   (Stinkyscape #104 Reflective Plating's Radiant face, §4.4 step 8a, R1849003): the forecast's
 ///   `taken` is the strike back alone (fuzz seed 1298), until the forecast projects it;
@@ -3960,6 +3964,12 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     let disguised =
         |card: &CardInstance| card.shown_to_opponent.is_some() && card.controller != attacker.controller;
     if target.is_some_and(disguised) || struck.iter().any(disguised) {
+        return false;
+    }
+    // R5344005: a Prime's "When this attacks: Summon …" is its `attack_joiners` flag, not a hook (R1203)
+    // the engine reports (R5453000); its joiners come at random from its side's hand and deck, which the
+    // forecast never reads.
+    if crate::scripts::flags_of(state, attacker).attack_joiners == Some(true) {
         return false;
     }
     let defending_side = crate::damage::acting_texts_of(state, target_side);

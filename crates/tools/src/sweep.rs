@@ -337,6 +337,7 @@ fn pass1(ids: &[String], mut emit: impl FnMut(&SweepResult)) -> Vec<SweepResult>
                                 tier: Some(tier),
                                 banned: None,
                                 face: Some(face),
+                                first: None,
                             },
                         )
                     },
@@ -390,6 +391,7 @@ fn pass2(
                                 tier: Some(tier),
                                 banned: None,
                                 face: Some(face),
+                                first: None,
                             },
                         )
                     },

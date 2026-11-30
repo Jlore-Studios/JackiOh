@@ -234,7 +234,10 @@ pub fn hidden_instance_ids(state: &GameState, seat: PlayerId) -> IndexSet<String
     }
 
     for card in &state.players[seat].library {
-        if minted_for_deck_of(state, opp, card) {
+        // R5344009: a card of the opponent's deck the seat made its own (a steal, R12) and then put in
+        // openly is read as its record shows it, as the view lists it.
+        let made_its_own = card.owner == seat && card.known_as.is_some();
+        if minted_for_deck_of(state, opp, card) && !made_its_own {
             hidden.insert(card.id.clone());
         }
         // R312: a card of the seat's own library it was never shown is as hidden as the opponent's.
