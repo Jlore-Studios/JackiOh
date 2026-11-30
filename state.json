@@ -17849,6 +17849,28 @@
     "5365": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-11-30T01:43:05Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-01T01:43:05Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "muse-spark-1.3-contributor",
+        "options": [
+          {
+            "change": "Wait for the background spec check result",
+            "tradeoff": "A few more minutes of runtime"
+          }
+        ],
+        "problem": "Placeholder \u2014 spec check still running, turn yielded while awaiting its result.",
+        "provider": "muse",
+        "question": "None \u2014 resuming when the check lands.",
+        "why": "it is the last verification gate before the report."
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -17873,6 +17895,7 @@
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
       "provider": "muse",
+      "question": "None \u2014 resuming when the check lands.",
       "queued_at": "2026-11-28T22:11:08Z",
       "requested_by": "MaxGoetzmann",
       "run_id": "46332147237",
