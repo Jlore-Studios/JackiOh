@@ -1,8 +1,8 @@
 // Each Claude account runs Opus and Sonnet both, and its run switches between them as the work
-// needs: the builder may ask for the other model for its next pass, two rounds the reviewer sends
-// back on Sonnet move the builder to Opus, and a planner's rating moves it to the model that fits,
-// never under the item's difficulty. The reviewer stays as assigned: the review rule counts its
-// tier. (bot/tests/test_switch.py)
+// needs: the builder may ask for the other model for its next pass, two rounds the reviewer
+// sends back on Sonnet move the builder to Opus, and a planner's rating moves it to the model
+// that fits, never under the item's difficulty. The reviewer stays as assigned: the review rule
+// counts its tier (bot/tests/test_switch.py).
 package tests
 
 import (
@@ -29,7 +29,6 @@ var (
 	switchHard   = "difficulty:hard"
 )
 
-// switchDone is done(**extra): a builder's report whose header carries `extra` (key, value, ...).
 func switchDone(extra ...string) string {
 	header := pyjson.New("status", "done", "title", "Make the rules v2")
 	for i := 0; i+1 < len(extra); i += 2 {
@@ -38,7 +37,6 @@ func switchDone(extra ...string) string {
 	return "<!-- bot: " + pyjson.Dumps(header) + " -->\n## What changed\nRules v2."
 }
 
-// switchModels is the model of each of `r`'s calls in `role`.
 func switchModels(r *runner.FakeRunner, role string) []string {
 	out := []string{}
 	for _, request := range r.Calls {
@@ -49,20 +47,17 @@ func switchModels(r *runner.FakeRunner, role string) []string {
 	return out
 }
 
-// switchRated is a planner that rates the item `difficulty`.
 func switchRated(difficulty string) runner.Handler {
 	text := fmt.Sprintf("<!-- bot: {\"difficulty\": \"%s\", \"why\": \"it reads the engine\"} -->\n", difficulty) +
 		"1. **Goal.** Do what the issue asks.\n2. **Steps.** Change it, test it."
 	return func(request *runner.RunRequest) *runner.RunResult { return runner.NewRunResult(true, text) }
 }
 
-// switchHarness is SwitchTests.harness.
 func switchHarness(t *testing.T) *flowHarness {
 	return newFlowHarness(t, flowHarnessOpts{Env: crossAll,
 		Overrides: pyjson.New("max_review_cycles", 4)})
 }
 
-// switchPrompt is next(r.prompt for r in runner.calls if r.role == role).
 func switchPrompt(t *testing.T, r *runner.FakeRunner, role string) string {
 	t.Helper()
 	for _, request := range r.Calls {
@@ -74,8 +69,7 @@ func switchPrompt(t *testing.T, r *runner.FakeRunner, role string) string {
 	return ""
 }
 
-// switchToOpus is planned["seats"]["build"] = {**planned["seats"]["build"], "model": "opus",
-// "tier": "strong"}.
+// switchToOpus is planned["seats"]["build"] with model "opus" and tier "strong".
 func switchToOpus(planned *pyjson.Object) {
 	build := planned.Obj("seats").Obj("build").Copy()
 	build.Set("model", "opus")
@@ -92,14 +86,10 @@ func switchResult(t *testing.T, out string) *pyjson.Object {
 	return loadsObject(t, string(text))
 }
 
-// ---------------------------------------------------------------------------- ReportTests
-
 func TestSwitch_TheReportHeaderCarriesTheModelAskedFor(t *testing.T) {
 	assertEqual(t, verdicts.BuildReport_(switchDone("next_model", "Opus")).NextModel, "opus")
 	assertEqual(t, verdicts.BuildReport_(switchDone()).NextModel, "")
 }
-
-// ---------------------------------------------------------------------------- SwitchTests
 
 func TestSwitch_TheBuilderAsksForOpusAndItsNextPassRunsOnIt(t *testing.T) {
 	h := switchHarness(t)
@@ -177,8 +167,8 @@ func TestSwitch_OpusOnAMediumItemMayHandThePlainWorkToSonnet(t *testing.T) {
 	assertEqual(t, pyjson.Obj(result.List("switches")[0]).Get("to"), "sonnet")
 }
 
-// The builder's ask is taken once its round is judged, so a round Opus built and the reviewer sent
-// back counts against Opus, not Sonnet.
+// The builder's ask is taken once its round is judged, so a round Opus built and the reviewer
+// sent back counts against Opus, not Sonnet.
 func TestSwitch_SonnetGetsItsTwoTriesAfterOpusHandsItTheWork(t *testing.T) {
 	h := switchHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, switchMedium}})
@@ -205,8 +195,8 @@ func TestSwitch_SonnetGetsItsTwoTriesAfterOpusHandsItTheWork(t *testing.T) {
 		[]any{"opus", "the reviewer sent back 2 rounds in a row on `sonnet`"}})
 }
 
-// The bot rated it medium (a step up, say); the run's planner rates it hard. The run moves its
-// builder to Opus rather than building a hard item on Sonnet.
+// The bot rated it medium; the run's planner rates it hard. The run moves its builder to Opus
+// rather than building a hard item on Sonnet.
 func TestSwitch_AnItemTheBotRatedAndItsPlannerRatesHarderIsBuiltOnOpus(t *testing.T) {
 	h := switchHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, switchMedium}})
@@ -263,7 +253,6 @@ func TestSwitch_TheBuilderIsToldItMaySwitch(t *testing.T) {
 	assertIn(t, "## Your model", buildPrompt)
 	assertIn(t, "`opus` (strong) and `sonnet` (medium)", buildPrompt)
 	assertIn(t, "\"next_model\": \"opus\"", buildPrompt)
-	// Its reviewer reads no such note: it reviews, it does not choose.
 	reviewPrompt := switchPrompt(t, r, "review")
 	assertNotIn(t, "## Your model", reviewPrompt)
 }

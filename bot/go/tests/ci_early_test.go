@@ -1,11 +1,11 @@
 package tests
 
 // Red CI on a bot pull request stops early and goes to its lane, and a local pass re-runs CI
-// without a commit (#2948, section 4; the owner's decision of 2026-11-03): the status loop's early
-// stop (`events.StopRedCI`, `events.StopRedRuns`, `dashboard.StopRed`), `events.OnCI` ignoring the
-// bot's own cancellations and re-running nothing first, the CI reader of an own review run on a run
-// the bot stopped, and the fix run that judges: its failing check passing locally re-runs CI with
-// no commit and costs no CI fix, once a head (`ci_reruns`).
+// without a commit (#2948, section 4): the status loop's early stop (`events.StopRedCI`,
+// `events.StopRedRuns`, `dashboard.StopRed`), `events.OnCI` ignoring the bot's own cancellations
+// and re-running nothing first, the CI reader of an own review run on a run the bot stopped, and
+// the fix run that judges: its failing check passing locally re-runs CI with no commit and costs
+// no CI fix, once a head (`ci_reruns`).
 
 import (
 	"fmt"
@@ -27,8 +27,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// ciEarlyRun puts CI run `id` on `gh`, still going, on `branch` at `sha` for pull request `pr`, with
-// `jobs`.
+// ciEarlyRun puts CI run `id` on `gh`, still going, on `branch` at `sha` for pull request `pr`,
+// with `jobs`.
 func ciEarlyRun(gh *fakes.FakeGitHub, id int, branch, sha string, pr int, jobs ...*pyjson.Object) *pyjson.Object {
 	run := pyjson.New("id", id, "name", "CI", "workflow", "ci.yml", "event", "pull_request",
 		"status", "in_progress", "conclusion", nil, "head_branch", branch, "head_sha", sha, "run_attempt", 1,
@@ -39,7 +39,6 @@ func ciEarlyRun(gh *fakes.FakeGitHub, id int, branch, sha string, pr int, jobs .
 	return run
 }
 
-// ciEarlyRed is a job that failed at `at`, and ciEarlyGoing one still going.
 func ciEarlyRed(id int, name string, at time.Time) *pyjson.Object {
 	return pyjson.New("id", id, "name", name, "status", "completed", "conclusion", "failure",
 		"completed_at", clock.ISO(at), "steps", []any{pyjson.New("name", "cargo test", "conclusion", "failure")})
@@ -49,20 +48,18 @@ func ciEarlyGoing(id int, name string) *pyjson.Object {
 	return pyjson.New("id", id, "name", name, "status", "in_progress", "conclusion", nil, "steps", []any{})
 }
 
-// ciEarlyCompleted is the completed event of `gh`'s run `id` as it stands now.
 func ciEarlyCompleted(gh *fakes.FakeGitHub, id int) *pyjson.Object {
 	return pyjson.New("action", "completed", "sender", fakes.Bot, "workflow_run", gh.GetRun(id))
 }
 
-// ciEarlyAt moves the context's clock on by `d`.
 func ciEarlyAt(w *eventsReviewWorld, d time.Duration) {
 	c := testsupport.ClockOf(w.ctx)
 	c.At = c.At.Add(d)
 }
 
 // A required job red on the head, with another job still going: the first look notes it and
-// waits; the run is stopped once three minutes have passed since the job failed, and its CI fix is
-// queued with the failed job named.
+// waits; the run is stopped once three minutes have passed since the job failed, and its CI fix
+// is queued with the failed job named.
 func TestCIEarly_ARedRequiredJobIsStoppedAfterThreeMinutes(t *testing.T) {
 	assertEqual(t, events.CIEarlyMinutes, 3)
 	w := newEventsReviewWorld()
@@ -89,12 +86,10 @@ func TestCIEarly_ARedRequiredJobIsStoppedAfterThreeMinutes(t *testing.T) {
 	assertIn(t, "CI's required job(s) `rust (test engine)` failed on `s1`, so I stopped the rest of its run early", said)
 	assertIn(t, "Queued a revision of #9", said)
 	assertEqual(t, dig(t, w.ctx.Store.Load(), events.CIRedSeenKey), pyjson.New()) // done with
-	// Stopped once: a later look does nothing more.
 	assertEqual(t, events.StopRedRuns(w.ctx), []string{})
 	assertEqual(t, w.gh.Cancels, []any{900})
 }
 
-// With no job of the run still going, nothing more can report: it is stopped at once.
 func TestCIEarly_ItStopsSoonerWhenNothingElseRuns(t *testing.T) {
 	w := newEventsReviewWorld()
 	ciEarlyRun(w.gh, 900, "bot/issue-5", "s1", 9, ciEarlyRed(1, "db (sql)", w.ctx.Now()),
@@ -140,7 +135,7 @@ func TestCIEarly_APersonsBranchMainAndTheMergeQueueAreNeverStopped(t *testing.T)
 }
 
 // A run on a head its pull request has moved on from is not stopped: CI on the new head is what
-// counts, and GitHub cancels the old one by itself.
+// counts.
 func TestCIEarly_AStaleHeadIsNotStopped(t *testing.T) {
 	w := newEventsReviewWorld()
 	w.gh.Threads.Item(9).Obj("head").Set("sha", "s2")
@@ -149,8 +144,8 @@ func TestCIEarly_AStaleHeadIsNotStopped(t *testing.T) {
 	assertEqual(t, []any{w.gh.Cancels, w.gh.LabelNames(9)}, []any{[]any{}, setOf(config.LabelPR)})
 }
 
-// The completed event of the run the bot stopped is ignored, whatever its conclusion: no re-run, no
-// second CI fix, nothing counted. A re-run of it is a new attempt, which is CI again.
+// The completed event of the run the bot stopped is ignored, whatever its conclusion. A re-run
+// of it is a new attempt, which is CI again.
 func TestCIEarly_OnCIIgnoresTheBotsOwnCancelledRun(t *testing.T) {
 	w := newEventsReviewWorld()
 	ciEarlyRun(w.gh, 900, "bot/issue-5", "s1", 9, ciEarlyRed(1, "rust (test engine)", w.ctx.Now()))
@@ -164,17 +159,16 @@ func TestCIEarly_OnCIIgnoresTheBotsOwnCancelledRun(t *testing.T) {
 	}
 	assertEqual(t, []any{w.gh.Reruns, w.gh.FullReruns, len(w.gh.BotComments(9)),
 		dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes")}, []any{[]any{}, []any{}, comments, 1})
-	// Its second attempt, red too, is CI again: a CI fix.
 	w.gh.Runs.Obj("900").Set("run_attempt", 2).Set("conclusion", "failure")
 	assertEqual(t, events.Handle(w.ctx, "workflow_run", ciEarlyCompleted(w.gh, 900)), []string{"#9: queued a CI fix"})
 	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes"), 2)
 }
 
 // A run the bot stopped while a run held the pull request (its own review run: `bot:reviewing`)
-// stays ignored while nothing ships its head. Once an approval ships that head with nothing fixed
-// (a final audit reads no CI) and auto-merge is on (`bot:merging`), no CI event comes for it again,
-// so the sweep's replay of it queues its CI fix, marked early (#5484: #5388 and #5423 sat merging
-// with no merge queue build for a day).
+// stays ignored while nothing ships its head. Once an approval ships that head with nothing
+// fixed (a final audit reads no CI) and auto-merge is on (`bot:merging`), no CI event comes for
+// it again, so the sweep's replay of it queues its CI fix, marked early (#5484: #5388 and #5423
+// sat merging with no merge queue build for a day).
 func TestCIEarly_AHeadShippedOverItsStoppedRedGetsItsCIFix(t *testing.T) {
 	w := newSweepBase(t)
 	w.gh.AddPull(9, "bot/issue-5", fakes.Pull{Labels: []string{config.LabelPR, config.LabelReviewing,
@@ -185,12 +179,10 @@ func TestCIEarly_AHeadShippedOverItsStoppedRedGetsItsCIFix(t *testing.T) {
 		Set("created_at", sweepAnHourAgo).Set("updated_at", sweepAnHourAgo)
 	ignored := []string{"ignored: the bot stopped run 900 itself, once a required job had failed"}
 	assertEqual(t, events.Handle(w.ctx, "workflow_run", ciEarlyCompleted(w.gh, 900)), ignored)
-	// Its run ended with no fix, and nothing has shipped the head: still ignored, by the sweep too.
 	w.gh.RemoveLabel(9, config.LabelReviewing)
 	assertEqual(t, events.Handle(w.ctx, "workflow_run", ciEarlyCompleted(w.gh, 900)), ignored)
 	sweep.Sweep(w.ctx)
 	assertNotIn(t, config.LabelRevise, w.gh.LabelNames(9))
-	// A final audit approves the same head, and auto-merge goes on.
 	w.gh.EnableAutoMerge("PR_9", "merge", "s1", "")
 	w.gh.AddLabels(9, []string{config.LabelMerging})
 	sweep.Sweep(w.ctx)
@@ -204,7 +196,6 @@ func TestCIEarly_AHeadShippedOverItsStoppedRedGetsItsCIFix(t *testing.T) {
 	assertEqual(t, []any{len(w.replies(9)), dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes")}, []any{comments, 1})
 }
 
-// The state file keeps the runs it stopped for `CIStoppedDays` and at most `CIStoppedKeep` of them.
 func TestCIEarly_TheStoppedListIsBounded(t *testing.T) {
 	w := newEventsReviewWorld()
 	patch(t, &events.CIStoppedKeep, 2)
@@ -225,10 +216,10 @@ func TestCIEarly_TheStoppedListIsBounded(t *testing.T) {
 	assertEqual(t, ids, []any{901, 902})
 }
 
-// A pull request a run holds (its own review run is next: `bot:reviewing`) has its red CI stopped
-// but no fix queued: that run reads the head's CI, and the CI reader takes the run the bot cancelled
-// for red, with its failed job, not for a run still going or a cancellation that says nothing; the
-// gathering job, skipped when its run was cancelled, gives way to the piece that failed.
+// A pull request a run holds (its own review run is next: `bot:reviewing`) has its red CI
+// stopped but no fix queued: that run reads the head's CI, and the CI reader takes the run the
+// bot cancelled for red, with its failed job; the gathering job, skipped when its run was
+// cancelled, gives way to the piece that failed.
 func TestCIEarly_ALiveItemIsStoppedNotQueuedAndItsRunFixesTheRed(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, built := ownReviewBuild(t, h, "")
@@ -244,7 +235,6 @@ func TestCIEarly_ALiveItemIsStoppedNotQueuedAndItsRunFixesTheRed(t *testing.T) {
 	assertEqual(t, h.gh.Cancels, []any{900})
 	assertNotIn(t, config.LabelRevise, h.gh.LabelNames(pr))
 	assertFalse(t, crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr)).Has("ci_fixes"))
-	// As GitHub ends it: the piece still going cancelled, the summary job skipped.
 	h.gh.Jobs["900"] = append(h.gh.Jobs["900"], pyjson.New("id", 9004, "name", "rust", "status", "completed",
 		"conclusion", "skipped"))
 	assertEqual(t, dig(t, h.gh.GetRun(900), "conclusion"), "cancelled")
@@ -264,8 +254,8 @@ func TestCIEarly_ALiveItemIsStoppedNotQueuedAndItsRunFixesTheRed(t *testing.T) {
 	assertEqual(t, result.Get("status"), "approved")
 }
 
-// ciEarlyCleared is a bot pull request its own review run approved: ready, auto-merge on, Muse its
-// merge owner, at the head GitHub has.
+// ciEarlyCleared is a bot pull request its own review run approved: ready, auto-merge on, Muse
+// its merge owner, at the head GitHub has.
 func ciEarlyCleared(t *testing.T) (*flowHarness, int, string) {
 	t.Helper()
 	h := ownReviewHarness(t, nil)
@@ -279,7 +269,7 @@ func ciEarlyCleared(t *testing.T) (*flowHarness, int, string) {
 	return h, pr, head
 }
 
-// ciEarlyStop stops CI run `id` on the cleared head, red in `rust (test engine)` (job `id`1) with
+// ciEarlyStop stops CI run `id` on the cleared head, red in `rust (test engine)` with
 // `web (unit 1/4)` cancelled, and queues its CI fix.
 func ciEarlyStop(t *testing.T, h *flowHarness, pr int, head string, id int) {
 	t.Helper()
@@ -296,11 +286,10 @@ func ciEarlyStop(t *testing.T, h *flowHarness, pr int, head string, id int) {
 var ciEarlyPass = "<!-- bot: {\"status\": \"done\", \"title\": \"Make the rules v2\", \"ci_local\": \"passed\"} -->\n" +
 	"`cargo test -p jackioh-engine` passes here: the failure was the runner's, not the branch's."
 
-// The CI fix goes to the lane whose approval shipped the head, told that the run was stopped early,
-// with the failed job's log and not the cancelled one's, and to run the failing check first. It
-// passes there, with nothing changed: the run ends with no commit (the merge of a `main` that moved
-// is dropped), no checks and no review, and its delivery runs the whole CI run again, which costs
-// none of its CI fixes, and turns auto-merge on again for the head the reviews had cleared.
+// The CI fix goes to the lane whose approval shipped the head, told that the run was stopped
+// early, with the failed job's log, and to run the failing check first. It passes there with
+// nothing changed: the run ends with no commit, no checks and no review, and its delivery runs
+// the whole CI run again, which costs none of its CI fixes, and turns auto-merge on again.
 func TestCIEarly_ALocalPassRerunsCIWithNoCommitAndCostsNoCIFix(t *testing.T) {
 	h, pr, head := ciEarlyCleared(t)
 	ciEarlyStop(t, h, pr, head, 900)
@@ -335,16 +324,15 @@ func TestCIEarly_ALocalPassRerunsCIWithNoCommitAndCostsNoCIFix(t *testing.T) {
 	assertIn(t, "That costs none of its CI fixes", said)
 }
 
-// The head ran again after a local pass and is red again: the next CI fix is told a local pass is
-// not enough now, and one that passes locally again and changes nothing is a CI fix like any (it
-// counts, and its own review run, which reads the red CI, comes next); CI does not run again.
+// The head ran again after a local pass and is red again: the next CI fix is told a local pass
+// is not enough now, and one that passes locally again and changes nothing is a CI fix like any
+// (it counts, and its own review run comes next); CI does not run again.
 func TestCIEarly_ASecondLocalPassOnTheSameHeadCounts(t *testing.T) {
 	h, pr, head := ciEarlyCleared(t)
 	ciEarlyStop(t, h, pr, head, 900)
 	crossNextRun(h, "779")
 	h.night(workFake(map[string]runner.Handler{"revise": workBuilder(map[string]string{}, ciEarlyPass)}))
 	assertEqual(t, h.gh.FullReruns, []any{900})
-	// Its second attempt goes red too, and is stopped.
 	h.gh.Runs.Obj("900").Set("status", "in_progress").Set("conclusion", nil).Set("run_attempt", 2)
 	h.gh.Jobs["900"] = []*pyjson.Object{ciEarlyRed(9011, "rust (test engine)", h.ctx.Now())}
 	assertIn(t, "queued a CI fix", strings.Join(events.StopRedRuns(h.ctx), "\n"))
@@ -363,9 +351,9 @@ func TestCIEarly_ASecondLocalPassOnTheSameHeadCounts(t *testing.T) {
 	assertIn(t, config.LabelOwnReview, h.gh.LabelNames(pr))
 }
 
-// A real failure: the CI fix (here from CI's completed event, red with no re-run first) changes the
-// code, the full checks run on it, and the fix is pushed for its own review run; CI is not re-run,
-// and the fix counts.
+// A real failure: the CI fix (here from CI's completed event, red with no re-run first) changes
+// the code, the full checks run on it, and the fix is pushed for its own review run; CI is not
+// re-run, and the fix counts.
 func TestCIEarly_ARealFailureIsFixedAndTheFullChecksRun(t *testing.T) {
 	h, pr, head := ciEarlyCleared(t)
 	ciEarlyRun(h.gh, 900, "bot/issue-12", head, pr, ciEarlyRed(9001, "rust (test engine)", h.ctx.Now()))
@@ -390,7 +378,6 @@ func TestCIEarly_ARealFailureIsFixedAndTheFullChecksRun(t *testing.T) {
 	assertIn(t, config.LabelOwnReview, h.gh.LabelNames(pr))
 }
 
-// The runners refresh of the status loop, which reads the runs going anyway, stops them too.
 func TestCIEarly_TheRunnersRefreshStopsWhatItRead(t *testing.T) {
 	w := newEventsReviewWorld()
 	w.gh.AddIssue(148, fakes.Issue{Title: dashboard.Title, User: fakes.Operator,
@@ -402,8 +389,8 @@ func TestCIEarly_TheRunnersRefreshStopsWhatItRead(t *testing.T) {
 	assertEqual(t, w.gh.Cancels, []any{900})
 }
 
-// The early stop and the CI reader count the jobs a required check needs: every job of ci.yml that
-// one of the five checks needs, on a pull request, directly or through another, is a required job
+// The early stop and the CI reader count the jobs a required check needs: every job of ci.yml
+// that one of the five checks needs, directly or through another, is a required job
 // (`config.RequiredJob`); a job nothing needs is not.
 func TestCIEarly_EveryJobARequiredCheckNeedsCountsAsRequired(t *testing.T) {
 	text := workflowsRead(t, "ci.yml")
@@ -460,7 +447,6 @@ func TestCIEarly_EveryJobARequiredCheckNeedsCountsAsRequired(t *testing.T) {
 	assertFalse(t, config.RequiredJob("lint (an optional job)", required))
 }
 
-// ciEarlyContains is `x in xs`.
 func ciEarlyContains(xs []string, x string) bool {
 	for _, s := range xs {
 		if s == x {

@@ -1,11 +1,9 @@
 // journal_test.go is bot/tests/test_journal.py: #342: every run leaves its section in the item's
-// journal, the next run picks up from it, and a job that is cancelled or killed hands its work on
-// instead of failing the item.
-//
-// Before this, a run's handoff was one slot in the state file (the next run overwrote it, a
-// finished item dropped it, and nobody could read it from the pull request), it kept the last
-// 8,000 characters of the notes (the end of the log, not the plan or the state at the top), and a
-// cancelled job wrote its first status, `failed`, with no work kept: a strike against the item.
+// journal, the next run picks up from it, and a job that is cancelled or killed hands its work
+// on instead of failing the item. Before, a run's handoff was one slot in the state file (the
+// next run overwrote it, a finished item dropped it) that kept the last 8,000 characters of the
+// notes, and a cancelled job wrote its first status, `failed`, with no work kept: a strike
+// against the item.
 package tests
 
 import (
@@ -33,14 +31,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// NOTES
 const journalNotes = "## State\n\nRules v2 is half written; the Coin is next. Tried a table of rules: too " +
 	"slow, dropped.\n\n## Log\n\n- about to write the rules: the issue asks for v2\n" +
 	"- wrote half of them\n"
 
-// ------------------------------------------------------------------ the file's helpers
-
-// journalText is journal_text(h, number=12).
 func journalText(h *flowHarness, number ...int) string {
 	n := 12
 	if len(number) > 0 {
@@ -50,7 +44,6 @@ func journalText(h *flowHarness, number ...int) string {
 	return text
 }
 
-// journalCalls is calls(runner, role).
 func journalCalls(r *runner.FakeRunner, role string) []*runner.RunRequest {
 	out := []*runner.RunRequest{}
 	for _, c := range r.Calls {
@@ -61,7 +54,6 @@ func journalCalls(r *runner.FakeRunner, role string) []*runner.RunRequest {
 	return out
 }
 
-// journalStep is next(s for s in result["steps"] if pick(s)).
 func journalStep(t *testing.T, result *pyjson.Object, pick func(*pyjson.Object) bool) *pyjson.Object {
 	t.Helper()
 	for _, s := range pyjson.Objs(result.Get("steps")) {
@@ -72,8 +64,6 @@ func journalStep(t *testing.T, result *pyjson.Object, pick func(*pyjson.Object) 
 	t.Fatal("StopIteration: no such step")
 	return nil
 }
-
-// ------------------------------------------------------------------ CompactTests
 
 func TestJournal_ShortNotesStayWhole(t *testing.T) {
 	assertEqual(t, journal.Compact(journalNotes, 8000), journalNotes)
@@ -106,9 +96,6 @@ func TestJournal_NotesWithoutALogKeepTheirEndAsBefore(t *testing.T) {
 	assertEqual(t, journal.Compact(notes, 100), py.SliceFrom(notes, py.Len(notes)-100))
 }
 
-// ------------------------------------------------------------------ FileTests
-
-// journalSection is FileTests.section(n, notes="notes").
 func journalSection(n int, notes ...string) string {
 	note := "notes"
 	if len(notes) > 0 {
@@ -202,8 +189,6 @@ func TestJournal_ReadingKeepsTheEndFromARun(t *testing.T) {
 	assertEqual(t, journal.Read(gh, 99, journal.ReadChars), "")
 }
 
-// ------------------------------------------------------------------ OpusLaneTests
-//
 // The Claude accounts' runs, on GitHub's runners: a run cut off at its usage cap writes the
 // journal, and the next one starts from it.
 
@@ -249,7 +234,6 @@ func TestJournal_ACutOffRunJournalsAndTheNextPicksUp(t *testing.T) {
 	prompt := journalCalls(second, "build")[0].Prompt
 	assertIn(t, "## The journal of earlier runs", prompt)
 	assertIn(t, "build #12 · `claude-3` · interrupted", prompt)
-	// A resume reads the short State first, the whole journal only for detail (#695).
 	assertIn(t, "Read the `## State` section of `.bot-notes.md` first", prompt)
 	assertIn(t, "not the whole file up front", prompt)
 	assertNotIn(t, "Read it before anything else", prompt)
@@ -307,10 +291,8 @@ func TestJournal_APullRequestsRunsGoToItsIssuesJournal(t *testing.T) {
 	assertEqual(t, other, "") // None
 }
 
-// ------------------------------------------------------------------ MachineLaneTests
-//
-// The subscriptions on the bot's machine (Muse here): the same journal, read from the plan, since
-// the machine holds no GitHub credential, and ignored in the clone it keeps.
+// The subscriptions on the bot's machine (Muse here): the same journal, read from the plan,
+// since the machine holds no GitHub credential, and ignored in the clone it keeps.
 
 func TestJournal_AMachineRunReadsAndWritesTheJournal(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
@@ -344,8 +326,6 @@ func TestJournal_AMachineRunReadsAndWritesTheJournal(t *testing.T) {
 	assertIn(t, "`muse`", runs[1])
 }
 
-// ------------------------------------------------------------------ KilledJobTests
-
 // GitHub cancels with SIGINT: the run commits and bundles what it has and pauses.
 func TestJournal_ACancelledJobIsAPauseThatKeepsItsWork(t *testing.T) {
 	h := newFlowHarness(t)
@@ -359,8 +339,8 @@ func TestJournal_ACancelledJobIsAPauseThatKeepsItsWork(t *testing.T) {
 		return runner.NewRunResult(true, workDone)
 	}
 	_, result := h.night(workFake(map[string]runner.Handler{"build": cancelled}))
-	// Put back: Python's handler is signal.default_int_handler again; Go relays SIGINT to no one
-	// and no longer ignores it.
+	// Put back: Python's handler is signal.default_int_handler again; Go relays SIGINT to no one and
+	// no longer ignores it.
 	assertFalse(t, signal.Ignored(syscall.SIGINT))
 	assertEqual(t, []any{result.Get("status"), result.Get("interrupt")}, []any{"interrupted", "died"})
 	assertIn(t, "SIGINT", result.Str("reason"))
@@ -375,7 +355,6 @@ func TestJournal_ACancelledJobIsAPauseThatKeepsItsWork(t *testing.T) {
 	assertIn(t, "· died", journal.RunsIn(journalText(h))[0])
 }
 
-// journalCopyTree is shutil.copytree(src, dst): dst must not exist.
 func journalCopyTree(src, dst string) {
 	if _, err := os.Lstat(dst); err == nil {
 		panic(&fakes.PyError{Type: "FileExistsError", Msg: "[Errno 17] File exists: " + py.Repr(dst)})
@@ -407,8 +386,8 @@ func journalCopyTree(src, dst string) {
 	}
 }
 
-// A job killed outright never reaches its own end: deliver gets the checkpoint the work job wrote
-// after its last step, and keeps the work.
+// A job killed outright never reaches its own end: deliver gets the checkpoint the work job
+// wrote after its last step, and keeps the work.
 func TestJournal_AKilledJobLeavesItsLastCheckpoint(t *testing.T) {
 	h := newFlowHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})

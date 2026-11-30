@@ -1,7 +1,7 @@
-// #5337: what a run costs (`run_costs`). A run starts only where its 5-hour window can hold what it
-// spends before the reset, an item whose owner's window cannot waits for it near the reset, and a
-// survey runs on excess compute alone: a strong seat, a window that holds it and the dearest run
-// work could still need, and a week on pace.
+// #5337: what a run costs (`run_costs`). A run starts only where its 5-hour window can hold
+// what it spends before the reset, an item whose owner's window cannot waits for it near the
+// reset, and a survey runs on excess compute alone: a strong seat, a window that holds it and
+// the dearest run work could still need, and a week on pace.
 package tests
 
 import (
@@ -23,8 +23,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
 )
 
-// runCostReading puts subscription `id`'s 5-hour usage at `utilization`, resetting `resets` after
-// now, read just now; `week` (with `weekResets`) adds its weekly reading when it is over 0.
+// runCostReading puts subscription `id`'s 5-hour usage at `utilization`, resetting `resets`
+// after now, read just now; `week` (with `weekResets`) adds its weekly reading when over 0.
 func runCostReading(ctx *hctx.Context, id string, utilization float64, resets time.Duration, week float64,
 	weekResets time.Duration) {
 	reading := pyjson.New("five_hour", pyjson.New("utilization", utilization, "resets_at",
@@ -35,8 +35,8 @@ func runCostReading(ctx *hctx.Context, id string, utilization float64, resets ti
 	flowUpdate(ctx, func(s *pyjson.Object) { providers.Record(s, id).Set("usage", reading) }, "seed")
 }
 
-// claudeReadings puts every Claude account's 5-hour usage at `utilization`, resetting `resets` after
-// now.
+// claudeReadings puts every Claude account's 5-hour usage at `utilization`, resetting `resets`
+// after now.
 func claudeReadings(ctx *hctx.Context, utilization float64, resets time.Duration) {
 	for _, p := range ctx.Cfg.Pool.Ordered() {
 		if p.CLI == "claude" {
@@ -45,7 +45,6 @@ func claudeReadings(ctx *hctx.Context, utilization float64, resets time.Duration
 	}
 }
 
-// excessSectionOf is the status issue's excess section now.
 func excessSectionOf(ctx *hctx.Context) []string {
 	state := ctx.Store.Load()
 	return dashboard.ExcessSection(ctx, state, waiting.Explain(ctx, state, pyjson.New(), nil, ""), nil, nil)
@@ -62,8 +61,8 @@ func TestRunCosts_ARunNeedsWhatItSpendsBeforeTheReset(t *testing.T) {
 	assertEqual(t, build.Need(at, at.Add(-time.Minute)), 0.16)
 }
 
-// The committed table holds for the Claude accounts alone; an unrated item costs the dearest of its
-// role, since it may turn out hard, and a survey is `any`.
+// The committed table holds for the Claude accounts alone; an unrated item costs the dearest of
+// its role, since it may turn out hard, and a survey is `any`.
 func TestRunCosts_TheCommittedTable(t *testing.T) {
 	pool := testsupport.MakeConfig().Pool
 	claude, gpt := pool.Get("claude-3"), pool.Get("gpt")
@@ -79,7 +78,6 @@ func TestRunCosts_TheCommittedTable(t *testing.T) {
 	assertEqual(t, []any{total.Share, total.Minutes, what}, []any{0.38, 121.0, "a hard plan and build"})
 }
 
-// A table that says something it cannot mean is refused.
 func TestRunCosts_ABadTableIsRefused(t *testing.T) {
 	for _, bad := range []struct {
 		costs *pyjson.Object
@@ -98,8 +96,8 @@ func TestRunCosts_ABadTableIsRefused(t *testing.T) {
 }
 
 // claude-4 is at 60% of its 70% cap, its window resetting in 100 minutes: its caps let a build
-// start, but a hard one spends 16% of a window over 96 minutes, all of it before the reset, and it
-// has 10%. A medium one (4%) fits now; the hard one fits once what it spends before the reset
+// start, but a hard one spends 16% of a window over 96 minutes, all before the reset, and it has
+// 10%. A medium one (4%) fits now; the hard one fits once what it spends before the reset
 // shrinks to 10%, 60 minutes before it.
 func TestRunCosts_AHardBuildWaitsForRoomAMediumOneFitsNow(t *testing.T) {
 	env := map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_4"}
@@ -144,10 +142,10 @@ func TestRunCosts_AnOwnedItemWaitsUntilItsOwnersWindowHoldsIt(t *testing.T) {
 	assertIn(t, "would be cut off at the cap", ownershipRecord(ctx2, 12).Str("owner_why"))
 }
 
-// Every Claude account at half its window with 90 minutes to go: a survey (47%) and the dearest run
-// work could still need (a hard plan, 22%) fit none, so no survey starts, though lanes are spare.
-// Ten minutes from claude-3's reset, the survey spends 22% before it and the plan 9%: the end of
-// that window would go unused, and the survey takes it.
+// Every Claude account at half its window with 90 minutes to go: a survey (47%) and the dearest
+// run work could still need (a hard plan, 22%) fit none, so no survey starts, though lanes are
+// spare. Ten minutes from claude-3's reset, the survey spends 22% before it and the plan 9%:
+// the end of that window would go unused, and the survey takes it.
 func TestRunCosts_ASurveyRunsOnExcessComputeAlone(t *testing.T) {
 	ctx := spareNight(20, 6)
 	claudeReadings(ctx, 0.50, 90*time.Minute)
@@ -160,7 +158,6 @@ func TestRunCosts_ASurveyRunsOnExcessComputeAlone(t *testing.T) {
 	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare) == nil, "no survey")
 	idleNow(ctx)
 	assertEqual(t, surveyClaim(ctx, "101").Get("action"), "none")
-	// Forced, one starts all the same.
 	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare) != nil, "a forced survey")
 
 	runCostReading(ctx, "claude-3", 0.50, 10*time.Minute, 0, 0)
@@ -169,8 +166,8 @@ func TestRunCosts_ASurveyRunsOnExcessComputeAlone(t *testing.T) {
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"suggest", "claude-3"})
 }
 
-// An account with no window running has all of one, but its week sets the pace: at 80% of its week
-// with four of its seven days gone, the rest of the week needs what a survey would spend.
+// An account with no window running has all of one, but its week sets the pace: at 80% of its
+// week with four of its seven days gone, the rest of the week needs what a survey would spend.
 func TestRunCosts_ASurveyLeavesTheWeekOnPace(t *testing.T) {
 	ctx := spareNight(20, 6)
 	p := ctx.Cfg.Pool.Get("claude-8")
@@ -181,7 +178,6 @@ func TestRunCosts_ASurveyLeavesTheWeekOnPace(t *testing.T) {
 	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), p), "")
 }
 
-// The status issue says why no spare lane surveys.
 func TestRunCosts_TheExcessSectionSaysWhereASurveyMayRun(t *testing.T) {
 	ctx := spareNight(20, 6)
 	claudeReadings(ctx, 0.40, 90*time.Minute)
@@ -192,7 +188,6 @@ func TestRunCosts_TheExcessSectionSaysWhereASurveyMayRun(t *testing.T) {
 	assertIn(t, "Now on `claude-3`.", strings.Join(excessSectionOf(ctx), "\n"))
 }
 
-// The usage issue suggests a new cost when the runs that ran alone spent another share.
 func TestRunCosts_TheUsageIssueSuggestsANewCost(t *testing.T) {
 	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
 	n := usage.N
@@ -211,7 +206,6 @@ func TestRunCosts_TheUsageIssueSuggestsANewCost(t *testing.T) {
 	assertTrue(t, found != nil, "a suggestion for run_costs.plan.hard")
 	assertEqual(t, []any{found.Now, found.Suggested}, []any{"22% over 25 min", "30% over 40 min"})
 	assertIn(t, "the 12 runs of it that ran alone", found.Evidence)
-	// Two that overlapped on the account say nothing of what either spent.
 	f2 := &usage.Facts{Now: usageAt, Runs: append([]*usage.Run{}, f.Runs...)}
 	f2.Runs = append(f2.Runs, &usage.Run{EndedAt: usageAt.Add(-10 * time.Minute), RunID: "x",
 		Subscription: "claude-3", Kind: "build", Difficulty: "hard", ModelMinutes: n(30), Util5hStart: n(0),
@@ -221,7 +215,6 @@ func TestRunCosts_TheUsageIssueSuggestsANewCost(t *testing.T) {
 	}
 }
 
-// The queue says when a window will hold an item no window holds now.
 func TestRunCosts_TheQueueSaysWhenAWindowWillHoldIt(t *testing.T) {
 	env := map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_4"}
 	gh, ctx := ownershipWorld(env, nil)

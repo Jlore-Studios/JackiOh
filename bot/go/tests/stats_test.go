@@ -1,9 +1,8 @@
-// The statistics in the pinned status issue (bot/harness/stats.py, #148): what the bot's
-// comments, pull requests, commits and state file say it has done over the last six hours, the
-// last day, the last week and all time, who planned, built, revised and approved each pull
-// request, and the count every 10 minutes, kept in the issue between counts.
-//
-// bot/tests/test_stats.py, ported (#467).
+// The statistics in the pinned status issue (bot/harness/stats.py, #148; bot/tests/test_stats.py,
+// ported, #467): what the bot's comments, pull requests, commits and state file say it has done
+// over the last six hours, the last day, the last week and all time, who planned, built, revised
+// and approved each pull request, and the count every 10 minutes, kept in the issue between
+// counts.
 package tests
 
 import (
@@ -21,20 +20,18 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// statsRun is RUN.
 const statsRun = "https://github.com/Jlore-Studios/JackiOh/actions/runs"
 
-// DAY is 2026-09-29 17:00 UTC: the six-hour window starts at 11:00 that day, the day's at 17:00 on
-// 09-28, the week's at 17:00 on 09-22.
+// DAY is 2026-09-29 17:00 UTC: the six-hour window starts at 11:00 that day, the day's at 17:00
+// on 09-28, the week's at 17:00 on 09-22.
 
-// statsSay is say.
 func statsSay(gh *fakes.FakeGitHub, number int, body, at string) {
 	gh.AddComment(number, body, fakes.Comment{User: fakes.Bot.Copy(), Association: "COLLABORATOR",
 		CreatedAt: at})
 }
 
-// statsMerged is merged_pull's keyword arguments; Files and Commits default to 1 (a zero field),
-// and a nil Body is `Closes #<issue>`.
+// statsMerged is merged_pull's keyword arguments; Files and Commits default to 1, and a nil Body
+// is `Closes #<issue>`.
 type statsMerged struct {
 	Opened, Merged string
 	Additions      int
@@ -43,7 +40,6 @@ type statsMerged struct {
 	Body           *string
 }
 
-// statsMergedPull is merged_pull.
 func statsMergedPull(gh *fakes.FakeGitHub, number, issue int, o statsMerged) *pyjson.Object {
 	body := fmt.Sprintf("Closes #%d", issue)
 	if o.Body != nil {
@@ -63,7 +59,6 @@ func statsMergedPull(gh *fakes.FakeGitHub, number, issue int, o statsMerged) *py
 	return pull
 }
 
-// statsWorld is world.
 func statsWorld() (*fakes.FakeGitHub, *hctx.Context) {
 	gh := fakes.NewFakeGitHub()
 	for _, number := range []int{3, 4, 5, 6} {
@@ -98,18 +93,16 @@ func statsWorld() (*fakes.FakeGitHub, *hctx.Context) {
 		"on `gpt` (codex, `gpt-5.6-terra`, medium).", "2026-09-28T23:00:00Z")
 	statsMergedPull(gh, 10, 4, statsMerged{Opened: "2026-09-29T00:00:00Z", Merged: "2026-09-29T03:00:00Z",
 		Additions: 100, Deletions: 10, Files: 2})
-	// #11, for issue 5, inside the week: the only build on its issue started after it was opened,
-	// so nobody is recorded as its builder; that build failed.
+	// #11, for issue 5, inside the week: the only build on its issue started after it was opened, so
+	// nobody is recorded as its builder; that build failed.
 	statsSay(gh, 5, "Starting work on this now ([run]("+statsRun+"/30)): it is difficulty:medium. I build it "+
 		"on `claude-1` (claude, `opus`, strong).", "2026-09-26T10:00:00Z")
 	statsSay(gh, 5, "This run failed ([run]("+statsRun+"/30)): RuntimeError", "2026-09-26T10:30:00Z")
 	statsMergedPull(gh, 11, 5, statsMerged{Opened: "2026-09-26T00:00:00Z", Merged: "2026-09-26T12:00:00Z",
 		Additions: 7, Deletions: 1})
-	// #12, for issue 6, only in all time.
 	fixes := "Fixes #6"
 	statsMergedPull(gh, 12, 6, statsMerged{Opened: "2026-09-10T00:00:00Z", Merged: "2026-09-11T00:00:00Z",
 		Additions: 1000, Deletions: 0, Body: &fixes})
-	// An open one, and a person's.
 	gh.AddPull(13, "bot/issue-7", fakes.Pull{Title: "Still open", User: fakes.Bot.Copy()}).Update(
 		pyjson.New("created_at", "2026-09-29T16:00:00Z"))
 	gh.AddPull(20, "someone/else", fakes.Pull{Title: "A person's change"}).Update(pyjson.New(
@@ -131,19 +124,15 @@ func statsWorld() (*fakes.FakeGitHub, *hctx.Context) {
 	return gh, ctx
 }
 
-// statsSection is section: one window's folded section of the block.
 func statsSection(t *testing.T, body, name string) string {
 	t.Helper()
 	start := strIndex(t, body, "<details><summary><b>"+name+"</b>")
 	return body[start : start+strIndex(t, body[start:], "</details>")]
 }
 
-// statsBlock is stats.block(ctx, facts) with its defaults.
 func statsBlock(ctx *hctx.Context, facts *stats.Facts) string {
 	return stats.Block(ctx, facts, stats.MergesShown, nil, "")
 }
-
-// ---------------------------------------------------------------------------- ParseTests
 
 func TestStats_ACommentSaysWhatHappenedInWhichRunOnWhichSubscription(t *testing.T) {
 	event := stats.Parse(pyjson.New("body", "Starting a revision now ([run]("+statsRun+"/7)), because of: CI. I "+
@@ -188,7 +177,6 @@ func TestStats_ItReadsWhoApprovedAChangeInEachWayTheBotSaysIt(t *testing.T) {
 		[]string{"agy"})
 	assertEqual(t, approvers("Second review (run): `gpt` (codex, `gpt-5.6-terra`, medium) "+
 		"approved it. Auto-merge is on."), []string{"gpt"})
-	// A vote tally names families, not seats, and a builder is not an approver.
 	none("`claude-opus` (strong) approved it, so it waits")
 	none("Opened #9, built on `lite` (lite, `lite-1`, weak). " +
 		"Nobody has approved it yet.")
@@ -207,8 +195,6 @@ func TestStats_AnOutcomeTakesItsRunsSubscription(t *testing.T) {
 	assertEqual(t, got, [][2]string{{"agy", "g"}, {"agy", "g"}, {"", ""}})
 }
 
-// ---------------------------------------------------------------------------- CreditTests
-
 func TestStats_EachPullRequestNamesWhoPlannedBuiltRevisedAndApprovedIt(t *testing.T) {
 	_, ctx := statsWorld()
 	facts := stats.Collect(ctx)
@@ -217,9 +203,7 @@ func TestStats_EachPullRequestNamesWhoPlannedBuiltRevisedAndApprovedIt(t *testin
 	assertEqual(t, who.Built[9], "lite")
 	assertEqual(t, who.Revised[9], []string{"muse"})
 	assertEqual(t, who.Approved[9], []string{"claude-2", "muse", "agy"})
-	// No "Opened" comment: the last build started on its issue before it was opened.
 	assertEqual(t, who.Built[10], "gpt")
-	// The only build on its issue started after it was opened.
 	_, built := who.Built[11]
 	assertTrue(t, !built, "11 in who.built")
 	assertEqual(t, who.Builder(pyjson.New("number", 11)), stats.Unrecorded)
@@ -229,8 +213,6 @@ func TestStats_EachPullRequestNamesWhoPlannedBuiltRevisedAndApprovedIt(t *testin
 	}
 	assertEqual(t, numbers, []any{9, 10, 11, 12, 13})
 }
-
-// ---------------------------------------------------------------------------- IssueTests
 
 func TestStats_TheFourWindowsSitSideBySideInOneTable(t *testing.T) {
 	_, ctx := statsWorld()
@@ -285,7 +267,6 @@ func TestStats_EachWindowSaysWhoDidWhatAndEveryMergeIsListedOnce(t *testing.T) {
 	assertNotIn(t, "`gpt`", six)
 
 	week := statsSection(t, body, "Last 7 days")
-	// #11 and the open #13: no comment names who built either.
 	assertIn(t, "| _not recorded_ | — | 0 | 0 | 0 | 0 | 0 | 0 of 0 | 2 | 1 | +7 / −1 |",
 		week)
 	assertIn(t, "| `claude-1` | `opus` | 1 | 0 | 1 | 0 | 0 | 0 of 1 | 0 | 0 | +0 / −0 "+
@@ -294,7 +275,6 @@ func TestStats_EachWindowSaysWhoDidWhatAndEveryMergeIsListedOnce(t *testing.T) {
 	ever := statsSection(t, body, "All time")
 	assertIn(t, "| `lite` | `lite-1` | 1 | 0 | 1 | 0 | 0 | 1 of 1 | 1 | 1 | +40 / −5 "+
 		"| 0 | 0 | 0 | 3.0 h (its last 2 runs) |", ever)
-	// One list of every merge, newest first, with when it merged and who did what.
 	merged := body[strIndex(t, body, "<b>Pull requests merged</b>"):]
 	assertIn(t, "<b>Pull requests merged</b>: the newest 4 of 4", merged)
 	var numbers []string
@@ -311,7 +291,6 @@ func TestStats_EachWindowSaysWhoDidWhatAndEveryMergeIsListedOnce(t *testing.T) {
 	assertIn(t, "| #11 Patch v0.2.Y: work for #5 | Sat 09-26 07:00 | — | not recorded | — "+
 		"| — | 12h 00m | +7 / −1 | 1 |", merged)
 	assertEqual(t, strings.Count(body, "| #9 Patch"), 1)
-	// A person's pull request is not the bot's work.
 	assertNotIn(t, "#20 ", body)
 	assertNotIn(t, "+5,000", body)
 }
@@ -352,7 +331,6 @@ func TestStats_TheMergeListIsCutToItsNewest(t *testing.T) {
 			Merged: "2026-09-29T15:00:00Z", Additions: 1, Deletions: 1})
 	}
 	facts := stats.Collect(ctx)
-	// 64 merged in all: the block lists its newest MERGES_SHOWN, or none at all.
 	assertIn(t, fmt.Sprintf("_… and %d older ones._", 64-stats.MergesShown), statsBlock(ctx, facts))
 	assertIn(t, "_… and 54 older ones._", stats.Block(ctx, facts, 10, nil, ""))
 	none := stats.Block(ctx, facts, 0, nil, "")

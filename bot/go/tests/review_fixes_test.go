@@ -26,8 +26,7 @@ import (
 )
 
 // reviewFixesMediumPR is medium_pr: a pull request a medium model (Muse, the first of them)
-// built by day, whose own reviewer never approved it in the run (an approval there would ship it,
-// 2026-11-02), waiting for its review run.
+// built by day, whose own reviewer never approved it in the run, waiting for its review run.
 func reviewFixesMediumPR(t *testing.T, h *flowHarness) int {
 	t.Helper()
 	h.gh.AddIssue(12, fakes.Issue{Title: "Make the rules v2", Labels: []string{config.LabelBuild}})
@@ -39,20 +38,17 @@ func reviewFixesMediumPR(t *testing.T, h *flowHarness) int {
 	return pr
 }
 
-// reviewFixesEmptyOut is empty_out.
 func reviewFixesEmptyOut(t *testing.T, h *flowHarness, name string) string {
 	out := filepath.Join(h.root, name)
 	mkdir(t, out)
 	return out
 }
 
-// ---------------------------------------------------------------------------- AutoMergeTests
-
 func TestReviewFixes_ARevisionItsOwnReviewerDoesNotApproveTurnsAutoMergeOff(t *testing.T) {
 	// Muse keeps the medium item it planned (one lane, one owner, #725), and its in-run approval
-	// ships it (2026-11-02, #2748): auto-merge on. Then Muse revises it by day, and its own
-	// reviewer never approves the revision: the approval of the old head is gone with it, and the
-	// new head waits for its final audit.
+	// ships it (#2748): auto-merge on. Then Muse revises it by day, and its own reviewer never
+	// approves the revision: the approval of the old head is gone with it, and the new head waits
+	// for its final audit.
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: []string{"muse"}})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
 	flowUpdateItem(h.ctx, 12, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "medium",
@@ -62,7 +58,6 @@ func TestReviewFixes_ARevisionItsOwnReviewerDoesNotApproveTurnsAutoMergeOff(t *t
 		"review": workReviewer(workApprove)}))
 	pr := crossPullOf(t, h.gh, "bot/issue-12")
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge) // its own lane's approval: auto-merge on
-	// A revision is queued by a path that leaves auto-merge alone, and Muse does it by day.
 	thread := h.gh.Threads.Item(pr)
 	thread.Set("labels", append(thread.List("labels"), pyjson.New("name", config.LabelRevise)))
 	crossNextRun(h, "778")
@@ -92,7 +87,6 @@ func TestReviewFixes_ARejectionStandsUntilItsModelApprovesOrTheHeadMoves(t *test
 	d := deliver.NewDeliverer(h.ctx, pyjson.New("action", "review", "provider", "agy"), reviewFixesEmptyOut(t, h, "o"),
 		h.deliverRepo, "", nil, "")
 	medium := func() *pyjson.Object { return pyjson.New("gpt", "medium", "muse", "medium", "gemini", "medium") }
-	// Votes from before #2748 (no `built_by`) keep their rule: only a strong approval ships.
 	assertFalse(t, d.RuleMet(pyjson.New("approvals", []any{"gpt", "muse"}, "tiers", medium()), "medium"))
 	assertFalse(t, d.RuleMet(pyjson.New("approvals", []any{"gpt", "muse"}, "tiers", medium(),
 		"rejections", []any{"gemini"}), "medium")) // votes are by family
@@ -105,7 +99,7 @@ func TestReviewFixes_ARejectionStandsUntilItsModelApprovesOrTheHeadMoves(t *test
 		"tiers", pyjson.New("claude", "strong", "gemini", "medium"),
 		"rejections", []any{}), "medium"))
 	// Since #2748 a medium approval ships a medium item (from any subscription, its builder's own
-	// included, since 2026-11-02), and a rejection stands against it as before.
+	// included), and a rejection stands against it as before.
 	since := func(rejections ...any) *pyjson.Object {
 		return pyjson.New("built_by", "gpt", "approvals", []any{"gpt", "muse"}, "rejections", rejections,
 			"reviews", []any{pyjson.New("family", "gpt", "tier", "medium", "provider", "gpt"),
@@ -122,8 +116,8 @@ func TestReviewFixes_OnlyTheBotsOwnPullRequestsGetASecondReview(t *testing.T) {
 	assertNotEqual(t, plan.Make(h.ctx, false, nil, "auto", nil).Get("number"), 30)
 }
 
-// With only its builder set up, its builder's own approval ships it (2026-11-02, #2748): agy's
-// in-run approval turns auto-merge on, and nothing waits for another subscription.
+// With only its builder set up, its builder's own approval ships it (#2748): agy's in-run
+// approval turns auto-merge on, and nothing waits for another subscription.
 func TestReviewFixes_WithOnlyItsBuilderSetUpItsOwnApprovalShipsIt(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: providersSecrets(), Machine: []string{"agy"}, At: testsupport.Day})
 	h.gh.AddIssue(12, fakes.Issue{Title: "Make the rules v2", Labels: []string{config.LabelBuild}})
@@ -135,9 +129,9 @@ func TestReviewFixes_WithOnlyItsBuilderSetUpItsOwnApprovalShipsIt(t *testing.T) 
 	assertIn(t, fmt.Sprintf("PR_%d", crossPullOf(t, h.gh, "bot/issue-12")), h.gh.AutoMerge)
 }
 
-// A person asks a medium model for a hard item's final audit (`/harness review medium`), and agy,
-// the only subscription set up, approves it: a medium approval does not ship a hard item, and no
-// subscription set up could give the strong one it needs, so it waits for a person.
+// A person asks a medium model for a hard item's final audit (`/harness review medium`), and
+// agy, the only subscription set up, approves it: a medium approval does not ship a hard item,
+// and no subscription set up could give the strong one it needs, so it waits for a person.
 func TestReviewFixes_WithNoStrongSeatSetUpAHardItemWaitsForAPerson(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: providersSecrets(), Machine: []string{"agy"}, At: testsupport.Day})
 	start := fakes.PushBranch(h.origin, h.root, "bot/issue-12", map[string]string{"src/game.txt": "v2\n"})
@@ -159,8 +153,6 @@ func TestReviewFixes_WithNoStrongSeatSetUpAHardItemWaitsForAPerson(t *testing.T)
 		"audit, another subscription's when one is free or else its own", comment)
 	assertIn(t, "No subscription that could give that review is set up", comment)
 }
-
-// ---------------------------------------------------------------------------- SecondReviewTests
 
 func TestReviewFixes_ACommentDuringTheReviewGetsItsRevisionBeforeAnyMerge(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
@@ -189,8 +181,8 @@ func TestReviewFixes_AReviewWhoseRunDiesBacksOffItsSubscriptionAndIsCounted(t *t
 		deliver.NewDeliverer(h.ctx, planned, reviewFixesEmptyOut(t, h, fmt.Sprintf("died-%d", attempt)), h.deliverRepo,
 			"", nil, "").Run()
 	}
-	// Each death backs its subscription off; the next medium seat on another subscription than
-	// Muse, its builder, takes it.
+	// Each death backs its subscription off; the next medium seat on another subscription than Muse,
+	// its builder, takes it.
 	assertEqual(t, seen, []string{"agy", "gpt"})
 	assertEqual(t, h.gh.LabelNames(pr), setOf(config.LabelPR, config.LabelBlocked, "difficulty:medium"))
 	assertIn(t, "died 2 times", lastOf(t, h.gh.BotComments(pr)))
@@ -219,8 +211,6 @@ func TestReviewFixes_ASecondReviewRunsNoneOfTheBuildersCode(t *testing.T) {
 	assertEqual(t, strings.Count(readText(t, log), "\n"), builds)
 	assertNotIn(t, fmt.Sprintf("item-%d", pr), readText(t, log))
 }
-
-// ---------------------------------------------------------------------------- InfraTests
 
 func TestReviewFixes_ABrokenSubscriptionBacksOffAlone(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
@@ -256,7 +246,6 @@ func TestReviewFixes_ARunGithubCannotReadKeepsItsLaneAndItsItem(t *testing.T) {
 	assertEqual(t, planned.Get("action"), "none")                // gpt, its only subscription, is held
 }
 
-// reviewFixesHeld is a held run: (number, provider).
 type reviewFixesHeld struct {
 	number   int
 	provider string
@@ -265,7 +254,6 @@ type reviewFixesHeld struct {
 func TestReviewFixes_ARunRequestIsKeptWhenEveryLaneIsBusy(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	gh.AddIssue(4, fakes.Issue{Labels: []string{config.LabelBuild}})
-	// The machine's three slots and GitHub's three lanes, each held apart from the other.
 	held := []reviewFixesHeld{{5, "gpt"}, {6, "agy"}, {7, "muse"}, {8, "claude-4"}, {9, "claude-5"}, {10, "claude-6"}}
 	for _, run := range held {
 		gh.AddIssue(run.number, fakes.Issue{Labels: []string{config.LabelWorking}})
@@ -319,8 +307,6 @@ func TestReviewFixes_GithubSRunnersAndTheMachineHaveLanesOfTheirOwn(t *testing.T
 		})
 	}
 }
-
-// ---------------------------------------------------------------------------- VaultAndLoginTests
 
 func TestReviewFixes_AVaultWriteThatRacesAnotherWriterIsTriedAgain(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: testsupport.Day})
