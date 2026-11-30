@@ -21935,15 +21935,8 @@
       }
     },
     "5500": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46354463031",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-11-30T05:04:03Z",
-        "until": "2026-11-30T05:34:03Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T05:03:52Z",
         "difficulty": "hard",
@@ -21962,25 +21955,24 @@
         "reason": "planned on opus",
         "trail": "0p crates/cards/src/scripts/stinkyscape_plus/c080_the_last_voyage.rs; grep -n \\\"fn voyage\\\" -A60 crates/cards/src/scripts/stinkyscape\u2026\n- Bash: {\"command\": \"sed -n '/fn doomsayer/,/^}/p' crates/cards/src/scripts/stinkyscape_plus/c081_doomsayer.rs; sed -n '/fn last_meow/,/^}/p' crates/cards/src/scripts/felinors_vs_humans/c082_the_last_meow.rs\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn exile_board\\\" -A40 crates/engine/src/effects/ | head -60\", \"description\": \"Read the exile_board effect\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn run_effect\\\" -B5 -A30 crates/engine/tests/rules/fixtures/harness.rs\", \"description\": \"Read the run_effect test fixture\"}\n- Bash: {\"command\": \"grep -n \\\"fn r4508001\\\\|fn r4599010\\\\|fn r4599014\\\\|fn r5359001_a_giga_growth_bounces_an_immune\\\" -A40 crates/engine/tests/rules/invariants.rs | grep -n \\\"i21_in\\\\|by_card\\\\|i21(\\\\|fn r\\\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/tests/rules/invariants.rs\", \"offset\": 4506, \"limit\": 70}\n- Bash: {\"command\": \"sed -n '/fn meow_before_5482/,/^}/p' crates/cards/src/scripts/felinors_vs_humans/c082_the_last_meow.rs | head -40; grep -n \\\"exile_named\\\\|fn script\\\" crates/cards/src/scripts/stinkyscap\u2026\n- Bash: {\"command\": \"grep -rn \\\"HookResolving {\\\" crates/engine/src --include=*.rs | grep -v testkit | head -5; grep -rn \\\"fn hook_resolving\\\\|GameEvent::HookResolving\\\" crates/engine/src --include=*.rs | gr\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/hook_marks.rs\", \"offset\": 40, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/hook_marks.rs\", \"offset\": 1, \"limit\": 42}\n- Bash: {\"command\": \"sed -n '/pub fn reset_instance/,/^}/p' crates/engine/src/zones.rs | grep -n \\\"def_id\\\\|fus\\\\|memory\\\" | head -20\", \"description\": \"Check whether R78's reset changes def_id\"}\n- Bash: {\"command\": \"grep -rn \\\"R5359000\\\\|R5359001\\\" crates/engine/src --include=*.rs | grep -v testkit | head -10\", \"description\": \"Find where GIGA growth bounces happen\"}\n- Bash: {\"command\": \"grep -rn \\\"pub fn apply_effects\\\" -A40 crates/engine/src/*.rs | head -60\", \"description\": \"Read apply_effects to see ctx per effect\"}\n- Bash: {\"command\": \"grep -rln \\\"I19\\\" --include=*.md . | grep -v \\\"^./spec/history\\\\|^./target\\\\|\\\\.bot-\\\" | head -20; grep -rn \\\"I19\\\" crates/tools/README.md docs/*.md crates/engine/README.md 2>/dev/null |\u2026\n- Bash: {\"command\": \"grep -n \\\"I19\\\" spec/10-engine-guide/10.2-actions.md | cut -c1-600; grep -n \\\"I21\\\" spec/10-engine-guide/10.2-actions.md | cut -c1-300 | head -5\", \"description\": \"Check spec 10.2 mention\u2026\n- Bash: {\"command\": \"grep -o \\\".\\\\{300\\\\}I19.\\\\{500\\\\}\\\" spec/10-engine-guide/10.2-actions.md | head -3; echo; grep -o \\\".\\\\{200\\\\}R5432000.\\\\{200\\\\}\\\" spec/10-engine-guide/10.2-actions.md spec/*.md spec/*/*\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport re,sys\\nt=open('spec/10-engine-guide/10.2-actions.md').read()\\nfor m in re.finditer('I19',t):\\n print(t[max(0,m.start()-300):m.end()+400].replace('\\\\n',' '));pri\u2026\n- Bash: {\"command\": \"grep -n \\\"^use \\\\|^ seams\\\\|RunLog\\\\b\\\\|SpanBy\\\\|RunCard\\\" crates/engine/src/testkit/invariants.rs | head -30; grep -n \\\"pub use\\\\|pub mod\\\" crates/engine/src/testkit/mod.rs | head -20\",\u2026\n- Bash: {\"command\": \"grep -n \\\"fn only\\\\b\\\\|fn only(\\\" -A15 crates/engine/tests/rules/invariants.rs | head -25; grep -n \\\"fn invariant(\\\" -A8 crates/engine/tests/rules/invariants.rs | head -12; grep -n \\\"fn \u2026\n- Bash: {\"command\": \"grep -rln \\\"\\\\\\\"I19\\\\\\\"\\\\|I19 reached\\\" crates --include=*.rs | head; grep -rn \\\"slumber_reach\\\\|I19\\\" crates/tools/src/*.rs | head -5\", \"description\": \"Find other I19 test sites\"}\n- Bash: {\"command\": \"grep -n \\\"I19\\\" crates/cards/tests/cross/invariants.rs | head -20; sed -n 30,40p crates/tools/src/fuzz.rs\", \"description\": \"Check cards cross I19 tests and fuzz.rs doc\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/cards/tests/cross/invariants.rs\", \"offset\": 3395, \"limit\": 200}\n- Bash: {\"command\": \"ls crates/cards/tests/ | head; grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/cards/Cargo.toml | head -20; ls crates/engine/tests/ | head -20\", \"description\": \"Check test target names for card\u2026\n- Bash: {\"command\": \"grep -n \\\"mod invariants\\\\|mod rules\\\\|#\\\\[path\\\" crates/engine/tests/rules*.rs crates/engine/tests/rules/mod.rs 2>/dev/null | head; grep -n \\\"mod invariants\\\" crates/cards/tests/cross/m\u2026\n- tool error: Exit code 2 crates/engine/tests/rules.rs:6://! `#[path]` because `tests/rules.rs` and `tests/rules/mod.rs` would otherwise both be candidates crates/engine/tests/rules.rs:7://! for `mod rules;` here \u2026\n- Bash: {\"command\": \"ls spec/10-engine-guide/ | head -20; for r in R1839000 R2783000 R3539002 R3554002 R3567000 R4454000 R4454001 R4454002 R4524001 R4524002 R4604013 R5359001 R5432000 R1852000 R1839002; do t\u2026\n- said: Let me write the draft now, then check a few remaining details.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5500/.bot-plan.md\", \"content\": \"# Draft plan #5500 (opus planner, in progress)\\n\\n## Findings so far\\n- I19 = `slumber_reach_findings` crates/engine/s\u2026\n- Bash: {\"command\": \"awk 'NR>=3612 && NR<=3966 && /i19\\\\(|i19_of\\\\(|monitor/ {print NR\\\": \\\"$0}' crates/engine/tests/rules/invariants.rs\", \"description\": \"Find I19 helper calls in later tests\"}\n- Bash: {\"command\": \"ls spec/rulings/R4599014.md spec/rulings/R1852000.md; grep -n \\\"^title:\\\" spec/rulings/R4599014.md; grep -n \\\"fn open_prompt\\\" -A12 crates/engine/tests/rules/invariants.rs | head -16\", \"\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## Status\\nInvestigation done; final plan written as the planner's final message (same content). Departures from gpt plan:\\nrun fuzz 1600/1600/200 (merge-q\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules line: it rewrites the fuzz monitor's I19 and I21 walks in crates/engine/src/testkit/invariants.rs, and a stricter I19 can turn the fuzz slice red\"} --> **Goal** I19 (`slumber_reach_findings`) gets each event's card from the step's run record (`R\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-11-30T04:37:42Z",
-      "owner_why": "handed off from `gpt`: its owner `gpt` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-11-30T05:15:08Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-11-30T05:03:55Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-6",
+      "provider": "claude-1",
       "queued_at": "2026-11-30T04:19:01Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46354463031",
+      "run_id": "pending:ec344070-1796015674",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T04:37:42Z",
+      "started_at": "2026-11-30T05:15:08Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22031,9 +22023,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T05:06:41Z",
+    "at": "2026-11-30T05:15:08Z",
     "url": "",
-    "what": "spot-check #5499 on claude-1"
+    "what": "build #5500 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-30T05:02:32Z",
