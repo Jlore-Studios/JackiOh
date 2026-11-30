@@ -40,12 +40,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// ProvidersPath is the running bot's subscriptions (`identity.py`): `.harness/providers.json` for
-// the night bot, `.squishy/providers.json` for Squishy.
 var ProvidersPath = py.PurePath(identity.Home_, "providers.json")
 
-// DefaultPark is runner.DEFAULT_PARK, defined here so providers need not import runner. A refusal
-// that names no reset parks its provider this long.
+// DefaultPark is runner.DEFAULT_PARK, here to avoid an import cycle: a refusal that names no reset
+// parks its provider this long.
 var DefaultPark = "+PT60M"
 
 var Clis = []string{"claude", "codex", "agy", "muse"}
@@ -60,10 +58,8 @@ var SecretClis = []string{"claude", "codex", "muse"}
 // pattern allows one.
 var label = regexp.MustCompile(`\A[A-Za-z0-9._-]+\n?\z`)
 
-// HostedPrefixes are labels of GitHub's own runners: a fresh virtual machine per job, no login.
 var HostedPrefixes = []string{"ubuntu-", "windows-", "macos-"}
 
-// Hosted is whether `label` is one of GitHub's own runners rather than the bot's machine.
 func Hosted(label string) bool {
 	for _, prefix := range HostedPrefixes {
 		if strings.HasPrefix(label, prefix) {
@@ -75,7 +71,6 @@ func Hosted(label string) bool {
 
 var Roles = []string{"plan", "build", "fix", "revise", "review", "suggest"}
 
-// Tiers are the tiers, weakest first. A difficulty needs at least `MIN_TIER[difficulty]`.
 var Tiers = []string{"weak", "medium", "strong"}
 
 var TierRank = map[string]int{"weak": 0, "medium": 1, "strong": 2}
@@ -106,16 +101,15 @@ var InfraBackoffs = []time.Duration{50 * time.Minute, 2 * time.Hour, 8 * time.Ho
 // InfraAskAfter: after this many failures in a row, `deliver` opens an issue asking a person.
 var InfraAskAfter int = 3
 
-// Windows are usage windows, and how long each lasts when a reading carries no reset time. A Go
-// map has no order; windowOrder is the Python dict's.
+// Windows are usage windows, and how long each lasts when a reading carries no reset time.
 var Windows = map[string]time.Duration{"five_hour": 5 * time.Hour, "seven_day": 7 * 24 * time.Hour}
 
 var windowOrder = []string{"five_hour", "seven_day"}
 
 var WindowNames = map[string]string{"five_hour": "5-hour", "seven_day": "7-day"}
 
-// LastHour is the last hour of a 5-hour session (`last_hour` in providers.json): what is left of a
-// session is lost at its reset, so a subscription its owner left alone may spend it past its cap.
+// LastHour is the last hour of a 5-hour session (`last_hour`): what is left of a session is lost at
+// its reset, so a subscription its owner left alone may spend it past its cap.
 var LastHour = time.Hour
 
 // LastHourSlack is how far over its 5-hour cap a reading may be and still count as the bot's own
@@ -131,7 +125,6 @@ var LateWeekSpan = 24 * time.Hour
 // the cap stops can end a point past it (`LastHourSlack`).
 var HardCapMargin = LastHourSlack
 
-// Weekdays are weekday names as `late_week` writes them, Monday first.
 var Weekdays = []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
 // Schedule is when a provider may start work: `always`, or a daily `window` in the bot's time zone.
@@ -141,7 +134,6 @@ type Schedule struct {
 	End   string
 }
 
-// Window is the schedule's daily window, or nil when it is `always`.
 func (x *Schedule) Window(zoneName string) *clock.Window {
 	if x.Mode == "window" {
 		return clock.WindowOf(zoneName, x.Start, x.End)
@@ -162,9 +154,9 @@ func (x *Schedule) Describe(zoneName string) string {
 	return window.Describe()
 }
 
-// Limits is `caps`: no new run past these fractions of the 5-hour or 7-day allowance, or past these
-// minutes of model time in a rolling 5 hours or 7 days (for a CLI that reports no usage). `none`:
-// use whatever there is; a refusal parks the provider until the limit resets.
+// Limits is `caps`: no new run past these fractions of the 5-hour or 7-day allowance, or past
+// these minutes of model time in a rolling window (for a CLI that reports no usage). `none`: use
+// whatever there is; a refusal parks the provider until the limit resets.
 type Limits struct {
 	Mode            string
 	FiveHour        *float64
@@ -205,28 +197,24 @@ func (x *Limits) Budgets() *pyjson.Object {
 }
 
 type Provider struct {
-	ID      string
-	Enabled bool
-	CLI     string
-	// Family is the model family, for the review rule: one review counts per family.
+	ID       string
+	Enabled  bool
+	CLI      string
 	Family   string
 	Model    string
 	Effort   string
 	Secret   string
 	Schedule *Schedule
 	Limits   *Limits
-	// Tier is the tier of `model`: `weak`, `medium` or `strong`.
-	Tier string
+	Tier     string
 	// QuietCheck: wait until nobody else is spending the subscription before an unforced run
 	// (`quiet.py`).
 	QuietCheck bool
 	Roles      []string
-	// Env is extra, non-secret environment for the CLI.
-	Env map[string]string
+	Env        map[string]string
 	// Login is `secret` (handed over by the workflow) or `machine` (logged in on the runner
 	// already).
-	Login string
-	// RunsOn is the runner label its model job runs on.
+	Login  string
 	RunsOn string
 	// OffFrom is the first day (in the bot's time zone) it takes no new work, and OffReason why (a
 	// free offer that ends, say); the planner also opens one issue asking a person to decide. A date at
@@ -239,15 +227,12 @@ type Provider struct {
 	// Lanes is how many items it may work on at once; on the machine each needs a runner of its own
 	// with its `runs_on` label (`register-runners.sh`). For one the pool's `lanes_by_cap` matches, the
 	// most it may hold: the lanes in force when a run starts are `Pool.LanesAt`'s.
-	Lanes int
-	// FillIn is the lanes it may borrow from other machine subscriptions while they cannot use them.
-	FillIn *FillIn
-	// SelfCheck: its builds check themselves before any review (`work.py`'s self-check loop).
+	Lanes     int
+	FillIn    *FillIn
 	SelfCheck bool
 	// BuildLast: it builds, fixes and revises only after every other subscription that may (claude-2,
 	// kept for planning and review); it plans and reviews in its `priority` place.
-	BuildLast bool
-	// ExtraModels are other models the subscription can run for a role, each with its own tier.
+	BuildLast   bool
 	ExtraModels []*ExtraModel
 	// OffHours is caps outside its `schedule` window (`{"five_hour": 0.4}`): it may work then, but only
 	// under these, and a run going past them stops. No entry: it works in its hours only. Window name
@@ -283,7 +268,6 @@ func (x *Provider) Describe() string {
 	return fmt.Sprintf("`%s` (%s, %s)", x.ID, x.CLI, x.Model)
 }
 
-// Hours is its hours, and how far it may go outside them.
 func (x *Provider) Hours(zoneName string) string {
 	text := x.Schedule.Describe(zoneName)
 	if x.OffHours.Len() > 0 && x.Schedule.Mode == "window" {
@@ -377,21 +361,18 @@ func (x *LateWeek) Since(at time.Time, zoneName string) time.Time {
 	return start.UTC()
 }
 
-// Describe is describe: `Sun 17:00`.
 func (x *LateWeek) Describe() string {
 	name := Weekdays[x.Weekday]
 	return fmt.Sprintf("%s%s %02d:%02d", strings.ToUpper(name[:1]), name[1:], x.Start.Hour, x.Start.Minute)
 }
 
-// FillIn is the lanes of other subscriptions on the machine that this one fills in (`fill_in`):
-// Muse runs in gpt's and agy's lanes on the night box while one of them cannot start work (capped,
-// off, outside its hours, backing off), on runners of its own there labelled `runs_on`, one per
-// lane it may fill. Those subscriptions and its runs share their lanes, never more at once than
-// theirs: a subscription whose lane Muse fills waits for it (`plan.fill_in_full`).
+// FillIn is the lanes of other machine subscriptions that this one fills in (`fill_in`): Muse runs
+// in gpt's and agy's lanes on the night box while one of them cannot start work, on runners of its
+// own labelled `runs_on`, one per lane it may fill. They share their lanes, never more at once
+// than theirs: a subscription whose lane Muse fills waits for it (`plan.fill_in_full`).
 type FillIn struct {
 	RunsOn string
-	// Of is the subscriptions whose lanes it fills.
-	Of []string
+	Of     []string
 }
 
 type ExtraModel struct {
@@ -400,20 +381,17 @@ type ExtraModel struct {
 	Tier   string
 }
 
-// TierEntry is one model in a tier's preference order (`tiers` in providers.json).
 type TierEntry struct {
 	Model string
 }
 
-// Seat is one model one subscription can run, and its tier: what a role is given to run on.
 type Seat struct {
 	Provider  *Provider
 	Model     string
 	Effort    string
 	Tier      string
 	SelfCheck bool
-	// Rank is its place in its tier's preference order: the router tries the lowest first.
-	Rank int
+	Rank      int
 }
 
 func (x *Seat) Family() string { return x.Provider.Family }
@@ -446,8 +424,7 @@ type Pool struct {
 	// keep the rest. Both bots count each other's runs against it (`plan.others_on_github`).
 	MaxParallel int
 	Priority    []string
-	// Providers is each provider by id, in providers.json's order: the values are *Provider.
-	Providers *pyjson.Object
+	Providers   *pyjson.Object
 	// MachineParallel is how many runs may go at once on the bot's machine, apart from `max_parallel`:
 	// its vCPUs run every machine job's checks, while each of GitHub's runners has its own four.
 	MachineParallel int
@@ -455,8 +432,7 @@ type Pool struct {
 	// subscription's `lanes`: a strong model plans the Needs plan stage there while builds go on. Each
 	// still takes a runner, a machine slot or one of `max_parallel` (#1455).
 	PlanLanes int
-	// Tiers is each tier's models, in the order the router tries them: []*TierEntry.
-	Tiers *pyjson.Object
+	Tiers     *pyjson.Object
 	// Balance is the load balancer (`plan.balance`): within a tier, the subscription with the most
 	// room under its caps goes first, then the one holding the fewest runs, then the usage order. Off,
 	// the usage order alone breaks the tie.
@@ -494,7 +470,6 @@ func (x *Pool) OnMachine(providerID string) bool {
 	return provider != nil && !Hosted(provider.RunsOn)
 }
 
-// FillerOf is the subscription that fills `provider_id`'s lanes while it cannot use them, if any.
 func (x *Pool) FillerOf(providerID string) *Provider {
 	for _, p := range x.providerList() {
 		if p.FillIn != nil && slices.Contains(x.FilledBy(p), providerID) {
@@ -520,7 +495,6 @@ func (x *Pool) FilledBy(filler *Provider) []string {
 	return found
 }
 
-// Ordered is every provider, in `priority` order.
 func (x *Pool) Ordered() []*Provider {
 	out := make([]*Provider, 0, len(x.Priority))
 	for _, name := range x.Priority {
@@ -548,7 +522,6 @@ func (x *Pool) entry(tier string, model string) (int, *TierEntry) {
 	return len(entries), nil
 }
 
-// Seats is the models `provider` can run, its main one first.
 func (x *Pool) Seats(provider *Provider) []*Seat {
 	found := []*Seat{}
 	add := func(model, effort, tier string, ownCheck bool) {
@@ -577,7 +550,6 @@ func (x *Pool) Seat(providerID string, model string /* = None */) *Seat {
 	return nil
 }
 
-// BestSeat is `provider`'s strongest seat at `floor` or above, or None.
 func (x *Pool) BestSeat(provider *Provider, floor string /* = "weak" */) *Seat {
 	var best *Seat
 	for _, s := range x.Seats(provider) {
@@ -593,8 +565,7 @@ func (x *Pool) BestSeat(provider *Provider, floor string /* = "weak" */) *Seat {
 	return best
 }
 
-// FamilyTier is the strongest tier any seat of `family` has: how a vote with no tier recorded
-// counts.
+// FamilyTier is the strongest tier any seat of `family` has: how a vote with no tier counts.
 func (x *Pool) FamilyTier(family string) string {
 	best := ""
 	for _, p := range x.Ordered() {

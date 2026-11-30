@@ -39,8 +39,6 @@ var ActionsBot = "github-actions[bot]"
 
 var CIFailed = []string{"failure", "timed_out", "cancelled", "startup_failure"}
 
-// CIWorkflows are the workflows whose checks a bot pull request must pass: CI, whose jobs include
-// the bot's own selftest.
 func CIWorkflows(ctx *hctx.Context) []string {
 	return []string{ctx.Cfg.CIWorkflow}
 }
@@ -96,14 +94,12 @@ func Handle(ctx *hctx.Context, name string, payload *pyjson.Object) []string {
 	return []string{fmt.Sprintf("ignored: %s.%s", name, py.Str(action))}
 }
 
-// OtherBotVerbs is what one bot may ask of another in a comment (#60): Squishy stops the
-// sub-issues of a tree it split that are queued for the night bot.
 var OtherBotVerbs = []string{"stop"}
 
 // FromOtherBot: another bot in the repository (`config.Others`) wrote this comment or review
-// `body` of `user`'s: its account, with its marker when it has one. A person can work as Squishy's
-// account (a Claude session among them), and what they type carries no marker, so it is theirs and
-// answered as anyone's, a vote included (#961, #3508).
+// `body` of `user`'s: its account, with its marker when it has one. A person working as Squishy's
+// account (a Claude session among them) carries no marker, so it is theirs and answered as
+// anyone's, a vote included (#961, #3508).
 func FromOtherBot(user *pyjson.Object, body string) bool {
 	login := py.OrStr(user.Get("login"), "")
 	for _, other := range config.Others {
@@ -114,19 +110,16 @@ func FromOtherBot(user *pyjson.Object, body string) bool {
 	return false
 }
 
-// IsOwn: a comment the bot wrote (a person quoting it keeps the marker behind `>`).
 func IsOwn(body string) bool { return identity.Carries(body, config.Marker) }
 
 func level(ctx *hctx.Context, user *pyjson.Object, association any) int {
 	return trustLevel(ctx.Trust, py.Str(user.GetOr("login", "")), user.Get("id"), association)
 }
 
-// Answered is the reaction the bot leaves once it has answered a comment. The sweep treats a
-// command without it as never answered; nobody but the bot's own logins can leave it as the bot.
-// The reactions for later stages of model work are in `asks`.
+// Answered is the reaction the bot leaves once it has answered a comment; the sweep treats a
+// command without it as never answered. Later stages' reactions are in `asks`.
 var Answered = asks.Answered
 
-// Answered_: the bot has already answered this comment (its rocket reaction is there).
 func Answered_(ctx *hctx.Context, commentID int, reviewComment bool /* = False */) bool {
 	logins := map[string]bool{strings.ToLower(ctx.Cfg.BotLogin): true, ActionsBot: true}
 	for _, reaction := range ctx.GH.Reactions(commentID, reviewComment) {
@@ -143,13 +136,12 @@ var Nudge = "I saw my name, but no request I could act on. Start a line with " +
 
 func nudge(bot string) string { return strings.ReplaceAll(Nudge, "{bot}", bot) }
 
-// ClaimDays is how long a claim is kept: longer than the sweep looks back.
 var ClaimDays = 5
 
-// Claim records, compare-and-set, that these lines of one comment or review are being answered,
-// and returns the lines nobody claimed before, so a handler and the sweep, or a comment and its
-// edit, never act on the same line twice. A line is claimed before it runs: a handler that dies
-// half-way leaves its 👀 and no reply rather than running a command twice.
+// Claim records, compare-and-set, that these lines of a comment or review are being answered, and
+// returns those nobody claimed before, so a handler and the sweep never act on one line twice. A
+// line is claimed before it runs: a handler that dies half-way leaves its 👀 and no reply rather
+// than running a command twice.
 func Claim(ctx *hctx.Context, key string, lines []string) []string {
 	now := ctx.Now()
 	var fresh []string
@@ -214,7 +206,6 @@ func reply(ctx *hctx.Context, number int, body string) {
 	}
 }
 
-// OnComment answers the commands in a comment, a line comment on a diff, or an edit of either.
 func OnComment(ctx *hctx.Context, payload *pyjson.Object, reviewComment bool /* = False */) []string {
 	comment := payload.Obj("comment")
 	body := py.OrStr(comment.Get("body"), "")
@@ -228,8 +219,8 @@ func OnComment(ctx *hctx.Context, payload *pyjson.Object, reviewComment bool /* 
 		voted, voteLine = commands.Vote(body, ctx.Cfg.BotLogin)
 	}
 	if FromOtherBot(comment.Obj("user"), body) {
-		// The bots name each other in their replies (#60): only a bare `stop` (which Squishy sends to stop
-		// a tree it split) is acted on, and nothing is answered with a hint, so two bots never talk for ever.
+		// The bots name each other in replies (#60): only a bare `stop` (which Squishy sends to stop a
+		// tree it split) is acted on, and nothing is answered with a hint, so two bots never talk for ever.
 		var kept []*commands.Command
 		for _, c := range found {
 			if slices.Contains(OtherBotVerbs, c.Verb) && c.Args == "" {
@@ -328,8 +319,8 @@ func OnComment(ctx *hctx.Context, payload *pyjson.Object, reviewComment bool /* 
 	return replies
 }
 
-// RunCommands runs each command and returns its reply. `ask` is the comment they came from:
-// whatever queues model work records it, so later stages can react to it (`asks`).
+// RunCommands runs each command and returns its reply. `ask` is the comment they came from, which
+// whatever queues model work records (`asks`).
 func RunCommands(ctx *hctx.Context, found []*commands.Command, thread *pyjson.Object, user *pyjson.Object, level int, ask *asks.Ask /* = None */) []string {
 	var replies []string
 	for _, command := range found {
@@ -360,7 +351,6 @@ func RunCommands(ctx *hctx.Context, found []*commands.Command, thread *pyjson.Ob
 		}
 		var answer string
 		if err := herr.Try(func() { answer = Execute(ctx, command, thread, user, ask) }); err != nil {
-			// a failure is answered, never dropped in silence
 			replies = append(replies, head+fmt.Sprintf("That failed (%s: %s). ", herr.Name(err), py.SliceTo(herr.Str(err), 300))+
 				"Nothing is lost by saying it again.")
 			continue
@@ -476,7 +466,6 @@ func Execute(ctx *hctx.Context, command *commands.Command, thread *pyjson.Object
 		return stepup.RebuildRequest(ctx, number, by)
 	}
 	if verb == "handoff" {
-		// Release it from its owner and any hold (#2748): to anyone, at a difficulty, or to people.
 		return plan.Handoff(ctx, number, by, command.Args)
 	}
 	if verb == "review" {
@@ -521,7 +510,6 @@ func Execute(ctx *hctx.Context, command *commands.Command, thread *pyjson.Object
 		if isPR {
 			return queue.QueueRevise(ctx, number, by, command.Force, "request", false, nil, ask) + notesLine
 		}
-		// An explicit `build` is a plain build: a mode the issue was queued in comes off.
 		var mode *string
 		if verb == "build" && len(config.Modes) > 0 {
 			plain := ""
@@ -538,8 +526,6 @@ func queueBuild(ctx *hctx.Context, number int, by string, force bool, labelPrese
 	return queue.QueueBuild(ctx, number, by, force, labelPresent, ask, mode)
 }
 
-// OpenSuggestion: issue `number` is one of my suggestions, still open: the one thread a bare
-// `approve` or `reject` votes on (#760).
 func OpenSuggestion(ctx *hctx.Context, number int) bool {
 	if number == 0 || !config.Identity.Suggestions {
 		return false
@@ -552,11 +538,11 @@ func OpenSuggestion(ctx *hctx.Context, number int) bool {
 		queue.LabelNames(issue)[config.LabelSuggestion]
 }
 
-// AnswerVote is a person's vote on one of my suggestions (#760): `approve` queues it to build,
-// which takes `bot:suggestion` off (`queue_build`); `reject` closes it as not planned, which frees
-// its place under `suggestions.max_open`, and goes into the log of suggestions that came to
-// nothing (`declined`, #797). The rest of the vote's comment is kept as the decision's reason,
-// which the judge reads. A rejected one keeps its label, so reopened it can be approved.
+// AnswerVote is a person's vote on one of my suggestions (#760): `approve` queues it to build (and
+// takes `bot:suggestion` off); `reject` closes it as not planned, which frees its place under
+// `suggestions.max_open`, and logs it as come to nothing (`declined`, #797). The rest of the
+// comment is kept as the decision's reason, which the judge reads. A rejected one keeps its label,
+// so reopened it can be approved.
 func AnswerVote(ctx *hctx.Context, vote string, number int, by string, ask *asks.Ask /* = None */, reason string) string {
 	if vote == "approve" {
 		answer := queueBuild(ctx, number, by, false, false, ask, nil)
@@ -573,7 +559,6 @@ func AnswerVote(ctx *hctx.Context, vote string, number int, by string, ask *asks
 		return fmt.Sprintf("#%d is closed already, so there was nothing to reject.", number)
 	}
 	ctx.GH.UpdateIssue(number, pyjson.New("state", "closed", "state_reason", "not_planned"))
-	// Logged, so no survey offers it again however long ago it was (#797).
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		declined.Note(s, number, py.OrStr(issue.Get("title"), ""), "rejected by @"+by, clock.ISO(ctx.Now()))
 		declined.Reason(s, number, reason)
@@ -583,9 +568,8 @@ func AnswerVote(ctx *hctx.Context, vote string, number int, by string, ask *asks
 		"to change that."
 }
 
-// rejectReason keeps a trusted person's comment on a suggestion that came to nothing as the reason
-// for it, when its entry has none yet: people often reject first and say why after
-// (`declined.Reason`). "" when it kept nothing.
+// rejectReason keeps a trusted person's comment on a rejected suggestion as its reason, when its
+// entry has none yet (people often reject first and say why after; `declined.Reason`).
 func rejectReason(ctx *hctx.Context, number int, comment *pyjson.Object, body string) string {
 	if number == 0 || !config.Identity.Suggestions {
 		return ""
@@ -610,7 +594,6 @@ func rejectReason(ctx *hctx.Context, number int, comment *pyjson.Object, body st
 	return fmt.Sprintf("kept the reason for #%d coming to nothing", number)
 }
 
-// notMine is the reply to a verb this bot does not have, naming the bot that does (#60).
 func notMine(verb string) string {
 	if verb == "suggest" {
 		return config.Identity.Title + " makes no suggestions."
@@ -666,7 +649,6 @@ func StopTree(ctx *hctx.Context, parent int, by string) string {
 	return fmt.Sprintf("Its open sub-issues leave the queue too: %s.", strings.Join(stopped, ", "))
 }
 
-// subscription is the subscription a `suspend` or `resume` names, or None and the reply saying why not.
 func subscription(ctx *hctx.Context, word string) (*providers.Provider, string) {
 	name := strings.ToLower(strings.Trim(word, "`:,.!?"))
 	provider := ctx.Cfg.Pool.Get(name)
@@ -691,12 +673,10 @@ func firstSubscription(ctx *hctx.Context, args string) *providers.Provider {
 
 var resumeWord = regexp.MustCompile(`(?:^|[\s/])resume\b`)
 
-// saidResume: the line's verb was `resume`, the alias that always names a subscription.
 func saidResume(command *commands.Command) bool {
 	return resumeWord.MatchString(strings.ToLower(command.Line))
 }
 
-// resume is `start <subscription>` (`resume claude-3`): lift that one's suspension, and no halt.
 func resume(ctx *hctx.Context, command *commands.Command) string {
 	fields := strings.Fields(command.Args)
 	if len(fields) == 0 {
@@ -723,7 +703,7 @@ func resume(ctx *hctx.Context, command *commands.Command) string {
 	return answer
 }
 
-// runNow asks for a run now. The request is written down first, so a run that GitHub replaces or
+// runNow asks for a run now. The request is written down first, so a run GitHub replaces or
 // refuses to start is made up by the next hourly one.
 func runNow(ctx *hctx.Context, item *int) string {
 	ctx.Store.Update(func(s *pyjson.Object) any {
@@ -802,7 +782,6 @@ func OnIssueChange(ctx *hctx.Context, payload *pyjson.Object, isPR bool) []strin
 		thread = payload.Obj("issue")
 	}
 	sender := payload.Obj("sender")
-	// Only people with triage access can label or assign, so GitHub has vouched for the sender.
 	lvl := trustLevel(ctx.Trust, py.Str(sender.GetOr("login", "")), sender.Get("id"), "COLLABORATOR")
 	number := py.MustInt(py.Or(thread.Get("number"), 0))
 	action := payload.Get("action")
@@ -856,8 +835,6 @@ func DropWip(ctx *hctx.Context, number int) {
 	}, fmt.Sprintf("wip #%d closed", number))
 }
 
-// OnPullClosed: a bot pull request merged into the default branch is counted for the after-merge
-// spot-check too (`SpotCheckMerge`).
 func OnPullClosed(ctx *hctx.Context, payload *pyjson.Object) []string {
 	pull := payload.Obj("pull_request")
 	// A pull request that waited its turn behind this one (#2948) takes its turn now, on the lane and
@@ -928,15 +905,12 @@ func onPullClosed(ctx *hctx.Context, pull *pyjson.Object) []string {
 		return nil
 	}, fmt.Sprintf("closed #%d", number))
 	DropWip(ctx, number)
-	// Merged or closed, it is in CI or the merge queue no more (#2748).
 	herr.Catch[*herr.GitHubError](func() { queue.NotMerging(ctx, number, queue.LabelNames(pull)) })
-	// The Claude sessions kept for its runs (#2748), and on a merge its issue's, which closes.
 	sessions.DropItem(ctx, number, fmt.Sprintf("#%d was closed", number))
 	if pull.Truthy("merged") && issue != nil && *issue != 0 {
 		sessions.DropItem(ctx, *issue, fmt.Sprintf("#%d merged", number))
 	}
 	if pull.Truthy("merged") {
-		// merged: approved and green, so its strikes are over
 		herr.Catch[*herr.GitHubError](func() { stepup.Clear(ctx, number) })
 	}
 	if issue == nil {
@@ -961,11 +935,10 @@ func onPullClosed(ctx *hctx.Context, pull *pyjson.Object) []string {
 }
 
 // OnCI: CI ended red on a pull request. A run the bot stopped early (#2948, `StopRedCI`,
-// `ci_stopped`) is ignored whatever its conclusion: its fix is queued already, or the run that held
-// the pull request reads its CI. One an approval shipped over (`shippedOver`) is red CI again, as
-// the sweep replays it (#5484). A red head of a bot pull request gets its CI fix at once, with no
-// re-run first (#2948): the fix run runs the failing check itself, and when it passes re-runs CI
-// with no commit (`ci_reruns` a head, `deliver`).
+// `ci_stopped`) is ignored whatever its conclusion: its fix is queued, or the run that held the
+// pull request reads its CI. One an approval shipped over (`shippedOver`) is red CI again (#5484).
+// A red head of a bot pull request gets its CI fix at once, no re-run first (#2948): the fix run
+// runs the failing check itself and, when it passes, re-runs CI with no commit (`ci_reruns`).
 func OnCI(ctx *hctx.Context, payload *pyjson.Object) []string {
 	run := payload.Obj("workflow_run")
 	if !py.In(run.Get("name"), CIWorkflows(ctx)...) {
@@ -1084,9 +1057,9 @@ func fixCI(ctx *hctx.Context, number int, pull *pyjson.Object, names map[string]
 		pyjson.New("ci_run_id", run.Get("id"), "ci_sha", sha, "ci_fixes", fixes+1, "ci_early", early,
 			"ci_on_head", onHead), nil)
 	// The last approver owns the merge (#2748, section 4): the subscription whose approval shipped
-	// this head fixes it, ahead of its new work (`plan.Pairs`), held for it a while or handed off as
-	// any owner's work (`plan.Owning`). Its fix is a new head, which its own reviewer's approval at
-	// the item's tier ships (`reviewrule`, 2026-11-02).
+	// this head fixes it, ahead of its new work (`plan.Pairs`), held for it a while or handed off
+	// (`plan.Owning`). Its fix is a new head, which its reviewer's approval at the item's tier ships
+	// (`reviewrule`).
 	if owner := plan.MergeOwner(record, sha); owner != "" {
 		ctx.Store.Update(func(s *pyjson.Object) any {
 			plan.Own(s, number, owner, fmt.Sprintf("its approval shipped `%s`, and the last approver "+
@@ -1104,10 +1077,10 @@ func fixCI(ctx *hctx.Context, number int, pull *pyjson.Object, names map[string]
 var QueueBranch = "gh-readonly-queue/"
 
 // QueueBuildFailed is whether a red merge-queue build failed a job of its own. A build a required
-// check failed in is cancelled once that check reports (ci.yml's `queue-cancel-*`), so a cancelled
-// one counts only with a failed or timed-out job in it: one cancelled with none was replaced by a
-// newer build (ci.yml's `queue-supersede`) or stopped by hand. Any other red conclusion counts,
-// and so does a cancelled one whose jobs cannot be read.
+// check failed in is cancelled once it reports (ci.yml's `queue-cancel-*`), so a cancelled one
+// counts only with a failed or timed-out job in it: one with none was replaced by a newer build
+// (`queue-supersede`) or stopped by hand. Any other red conclusion counts, and so does a cancelled
+// one whose jobs cannot be read.
 func QueueBuildFailed(ctx *hctx.Context, run *pyjson.Object) bool {
 	if run.Get("conclusion") != "cancelled" {
 		return true
@@ -1125,16 +1098,15 @@ func QueueBuildFailed(ctx *hctx.Context, run *pyjson.Object) bool {
 }
 
 // OnQueueCI: CI failed on the merge queue's build of a pull request (infra/github.tf): `main` with
-// every pull request ahead of it and this one on top. Its own CI ran on an older `main`, so the
-// rest of `on_ci` never hears of it. One still in the queue was built again without a failed pull
-// request ahead of it, and is left to the queue. One taken out failed itself, and gets a CI fix
-// with this run's logs at once, with no re-run: its own CI already passed, so what failed is
-// nearly always what `main` and it do together, which fails the same way again (four of the five
-// red runs on main of 2026-10-29). The revision merges `main` first and is reviewed as any, and
-// its auto-merge queues it again at the back. A held pull request (a revision, a stop,
-// `queue.hold_merge`) and a head the reviews never cleared are left alone. So is a build cancelled
-// with no job failed (`QueueBuildFailed`); one the queue took out with no failed build goes back
-// in from the housekeeping pass (`queue.RequeueCleared`).
+// every pull request ahead of it and this one on top. Its own CI ran on an older `main`, so
+// `on_ci` never hears of it. One still in the queue was rebuilt without a failed pull request
+// ahead of it, and is left to the queue. One taken out failed itself and gets a CI fix with this
+// run's logs at once, no re-run: its own CI passed, so what failed is nearly always what `main`
+// and it do together, which fails again (four of five red runs on main of 2026-10-29). The
+// revision merges `main` first and is reviewed as any; its auto-merge queues it at the back. A
+// held pull request (`queue.hold_merge`) and a head the reviews never cleared are left alone, as
+// is a build cancelled with no job failed (`QueueBuildFailed`); one the queue took out with no
+// failed build goes back in from housekeeping (`queue.RequeueCleared`).
 func OnQueueCI(ctx *hctx.Context, run *pyjson.Object) []string {
 	pattern := regexp.MustCompile("^" + QueueBranch + regexp.QuoteMeta(ctx.Cfg.DefaultBranch) + `/pr-(\d+)-`)
 	found := pattern.FindStringSubmatch(py.OrStr(run.Get("head_branch"), ""))
