@@ -23082,11 +23082,12 @@
     "what": "build #5314 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-11-30T15:14:18Z",
+    "at": "2026-11-30T15:23:59Z",
     "notes": [
-      "delivered plan #5548 on muse (run 46446637503): planned",
-      "started build #5548 on muse (run 46448525574)",
-      "nothing more to start: nothing is queued"
+      "delivered build #5314 on claude-8 (run 46444806153): interrupted",
+      "started build #5314 on claude-4 (run 46450352772)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23792,7 +23793,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T15:14:18Z",
+  "loop_tick": "2026-11-30T15:23:59Z",
   "machine_disk": {
     "issue": null,
     "reading": {
