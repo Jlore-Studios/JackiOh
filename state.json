@@ -45016,7 +45016,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5500": {
+        "at": "2026-11-30T04:18:54Z",
+        "why": "Confirmed: I19 still guesses each event's card from the last hookResolving, trap or turn-edge marker (`crates/engine/src/testkit/invariants.rs:1316-1352`), even though the run record is already computed right beside its call for I21 (`:5548` vs `:5552`, and `:3490` vs `:3496`), and this guessing has turned the daily run red twice in a week (handicapped seed 2334, fixed in #4545 as R4524002, and se"
+      }
+    },
     "auto_approved": [
       "2026-11-29T08:00:52Z",
       "2026-11-29T08:01:42Z",
