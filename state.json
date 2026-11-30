@@ -19189,6 +19189,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "4960d414bfcb2050f8cbe46a6fcd348fc6769966"
       },
+      "closed_at": "2026-11-30T05:29:38Z",
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -19204,6 +19205,7 @@
         "provider": "claude-8",
         "sha": "4960d414bfcb2050f8cbe46a6fcd348fc6769966"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
