@@ -23080,7 +23080,16 @@
       "feedback_since": "2026-11-30T15:17:01Z",
       "issue": 5548,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse",
+        "rejections": [],
+        "reviews": [],
+        "sha": "667fe58fad08b5cb7fb0ace52d02c1dfc6c29681",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
