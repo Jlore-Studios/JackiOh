@@ -22508,15 +22508,8 @@
       "taken_asks": []
     },
     "5533": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46396609126",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T10:24:28Z",
-        "until": "2026-11-30T10:54:28Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T10:24:17Z",
         "difficulty": "medium",
@@ -22535,10 +22528,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- ```ts\n- useEffect(() => {\n- return () => {\n- for (const timer of timers.current) window.clearTimeout(timer);\n- timers.current.length = 0;\n- };\n- }, [deal, config]);\n- ```\n- Never capture the array outside the cleanup (`const held = timers.current` is the bug). Update the `:124-125` comment to say timers belong to the `deal`/`config` they were scheduled in and are cleared when either changes or on unmount. Same-game rerenders do not recreate `deal` (it is keyed to `con\u2026\n- 5. In `apps/web/src/practice/emotes.test.ts`, add a hook-test block (keep the existing R5269000 block untouched). Mock at the top, following `dungeon/fight/FightScreen.test.tsx:35`:\n- - `vi.mock(\"../wasm/index.ts\", ...)` with `importOriginal` spread, overriding only `bots`: `dealPersona` answers `{ answer: \"persona\", persona: { ...(real shape with cursor/seed as needed) }, emotes: [] }`; `personaEvents` answers two `AiEmote` intents (`delayMs: 1000` and `5000`) on its first call\u2026\n- - `vi.mock(\"../emotes/useEmotes.ts\", ...)` with a hoisted `receiveSpy = vi.fn(() => true)` stub returning the `EmotesApi` shape (`receive: receiveSpy`, `visible: () => null`, plus no-op `send`/`mute`/`muted`/`gate`/`portraitOf`/`handOf` and a `session` object). Reason: asserting through the real se\u2026\n- - Build two distinct `PracticeStartConfig` objects (literals with `seed`, `difficulty`, `humanSeat: \"p1\"`, `deck: { kind: \"random\" }`) and snapshots `{ view: withEvents(baseView({ viewer: \"p1\" }), []) }` (cast to `PracticeSnapshot` where the minimal shape needs it), `aiSeat: \"p2\"`, `port: null`.\n- - Use `renderHook((props) => usePracticeEmotes(props.config, props.snapshot, props.aiSeat, props.port), { initialProps })` with `vi.useFakeTimers()`; wrap renders, rerenders, and `vi.advanceTimersByTime` in `act`; `afterEach`: `cleanup(); vi.useRealTimers();` (the `useEmotes.test.tsx` pattern).\n- 6. Write the four tests (descriptive names, **no `R\\d+` in any new test name or comment** \u2014 an R-citing test name must be listed in a ruling note's `proven_in` or `cargo jackioh spec check` fails; there is no new ruling here):\n- - `new game drops the emote still pending after an earlier one fired`: render config A, rerender with a fresh snapshot to schedule two intents; advance 1500 (first fires, `receiveSpy` once with `(\"p2\", emote1)`); rerender with config B; advance 10000; expect `receiveSpy` still once and never called\u2026\n- - `going back to setup drops a pending emote`: schedule one intent, rerender with `config: null, snapshot: null, aiSeat: null`; advance past its delay; expect `receiveSpy` not called.\n- - `unmounting drops a pending emote`: schedule, `unmount()`, advance; expect `receiveSpy` not called.\n- - `within one game each emote still arrives after its delay on the AI seat`: schedule two, advance past both; expect `receiveSpy` called with `(\"p2\", \u2026)` for each, once each.\n- 7. Run `pnpm --dir apps/web test src/practice/emotes.test.ts`, then the dungeon and assault fight screens that share the hook (`src/dungeon/fight/FightScreen.test.tsx`, `src/assault/fight/FightScreen.test.tsx`), then typecheck and `pnpm exec eslint` on the two touched files. If a fight-screen test \u2026\n- ## Tests\n- - `apps/web/src/practice/emotes.test.ts`: the four hook tests above (fake timers; mocked `bots` + stubbed `useEmotes` with `receive` spy). The first is the acceptance test that fails on `main`.\n- - Existing suites that must stay green: `src/practice/emotes.test.ts` (R5269000 block), `src/dungeon/fight/FightScreen.test.tsx`, `src/assault/fight/FightScreen.test.tsx`.\n- - Commands: `pnpm --dir apps/web test src/practice/emotes.test.ts`; `pnpm --dir apps/web test src/dungeon/fight/FightScreen.test.tsx src/assault/fight/FightScreen.test.tsx`; `pnpm --dir apps/web typecheck`; `pnpm exec eslint apps/web/src/practice/emotes.ts apps/web/src/practice/emotes.test.ts`. (We\u2026\n- ## Done when\n- - [ ] Two pending emotes, first fires, new game starts \u2192 second never reaches `receive`, no sound, no bubble (test fails on `main`).\n- - [ ] `config` null with an emote pending \u2192 it never plays.\n- - [ ] Unmount with an emote pending \u2192 it never plays.\n- - [ ] Within one game, emotes still arrive after their delay on the AI seat; practice, dungeon, and assault tests above pass.\n- - [ ] Typecheck and eslint on the touched files pass; no new ruling note, no `R\\d+` test names, no purity/config changes.\n- ## Risks\n- - Asserting through the real emote session risks R643 rate-limit drops making tests order-dependent; the `receive`-spy stub avoids this (rejected alternative: spying on the real audio engine, which the hook does not let tests inject).\n- - `act()` warnings around `advanceTimersByTime` and React StrictMode double-invoked effects: the cleanup is idempotent (`clearTimeout` + `length = 0`), and the guard compares object identity, so double effects cannot drop a same-game emote.\n- - The guard must not drop same-game emotes: `deal` is recreated only when `config` identity changes (`:111`, controller hands `state.config` back verbatim), so identity comparison is exact.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5533 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5533/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T10:04:59Z",
       "owner_why": "it plans it",
@@ -22551,9 +22543,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T10:01:52Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46396609126",
+      "run_id": "pending:32793117-1796034314",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T10:04:59Z",
+      "started_at": "2026-11-30T10:25:51Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22635,9 +22627,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T10:14:39Z",
+    "at": "2026-11-30T10:25:51Z",
     "url": "",
-    "what": "plan #5536 on claude-6"
+    "what": "build #5533 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T10:07:36Z",
