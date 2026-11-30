@@ -3806,6 +3806,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
       patches: 1,
       firstShipped: SHIPPED.indexOf(first),
       iteration: "v1",
+      iterationSort: [1, 0, ""],
       games: 0,
       adjustedWinRate: null,
       adjustedLow: null,
@@ -3838,6 +3839,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
       playVersion("core-001", "Spark Pup", "v0.1.5", true, {
         patches: 3,
         iteration: "v1b",
+        iterationSort: [1, 1, "b"],
         games: 140,
         adjustedWinRate: 0.512,
         adjustedLow: 0.49,
@@ -3849,6 +3851,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
       playVersion("core-002", "Lava Hound", "v0.0.1", true, { patches: 7, games: 12, adjustedWinRate: 0.55 }),
       playVersion("core-003", "Aqua Warden", "v0.2.0", true, {
         iteration: "v2",
+        iterationSort: [2, 0, ""],
         games: 60,
         adjustedWinRate: 0.455,
         adjustedLow: 0.43,
@@ -4032,13 +4035,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(headers(table).slice(-2)).toEqual(["Since", "Iteration"]);
     const header = within(table).getByRole("columnheader", { name: "Iteration" });
     expect(header).toHaveAttribute("title", ITERATION_TIP);
-    // No sort key: the header is no button and pressing it moves no row.
-    expect(header).not.toHaveAttribute("aria-sort");
-    expect(header).not.toHaveAttribute("tabindex");
     expect(iterations(table)).toEqual(["v1b", "v2", "v1"]);
-    fireEvent.click(header);
-    expect(rowsOf(table).ids).toEqual(["core-001", "core-003", "core-002"]);
-    expect(address().has("sort")).toBe(false);
 
     // The Grid: each card's figures end with it, under the same tooltip.
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
@@ -4058,6 +4055,88 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(iterations(older)).toEqual(["—", "—", "—"]);
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
     expect(iterations(await screen.findByTestId(statsTestid.runningGrid, undefined, SLOW))).toEqual(["—", "—", "—"]);
+  });
+
+  it("R5479000 Iteration sorts the running views and grid ascending first, keeps missing rows last and falls back on Cards and Tokens", async () => {
+    at("/stats?tab=experimental");
+    serveRunning();
+    render(<StatsRoute />);
+    let table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    const order = (root: HTMLElement, attribute: "data-card-id" | "data-version-id" = "data-card-id"): (string | null)[] =>
+      [...root.querySelectorAll(`tbody tr[${attribute}], li[${attribute}]`)].map((row) => row.getAttribute(attribute));
+    const select = screen.getByTestId(statsTestid.sortSelect);
+    const iterationHeader = (): HTMLElement => within(table).getByRole("columnheader", { name: /^Iteration/ });
+
+    expect(within(select).getAllByRole("option").map((option) => option.getAttribute("value"))).toContain("iteration");
+    fireEvent.click(iterationHeader());
+    expect(select).toHaveValue("iteration");
+    expect(iterationHeader()).toHaveAttribute("aria-sort", "ascending");
+    expect(order(table)).toEqual(["core-002", "core-001", "core-003"]);
+    await waitFor(() => {
+      expect(address().get("sort")).toBe("iteration");
+      expect(address().get("dir")).toBe("asc");
+    }, SLOW);
+
+    fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.runningGrid, undefined, SLOW);
+    expect(order(grid)).toEqual(["core-002", "core-001", "core-003"]);
+    fireEvent.click(screen.getByTestId(statsTestid.viewTable));
+    table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    fireEvent.click(iterationHeader());
+    expect(iterationHeader()).toHaveAttribute("aria-sort", "descending");
+    expect(order(table)).toEqual(["core-003", "core-001", "core-002"]);
+
+    // Historical offers and restores the same sort as Major patch running.
+    fireEvent.click(screen.getByTestId(statsTestid.experimentalHistorical));
+    table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("iteration");
+    expect(iterationHeader()).toHaveAttribute("aria-sort", "descending");
+    expect(order(table)).toEqual(["core-003", "core-001", "core-002"]);
+
+    // Cards and Tokens omit Iteration and show Adjusted in the retained direction without replacing the address.
+    fireEvent.click(screen.getByTestId(statsTestid.tabCards));
+    const cards = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
+    expect(within(screen.getByTestId(statsTestid.sortSelect)).getAllByRole("option").map((option) => option.getAttribute("value"))).not.toContain(
+      "iteration",
+    );
+    expect(within(cards).getByRole("columnheader", { name: /^Adjusted/ })).toHaveAttribute("aria-sort", "descending");
+    expect(address().get("sort")).toBe("iteration");
+
+    fireEvent.click(screen.getByTestId(statsTestid.tabTokens));
+    await waitFor(() => expect(screen.getByTestId(statsTestid.tabTokens)).toHaveAttribute("aria-selected", "true"), SLOW);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
+    expect(address().get("sort")).toBe("iteration");
+
+    fireEvent.click(screen.getByTestId(statsTestid.tabExperimental));
+    table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("iteration");
+    expect(iterationHeader()).toHaveAttribute("aria-sort", "descending");
+    expect(order(table)).toEqual(["core-003", "core-001", "core-002"]);
+
+    cleanup();
+    clearReadCache();
+    at("/stats?tab=experimental&sort=iteration&dir=asc");
+    const tied = VERSIONS.versions.map((row) => {
+      if (row.id === "core-001~v0.1.5" || row.id === "core-003~v0.2.0") {
+        return { ...row, iteration: "v1", iterationSort: [1, 0, ""] };
+      }
+      if (row.id === "core-002~v0.0.1") return { ...row, iteration: undefined, iterationSort: undefined };
+      return row;
+    });
+    serveRunning(() => json({ ...VERSIONS, versions: tied }));
+    render(<StatsRoute />);
+    const older = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    const iterations = (): (string | null)[] =>
+      within(older)
+        .getAllByTestId(statsTestid.runningIteration)
+        .map((cell) => cell.textContent);
+    // Equal keys keep the server's card order; the absent label and key stay last in both directions.
+    expect(order(older)).toEqual(["core-001", "core-003", "core-002"]);
+    expect(iterations()).toEqual(["v1", "v1", "—"]);
+    fireEvent.click(screen.getByTestId(statsTestid.sortDir));
+    expect(order(older)).toEqual(["core-001", "core-003", "core-002"]);
+    expect(iterations()).toEqual(["v1", "v1", "—"]);
   });
 
   it("R4678001 Running shares the Cards tab's filters: the search and the server's cost, and the match type, which it asks the route for", async () => {
@@ -4094,7 +4173,17 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
     const select = screen.getByTestId(statsTestid.sortSelect);
-    expect(within(select).getAllByRole("option").map((option) => option.getAttribute("value"))).toEqual(["name", "games", "tier", "adjustedWinRate", "decisiveness", "winRate", "playRate", "date"]);
+    expect(within(select).getAllByRole("option").map((option) => option.getAttribute("value"))).toEqual([
+      "name",
+      "games",
+      "tier",
+      "adjustedWinRate",
+      "decisiveness",
+      "winRate",
+      "playRate",
+      "date",
+      "iteration",
+    ]);
     expect(select).toHaveValue("adjustedWinRate");
 
     fireEvent.change(select, { target: { value: "name" } });

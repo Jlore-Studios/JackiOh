@@ -2638,6 +2638,7 @@ mod r4675001_play_versions {
                 "hasEnoughGames",
                 "id",
                 "iteration",
+                "iterationSort",
                 "last",
                 "live",
                 "name",
@@ -2651,6 +2652,8 @@ mod r4675001_play_versions {
             assert_eq!(row["id"], json!(version.id));
             // R5035000: its play version's iteration, as a label.
             assert_eq!(row["iteration"], json!(version.iteration_label()));
+            // R5479000: its separate sortable key; the client parses no label.
+            assert_eq!(row["iterationSort"], json!(version.iteration_sort_key()));
         }
 
         let core: Vec<&Value> = rows
@@ -2683,6 +2686,14 @@ mod r4675001_play_versions {
         assert_eq!(oldest["firstShipped"], json!(0));
         // R5035000: counted though it began before the records.
         assert_eq!(oldest["iteration"], json!("v1"));
+        let oldest_version = versions
+            .iter()
+            .find(|version| oldest["id"] == json!(version.id))
+            .expect("the oldest core-001 play version");
+        assert_eq!(
+            oldest["iterationSort"],
+            json!(oldest_version.iteration_sort_key())
+        );
         assert_eq!(oldest["live"], json!(false));
         assert_eq!(oldest["games"], json!(0));
         assert_eq!(oldest["hasEnoughGames"], json!(false));
@@ -2709,6 +2720,7 @@ mod r4675001_play_versions {
         assert_eq!(row["games"], json!(0));
         // R5035000: a match type moves no number.
         assert_eq!(row["iteration"], live["iteration"]);
+        assert_eq!(row["iterationSort"], live["iterationSort"]);
     }
 
     // R5040000: `?scope=major` sends the live play versions alone, each cut to the newest major's line,
@@ -2789,6 +2801,8 @@ mod r4675001_play_versions {
         assert_eq!(cut_row["first"], json!(history[major].version));
         // R5035000: a cut row keeps its play version's iteration.
         assert_eq!(cut_row["iteration"], json!(spanning.iteration_label()));
+        // R5479000: and the same sortable key as its whole play version.
+        assert_eq!(cut_row["iterationSort"], json!(spanning.iteration_sort_key()));
         assert_eq!(cut_row["games"], json!(floor));
 
         // No scope: every play version over its whole span.

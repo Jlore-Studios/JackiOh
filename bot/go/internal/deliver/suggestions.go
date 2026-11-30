@@ -83,6 +83,12 @@ func (x *Deliverer) Suggestions() {
 			"Comment `approve` to have it built (the "+
 			"`%s` label works too), and the bot rates its difficulty when "+
 			"it plans it. Comment `reject` to close it without building it.", x.Cfg.BotLogin, config.LabelBuild)
+		if x.Cfg.AutoApprove.Enabled && !x.Cfg.AutoApprove.Votes {
+			// #5483: no one votes on a suggestion; the judge decides it as it opens.
+			footer = fmt.Sprintf("\n\n---\nSuggested by @%s while the queue was empty. The judge decides it as "+
+				"it opens: one it would approve is queued to build, and one it rejects is closed with its reason.",
+				x.Cfg.BotLogin)
+		}
 		if area := x.Plan.Str("area"); area != "" {
 			footer += fmt.Sprintf("\n\nArea: `%s` (`suggestions.areas`).", area) // #4026
 		}
@@ -119,7 +125,7 @@ func (x *Deliverer) Suggestions() {
 					"comment `reject`, or anything at all, to decide it yourself.", why,
 					planmod.DecisionClock(x.Ctx, due), capped)
 			} else {
-				footer += fmt.Sprintf("\n\n**Judge:** leaves it to a person%s.", why)
+				footer += fmt.Sprintf("\n\n**Judge:** %s%s.", planmod.Rejects, why)
 			}
 		}
 		issue := x.GH.CreateIssue(title, body+footer, labels)
@@ -130,6 +136,9 @@ func (x *Deliverer) Suggestions() {
 				planmod.MarkAutoApprove(s, number, clock.ISO(x.Ctx.Now()), py.OrStr(judge.Get("why"), ""))
 				return nil
 			}, fmt.Sprintf("suggestion #%d may approve itself", number))
+		} else if judge != nil && auto.Enabled {
+			// #5483: the judge's word is final, so one it rejects is closed as it opens.
+			planmod.CloseRejected(x.Ctx, py.MustInt(issue.Get("number")), title, py.OrStr(judge.Get("why"), ""))
 		}
 	}
 	x.log("opened suggestions: " + py.Repr(made))
@@ -160,13 +169,14 @@ func (x *Deliverer) Chain_() {
 	}
 }
 
-// applyRejudged puts the judge's word on each suggestion an earlier judge never answered (the
-// result's `rejudged`, `work.Worker.rejudge`), as a comment carrying `plan.JudgeMarker`, so no later
-// survey judges it again. One it would approve is kept for `plan.AutoApprove`, which queues it as it
-// queues one approved as it opened. One it still could not answer counts a try
-// (`suggest.judge_tries`), and after `plan.RejudgeTries` it is left to a person with a comment that
-// says so. A suggestion a person decided in the meantime (closed, or no longer `bot:suggestion`), or
-// one another run judged already, is left alone.
+// applyRejudged acts on the judge's word on each suggestion an earlier judge never answered (the
+// result's `rejudged`, `work.Worker.rejudge`). One it would approve gets a comment carrying
+// `plan.JudgeMarker`, so no later survey judges it again, and is kept for `plan.AutoApprove`, which
+// queues it as it queues one approved as it opened. One it rejects is closed on its word
+// (`plan.CloseRejected`, #5483). One it still could not answer counts a try (`suggest.judge_tries`),
+// and after `plan.RejudgeTries` it is closed too: no suggestion waits for a person. A suggestion a
+// person decided in the meantime (closed, or no longer `bot:suggestion`), or one another run judged
+// already, is left alone.
 func (x *Deliverer) applyRejudged() {
 	auto := x.Cfg.AutoApprove
 	for _, entry := range objList(x.Result.Get("rejudged")) {
@@ -196,9 +206,9 @@ func (x *Deliverer) applyRejudged() {
 				x.log(fmt.Sprintf("#%d: the judge could not answer it (try %d of %d)", number, tries, planmod.RejudgeTries))
 				continue
 			}
-			x.GH.CreateComment(number, fmt.Sprintf("%s could not answer after %d tries, so this suggestion "+
-				"waits for a person's vote: comment `approve` or `reject`.\n\n%s\n%s", planmod.JudgeLine, tries,
-				planmod.JudgeMarker, config.Marker))
+			// #5483: no suggestion waits for a person, so one no judge could answer is closed.
+			planmod.CloseRejected(x.Ctx, number, py.OrStr(issue.Get("title"), ""),
+				fmt.Sprintf("the judge could not answer it after %d tries", tries))
 			x.forgetJudgeTries(number)
 			continue
 		}
@@ -219,8 +229,7 @@ func (x *Deliverer) applyRejudged() {
 				return nil
 			}, fmt.Sprintf("suggestion #%d may approve itself", number))
 		} else {
-			x.GH.CreateComment(number, fmt.Sprintf("%s leaves it to a person%s.\n\n%s\n%s", planmod.JudgeLine,
-				why, planmod.JudgeMarker, config.Marker))
+			planmod.CloseRejected(x.Ctx, number, py.OrStr(issue.Get("title"), ""), py.OrStr(judge.Get("why"), ""))
 		}
 		x.forgetJudgeTries(number)
 	}

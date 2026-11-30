@@ -43,6 +43,8 @@
 //!    holds them to the Rust.
 //!  - No network (R4159000): `crates/ai` compiles no trained weights, no learned evaluation and no policy
 //!    prior, and the WebAssembly modules export no `learned_parity`.
+//!  - Comments (#5312): each crate's and app's comment density, as `cargo jackioh comments report` counts it,
+//!    is at or under its ceiling in `crates/tools/comment-density.json`, which only goes down.
 //!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree, so every card data file
 //!    `format_json.rs` lays out is a record per line, and fails naming each file of a two-space copy.
 
@@ -3927,4 +3929,89 @@ fn r5289000_format_json_check_passes_on_the_tree_and_fails_on_a_two_space_copy()
         .collect();
     let expected: BTreeSet<&str> = copied.iter().map(String::as_str).collect();
     assert_eq!(named, expected, "{stdout}");
+}
+
+/// Where the comment densities `report` counts break the ceilings: a unit above its ceiling, a unit
+/// with none and a ceiling of a unit that is gone. `report` holds `(comment bytes, total bytes)` and
+/// `ceilings` parts per million (rounded up, as `comments report --lower-ceilings` writes them).
+fn density_excesses(report: &BTreeMap<String, (u64, u64)>, ceilings: &BTreeMap<String, u64>) -> Vec<String> {
+    let mut out = Vec::new();
+    for (unit, (comment, total)) in report {
+        match ceilings.get(unit) {
+            None => out.push(format!(
+                "{unit} has no ceiling: run `cargo jackioh comments report --lower-ceilings`"
+            )),
+            Some(ceiling) if u128::from(*comment) * 1_000_000 > u128::from(*ceiling) * u128::from(*total) => {
+                out.push(format!(
+                    "{unit}: {comment} comment bytes of {total} are above the ceiling of {ceiling} ppm; remove comments, never raise the ceiling"
+                ));
+            }
+            Some(_) => {}
+        }
+    }
+    for unit in ceilings.keys().filter(|unit| !report.contains_key(*unit)) {
+        out.push(format!(
+            "{unit} has a ceiling but no sources: run `cargo jackioh comments report --lower-ceilings`"
+        ));
+    }
+    out
+}
+
+#[test]
+fn comments_density_stays_under_each_ceiling() {
+    let out = Command::new(BIN)
+        .args(["comments", "report", "--json"])
+        .output()
+        .expect("jackioh runs");
+    assert!(
+        out.status.success(),
+        "comments report failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let report: Value = serde_json::from_slice(&out.stdout).expect("report JSON");
+    let units: BTreeMap<String, (u64, u64)> = report["units"]
+        .as_object()
+        .expect("units")
+        .iter()
+        .map(|(unit, row)| {
+            (
+                unit.clone(),
+                (
+                    row["comment"].as_u64().expect("comment"),
+                    row["total"].as_u64().expect("total"),
+                ),
+            )
+        })
+        .collect();
+    assert!(units.len() > 10, "the report found only {:?}", units.keys());
+    let ceilings: BTreeMap<String, u64> = serde_json::from_str(
+        &fs::read_to_string(repo().join("crates/tools/comment-density.json"))
+            .expect("crates/tools/comment-density.json"),
+    )
+    .expect("the ceilings' JSON");
+    let excesses = density_excesses(&units, &ceilings);
+    assert!(excesses.is_empty(), "comment density (#5312): {excesses:#?}");
+}
+
+#[test]
+fn comments_the_ratchet_fails_when_a_density_rises() {
+    let ceilings: BTreeMap<String, u64> = [("crates/a".to_string(), 100_000)].into();
+    let report = |counts: (u64, u64)| BTreeMap::from([("crates/a".to_string(), counts)]);
+    assert!(density_excesses(&report((100, 1000)), &ceilings).is_empty());
+    assert!(density_excesses(&report((99, 1000)), &ceilings).is_empty());
+    let above = density_excesses(&report((101, 1000)), &ceilings);
+    assert_eq!(above.len(), 1, "{above:?}");
+    assert!(above[0].contains("crates/a"), "{above:?}");
+    // A unit with no ceiling and a ceiling with no unit each fail.
+    let both = BTreeMap::from([
+        ("crates/a".to_string(), (1, 1000)),
+        ("crates/b".to_string(), (0, 5)),
+    ]);
+    assert_eq!(density_excesses(&both, &ceilings).len(), 1);
+    assert_eq!(density_excesses(&BTreeMap::new(), &ceilings).len(), 1);
+    // An empty unit holds at any ceiling, and no counts overflow.
+    let empty = BTreeMap::from([("crates/a".to_string(), (0, 0))]);
+    assert!(density_excesses(&empty, &ceilings).is_empty());
+    let huge = BTreeMap::from([("crates/a".to_string(), (u64::MAX / 10, u64::MAX))]);
+    assert!(density_excesses(&huge, &BTreeMap::from([("crates/a".to_string(), 100_000)])).is_empty());
 }
