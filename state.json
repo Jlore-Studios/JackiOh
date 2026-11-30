@@ -21340,13 +21340,14 @@
     "what": "review #5488 on gpt"
   },
   "last_sweep": {
-    "at": "2026-11-30T01:58:03Z",
+    "at": "2026-11-30T02:05:37Z",
     "notes": [
       "#5366 is held for `claude-4` until 21:24 (5-hour usage is 34% of its 50% cap, and a hard build spends about 16% of a 5-hour window over 96 minutes, 16% of it before the reset (its window resets at 2026-11-30T05:00:00Z): it would be cut off at the cap)",
       "#5470 is held for `claude-7` until 21:10 (5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
       "#5480 is held for `claude-1` until 21:00 (5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
-      "started suggest on claude-3 (run 46338073548)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-11-30T04:10:00Z; it takes reviews only; it can start a build or a plan again in 1h 10m; `claude-8` is busy; `claude-1` 5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-11-30T06:00:00Z; it can start a build or a plan again in 1h 00m; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5366 held for `claude-4` until 21:24 (5-hour usage is 34% of its 50% cap, and a hard build spends about 16% of a 5-hour window over 96 minutes, 16% of it before the reset (its window resets at 2026-11-30T05:00:00Z): it would be cut off at the cap); #5470 held for `claude-7` until 21:10 (5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #5480 held for `claude-1` until 21:00 (5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+      "delivered build #5479 on gpt (run 46334158258): built",
+      "started review #5488 on gpt (run 46338914152)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-11-30T04:10:00Z; it takes reviews only; it can start a build or a plan again in 1h 02m; `claude-8` is busy; `claude-1` 5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-11-30T06:00:00Z; it can start a build or a plan again in 52m; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5366 held for `claude-4` until 21:24 (5-hour usage is 34% of its 50% cap, and a hard build spends about 16% of a 5-hour window over 96 minutes, 16% of it before the reset (its window resets at 2026-11-30T05:00:00Z): it would be cut off at the cap); #5470 held for `claude-7` until 21:10 (5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #5480 held for `claude-1` until 21:00 (5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22052,7 +22053,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T01:58:03Z",
+  "loop_tick": "2026-11-30T02:05:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
