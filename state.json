@@ -21649,13 +21649,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse",
         "rejections": [],
-        "reviews": [],
-        "sha": "ee1234328ca64f8545fb4274403abc805e01d1cc",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse",
+            "run": "46348222405",
+            "tier": "medium"
+          }
+        ],
+        "sha": "097506f6a4d34fec62859fddc90524c1902260ef",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "5497": {
