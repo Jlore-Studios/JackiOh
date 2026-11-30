@@ -120,27 +120,39 @@ export function usePracticeEmotes(
   }
   const dealRef = useRef(deal);
   dealRef.current = deal;
+  const configRef = useRef(config);
+  useEffect(() => {
+    configRef.current = config;
+  });
 
   // Delivery: an intent shows after its delay as a `receive`, where the AI's mute is honored like
-  // anywhere else. A new game clears whatever timers the old one left pending.
+  // anywhere else. Each timer belongs to the deal and config it was scheduled in: it is cleared
+  // when either changes or on unmount, and checks at fire time that its game is still the current one.
   const timers = useRef<number[]>([]);
   const emotesRef = useRef<EmotesApi | null>(null);
   const portRef = useRef(port);
   portRef.current = port;
   const schedule = useCallback((intent: AiEmote, seat: PlayerId) => {
+    const owner = dealRef.current;
     const timer = window.setTimeout(() => {
-      timers.current = timers.current.filter((held) => held !== timer);
+      const at = timers.current.indexOf(timer);
+      if (at !== -1) timers.current.splice(at, 1);
+      if (owner === null || dealRef.current !== owner) return;
+      if (configRef.current !== owner.config) return;
       emotesRef.current?.receive(seat, intent.emote);
     }, intent.delayMs);
     timers.current.push(timer);
   }, []);
   useEffect(() => {
+    // `held` stays the live list: `schedule` only splices and pushes it in place, never
+    // reassigns it, so capturing it here still clears whatever is pending when the game
+    // changes or the screen unmounts.
     const held = timers.current;
     return () => {
       for (const timer of held) window.clearTimeout(timer);
       held.length = 0;
     };
-  }, [deal]);
+  }, [deal, config]);
 
   // The player's own send feeds the reply table before it would leave the board — §6's replies
   // answer the player, and "the AI never replies to a reply" is the module's own shape.
