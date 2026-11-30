@@ -21977,12 +21977,12 @@
     "what": "spot-check #5499 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-11-30T04:44:29Z",
+    "at": "2026-11-30T04:53:15Z",
     "notes": [
-      "delivered plan #5497 on claude-8 (run 46352714418): planned",
-      "started build #5497 on claude-8 (run 46355391187)",
+      "started revise #5495 on muse (run 46356201031)",
+      "started review #5499 on claude-4 (run 46356273992)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22688,7 +22688,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T04:44:29Z",
+  "loop_tick": "2026-11-30T04:53:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
