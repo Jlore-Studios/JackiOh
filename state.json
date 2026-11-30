@@ -20572,6 +20572,7 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"git log --oneline -1; git status --porcelain | head; tail -5 .bot-plan.md | cut -c1-200\", \"description\": \"Check branch and draft state\"}\n- Bash: {\"command\": \"git diff --stat 584608c HEAD -- crates/ai/src/lethal.rs crates/ai/src/match_.rs crates/cards/src/versions.rs apps/edge/src/routing.ts apps/edge/src/routing.test.ts crates/engine/src/trap\u2026\n- Bash: {\"command\": \"git diff --stat 584608c HEAD -- crates/ai/src/lethal.rs crates/ai/src/match_.rs crates/cards/src/versions.rs apps/edge/src/routing.ts apps/edge/src/routing.test.ts crates/engine/src/trap\u2026\n- Bash: {\"command\": \"git diff 584608c HEAD -- crates/ai/tests/ai/lethal.rs | head -20; grep -n \\\"fn r1965000_trim_lethal_cuts\\\\|mod free_replays_r1965000\\\" crates/ai/tests/ai/lethal.rs; grep -n \\\"contains\\\\|\u2026\n- Bash: {\"command\": \"echo \\\"- Resumed 2026-11-30: base now a604c4bcd9; survivor source files unchanged since 584608c (only AI test files changed: anchors match_refusal.rs:128, match_.rs:83, lethal.rs:608/729\u2026\n- said: ## Goal One pull request that `Closes #5470` for week 2969. The run was on `main` at 584608c, and no survivor's source file has changed since then, up to the current base a604c4bcd9. Done means: 1. Each of the 78 survivors has a #3490 verdict: a test, an exclusion or Stryker disable with its reason\u2026"
       },
+      "interruptions": 0,
       "kind": "build",
       "live": "building",
       "owner": "claude-7",
