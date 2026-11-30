@@ -42170,42 +42170,6 @@
           "provider": "muse"
         },
         "difficulty": "medium",
-        "done_at": "2026-11-10T18:56:20Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 3658,
-        "head": "af99c28c2ec79cf4515aef338398fda44f59edfc",
-        "issue": 3584,
-        "merged_at": "2026-11-10T18:36:19Z",
-        "n": 200,
-        "pr": 3644,
-        "queued_at": "2026-11-10T18:36:19Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42878659477",
-        "sha": "62b8ed2e3d69493ed774ffd64b66b2d36df2bbae",
-        "started_at": "2026-11-10T18:46:54Z",
-        "status": "done",
-        "title": "Patch: dungeon HP refills after every fight, and each win adds 5 max HP",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
         "done_at": "2026-11-11T06:55:45Z",
         "every": 5,
         "findings": 1,
@@ -45691,7 +45655,9 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2026-11-30T11:05:53Z",
         "every": 5,
+        "findings": 0,
         "head": "36ee7ca12b68d0b50960dfd4036fa70ab08988c4",
         "issue": 5497,
         "merged_at": "2026-11-30T10:55:21Z",
@@ -45704,12 +45670,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:6178d55b-1796036237",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46404858666",
         "sha": "50d85c361930a9b4166f6559bf7179d36633b8a2",
         "started_at": "2026-11-30T10:57:52Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: no deck holds the Dormant Starship: the save and queue checks refuse a card only a rule makes, as its ruling says",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 701
