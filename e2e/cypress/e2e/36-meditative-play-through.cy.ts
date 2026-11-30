@@ -213,8 +213,14 @@ describe("36 — every Meditative card plays once on /dev/hotseat with the set p
     expect(filler, `a deckable ${FILLER_SET} card`).to.not.eq(undefined);
   });
 
+  // #5001 PROOF ONLY, reverted before merge: a retry deals its game again, card for card.
+  const startOf = new Map<number, string[]>();
   for (let index = 1; index <= MAX_GAMES; index += 1) {
     it(`game ${String(index)}: the cards still to play are played, each settling, logged in English and inspected`, () => {
+      const start = startOf.get(index) ?? [...remaining];
+      startOf.set(index, start);
+      remaining.clear();
+      for (const id of start) remaining.add(id);
       if (remaining.size === 0 || filler === undefined) return;
       const [a, b] = nextGame(
         cards.filter((def) => remaining.has(def.id)),
