@@ -47069,7 +47069,8 @@
       "2026-11-30T06:07:56Z,muse,usage-command,call,46361895495,1,2026-11-30T10:12:00Z,5,2026-12-07T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
-      "2026-11-30T06:21:38Z,46363982717,claude-4,opus,review,5506,hard,approved,,12,58,17205,2850605,1.8733,1,5,,,1.2,,none,,1"
+      "2026-11-30T06:21:38Z,46363982717,claude-4,opus,review,5506,hard,approved,,12,58,17205,2850605,1.8733,1,5,,,1.2,,none,,1",
+      "2026-11-30T06:16:59Z,46361895495,muse,muse-spark-1.3-contributor,review,5495,medium,approved,,29.1,0,0,0,,0,1,5,5,2,muse,none,,1"
     ]
   },
   "version": 1
