@@ -29,7 +29,7 @@ const CHANGED_CARDS_TIMEOUT_MS = 60_000;
  * run only: issue #4092, an owner decision, cut them because each took a smoke shard to itself (7.1-7.7
  * and 5.6-6.0 minutes) and set the slowest chain through CI. Spec number prefixes, as WEIGHTS keys them.
  */
-export const SMOKE = ["01", "06", "10", "13", "19", "51"];
+export const SMOKE = ["01", "06", "10", "13", "19", "51", "36", "98"]; // #5001 proof, reverted before merge
 
 /**
  * Seconds of WEIGHTS a pull request's extra specs may add per shard (#5099); today's heaviest smoke
@@ -58,7 +58,7 @@ const WEIGHTS = {
   "01": 82, "02": 124, "03": 30, "04": 46, "05": 20, "06": 17, "07": 38, "08": 170, "09": 32,
   "10": 4, "11": 26, "12": 43, "13": 49, "14": 22, "15": 17, "16": 28, "17": 55, "18": 51,
   "19": 39, "20": 28, "21": 20, "22": 28, "23": 11, "24": 26, "25": 36, "26": 11, "27": 4, "50": 90,
-  "28": 25, "29": 40, "30": 25, "31": 25, "32": 15, "33": 15, "34": 20, "35": 20, "36": 360, "46": 180, "47": 200, "51": 73, "99": 1,
+  "28": 25, "29": 40, "30": 25, "31": 25, "32": 15, "33": 15, "34": 20, "35": 20, "36": 360, "98": 360, "46": 180, "47": 200, "51": 73, "99": 1,
 };
 const DEFAULT_WEIGHT = 30;
 
