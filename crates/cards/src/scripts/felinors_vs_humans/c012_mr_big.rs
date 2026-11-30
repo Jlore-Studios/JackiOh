@@ -1,10 +1,11 @@
-//! SPEC §8.14 FvH #12 Mr. Big ((0) Unit, Human, Common, 2/3 → 6/9), a card of the held Felinors vs Humans
-//! set (R5235000).
-//!   Base:    no text.
-//!   Radiant: no text.
+//! SPEC §8.14 FvH #12 Mr. Big ((0) Unit, Human, Common, 2/2 → 6/6), a card of the Felinors vs Humans set
+//! (R5235000).
+//!   Base:    "Tradable"
+//!   Radiant: "Tradable"
 //!
-//! A card with no text has no hooks, so both Scripts are empty (Core #8 Mr. Vanilla's shape): its Radiant
-//! face is its stats alone. Declares no numbers. Built by S01 (#5251).
+//! Tradable is the catalog's keyword (R1838000), so both Scripts are empty (Core #8 Mr. Vanilla's shape): its
+//! Radiant face is its stats alone. Through v0.7.0 it was 2/3 (Radiant 6/9) with no text; issue #5382 made it
+//! 2/2 (6/6) and Tradable, card data (R5382015). Declares no numbers. Built by S01 (#5251).
 
 use jackioh_engine::prelude::*;
 
@@ -51,11 +52,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn played_it_enters_as_a_plain_unit_with_no_keywords() {
+        fn r5382015_played_it_enters_a_2_2_with_only_tradable() {
             let (mut s, unit) = played(false);
             assert_eq!(unit.def_id, ID);
-            s.expect_stats(&unit, json!({ "attack": 2, "health": 3 }));
-            assert!(s.stats(&unit).keywords.is_empty());
+            s.expect_stats(&unit, json!({ "attack": 2, "health": 2 }));
+            assert_eq!(s.stats(&unit).keywords, vec![Keyword::Tradable]);
         }
     }
 
@@ -63,11 +64,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn played_radiant_it_enters_as_a_plain_unit_with_no_keywords() {
+        fn r5382015_played_radiant_it_enters_a_6_6_with_only_tradable() {
             let (mut s, unit) = played(true);
             assert!(unit.radiant);
-            s.expect_stats(&unit, json!({ "attack": 6, "health": 9 }));
-            assert!(s.stats(&unit).keywords.is_empty());
+            s.expect_stats(&unit, json!({ "attack": 6, "health": 6 }));
+            assert_eq!(s.stats(&unit).keywords, vec![Keyword::Tradable]);
         }
     }
 }

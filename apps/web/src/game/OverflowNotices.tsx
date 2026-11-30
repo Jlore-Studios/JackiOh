@@ -19,7 +19,7 @@ import "./overflow.css";
 
 const NOTICE_EVENTS: readonly GameEventType[] = ["fatigue", "libraryOverflow", "burned", "drawLimited"];
 
-/** Event card data preserves the R97 sentinel; R316 radiant status accompanies viewer-readable cards. */
+/** Event card data preserves the R97 sentinel; R316 and R5355000 radiant status accompanies viewer-readable cards. */
 export type NoticeCard = { instanceId: string; defId: string; radiant?: boolean };
 
 export type PileNoticeModel =
@@ -91,7 +91,14 @@ export function noticesFrom(
           entry,
         });
       }
-      if (event.type === "burned") burn.set(at.side, { card: { instanceId: event.instanceId, defId: event.defId }, playing, entry });
+      // R5355000: a burned Radiant card shows the face it burned with, as a refused one does (R316).
+      if (event.type === "burned") {
+        burn.set(at.side, {
+          card: { instanceId: event.instanceId, defId: event.defId, ...(event.radiant === true ? { radiant: true } : {}) },
+          playing,
+          entry,
+        });
+      }
     }
   });
   return pile.size === 0 && burn.size === 0 ? NO_NOTICES : { pile, burn };

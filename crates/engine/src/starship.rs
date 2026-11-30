@@ -364,17 +364,21 @@ pub fn hull_def_of(state: &GameState, def_id: &str) -> String {
 }
 
 /// R3539001: where a made Starship goes — the first open zone of `player`'s backrow, middle first,
-/// then of their unit row the same way (`STARSHIP_LANE_ORDER`). Never a pile or a Locked zone.
-/// `None` when every zone of both rows is taken.
+/// then of their unit row the same way (`STARSHIP_LANE_ORDER`), else the first empty Locked one in
+/// that order, since a summon enters a Locked zone (R688, R5380001). Never a pile. `None` when every
+/// zone of both rows is taken.
 pub fn open_starship_zone(state: &GameState, player: PlayerId) -> Option<ZoneSlot> {
-    [Row::Backrow, Row::Units]
-        .into_iter()
-        .flat_map(|row| {
+    let in_order = || {
+        [Row::Backrow, Row::Units].into_iter().flat_map(move |row| {
             STARSHIP_LANE_ORDER
                 .into_iter()
                 .map(move |lane| ZoneSlot { player, row, lane })
         })
-        .find(|slot| is_open(state, *slot))
+    };
+    in_order().find(|slot| is_open(state, *slot)).or_else(|| {
+        // R3554000: the hole's lane is no entry zone, open or Locked alike (`first_entry_zone`).
+        in_order().find(|slot| takes_move(state, *slot) && !crate::geometry::in_hole(state, *slot))
+    })
 }
 
 /// R3539004 (S+ #157 Phantom Shipyard): at the start of `player`'s turn, each of their Dormant

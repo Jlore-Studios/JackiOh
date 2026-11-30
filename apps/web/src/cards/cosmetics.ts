@@ -29,7 +29,15 @@ import {
 import { COSMETIC_ID_MAX_LENGTH, COSMETIC_KINDS, COSMETICS } from "../wire/generated/cosmetics.ts";
 import { useFxSettings } from "../fx/settings.ts";
 import { useOsReducedMotion } from "../game/useOsReducedMotion.ts";
-import { REST_RANK, resetMotionSlotsForTests, useMotionSlot, usePageVisible, type SlotRank } from "./motionSlots.ts";
+import {
+  REST_RANK,
+  resetMotionSlotsForTests,
+  useLoopSlot,
+  useMotionSlot,
+  usePageVisible,
+  type LoopRank,
+  type SlotRank,
+} from "./motionSlots.ts";
 import { useSetting } from "../settings/store.ts";
 import type { SeatLoadout } from "./loadouts.ts";
 import type { StarshipLook } from "./art/starshipLooks.ts";
@@ -698,6 +706,19 @@ export function useArtMotion(wanted: boolean, rank: SlotRank = REST_RANK): FaceM
     motion === "reduce" || intensity === "off" ? false : intensity === "low" ? rank.hovered || rank.rarity !== null : true;
   const enabled = wanted && !panel && !system && visible && intensityAllows;
   return { enabled, moving: useMotionSlot(enabled, rank) };
+}
+
+/**
+ * R5389000: whether a host's looping decorations run now: it has some (`wanted`, `cost` of them), the page is showing,
+ * neither Reduce motion, the system's reduced motion nor Low graphics holds them, and its one claim on the loop budget
+ * (motionSlots.ts's `useLoopSlot`, ranked by `rank`, aged by `look`) fits. A host that does not run them holds them still.
+ */
+export function useLoopMotion(wanted: boolean, rank: LoopRank, cost: number, look: string): boolean {
+  const panel = useSetting("reduceMotion");
+  const system = useOsReducedMotion();
+  const low = useSetting("lowGraphics");
+  const visible = usePageVisible();
+  return useLoopSlot(wanted && !panel && !system && !low && visible, rank, cost, look);
 }
 
 /** The attributes a face wears for its cosmetics: none at all for the defaults. */

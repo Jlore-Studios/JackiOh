@@ -284,6 +284,39 @@ fn r3539001_no_open_zone_summons_nothing_and_draws_nothing() {
 }
 
 #[test]
+fn r5380001_a_made_starship_lands_in_a_locked_zone_once_no_open_one_is_left() {
+    let units: Vec<Value> = (1..=5)
+        .map(|lane| json!({ "def": plain.id, "lane": lane }))
+        .collect();
+    let backrow: Vec<Value> = [1, 2, 4, 5]
+        .into_iter()
+        .map(|lane| json!({ "def": countdown.id, "lane": lane }))
+        .collect();
+    let mut s = board_with_backrow(
+        "p1",
+        json!([]),
+        json!(units),
+        json!(backrow),
+        json!([]),
+        json!([]),
+    );
+    let middle = slot(P1, Row::Backrow, 3);
+    lock_zone(s.state_mut(), middle);
+    apply(
+        &mut s,
+        summon_starships(json_as(json!({
+            "blueprints": [{ "defId": sealed.id, "pieces": [booster.id] }],
+            "count": 1,
+        }))),
+        P1,
+    );
+    let made = card_at(s.state(), middle).expect("a Starship in the Locked zone");
+    assert!(is_dormant_starship(made));
+    assert_eq!(piece_defs(made), vec![booster.id.clone()]);
+    assert!(is_locked(s.state(), middle), "the Lock outlasts the summon");
+}
+
+#[test]
 fn r3539002_exile_board_takes_dormant_cards_and_whole_piles_but_spares_an_immune_card() {
     let mut s = board(
         "p1",
@@ -376,6 +409,39 @@ fn r3539004_the_yards_activate_exiles_it_and_launches_a_fresh_starship_holding_i
     assert_eq!(s.unit(P1, 1).map(|unit| unit.id), Some(launched.id.clone()));
     assert_eq!(piece_defs(&launched), held, "holding its pieces, oldest first");
     assert!(is_launched_starship(&launched));
+}
+
+#[test]
+fn r5380001_the_yards_launch_lands_in_its_own_locked_zone_with_every_other_zone_taken() {
+    let units: Vec<Value> = (2..=5)
+        .map(|lane| json!({ "def": plain.id, "lane": lane }))
+        .collect();
+    let backrow: Vec<Value> = (1..=5)
+        .map(|lane| json!({ "def": countdown.id, "lane": lane }))
+        .collect();
+    let mut s = board_with_backrow(
+        "p1",
+        json!([]),
+        json!(units),
+        json!(backrow),
+        json!([]),
+        json!([]),
+    );
+    let id = moor(&mut s, &yard.id, 1);
+    s.end_turn();
+    s.end_turn();
+    let held = piece_defs(s.card(&id));
+    assert_eq!(held.len(), 1);
+    let home = slot(P1, Row::Units, 1);
+    lock_zone(s.state_mut(), home);
+    s.activate(id.as_str(), json!({ "ability": "yard" }));
+    assert_eq!(s.card(&id).zone.z(), ZoneName::Exile, "the shipyard is exiled");
+    let launched = launched_starship_of(s.state(), P1)
+        .cloned()
+        .expect("a fresh Starship launched, not lost to the Lock");
+    assert_eq!(s.unit(P1, 1).map(|unit| unit.id), Some(launched.id.clone()));
+    assert_eq!(piece_defs(&launched), held, "holding its pieces");
+    assert!(is_locked(s.state(), home), "the Lock outlasts the launch");
 }
 
 #[test]

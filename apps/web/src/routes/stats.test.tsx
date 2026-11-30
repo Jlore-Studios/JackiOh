@@ -34,7 +34,7 @@ import { cardStatsPath, type StatsLoading } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
 import { clearReadCache, expireRead, rememberRead } from "../net/readCache.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
-import { PLAYER_SEARCH_DEBOUNCE_MS } from "../stats/config.ts";
+import { PLAYER_SEARCH_DEBOUNCE_MS, STATS_LOADING_AFTER_MS } from "../stats/config.ts";
 import { EMPTY_LOG } from "../stats/model.ts";
 import { PLAIN_TEXT_KEY } from "../stats/PlainText.tsx";
 import { recordGame, resetPlayerStats } from "../stats/store.ts";
@@ -1873,6 +1873,47 @@ describe("R1966000 the Sets tab", () => {
     expect(await screen.findByTestId(statsTestid.setsTable, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText("The set statistics didn't load.")).toBeNull();
     expect(unanswered).toBe(0);
+  });
+
+  it("R5449000 the Sets previous-patch read asks again while the server loads the statistics", async () => {
+    let previousReads = 0;
+    let loadingReads = 0;
+    let finish: (() => void) | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/loading") {
+          loadingReads += 1;
+          const load: StatsLoading = { loading: true, step: 3, steps: 3, elapsedMs: 50_000, expectedMs: null };
+          return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
+        }
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        if (url.searchParams.get("patch") !== "0.1.0") {
+          return Promise.resolve(new Response(JSON.stringify(NOW), { status: 200 }));
+        }
+        previousReads += 1;
+        if (previousReads === 1) return Promise.reject(new TypeError("Failed to fetch"));
+        return new Promise<Response>((resolve) => {
+          finish = () => resolve(new Response(JSON.stringify(BEFORE), { status: 200 }));
+        });
+      }),
+    );
+    at("/stats?tab=sets");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(previousReads).toBe(2), SLOW);
+    const table = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
+    expect(within(table).queryByText("+2.3%")).toBeNull();
+    expect(screen.queryByText("The set statistics didn't load.")).toBeNull();
+    expect(loadingReads).toBe(1);
+
+    await act(async () => {
+      if (finish === undefined) throw new Error("The repeated previous-patch read has not started");
+      finish();
+    });
+    expect(await within(table).findByText("+2.3%", undefined, SLOW)).toBeInTheDocument();
+    expect(previousReads).toBe(2);
   });
 
   it("R1966000 says so when the patch has no games, and when no card is far from 50%", async () => {
@@ -4402,6 +4443,210 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
   const MAJOR_TIP =
     "Each card's current version, over the patches since the newest major or since it last changed, whichever is later. Every row starts again at each major, so it has too few games for a tier until games accrue.";
   const HISTORICAL_TIP = "Each card's current version, over every patch since it last changed, across majors.";
+
+  /** One Hall of Fame entry and answer, enough to prove its view replaces the skeleton after a repeated read. */
+  const hallEntry = (before: unknown, after: unknown) => ({
+    before,
+    after,
+    beforeDate: "2026-09-18",
+    afterDate: "2026-11-25",
+    balance: null,
+    changesBetween: null,
+  });
+  const HALL = {
+    pilot: "merged",
+    mode: "all",
+    minSample: 20,
+    bandLow: 0.47,
+    bandHigh: 0.53,
+    broken: [hallEntry(VERSIONS.versions[0], VERSIONS.versions[1])],
+    nerfed: [],
+    buffed: [],
+    changed: [],
+  };
+
+  /**
+   * Makes the selected statistics read unreachable once, answers its loading probe, then holds its repeated read.
+   * The other statistics routes answer normally so the selected surface is the only one still waiting.
+   */
+  function serveRepeated(
+    target: (url: URL) => boolean,
+    answer: unknown,
+    loading: boolean,
+  ): { targetCalls: () => number; loadingCalls: () => number; finish: () => void } {
+    let targets = 0;
+    let probes = 0;
+    let finish: (() => void) | undefined;
+    const cards = {
+      ...MOCK_CARD_STATS_PROVISIONAL,
+      tiers: { center: 0, spread: 0.05, cards: 3, bandLow: 0.45, bandHigh: 0.55 },
+      patches: PATCHES,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (target(url)) {
+          targets += 1;
+          if (targets === 1) return Promise.reject(new TypeError("Failed to fetch"));
+          return new Promise<Response>((resolve) => {
+            finish = () => resolve(json(answer));
+          });
+        }
+        if (url.pathname === "/api/stats/loading") {
+          probes += 1;
+          const body: StatsLoading = {
+            loading,
+            step: loading ? 2 : 0,
+            steps: 3,
+            elapsedMs: loading ? 40_000 : 0,
+            expectedMs: null,
+          };
+          return Promise.resolve(json(body));
+        }
+        if (url.pathname === "/api/stats/versions") return Promise.resolve(json(VERSIONS));
+        if (url.pathname === "/api/stats/hall-of-fame") return Promise.resolve(json(HALL));
+        if (url.pathname.startsWith("/api/stats/cards/")) return Promise.resolve(json(MOCK_DRILL_DOWN));
+        if (url.pathname === "/api/stats/cards") return Promise.resolve(json(cards));
+        return Promise.resolve(json({}));
+      }),
+    );
+    return {
+      targetCalls: () => targets,
+      loadingCalls: () => probes,
+      finish: () => {
+        if (finish === undefined) throw new Error("The repeated statistics read has not started");
+        finish();
+      },
+    };
+  }
+
+  async function showProgress(): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STATS_LOADING_AFTER_MS);
+    });
+  }
+
+  it("R5449000 Major patch running asks again behind its progress bar while the server loads the statistics", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && url.searchParams.get("scope") === "major", MAJOR, true);
+    at("/stats?tab=experimental");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    expectSkeleton(screen.getByText("Loading card statistics…"), "table");
+    expect(screen.queryByText("The card statistics didn't load.")).toBeNull();
+    await showProgress();
+    expect(screen.getByRole("progressbar", { name: "Loading card statistics…" })).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBeGreaterThanOrEqual(1);
+
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.runningTable, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R5449000 Versions asks again behind its progress bar while the server loads the statistics", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && !url.searchParams.has("scope"), VERSIONS, true);
+    at("/stats?tab=experimental&experimental=versions");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    expectSkeleton(screen.getByText("Loading card statistics…"), "table");
+    expect(screen.queryByText("The card statistics didn't load.")).toBeNull();
+    await showProgress();
+    expect(screen.getByRole("progressbar", { name: "Loading card statistics…" })).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBeGreaterThanOrEqual(1);
+
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R5449000 Hall of Fame asks again behind its progress bar while the server loads the statistics", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/hall-of-fame", HALL, true);
+    at("/stats?tab=experimental&experimental=hall");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    expectSkeleton(screen.getByText("Loading card statistics…"), "table");
+    expect(screen.queryByText("The card statistics didn't load.")).toBeNull();
+    await showProgress();
+    expect(screen.getByRole("progressbar", { name: "Loading card statistics…" })).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBeGreaterThanOrEqual(1);
+
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.hallSection, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R5449000 the card drill-down asks again behind its skeleton while the server loads the statistics", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/cards/core-001", MOCK_DRILL_DOWN, true);
+    at("/stats?card=core-001");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    const modal = screen.getByTestId(statsTestid.drillDownModal);
+    expectSkeleton(within(modal).getByText("Loading this card's details…"), "rows");
+    expect(within(modal).queryByText("Details unavailable.")).toBeNull();
+    expect(within(modal).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(repeated.loadingCalls()).toBe(1);
+
+    await act(async () => repeated.finish());
+    expect(await within(modal).findByText("Win rate by patch", undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R5449000 Versions keeps its error and Retry when the server is not loading the statistics", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && !url.searchParams.has("scope"), VERSIONS, false);
+    at("/stats?tab=experimental&experimental=versions");
+    render(<StatsRoute />);
+
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBe(1);
+  });
+
+  it("R5449000 Hall of Fame keeps its error and Retry when the server is not loading the statistics", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/hall-of-fame", HALL, false);
+    at("/stats?tab=experimental&experimental=hall");
+    render(<StatsRoute />);
+
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.hallSection, undefined, SLOW)).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBe(1);
+  });
+
+  it("R5449000 Hall of Fame shows and retries an ordinary versions error", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && !url.searchParams.has("scope"), VERSIONS, false);
+    at("/stats?tab=experimental&experimental=hall");
+    render(<StatsRoute />);
+
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.hallSection, undefined, SLOW)).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBe(1);
+  });
+
+  it("R5449000 the unavailable play-version dialog offers Retry and reads the versions again", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && !url.searchParams.has("scope"), VERSIONS, false);
+    at("/stats?card=core-001&version=v0.1.5");
+    render(<StatsRoute />);
+
+    const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
+    expect(await within(modal).findByText("Details unavailable.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(within(modal).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.versionDrillDown, undefined, SLOW)).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBe(1);
+  });
 
   it("R5040000 the Segmented reads Major patch running, Historical and Versions, the first pressed, and each running view's tooltip says what it pools", async () => {
     at("/stats?tab=experimental");

@@ -997,8 +997,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       : shownPatchName;
 
   // R1966000: the Sets tab reads the patch's every card, whatever the Cards tab filters, then the previous
-  // patch's for each set's change; a previous patch that fails to load only leaves the change out. R4673001:
-  // both on the page's face.
+  // patch's for each set's change; a previous patch that ultimately fails to load only leaves the change out.
+  // R4673001: both on the page's face.
   useEffect(() => {
     // R3324000: a patch still collecting its data has no sets to read.
     if (tab !== "sets" || collecting) return;
@@ -1019,11 +1019,21 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         // R1973002: the patch before, not the version before, which may be a micro of the same patch.
         const before = previousPatchOf(res);
         if (!before) return;
-        getCardStats({ patch: before.target, mode: mode ? mode : undefined, face: askedFace(face), token, signal: controller.signal })
-          .then((previous) => {
-            if (!controller.signal.aborted) setSetsPrevious(previous);
-          })
-          .catch(() => undefined);
+        const readPrevious = (): void => {
+          getCardStats({ patch: before.target, mode: mode ? mode : undefined, face: askedFace(face), token, signal: controller.signal })
+            .then((previous) => {
+              if (!controller.signal.aborted) setSetsPrevious(previous);
+            })
+            .catch((cause: unknown) => {
+              if (controller.signal.aborted) return;
+              // R5449000: the optional previous-patch read also asks again while the kept snapshot loads. A
+              // terminal failure still leaves its delta out, as R5348000 specifies.
+              void askAgain(cause).then((again) => {
+                if (!controller.signal.aborted && again) readPrevious();
+              });
+            });
+        };
+        readPrevious();
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -1053,8 +1063,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (!controller.signal.aborted) setVersionsData(res);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setVersionsError(true);
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setVersionsAttempt((n) => n + 1);
+          else setVersionsError(true);
+        });
       });
     return () => controller.abort();
   }, [wantVersions, mode, versionsAttempt]);
@@ -1069,8 +1085,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (!controller.signal.aborted) setMajor({ key, data: res, error: false });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setMajor({ key, data: null, error: true });
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setVersionsAttempt((n) => n + 1);
+          else setMajor({ key, data: null, error: true });
+        });
       });
     return () => controller.abort();
   }, [majorRunning, mode, versionsAttempt]);
@@ -1086,8 +1108,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (!controller.signal.aborted) setHall({ key, data: res, error: false });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setHall({ key, data: null, error: true });
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setHallAttempt((n) => n + 1);
+          else setHall({ key, data: null, error: true });
+        });
       });
     return () => controller.abort();
   }, [wantHall, mode, hallAttempt]);
@@ -1117,10 +1145,18 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         setDrillDownData(data);
         setDrillDownLoading(false);
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
-        setDrillDownError(true);
-        setDrillDownLoading(false);
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) {
+            setDrillDownAttempt((n) => n + 1);
+            return;
+          }
+          setDrillDownError(true);
+          setDrillDownLoading(false);
+        });
       });
 
     return () => controller.abort();
@@ -2463,7 +2499,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
             {/* R4681001: the Hall of Fame's four lists, which read no filter and open the before version. */}
             {experimentalView === "hall" ? (
-              hallError || cardStatsError ? (
+              hallError || versionsError || cardStatsError ? (
                 <div className="stats-error">
                   <p>{t("The card statistics didn't load.")}</p>
                   <button
@@ -2471,6 +2507,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     className="stats-retry-btn"
                     onClick={() => {
                       if (hallError) setHallAttempt((n) => n + 1);
+                      if (versionsError) setVersionsAttempt((n) => n + 1);
                       if (cardStatsError) setCardStatsAttempt((n) => n + 1);
                     }}
                   >
@@ -2478,7 +2515,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   </button>
                 </div>
               ) : hallData === null || versionsData === null || cardStatsLoading ? (
-                <Skeleton variant="table" label={t("Loading card statistics…")} />
+                <>
+                  <StatsLoadProgress />
+                  <Skeleton variant="table" label={t("Loading card statistics…")} />
+                </>
               ) : hallEmpty ? (
                 <EmptyState text={t("No cards match the selected filters.")} />
               ) : (
@@ -2507,7 +2547,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 </button>
               </div>
             ) : experimentalData === null || cardStatsLoading ? (
-              <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
+              <>
+                <StatsLoadProgress />
+                <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
+              </>
             ) : (experimentalView === "versions" ? versionsShown : running).length === 0 ? (
               <EmptyState text={t("No cards match the selected filters.")} />
             ) : experimentalView === "versions" ? (
@@ -2584,7 +2627,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               {versionsData === null && !versionsError ? (
                 <Skeleton variant="rows" label={t("Loading this card's details…")} />
               ) : (
-                <p className="stats-empty-sub">{t("Details unavailable.")}</p>
+                <div className="stats-error">
+                  <p>{t("Details unavailable.")}</p>
+                  <button type="button" className="stats-retry-btn" onClick={() => setVersionsAttempt((n) => n + 1)}>
+                    {t("Retry")}
+                  </button>
+                </div>
               )}
             </div>
           </Dialog>

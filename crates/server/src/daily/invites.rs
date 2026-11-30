@@ -26,7 +26,10 @@ use crate::api::decks::{FrozenChoice, ModeChoiceInput, freeze_choice, read_mode_
 use crate::api::http::{ApiError, ApiResult, Req, account_key, now_ms, rate_limited, to_json};
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first};
 use crate::app::App;
-use crate::config::{DAILY_CHALLENGE_TTL_DAYS, DAILY_MAX_ACTIVE_GAMES, DAILY_SEEK_TTL_DAYS, MS_PER_DAY};
+use crate::config::{
+    DAILY_CHALLENGE_TTL_DAYS, DAILY_MAX_ACTIVE_GAMES, DAILY_SEEK_PAIR_ATTEMPTS, DAILY_SEEK_TTL_DAYS,
+    MS_PER_DAY,
+};
 use crate::daily::games::{NewDaily, prepare_daily};
 use crate::db::store::{DailyInviteKind, DailyInviteRow, DailyInviteState, ProfileStatus, QueueMode, Tx};
 use crate::notifications::store::NotificationKind;
@@ -139,33 +142,6 @@ async fn prepare_between(
         (joiner_seat, host_seat)
     };
     prepare_daily(app, match_id, seed, seats, invite.mode, invite.per_move_days, now).await
-}
-
-/// A claimed seek whose game failed to start, or whose claimer the recount found full (R3727004),
-/// goes back to the queue where it stood (its own `created_at`), under a new id: the claim committed
-/// on its own, and a failure after it must not lose the other player's seek without a word. Logged,
-/// never the caller's failure.
-async fn reopen_seek(app: &Arc<App>, claimed: &DailyInviteRow, now: i64) {
-    let row = DailyInviteRow {
-        id: new_uuid(),
-        state: DailyInviteState::Open,
-        match_id: None,
-        ..claimed.clone()
-    };
-    let reopened = async {
-        let mut tx = app.db.begin(Some(&row.from_profile)).await?;
-        let opened = tx.daily_invites_create(&row, now).await?;
-        tx.commit().await?;
-        Ok::<bool, ApiError>(opened)
-    }
-    .await;
-    match reopened {
-        Ok(true) => push_social(app, &[&row.from_profile]).await,
-        Ok(false) => tracing::warn!(event = "daily.seek.not_reopened", seekId = %claimed.id),
-        Err(error) => {
-            tracing::error!(event = "daily.seek.reopen_failed", seekId = %claimed.id, message = %error.message)
-        }
-    }
 }
 
 /// `POST /api/daily/challenges`: `201 {id}`.
@@ -405,7 +381,8 @@ pub async fn cancel_seek(app: &Arc<App>, req: Req) -> ApiResult {
     .await
 }
 
-/// `POST /api/daily/seeks`: `201 {matchId}` when it paired at once, else `201 {seekId}`.
+/// `POST /api/daily/seeks`: `201 {matchId}` when it paired at once, else `201 {seekId}`. The waiting
+/// seek's claim and the game commit together (R5440000).
 pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let (choice, mode, days) = match asked(&req.body, true)? {
@@ -417,38 +394,34 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
         return full();
     }
     let frozen = freeze_choice(app, &me, &choice).await?;
-    let match_id = new_uuid();
-    let mut tx = app.db.begin(None).await?;
-    let claimed = tx.daily_seek_claim(mode, days, &me, &match_id, now).await?;
-    tx.commit().await?;
-    if let Some(other) = claimed {
-        // The claim names the game written next; a start that fails, or finds the account full, puts
-        // the other's seek back.
-        let started = async {
-            let game = prepare_between(app, &other, match_id, &me, &frozen, now).await?;
-            let mut tx = app.db.begin(None).await?;
-            // R3727004, #3842: counted again where the game is written, under the account's lock.
-            if !has_room_locked(&mut tx, &me, now).await? {
-                tx.commit().await?;
-                return Ok(None);
-            }
-            game.create(&mut tx).await?;
+    // R5440000: the waiting seek is read, not claimed; the game is prepared against it (the statistics'
+    // first load can take a minute, and the client gives up at 75 s); then one transaction claims it
+    // by id and writes the game. A request cut off before that commit leaves the seek open as it was.
+    for _ in 0..DAILY_SEEK_PAIR_ATTEMPTS {
+        let mut tx = app.db.begin(None).await?;
+        let waiting = tx.daily_seek_peek(mode, days, &me, now).await?;
+        tx.commit().await?;
+        let Some(other) = waiting else { break };
+        let game = prepare_between(app, &other, new_uuid(), &me, &frozen, now).await?;
+        let mut tx = app.db.begin(None).await?;
+        // R3727004, #3842: counted again where the game is written, under the account's lock, before
+        // anything is claimed.
+        if !has_room_locked(&mut tx, &me, now).await? {
             tx.commit().await?;
-            game.started();
-            Ok::<Option<String>, ApiError>(Some(game.match_id().to_string()))
+            return full();
         }
-        .await;
-        let match_id = match started {
-            Ok(Some(match_id)) => match_id,
-            Ok(None) => {
-                reopen_seek(app, &other, now).await;
-                return full();
-            }
-            Err(error) => {
-                reopen_seek(app, &other, now).await;
-                return Err(error);
-            }
-        };
+        let claimed = tx
+            .daily_seek_claim(&other.id, mode, days, &me, game.match_id(), now)
+            .await?;
+        if claimed.is_none() {
+            // Taken, canceled, blocked, banned or lapsed since the read: nothing was written.
+            tx.commit().await?;
+            continue;
+        }
+        game.create(&mut tx).await?;
+        tx.commit().await?;
+        game.started();
+        let match_id = game.match_id().to_string();
         push_social(app, &[&me, &other.from_profile]).await;
         crate::daily::notify::after_move(app, &[&me, &other.from_profile]);
         // R4039000: the seeker who waited is told the game began on their move (the mulligan).

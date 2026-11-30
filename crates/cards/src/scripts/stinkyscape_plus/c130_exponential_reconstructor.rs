@@ -1,12 +1,10 @@
 //! SPEC §8.12 S+ #130 Exponential Reconstructor (§2.4, §5.1, §6.3 Tribute; R62, R65, R78, R101, R215, R382, R1420, R3535000,
 //! R3563000, R3565000, R3565001): (4) Field Spell, Mindustrial, Epic, a card of the Stinkyscape+ set.
-//!   Base:    "Tribute 1
-//!            Start of turn: Add a random Automa-δ card to your hand, it has no Tribute condition."
-//!   Radiant: "Tribute 1
-//!            Start of turn: Add a random Radiant Automa-δ card to your hand, it has no Tribute condition."
+//!   Base:    "Start of turn: Add a random Automa-δ card to your hand. It has no Tribute cost."
+//!   Radiant: "Start of turn: Add a random Radiant Automa-δ card to your hand. It has no Tribute cost."
 //!
-//! Tribute 1 is the play validator's (§6.3, R101), read off `staticFlags.tribute`: one Unit of its player's
-//! destroyed to pay it. At the start of its controller's turn (R62), before their draw, one
+//! Since issue #5382 (R5382005) it asks no Tribute of its own: through v0.7.0 it printed Tribute 1, the play
+//! validator's (§6.3, R101), read off `staticFlags.tribute` (`script_before_5382`, R767000). At the start of its controller's turn (R62), before their draw, one
 //! `addRandomFromCatalog` from the Stinkyscape+ cards tagged Automa-δ (R3565001), tokens out (§5.1, R382:
 //! no Sceptumbra), the pool naming its set so that it reaches them while the set is held (R1420): Scepter, Antumbra, Quad, Sei and Vela.
 //! "It has no Tribute condition" is the add's `tribute` rider set to 0 (R3565000): the card asks no Tribute
@@ -17,8 +15,8 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-130";
 
-/// "Tribute 1" (R101).
-const TRIBUTE: i32 = 1;
+/// "Tribute 1" (R101), through v0.7.0 (issue #5382).
+const TRIBUTE_BEFORE_5382: i32 = 1;
 /// R3565000: "it has no Tribute condition".
 const NO_TRIBUTE: i32 = 0;
 
@@ -27,10 +25,10 @@ fn automa_cards() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::AutomaDelta] }))
 }
 
-fn reconstructor(radiant: bool) -> Script {
+fn reconstructor(radiant: bool, tribute: Option<i32>) -> Script {
     Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+        static_flags: tribute.map(|tribute| StaticFlags {
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         start_of_turn: Some(hook(move |_ctx| {
@@ -46,8 +44,16 @@ fn reconstructor(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: reconstructor(false),
-        radiant: reconstructor(true),
+        base: reconstructor(false, None),
+        radiant: reconstructor(true, None),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, Tribute 1 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: reconstructor(false, Some(TRIBUTE_BEFORE_5382)),
+        radiant: reconstructor(true, Some(TRIBUTE_BEFORE_5382)),
     }
 }
 
@@ -65,8 +71,8 @@ mod tests {
     const VANILLA: &str = "stand-in (0) 1/1";
     /// Scepter, Antumbra, Quad, Sei and Vela: the Automa-δ cards that are no token.
     const POOL: [&str; 5] = ["stinkyscapeplus-113", "stinkyscapeplus-118", "stinkyscapeplus-122", "stinkyscapeplus-124", "stinkyscapeplus-126"];
-    /// What each asks for when nothing has set it (R101).
-    const PRINTED_TRIBUTE: [i32; 5] = [2, 2, 2, 2, 2];
+    /// What each asks for when nothing has set it (R101), one each since issue #5382.
+    const PRINTED_TRIBUTE: [i32; 5] = [1, 1, 1, 1, 1];
 
     /// The Field Spell already standing in p1's backrow.
     fn reconstructing(radiant: bool, seed: &str) -> Scenario {
@@ -81,14 +87,14 @@ mod tests {
         )
     }
 
-    /// The Field Spell in p1's hand, Units on the field to pay its Tribute.
-    fn to_play(radiant: bool, seed: &str) -> Scenario {
+    /// The Field Spell in p1's hand, `fodder` Units on the field.
+    fn to_play(radiant: bool, seed: &str, fodder: usize) -> Scenario {
         weapon_board(
             seed,
             json!({
                 "hand": [{ "def": ID, "radiant": radiant }],
                 "library": filler(6),
-                "field": vec![VANILLA; TRIBUTE as usize],
+                "field": vec![VANILLA; fodder],
                 "mana": 10,
             }),
             json!({ "hand": [FILLER], "library": filler(6) }),
@@ -135,23 +141,23 @@ mod tests {
         s.expect_in_zone(card.id.as_str(), "field");
     }
 
+    /// R5382005: since issue #5382 it asks no Tribute: it is played with no Unit to pay one.
     #[test]
-    fn r101_tribute_1_is_required() {
+    fn r5382005_it_asks_no_tribute_since_issue_5382() {
         for radiant in [false, true] {
-            let mut s = to_play(radiant, "s130-tribute");
-            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
-            // No tribute is refused, and so is one short; the Units in lanes 1..=1 pay it.
-            s.expect_refused(|s| s.play(ID, json!({ "zone": 5 })));
-            let fodder: Vec<String> = (1..=TRIBUTE).map(|lane| s.unit_at(P1, lane).id).collect();
-            let one_short: Vec<String> = fodder[1..].to_vec();
-            if !one_short.is_empty() {
-                s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": one_short })));
-            }
-            s.play(ID, json!({ "zone": 5, "tributes": fodder }));
+            let mut s = to_play(radiant, "s130-tribute", 0);
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), 0, "radiant {radiant}");
+            s.play(ID, json!({ "zone": 5 }));
             s.expect_in_zone(ID, "field");
-            for id in &fodder {
-                s.expect_in_zone(id.as_str(), "graveyard");
-            }
+        }
+    }
+
+    /// R767000: the script kept for v0.7.0 and before asks Tribute 1.
+    #[test]
+    fn r767000_the_kept_script_asks_tribute_1() {
+        let kept = script_before_5382();
+        for face in [&kept.base, &kept.radiant] {
+            assert_eq!(face.flags().tribute, Some(TRIBUTE_BEFORE_5382));
         }
     }
 

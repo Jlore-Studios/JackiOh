@@ -77,20 +77,23 @@ describe("R3015002 no level's picture of its own", () => {
     for (const id of Object.keys(CATALOG)) expect(CATALOG[artSeedOf(id, "alt")], id).toBeUndefined();
   });
 
-  it("R3015002 every card offered Full art's signed level draws its normal picture there, base and Radiant, as at Full art's first level", () => {
+  // One test a face: each draws every offered card's window once, half of what one test drew.
+  it.each([
+    ["base", false],
+    ["Radiant", true],
+  ] as const)("R3015002 every card offered Full art's signed level draws its normal picture there, %s, as at Full art's first level", (face, radiant) => {
     const offered = COSMETIC_OFFERS[VERSION_FULL_ART_SIGNED_ID] ?? [];
     expect(offered.length).toBeGreaterThan(0);
     expect(artPictureOf(VERSION_FULL_ART_SIGNED_ID)).toBe("normal");
+    // The picture is all a level changes of the window, so the signed level draws Full art's first level's picture
+    // when it names the same one; each card's window is drawn once with it, not once a level: the offered cards
+    // outgrew the test's time drawing each four times (5.05 s of 5 on CI, 2026-11-29).
+    expect(artPictureOf(VERSION_FULL_ART_SIGNED_ID)).toBe(artPictureOf(VERSION_FULL_ART_ID));
     for (const id of offered) {
-      for (const radiant of [false, true]) {
-        const where = `${id} ${radiant ? "Radiant" : "base"}`;
-        const first = stillPicture(id, radiant, artPictureOf(VERSION_FULL_ART_ID));
-        const signed = stillPicture(id, radiant, artPictureOf(VERSION_FULL_ART_SIGNED_ID));
-        expect(first.background, where).not.toBe("");
-        expect(signed.background, where).toBe(first.background);
-        expect(first.marked, where).toBeNull();
-        expect(signed.marked, where).toBeNull();
-      }
+      const where = `${id} ${face}`;
+      const drawn = stillPicture(id, radiant, artPictureOf(VERSION_FULL_ART_SIGNED_ID));
+      expect(drawn.background, where).not.toBe("");
+      expect(drawn.marked, where).toBeNull();
     }
   });
 });

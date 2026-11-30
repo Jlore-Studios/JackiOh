@@ -478,12 +478,18 @@ pub fn surcharge_nodes(state: &GameState, actor: PlayerId, action: &ActionBody) 
     }
 }
 
-/// R4595003: the nodes a step's own events cost beyond its one: one for every
-/// `AI_SEARCH.events_per_node` past `AI_SEARCH.free_events`.
+/// R4595003: the nodes a step's own events cost beyond its one (`events_surcharge`).
 pub fn event_surcharge_nodes(stepped: &ReduceResult) -> usize {
+    events_surcharge(stepped.events.len())
+}
+
+/// R4595003: the nodes a step that emitted `events` costs beyond its one: one for every
+/// `AI_SEARCH.events_per_node` past `AI_SEARCH.free_events`. The trigger probes' casts and hits pay it too
+/// (R5247000).
+pub(crate) fn events_surcharge(events: usize) -> usize {
     let free = usize::try_from(AI_SEARCH.free_events).unwrap_or(0);
     match usize::try_from(AI_SEARCH.events_per_node) {
-        Ok(per) if per > 0 => stepped.events.len().saturating_sub(free) / per,
+        Ok(per) if per > 0 => events.saturating_sub(free) / per,
         _ => 0,
     }
 }
@@ -699,6 +705,16 @@ pub fn own_prompt_score(
     counter: &dyn NodeCounter,
     prices: &Prices,
 ) -> Option<f64> {
+    own_prompt_answered(state, seat, counter, prices).map(|(_, score)| score)
+}
+
+/// `own_prompt_score` with the state its answers reach, which R5224002's discount reads (search.rs).
+pub fn own_prompt_answered(
+    state: &GameState,
+    seat: PlayerId,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Option<(GameState, f64)> {
     let holder = |state: &GameState| match (&state.result, &state.pending) {
         (None, Some(pending)) => Some(pending.player_id),
         _ => None,
@@ -706,7 +722,7 @@ pub fn own_prompt_score(
     if holder(state) != Some(seat) {
         return None;
     }
-    let run = catch_unwind(AssertUnwindSafe(|| -> Option<f64> {
+    let run = catch_unwind(AssertUnwindSafe(|| -> Option<(GameState, f64)> {
         let mut current = state.clone();
         let mut answered: usize = 0;
         let mut worked: usize = 0;
@@ -726,13 +742,8 @@ pub fn own_prompt_score(
                 best_auto_answer(&current, answerer, AnswersTried::Drawn, counter, "ahead", prices)?.ok()?;
             answered += 1;
         }
-        Some(evaluate_priced(
-            &current,
-            seat,
-            NextSwing::Enemy,
-            &AI_EVAL,
-            prices,
-        ))
+        let score = evaluate_priced(&current, seat, NextSwing::Enemy, &AI_EVAL, prices);
+        Some((current, score))
     }));
     run.unwrap_or_else(|payload| {
         note_sim_panic(counter, payload.as_ref());

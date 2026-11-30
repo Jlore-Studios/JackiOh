@@ -7,7 +7,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { COSMETIC_FOIL_ANIMATED_MAX } from "./constants.ts";
-import { resetShedForTests, setShedLevel, setShedPointer } from "../fx/shed.ts";
+import { resetShedForTests, setShedLevel, setShedPointer, SHED_AURAS, SHED_FACES, SHED_FULL, SHED_LOOPS, SHED_MOTES, SHED_STILL } from "../fx/shed.ts";
 import { REST_RANK, allocate, resetMotionSlotsForTests, slotRarityOf, useMotionSlot, usePageVisible, type SlotRank } from "./motionSlots.ts";
 
 afterEach(() => {
@@ -159,24 +159,24 @@ describe("R3340000 a re-rank keeps a face's age", () => {
   });
 });
 
-describe("R3351000 at shed stage 3 only the face under the pointer keeps moving", () => {
+describe("R3351000 at the faces stage only the face under the pointer keeps moving", () => {
   it("R3351000 the faces past the pointer's own release their slots and reclaim their old rank on recovery", () => {
     const rankOf = (id: number): SlotRank => (id === 0 ? HOVERED : REST_RANK);
     const { container } = render(faces(3, rankOf));
     expect(holders(container)).toEqual([0, 1, 2]);
-    // Shed to stage 3: the hovered face is the nearest to the pointer, so it alone keeps its claim.
+    // Shed to the faces stage: the hovered face is the nearest to the pointer, so it alone keeps its claim.
     act(() => {
-      setShedLevel(3);
+      setShedLevel(SHED_FACES);
     });
     expect(holders(container)).toEqual([0]);
     // Recovery reclaims with the same age: the order is what it was.
     act(() => {
-      setShedLevel(0);
+      setShedLevel(SHED_FULL);
     });
     expect(holders(container)).toEqual([0, 1, 2]);
   });
 
-  it("R3351000 a shed to motes or far auras re-renders no face; the faces stage does", () => {
+  it("R3351000 R5390000 a shed to the loops, the still stage, motes or far auras re-renders no face; the faces stage does", () => {
     // #3674: a face reads only whether the stage stills faces, so the stages before it, and the pointer, cost no render.
     let renders = 0;
     function Counted({ id }: { id: number }): ReactElement {
@@ -187,30 +187,31 @@ describe("R3351000 at shed stage 3 only the face under the pointer keeps moving"
     const { container } = render(createElement("div", null, [0, 1, 2].map((id) => createElement(Counted, { key: id, id }))));
     expect(holders(container)).toEqual([0, 1, 2]);
     const settled = renders;
-    act(() => {
-      setShedLevel(1);
-    });
-    act(() => {
-      setShedLevel(2);
-    });
+    for (const stage of [SHED_LOOPS, SHED_STILL, SHED_MOTES, SHED_AURAS]) {
+      act(() => {
+        setShedLevel(stage);
+      });
+    }
     act(() => {
       setShedPointer({ x: 10, y: 10 });
     });
     expect(renders).toBe(settled);
     act(() => {
-      setShedLevel(3);
+      setShedLevel(SHED_FACES);
     });
     expect(renders).toBeGreaterThan(settled);
     expect(holders(container)).toEqual([]);
   });
 
-  it("R3351000 below stage 3 shedding changes no slot", () => {
+  it("R3351000 R5390000 below the faces stage shedding changes no face's slot", () => {
     const rankOf = (id: number): SlotRank => (id === 0 ? HOVERED : REST_RANK);
     const { container } = render(faces(3, rankOf));
-    act(() => {
-      setShedLevel(2);
-    });
-    expect(holders(container)).toEqual([0, 1, 2]);
+    for (const stage of [SHED_LOOPS, SHED_STILL, SHED_MOTES, SHED_AURAS]) {
+      act(() => {
+        setShedLevel(stage);
+      });
+      expect(holders(container), `stage ${stage}`).toEqual([0, 1, 2]);
+    }
   });
 });
 

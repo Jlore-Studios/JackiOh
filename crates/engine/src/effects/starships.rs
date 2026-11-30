@@ -12,7 +12,7 @@ use crate::effects::targets::{PlayerSpec, player_of};
 use crate::script::{Effect, EffectContext};
 use crate::state::find_instance_mut;
 use crate::wire::{PlayerId, Row, Zone};
-use crate::zones::{ZoneSlot, exile_to_pile, is_open};
+use crate::zones::{ZoneSlot, exile_to_pile, takes_move};
 
 /// One Starship `summon_starships` may make: its hull and the pieces it holds, oldest first.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -66,10 +66,11 @@ fn summon_hull(
 }
 
 /// R3539001: summon `count` Starships of `player`'s, each a Dormant hull holding its blueprint's
-/// pieces. Each lands in `open_starship_zone` — a backrow zone, middle first, then the unit row —
-/// standing in the backrow as a Flying Unit does; with no open zone, it and the rest are not
-/// summoned. The picks come in a shuffled round, so no blueprint repeats until every one is out;
-/// nothing is drawn when there is no blueprint or no zone (R129). A summon fires no Cry (R1).
+/// pieces. Each lands in `open_starship_zone` — a backrow zone, middle first, then the unit row, an
+/// empty Locked zone once no open one is left (R5380001) — standing in the backrow as a Flying Unit
+/// does; with no empty zone, it and the rest are not summoned. The picks come in a shuffled round, so
+/// no blueprint repeats until every one is out; nothing is drawn when there is no blueprint or no zone
+/// (R129). A summon fires no Cry (R1).
 pub fn summon_starships(args: SummonStarshipsArgs) -> Effect {
     Effect::new("summonStarships", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -147,8 +148,9 @@ pub fn launch_random_starship(args: LaunchRandomStarshipArgs) -> Effect {
 }
 
 /// R3539004: exile the running shipyard and launch as a Starship holding every piece it fused in,
-/// oldest first. The fresh Starship lands where the shipyard stood when that zone is still open,
-/// else in `open_starship_zone`; with neither, nothing happens. The launch is free (R1852006).
+/// oldest first. The fresh Starship lands where the shipyard stood when that zone is still empty,
+/// Locked or not (R5380001), else in `open_starship_zone`; with neither, nothing happens. The launch
+/// is free (R1852006).
 pub fn launch_as_starship() -> Effect {
     Effect::new("launchAsStarship", move |ctx| {
         let Some(this) = ctx.live_self().cloned() else {
@@ -168,7 +170,8 @@ pub fn launch_as_starship() -> Effect {
         let source_id = ctx.self_.as_ref().map(|me| me.id.clone());
         let left = ZoneSlot { player, row, lane };
         exile_to_pile(ctx, this);
-        let slot = if is_open(ctx.sink.state, left) {
+        // R5380001: the summon enters a Locked zone (R688); a reserved one or the hole it may not.
+        let slot = if takes_move(ctx.sink.state, left) && !crate::geometry::in_hole(ctx.sink.state, left) {
             Some(left)
         } else {
             crate::starship::open_starship_zone(ctx.sink.state, player)

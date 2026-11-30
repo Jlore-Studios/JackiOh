@@ -1,7 +1,9 @@
-//! Rotate as a verb (SPEC §6.3 Rotate, §3.1's rotation-topology ruling, §3.2; R14, R88; §8.3 #52).
+//! Rotate as a verb (SPEC §6.3 Rotate, §3.1's rotation-topology ruling, §3.2; R14, R88, R831000;
+//! §8.3 #52).
 //!
 //! `subsystems/rotation.rs` is that ruling in full (a Stack pile traveling whole, R13; control across
-//! the center line, R12; the Reborn and Locked bounces, R14, R88, R4, R11, R831000; #52's radiant face),
+//! the center line, R12; the bounce at a reserved destination, R14, R88, R4, R11, a Locked one taking
+//! the card since R831000; #52's radiant face),
 //! and a second ring walk here would be a second topology. This file is the wrapper, since
 //! `rotate_rings` mutates the board, which a card script may not do (CLAUDE.md rule 5). §3.1 reads
 //! "left" and "right" from the ROTATING player's seat, so `perspective` defaults to the controller.

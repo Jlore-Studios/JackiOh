@@ -49,6 +49,9 @@ pub mod query;
 /// R5106000: the War Doctrine text S #137 Starfleet Commander and S #176 Preemptive Strike share.
 pub(crate) mod war_doctrine;
 
+/// R5382004: the Automa Units' Tribute, Burns and Overload Cry since issue #5382.
+pub(crate) mod automa;
+
 /// Classic+ #42 KY's Test's problem bank (R420).
 pub mod ky_test_bank;
 
@@ -324,6 +327,20 @@ pub(crate) fn under_kept<T>(id: &str, scripts: CardScripts, run: impl FnOnce() -
             CATALOG.clone(),
             IndexMap::from([(id.to_string(), scripts)]),
         )));
+    jackioh_engine::with_shipped(Some(shipped), run)
+}
+
+/// R767000: `under_kept` for several cards at once, each with the scripts kept for it.
+#[cfg(test)]
+pub(crate) fn under_kept_all<T>(kept: Vec<(&str, CardScripts)>, run: impl FnOnce() -> T) -> T {
+    register_all();
+    let scripts: IndexMap<String, CardScripts> = kept
+        .into_iter()
+        .map(|(id, scripts)| (id.to_string(), scripts))
+        .collect();
+    let shipped: &'static jackioh_engine::ShippedCatalog = Box::leak(Box::new(
+        jackioh_engine::ShippedCatalog::new("kept", CATALOG.clone(), scripts),
+    ));
     jackioh_engine::with_shipped(Some(shipped), run)
 }
 
@@ -709,6 +726,15 @@ pub(crate) fn give_lucky(s: &mut jackioh_engine::testkit::Scenario, card: &str, 
     s.card_mut(card)
         .granted_keywords
         .push(jackioh_engine::Keyword::Lucky { n });
+}
+
+/// R5236021, R5414000: the Unlucky a Nerf's X row leaves on `card`: `n` tuning steps of its Unlucky, as
+/// `effects::tune` writes them.
+#[cfg(test)]
+pub(crate) fn nerf_unlucky(s: &mut jackioh_engine::testkit::Scenario, card: &str, n: i32) {
+    let key = jackioh_engine::KeywordKind::Unlucky.as_str();
+    let tuning = jackioh_engine::tuning::tuning_of(s.card_mut(card));
+    tuning.x = Some(jackioh_engine::tuning::add_step(tuning.x.as_ref(), key, n));
 }
 
 /// R386: whether `direction` can step declared number `key`.
