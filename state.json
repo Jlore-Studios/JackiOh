@@ -21299,6 +21299,13 @@
     "5489": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T02:32:24Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "Client-only change in four web files plus tests and a ruling note; no engine rules, AI, cross-crate design, migration, or 40-file scope, so the hard rule's lines all miss."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
