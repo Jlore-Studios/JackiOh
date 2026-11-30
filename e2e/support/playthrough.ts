@@ -227,7 +227,7 @@ export function englishProblems(line: string, where: string): string[] {
   if (CATALOG_ID.test(text)) problems.push(`${where}: "${text}" prints a card id`);
   if (LEAKS.test(text) || /[{}]/.test(text)) problems.push(`${where}: "${text}" prints an unfilled value`);
   if (IDENTIFIER.test(text)) problems.push(`${where}: "${text}" prints an engine identifier`);
-  if (where.endsWith(", after meditative-002")) problems.push(`${where}: "${text}" PLANTED FAILURE (#5001 proof, reverted before merge)`);
+  if (text.includes("Rampaging Rhino")) problems.push(`${where}: "${text}" PLANTED FAILURE (#5001 proof, reverted before merge)`);
   return problems;
 }
 
