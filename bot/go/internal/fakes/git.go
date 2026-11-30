@@ -14,8 +14,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// ---------------------------------------------------------------------- git helpers
-
 // GitEnv = {"GIT_AUTHOR_NAME": "Test", ...}
 var GitEnv = map[string]string{
 	"GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.com",

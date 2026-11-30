@@ -82,7 +82,6 @@ func isASCII(rs []rune) bool {
 	return true
 }
 
-// isoSeparator is _find_isoformat_datetime_separator.
 func isoSeparator(s []rune) (int, bool) {
 	n := len(s)
 	if n == 7 {
@@ -135,7 +134,6 @@ func isoComponent(s []rune, n int) (int, bool) {
 	return v, true
 }
 
-// isoDate is _parse_isoformat_date.
 func isoDate(d []rune) ([3]int, bool) {
 	var none [3]int
 	if n := len(d); n != 7 && n != 8 && n != 10 {
@@ -193,7 +191,6 @@ func isoDate(d []rune) ([3]int, bool) {
 	return [3]int{year, month, day}, true
 }
 
-// isoWeekToGregorian is _isoweek_to_gregorian.
 func isoWeekToGregorian(year, week, day int) ([3]int, bool) {
 	var none [3]int
 	if year < 1 || year > 9999 {

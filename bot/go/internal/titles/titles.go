@@ -254,8 +254,6 @@ func comment(gh gh.Client, number int, locked bool, body string) {
 	gh.CreateComment(number, body)
 }
 
-// ------------------------------------------------------------------ Python's str and int
-
 func lastRune(s string) rune {
 	rs := []rune(s)
 	if len(rs) == 0 {

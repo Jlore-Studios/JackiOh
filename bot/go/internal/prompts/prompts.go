@@ -159,7 +159,6 @@ func Render(name string, directory string /* = PROMPTS_DIR */, values *pyjson.Ob
 	return template.Substitute(mapping)
 }
 
-// Placeholders is prompts.placeholders.
 func Placeholders(name string, directory string /* = PROMPTS_DIR */) (map[string]bool, error) {
 	template, err := Load(name, directory)
 	if err != nil {

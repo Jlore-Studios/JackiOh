@@ -159,8 +159,6 @@ func (x *Git) Out(check bool /* = True */, args ...string) string {
 	return py.Strip(x.Run(check, 600, nil, args...).Stdout)
 }
 
-// ------------------------------------------------------------------ facts
-
 func (x *Git) Head() string {
 	return x.Out(true, "rev-parse", "HEAD")
 }
@@ -370,8 +368,6 @@ func (x *Git) Log(base string, head string /* = "HEAD" */) string {
 	return x.Out(false, "log", "--oneline", "--no-decorate", base+".."+head)
 }
 
-// ------------------------------------------------------------------ changes
-
 // CommitAll stages everything (ignored files excepted) and commits. False when nothing changed.
 func (x *Git) CommitAll(message string, who *Identity) bool {
 	x.Run(true, 600, nil, "add", "--all")
@@ -423,8 +419,6 @@ func (x *Git) Merge(ref string, who *Identity) []string {
 func (x *Git) MergeInProgress() bool {
 	return x.Run(false, 600, nil, "rev-parse", "-q", "--verify", "MERGE_HEAD").Returncode == 0
 }
-
-// ------------------------------------------------------------------ transport
 
 // Bundle writes a bundle holding `branch` and every commit it has that no `exclude` commit has.
 func (x *Git) Bundle(path string, branch string, exclude []string) {

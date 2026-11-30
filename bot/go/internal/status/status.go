@@ -393,7 +393,6 @@ func LanesText(ctx *hctx.Context, state *pyjson.Object, provider *providers.Prov
 	return text
 }
 
-// ProviderLines is status.provider_lines.
 func ProviderLines(ctx *hctx.Context, state *pyjson.Object, held *pyjson.Object) []string {
 	cfg := ctx.Cfg
 	busy := map[string]int{}
@@ -436,7 +435,6 @@ func ProviderLines(ctx *hctx.Context, state *pyjson.Object, held *pyjson.Object)
 	return lines
 }
 
-// Report is status.report.
 func Report(ctx *hctx.Context) string {
 	cfg := ctx.Cfg
 	state := ctx.Store.Load()

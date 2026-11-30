@@ -99,7 +99,6 @@ type ReadError = py.Error
 
 func raise(typ, msg string) { herr.Raise(&ReadError{Type: typ, Msg: msg}) }
 
-// Card is cardsets.Card.
 type Card struct {
 	ID    string
 	Name  string
@@ -132,7 +131,6 @@ func cardsOf(cards *pyjson.Object) []*Card {
 	return out
 }
 
-// SetRow is cardsets.SetRow.
 type SetRow struct {
 	Name  string
 	Cards int
@@ -185,7 +183,6 @@ func (x *SetRow) Error() *float64 {
 	return &e
 }
 
-// URL is cardsets._url.
 func URL(base string, version string, source string) string {
 	query := "source=" + url.QueryEscape(source)
 	if version != "" {
@@ -495,7 +492,6 @@ func Kept(body string) string {
 	return body[start : end+len(End)]
 }
 
-// Due is cardsets.due.
 func Due(ctx *hctx.Context, state *pyjson.Object) bool {
 	last := state.Obj("card_sets")
 	at := time.Time{}

@@ -27,7 +27,6 @@ import (
 // reading.
 var Epsilon float64 = 0.001
 
-// Sample is quiet.Sample.
 type Sample struct {
 	At       time.Time
 	FiveHour *float64
@@ -187,12 +186,11 @@ func startsWithAny(name string, prefixes []string) bool {
 	return false
 }
 
-// Verdict is quiet.Verdict.
 type Verdict struct {
 	Quiet     bool
 	Reason    string
-	Samples   []*pyjson.Object // default: field(default_factory=list)
-	ExcusedBy string           // default: None ("")
+	Samples   []*pyjson.Object
+	ExcusedBy string
 }
 
 // ToDict is Verdict.to_dict.

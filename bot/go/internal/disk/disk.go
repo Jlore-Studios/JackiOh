@@ -116,12 +116,10 @@ func IsFull(exc error) bool {
 	return errors.Is(exc, syscall.ENOSPC) || strings.Contains(exc.Error(), FullText)
 }
 
-// TooFull is disk.too_full.
 func TooFull(found *pyjson.Object) bool {
 	return py.MustInt(found.Get("percent")) >= AlertPercent || py.MustInt(found.Get("free")) < Floor
 }
 
-// Recovered is disk.recovered.
 func Recovered(found *pyjson.Object) bool {
 	return py.MustInt(found.Get("percent")) <= ClearPercent && py.MustInt(found.Get("free")) >= Floor
 }

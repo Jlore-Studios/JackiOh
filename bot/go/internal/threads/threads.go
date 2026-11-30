@@ -125,7 +125,6 @@ func clip(text string) string {
 	return py.SliceTo(text, MaxChars) + "\n\n(cut here: too long)"
 }
 
-// IssueThread is threads.issue_thread.
 func IssueThread(gh gh.Client, trust *trust.Trust, number int, botLogin string) string {
 	issue := gh.GetIssue(number)
 	author := py.Str(issue.Obj("user").GetOr("login", "?"))
@@ -162,7 +161,6 @@ func LinkedIssue(pull *pyjson.Object) *int {
 	return nil
 }
 
-// PullText is threads.pull_text.
 func PullText(pull *pyjson.Object) string {
 	body := py.OrStr(pull.Get("body"), "")
 	if body == "" {

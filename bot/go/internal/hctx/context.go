@@ -16,7 +16,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// Context is context.Context.
 type Context struct {
 	Cfg     *config.Config
 	GH      gh.Client
@@ -26,7 +25,7 @@ type Context struct {
 	// ActionsGH is the client for Actions calls (starting a run, re-running CI jobs). In a
 	// workflow it holds the job's own token, which has `actions: write`, so the bot's token needs
 	// no `repo` scope. nil is None.
-	ActionsGH gh.Client // default: None
+	ActionsGH gh.Client
 }
 
 // Act is the client Actions calls go through: ActionsGH when there is one, else GH.

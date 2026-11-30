@@ -54,7 +54,7 @@ type Resolution struct {
 	Path   string
 	How    string
 	OK     bool
-	WhyNot string // default: ""
+	WhyNot string
 }
 
 // ToDict is resolve.Resolution.to_dict (dataclasses.asdict).

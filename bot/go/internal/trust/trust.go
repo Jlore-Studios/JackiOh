@@ -46,7 +46,6 @@ var (
 	idPattern = regexp.MustCompile(`^[iIıİ][dD]:([1-9][0-9]{0,19})$`)
 )
 
-// Entry is trust.Entry.
 type Entry struct {
 	Login  string
 	Level  int
@@ -58,8 +57,8 @@ type Entry struct {
 
 // Trust is trust.Trust. Entries is keyed by the lowercased login.
 type Trust struct {
-	Entries  map[string]*Entry // default: field(default_factory=dict)
-	Problems []string          // default: ()
+	Entries  map[string]*Entry
+	Problems []string
 }
 
 // TrustParse is Trust.parse.

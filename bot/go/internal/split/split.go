@@ -86,19 +86,18 @@ var (
 	numberRef = regexp.MustCompile(`^#?\p{Nd}+$`)
 )
 
-// SubIssue is split.SubIssue.
 type SubIssue struct {
 	Key        string
 	Title      string
 	Body       string
-	Plan       string   // default: ""
-	Difficulty string   // default: ""
-	Labels     []string // default: ()
+	Plan       string
+	Difficulty string
+	Labels     []string
 	// BlockedBy are the keys of the sub-issues of this split that must close first, and
 	// BlockedByIssues the numbers of issues already open that must (a close-out may build on
 	// what is there).
-	BlockedBy       []string // default: ()
-	BlockedByIssues []int    // default: ()
+	BlockedBy       []string
+	BlockedByIssues []int
 }
 
 func (x *SubIssue) ToDict() *pyjson.Object {
@@ -108,12 +107,11 @@ func (x *SubIssue) ToDict() *pyjson.Object {
 		"blocked_by_issues", pyjson.ListOf(x.BlockedByIssues))
 }
 
-// Tree is split.Tree.
 type Tree struct {
 	Done     bool
 	Summary  string
-	Issues   []*SubIssue // default: field(default_factory=list)
-	Problems []string    // default: field(default_factory=list): what the tree could not be read as, one line each; the answer is refused when non-empty
+	Issues   []*SubIssue
+	Problems []string
 }
 
 func (x *Tree) OK() bool {

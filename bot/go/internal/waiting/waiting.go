@@ -89,8 +89,8 @@ func unique(xs []string) []string {
 type Now struct {
 	Kind  string
 	Text  string
-	Until time.Time // default: None
-	Items []int     // default: field(default_factory=list)
+	Until time.Time
+	Items []int
 }
 
 type Row struct {
@@ -105,27 +105,27 @@ type Row struct {
 	TierWhy  string
 	Priority string
 	// Who takes it at the next run (`plan.Assignment`), or None (nil).
-	Starts *plan.Assignment // default: None
+	Starts *plan.Assignment
 	// Why nothing takes it now, in a line.
-	Waiting string // default: ""
+	Waiting string
 	// True for an item the planner leaves out of the queue (`human`, a blocker, open parts).
-	Held   bool // default: False
-	Forced bool // default: False
+	Held   bool
+	Forced bool
 	// Able is the subscriptions with a seat that may take its next step, whatever holds them now;
 	// HeldFor the one it is held for (`bot:waiting`, #2748); QueuedAt when it was queued (#2749).
-	Able     []string // default: ()
-	HeldFor  string   // default: ""
-	QueuedAt string   // default: ""
+	Able     []string
+	HeldFor  string
+	QueuedAt string
 }
 
 type Explained struct {
 	Rows []*Row
 	// Each subscription now, by id: a *Now for each, in the pool's order.
 	Now    *pyjson.Object
-	Halted string // default: ""
+	Halted string
 	// After is the lanes once the planner has handed out every queued item it can start: what is left
 	// free is the excess compute (`plan.Spare`, #3659). nil: not worked out.
-	After *plan.Lanes // default: None
+	After *plan.Lanes
 }
 
 func TierNames(pool *providers.Pool, tier string) string {

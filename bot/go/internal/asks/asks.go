@@ -56,10 +56,9 @@ var MaxAsks int = 20
 // Ask is the comment a request came from. `recorded` says whether anything queued it.
 type Ask struct {
 	Key      string
-	Recorded bool // default: False
+	Recorded bool
 }
 
-// Key is asks.key.
 func Key(commentID int, reviewComment bool /* = False */) string {
 	if reviewComment {
 		return "rc:" + py.Str(commentID)
@@ -113,7 +112,6 @@ func Note(holder *pyjson.Object, ask *Ask) {
 	ask.Recorded = true
 }
 
-// Add is asks.add.
 func Add(holder *pyjson.Object, keys []string) {
 	holder.Set("asks", merge(list(holder, "asks"), pyjson.ListOf(keys)))
 }
@@ -134,14 +132,12 @@ func GiveBack(holder *pyjson.Object) {
 	holder.Set("taken_asks", []any{})
 }
 
-// PopTaken is asks.pop_taken.
 func PopTaken(holder *pyjson.Object) []string {
 	taken := append([]any(nil), list(holder, "taken_asks")...)
 	holder.Set("taken_asks", []any{})
 	return strs(taken)
 }
 
-// PopWaiting is asks.pop_waiting.
 func PopWaiting(holder *pyjson.Object) []string {
 	waiting := append([]any(nil), list(holder, "asks")...)
 	holder.Set("asks", []any{})

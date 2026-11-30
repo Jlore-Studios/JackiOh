@@ -54,7 +54,6 @@ var CLIEnv = map[string]map[string]string{
 	"muse": {"MUSE_NO_AUTO_UPDATE": "1"},
 }
 
-// Login is logins.Login.
 type Login struct {
 	Provider string
 	CLI      string
@@ -62,9 +61,9 @@ type Login struct {
 	Env      map[string]string
 	// Files are the files that make the login, by name (each value a path string): what `seal`
 	// keeps when the CLI changes them.
-	Files   *pyjson.Object    // default: field(default_factory=dict)
-	Initial map[string]string // default: field(default_factory=dict, repr=False)
-	Secret  string            // default: field(default="", repr=False)
+	Files   *pyjson.Object
+	Initial map[string]string
+	Secret  string
 }
 
 // newLogin is Login(provider, cli, home, env, secret=secret), its other fields at their defaults.
@@ -130,7 +129,6 @@ func leaves(text string) []string {
 	return found
 }
 
-// write is _write.
 func write(path string, text string) {
 	mkdir(filepath.Dir(path), 0o700)
 	herr.Must(os.WriteFile(path, []byte(text), 0o666))
@@ -239,7 +237,6 @@ func Prepare(provider *providers.Provider, secret string, vaultText string, home
 	return login
 }
 
-// Install is _install.
 func Install(login *Login, name string, path string, saved map[string]string, secret string) {
 	text := saved[name]
 	if text == "" {

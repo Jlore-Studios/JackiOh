@@ -415,7 +415,6 @@ func Gate(payload *pyjson.Object, trust *trust.Trust, botLogin string, asked boo
 	return "open", "#" + number + " by @" + login
 }
 
-// trustedAssociations is trust.TRUSTED_ASSOCIATIONS.
 func trustedAssociations() any { return trust.TrustedAssociations }
 
 // inSet is `value in set` for a set as the ports hold one: a map to bool, or a list.

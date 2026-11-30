@@ -269,8 +269,6 @@ func IdleFor(ctx *hctx.Context, minutes ...int) {
 	}, "state")
 }
 
-// ---------------------------------------------------------------------------- helpers
-
 // sleep is time.sleep, StateStore's default.
 func sleep(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.Second))) }
 

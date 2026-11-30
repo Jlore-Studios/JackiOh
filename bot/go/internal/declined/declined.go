@@ -57,7 +57,6 @@ func key(title string) string {
 	return strings.Join(words.FindAllString(py.Lower(title), -1), " ")
 }
 
-// Entries is declined.entries.
 func Entries(state *pyjson.Object) []*pyjson.Object {
 	return pyjson.Objs(state.Obj("suggest").Get("declined"))
 }

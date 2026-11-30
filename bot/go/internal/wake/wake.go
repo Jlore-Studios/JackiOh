@@ -93,7 +93,6 @@ func AlreadyWoken(runs []*pyjson.Object, now time.Time) bool {
 	return false
 }
 
-// runningUntil is _running_until.
 func runningUntil(entry *pyjson.Object, now time.Time) time.Time {
 	usage := entry.Obj("usage")
 	reading := usage.Obj("five_hour")

@@ -80,7 +80,6 @@ var logHeading = regexp.MustCompile(`(?m)^##` + py.ReS + `+Log(?:[^` + py.WordCl
 
 var details = regexp.MustCompile(`(?s)\n<details><summary>The (?:builder's notes|planner's draft).*?</details>\n`)
 
-// PathFor is journal.path_for.
 func PathFor(number int) string {
 	return strconv.Itoa(number) + ".md"
 }
@@ -127,7 +126,6 @@ func Compact(notes string, limit int) string {
 	return state + heading + Cut + tail
 }
 
-// Cell is journal._cell.
 func Cell(text any) string {
 	s := ""
 	if text != nil {
@@ -140,7 +138,6 @@ func Cell(text any) string {
 	return py.SliceTo(flat, CellChars-1) + "…"
 }
 
-// Clock is journal._clock.
 func Clock(at any) string {
 	text := ""
 	if pyjson.Truthy(at) {
@@ -304,7 +301,6 @@ func Section(result *pyjson.Object, provider string, models string, action strin
 	return py.Rstrip(strings.Join(lines, "\n")) + "\n"
 }
 
-// Header is journal.header.
 func Header(number int) string {
 	return fmt.Sprintf("# Journal of #%d\n\n", number) +
 		fmt.Sprintf("Every night-bot run on #%d, and on the pull requests that close it, adds a ", number) +
@@ -312,7 +308,6 @@ func Header(number int) string {
 		fmt.Sprintf("reads the end of this file, as `%s` in its worktree, before it starts.\n", JournalFile)
 }
 
-// Split is journal._split.
 func Split(text string) (string, []string) {
 	parts := strings.Split(text, "\n"+RunMarker+"\n")
 	runs := []string{}
@@ -438,7 +433,6 @@ func RunsIn(text string) []string {
 	return found
 }
 
-// URL is journal.url.
 func URL(serverURL string, repo string, number int) string {
 	return fmt.Sprintf("%s/%s/blob/%s/%s", serverURL, repo, Branch, PathFor(number))
 }

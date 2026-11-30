@@ -64,7 +64,6 @@ func environ(name string) string {
 	return value
 }
 
-// gitOutput is `_git`.
 func gitOutput(args ...string) string {
 	cmd := exec.Command("git", args...)
 	var out, errOut bytes.Buffer
@@ -79,7 +78,6 @@ func gitOutput(args ...string) string {
 	return py.Universal(text)
 }
 
-// calledProcessError is subprocess.CalledProcessError.
 type calledProcessError struct {
 	cmd  []string
 	code int
@@ -118,8 +116,6 @@ func exceptionLine(r any) string {
 	}
 	return err.Error()
 }
-
-// ------------------------------------------------------------------ argparse
 
 // arguments is the parsed command line.
 type arguments struct {

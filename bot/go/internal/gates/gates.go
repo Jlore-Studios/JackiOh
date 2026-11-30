@@ -26,7 +26,6 @@ var TailChars int = 6000
 // TimedOut is the exit code `run_gate` gives a gate that ran out of time (as `timeout(1)` does).
 var TimedOut int = 124
 
-// GateResult is gates.GateResult.
 type GateResult struct {
 	Name        string
 	Run         string
@@ -34,10 +33,10 @@ type GateResult struct {
 	ExitCode    int
 	Seconds     float64
 	Tail        string
-	PreExisting bool   // default: False
-	Skipped     string // default: ""
+	PreExisting bool
+	Skipped     string
 	// Inconclusive: it ran out of time, so it says nothing either way (`mark_inconclusive`).
-	Inconclusive bool // default: False
+	Inconclusive bool
 }
 
 // ToDict is gates.GateResult.to_dict (dataclasses.asdict).
@@ -121,7 +120,6 @@ func Green(results []*GateResult) bool {
 	return true
 }
 
-// Table is gates.table.
 func Table(results []*GateResult) string {
 	if len(results) == 0 {
 		return "_No gates ran._"

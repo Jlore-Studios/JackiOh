@@ -21,8 +21,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// ---------------------------------------------------------------------- delivering (#1537)
-
 // WorkArtifact is the model job's upload (bot-night.yml's `work` job): the result, the bundle, the
 // sealed login and the transcripts.
 var WorkArtifact = "work"

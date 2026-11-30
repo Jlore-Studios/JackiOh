@@ -540,7 +540,6 @@ func within(at any, start time.Time) bool {
 	return !when.IsZero() && !when.Before(start)
 }
 
-// Window_ is stats.window.
 func Window_(name string, span *time.Duration, now time.Time, facts *Facts) *Window {
 	var start time.Time
 	if span != nil {

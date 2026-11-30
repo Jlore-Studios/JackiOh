@@ -32,7 +32,6 @@ func (e *osError) Error() string { return py.ErrnoText(e.errno) + ": " + py.Repr
 
 func (e *osError) Unwrap() error { return e.errno }
 
-// timeoutExpired is subprocess.TimeoutExpired.
 type timeoutExpired struct {
 	cmd     []string
 	timeout time.Duration

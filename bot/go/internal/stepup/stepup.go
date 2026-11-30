@@ -40,7 +40,6 @@ import (
 // STRIKE_LOG: how many strike reasons an item keeps, for the comment that says why it stepped up.
 var StrikeLog int = 10
 
-// stateItem is state.item.
 func stateItem(s *pyjson.Object, number int) *pyjson.Object { return state.Item(s, number) }
 
 // recordOf is `state["items"].get(str(number), {})`.

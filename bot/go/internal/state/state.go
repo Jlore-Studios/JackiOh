@@ -26,7 +26,6 @@ var MaxAttempts int = 6
 // reads the file again and tries once more, within MaxAttempts.
 var ServerErrorSeconds = 2.0
 
-// DefaultState is state.default_state.
 func DefaultState() *pyjson.Object {
 	return pyjson.New(
 		"version", 1,
@@ -87,7 +86,6 @@ func pySleep(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.
 // (None, None), and a file that is there always has a blob sha.
 func missing(text, sha string) bool { return text == "" && sha == "" }
 
-// Load is state.StateStore.load.
 func (x *StateStore) Load() *pyjson.Object {
 	text, sha := x.GH.GetFile(x.Path, x.Branch)
 	if missing(text, sha) {
@@ -168,8 +166,6 @@ func (x *StateStore) loads(text string) any {
 func dump(state *pyjson.Object) string {
 	return pyjson.DumpsWith(state, pyjson.Options{Indent: 2, Indented: true, SortKeys: true}) + "\n"
 }
-
-// ---------------------------------------------------------------------- helpers on a state dict
 
 // Item is the record for one issue or PR, created empty when missing.
 func Item(state *pyjson.Object, number int) *pyjson.Object {

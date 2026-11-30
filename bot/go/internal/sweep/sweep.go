@@ -526,7 +526,6 @@ func number(url any) *int {
 	return &n
 }
 
-// settled is _settled.
 func settled(ctx *hctx.Context, stamp any, since time.Time) bool {
 	at := clock.ParseISOValue(stamp)
 	return !at.IsZero() && !at.Before(since) && !at.After(ctx.Now().Add(-Settle))
@@ -547,12 +546,10 @@ func trusted(ctx *hctx.Context, entry *pyjson.Object) bool {
 	return ctx.Trust.Level(py.Str(user.GetOr("login", "")), id, assoc) >= 1
 }
 
-// asks is _asks.
 func asks(ctx *hctx.Context, body string) bool {
 	return len(commands.Parse(body, ctx.Cfg.BotLogin)) > 0 || commands.NamesTheBot(body, ctx.Cfg.BotLogin)
 }
 
-// comments is _comments.
 func comments(ctx *hctx.Context, since time.Time) []string {
 	notes := []string{}
 	lists := []struct {
@@ -623,7 +620,6 @@ func comments(ctx *hctx.Context, since time.Time) []string {
 	return notes
 }
 
-// reviews is _reviews.
 func reviews(ctx *hctx.Context, since time.Time) []string {
 	notes := []string{}
 	var pulls []*pyjson.Object
@@ -664,7 +660,6 @@ func reviews(ctx *hctx.Context, since time.Time) []string {
 	return notes
 }
 
-// assignments is _assignments.
 func assignments(ctx *hctx.Context, since time.Time) []string {
 	st := ctx.Store.Load()
 	notes := []string{}
@@ -713,7 +708,6 @@ func earlyCI(ctx *hctx.Context, since time.Time) []string {
 	return events.StopRedRuns(ctx)
 }
 
-// failedCI is _failed_ci.
 func failedCI(ctx *hctx.Context, since time.Time) []string {
 	st := ctx.Store.Load()
 	notes := []string{}

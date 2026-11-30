@@ -72,7 +72,6 @@ func (d *scanner) value(i int) (any, int, bool) {
 	return d.number(i)
 }
 
-// number is _match_number_unicode.
 func (d *scanner) number(i int) (any, int, bool) {
 	s := d.s
 	start := i

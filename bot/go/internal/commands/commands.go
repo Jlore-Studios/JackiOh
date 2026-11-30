@@ -149,9 +149,9 @@ type Command struct {
 	Force bool
 	Line  string
 	// For a `typo`: the verb or alias the word was probably meant to be.
-	Meant string // default: ""
+	Meant string
 	// For a `reject` vote: the rest of its comment, the person's reason (`VoteReason`).
-	Reason string // default: ""
+	Reason string
 }
 
 func (x *Command) Level() int {
