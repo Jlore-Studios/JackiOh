@@ -229,6 +229,7 @@ fn r963_a_marked_unit_that_left_the_field_is_not_taken() {
                 },
             })
             .apply)(&mut ctx);
+            drop(ctx);
             state_check(&mut sink);
         }
         state.rng_cursor = rng.cursor();
@@ -323,6 +324,7 @@ fn run_full_row_steal(state: &mut GameState, victim_id: &str) -> Vec<GameEvent> 
             ..StealTarget::default()
         })
         .apply)(&mut ctx);
+        drop(ctx);
         // `steal` only marks a card it has no room for (R4205000; §6.3 Destroy is a mark, §4.5's state
         // check collects it), so settle before reading the events.
         state_check(&mut sink);
