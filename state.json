@@ -16941,14 +16941,6 @@
         "reason": "`claude-6` stops mid-call: 5-hour usage is 52%, at or over its 50% cap outside its hours; it resets at 2026-11-30T10:00:00Z",
         "trail": "e is read (SPEC \\u00a711 R191, which extends R104).\\n\\nThe client's code fie\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/edits; cat > crates__engine__tests__rules__effects_random.rs.txt <<'E'\\n@@ 1-10\\nThe rng verbs and the two subsystem wrappers (SPEC \\u00a76.1 Lucky X, \\u00a76.3 Fuse/Rotate\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/dump; cat crates__engine__src__wire__duos.rs.txt crates__engine__src__wire__emotes.rs.txt\"}\n- Bash: {\"command\": \"cat > /tmp/c5314/edits/s4.txt <<'EOF'\\n@@ 1005-1008\\nE15: the price rules a card lays while it acts on the field. A `ban: true` rule is \\\"can't play\\\": it prices nothing and refuses a pl\u2026\n- Bash: {\"command\": \"cd /tmp/c5314; cat > cv.py <<'E'\\nimport sys,re\\nfor n in sys.argv[1:]:\\n print('=====',n)\\n t=open(f'/tmp/c5314/dump/crates__engine__tests__rules__{n}.rs.txt').read().split('\\\\n')\\n for\u2026\n- Bash: {\"command\": \"grep -n 'R1487000, R767000' -A2 crates/engine/src/script.rs\", \"description\": \"Find the block that lost R403\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5314/crates/engine/src/script.rs\", \"old_string\": \" /// R1487000, R767000: the card's lasting text works while set face-down. Onl\u2026\n- Bash: {\"command\": \"F=crates/engine/src/script.rs; python3 -I /tmp/c5314/census.py $F | tail -1; python3 -I /tmp/c5314/blocks.py dump $F > /tmp/c5314/dump/s5.txt; python3 - <<'EOF'\\nimport re\\nout=[]; cur=N\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; sed -n 1376,1380p crates/engine/src/config.rs | cat -A | cut -c1-60; sed -n 1,60p /tmp/c5314/blocks.py | head -80\", \"description\": \"Check list \u2026\n- Bash: {\"command\": \"cd /tmp/c5314; cat > edits/crates__engine__src__wire__duos.rs.txt <<'EOF'\\n@@ 1-7\\nDuos co-op's wire types (#936, fullsend SPEC S2): two ordinary 1v1 games (\\\"duels\\\") side by side, A1 v\u2026\n- Bash: {\"command\": \"sed -n 60,100p /tmp/c5314/blocks.py\", \"description\": \"Read rest of apply helper\"}\n- Bash: {\"command\": \"cd /tmp/c5314/dump; head -c 26000 crates__engine__src__wire__events.rs.txt\"}\n- Bash: {\"command\": \"cd /tmp/c5314/edits; P=crates__engine__tests__rules__\\ncat > ${P}effects_combat.rs.txt <<'E'\\n@@ 1-4\\nThe \\u00a76.3 combat verbs a card script needs: Forced attack (#9, #60), Cancel an a\u2026\n- Read: {\"file_path\": \"/tmp/c5314/dump/crates__engine__src__config.rs.txt\", \"offset\": 1312, \"limit\": 420}\n- Bash: {\"command\": \"cd /tmp/c5314/edits; sed -i 's/^R283, R59: Radiant #96 destroys the attacker it stopped, then hands over; `destroy` only marks, so `settleFirst` checks before the AI acts\\\\.$/R283, R59: \u2026\n- Bash: {\"command\": \"cd /tmp/c5314; python3 cv.py animated activate board_geometry effects_boardwide\"}\n- Bash: {\"command\": \"cat > /tmp/c5314/edits/s5.txt <<'EOF'\\n@@ 37-38\\nR1884001: cards whose `resolveFirst` would-die replacement is resolving up this call, not asked again.\\n@@ 57-58\\nThe same sink for a nes\u2026\n- Bash: {\"command\": \"F=crates/engine/src/script.rs; python3 -I /tmp/c5314/blocks.py dump $F > /tmp/c5314/dump/s6.txt; python3 - <<'EOF'\\nimport re\\nblocks=[]; cur=None\\nfor l in open('/tmp/c5314/dump/s6.txt'\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/edits; P=crates__engine__tests__rules__\\nmk(){ # name; stdin: lines \\\"start-end\\\" or \\\"start-end|text\\\"\\npython3 - \\\"$1\\\" <<'E'\\nimport sys\\nn=sys.argv[1]\\nout=[]\\nfor l in\u2026\n- Bash: {\"command\": \"cd /tmp/c5314; cat > edits/crates__engine__src__wire__events.rs.txt <<'EOF'\\n@@ 1-6\\nThe event union (SPEC \\u00a710.3). Every visible state change emits one, and BUILD M5-T4 animates eac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; ls /tmp/c5314/edits | head -30; python3 -I /tmp/c5314/blocks.py apply crates/engine/tests/rules/animated.rs /tmp/c5314/edits/crates__engine__te\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- run 2: script.rs done by me: 61064 -> 44418 (27%; denser than most, every block semantic). Lesson: check any\\n identifier you write into a comment exists \u2026\n- Bash: {\"command\": \"cd /tmp/c5314; cat > mk.py <<'E'\\nimport sys\\nn=sys.argv[1]\\nout=[]\\nfor l in sys.stdin.read().split('\\\\n'):\\n if not l.strip(): continue\\n if '|' in l:\\n h,t=l.split('|',1); out.append(\u2026\n- Bash: {\"command\": \"git diff --name-only origin/main -- crates/engine | wc -l; python3 -I /tmp/c5314/census.py 2>&1 | tail -3\", \"description\": \"Check overall progress across the crate\"}\n- Read: {\"file_path\": \"/tmp/c5314/dump/crates__engine__src__config.rs.txt\", \"offset\": 1731, \"limit\": 400}\n- Bash: {\"command\": \"cd /tmp/c5314; mk(){ python3 /tmp/c5314/mk.py \\\"$1\\\"; }\\nmk animated <<'E'\\n1-2|Animated (docs/classic-sets.md B3.1, R383, R445): a Field Spell, Trap or Field Trap that steps into a unit\u2026\n- Bash: {\"command\": \"for f in $(cat /tmp/c5314/batches/B3.txt); do printf '%s %s\\\\n' \\\"$(grep -E '^\\\\s*//' $f | sed 's/^\\\\s*//' | wc -c)\\\" $f; done | sort -n\", \"description\": \"Comment bytes per file in batch\u2026\n- Bash: {\"command\": \"cd /tmp/c5314; python3 cv.py brittle death_pause balance_2727 card_on_card effects_core effects_library\"}\n- Bash: {\"command\": \"python3 -c \\\"import time; time.sleep(420)\\\"; git diff --name-only origin/main -- crates/engine | wc -l; python3 -I /tmp/c5314/census.py 2>&1 | tail -2\", \"description\": \"Wait seven minute\u2026\n- Bash: {\"command\": \"cd /tmp/c5314; cat >> edits/crates__engine__src__wire__events.rs.txt <<'EOF'\\n@@ 972-974\\nB3.4, Classic+ #41: one of a card's numbers set outright (`key` as `numbersOn` names it). `hidde\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/dump; cat > /tmp/c5314/multi.py <<'EOF'\\nimport sys,re\\nt=open(sys.argv[1]).read()\\nparts=re.split(r'(?m)^(?=@@ )',t)\\nfor p in parts:\\n m=re.match(r'@@ (\\\\d+)-(\\\\d+)',p)\\n\u2026\n- Bash: {\"command\": \"cd /tmp/c5314; mk(){ python3 /tmp/c5314/mk.py \\\"$1\\\"; }\\n# helper to produce delete lines list for single-line blocks quickly: pass ranges separated by spaces\\nmk brittle <<'E'\\n1-2|Brit\u2026\n- Bash: {\"command\": \"cd /tmp/c5314; python3 cv.py damage call_to_chaos effects_choose core_patches export_config_x 2>/dev/null; python3 cv.py call_to_chaos_meditative craft effects_plague_random_cast draw_pa\u2026\n- tool error: Exit code 137"
       },
-      "hold": {
-        "ends": "2026-11-30T09:58:53Z",
-        "lifted": "2026-11-30T09:00:28Z",
-        "owner": "claude-6",
-        "since": "2026-11-30T07:58:53Z",
-        "until": "2026-11-30T09:00:00Z",
-        "why": "5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -16971,7 +16963,7 @@
       "queued_at": "2026-11-28T16:33:09Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "46373971312",
+      "run_id": "pending:41c3fcc3-1796029266",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -16990,7 +16982,7 @@
         "provider": "claude-6",
         "run": "46373971312"
       },
-      "started_at": "2026-11-30T07:28:18Z",
+      "started_at": "2026-11-30T09:01:39Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -22409,9 +22401,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T08:44:43Z",
+    "at": "2026-11-30T09:01:39Z",
     "url": "",
-    "what": "review #5498 on muse"
+    "what": "build #5314 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-30T08:51:24Z",
