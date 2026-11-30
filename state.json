@@ -23032,15 +23032,8 @@
       }
     },
     "5548": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46446637503",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T15:15:44Z",
-        "until": "2026-11-30T15:45:44Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T15:15:32Z",
         "difficulty": "medium",
@@ -23059,10 +23052,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": " to a player after a sweep started but before the sweep reaches them, the sweep's message lists that game yet marks the channel sent at the sweep's old start time, so the move's own task pushes again and a later sweep re-ema\u2026\n- ## Files to touch\n- | File | New / change | What changes |\n- |---|---|---|\n- | `crates/server/src/daily/notify.rs` | change | `notify_one`'s mark-sent block (:142-151) and its doc comment (:71-75); cite `R5548000` |\n- | `crates/server/tests/api/daily.rs` | change | Add `DAILY_EMAIL_MIN_GAP_HOURS` to the `jackioh_server::config` import, add a no-email helper, add `r5548000_\u2026` push test and `r5548000_\u2026` email test |\n- | `spec/rulings/R5548000.md` | new | Ruling note, first number in issue #5548's block |\n- | `spec/pending/5548.md` | new | \u00a711 paragraph for the ruling |\n- Do not touch: `.github/`, `.harness/`, `.squishy/`, `bot/`, `crates/shared/src/notify.rs` (decision logic unchanged), the store and its columns, `crates/server/src/daily/games.rs`, `spec/09-architecture/9.13-daily-games.md` (no sentence edit; see Risks), `spec/history/`, `spec/INDEX.md`, `spec/CARD\u2026\n- ## Steps\n- 1. In `crates/server/src/daily/notify.rs`, fix the doc comment on `notify_one` (:71-75). It currently claims the second sender \"re-reads fresh `last_email_at`/`last_push_at` and finds nothing due\". Replace that sentence with words to this effect: the lock serializes decide, send and mark-sent per p\u2026\n- 2. In the same function, replace the mark-sent block (:142-151) so each sent channel is marked with the latest moment its message covered. Compute once, after the sends: `let covered = plan.games.iter().map(\\|game\\| game.since).max().unwrap_or(now).max(now);` then pass `sent.emailed.then_some(cover\u2026\n- 3. Write `spec/rulings/R5548000.md` with front matter `id: R5548000`, title `A daily send is marked with the latest moment its message covered`, `cards: \"\u00a79.13; issue #5548\"`, `proven_in: [crates/server/tests/api/daily.rs]`, and body words to this effect: a channel's stored send time is the later o\u2026\n- 4. Write `spec/pending/5548.md` as one paragraph in the form of `spec/pending/5528.md`: `**[[R5548000]] A daily send is marked with the latest moment its message covered (issue #5548, 2026-11-30)**: \u2026` naming what asked for it (sweep/move overlap announced a turn twice), that it takes R5548000, and\u2026\n- 5. In `crates/server/tests/api/daily.rs`, add `DAILY_EMAIL_MIN_GAP_HOURS` to the existing `jackioh_server::config` import (:31-34; it is re-exported there). Add a helper mirroring `account()` (`crates/server/tests/support/store.rs:220`) but seeding `\"email\": \"\"` via `fake(app).lock().await.seed_pro\u2026\n- 6. Add test `r5548000_a_sweep_started_before_the_move_marks_the_push_it_sends`: push-only app (`push_keys: Some(vapid_pair())`, no `mail_api`), `person_without_email` Ada plus `person` Bo, befriend, capture `let stale = app.daily.now() - 1;` before `daily_game(&app, &ada, &bo, 1)`. After `notifier_\u2026\n- 7. Add test `r5548000_an_email_lists_a_game_once_until_a_new_game_waits`: start from `two_friends()` (no mailer, so the task sends and marks nothing), capture `stale` the same way, `daily_game(&quiet, &ada, &bo, 3)`, `notifier_idle`. Restart over the same db with `mail_api` (the `app_with(Some(quie\u2026\n- ## Tests\n- - `crates/server/tests/api/daily.rs`, `r5548000_a_sweep_started_before_the_move_marks_the_push_it_sends`: backdated sweep sends one push; present sweep sends none. Fails on main at the final count.\n- - `crates/server/tests/api/daily.rs`, `r5548000_an_email_lists_a_game_once_until_a_new_game_waits`: backdated sweep emails once per player; sweep 7h later sends none while that game is the only one waiting; a second game's move still produces its email. Fails on main at the no-second-email assertio\u2026\n- - Commands: `cargo test -p jackioh-server --test server daily`, `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check`.\n- ## Done when\n- - [ ] Push test named after the ruling fails on main, passes with the fix.\n- - [ ] Email test proves no second email past the gap for the same only-waiting game, and a later-waiting game still notified.\n- - [ ] Existing daily notification tests green, including the 12-hour reminder tests and `the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push` (their games' `since` predates the sweep `now`, so `covered == now` and behavior is identical).\n- - [ ] The four commands under Tests pass.\n- ## Risks\n- - The mark can land later than `now` by up to the sweep's run time, folding a listed game's reminder that falls in that span into the sent message; the message already listed that game and its deadline, which the issue accepts.\n- - Two moves landing within milliseconds where the message reads one and the other has not committed: the second counts as announced. Today's code has the same-shaped window between stamp (`games.rs:851`) and commit (`apply`), so this narrows nothing new.\n- - No \u00a79.13 sentence edit: \"a channel is due when a game began waiting on the account since that channel last sent\" stays true with \"last sent\" read as the stored mark, which the ruling note defines; editing the sentence would state the mechanism twice.\n- - The backdated-`now` sweep technique (instead of racing task vs sweep with `held_service`) is deterministic; lock-ordering under real collision stays covered by the existing test. The email test's final leg intentionally lets the after-move task (not a sweep) send, since forcing the sweep to win t\u2026\n- ## Open questions\n- None. Every choice the task left open is decided above.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5548 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5548/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T15:07:22Z",
       "owner_why": "it plans it",
@@ -23075,9 +23067,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T15:06:12Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46446637503",
+      "run_id": "pending:e0f81960-1796051787",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T15:07:22Z",
+      "started_at": "2026-11-30T15:17:01Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23085,9 +23077,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T15:07:22Z",
+    "at": "2026-11-30T15:17:01Z",
     "url": "",
-    "what": "plan #5548 on muse"
+    "what": "build #5548 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T15:04:46Z",
