@@ -227,9 +227,9 @@ var RunnerLegend = "🟢 in a job · ⏳ queued for a runner · ⚪ idle, waitin
 type Found struct {
 	Busy   [][2]*pyjson.Object
 	Queued [][2]*pyjson.Object
-	Unread int              // default: 0
-	Failed bool             // default: False
-	Gather []*pyjson.Object // default: field(default_factory=list)
+	Unread int
+	Failed bool
+	Gather []*pyjson.Object
 
 	// Read is every run read, with all its jobs, the finished ones too: the early stop of a bot
 	// pull request's red CI looks at them (#2948, `StopRed`).

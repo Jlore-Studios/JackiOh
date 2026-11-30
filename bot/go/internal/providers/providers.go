@@ -153,8 +153,8 @@ var Weekdays = []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 // Schedule is when a provider may start work: `always`, or a daily `window` in the bot's time zone.
 type Schedule struct {
 	Mode  string
-	Start string // default: ""
-	End   string // default: ""
+	Start string
+	End   string
 }
 
 // Window is the schedule's daily window, or nil when it is `always`.
@@ -184,14 +184,14 @@ func (x *Schedule) Describe(zoneName string) string {
 // `none`: use whatever there is; a refusal parks the provider until the limit resets.
 type Limits struct {
 	Mode            string
-	FiveHour        *float64 // default: None
-	SevenDay        *float64 // default: None
-	FiveHourMinutes *int     // default: None
-	SevenDayMinutes *int     // default: None
+	FiveHour        *float64
+	SevenDay        *float64
+	FiveHourMinutes *int
+	SevenDayMinutes *int
 	// Headroom is how far under a cap a build, a revision or a plan must be to start
 	// (`start_headroom` in providers.json): one that starts at 39% under a 40% cap is cut off
 	// almost at once. Window name to a float64 share.
-	Headroom *pyjson.Object // default: field(default_factory=dict)
+	Headroom *pyjson.Object
 }
 
 // Stops is the property stops: each window's cap (a float64) under `caps`.
@@ -242,60 +242,60 @@ type Provider struct {
 	QuietCheck bool
 	Roles      []string
 	// Env is extra, non-secret environment for the CLI.
-	Env map[string]string // default: field(default_factory=dict)
+	Env map[string]string
 	// Login is `secret` (handed over by the workflow) or `machine` (logged in on the runner
 	// already).
-	Login string // default: "secret"
+	Login string
 	// RunsOn is the runner label its model job runs on.
-	RunsOn string // default: "ubuntu-latest"
+	RunsOn string
 	// OffFrom is the first day (in the bot's time zone) it takes no new work, and OffReason why:
 	// a free offer that ends, say. On that day the planner also opens one issue asking a person
 	// to decide. A date, at midnight UTC; the zero time is None.
-	OffFrom   time.Time // default: None
-	OffReason string    // default: ""
+	OffFrom   time.Time
+	OffReason string
 	// UsageSince is when its plan last changed: a usage reading taken before it is the old
 	// plan's, so no cap holds on it (`current_usage`), and the next run reads the new plan's
 	// usage afresh. The zero time is None.
-	UsageSince time.Time // default: None
+	UsageSince time.Time
 	// Lanes is how many items it may work on at once. On the machine each needs a runner of its
 	// own with its `runs_on` label (`register-runners.sh` registers that many). For one the pool's
 	// `lanes_by_cap` matches, the most it may hold: the lanes in force when a run starts are
 	// `Pool.LanesAt`'s.
-	Lanes int // default: 1
+	Lanes int
 	// FillIn is the lanes it may borrow from other machine subscriptions while they cannot use
 	// them (`FillIn`).
-	FillIn *FillIn // default: None
+	FillIn *FillIn
 	// SelfCheck: its builds check themselves before any review (`work.py`'s self-check loop).
-	SelfCheck bool // default: False
+	SelfCheck bool
 	// BuildLast: it builds, fixes and revises only after every other subscription that may
 	// (claude-2, kept for planning and review); it plans and reviews in its `priority` place.
-	BuildLast bool // default: False
+	BuildLast bool
 	// ExtraModels are other models the subscription can run for a role, each with its own tier.
-	ExtraModels []*ExtraModel // default: ()
+	ExtraModels []*ExtraModel
 	// OffHours is caps outside its `schedule` window (`{"five_hour": 0.4}`): it may work then
 	// too, but only under these, and a run that goes past them there stops. No entry: it works
 	// in its hours only. Window name to a float64 share (nil for a null in providers.json, which
 	// the Python keeps too and fails on where it is used).
-	OffHours *pyjson.Object // default: field(default_factory=dict)
+	OffHours *pyjson.Object
 	// FixEffort is the effort a fix pass runs at (#160, #317 part 12): a fix answers named
 	// findings, which needs less thought than the build. "" runs it at the seat's own effort.
-	FixEffort string // default: ""
+	FixEffort string
 	// ReviewEffort is the effort a review runs at (#695): a review checks a finished change,
 	// which needs less thought than the build. "" runs it at `high`.
-	ReviewEffort string // default: ""
+	ReviewEffort string
 	// LastHour is its last hour (`last_hour: true`): in the hour before its 5-hour session
 	// resets, while its reading is no further over its 5-hour cap than the bot's own spending
 	// takes it (so nobody else spent the session), that cap is lifted; a run that starts there
 	// goes on past it until the reset (`last_hour_of`). Its weekly cap still holds.
-	LastHour bool // default: False
+	LastHour bool
 	// LateWeek is its late week (`late_week`): from a weekday and time until its week resets,
 	// higher caps, and its last hour there alone (claude-5's whole week, 80% of a session and
 	// its last hour from Sunday 17:00).
-	LateWeek *LateWeek // default: None
+	LateWeek *LateWeek
 	// HardCap is its hard cap (`hard_cap`, claude-5's 90%): no cap on any window goes past it,
 	// whatever its late week or its last hour would make it, and a run going on stops
 	// `HardCapMargin` under it, so no call passes it.
-	HardCap *float64 // default: None
+	HardCap *float64
 }
 
 // ceiling is the highest a cap of its may go: its hard cap, else all of the window.
@@ -384,8 +384,8 @@ type LateWeek struct {
 	Weekday  int
 	Start    clock.TimeOfDay
 	SevenDay float64
-	FiveHour *float64 // default: None
-	LastHour bool     // default: False
+	FiveHour *float64
+	LastHour bool
 }
 
 // Caps is the property caps: each window's cap (a float64).
@@ -491,26 +491,26 @@ type Pool struct {
 	// MachineParallel is how many runs may go at once on the bot's machine (`runs_on` not
 	// GitHub's), apart from `max_parallel`, so neither waits on the other: its vCPUs run every
 	// machine job's checks, while each of GitHub's runners has its own four.
-	MachineParallel int // default: 0
+	MachineParallel int
 	// PlanLanes is how many planning runs may go at once (the planning lane), on top of each
 	// subscription's own `lanes`: a strong model plans the Needs plan stage there while its
 	// builds go on. Each still takes a runner, a machine slot or one of `max_parallel` (#1455).
-	PlanLanes int // default: 0
+	PlanLanes int
 	// Tiers is each tier's models, in the order the router tries them: the values are
 	// []*TierEntry.
-	Tiers *pyjson.Object // default: field(default_factory=dict)
+	Tiers *pyjson.Object
 	// Balance is the load balancer (`plan.balance`): within a tier, the subscription with the
 	// most room under its caps goes first, then the one holding the fewest runs, and only then
 	// the usage order. Off, the usage order alone breaks the tie.
-	Balance bool // default: False
+	Balance bool
 	// LanesByCap is `lanes_by_cap` (#2748): the lanes of the subscriptions it matches, by the
 	// 5-hour cap in force when a run starts (`LanesAt`). nil: every subscription has its own
 	// `lanes` (Squishy's pool).
-	LanesByCap *LanesByCap // default: None
+	LanesByCap *LanesByCap
 	// RunCosts is `run_costs` (#5337): what each kind of run spends of a 5-hour window on the
 	// subscriptions it matches, so a run starts only where its window can hold it (`Unfit`) and a
 	// survey only on what no work would use (`Excess`). nil: `start_headroom` alone, as before.
-	RunCosts *RunCosts // default: None
+	RunCosts *RunCosts
 }
 
 // provider is self.providers.get(provider_id).

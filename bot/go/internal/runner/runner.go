@@ -375,44 +375,44 @@ type RunRequest struct {
 	TimeoutS        int
 	Model           string
 	Effort          string
-	Transcript      string // default: None ("")
+	Transcript      string
 	// ExtraDirs are directories outside `cwd` the session may need to write (a worktree's git
 	// directory).
-	ExtraDirs []string // default: ()
+	ExtraDirs []string
 	// UsageStop is asked with each usage reading the CLI streams while the call runs (Claude's
 	// `rate_limit_event`): a reason stops the call there, "" (None) lets it go on.
-	UsageStop func(*pyjson.Object) string // default: None
+	UsageStop func(*pyjson.Object) string
 	// UsageSeen is given each usage reading the call's watch sees, as UsageStop is, whether or not
 	// it stops anything: the run keeps them for the usage history (#2749). nil sees none.
-	UsageSeen func(*pyjson.Object) // default: None
+	UsageSeen func(*pyjson.Object)
 	// Resume is the id of an earlier session this call goes on in (`claude --resume`, #2748),
 	// "" for a fresh one. Only Claude's backend reads it: Codex's `codex exec resume <id>`, and
 	// whatever Muse and agy offer, would each go in its own Argv.
-	Resume string // default: ""
+	Resume string
 }
 
 // RunResult is runner.RunResult. Build one with NewRunResult.
 type RunResult struct {
 	OK        bool
 	Text      string
-	ExitCode  int            // default: 0
-	Turns     *int           // default: None
-	DurationS float64        // default: 0.0
-	Error     string         // default: None ("")
-	Usage     *pyjson.Object // default: None
-	ResetAt   string         // default: None ("")
-	TimedOut  bool           // default: False
-	Extra     *pyjson.Object // default: field(default_factory=dict)
+	ExitCode  int
+	Turns     *int
+	DurationS float64
+	Error     string
+	Usage     *pyjson.Object
+	ResetAt   string
+	TimedOut  bool
+	Extra     *pyjson.Object
 	// InfraHint is the backend knows the CLI could not run at all (its exit code says so).
-	InfraHint bool // default: False
+	InfraHint bool
 	// Tokens are this call's token counts ({input, output, cache_read, cache_write}), when its
 	// CLI reports any (#695: Claude's result event, Codex's turn.completed, agy's result).
-	Tokens *pyjson.Object // default: None
+	Tokens *pyjson.Object
 	// CostUSD is this call's cost in USD, when its CLI reports one (Claude's `total_cost_usd`).
-	CostUSD *float64 // default: None
+	CostUSD *float64
 	// SessionID is the session the call ran in, when its CLI names it (Claude's stream-json does,
 	// in its init and result events): what a later run resumes (#2748).
-	SessionID string // default: ""
+	SessionID string
 }
 
 // NewRunResult is RunResult(ok, text) with the dataclass's defaults; set the other fields on

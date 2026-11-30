@@ -275,7 +275,7 @@ type MuseCli struct {
 	cliBase
 	// UsageDir is where the TUI is started to read `/usage`; `~/.cache/night-bot/muse-usage`
 	// when unset.
-	UsageDir string // default: None ("")
+	UsageDir string
 }
 
 // NewMuseCli is MuseCli(binary, login, popen); a nil popen is subprocess.Popen.

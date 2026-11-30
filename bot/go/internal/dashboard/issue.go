@@ -33,8 +33,8 @@ type View struct {
 	Explained *waiting.Explained
 	Runs      []string
 	Report    string
-	Runners   string // default: None
-	Found     *Found // default: None
+	Runners   string
+	Found     *Found
 }
 
 // Look is look.
