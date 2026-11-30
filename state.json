@@ -23018,15 +23018,8 @@
       }
     },
     "5558": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46501824490",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-11-30T20:30:24Z",
-        "until": "2026-11-30T21:00:24Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -23038,10 +23031,9 @@
         "reason": "planned on opus",
         "trail": " crates/engine/src/wire/*.rs | head -5\", \"descriptio\u2026\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|mod \\\" crates/cards/tests/cross/card_metrics.rs; sed -n 190,240p crates/cards/tests/cross/card_metrics.rs\", \"description\": \"Read cards cross card_metrics tests\"}\n- Bash: {\"command\": \"grep -n \\\"rerun-if-changed\\\" crates/cards/build.rs | head\", \"description\": \"Check build.rs rerun triggers\"}\n- Bash: {\"command\": \"sed -n 3098,3150p crates/cards/src/history.rs; sed -n 165,195p crates/cards/src/lib.rs\", \"description\": \"Read history lists test and register_all\"}\n- Bash: {\"command\": \"grep -n \\\"KEPT_BUILT\\\\|BUILT\\\\|OnceLock\\\\|LazyLock\\\" crates/engine/README.md crates/cards/README.md | head\", \"description\": \"Check READMEs listing statics\"}\n- Bash: {\"command\": \"sed -n 88,110p crates/engine/README.md\", \"description\": \"Read engine README Purity section\"}\n- Bash: {\"command\": \"grep -n \\\"register_past_versions\\\\|PastVersions\\\\|card_lists\\\\|is_busted\\\\|busted\\\" docs/v0.3.0/SURFACE.md docs/architecture.md | head\", \"description\": \"Check SURFACE for affected bounda\u2026\n- Bash: {\"command\": \"sed -n 1,12p spec/06-keywords/6.1-unit-keywords.md | cut -c1-300; sed -n 24,30p spec/06-keywords/6.1-unit-keywords.md | cut -c1-120; grep -rn \\\"6.1-unit-keywords\\\" crates/tools/src/*.rs \u2026\n- Bash: {\"command\": \"grep -rn \\\"06-keywords\\\" crates/tools/src crates/tools/tests crates/engine/tests crates/cards/tests 2>/dev/null | head -8\", \"description\": \"Find tools that parse 6.1 keyword rows\"}\n- Bash: {\"command\": \"grep -rln \\\"6\\\\.1\\\\b.*Unit keywords\\\\|unit-keywords\\\\|\\\\\\\"Luck-based\\\\\\\"\\\\|'| BUSTED |'\\\" crates/tools crates/cards/tests crates/engine/tests 2>/dev/null | head -5; grep -rn \\\"\\\\\\\"BUSTED\u2026\n- Bash: {\"command\": \"ls apps/web/src/wire/ | head -30; grep -ln \\\"generated/PastPool\\\\|generated/CardTier\\\" apps/web/src -r | head\", \"description\": \"Check wire barrel files\"}\n- Bash: {\"command\": \"grep -n \\\"pub const CRAFT_ID_PREFIX\\\\|const CRAFT_ID_PREFIX\\\" crates/engine/src/*.rs crates/engine/src/*/*.rs | head -3; grep -n \\\"fn with_shipped\\\" -A3 crates/engine/src/catalog.rs | he\u2026\n- Bash: {\"command\": \"sed -n 3120,3150p crates/tools/src/patches.rs; grep -n \\\"fn check_carried\\\" -A12 crates/tools/src/patches.rs | head -20\", \"description\": \"Read patches dispatcher and check_carried head\"}\n- Bash: {\"command\": \"grep -n \\\"const CATALOG_PATH\\\\|const SETS_PATH\\\" crates/tools/src/classify.rs; grep -n \\\"pub fn encode_tables\\\\|pub fn read_table_map\\\\|pub fn table_path\\\\|pub(crate) fn git\\\\|pub fn git\u2026\n- Bash: {\"command\": \"grep -rn '\\\"complexity\\\"\\\\|complexity:\\\\|complexity_of(\\\\|is_simple(' crates/cards/src/scripts | grep -v \\\"^\\\\S*:[0-9]*:\\\\s*//\\\" | head\", \"description\": \"Check new reader patterns agains\u2026\n- Bash: {\"command\": \"grep -n \\\"pub use history\\\\|pub mod history\\\\|mod history\\\" crates/cards/src/lib.rs\", \"description\": \"Check history re-exports in cards lib\"}\n- Bash: {\"command\": \"sed -n 72,80p crates/cards/src/lib.rs; grep -n \\\"^use\\\\|^ [a-z_]*,$\\\" crates/cards/tests/cross/card_metrics.rs | head -8; sed -n 18,26p crates/cards/tests/cross/card_metrics.rs\", \"descri\u2026\n- Bash: {\"command\": \"grep -n \\\"busted\\\\|complicated\\\\|tier\\\\|pub struct CardQuery\\\" crates/cards/src/query.rs | head\", \"description\": \"Check cards query wrapper for mirrored fields\"}\n- Bash: {\"command\": \"sed -n 98,130p crates/engine/tests/rules/card_metrics.rs\", \"description\": \"Read existing busted/complicated pool test\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5558/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe engine gets `Complexity` (Simple \\u226420, Standard \\u226440, Involved \\u226460, Complicated \\u2264100,\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Count plan words and characters\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\nt=open(p).read()\\nrep=[\\n(\\\"| `crates/engine/src/catalog.rs` | change | `Complexity`, `CardLists` fields and `sorted`, `PastVersions::lists`, `kept_l\u2026\n- Bash: {\"command\": \"grep -n \\\"Update each doc comment\\\\|Its doc says it is ordered\\\" .bot-plan.md\", \"description\": \"Locate lines to trim\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\nt=open(p).read()\\nrep=[\\n(\\\"| `crates/engine/src/catalog.rs` | change | `Complexity`, `CardLists` fields and `sorted`, `PastVersions::lists`, `kept_l\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5558/.bot-plan.md\", \"offset\": 1, \"limit\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5558/.bot-plan.md\", \"offset\": 100, \"limit\": 90}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\nt=open(p).read()\\nrep=[\\n(\\\"The engine gets `Complexity` (Simple \\u226420, Standard \\u226440, Involved \\u226460, Complicated \\u2264100, Busted >100 c\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5558/.bot-plan.md\", \"offset\": 34, \"limit\": 66}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\nt=open(p).read()\\nrep=[\\n(\\\"\\\"\\\"- [ ] The constants, `Complexity` (whose TS file is generated and kept), `complexity_of`, the filter and aliases, the\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\nt=open(p).read()\\nrep=[\\n(\\\"| `spec/06-keywords/6.1-unit-keywords.md` | change | \\\\\\\"Complexity levels\\\\\\\" row; BUSTED and Complicated rows point to \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\nt=open(p).read()\\nrep=[\\n(\\\" - two rejected options: backfilling Involved and Standard for older versions, and naming the enum a tier.\\\\n\\\",\\n \\\" - r\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\nt=open(p).read()\\nrep=[\\n(\\\" - `is_simple`: when `folding()`'s lists hold `simple: Some(list)`, return `list.binary_search(&def_id).is_ok()`; otherwi\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5558/.bot-plan.md\"}\n- said: ## Goal The engine gains `Complexity`, measured by R1846000's live count: Simple up to 20 code lines, Standard up to 40, Involved up to 60, Complicated up to 100, and Busted above 100. It also gains `complexity_of` and a `complexity` filter, of which `busted` and `complicated` become aliases with t\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-11-30T20:02:46Z",
       "owner_why": "it plans it",
@@ -23054,9 +23046,9 @@
       "provider": "claude-7",
       "queued_at": "2026-11-30T19:56:03Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46501824490",
+      "run_id": "pending:5972562e-1796070702",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T20:02:46Z",
+      "started_at": "2026-11-30T20:32:10Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -23182,9 +23174,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T20:31:28Z",
+    "at": "2026-11-30T20:32:10Z",
     "url": "",
-    "what": "build #5365 on muse"
+    "what": "build #5558 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-30T20:17:52Z",
