@@ -22783,6 +22783,8 @@
       }
     },
     "5540": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-30T10:40:13Z",
@@ -22796,8 +22798,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a daily board's Next game skips a game already lost on time, as the Daily badge does\"} -->\n- What changed and why: `game_json` in [games.rs](/home/agent-muse/actions-runner-fill-2/_work/_temp/work/item-5536/crates/server/src/daily/games.rs) built `nextGame` from `waiting_of`, which sorts the least time left first but drops only ended games \u2014 so an unsettled game past its deadline always so\u2026\n- Tests: new `r3727000_next_game_skips_a_game_already_lost_on_time` in [daily.rs](/home/agent-muse/actions-runner-fill-2/_work/_temp/work/item-5536/crates/server/tests/api/daily.rs) with helpers `ada_with_games` and `mulligan`, covering all three acceptance criteria (lapsed B skipped for C; only-laps\u2026\n- How I tested it (commands I ran, output I saw):\n- - `cargo test -p jackioh-server --test server r3727000_next_game` before the fix: FAILED, `nextGame` named the lapsed 1-day game instead of C \u2014 the bug reproduced. (Note: the plan's `--test api` target does not exist; the binary is `server`.)\n- - Same command after the fix: ok, 1 passed.\n- - `cargo test -p jackioh-server daily`: ok \u2014 80 passed in `server.rs`, 31 in `server_store.rs`, 4 unit, 0 failed.\n- - `cargo fmt --check`: clean. `cargo clippy -p jackioh-server --all-targets -- -D warnings`: clean. `cargo jackioh spec check`: ok (2948 rulings, 7001 proofs). `patches check` and `catalog check`: exit 0.\n- - `git status`: only the two listed files changed (+4 / +54 lines).\n- Decisions the issue did not settle:\n- - Friend usernames are letters-only (`Bo`, `Cy`, \u2026) instead of the plan's `Friend{i}`, avoiding any username format check on digits; account numbers stay at `10 + i` so they cannot clash with `NO_EMAIL` (4).\n- - Scenario (c) uses `[3, 7, 1]` instead of the plan's `[3, 2, 1]`, because 2 days per move is rejected with 422 `bad_time` (only 1, 3, 7, 14 allowed). It keeps the plan's point: the 1-day game was created last, so creation order does not decide.\n- Reviewer, look twice at: the pre-fix failure was observed at scenario (a) only \u2014 scenario (b) exercises the identical unfiltered chain (it asserts the same expression is null), so its pre-fix failure follows from the same line rather than a separate observed run.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-fill-2/_work/_temp/work/item-5536 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-fill-2/_work/_temp/work/item-5536/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5536,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T11:39:45Z",
         "from_run": "46402177300",
         "gates": [
           {
@@ -22856,8 +22861,15 @@
         "source": "build",
         "until": "2026-11-30T12:06:31Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-11-30T11:36:31Z",
+      "run_id": "pending:2753bdf7-1796038747",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-11-30T11:39:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -22871,9 +22883,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T11:38:51Z",
+    "at": "2026-11-30T11:39:45Z",
     "url": "",
-    "what": "review #5530 on claude-7"
+    "what": "review #5540 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T11:25:11Z",
