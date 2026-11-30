@@ -22133,6 +22133,7 @@
     "5508": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-11-30T07:13:35Z",
         "difficulty": "medium",
