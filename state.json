@@ -23507,13 +23507,12 @@
     "what": "build #5368 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-11-30T20:58:56Z",
+    "at": "2026-11-30T21:08:30Z",
     "notes": [
-      "#5568 needs a plan",
-      "delivered build #5562 on muse (run 46505176730): built",
-      "started review #5574 on muse (run 46512250629)",
-      "started plan #5568 on gpt (run 46512387973)",
-      "nothing more to start: nothing is queued"
+      "delivered plan #5368 on claude-4 (run 46507418976): planned",
+      "started build #5368 on claude-4 (run 46513978740)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24219,7 +24218,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T20:58:56Z",
+  "loop_tick": "2026-11-30T21:08:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
