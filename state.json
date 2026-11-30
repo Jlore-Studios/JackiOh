@@ -48241,7 +48241,8 @@
       "2026-11-30T13:34:52Z,claude-3,stream,call,46424041271,14,2026-11-30T17:10:00Z,,,allowed,,,"
     ],
     "runs": [
-      "2026-11-30T14:09:27Z,46435045016,claude-4,opus,review,5496,medium,interrupted,5-hour cap,0,0,0,0,,72,72,,,,,none,,0"
+      "2026-11-30T14:09:27Z,46435045016,claude-4,opus,review,5496,medium,interrupted,5-hour cap,0,0,0,0,,72,72,,,,,none,,0",
+      "2026-11-30T14:08:41Z,46424041271,claude-3,opus,build,5543,hard,built,,30.4,50,8692,1037065,0.6622,11,14,,,47,claude-3,fresh,,1"
     ]
   },
   "version": 1
