@@ -21078,14 +21078,6 @@
         "reason": "`claude-1` stops mid-call: 5-hour usage is 49%, at or over its 40% cap outside its hours; it resets at 2026-11-30T06:00:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/web/src/stats/FetchLive.tsx; grep -n \\\"stats-retry-btn\\\" -B2 -A12 apps/web/src/routes/stats.css | head -60; cat apps/web/src/stats/FetchLive.test.t\u2026\n- Bash: {\"command\": \"sed -n 335,385p apps/web/src/auth/tavern.css; grep -n \\\"HERE\\\" apps/web/src/routes/stats.test.tsx | head -3; tail -30 apps/web/src/stats/FetchLive.test.tsx; cat e2e/cypress/component/emo\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/stats/FetchLive.tsx'\\ns=open(p).read().replace('className=\\\"stats-retry-btn\\\"','className=\\\"stats-fetch-live\\\"');open(p,'w').write(s)\\np='apps/web/src/\u2026\n- Bash: {\"command\": \"sed -n 367,385p apps/web/src/net/api.ts; grep -n \\\"keptAccount\\\" -B2 -A8 apps/web/src/net/gate.ts | head -30; sed -n 45,75p apps/web/src/routes/cardText.tsx; ls e2e/cypress/component | h\u2026\n- Bash: {\"command\": \"grep -n \\\"CardTextButton\\\\|FetchLive\\\" -B4 -A3 apps/web/src/routes/stats.tsx | head -60; grep -n \\\"ME_PATH =\\\" apps/web/src/net/*.ts; grep -n \\\"cypress.*component\\\\|cy.mount\\\\|mount(\\\" e\u2026\n- Bash: {\"command\": \"grep -n \\\"screen-nav\\\" apps/web/src/routes/nav.tsx | head; grep -n \\\"screen-nav__extra\\\\|screen-nav__line\\\" -A10 apps/web/src/routes/top-bar.css | head -50; grep -n \\\"^\\\\.segmented\\\\b\\\" \u2026\n- Bash: {\"command\": \"cat > e2e/cypress/component/stats-header.cy.tsx <<'EOF'\\n// Issue #5480: /stats' header row, where a dev account's Fetch live (R5274000) sits beside Show card text\\n// (R3324003). The tw\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md.new <<'EOF'\\n## State\\nPlan (issue #5480) followed. Done: FetchLive.tsx class, stats.css `.stats-fetch-live`, FetchLive.test.tsx (2 tests), e2e/cypress/component/stat\u2026\n- Bash: {\"command\": \"sleep 110; tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-5480/cc2b1a24-e0c5-41b5-85eb-10064c7e1b16/tasks/bg634es24.output\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 110 followed by: tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-5480/cc2b1a24-e0c5-41b5-85eb-10064c7e1b16/tasks/bg634es24.output. To wait for a condition, \u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5480/cc2b1a24-e0c5-41b5-85eb-10064c7e1b16/tasks/bg634es24.output ]; do sleep 3; done; tail -20 /tmp/claude-1001/-home-runner\u2026\n- Bash: {\"command\": \"cd e2e && timeout 110 pnpm typecheck:component 2>&1 | tail -15\", \"timeout\": 120000}\n- Bash: {\"command\": \"timeout 110 pnpm exec eslint apps/web/src/stats/FetchLive.tsx apps/web/src/stats/FetchLive.test.tsx e2e/cypress/component/stats-header.cy.tsx 2>&1 | tail -20\", \"timeout\": 120000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480 && timeout 115 pnpm exec eslint apps/web/src/stats/FetchLive.tsx apps/web/src/stats/FetchLive.test.tsx e2e/cypress/component/stats-header.cy.tsx\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480 && (timeout 115 pnpm --dir apps/web test src/buttons.test.ts src/spacing.test.ts src/surfaces.test.ts src/palette.test.ts src/motion.test.ts 2>&\u2026\n- Bash: {\"command\": \"(timeout 115 pnpm --dir apps/web test src/routes/stats.test.tsx 2>&1 | tail -8); (timeout 100 cargo jackioh spec check 2>&1 | tail -5)\", \"timeout\": 240000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480/e2e && ls ~/.cache/Cypress 2>&1 | head -3; timeout 100 pnpm exec cypress verify 2>&1 | tail -4\", \"timeout\": 120000}\n- said: Cypress is installed and verified, so I'll run the component spec in the background. Spec check is still compiling, so I'll run it in the background too.\n- Bash: {\"command\": \"timeout 580 pnpm exec cypress run --component --spec cypress/component/stats-header.cy.tsx > /tmp/cy5480.log 2>&1; tail -50 /tmp/cy5480.log\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5480 && cargo jackioh spec check > /tmp/spec5480.log 2>&1; tail -8 /tmp/spec5480.log\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5480/cc2b1a24-e0c5-41b5-85eb-10064c7e1b16/tasks/bpvbg7qrm.output ]; do sleep 3; done; cat /tmp/claude-1001/-home-runner-work\u2026\n- said: Cypress runs, but \"before each hook\" failed. I'll look at the error.\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy5480.log | grep -n \\\"Error\\\\|expected\\\\|failed\\\\|\\u2713\\\\|[0-9])\\\" | head -30\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='cypress/component/stats-header.cy.tsx'\\ns=open(p).read()\\ns=s.replace(''' before(() => {\\n writeSession({ accessToken: TOKEN });\\n keepRead(TOKEN, \\\"/api/auth/me\\\",\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='cypress/component/stats-header.cy.tsx'\\ns=open(p).read()\\ns=s.replace(''' { label: \\\"phone\\\", width: 390, height: 844 },\\n { label: \\\"desktop\\\", width: 1280, height\u2026\n- Bash: {\"command\": \"sed -i 's/className=\\\"stats-fetch-live\\\"/className=\\\"stats-retry-btn\\\"/' apps/web/src/stats/FetchLive.tsx && (cd e2e && timeout 200 pnpm exec cypress run --component --spec cypress/compo\u2026\n- Bash: {\"command\": \"rm -f .bot-notes.md.tmp; until grep -q \\\"ok\\\\|FAIL\\\\|error\\\\|\\u2713\\\\|passed\\\" /tmp/spec5480.log 2>/dev/null && ! pgrep -f \\\"jackioh.*spec check\\\" >/dev/null; do sleep 5; done; tail -5 /\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/spec5480.log | tail -4; pkill -f \\\"until grep\\\" ; true\"}\n- tool error: Exit code 144 Compiling jackioh-tools v0.5.0 (/home/runner/work/_temp/work/item-5480/crates/tools) Finished `release` profile [optimized] target(s) in 5m 12s Running `/home/runner/work/JackiOh/JackiO\u2026\n- said: Spec check is ok. Now classify.\n- Bash: {\"command\": \"git fetch -q origin main 2>&1 | tail -1; timeout 500 cargo jackioh classify --base origin/main --claims 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | tail -12\", \"timeout\": 520000}\n- Bash: {\"command\": \"timeout 100 cargo jackioh classify --base origin/main --claims >/dev/null 2>&1; echo exit $?; git status --short\", \"timeout\": 120000}\n- tool error: Exit code 137"
       },
-      "hold": {
-        "ends": "2026-11-30T03:43:51Z",
-        "lifted": "2026-11-30T03:01:58Z",
-        "owner": "claude-1",
-        "since": "2026-11-30T01:43:51Z",
-        "until": "2026-11-30T03:00:00Z",
-        "why": "5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -21108,7 +21100,7 @@
       "queued_at": "2026-11-30T00:54:35Z",
       "requested_by": "jgoetzmann",
       "round_tier": "medium",
-      "run_id": "46333205346",
+      "run_id": "pending:7be40f05-1796007855",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -21127,7 +21119,7 @@
         "provider": "claude-1",
         "run": "46333205346"
       },
-      "started_at": "2026-11-30T01:09:50Z",
+      "started_at": "2026-11-30T03:04:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -21498,9 +21490,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T03:04:03Z",
+    "at": "2026-11-30T03:04:38Z",
     "url": "",
-    "what": "review #5405 on claude-3"
+    "what": "build #5480 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-30T02:55:12Z",
