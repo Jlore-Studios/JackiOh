@@ -21882,6 +21882,13 @@
     "5500": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T04:35:03Z",
+        "difficulty": "hard",
+        "provider": "gpt",
+        "tier": "medium",
+        "why": "Engine rules: this changes the I19 invariant implementation under crates/engine/src and its attribution of lawful Dormant reaches."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
