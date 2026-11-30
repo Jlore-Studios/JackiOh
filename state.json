@@ -22584,20 +22584,20 @@
     "what": "plan #5536 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-30T10:00:00Z",
+    "at": "2026-11-30T10:07:36Z",
     "notes": [
-      "#5314: `claude-6` can start again, so its hold is lifted",
-      "delivered suggest on claude-3 (run 46393357174): suggested",
-      "delivered suggest on claude-8 (run 46393244410): suggested",
-      "delivered suggest on claude-8 (run 46393017799): suggested",
-      "started build #5314 on claude-6 (run 46396368610)",
-      "started plan #5532 on muse (run 46396489054)",
-      "started plan #5533 on muse (run 46396609126)",
+      "#5530: `rust (classify)` red in CI run 46388050673; its other early jobs have until 2026-11-30T10:10:25Z to report",
+      "delivered plan #5532 on muse (run 46396489054): planned",
+      "delivered suggest on claude-4 (run 46393474250): suggested",
+      "delivered suggest on claude-7 (run 46393131867): suggested",
+      "started revise #5530 on claude-7 (run 46397741615)",
+      "started build #5532 on muse (run 46397885253)",
+      "started plan #5535 on gpt (run 46398021695)",
+      "started plan #5536 on claude-6 (run 46398163195)",
       "nothing more to start: nothing is queued",
-      "pruned 4 plan file(s) older than 7 days",
-      "#5533: typed it Feature",
-      "#5532: typed it Feature",
-      "runner gate: started 1 of 3 waiting run(s) (run 46390001894 on bot/issue-5497); 2 wait for a slot"
+      "#5536: typed it Task",
+      "#5535: typed it Task",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23303,7 +23303,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T10:00:00Z",
+  "loop_tick": "2026-11-30T10:07:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
