@@ -463,6 +463,9 @@ What this buys, in the order it will be needed:
    from it later: as a match's result is written the server folds the log once through the
    engine's `summarize_game`, a fold its quests read too, and once the result is in keeps what the card statistics need as a `game_records` row
    (SPEC §9.11, R376). The fold is the instrumentation; nothing is added to the state or the log.
+   The record is folded into the card statistics' totals as it is written (R1044000): a card's tallies
+   are integer columns of `card_tallies` the fold adds to in SQL without reading them back, and the
+   snapshot every figure is cut from reads them alone (R5366000, migration 0106).
 4. **Replays for free.** A player's replay of their own game, and a friend's replay of one shared with
    them (SPEC §9.5), are folds of the kept log, sent as one seat's views.
 
