@@ -20166,11 +20166,11 @@
     "what": "plan #5575 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-11-30T21:50:06Z",
+    "at": "2026-11-30T21:58:18Z",
     "notes": [
-      "delivered review #5555 on claude-3 (run 46483216391): interrupted",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-11-30T22:10:00Z; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5555 held for `claude-3` until 16:10 (it refused a call)",
-      "pruned 4 plan file(s) older than 7 days"
+      "#5555: `rust (test engine)` red in CI run 46521033497; its other early jobs have until 2026-11-30T22:00:51Z to report",
+      "#5555 is held for `claude-3` until 16:10 (it refused a call)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-11-30T22:10:00Z; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5555 held for `claude-3` until 16:10 (it refused a call)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -20876,7 +20876,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T21:50:06Z",
+  "loop_tick": "2026-11-30T21:58:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
