@@ -1209,6 +1209,13 @@ const _: () = assert!(CARD_TALLIES_SWING_BUCKETS == jackioh_engine::config::SWIN
 /// bucket from `-N` to `N` but 0, then the three `moments` and the `cluster` (R4552001's `SwingSums`).
 pub const CARD_TALLIES_SWING_SLOTS: usize = 4 * CARD_TALLIES_SWING_BUCKETS as usize + 4;
 
+/// SPEC §11 R5368000: how many versions one pass of the retention loop rolls up (`api::stats::roll_up_totals`),
+/// oldest first, each in a transaction of its own. Each reads back its version's drill-down counts (about 6 MB a
+/// version on staging, 1814 MB over 289 versions on 2026-11-30) and the rolled rows they add into, so the cap
+/// bounds a pass's time and the database's egress; the backlog of a first deploy (about 260 versions) rolls up in
+/// some thirteen hourly passes.
+pub const STATS_ROLL_UP_VERSIONS_PER_PASS: usize = 20;
+
 /// SPEC §11 R4681001: how many entries each of the Hall of Fame's four lists
 /// (`GET /api/stats/hall-of-fame`) holds.
 pub const HALL_OF_FAME_LIST_LEN: usize = 10;

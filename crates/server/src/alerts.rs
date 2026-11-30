@@ -504,6 +504,10 @@ pub fn meaning(event: &str) -> &'static str {
             "The record refile (R1596000), which files finished matches whose record never landed, is failing.",
             "Some finished games may miss the statistics before their log is purged."
         ),
+        "stats.roll_up.failing" => failing_step!(
+            "The card totals' roll-up (R5368000), which folds the versions the statistics no longer show one by one into one row per play version, is failing.",
+            "Nothing players see: older versions keep their per-version rows, so the database keeps growing with every version shipped."
+        ),
         "retention.purge.failing" => failing_step!(
             "The retention purge, which deletes old code attempts, match logs, play telemetry and raw game records, is failing.",
             "Nothing players see yet, but the database keeps growing and old logs stay past their retention."
@@ -865,13 +869,14 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 19] = [
+    const FAILING_STEPS: [&str; 20] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
         "matches.open_reaper",
         "game_records.fold",
         "game_records.refile",
+        "stats.roll_up",
         "retention.purge",
         "shares.purge",
         "tickets.purge",

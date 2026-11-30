@@ -532,6 +532,31 @@ async fn r4317001_a_practice_prune_that_keeps_failing_alerts_on_its_own_streak()
     purge.abort();
 }
 
+/// R5368000: the card totals' roll-up is a step of the retention loop with a streak of its own: one that keeps
+/// failing alerts as itself, and the purge's other steps still run.
+#[tokio::test(start_paused = true)]
+async fn r5368000_a_roll_up_that_keeps_failing_alerts_on_its_own_streak() {
+    let logs = record_logs();
+    let app = empty_test_app().await;
+    let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
+    let alerting = alerting_pass(interval);
+    fail_on(
+        &app,
+        "statsTotals.patchesHeld",
+        "the roll-up cannot list its versions",
+    )
+    .await;
+    let purge = tokio::spawn(retention::run_purge(app.clone()));
+
+    let passes = alerting + 2;
+    assert_eq!(
+        alerts_after_each_pass(&logs, "stats.roll_up.failing", interval / 2, interval, passes).await,
+        expected_alerts(alerting, passes)
+    );
+    assert_eq!(failing_alerts(&logs), ["stats.roll_up.failing"]);
+    purge.abort();
+}
+
 #[tokio::test(start_paused = true)]
 async fn r4390001_a_share_purge_that_keeps_failing_alerts_on_its_own_streak_and_holds_no_later_step() {
     let logs = record_logs();

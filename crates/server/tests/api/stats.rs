@@ -1784,6 +1784,51 @@ mod r2491000_kept_card_history {
         assert_eq!(loads.whole.load(Ordering::SeqCst), 0);
     }
 
+    // R5368000: once the retention loop rolls up the versions before the run the snapshot keeps as filed, every
+    // public route answers what an app that never rolled them up answers: the play versions' table and the Hall
+    // of Fame (which read the rolled play versions), the cards, the game figures, a drill-down and the play
+    // rates. A second pass straight after rolls up nothing.
+    #[tokio::test(start_paused = true)]
+    async fn r5368000_every_route_answers_the_same_after_the_roll_up() {
+        let past = past_patch().await;
+        let versions = load_patch_versions().await;
+        let mut records = mixed_records(&past);
+        for (at, oldest) in versions.iter().take(2).enumerate() {
+            records.extend((0..2).map(|i| game(format!("mix-oldest-{at}-{i}"), oldest, "bo1", "p1")));
+        }
+        let app = test_app().await;
+        insert_records(&app, records.clone()).await;
+        let reference = test_app().await;
+        insert_records(&reference, records).await;
+
+        let rolled = jackioh_server::api::stats::roll_up_totals(&app)
+            .await
+            .expect("a roll-up");
+        assert!(rolled.versions >= 2, "{rolled:?}");
+        assert!(rolled.rows > 0, "{rolled:?}");
+        assert_eq!(
+            jackioh_server::api::stats::roll_up_totals(&app)
+                .await
+                .expect("a second roll-up"),
+            jackioh_server::api::stats::RolledUp::default()
+        );
+        for path in [
+            "/api/stats/versions",
+            "/api/stats/versions?mode=bo1&pilot=human",
+            "/api/stats/hall-of-fame",
+            "/api/stats/cards?mode=all",
+            "/api/stats/games?mode=all",
+            "/api/stats/cards/core-001",
+            "/api/stats/play-rates",
+        ] {
+            let (status, _, theirs) = get_public(&reference, path).await;
+            assert_eq!(status, 200, "{path}");
+            let (status, _, ours) = get_public(&app, path).await;
+            assert_eq!(status, 200, "{path}");
+            assert_eq!(ours, theirs, "{path}");
+        }
+    }
+
     // R4675001: the play versions' table is cut from the snapshot the cards read, once per `?pilot=` and
     // `?mode=`, so the whole history costs one load of every patch's totals however many keys ask.
     #[tokio::test(start_paused = true)]
