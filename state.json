@@ -20437,6 +20437,8 @@
       }
     },
     "5582": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-11-30T20:32:10Z",
@@ -20449,17 +20451,12 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "un capturing exit; base worktree /tmp/\u2026\n- Bash: {\"command\": \"grep -rn 'jackioh carried\\\\|carried --' .github/workflows/*.yml | head -5\", \"description\": \"Find where carried runs in CI\"}\n- Bash: {\"command\": \"sed -n 1,40p crates/cards/src/scripts/felinors_vs_humans/c136_*.rs | head -40; git log --oneline -3 -- crates/cards/src/scripts/felinors_vs_humans/c136_*.rs\", \"description\": \"Inspect FvH\u2026\n- Bash: {\"command\": \"grep -rln 'CatalogQueryArgs {\\\\|CardQuery {\\\\|PastVersions {\\\\|CardLists {' crates/ apps/ --include=*.rs | grep -v 'crates/engine/src/catalog.rs\\\\|crates/tools/src\\\\|crates/cards/tests/c\u2026\n- Bash: {\"command\": \"cargo check --color never --workspace --all-targets --features jackioh-engine/testkit 2>&1 | grep -E '^(error|warning)' -A8 | head -40; echo done\", \"description\": \"Type-check the whole w\u2026\n- Bash: {\"command\": \"sleep 240; tail -2 /tmp/fuzz-5558.txt; ls /tmp/jackioh-base-target/release/jackioh 2>&1; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5558/7bc6987d-3d3b-4351-a7da-b93d7c1806d6/\u2026\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -2 /tmp/fuzz-5558.txt ls /tmp/jackioh-base-target/release/jackioh cat /tmp/claude-1001/-home-runner-work--temp-work-item-5558/7bc6987d-3d3b-4351-a\u2026\n- Bash: {\"command\": \"until grep -q '^exit=' /tmp/fuzz-5558.txt 2>/dev/null; do sleep 10; done; tail -3 /tmp/fuzz-5558.txt; grep -E 'seeds|fuzz:' /tmp/fuzz-5558.txt | head -5\", \"description\": \"Wait for the fu\u2026\n- Bash: {\"command\": \"grep -vE '^\\\\s+(events|largest|instances)|heaviest' /tmp/fuzz-5558.txt | tail -12\", \"description\": \"Show the fuzz summary lines\"}\n- Bash: {\"command\": \"until [ -x /tmp/jackioh-base-target/release/jackioh ] || ! pgrep -f 'jackioh-base-target' >/dev/null; do sleep 15; done; ls -la /tmp/jackioh-base-target/release/jackioh; tail -3 /tmp/cla\u2026\n- Bash: {\"command\": \"cd /tmp/jackioh-base-5558 && /tmp/jackioh-base-target/release/jackioh carried 2>&1 | tail -6\", \"description\": \"Run carried on main's build\", \"timeout\": 1800000}\n- Bash: {\"command\": \"(cd /tmp/jackioh-base-5558 && /tmp/jackioh-base-target/release/jackioh carried --json > /tmp/carried-base.json 2>/tmp/carried-base.err); cargo jackioh carried --json > /tmp/carried-head.\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5558/7bc6987d-3d3b-4351-a7da-b93d7c1806d6/tasks/bxrbg6bkp.output | tail -20; head -c 600 /tmp/carried-head.json\", \"description\": \"R\u2026\n- Bash: {\"command\": \"head=$(cat /tmp/classify-head-5558); git diff --stat $head 2>&1 | tail -2; git worktree add --detach /tmp/jackioh-head-5558 $head 2>&1 | tail -1\", \"description\": \"Create a detached workt\u2026\n- Bash: {\"command\": \"echo \\\"- Build run 1: fuzz 200 green (0 panics/mismatches); carried --json byte-identical between main's build and this branch (both: the same 2 pre-existing failures fvh-136/178 at v0.7\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/06-keywords/6.1-unit-keywords.md'\\ns=open(p).read()\\nold=\\\"No card reads a level yet (#5557) |\\\"\\nnew=\\\"No card asks for `complexity` yet (#5557) |\\\"\\nassert o\u2026\n- Bash: {\"command\": \"cat /tmp/classify-5558.txt | tail -5\", \"description\": \"Check classify progress\"}\n- Bash: {\"command\": \"nproc; uptime\", \"description\": \"Check CPU count and load\"}\n- Bash: {\"command\": \"until grep -q '^exit=' /tmp/classify-5558.txt 2>/dev/null; do sleep 15; done; tail -25 /tmp/classify-5558.txt\", \"description\": \"Wait for classify stage 2\", \"timeout\": 3600000}\n- Bash: {\"command\": \"git worktree remove /tmp/jackioh-head-5558 && git worktree list; echo \\\"- Build run 1: classify --claims stage 2 (main's build as --parent-bin): 'classify: App', exit 0, no card. Head wo\u2026\n- Bash: {\"command\": \"(time sh scripts/build-wasm.sh) > /tmp/wasm-5558.txt 2>&1; echo \\\"exit=$?\\\" >> /tmp/wasm-5558.txt; tail -5 /tmp/wasm-5558.txt\", \"description\": \"Build the WASM engine for web tests\", \"tim\u2026\n- Bash: {\"command\": \"git worktree remove /tmp/jackioh-base-5558 && rm -rf /tmp/jackioh-base-target && git worktree list; df -h /tmp | tail -1\", \"description\": \"Remove the base worktree and its build\"}\n- Bash: {\"command\": \"git diff spec/06-keywords/6.1-unit-keywords.md spec/05-card-types.md spec/10-engine-guide/10.7-randomness-pools-scorers.md | grep '^[+-]' | cut -c1-600\", \"description\": \"Review spec diff\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/06-keywords/6.1-unit-keywords.md'\\ns=open(p).read()\\nold=\\\"a `use` line's included), never \\u00a75's frozen `loc`: Simple\\\"\\nnew=\\\"a `use` line's included), ne\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State')\\nend=s.index('## Log')\\nstate='''## State\\n\\nBuild run 1 (2026-11-30, opus). Work is complete pending th\u2026\n- Bash: {\"command\": \"tail -4 /tmp/wasm-5558.txt; cd apps/web && timeout 900 pnpm exec vitest run src/cards/rules.test.ts 2>&1 | tail -8\", \"description\": \"Run the web rules test\", \"timeout\": 1000000}\n- Bash: {\"command\": \"timeout 900 pnpm exec vitest run src/cards/rules.test.ts 2>&1 | grep -E 'Test Files|Tests |FAIL|\\u2717|\\u00d7' | head\", \"description\": \"Show the web rules test summary\", \"timeout\": 10000\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5558 && timeout 1200 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/\u2026\n- Bash: {\"command\": \"git status --short | grep -v '^ M\\\\|^??' ; git status --short | grep '^??'; cargo clippy --color never -p jackioh-engine -p jackioh-cards -p jackioh-tools --all-targets -- -D warnings 2>\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; cargo jackioh patches check 2>&1 | tail -1; cargo jackioh format-json --check 2>&1 | tail -1; git diff --stat | tail -1; echo \\\"- Build run 1: wasm buil\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 1 of 4): complexity levels by code lines\"} --> ## What changed Cards now have a complexity level based on R1846000's live code-line count: **Simple** up to 20 lines, **Standard** up to 40, **Involved** up to 60, **Complicated** up to 100, and **Bus\u2026"
       },
-      "hold": {
-        "ends": "2026-12-01T01:01:56Z",
-        "lifted": "2026-11-30T23:16:13Z",
-        "owner": "claude-7",
-        "since": "2026-11-30T23:01:56Z",
-        "until": "2026-11-30T23:10:00Z",
-        "why": "5-hour usage is 45%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "issue": 5558,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T23:18:20Z",
         "from_run": "46507168215",
         "gates": [
           {
@@ -20551,7 +20548,11 @@
         "source": "build",
         "until": "2026-11-30T23:30:57Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-11-30T23:00:57Z",
+      "run_id": "pending:7800c30c-1796080673",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -20570,6 +20571,9 @@
         "provider": "claude-7",
         "run": "46507168215"
       },
+      "started_at": "2026-11-30T23:18:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -20584,9 +20588,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T23:02:11Z",
+    "at": "2026-11-30T23:18:20Z",
     "url": "",
-    "what": "suggestions (ai) on claude-3"
+    "what": "review #5582 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-30T23:08:42Z",
