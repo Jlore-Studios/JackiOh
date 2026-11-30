@@ -17,7 +17,7 @@ pub const TEST_CATALOG_VERSION: &str = jackioh_cards::CATALOG_VERSION;
 
 /// Unit conversion, not configuration (`app.rs`'s `API_RATE_WINDOW_MS`): R109's allowance is per
 /// minute.
-const API_RATE_WINDOW_MS: i64 = 60_000;
+pub const API_RATE_WINDOW_MS: i64 = 60_000;
 
 /// R190: the tests' proxy depth (`json_request` writes one entry).
 const TEST_TRUSTED_PROXY_HOPS: &str = "1";

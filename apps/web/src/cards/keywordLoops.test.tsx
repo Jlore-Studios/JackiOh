@@ -13,7 +13,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { Keyword, UnitView } from "@jackioh/shared";
 
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
-import { resetShedForTests, setShedLevel } from "../fx/shed.ts";
+import { resetShedForTests, setShedLevel, SHED_FACES, SHED_FULL } from "../fx/shed.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { resetVisibility, setReducedMotion, setVisibility } from "../test/setup.ts";
 import { unit } from "../test/fixtures.ts";
@@ -213,12 +213,12 @@ describe("R3607000 a minion's keyword loops move only while its face holds a mot
     );
     expect(loopsOn(container)).toHaveLength(4);
     act(() => {
-      setShedLevel(3);
+      setShedLevel(SHED_FACES);
     });
     expect(loopsOn(container)).toHaveLength(0);
     expect(container.querySelectorAll("[data-keyword-fx]").length).toBeGreaterThan(0);
     act(() => {
-      setShedLevel(0);
+      setShedLevel(SHED_FULL);
     });
     expect(loopsOn(container)).toHaveLength(4);
   });

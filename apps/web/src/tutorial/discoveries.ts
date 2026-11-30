@@ -202,9 +202,10 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "armor",
     name: "Armor",
-    rule: "Armor soaks up damage before health does.",
+    rule: "Armor takes its number off every hit, and health takes the rest.",
     lesson: "keywords",
-    found: (ctx) => freshOf(ctx, "damageAbsorbed").length > 0,
+    found: (ctx) =>
+      freshOf(ctx, "damageAbsorbed").length > 0 || freshOf(ctx, "damage").some((event) => (event.absorbed ?? 0) > 0),
   },
   {
     id: "rush",

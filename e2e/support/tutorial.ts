@@ -316,6 +316,8 @@ function selectionKey(selection: Selection): string {
       return `zone:${selection.player}:${selection.row}:${String(selection.lane)}`;
     case "mode":
       return `mode:${selection.option}`;
+    case "craft":
+      return `craft:${JSON.stringify(selection.recipe)}`;
     case "none":
       return "none";
   }
@@ -336,6 +338,7 @@ function boardTestidOf(view: PlayerViewLike, selection: Selection): string | nul
     case "zone":
       return zoneId(sideOf(view, selection.player), selection.row, selection.lane as Lane);
     case "mode":
+    case "craft":
     case "none":
       return null;
   }

@@ -35,5 +35,8 @@
  * Infinite Assault cards, FvH #116 to #197, a provenance tag like Legacy that is never a random
  * deck's theme), Roblox-Tool (FvH #19 Trowel and #20 Bomb) and Golem (FvH #100.1 Felinor Golem
  * and #100.2 Human Golem), which the server admits from migration 0102 (R5235002).
+ * Issue #5382 adds Losecon (the cards that lose their controller the game, S #4.4 Last Word, S+
+ * Alnilam and FvH #82 The Last Meow, Wincon's mirror) and gives Golem to the Golem tokens of the
+ * earlier sets, which the server admits from migration 0103 (R5382000).
  */
-export type Tag = "Human" | "Felinor" | "KY" | "CN" | "Fruit" | "Call to Chaos" | "Quickdraw" | "Jlockeed" | "Book" | "Pancake" | "AI" | "Plague" | "Catalyst" | "Prime" | "Acclaimed" | "Wincon" | "Potion" | "Terminus" | "Quest" | "Otherworldly" | "Other-Origins" | "Jelly Bean" | "Drone Core" | "Weapon" | "War Doctrine" | "Swarm" | "Legacy" | "Resource" | "Faction" | "Starship" | "Mindustrial" | "Mineral" | "Automa-α" | "Automa-β" | "Automa-γ" | "Automa-δ" | "Automa-Ω" | "Automa-ζ" | "Paperclip" | "Hallucination" | "Overclock" | "Batch" | "Recursion" | "Jailbreak" | "Firewall" | "Scraper" | "Singularity" | "Commander" | "Plagiarized" | "Roblox-Tool" | "Golem" | "Token";
+export type Tag = "Human" | "Felinor" | "KY" | "CN" | "Fruit" | "Call to Chaos" | "Quickdraw" | "Jlockeed" | "Book" | "Pancake" | "AI" | "Plague" | "Catalyst" | "Prime" | "Acclaimed" | "Wincon" | "Potion" | "Terminus" | "Quest" | "Otherworldly" | "Other-Origins" | "Jelly Bean" | "Drone Core" | "Weapon" | "War Doctrine" | "Swarm" | "Legacy" | "Resource" | "Faction" | "Starship" | "Mindustrial" | "Mineral" | "Automa-α" | "Automa-β" | "Automa-γ" | "Automa-δ" | "Automa-Ω" | "Automa-ζ" | "Paperclip" | "Hallucination" | "Overclock" | "Batch" | "Recursion" | "Jailbreak" | "Firewall" | "Scraper" | "Singularity" | "Commander" | "Plagiarized" | "Roblox-Tool" | "Golem" | "Losecon" | "Token";

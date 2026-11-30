@@ -15,10 +15,13 @@
 //! R1310000: it writes the starter cards where R111's activation grant reads them, so the list has one
 //! source. The stamp grants no account anything (R1310001; R481, R1300001).
 //! Surface contract: docs/v0.3.0/SURFACE.md §11.3.
+//!
+//! R5435000: every tag is checked against the engine's `Tag::ALL` before the connection opens;
+//! `public.cards` keeps no tag check of its own.
 
 use anyhow::{Result, anyhow};
 use indexmap::IndexMap;
-use jackioh_engine::{SetName, set_ships};
+use jackioh_engine::{SetName, Tag, set_ships};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::Connection;
@@ -170,11 +173,30 @@ pub fn parse_catalog(text: &str, path: &str) -> Result<Vec<CatalogEntry>> {
     Ok(entries)
 }
 
+/// R5435000: every tag of every entry is one the engine names (`Tag::ALL`), checked before
+/// anything connects, so a refused catalog writes nothing. The table keeps no tag list.
+pub fn check_tags(entries: &[CatalogEntry]) -> Result<()> {
+    for entry in entries {
+        for tag in &entry.tags {
+            if !Tag::ALL.iter().any(|known| known.as_str() == tag.as_str()) {
+                return Err(anyhow!(
+                    "card {} carries the tag {}, which the engine does not name \
+                     (jackioh_engine::Tag::ALL); nothing was written",
+                    quoted(&entry.id),
+                    quoted(tag)
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub async fn seed_catalog(
     connection_string: &str,
     catalog_version: &str,
     entries: &[CatalogEntry],
 ) -> Result<usize> {
+    check_tags(entries)?;
     let mut client = PgConnection::connect(connection_string).await?;
     let written = write_catalog(&mut client, catalog_version, entries).await;
     let closed = client.close().await;

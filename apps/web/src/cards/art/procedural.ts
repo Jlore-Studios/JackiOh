@@ -168,6 +168,8 @@ const FELINORS_VS_HUMANS_REDRAWS: Readonly<Record<string, number>> = {
   "felinorsvshumans-012": 1,
   "felinorsvshumans-045": 1,
   "felinorsvshumans-060-2": 1,
+  // R5382015: Jlorewalker Cho is a Human since issue #5382, which put its first draw on Meditative #31's.
+  "felinorsvshumans-099": 1,
   "felinorsvshumans-101": 1,
   "felinorsvshumans-103": 1,
   "felinorsvshumans-104": 1,

@@ -309,8 +309,8 @@ opens, and a card opens its inspect detail at `/almanac?card=<id>`. Presentation
 `subscribeTouchOnly` for `TOUCH_ONLY_QUERY`. `shortcuts/Kbd.tsx` draws them: `useShortcutHints`,
 `Kbd` (one keycap) and `ShortcutHint` (a sentence around some, `t("Focus the card, then press {keys} to inspect")`).
 They show in the hover preview of a card (`keyHint` on `useInspectTrigger`, "Focus the card, then press I to inspect"),
-in the Undo, Redo and replay step and turn buttons' tooltips, in the command menu (Enter on the
-selected entry, a legend of its keys) and in the site footer (Ctrl/⌘+K). A touch-only device
+in the Undo, Redo and replay step and turn buttons' tooltips and in the command menu (Enter on the
+selected entry, a legend of its keys); the site footer names none (R5373000). A touch-only device
 (`(hover: none) and (pointer: coarse)`) shows no hint, though `aria-keyshortcuts` stays. A widget's
 own keys (Enter, Space, Escape in a dialog) are unhinted, and no hint adds a key:
 `shortcuts/shortcuts.test.tsx`'s `BOARD_KEY_HANDLERS` freezes the key handlers of the board's sources,
@@ -610,6 +610,8 @@ generated `.d.ts`, so run one of them (or the script) once first.
 `frameBudgets.ts` names every budget and duration (CLAUDE.md rule 9), `frameStats.ts` the pure
 summarize-and-judge the e2e spec shares. The probe itself runs as e2e spec 50
 (`pnpm --dir e2e probe:frames`).
+`layerBudgets.ts` names how many animations one looping effect may run, a portrait, a keyword treatment and a
+mark's aura each (issue #5391, R5391000); `perf/layerBudgets.test.tsx` holds each to it.
 
 Both deployed builds are `production` mode, so neither serves the dev-only routes; `build:staging`
 puts `.env.staging` in the build's environment (`node --env-file`), where Vite never overwrites a
@@ -624,6 +626,10 @@ styles and requests (`connect-src` names it beside Supabase). `scripts/check-pro
 
 The tests share their support in `src/test/`: `setup.ts` patches jsdom's gaps (`matchMedia`,
 `scrollTo` and a `PointerEvent` that keeps `pointerType`) and loads the engine before any test file;
+`lazyTables.ts` holds `installLazyTablesForTests`, which installs every lazily loaded table (the Chinese
+card tables, the scene tables, the cosmetic offers and the sound-effect recipes): `setup.ts` awaits it before
+any test file loads, and the component specs' support (`e2e/support/component.tsx`) awaits it before any spec
+loads, so a table the client starts loading lazily is added there once (#5437);
 `fixtures.ts` holds the fixture `PlayerView`s; `stubServer.ts` the stubbed `fetch`, `must` and sign-in;
 `settle.ts` the one wait for the page to settle, whose depth (`ticks`, `macrotasks`) and fake-timer
 mode (`advance`, `runAllTimers`) are named options; `history.ts` the browser's Back and Forward

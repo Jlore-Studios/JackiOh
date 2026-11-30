@@ -1,6 +1,6 @@
 // Tests for CardStatsBlock (SPEC §9.11, R654, R3185000, R3447000, R4082000, R4083000).
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { INSPECT_STATS } from "../cards/inspect/testids.ts";
@@ -298,11 +298,59 @@ describe("R3447000 the panel names the patch its figures were collected on", () 
 });
 
 describe("CardStatsBlock after a load that failed", () => {
-  it("offers Try again, which loads the card's statistics again", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-      .mockResolvedValueOnce(new Response(JSON.stringify(mockStatsResponse(SPARK_PUP)), { status: 200 }));
+  it("R5449000 asks again behind the panel skeleton while the server loads the statistics", async () => {
+    let cardReads = 0;
+    let loadingReads = 0;
+    let finish: (() => void) | undefined;
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = new URL(String(input), window.location.origin);
+      if (url.pathname === "/api/stats/loading") {
+        loadingReads += 1;
+        return Promise.resolve(
+          new Response(JSON.stringify({ loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null }), { status: 200 }),
+        );
+      }
+      cardReads += 1;
+      if (cardReads === 1) return Promise.reject(new TypeError("Failed to fetch"));
+      return new Promise<Response>((resolve) => {
+        finish = () => resolve(new Response(JSON.stringify(mockStatsResponse(SPARK_PUP)), { status: 200 }));
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<CardStatsBlock cardId="core-001" />);
+
+    await waitFor(() => expect(cardReads).toBe(2), SLOW);
+    const block = screen.getByTestId(INSPECT_STATS);
+    expectSkeleton(within(block).getByText("Loading stats…"), "panel");
+    expect(within(block).queryByText("Statistics unavailable")).toBeNull();
+    expect(within(block).queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+
+    await act(async () => {
+      if (finish === undefined) throw new Error("The repeated card statistics read has not started");
+      finish();
+    });
+    expect(await screen.findByText("Adjusted win rate", undefined, SLOW)).toBeInTheDocument();
+    expect(cardReads).toBe(2);
+    expect(loadingReads).toBe(1);
+  });
+
+  it("R5449000 a stopped loading probe shows Statistics unavailable and Try again", async () => {
+    let cardReads = 0;
+    let loadingReads = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = new URL(String(input), window.location.origin);
+      if (url.pathname === "/api/stats/loading") {
+        loadingReads += 1;
+        return Promise.resolve(
+          new Response(JSON.stringify({ loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null }), { status: 200 }),
+        );
+      }
+      cardReads += 1;
+      if (cardReads === 1) return Promise.reject(new TypeError("Failed to fetch"));
+      return Promise.resolve(new Response(JSON.stringify(mockStatsResponse(SPARK_PUP)), { status: 200 }));
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<CardStatsBlock cardId="core-001" />);
@@ -313,7 +361,8 @@ describe("CardStatsBlock after a load that failed", () => {
     await screen.findByText("Adjusted win rate", undefined, SLOW);
     expect(screen.getByText("56.1%")).toBeInTheDocument();
     expect(screen.queryByText("Statistics unavailable")).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(cardReads).toBe(2);
+    expect(loadingReads).toBe(1);
   });
 
   it("offers no Try again when the server has no statistics for the card", async () => {

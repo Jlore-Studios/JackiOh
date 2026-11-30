@@ -112,6 +112,43 @@ function modifierLabels(): string[] {
   return [...body.matchAll(/"((?:[^"\\]|\\.)*)"\.to_string\(\)/gu)].map((m) => (m[1] ?? "").replaceAll('\\"', '"')).filter((label) => !label.includes("{"));
 }
 
+/** Every `.rs` file under a directory, recursively. */
+function rustFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return rustFiles(path);
+    return name.endsWith(".rs") ? [path] : [];
+  });
+}
+
+/** `"prompt": "…"`, `prompt: "…"`, `prompt: Some("…")`, `let prompt = …` and `const …PROMPT: &str = "…"`, each with a plain literal or an `if … { "a" } else { "b" }` of two (a Radiant arm). */
+const PROMPT_LITERAL =
+  /(?:"prompt"\s*:|\bprompt\s*:|\blet\s+prompt\s*=|\b\w*PROMPT\w*\s*:\s*&str\s*=)\s*(?:Some\()?(?:if\b[^{"]*\{\s*"((?:[^"\\]|\\.)*)"\s*\}\s*else\s*\{\s*"((?:[^"\\]|\\.)*)"\s*\}|"((?:[^"\\]|\\.)*)")/gu;
+
+/**
+ * The literal prompt titles a card script or an engine effect opens (`crates/cards/src/scripts/**`, `crates/engine/src/effects/*.rs`, up to each
+ * file's `#[cfg(test)]`), as `repo-relative file` and `prompt`. A prompt built with `format!` (a `{` in the literal), passed in through a helper's
+ * argument or held in a table is outside this scan's reach.
+ */
+function promptLiterals(): { at: string; prompt: string }[] {
+  const root = join(SRC, "../../..");
+  const found = new Map<string, { at: string; prompt: string }>();
+  for (const path of [...rustFiles(join(root, "crates/cards/src/scripts")), ...rustFiles(join(root, "crates/engine/src/effects"))]) {
+    const text = readFileSync(path, "utf8");
+    const cut = text.indexOf("#[cfg(test)]");
+    for (const m of (cut < 0 ? text : text.slice(0, cut)).matchAll(PROMPT_LITERAL)) {
+      for (const raw of [m[1], m[2], m[3]]) {
+        if (raw === undefined) continue;
+        const prompt = raw.replaceAll('\\"', '"');
+        if (prompt.includes("{")) continue;
+        const at = relative(root, path);
+        found.set(`${at}\0${prompt}`, { at, prompt });
+      }
+    }
+  }
+  return [...found.values()];
+}
+
 /** The longest dictionary key with `{name}` tokens whose literal pieces the sentence starts with, holds in order and ends with: a diagnostic for the failure message only, not `t()`'s own matcher. */
 function catchingKey(sentence: string): string {
   let best = "(no key)";
@@ -386,6 +423,29 @@ describe("R711000 internationalisation and reader language", () => {
     // The keys that caught them read as before when the client calls them with params.
     expect(t("You are {rank}", { rank: "Gold" })).toBe("你的段位是Gold");
     expect(t("Add {card} to {deck}", { card: "X", deck: "Y" })).toBe("将X加入Y");
+  });
+
+  // A card script's or an engine effect's prompt is the title of the choice box (`t(pending.prompt)`); with no entry the Chinese reader gets English.
+  it("R711000 every prompt a card script or the engine opens reads in Chinese", async () => {
+    await setLocale("zh-CN");
+    const prompts = promptLiterals();
+    expect(prompts.length).toBeGreaterThan(70);
+    const sentences = new Set(prompts.map((p) => p.prompt));
+    expect(sentences.has("Discover a Radiant Felinors vs Humans card")).toBe(true);
+    expect(sentences.has("Discover a Felinors vs Humans card")).toBe(true);
+    // Latin phrases that stay in a Chinese sentence: a card's Chinese name that keeps its letters, and an entry that reads as its key.
+    const kept = [
+      ...Object.values(chineseJson as unknown as Record<string, { name?: unknown }>).flatMap((card) => (typeof card.name === "string" ? [card.name] : [])),
+      ...Object.entries(zhCN).flatMap(([key, value]) => (key === value ? [key] : [])),
+    ]
+      .filter((name) => name.length > 0)
+      .sort((a, b) => b.length - a.length);
+    const failures = prompts.flatMap(({ at, prompt }) => {
+      const shown = t(prompt);
+      const rest = kept.reduce((text, name) => text.replaceAll(name, " "), shown);
+      return !HAN.test(shown) || ENGLISH_RUN.test(rest) ? [`${at}: ${JSON.stringify(prompt)} -> ${JSON.stringify(shown)}`] : [];
+    });
+    expect(failures).toEqual([]);
   });
 
   it("R711000 the t() guard names the file and line of a literal with no entry, in either branch of a conditional", () => {

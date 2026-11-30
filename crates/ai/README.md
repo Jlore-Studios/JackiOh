@@ -15,10 +15,10 @@ caller passes in. The clock arrives only as a callback (`AiOptions::should_stop`
 `SweepOptions`'s `now`); a decision the sweep's clock found slow goes out the same way, to `SweepOptions`'s `retime`
 (R977000), which `cargo jackioh sweep` answers against the perf gate's yardstick. A node counter keeps its tallies in `Cell`, which the lint allows.
 The Death, the turn-hook, the activation, the attack-hook and the awakening prices of a decision (R2424000,
-R2477000, R2564000, R2688000, R3064000), and the evolution prices (R4648000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
+R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), and each side's crystals an infinite-mana card frees it (R5413000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
 through the search to the scorers that read them. `decide` takes them from `decision_prices` on its `probe_world`.
 Any call outside a decision passes
-`Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing. The crate holds no thread-local.
+`Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
 
 `src/` never depends on `jackioh-cards`. Callers call `jackioh_cards::register_all()` first: the WASM
 module, the `jackioh` tools, and this crate's tests (dev-dependency).
@@ -129,7 +129,8 @@ on a copy whose countdowns come due at the seat's next turn start, and the score
 `AI_REPLY.countdown_share` per turn the farthest still waits past its owner's next turn start (#1995);
 with none waiting, nothing changes. A Dormant card (R1839000) acts in no line and threatens no face until
 it wakes, but the evaluation counts it as the unit it wakes as, `slumber_turn_share` of it per turn left
-on its countdown, or `slumber_waiting_share` with none (R2380000). A Unit standing in the backrow
+on its countdown, or `slumber_waiting_share` with none (R2380000), and a hand card's face uplift (#1143)
+counts at the share of the countdown it would enter with (`landing_share`, R5224003). A Unit standing in the backrow
 (R1081000) counts once, as the Unit it is, never again as a backrow card (`standing_unit_priced_once`,
 R2490000; off in `GREEDY_EVAL`). A Unit in The Gauntlet's lanes threatens no face while The Gauntlet
 acts, since it may attack no hero: `face_threat` asks `attack_restriction`, as the lethal solver does
@@ -152,9 +153,14 @@ hit from a source that exiles what it damages (M #72 The Banisher) reads as a Po
 and no Reborn body (`exile_on_damage_read`, R4065001, #4065; off in `GREEDY_EVAL`). A Fragile unit falls to
 any hit that deals it 1 or more, as to a Poisonous one (R5236010): in `blow` (so `fight`, `kills_and_survives`
 and the walk's Cleave splash), on a Taunt the walk hits and in `breaks_alone`, and on an attacker a First Strike
-Taunt or a strike back damages (`falls_to_first_strike`, `strike_back_spares`); a Divine Shield, an Armor or a
-pool that takes the hit whole, and Indestructible, hold it, as in the engine (no flag: the keyword is newer
-than every flag's yardstick, so `GREEDY_EVAL`'s walk reads it too). A unit that can only
+Taunt or a strike back damages (`falls_to_first_strike`, `strike_back_spares`), and to its own Burn or Toxic
+tick that deals it 1 or more (`tick_destroys`, so `afflicted` and `afflicted_before_swing`); a Divine Shield, an
+Armor or a pool that takes the hit whole, and Indestructible, hold it, as in the engine (no flag: the keyword is
+newer than every flag's yardstick, so `GREEDY_EVAL`'s walk reads it too). Its worth has no flat entry:
+`unit_worth` takes `AI_EVAL.keyword.fragile` (−1.0) of a `health` point for each point of health a Fragile unit
+holds past its first, since those soak nothing, and none on an Indestructible unit (R5223001); Unlucky counts
+`keyword.unlucky` (−0.2), Lucky's worth negated, once for each entry as Lucky does, so Lucky 1 and Unlucky 1
+count as no luck (R5236020). `GREEDY_EVAL` gives both nothing. A unit that can only
 attack the Unit directly across from it (S+ #37 Scorch) threatens no face either, and an attacker that Ignores Taunt
 (S+ #121 Toxopid) is bound by no Taunt, Defense Position's included: `face_threat` asks
 `attack_restriction` of the first, as of a Unit in The Gauntlet's lanes, and `damage_past_taunts_with`
@@ -217,7 +223,10 @@ the sandbox's destroy less after its remove (R923003), once for each controller,
 the price of its own board (R4024000); `unit_worth` adds `AI_EVAL.death` of it,
 `kill_worth` takes all of it off a kill. A Starship Piece is priced the same way, by the copy its death
 fuses into its owner's Starship, its probe after every Death's, so pieces never take a Death's nodes
-(R2566000). A backrow card's Death counts the same way (R2687000): after the units, `death_prices`
+(R2566000). A card a castable Spell in the seat's hand would make a piece is priced the same
+way, after every other, within `AI_PIECE_GRANT_PROBE_NODES` of its own, by playing the Spell once on the
+sandbox (`piece_grant_prices`), so a line that plays it counts what its pieces are worth (R5460000).
+A backrow card's Death counts the same way (R2687000): after the units, `death_prices`
 probes each backrow card the seat can read on either side (never a face-down enemy card nor a Unit
 standing there), then the hand's Units and Field Spells (set first), within the same budget, and
 `material` adds `AI_EVAL.death` of it outside the Brittle share, a crumble being a destroy. A destroy is
@@ -226,19 +235,24 @@ A card's start-of-turn, end-of-turn and start-of-the-opponent's-turn hooks count
 by one firing each (R2477000, R2565000, R2689000): at the root `turn_hook_prices` fires, within
 `AI_TURN_HOOK_PROBE_NODES`, each such hook of the units on either field, of the backrow cards the seat can
 read on either side (a face-down enemy card is never probed) and of the seat's hand's Field Spells and
-Units (set or placed first, R923001) through the engine's trigger queue, and prices it as its controller's
-evaluation after less before, each crystal gained at `next_turn_mana`, once for each controller (R4024000);
-the first two count once for each
+Units (set or placed first, R923001; a card that enters GIGA at the anchor a play would take, the Units
+its Tribute pays removed first when only they block one, R5309000) through the engine's trigger queue, and
+prices it as its controller's evaluation after less before, each crystal gained at `next_turn_mana`, once
+for each controller (R4024000); the first two count once for each
 time its controller's turn runs them (`multipliers::extra_runs`, Joint Filing's extra runs, R821), read on
 the state evaluated, and the third once; `material` adds `AI_EVAL.turn_hook` of it for a readable
 backrow card, and `unit_worth` for a unit, so an enemy engine is worth more to answer and an own one more to keep.
+A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
+engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's
 (R2603000): at the root `activation_prices` ends the seat's turn and then the enemy's, within
 `AI_ACTIVATION_PROBE_NODES`; at the start of each player's next turn it tries that player's units' uses,
 then its face-up backrow cards' (`activate_sources`), as the reply does (`visible_activation`), and
 prices the best as the controller's evaluation after less before, each crystal at `next_turn_mana`;
 `unit_worth` adds `AI_EVAL.activation` of it for both sides' units, and `material` for each readable
-backrow card, inside its Brittle share. `activate_sources` lists each Dormant card acting for its
+backrow card, inside its Brittle share, while it has a use left: a Unit whose Durability is spent prices none,
+whatever its root priced its key at (R5223001, R5236001). Durability is no keyword weight, since one use is all
+the evaluation counts. `activate_sources` lists each Dormant card acting for its
 awakening alone too (R3575404, R1839002: a Dormant Starship's launch, and the `wakesBy` ability a hull's
 text names, R3539000), and for that use alone the card need not be the instance left standing, since a
 shipyard's launch exiles the hull and stands a fresh Starship in its place. `slumber_worth` counts
@@ -284,17 +298,36 @@ the share of its side's zones filled, of the free cards it needs that the hand h
 lost, and `evolve_event_share` for an event, inside the Brittle share, for both sides' units. A card its
 own turn or attack text evolves (the Wasp, Space Invader, Lantern Distiller) counts through that text's
 price, the enemy's hand is never probed, and `GREEDY_EVAL` keeps 0.
+A unit's text that answers an event counts by one of each event the root can stage (R5247000):
+`trigger_prices` takes each unit on either field whose triggers name one, and each such Unit in the seat's
+own hand, placed first (R923001), and on a sandbox copy within `AI_TRIGGER_PROBE_NODES` stages each event its
+triggers name: a Mr. Vanilla summoned on either side, one destroyed on either side, a Mr. Vanilla and a
+Vanilla Rapid Replenish cast by the unit's opponent, and 1 damage dealt to the unit, each beside the same
+event with the unit as its hookless twin. It prices the controller's evaluation after the one less after
+the other, each crystal gained at `next_turn_mana`, summed over the events; `unit_worth` adds
+`AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. A trigger on any other event, a card
+that can still evolve (R4648000), a hit that would kill the unit and the enemy's hand are never probed, and
+`GREEDY_EVAL` keeps 0.
 A passed line's Float counts toward the seat's own "Float reduces cost" cards (R3695000): the engine's
 `float_cuts_in_hand` reads what the Float took off each of them, and `float_credit` pays
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its
 `mana.max`, never the handicap's), in `passed_score` and `replied_score` alike; `GREEDY_EVAL` keeps 0.
 An unconditional price hike on the coming turn (IA #123 Cost Injection, IA #144 Total Compromise, IA #225 Root Kit, C+ T-AI-7 Alignment Tax) counts in `coming_refreshes` as harm against that player's next-turn crystals (`coming_cost_hike`, R5122000): each crystal of the hike is priced at `next_turn_mana` times `AI_TAXED_PLAYS` (1), weighted by `cost_hike` in `AI_EVAL` (1.0), and preserved across reply scoring in `replied_score`; `GREEDY_EVAL` keeps 0.
+A Lock on the opponent's empty unit zones (Meditative #98 Showdown, IA #125 Zone Lock, S #3 Meteor) counts in `coming_refreshes` for the seat's opponent only, before its turn starts (`locked_unit_plays`, R5353000): of the `min(hand, AI_LOCKED_PLAYS)` (2) plays its coming turn is expected to make, those beyond its open unit zones are lost, each priced at `next_turn_mana` times `enemy_zone_lock` in `AI_EVAL` (2.0), and preserved across reply scoring in `replied_score`; the seat's own Locks are never read, and `GREEDY_EVAL` keeps 0.
 A Nerf on a card in the enemy's hand counts against that player in `material` at `enemy_hand_nerf` (0.5) a step
 (`hand_nerfs`, R5246000): a crystal its `costMod` made it dearer, a `TUNE_STAT_TOTAL` of stats below its face, a
 keyword lost or a harmful one gained, a step a number moved the worse way, never a secret Nerf (R1845000) nor what
 an Upgrade wrote. Each live `RandomTargetsNextSpell` on a side (IA #130 Prompt Injection) counts against it at
 `random_targets` (1.0) (`coming_random_targets`), beside `coming_refreshes` rather than in it, so a reply that
 spends one keeps no credit. `GREEDY_EVAL` keeps both at 0.
+A card on a side's field whose flags hold `infinite_mana` (S+ #56 Impact Reactor, R3548004) counts for that side in
+`material` (`infinite_mana_worth`, R5413000): the crystals it frees (`infinite_mana_freed`: the hand's cost above the
+side's `mana.max`, the seat's own card by card without the infinite-mana cards in it, an enemy's by its size at
+`opponent_hand_cost`, R185, never below `AI_INFINITE_MANA_MIN_FREED`, 2.0) at `next_turn_mana` each, times
+`infinite_mana` (2.0), times each such card's nearness to waking: 1 awake, `slumber_turn_share` to the power of its
+Dormant turns left, `slumber_waiting_share` with no countdown (R2380000's shares). A decision reads the freed
+crystals once on its probe world (`Prices::infinite_freed`), so no line's own plays move them and keeping a card in
+hand earns nothing; outside a decision the term reads the state it scores. `GREEDY_EVAL` keeps 0.
 A card beneath one of the seat's own Stack piles counts `AI_EVAL.dormant_share`, a half, of its
 `unit_worth` (`dormant_worth`, R3695001), so the Drone Battleship counts its two lower layers; the
 enemy's count `dormant_card` each, and `GREEDY_EVAL` keeps 0.
@@ -308,7 +341,8 @@ Burn and Toxic count by the ticks still to come over `AI_AFFLICTION_TICKS` of th
 point they will deal it, up to its health, and a Divine Shield they spend costs that share of its keyword
 worth; Armor meets Burn, Toxic pierces it, the unit's own cap holds both, and an Indestructible unit takes
 none. A unit the nth tick kills keeps `1 − unit_doomed / n` of itself, or its Brittle share if that is
-smaller. `coming_hero_ticks` reads a hero's ticks through `projected_hero_damage` and its side's refilled
+smaller; a Fragile unit's first tick that deals it anything kills it (R5236010), and takes no more of its health
+than the one point its worth counts (`counted_health`, R5223001). `coming_hero_ticks` reads a hero's ticks through `projected_hero_damage` and its side's refilled
 pools (R4064000), as `afflicted` reads a unit's, leaving it at least 1 life, and `hero_side` loses `hero_affliction` of that life's cost on the hero curve; the enemy's also counts
 at `enemy_health`. The reply already plays one tick a side. `GREEDY_EVAL` keeps all three at 0, and the
 learned features leave both counters out until a refit (R3535002).
@@ -567,9 +601,9 @@ gated card in by name. Emptying the list lifts the gate and deals every deck as 
 #732 did once it had measured the AI on the Meditative set, the list's one set until then. It held the
 Stinkyscape set from its release (issue #1884) until issue #1885 measured the AI on it: gating a set that
 ships before the AI is trained on it is listing it there. It held the Stinkyscape+ set from its release
-(issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000). It holds the
-Felinors vs Humans set alone from its release (issue #5222, R5222000) until wave 2's sweep (issue #5223)
-measures the AI on it. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
+(issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000), and the
+Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's sweep of record measured the
+AI on it (issue #5223, R5223002); the list is empty. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.

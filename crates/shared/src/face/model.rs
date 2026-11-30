@@ -1114,6 +1114,7 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::Plagiarized => "Plgz",
         Tag::RobloxTool => "Tool",
         Tag::Golem => "Glm",
+        Tag::Losecon => "Lose",
         // Never a chip (R1177001).
         Tag::Token => "Tkn",
     }

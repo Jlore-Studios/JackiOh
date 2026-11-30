@@ -849,6 +849,36 @@ pub(crate) fn miner_equip(id: &str, seed: &str) {
     assert_eq!(miner_mined(&s).len(), 1);
 }
 
+/// R5382003: how many seeds `miner_lucky_keeps_the_rarer` rolls on.
+const MINER_LUCK_SEEDS: usize = 40;
+
+/// R5382003: a Miner printing Lucky rolls again and keeps the rarer Resource: over `MINER_LUCK_SEEDS` seeds it
+/// gains fewer Commons than the same Miner under `kept`, its script before issue #5382, which rolled once.
+pub(crate) fn miner_lucky_keeps_the_rarer(id: &str, seed: &str, kept: fn() -> jackioh_engine::CardScripts) {
+    let common = |s: &Scenario| {
+        miner_mined(s)
+            .iter()
+            .filter(|card| {
+                card_def(&card.def_id)
+                    .resource
+                    .is_some_and(|r| r.rarity == PrintedRarity::Common)
+            })
+            .count()
+    };
+    let dig = |at: &str| {
+        let mut s = miner_board(id, at, false);
+        s.activate(id, miner_dig());
+        common(&s)
+    };
+    let (mut lucky, mut plain) = (0, 0);
+    for i in 0..MINER_LUCK_SEEDS {
+        let at = format!("{seed}-lucky-{i}");
+        lucky += dig(&at);
+        plain += crate::under_kept(id, kept(), || dig(&at));
+    }
+    assert!(lucky < plain, "{id}: {lucky} Commons with Lucky, {plain} without");
+}
+
 /// The Radiant face's Resource is Radiant.
 pub(crate) fn miner_radiant_gain(id: &str, seed: &str) {
     let mut s = miner_board(id, &format!("{seed}-radiant"), true);

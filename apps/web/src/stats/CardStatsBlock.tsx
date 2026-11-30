@@ -15,6 +15,7 @@ import { followInApp } from "../routes/nav.tsx";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { CARD_STATS_MIN_SAMPLE } from "./config.ts";
+import { askAgain } from "./LoadProgress.tsx";
 import { winPercent } from "./model.ts";
 import { collectedOn } from "./patches.ts";
 import { usePlayerStats } from "./store.ts";
@@ -87,10 +88,18 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
         setCollected(collectedOn(res.patches ?? [], match?.window?.counted));
         setLoading(false);
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (canceled) return;
-        setError(true);
-        setLoading(false);
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (canceled) return;
+          if (again) {
+            setAttempt((before) => before + 1);
+            return;
+          }
+          setError(true);
+          setLoading(false);
+        });
       });
 
     return () => {

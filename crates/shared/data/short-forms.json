@@ -443,12 +443,20 @@
         "en": "Lucky 1\nStart of turn: Gain {mana} mana, draw {card|card|cards}.\nEnd of turn: {chance}% to blow up, {damage} to your hero. Activate: Discard a Thorium: skip it."
       }
     },
-    "stinkyscapeplus-061-1": {
+    "stinkyscapeplus-009": {
       "base": {
-        "en": "End of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more."
+        "en": "Starship Piece\nActivate: A Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
       },
       "radiant": {
-        "en": "End of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more. Yours eat one."
+        "en": "Starship Piece\nActivate: A Radiant Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
+      }
+    },
+    "stinkyscapeplus-061-1": {
+      "base": {
+        "en": "Brittle 4\nEnd of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more."
+      },
+      "radiant": {
+        "en": "Brittle 4\nEnd of turn: Shawarmas: +{health} Health; Can't attack; Can't Defend, Brittle {brittle2}; no more. Yours eat one.\nActivate: Tribute this."
       }
     },
     "stinkyscapeplus-072": {
@@ -569,6 +577,12 @@
       "radiant": {
         "en": "Cry: Exile your non-Human Units from board, hand, deck and graveyard. For the rest of the game, your Humans have +{stats}/+{stats}. Shuffle in {humans|random Radiant Human Unit|random Radiant Human Units}.",
         "zh": "战吼：放逐你场上、手牌、牌库和墓地中的非人类单位。在本局对战的剩余时间内，你的人类拥有+{stats}/+{stats}。将{humans}张随机光辉人类单位牌洗入牌库。"
+      }
+    },
+    "felinorsvshumans-074": {
+      "radiant": {
+        "en": "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile Prime into your deck.",
+        "zh": "战吼：将一张光辉后人类美学家置入你的手牌。\n亡语：将一张光辉至尊伊乐洗入你的牌库。"
       }
     },
     "felinorsvshumans-100": {

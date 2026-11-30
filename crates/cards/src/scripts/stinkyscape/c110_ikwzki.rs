@@ -1,9 +1,10 @@
 //! S #110 iKwzki (SPEC §8.10 row 110): (2) Unit, Human, Acclaimed, Mythic, 6/6 → 12/12, of the
 //! Stinkyscape set.
-//!   Base:    "Cry: Duo with a permanent and make it Radiant next turn."
+//!   Base:    "Cry: Duo with a permanent you control and make it Radiant next turn."
 //!   Radiant: "Cry: Squad with all your permanents and make them Radiant next turn."
-//! Engine: Cry (R1): `duo_radiant` (R1850001) on a declared permanent (R81), either side, face-down or
-//! not: it carries the public gold `duo` mark (R437) and is made Radiant at the start of its marker's next
+//! Engine: Cry (R1): `duo_radiant` (R1850001) on a declared permanent (R81) of its controller's own
+//! side, face-down or not (R5347001; either side's until issue #5347, which `script_kept_5347` keeps for
+//! those replays, R767000): it carries the public gold `duo` mark (R437) and is made Radiant at the start of its marker's next
 //! turn, not if it has left the field meanwhile (R174), even after this card has left (R76). With none to
 //! declare, nothing. The Radiant face is `squad_radiant`: every permanent its controller has on the field,
 //! unit tops in lane order then the backrow, a face-up Radiant one (this card among them, ST-S17-10) or a
@@ -13,14 +14,12 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-110";
 
-pub fn script() -> CardScripts {
+/// The faces; `side`: whose permanents the base face's Duo may name, "ally" since issue #5347
+/// (R5347001), "any" before it.
+fn ikwzki(side: &str) -> CardScripts {
     CardScripts {
         base: Script {
-            targets: vec![TargetDecl::target(
-                1,
-                1,
-                json!({ "side": "any", "of": ["unit", "backrow"] }),
-            )],
+            targets: vec![TargetDecl::target(1, 1, json!({ "side": side, "of": ["unit", "backrow"] }))],
             cry: Some(hook(|_ctx| vec![duo_radiant(DuoRadiantArgs::default())])),
             ..Script::default()
         },
@@ -29,6 +28,16 @@ pub fn script() -> CardScripts {
             ..Script::default()
         },
     }
+}
+
+pub fn script() -> CardScripts {
+    ikwzki("ally")
+}
+
+/// R767000: before issue #5347 the base face's Duo named a permanent of either side; `KEPT_SCRIPTS`
+/// folds those replays under it.
+pub fn script_kept_5347() -> CardScripts {
+    ikwzki("any")
 }
 
 // S #110 iKwzki — SPEC §8.10 row 110, BUILD M12 row S 110 (R1850001, R62, R82).
@@ -69,20 +78,46 @@ mod tests {
     }
 
     #[test]
-    fn r1850001_the_chosen_enemy_permanent_is_marked_and_made_radiant_at_your_next_turn() {
+    fn r1850001_r5347001_the_chosen_permanent_of_yours_is_marked_and_made_radiant_at_your_next_turn() {
         let mut s = board(false, json!([FILLER]));
-        let theirs = s.unit_at(P2, 1);
-        s.play(ID, pick(&theirs));
-        assert!(duo_marked(&s, &theirs));
-        assert!(!s.card(&theirs).radiant);
-        s.end_turn();
-        assert!(!s.card(&theirs).radiant, "not at the opponent's turn");
-        s.end_turn();
-        assert!(s.card(&theirs).radiant);
-        assert!(!duo_marked(&s, &theirs));
         let mine = s.unit_at(P1, 2);
-        assert!(!mine.radiant, "only the chosen one");
+        s.play(ID, pick(&mine));
+        assert!(duo_marked(&s, &mine));
+        assert!(!s.card(&mine).radiant);
+        s.end_turn();
+        assert!(!s.card(&mine).radiant, "not at the opponent's turn");
+        s.end_turn();
+        assert!(s.card(&mine).radiant);
+        assert!(!duo_marked(&s, &mine));
+        let theirs = s.unit_at(P2, 1);
+        assert!(!s.card(&theirs).radiant, "only the chosen one");
         s.expect_stats(ID, json!({ "attack": 6, "health": 6 }));
+    }
+
+    /// R5347001: since issue #5347 the base face's Duo names a permanent you control: no enemy Unit or
+    /// backrow card is offered.
+    #[test]
+    fn r5347001_no_enemy_permanent_is_offered() {
+        let s = board(false, json!([FILLER]));
+        let theirs = s.unit_at(P2, 1).id;
+        let targets = s.play_targets(ID);
+        let picks = pick::instance_ids(&targets);
+        assert!(!picks.is_empty(), "your own permanents are offered");
+        assert!(!picks.contains(&theirs), "the enemy's Unit is not");
+    }
+
+    /// R767000: the script kept for the replays before issue #5347 still Duos an enemy permanent.
+    #[test]
+    fn r767000_the_kept_script_still_duos_an_enemy_permanent() {
+        crate::under_kept(ID, super::script_kept_5347(), || {
+            let mut s = board(false, json!([FILLER]));
+            let theirs = s.unit_at(P2, 1);
+            s.play(ID, pick(&theirs));
+            assert!(duo_marked(&s, &theirs));
+            s.end_turn();
+            s.end_turn();
+            assert!(s.card(&theirs).radiant);
+        });
     }
 
     #[test]

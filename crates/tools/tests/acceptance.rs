@@ -1158,6 +1158,49 @@ fn daily_the_scan_finds_each_bare_ignore() {
     assert_eq!(ignored_without_a_daily_reason(text), [2, 4]);
 }
 
+/// #5461: the 1-based lines of `text` that ask `kept_row` (`crates/cards/src/history.rs`) for the build's
+/// own version, `CATALOG_VERSION` or `catalog_version()` among its arguments. A `KEPT_SCRIPTS` row keyed by
+/// a pending fragment covers that version only until `patches ship` ships the fragment (R4779000), so
+/// such an assertion holds on the branch and fails the promotion that ships it.
+fn kept_rows_at_the_build_version(text: &str) -> Vec<usize> {
+    const CALL: &str = "kept_row(";
+    text.match_indices(CALL)
+        .filter(|(at, _)| {
+            let rest = &text[at + CALL.len()..];
+            let args = &rest[..rest.find(')').unwrap_or(rest.len())];
+            args.contains("CATALOG_VERSION") || args.contains("catalog_version(")
+        })
+        .map(|(at, _)| text[..at].matches('\n').count() + 1)
+        .collect()
+}
+
+#[test]
+fn kept_rows_no_test_asks_which_row_covers_the_build_version() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates/cards/src"), &mut files);
+    let mut asks = Vec::new();
+    for file in files {
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        for line in kept_rows_at_the_build_version(&text) {
+            asks.push(format!(
+                "{}:{line}",
+                file.strip_prefix(&root).unwrap_or(&file).display()
+            ));
+        }
+    }
+    assert!(
+        asks.is_empty(),
+        "a kept row asked for at the build's own version, which a row keyed by a pending fragment covers only until `patches ship` ships it (#5461): assert over the shipped versions before and after the one it ships as, as history.rs's r5414000 test does: {asks:?}"
+    );
+}
+
+#[test]
+fn kept_rows_the_scan_finds_each_ask_at_the_build_version() {
+    let text = "fn kept_row(version: &str, id: &str) {}\nkept_row(\"v0.7.0\", id);\nkept_row(crate::CATALOG_VERSION, id);\nlet a = (kept_row(\n    crate::catalog_version(),\n    id,\n), kept_row(version, id));\n";
+    assert_eq!(kept_rows_at_the_build_version(text), [3, 4]);
+}
+
 /// `text` with each line's `//` comment cut off (`///` and `//!` among them), so a name only a
 /// comment gives is no read. A `//` inside a string literal cuts its line too, which can only hide a
 /// read and fail the check, never pass it.
