@@ -18254,7 +18254,7 @@
       "started_at": "2026-11-30T05:05:58Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "muse",
