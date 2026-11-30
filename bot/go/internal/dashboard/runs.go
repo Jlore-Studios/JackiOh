@@ -13,8 +13,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/status"
 )
 
-// TreesTable is trees_table: the trees the bot split (#60): each parent, how many of its
-// sub-issues have closed, and who builds them.
+// TreesTable is the trees the bot split (#60): each parent, how many sub-issues have closed, and
+// who builds them.
 func TreesTable(ctx *hctx.Context, state *pyjson.Object) []string {
 	var rows []string
 	for _, issue := range ctx.GH.ListIssues(config.LabelTree, "open", 300, "") {
@@ -49,7 +49,6 @@ func TreesTable(ctx *hctx.Context, state *pyjson.Object) []string {
 	return append([]string{"| Parent | Title | Sub-issues | Built by |", "|---|---|---|---|"}, rows...)
 }
 
-// resultOf is `RESULT.get(str(run.get("conclusion")), str(run.get("conclusion")))`.
 func resultOf(run *pyjson.Object) string {
 	conclusion := py.Str(run.Get("conclusion"))
 	if mark, ok := Result[conclusion]; ok {
@@ -58,8 +57,8 @@ func resultOf(run *pyjson.Object) string {
 	return conclusion
 }
 
-// runRow is a run as a row of the last runs (`runs_table`, `learn_lane`): when it started,
-// hovering how long it took, its trigger, `result` and its link.
+// runRow is a run as a row of the last runs: when it started, hovering how long it took, its
+// trigger, `result` and its link.
 func runRow(ctx *hctx.Context, run *pyjson.Object, result string) string {
 	at := clock.ParseISOValue(run.Get("created_at"))
 	when := "?"
@@ -98,7 +97,6 @@ func RunsTable(ctx *hctx.Context) []string {
 	return append([]string{"| Started (Central) | Trigger | Result | Run |", "|---|---|---|---|"}, rows...)
 }
 
-// took is _took: how long a run took, or had been going when this was written.
 func took(ctx *hctx.Context, run *pyjson.Object, created time.Time) string {
 	began := clock.ParseISOValue(run.Get("run_started_at"))
 	if began.IsZero() {

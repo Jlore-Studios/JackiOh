@@ -1,11 +1,11 @@
 package dashboard
 
-// The status issue's "Needs a decision" section (#2986, section 3; #3009; the owner's decisions of
-// 2026-11-04): every open item labelled `needs decision` (a question, never a hand-over), how long it
-// has waited and when it goes ahead on its default (or why it never does); and below it, "Handed to a
-// person": every open item labelled `human required`, and since when the bot handed it over (its
-// `archived` entry). The night bot draws both at the top of the issue, and Squishy its own at the
-// top of its section; another bot's item is named, and its own section says when.
+// The status issue's "Needs a decision" section (#2986, section 3; #3009): every open item
+// labelled `needs decision` (a question, never a hand-over), how long it has waited and when it
+// goes ahead on its default (or why it never does); and below it "Handed to a person": every open
+// item labelled `human required`, and since when the bot handed it over (its `archived` entry).
+// The night bot draws both at the top of the issue, and Squishy its own at the top of its
+// section; another bot's item is named, and its own section says when.
 
 import (
 	"fmt"
@@ -20,7 +20,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 )
 
-// DecisionsHeading is the section's heading, and NoDecisions what it says with nothing in it.
+// DecisionsHeading is the section's heading, and NoDecisions what it says when empty.
 var (
 	DecisionsHeading = "## ❓ Needs a decision"
 	NoDecisions      = "_Nothing waits for a person's decision._"
@@ -31,7 +31,7 @@ var NeverPerson = "never: only a person can do this"
 
 // DecisionRows is the section's table: each open item in `issues` labelled `needs decision`, this
 // bot's with how long it has waited and when it goes ahead, another's by name; `others` lists
-// another bot's too. Empty when there is none.
+// another bot's too.
 func DecisionRows(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Object, others bool) []string {
 	rows := []string{"| Item | Waiting | Goes ahead |", "|---|---|---|"}
 	for _, issue := range issues {
@@ -90,7 +90,7 @@ func goesAhead(ctx *hctx.Context, decision *pyjson.Object) string {
 		clock.HumanDelta(ends.Sub(ctx.Now())), py.MustInt(decision.Get("default")))
 }
 
-// DecisionsSection is the section: its heading, and its table or a line saying nothing waits; then
+// DecisionsSection is the section: its heading and table (or a line saying nothing waits), then
 // the items handed to a person (`HandedSection`).
 func DecisionsSection(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Object) []string {
 	lines := []string{DecisionsHeading, ""}
@@ -102,16 +102,15 @@ func DecisionsSection(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.
 	return append(lines, HandedSection(ctx, state, issues)...)
 }
 
-// HandedHeading is the list of the items handed to a person (#3009), and NoneHanded what it says
-// with nothing in it.
+// HandedHeading is the list of the items handed to a person (#3009); NoneHanded is its empty line.
 var (
 	HandedHeading = "## 🙋 Handed to a person"
 	NoneHanded    = "_Nothing is handed to a person._"
 )
 
-// HandedRows is the list's table: each open item in `issues` labelled `human required`, and since
-// when this bot handed it over (its `archived` entry); with `others`, one this bot did not hand over
-// too (another bot's, or a person's label), with no date. Empty when there is none.
+// HandedRows is each open item in `issues` labelled `human required`, and since when this bot
+// handed it over (its `archived` entry); with `others`, one this bot did not hand over too, with
+// no date.
 func HandedRows(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Object, others bool) []string {
 	rows := []string{"| Item | Since | For |", "|---|---|---|"}
 	for _, issue := range issues {
@@ -137,7 +136,6 @@ func HandedRows(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Object
 	return rows
 }
 
-// HandedSection is the list: its heading, and its table or a line saying nothing is handed over.
 func HandedSection(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Object) []string {
 	lines := []string{HandedHeading, ""}
 	if rows := HandedRows(ctx, state, issues, true); len(rows) > 0 {

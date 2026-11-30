@@ -18,17 +18,15 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
 )
 
-// LaneOrder is LANE_ORDER: the lanes table's order after the Claude accounts, which come first by
-// number: the AWS boxes' subscriptions, as the owner reads them. Any other follows by name, and the
-// other bots' last.
+// LaneOrder is the lanes table's order after the Claude accounts (by number): the AWS boxes'
+// subscriptions, then any other by name, the other bots' last.
 var LaneOrder = []string{"agy", "gpt", "muse"}
 
-// LanesMark is LANES_MARK: how a bot's section carries its lanes to the night bot's table
-// (`lanes_mark`): JSON in an HTML comment, which GitHub draws for nobody.
+// LanesMark is how a bot's section carries its lanes to the night bot's table: JSON in an HTML
+// comment, which GitHub draws for nobody.
 var LanesMark = "<!-- jackioh-bot:lanes "
 
-// ClaudeSecret is CLAUDE_SECRET: what the Claude accounts' secrets are named
-// (`providers.SECRETS`): one account each.
+// ClaudeSecret is what the Claude accounts' secrets are named (`providers.SECRETS`).
 var ClaudeSecret = "CLAUDE_CODE_OAUTH_TOKEN"
 
 func lanesWhere(pool *providers.Pool, provider *providers.Provider) string {
@@ -47,16 +45,12 @@ func lanesWhere(pool *providers.Pool, provider *providers.Provider) string {
 	return strings.Join(places, " and ")
 }
 
-// LaneRows is lane_rows: each subscription's lanes, in `LANE_ORDER`: how many it has now (the
-// lanes in force for a run that starts now, `plan.Lanes.lanes_of`: a Claude account's by its
-// 5-hour cap, #2748), how many of them its runs hold now (`plan.Lanes.used`, what the planner holds to them), whether it is switched
-// off or may start a build or a plan now (`waiting.held_by`: its usage and hours; nothing while the
-// bot is `halted`), its secret and where it runs. A fill-in's runs (`FillIn`) count in the lanes
-// they fill, the first of its `for` first; a planning run the planning lane holds counts beside its
-// lanes (`planning`).
-//
-// Each row is an object with the Python's keys in the Python's order, since `lanes_mark` writes
-// them as JSON.
+// LaneRows is each subscription's lanes, in `LANE_ORDER`: how many it has now (`plan.Lanes.lanes_of`:
+// a Claude account's by its 5-hour cap, #2748), how many its runs hold (`plan.Lanes.used`),
+// whether it is switched off or may start a build or a plan now (`waiting.held_by`; nothing while
+// `halted`), its secret and where it runs. A fill-in's runs (`FillIn`) count in the lanes they
+// fill; a planning run the planning lane holds counts beside its lanes (`planning`). Each row is
+// an object with the Python's keys in order, since `lanes_mark` writes them as JSON.
 func LaneRows(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	halted string /* = "" */) []*pyjson.Object {
 	pool, cfg := ctx.Cfg.Pool, ctx.Cfg
@@ -139,11 +133,9 @@ func LaneRows(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	return out
 }
 
-// isFalse is `x is False` for the `bool | None` of `Secrets.has`.
 func isFalse(b *bool) bool { return b != nil && !*b }
 
-// LanesMark_ is lanes_mark: this bot's lanes for the night bot's table (`marked_lanes`), named for
-// this bot.
+// LanesMark_ is this bot's lanes for the night bot's table (`marked_lanes`).
 func LanesMark_(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	halted string /* = "" */) string {
 	var rows []any
@@ -157,8 +149,8 @@ func LanesMark_(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	return LanesMark + strings.ReplaceAll(pyjson.Dumps(rows), ">", `>`) + " -->"
 }
 
-// MarkedLanes is marked_lanes: the other bots' lanes their sections carry (`lanes_mark`), in their
-// order. A section with none, or with one that cannot be read, adds no row.
+// MarkedLanes is the other bots' lanes their sections carry (`lanes_mark`), in their order; a
+// section with none, or an unreadable one, adds no row.
 func MarkedLanes(parts []string) []*pyjson.Object {
 	var found []*pyjson.Object
 	for _, part := range parts {
@@ -186,9 +178,8 @@ func MarkedLanes(parts []string) []*pyjson.Object {
 	return found
 }
 
-// markedRows is `marked_lanes`'s comprehension over one section's JSON: every row, or false
-// where the Python's raises (ValueError, TypeError, KeyError, AttributeError) and the whole
-// section adds none.
+// markedRows is `marked_lanes`'s comprehension over one section's JSON: every row, or false where
+// the Python raises, so the whole section adds none.
 func markedRows(data any) ([]*pyjson.Object, bool) {
 	var items []any
 	switch x := data.(type) {
@@ -236,8 +227,7 @@ func markedRows(data any) ([]*pyjson.Object, bool) {
 	return rows, true
 }
 
-// iterStrs is `[str(o) for o in v or []]`: a list's items, a string's characters or a dict's keys;
-// false where iterating raises TypeError.
+// iterStrs is `[str(o) for o in v or []]`; false where iterating raises TypeError.
 func iterStrs(v any) ([]any, bool) {
 	out := []any{}
 	if !pyjson.Truthy(v) {
@@ -291,12 +281,11 @@ func inUse(row *pyjson.Object) string {
 	return text
 }
 
-// LanesTable is lanes_table: how many lanes each subscription has, how many its runs hold and how
-// many are open: the night bot's, the Claude accounts first by number (`lane_rows`), then each other
-// bot's from its section (`marked_lanes`), then the totals, the Claude accounts' and everyone's.
-// Under them, the limits on the lanes: an account's own, the Claude secrets the workflows hand over,
-// the runs GitHub's runners, the planning lane and the AWS boxes take at once, usage and hours, and
-// how many more Claude runs there is room for now.
+// LanesTable is how many lanes each subscription has, how many its runs hold and how many are
+// open: the night bot's, the Claude accounts first (`lane_rows`), each other bot's from its
+// section (`marked_lanes`), then the totals. Under them, the limits on the lanes: an account's own,
+// the Claude secrets the workflows hand over, the runs GitHub's runners, the planning lane and the
+// AWS boxes take at once, usage and hours, and how many more Claude runs there is room for.
 func LanesTable(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	others []string /* = () */, halted string /* = "" */) []string {
 	rows := slices.Concat(LaneRows(ctx, state, live, halted), MarkedLanes(others))
@@ -347,8 +336,7 @@ func LanesTable(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	return append(lines, LaneLimits(ctx, state, live, rows)...)
 }
 
-// LaneLimits is lane_limits: what holds the lanes, as a list (`lanes_table`), each limit with how
-// much of it is held.
+// LaneLimits is what holds the lanes, as a list: each limit with how much of it is held.
 func LaneLimits(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	rows []*pyjson.Object) []string {
 	pool := ctx.Cfg.Pool

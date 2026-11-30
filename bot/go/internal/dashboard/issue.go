@@ -21,10 +21,9 @@ import (
 )
 
 // View is what both bots' views are drawn from, read from GitHub once per rewrite: the state, the
-// open threads, the live lanes, why nothing may start (halted) if so, the queue and the
-// subscriptions explained, the last runs and the full status text. `runners` is the runners'
-// section drawn from the runs `found`, read once per rewrite by `update` (None: `render` reads
-// them). In Go, None is an empty Runners (a drawn section is never empty) and a nil Found.
+// open threads, the live lanes, why nothing may start (halted), the queue and subscriptions
+// explained, the last runs and the full status text. `runners` is the runners' section drawn from
+// the runs `found` (None: `render` reads them; in Go an empty Runners and a nil Found).
 type View struct {
 	State     *pyjson.Object
 	Issues    []*pyjson.Object
@@ -37,7 +36,6 @@ type View struct {
 	Found     *Found
 }
 
-// Look is look.
 func Look(ctx *hctx.Context) *View {
 	state := ctx.Store.Load()
 	issues := ctx.GH.ListIssues("", "open", 300, "")
@@ -50,8 +48,8 @@ func Look(ctx *hctx.Context) *View {
 		Runs: runs, Report: report}
 }
 
-// Section is section: this bot's section of the shared status issue (#60): Squishy's, drawn by its
-// own process and put into the night bot's issue apart from the night bot's own facts.
+// Section is this bot's section of the shared status issue (#60): Squishy's, drawn by its own
+// process and put into the night bot's issue.
 func Section(ctx *hctx.Context) string {
 	view := Look(ctx)
 	state, issues, live, halted, explained := view.State, view.Issues, view.Live, view.Halted,
@@ -61,21 +59,17 @@ func Section(ctx *hctx.Context) string {
 	if halted != "" {
 		halt = "🛑 **Halted.** "
 	}
-	// Its lanes first, for the night bot's lanes table, which lists every bot's (`marked_lanes`).
 	lines := []string{SectionStart, LanesMark_(ctx, state, live, halted), "## 🫧 " + title, "",
 		halt + "_@" + ctx.Cfg.BotLogin + ", on its own Claude " +
 			"account and GitHub's runners. `" + slash + " status` gives the same facts on demand._",
 		"", Headline(ctx, live, explained), ""}
 	if rows := DecisionRows(ctx, state, issues, false); len(rows) > 0 {
-		// Its items that wait for a person's decision, first (#2986).
 		lines = append(append(append(lines, "### Needs a decision", ""), rows...), "")
 	}
 	if rows := HandedRows(ctx, state, issues, false); len(rows) > 0 {
-		// Then those it handed to a person (#3009).
 		lines = append(append(append(lines, "### Handed to a person", ""), rows...), "")
 	}
 	lines = append(lines, "### What it is working on", "")
-	// The night bot's two charts, for this bot's runs and lanes: the timeline, then the boxes.
 	if running := RunningTable(ctx, state, live, issues); len(running) > 0 {
 		lines = append(append(lines, running...), "")
 	}
@@ -87,8 +81,7 @@ func Section(ctx *hctx.Context) string {
 	if pyjson.Truthy(config.Modes) {
 		lines = append(append(append(lines, "### Its trees", ""), TreesTable(ctx, state)...), "")
 	}
-	// No full status: the line under its heading says where it is, and the issue keeps under
-	// GitHub's limit (`MAX_BODY`).
+	// No full status: the line under its heading says where it is (`MAX_BODY`).
 	lines = append(append(lines, "### Last "+title+" runs", ""), view.Runs...)
 	head := slices.Index(lines, "## 🫧 "+title) + 2
 	folded := Fold("What "+title+" is working on, its queue, account and last runs", lines[head:])
@@ -96,22 +89,20 @@ func Section(ctx *hctx.Context) string {
 	return strings.Join(append(lines, SectionEnd), "\n")
 }
 
-// SectionStart and SectionEnd are SECTION_START and SECTION_END.
 var (
 	SectionStart = "<!-- jackioh-bot:section -->"
 	SectionEnd   = "<!-- /jackioh-bot:section -->"
 )
 
-// Fold is fold: `lines` in a dropdown under the heading before them, so a reader can fold the
-// section away. It starts open: GitHub can draw a chart blank that sat in a closed one.
+// Fold is `lines` in a dropdown under the heading. It starts open: GitHub can draw a chart blank
+// that sat in a closed one.
 func Fold(summary string, lines []string) []string {
 	return slices.Concat([]string{"<details open><summary>" + summary + "</summary>", ""}, lines,
 		[]string{"", "</details>", ""})
 }
 
-// Render is render: the whole issue: the headline, the night bot's facts, its statistics, then
-// each other bot's section (`extra`), then the full status folded (without `full`, a line saying
-// where to read it instead: it is the same facts as the sections above, `fit`).
+// Render is the whole issue: the headline, the night bot's facts, its statistics, each other bot's
+// section (`extra`), then the full status folded (or a line saying where to read it, `fit`).
 func Render(ctx *hctx.Context, extra []string /* = () */, statistics string /* = "" */, view *View /* = None */, full bool /* = True */) string {
 	if view == nil {
 		view = Look(ctx)
@@ -119,8 +110,7 @@ func Render(ctx *hctx.Context, extra []string /* = () */, statistics string /* =
 	state, issues, live, halted, explained := view.State, view.Issues, view.Live, view.Halted,
 		view.Explained
 	updated := Local(ctx, ctx.Now()).Format("2006-01-02 15:04 MST")
-	// The first line, so a glance at the issue says how fresh it is; then how far the training
-	// lanes have played.
+	// The first line says how fresh the issue is; then how far the training lanes have played.
 	lines := []string{"**Last updated at " + updated + "**", "", Progress(ctx, view.Found), "",
 		"# 🤖 " + Title, ""}
 	if halted != "" {
@@ -135,9 +125,8 @@ func Render(ctx *hctx.Context, extra []string /* = () */, statistics string /* =
 			"to see how long it ran. `%s status` gives the same facts on demand.</sub>",
 			minutes(EveryMinutes), minutes(RunnersMinutes), minutes(int(stats.StatsEvery/time.Minute)),
 			config.Slash), "")
-	// The excess compute first (#3659): whether people should open more issues. Then what waits
-	// for a person's decision (#2986), then what is handed to one (#3009): it is what a person can
-	// unblock.
+	// The excess compute first (#3659), then what waits for a person's decision (#2986), then what is
+	// handed to one (#3009): what a person can unblock.
 	lines = append(lines, ExcessSection(ctx, state, explained, extra, issues)...)
 	lines = append(lines, DecisionsSection(ctx, state, issues)...)
 	lines = append(lines, "## ⚡ Running now", "")
@@ -185,8 +174,7 @@ func Render(ctx *hctx.Context, extra []string /* = () */, statistics string /* =
 	for _, part := range extra {
 		lines = append(lines, "---", "", strings.TrimSpace(part), "")
 	}
-	// Low in the issue, below everything else the bots draw: it is the longest part, and the
-	// least read at a glance.
+	// Low in the issue: the longest part, and the least read at a glance.
 	runners := view.Runners
 	if runners == "" {
 		runners = RunnersSection(ctx, state, nil, defaultRoom)
@@ -203,15 +191,12 @@ func Render(ctx *hctx.Context, extra []string /* = () */, statistics string /* =
 }
 
 // UsageIssueKey is where the state file keeps the usage issue (#2749, `usage.DrawIssue`): its
-// number and whether it is pinned (`{"issue": 2751, "pinned": true}`), as `dashboard` keeps the
-// status issue's.
+// number and whether it is pinned.
 var UsageIssueKey = "usage_issue"
 
-// UsageIssueText is the status issue's one line about the usage issue, in its subscriptions
-// section, with the usage issue's number.
+// UsageIssueText is the status issue's one line about the usage issue, with its number.
 var UsageIssueText = "📈 How each subscription's usage works out over time, its charts and the tuning suggestions: #%d."
 
-// UsageIssueLine is that line, "" while the state file names no usage issue.
 func UsageIssueLine(state *pyjson.Object) string {
 	number, err := py.Int(state.Obj(UsageIssueKey).Get("issue"))
 	if err != nil || number <= 0 {
@@ -220,15 +205,13 @@ func UsageIssueLine(state *pyjson.Object) string {
 	return fmt.Sprintf(UsageIssueText, number)
 }
 
-// FullLeftOut is FULL_LEFT_OUT: what stands at the foot of the issue when the full status is left
-// out for room (`fit`).
+// FullLeftOut stands at the foot of the issue when the full status is left out for room (`fit`).
 var FullLeftOut = "The full status is left out to keep this issue under GitHub's limit: " +
 	"`" + config.Slash + " status` gives it."
 
-// Fit is fit: the body, while it would pass GitHub's limit on an issue's body: without the full
-// status (the same facts as the sections above, and `/harness status` gives it), then listing fewer
-// merged pull requests in the statistics (`draw(shown)`), then fewer busy runners (`_room`), and
-// leaving the statistics out last of all.
+// Fit is the body while it would pass GitHub's limit on an issue's body: without the full status,
+// then fewer merged pull requests in the statistics, then fewer busy runners (`room`), and the
+// statistics last of all.
 func Fit(ctx *hctx.Context, view *View, extra []string, draw func(int) string) string {
 	body := Render(ctx, extra, draw(ShownSteps[0]), view, true)
 	if py.Len(body) <= MaxBody {
@@ -249,8 +232,8 @@ func Fit(ctx *hctx.Context, view *View, extra []string, draw func(int) string) s
 	return Render(ctx, extra, "", view, true)
 }
 
-// room is _room: `body` drawn `again` with the runners section cut to the room the rest of it
-// leaves, when it would pass GitHub's limit; as it was when it would not, or has no section.
+// room is `body` drawn `again` with the runners section cut to the room the rest leaves, when it
+// would pass GitHub's limit; as it was otherwise, or with no section.
 func room(ctx *hctx.Context, view *View, body string, again func() string) string {
 	if py.Len(body) <= MaxBody || view.Runners == "" {
 		return body
@@ -260,8 +243,8 @@ func room(ctx *hctx.Context, view *View, body string, again func() string) strin
 	return again()
 }
 
-// Trusted is _trusted: `issue` was opened by the bot or by someone on the trust list, so its body
-// is the bot's to rewrite (the status issue's, and the usage issue's, `usage.FindIssue`).
+// Trusted: `issue` was opened by the bot or someone on the trust list, so its body is the bot's to
+// rewrite (the status issue's, and the usage issue's, `usage.FindIssue`).
 func Trusted(ctx *hctx.Context, issue *pyjson.Object) bool {
 	user := issue.Obj("user")
 	login := py.OrStr(user.Get("login"), "")
@@ -277,7 +260,7 @@ func Trusted(ctx *hctx.Context, issue *pyjson.Object) bool {
 	return ctx.Trust.Level(login, userID, py.OrStr(issue.Get("author_association"), "")) >= 1
 }
 
-// Find is find: the open status issue: the one the state file names, or one to adopt.
+// Find is the open status issue: the one the state file names, or one to adopt.
 func Find(ctx *hctx.Context, state *pyjson.Object) *pyjson.Object {
 	if number := state.Obj("dashboard").Get("issue"); pyjson.Truthy(number) {
 		var named *pyjson.Object
@@ -300,8 +283,7 @@ func Find(ctx *hctx.Context, state *pyjson.Object) *pyjson.Object {
 	return nil
 }
 
-// labelled puts on the status issue any of `Labels` it lacks: `tracking` (#2748) on one opened
-// before it, or one a person took off.
+// labelled puts any of `Labels` it lacks on the status issue (`tracking`, #2748).
 func labelled(ctx *hctx.Context, issue *pyjson.Object) {
 	names := map[string]bool{}
 	for _, label := range pyjson.Objs(issue.GetOr("labels", []any{})) {
@@ -318,28 +300,26 @@ func labelled(ctx *hctx.Context, issue *pyjson.Object) {
 	}
 }
 
-// Update is update; a variable so the tests can replace it.
+// Update is update; a variable for the tests.
 var Update = update
 
-// Looked is given each rewrite's view once the rewrite is done (or has failed), by `update`: the
-// status loop's usage history records its tick from it (`usage.Recorder.Tick`, #2749), so a tick
-// reads nothing from GitHub twice. nil, outside the loop, gives it to nothing.
+// Looked is given each rewrite's view once done (or failed), by `update`: the usage history
+// records its tick from it (`usage.Recorder.Tick`, #2749), so a tick reads nothing twice. nil
+// outside the loop.
 var Looked func(ctx *hctx.Context, view *View)
 
-// update is update: rewrite the status issue, opening and pinning it first if there is none.
-// `extra` are the other bots' sections (`section`), drawn by their own processes.
+// update rewrites the status issue, opening and pinning it first if there is none. `extra` are
+// the other bots' sections (`section`).
 //
 // With `stats`, the issue carries the statistics (`stats.block`): counted afresh when
 // `STATS_EVERY` has passed (or `force_stats`, or the issue has none yet, or the kept block no
-// longer fits), with `stats_extra` drawing the other bots' records then; otherwise the block
-// the issue holds is kept as it is, so a rewrite costs a few calls, not a count's hundreds. In the
-// status loop (`Counts` set, #3675) a rewrite never counts: it draws the loop's newest count, or
-// keeps the block the issue holds until the first. A body that would not change is not written.
-// Without `stats` (bot-commands.yml's rewrite after a sweep) nothing is counted, and the block
-// the issue holds is kept too, while it fits. A count reads which set's cards win most from production through `read_cards` once a day
-// (`cardsets.section`), and keeps the section the issue holds between reads.
-//
-// A nil `statsExtra` is the Python's default, `tuple`: no other bot's record.
+// longer fits), with `stats_extra` drawing the other bots' records; otherwise the block the issue
+// holds is kept, so a rewrite costs a few calls, not a count's hundreds. In the status loop
+// (`Counts` set, #3675) a rewrite never counts: it draws the newest count, or keeps the block
+// until the first. A body that would not change is not written. Without `stats`
+// (bot-commands.yml's rewrite after a sweep) nothing is counted and the block is kept while it
+// fits. A count reads which set's cards win most from production once a day
+// (`cardsets.section`). A nil `statsExtra` is no other bot's record.
 func update(ctx *hctx.Context, extra []string /* = () */, withStats bool /* = False */, statsExtra func() []string /* = tuple */, forceStats bool /* = False */, readCards cardsets.Fetch /* = None */) string {
 	if statsExtra == nil {
 		statsExtra = func() []string { return nil }
@@ -367,8 +347,8 @@ func update(ctx *hctx.Context, extra []string /* = () */, withStats bool /* = Fa
 		return counted(ctx, view, extra, statsExtra,
 			cardsets.Section(ctx, state, cardsets.Kept(bodyNow), readCards))
 	}
-	// In the status loop the statistics are counted on a goroutine of their own (`Counts`, #3675):
-	// the rewrite draws the newest count, or keeps the block the issue holds until there is one.
+	// In the status loop the statistics are counted on a goroutine (`Counts`, #3675): the rewrite
+	// draws the newest count, or keeps the block until there is one.
 	looped := withStats && Counts != nil
 	var held *Count
 	fresh := false
@@ -386,8 +366,7 @@ func update(ctx *hctx.Context, extra []string /* = () */, withStats bool /* = Fa
 		body, note = count()
 	case kept != "":
 		body = Render(ctx, extra, kept, view, true)
-		// Without the full status, then fewer runners listed, as `fit` makes room, rather than a
-		// count again.
+		// Without the full status, then fewer runners listed, as `fit` makes room, not a count again.
 		if py.Len(body) > MaxBody {
 			body = Render(ctx, extra, kept, view, false)
 		}
@@ -432,7 +411,6 @@ func update(ctx *hctx.Context, extra []string /* = () */, withStats bool /* = Fa
 	return done + note
 }
 
-// counted is _counted: the body with the statistics counted afresh, and the note that says so.
 func counted(ctx *hctx.Context, view *View, extra []string, statsExtra func() []string,
 	cards string /* = "" */) (string, string) {
 	facts := stats.Collect(ctx)
@@ -444,7 +422,7 @@ func counted(ctx *hctx.Context, view *View, extra []string, statsExtra func() []
 	return body, ", with the statistics counted afresh"
 }
 
-// minutes is "minute" for 1 and "N minutes" otherwise: how often, in the issue's line on it.
+// minutes is "minute" for 1 and "N minutes" otherwise.
 func minutes(n int) string {
 	if n == 1 {
 		return "minute"
