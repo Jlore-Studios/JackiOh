@@ -14914,7 +14914,9 @@
     },
     "5189": {
       "action": "build",
-      "asks": [],
+      "asks": [
+        "c:7290883167"
+      ],
       "died": 2,
       "failures": 0,
       "forced": false,
@@ -14941,7 +14943,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-8",
-      "queued_at": "2026-11-28T12:56:35Z",
+      "queued_at": "2026-11-30T20:25:31Z",
       "requested_by": "jgoetzmann",
       "round_tier": "strong",
       "run_id": "46137159220",
