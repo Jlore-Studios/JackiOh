@@ -210,7 +210,9 @@ title, sources, notes, the player note and every catalog id the patch changes. A
 an engine rule) changed how it plays with no catalog change is claimed with `--plays`, and a rule every
 game meets with `--rule`: `cargo jackioh classify --base origin/main --parent-bin <main's jackioh>`
 names them, and CI's `rust (classify)` fails a pull request whose fragments claim less or more than it
-finds (R1370000). It never changes the shipped
+finds (R1370000). A script edit that crosses 10, 20, 40, 60 or 100 code lines plays the cards that read
+the complexity levels or the simple cards (FvH #114, S #109, S #111) differently, so `classify` asks a
+fragment to claim them with `--plays` (R5558000). It never changes the shipped
 history, its snapshots or the catalog version. The player note, `player` (R724001), is what the Patch
 notes page shows of the patch: no flag sets it, so write it into the fragment by hand, a short title
 and one fact per line under `new`, `balance`, `changes`, `text` and `fixes`

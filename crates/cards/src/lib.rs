@@ -70,8 +70,8 @@ mod history;
 mod snapshot_fold;
 
 pub use history::{
-    FRAGMENT_KEY, KEPT_SCRIPTS, KeptScript, card_eras, carried_versions, catalog_at, catalog_defs_at,
-    has_script_at, resolve_kept_key, shipped_catalog, shipped_versions,
+    FRAGMENT_KEY, KEPT_SCRIPTS, KeptScript, card_eras, card_lists_at, carried_versions, catalog_at,
+    catalog_defs_at, has_script_at, resolve_kept_key, shipped_catalog, shipped_versions,
 };
 
 /// R1367000: the card patch history as a card's stats window reads it, and R4675000: as each card's
@@ -180,6 +180,7 @@ pub fn register_all() {
             def: history::past_def,
             kept: history::past_scripts,
             record: history::record_at,
+            lists: history::card_lists_at,
         });
     });
 }
