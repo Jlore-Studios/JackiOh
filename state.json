@@ -18280,6 +18280,7 @@
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 683,
       "started_at": "2026-11-29T19:46:16Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -43864,7 +43865,7 @@
         "verdict": "clean"
       }
     ],
-    "count": 682
+    "count": 683
   },
   "statistics": {
     "at": "2026-11-30T00:30:58Z"
