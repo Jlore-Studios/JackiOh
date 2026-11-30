@@ -17871,6 +17871,7 @@
         "question": "None \u2014 resuming when the check lands.",
         "why": "it is the last verification gate before the report."
       },
+      "died": 0,
       "failures": 0,
       "forced": false,
       "handoff": {
