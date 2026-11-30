@@ -20,27 +20,21 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// BOT
 const triageBot = "jgoetzmann-bot"
 
-// TRUST
 var triageTrust = trust.TrustParse("jgoetzmann 3 id:95732896\nMaxGoetzmann 3 id:87041877\nhelper 1\n")
 
-// BUILD, HUMAN, PLAN
 const (
 	triageBuild = "bot:build"
 	triageHuman = "human"
 	triagePlan  = "bot:needs-plan"
 )
 
-// FORM, its `{who}` filled by triageForm.
 const triageFormText = "### What it does\n\nA thing.\n\n### Difficulty (a guess)\n\nhard\n\n" +
 	"### Priority\n\nlow\n\n### Who does it\n\n{who}\n"
 
-// triageForm is FORM.format(who=who).
 func triageForm(who string) string { return strings.ReplaceAll(triageFormText, "{who}", who) }
 
-// triageFields is event()'s keyword arguments; a zero field is the default.
 type triageFields struct {
 	Action      string // = "opened"
 	Login       string // = "MaxGoetzmann"
@@ -65,7 +59,6 @@ func triageOr[T comparable](v, def T) T {
 	return v
 }
 
-// triageEvent is event().
 func triageEvent(f triageFields) *pyjson.Object {
 	labels := []any{}
 	for _, n := range f.Labels {
@@ -98,15 +91,11 @@ func triageEvent(f triageFields) *pyjson.Object {
 	return payload
 }
 
-// triageThread is thread().
 func triageThread(f triageFields) *pyjson.Object {
 	thread, _ := triage.ThreadOf(triageEvent(f))
 	return thread
 }
 
-// ------------------------------------------------------------------ GateTests
-
-// triageGo is GateTests.go.
 func triageGo(payload *pyjson.Object, asked bool) [2]string {
 	step, why := triage.Gate(payload, triageTrust, triageBot, asked)
 	return [2]string{step, why}
@@ -115,7 +104,6 @@ func triageGo(payload *pyjson.Object, asked bool) [2]string {
 func TestTriage_AThreadATrustedPersonOpensGoes(t *testing.T) {
 	assertEqual(t, triageGo(triageEvent(triageFields{}), false), [2]string{"open", "#40 by @MaxGoetzmann"})
 	assertEqual(t, triageGo(triageEvent(triageFields{PR: true}), false)[0], "open")
-	// A pinned trust line counts whatever GitHub calls the account.
 	assertEqual(t, triageGo(triageEvent(triageFields{Login: "jgoetzmann", UserID: 95732896,
 		Association: "NONE"}), false)[0], "open")
 }
@@ -124,7 +112,6 @@ func TestTriage_AStrangersThreadAndTheBotsOwnStop(t *testing.T) {
 	got := triageGo(triageEvent(triageFields{Login: "someone", UserID: 1, Association: "NONE"}), false)
 	assertEqual(t, got[0], "")
 	assertIn(t, "not trusted", got[1])
-	// An unpinned trust line needs GitHub's word too.
 	assertEqual(t, triageGo(triageEvent(triageFields{Login: "helper", UserID: 2, Association: "CONTRIBUTOR"}), false)[0],
 		"")
 	assertEqual(t, triageGo(triageEvent(triageFields{Login: triageBot, Association: "MEMBER"}), false),
@@ -132,7 +119,6 @@ func TestTriage_AStrangersThreadAndTheBotsOwnStop(t *testing.T) {
 	assertEqual(t, triageGo(triageEvent(triageFields{Login: "github-actions[bot]", Association: "NONE"}), false)[0], "")
 }
 
-// Whoever opened it: only someone with triage access can label.
 func TestTriage_APersonsHumanLabelHandsAnyIssueToPeople(t *testing.T) {
 	mine := func(sender *string) triageFields {
 		return triageFields{Login: triageBot, Association: "MEMBER", Action: "labeled",
@@ -140,11 +126,9 @@ func TestTriage_APersonsHumanLabelHandsAnyIssueToPeople(t *testing.T) {
 	}
 	assertEqual(t, triageGo(triageEvent(mine(ptr("MaxGoetzmann"))), false),
 		[2]string{"human", "#40: @MaxGoetzmann labelled it human"})
-	// The bot's own label, an app's, or one nobody is known to have put on, stops.
 	for _, sender := range []*string{ptr(triageBot), ptr("github-actions[bot]"), nil} {
 		assertEqual(t, triageGo(triageEvent(mine(sender)), false)[0], "", sender)
 	}
-	// Any other label, or `human` on a pull request, asks nothing of triage.
 	assertEqual(t, triageGo(triageEvent(triageFields{Action: "labeled", Label: ptr(triageBuild),
 		Sender: ptr("MaxGoetzmann")}), false)[0], "")
 	assertEqual(t, triageGo(triageEvent(triageFields{Action: "labeled", Label: ptr(triageHuman),
@@ -156,9 +140,6 @@ func TestTriage_ADispatchGoesWhoeverOpenedIt(t *testing.T) {
 	assertEqual(t, triageGo(pyjson.New("issue", pyjson.New()), true)[0], "")
 }
 
-// ------------------------------------------------------------------ DecideTests
-
-// triageDecide is DecideTests.decide (step="open", form=True by default).
 func triageDecide(step string, form bool, f triageFields) *triage.Plan {
 	return triage.Decide(step, triageThread(f), f.PR, triageBot, nil, form)
 }
@@ -172,7 +153,6 @@ func TestTriage_TheTitlePrefixNamesTheTypeLabel(t *testing.T) {
 		assertEqual(t, triage.TypeLabel(c[0]), c[1], c[0])
 	}
 	assertEqual(t, triageDecide("open", true, triageFields{Title: "Patch v0.3.Y: a fix"}).Labels, []string{"patch"})
-	// A type label a person (or the form's default) set stays the only one.
 	assertEqual(t, triageDecide("open", true, triageFields{Title: "Night bot: x",
 		Labels: []string{"architecture"}}).Labels, []string{})
 }
@@ -188,7 +168,6 @@ func TestTriage_AFormAnswersWithLabelsAndHumanGoesToPeople(t *testing.T) {
 	assertEqual(t, people.Assignees, []string{"MaxGoetzmann"})
 	later := triageDecide("open", true, triageFields{Body: triageForm("Decide later")})
 	assertEqual(t, later.Labels, []string{"difficulty:hard", "priority:low"})
-	// A dispatch triages it again without its form: a person may have changed those since.
 	assertEqual(t, triageDecide("open", false, triageFields{Body: triageForm("People (human)")}).Labels,
 		[]string{})
 }
@@ -228,8 +207,6 @@ func TestTriage_AClosedThreadChangesNothing(t *testing.T) {
 	assertTrue(t, plan.Empty())
 }
 
-// ------------------------------------------------------------------ ApplyTests
-
 func TestTriage_ApplyMakesEachChangeAndOneRefusalLeavesTheRest(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	gh.AddIssue(50, fakes.Issue{Labels: []string{triageBuild}})
@@ -254,11 +231,8 @@ func TestTriage_ApplyMakesEachChangeAndOneRefusalLeavesTheRest(t *testing.T) {
 	assertIn(t, "night bot", gh.LabelNames(50))
 }
 
-// ------------------------------------------------------------------ CommandTests
-//
-// `python -m harness triage`, as the workflow's one job runs it.
+// `harness triage`, as the workflow's one job runs it.
 
-// triageRun is CommandTests.run_triage.
 func triageRun(t *testing.T, gh *fakes.FakeGitHub, payload *pyjson.Object) string {
 	t.Helper()
 	cfg := testsupport.MakeConfig()

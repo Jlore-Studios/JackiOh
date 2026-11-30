@@ -1,13 +1,11 @@
 // #316: drop a pull request that can't be saved and build it again from `main`; and #315's
-// routing of a conflict revision.
+// routing of a conflict revision (bot/tests/test_rebuild.py).
 //
 // #141 was opened by a run whose builder failed with a 401 in 0.0 minutes, and then revised for
 // two days with nothing ever giving up on it. A strike is a failure of the item's own; strikes
-// survive a person's request, end only on a head that met the review rule and is green in CI, and
-// at three the pull request is closed and its issue built again, its last findings kept for the
-// new build.
-//
-// bot/tests/test_rebuild.py.
+// survive a person's request, end only on a head that met the review rule and is green in CI,
+// and at three the pull request is closed and its issue built again, its last findings kept for
+// the new build.
 package tests
 
 import (
@@ -32,13 +30,11 @@ import (
 
 const rebuildTrust = "jgoetzmann 3 id:95732896\n"
 
-// rebuildFinding is FINDING.
 func rebuildFinding() *pyjson.Object {
 	return pyjson.New("severity", "blocking", "where", "SPEC.md", "claim", "R700 is cited twice",
 		"evidence", "grep")
 }
 
-// rebuildWriteJSON is path.write_text(json.dumps(v)).
 func rebuildWriteJSON(t *testing.T, path string, v any) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(pyjson.Dumps(v)), 0o666); err != nil {
@@ -67,7 +63,6 @@ func TestRebuild_DeliverOpensNoPullRequestWhenNoBuilderSessionWorked(t *testing.
 	assertIn(t, "no builder session in the run worked", strings.Join(h.gh.BotComments(12), "\n"))
 }
 
-// rebuildStrikes is StrikeTests' world.
 type rebuildStrikes struct {
 	t   *testing.T
 	gh  *fakes.FakeGitHub
@@ -84,7 +79,6 @@ func newRebuildStrikes(t *testing.T) *rebuildStrikes {
 	return &rebuildStrikes{t: t, gh: gh, ctx: ctx, cid: 900}
 }
 
-// strikes is int(items.get("5", {}).get("strikes") or 0).
 func (w *rebuildStrikes) strikes() int {
 	record := w.ctx.Store.Load().Obj("items").Obj("5")
 	if record == nil || !record.Truthy("strikes") {
@@ -97,7 +91,6 @@ func (w *rebuildStrikes) strikes() int {
 	return n
 }
 
-// ci is StrikeTests.ci(attempt=1, sha="s1").
 func (w *rebuildStrikes) ci(attempt int, sha string) []string {
 	run := pyjson.New("name", "CI", "conclusion", "failure", "head_branch", "bot/issue-5",
 		"head_sha", sha, "id", 99, "run_attempt", attempt, "html_url", "u",
@@ -106,14 +99,12 @@ func (w *rebuildStrikes) ci(attempt int, sha string) []string {
 		pyjson.New("action", "completed", "sender", fakes.Bot, "workflow_run", run))
 }
 
-// newHead is StrikeTests.new_head(sha, **record).
 func (w *rebuildStrikes) newHead(sha string, record ...any) {
 	w.gh.Threads.Item(9).Obj("head").Set("sha", sha)
 	w.gh.Threads.Item(9).Set("labels", eventsLabels(config.LabelPR))
 	flowUpdateItem(w.ctx, 9, pyjson.New(record...))
 }
 
-// rebuildPassing is `lambda sha: [{"name": n, "conclusion": "success"} for n in names]`.
 func rebuildPassing(names []string) func(sha string) []*pyjson.Object {
 	return func(sha string) []*pyjson.Object {
 		out := []*pyjson.Object{}
@@ -183,8 +174,8 @@ func TestRebuild_EveryCIFixThatLeftItRedIsAStrike(t *testing.T) {
 	assertEqual(t, w.strikes(), 1)
 }
 
-// `ci_fixes` is never reset, so a head a conflict or cross-review revision made later must not be
-// struck for the CI fixes before it.
+// `ci_fixes` is never reset, so a head a conflict or cross-review revision made later must not
+// be struck for the CI fixes before it.
 func TestRebuild_AHeadNoCIFixMadeIsNoStrike(t *testing.T) {
 	w := newRebuildStrikes(t)
 	flowUpdateItem(w.ctx, 9, pyjson.New("ci_fixes", 1, "ci_fixed_head", "s1"))

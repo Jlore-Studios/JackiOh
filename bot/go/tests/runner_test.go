@@ -1,8 +1,7 @@
-// The claude CLI backend, driven against a fake `claude` executable.
-//
-// bot/tests/test_runner.py, ported (#467). The Python's fake `claude` is a Python
-// script; here it is this test binary run again as a helper process (runnerFakeClaude), behind a
-// two-line sh script, so the suite needs no Python.
+// The claude CLI backend, driven against a fake `claude` executable (bot/tests/test_runner.py,
+// ported, #467). The Python's fake `claude` is a Python script; here it is this test binary run
+// again as a helper process (runnerFakeClaude), behind a two-line sh script, so the suite needs
+// no Python.
 package tests
 
 import (
@@ -24,7 +23,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// runnerFakeSwitch is the environment variable that makes this test binary the fake `claude`.
 const runnerFakeSwitch = "JACKIOH_TEST_FAKE_CLAUDE"
 
 // The fake `claude` runs before any test: this binary, started by the script runnerFakeBin
@@ -36,8 +34,8 @@ func init() {
 	}
 }
 
-// runnerFakeClaude is FAKE_CLAUDE: it reads the prompt on stdin, dumps its environment, argv
-// and prompt to FAKE_ENV_DUMP, and answers in Claude Code's stream-json as FAKE_MODE says.
+// runnerFakeClaude is FAKE_CLAUDE: it reads the prompt on stdin, dumps its environment, argv and
+// prompt to FAKE_ENV_DUMP, and answers in Claude Code's stream-json as FAKE_MODE says.
 func runnerFakeClaude() {
 	data, _ := io.ReadAll(os.Stdin)
 	prompt := string(data)
@@ -101,8 +99,7 @@ func runnerFakeClaude() {
 }
 
 // runnerFakeBin writes the fake `claude` to `path`: a script that runs this test binary as the
-// fake. It starts the binary from the repository root, where the harness's packages find
-// `.harness/` as they load; the fake itself never reads its working directory.
+// fake, from the repository root, where the harness's packages find `.harness/` as they load.
 func runnerFakeBin(t *testing.T, path string) {
 	t.Helper()
 	self, err := os.Executable()
@@ -116,7 +113,6 @@ func runnerFakeBin(t *testing.T, path string) {
 	}
 }
 
-// runnerQuote is shlex.quote.
 func runnerQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'" }
 
 type runnerWorld struct {
@@ -147,7 +143,6 @@ func (w *runnerWorld) request(timeout ...int) *runner.RunRequest {
 	}
 }
 
-// runFake is run_fake(mode, timeout=60), its environment patched as mock.patch.dict does.
 func (w *runnerWorld) runFake(mode string, timeout ...int) *runner.RunResult {
 	for k, v := range map[string]string{"FAKE_MODE": mode, "FAKE_ENV_DUMP": w.dump,
 		"BOT_GITHUB_TOKEN": "ghp_" + strings.Repeat("x", 36), "GITHUB_TOKEN": "actions-token-value",
@@ -157,8 +152,8 @@ func (w *runnerWorld) runFake(mode string, timeout ...int) *runner.RunResult {
 	return runner.NewClaudeCli(w.bin, nil, nil).Run(w.request(timeout...))
 }
 
-// The usage the CLI streams is watched during the call: the call stops once the reading
-// crosses the cap, not up to `call_timeout_minutes` later.
+// The usage the CLI streams is watched during the call: the call stops once the reading crosses
+// the cap, not up to `call_timeout_minutes` later.
 func TestRunner_ACallPastItsCapIsStoppedWhileItRuns(t *testing.T) {
 	w := newRunnerWorld(t)
 	seen := []float64{}
@@ -269,8 +264,8 @@ func TestRunner_WhatTheCallLeavesRunningIsKilledAndNothingElse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// alive is `Path(f"/proc/{pid}").exists() and "Z" not in its stat's third field`; a stat
-	// gone between the two reads is a process gone.
+	// alive is `Path(f"/proc/{pid}").exists() and "Z" not in its stat's third field`; a stat gone
+	// between the two reads is a process gone.
 	alive := func() bool {
 		stat, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
 		if err != nil {
@@ -283,7 +278,6 @@ func TestRunner_WhatTheCallLeavesRunningIsKilledAndNothingElse(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	assertFalse(t, alive(), "the daemon the call started is still running")
-	// bystander.poll() is None: it has not exited.
 	var status syscall.WaitStatus
 	reaped, _ := syscall.Wait4(bystander.Process.Pid, &status, syscall.WNOHANG, nil)
 	assertEqual(t, reaped, 0, "an unrelated process was killed")
@@ -300,8 +294,8 @@ func TestRunner_AnAuthFailureIsInfrastructureNotARateLimit(t *testing.T) {
 	assertTrue(t, result.Infra())
 	assertFalse(t, result.RateLimited())
 	assertFalse(t, failed("max turns reached").Infra())
-	// Claude Code with a revoked or mistyped token (CLAUDE_CODE_OAUTH_TOKEN_3, 2026-10-03): it
-	// ran a whole revision's checks and a review on it before this counted as a login.
+	// Claude Code with a revoked or mistyped token (CLAUDE_CODE_OAUTH_TOKEN_3, 2026-10-03): it ran a
+	// whole revision's checks and a review on it before this counted as a login.
 	revoked := "Failed to authenticate. API Error: 401 OAuth access token is invalid."
 	assertTrue(t, failed(revoked).Infra())
 	assertFalse(t, failed(revoked).RateLimited())
