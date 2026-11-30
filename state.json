@@ -23163,6 +23163,13 @@
     "5564": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T20:41:02Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "Otherwise medium: client-only count fix with unit tests; none of the hard triggers hold (not engine rules, AI, cross-crate design, a migration, or ~40 files)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
