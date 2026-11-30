@@ -22458,6 +22458,13 @@
     "5532": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T10:08:57Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "Falls under 'medium for the rest': a client-only fix in one route plus its test file, no engine/AI/cross-crate/migration/big change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
