@@ -22418,13 +22418,14 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-8",
       "queued_at": "2026-11-30T09:23:14Z",
-      "run_id": "46390208231",
+      "run_id": "pending:6178d55b-1796036237",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check": true,
       "spot_check_n": 700,
-      "started_at": "2026-11-30T09:24:22Z",
+      "started_at": "2026-11-30T10:57:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -22631,9 +22632,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T10:57:02Z",
+    "at": "2026-11-30T10:57:52Z",
     "url": "",
-    "what": "build #5535 on claude-4"
+    "what": "spot-check #5531 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-30T10:47:14Z",
@@ -45707,7 +45708,15 @@
         "n": 700,
         "pr": 5531,
         "queued_at": "2026-11-30T10:55:21Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:6178d55b-1796036237",
         "sha": "50d85c361930a9b4166f6559bf7179d36633b8a2",
+        "started_at": "2026-11-30T10:57:52Z",
         "status": "queued",
         "title": "Patch: no deck holds the Dormant Starship: the save and queue checks refuse a card only a rule makes, as its ruling says",
         "tries": 0
