@@ -1,4 +1,4 @@
-//! What a card face shows, computed once from a catalog def and the live view (docs/polish/6-cards.md,
+//! What a card face shows, computed once from a catalog def and the live view (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
 //! Surface B). Pure but for the reader's language (R711000); nothing here is a rule (CLAUDE.md rule 7). A
 //! face with no `in_play` is the card as printed (SPEC §10.10); with `in_play`, as the view says it stands
 //! (R243): its cost, a hand Unit's gained stats (#89 Corpse Eater), `power.rs`'s words, `state.rs`'s states;

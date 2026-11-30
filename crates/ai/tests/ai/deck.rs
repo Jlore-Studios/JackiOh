@@ -1,4 +1,4 @@
-//! AI decks (SPEC §9.9 "Decks", R184; docs/polish/3-ai.md B22, B23).
+//! AI decks (SPEC §9.9 "Decks", R184; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B22, B23).
 //!
 //! B22: `build_ai_deck(rng, size, options)` deals exactly `size` distinct non-token ids of every set (R380), every
 //! `include`d id and no banned one, and the same seed always deals the same deck. B23: over many

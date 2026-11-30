@@ -1,4 +1,4 @@
-// B14 (docs/polish/2-sound.md), R3405001, R3407001: each recipe's graph as it was tuned by ear, a golden per
+// B14 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md), R3405001, R3407001: each recipe's graph as it was tuned by ear, a golden per
 // sound id. sfx.test.ts holds the recipe contract (nothing before `at`, every source stopped, only `out`), which
 // a sound wired or timed differently still keeps; this holds what a sound is made of: every node the recipe
 // makes on the fake context (its kind, type, loop and buffer), when each source starts and stops after `at`,

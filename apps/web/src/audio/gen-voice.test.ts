@@ -1,4 +1,4 @@
-// Polish task 2 (docs/polish/2-sound.md): `gen-voice.mjs` generates by default (B45; B37 covers
+// Polish task 2 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md): `gen-voice.mjs` generates by default (B45; B37 covers
 // `--check`). B45 exits 2 without a synthesizer; macOS is hash-idempotent, removes orphans and
 // rerenders edited lines. R501 renders SAPI lines in the committed M4A format when available.
 // Every run uses a temporary `--root`; CI (Linux) covers the no-synthesizer case. A line's words are

@@ -1,6 +1,6 @@
 //! Leaving the field, coming back, and what travels with a card between zones (SPEC §3.2, §4.5, R11,
 //! R13, R47, R57, R64, R76, R78, R83, R174, R175). Found by the polish-4 edge-case hunt
-//! (docs/polish/4-edge-cases.md, lenses L1, L2 and L8).
+//! (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lenses L1, L2 and L8).
 //!  - R174: #50 K-Pop Fanatic's delayed steal fizzles on a target that has left the field since it was
 //!    chosen, even when the same card is back — bounced and replayed, or returned by Reborn — and on
 //!    a target dormant under a Stack pile when it fires (R13, R76).

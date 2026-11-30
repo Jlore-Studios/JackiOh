@@ -1,4 +1,4 @@
-// Polish task 7, B25, B26, B27, B33, B43 and B44 (docs/polish/7-mobile-ux.md, Surface S5, S6, S8, S11).
+// Polish task 7, B25, B26, B27, B33, B43 and B44 (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, Surface S5, S6, S8, S11).
 // Set `glow` directly to test board handling rather than its derivation (glow.test.ts).
 // Settings use public `writeSettings`; each test starts from defaults.
 

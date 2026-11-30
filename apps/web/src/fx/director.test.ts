@@ -1,4 +1,4 @@
-// Polish 1 (docs/polish/1-animations.md, S8): effects director tests, B32–B35.
+// Polish 1 (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S8): effects director tests, B32–B35.
 // Public seams only; 5 ms frames make every multiple-of-five delay land exactly on its due frame.
 
 import { afterEach, describe, expect, it } from "vitest";

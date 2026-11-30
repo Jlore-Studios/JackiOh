@@ -1,4 +1,4 @@
-// The card pool as a grid of full cards (docs/polish/6-cards.md, Surface D). Every entry is a `div.db-item`
+// The card pool as a grid of full cards (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface D). Every entry is a `div.db-item`
 // holding the card, `card-pool-<id>` (`data-held-by` when a compared deck holds it, R251: a card is its
 // catalog id, so one copy per trio), and `db-add-<id>`, the "+" that adds it in one tap. A click, right-click
 // or long-press opens the detail view ("Add to <deck>"). A resting mouse opens a preview only on a card whose

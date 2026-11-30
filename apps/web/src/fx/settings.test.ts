@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md, behaviors B6 and B7: the effects settings store (S3). `localStorage` must
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, behaviors B6 and B7: the effects settings store (S3). `localStorage` must
 // only ever be touched inside try/catch: a missing, throwing or full storage and unparsable JSON fall back
 // to the defaults without throwing, and `setFxSettings` keeps working in memory.
 

@@ -1,4 +1,4 @@
-// The cue planner (docs/polish/1-animations.md S6, S7): pure, it turns one animation entry into the
+// The cue planner (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md S6, S7): pure, it turns one animation entry into the
 // effects that decorate it, reading only its arguments, never the DOM.
 // R200: effects pace nothing. Every delay and duration derives from the entry's `durationMs` (D): an
 // effect starts inside the entry (0 <= delay <= D), a projectile lands inside it (delay + flight <= D)
@@ -289,7 +289,7 @@ export function sourceAnchor(
   return null;
 }
 
-/* R2784000: the generic rows drawn as motifs (docs/polish/9-card-animations.md) */
+/* R2784000: the generic rows drawn as motifs (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md) */
 
 /** The default look each delegated row draws its motif in: its old preset's flavor, else Holy or Dark. */
 const MOTIF_ROW_LOOK = {

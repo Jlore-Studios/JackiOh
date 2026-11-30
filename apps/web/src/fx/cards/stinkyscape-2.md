@@ -2,7 +2,7 @@
 
 Stinkyscape's pass over the second half of its animation table, `stinkyscape-2.json5`
 (`stinkyscape-091` to the end, the set's `stinkyscape-t-*` tokens included;
-`docs/polish/9-card-animations.md`, "A set's pass"): one row per card of the file, in its order.
+`https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`, "A set's pass"): one row per card of the file, in its order.
 `stinkyscape-2.test.ts` holds every row's name, type, entry and scale to the catalog and the table,
 and the table to the pass's floor. Part one, `001` to `090`, is its own sub-issue of #2782.
 

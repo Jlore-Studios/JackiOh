@@ -2,7 +2,7 @@
 //! B10 (SPEC's wording vs the rulings index) is not tested: `spec check` reads ids and test names.
 //! Each hook is a test-only `ConditionHook` built per test (`Hooks::new`; thread-local, SURFACE §8).
 //!
-//! First match wins (docs/polish/7-mobile-ux.md, S2): game over; a field card not the viewer's; a
+//! First match wins (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, S2): game over; a field card not the viewer's; a
 //! hand card outside the viewer's own main phase or with a prompt open; a face with no hook -> false.
 //! Else the hook's answer, and the key is absent, never `false`.
 //! R196 is proved too, through a real `fuse` (R77): a fused card's hooks are its ingredients', or-ed.

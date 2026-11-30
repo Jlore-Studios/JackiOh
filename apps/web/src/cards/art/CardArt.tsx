@@ -1,4 +1,4 @@
-// The art in a card's window (docs/polish/6-cards.md, Surface A, B6).
+// The art in a card's window (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface A, B6).
 // It is aria-hidden and names nothing, so a face-down card cannot leak (CLAUDE.md rule 7).
 // R503: read the motif from the printed name or closest catalog (`useDefResolver`), keeping a
 // card's art consistent across zones.

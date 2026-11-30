@@ -1,4 +1,4 @@
-//! The search's building blocks against docs/polish/3-ai.md §Surface: `lineStatus`, a closed line's
+//! The search's building blocks against https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md §Surface: `lineStatus`, a closed line's
 //! score, `replayLine`, `beamSearch`, `findLethal`, `decide`, `playAiTurn`, and sweep clock.
 
 use std::cell::Cell;

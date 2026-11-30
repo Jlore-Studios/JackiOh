@@ -1,4 +1,4 @@
-// Polish 6, slice B: the rules-text tokenizer and the glossary (docs/polish/6-cards.md, behaviors B10–B11), now
+// Polish 6, slice B: the rules-text tokenizer and the glossary (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, behaviors B10–B11), now
 // jackioh-shared's (#3106): the glossary is its data file and the tokenizer is asked of the module (`richWords`),
 // so these still hold what a face prints to the spec; the rendered half of B10 is in CardFace.test.tsx. The glossary's rules are its
 // own reviewed data, in a player's words (#133), so nothing here compares a sentence with the spec's:

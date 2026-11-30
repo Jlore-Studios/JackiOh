@@ -1,4 +1,4 @@
-// Inspect: hover preview, touch sheet and the deck builder's detail view (docs/polish/6-cards.md,
+// Inspect: hover preview, touch sheet and the deck builder's detail view (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
 // Surface C). cards/index.ts re-exports the public names from here; nothing inside cards/ imports
 // this barrel but inspect's own tests. It holds only the names some importer takes through it.
 

@@ -1,4 +1,4 @@
-// The effects layer's contract (docs/polish/1-animations.md, Surface S1).
+// The effects layer's contract (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, Surface S1).
 
 import type { CardType, GameEvent, KeywordKind, PlayerId, PlayerView, Rarity, Row, Tag } from "@jackioh/shared";
 import type { ArtPlane } from "../cards/art/pictures.ts";

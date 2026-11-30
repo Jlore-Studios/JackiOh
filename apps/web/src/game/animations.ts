@@ -4,7 +4,7 @@
 // vocabulary from `contract.ts`. The runner owns timing only: it holds the stream at one entry at a time
 // so the board can swap to the next view once that motion has finished, and publishes the `AnimatingMap`
 // the board turns into `data-animating="<eventType>"`. The effects layer (`apps/web/src/fx`,
-// docs/polish/1-animations.md) decorates this stream and paces nothing (R200).
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md) decorates this stream and paces nothing (R200).
 
 import type { CardType, GameEvent, GameEventType, PlayerId, PlayerView, Zone } from "@jackioh/shared";
 
@@ -73,7 +73,7 @@ export type AnimationSpec = {
    * `<side>` the viewer-relative side. `target` resolves it against a real event and view.
    */
   testid: string;
-  /** The effect recipe that decorates this row (docs/polish/1-animations.md, S7). Absent: no effect. */
+  /** The effect recipe that decorates this row (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S7). Absent: no effect. */
   fx?: FxDescriptor;
 };
 
@@ -1720,7 +1720,7 @@ export type AnimationQueue = {
 };
 
 /**
- * What the effects layer hears from the runner (docs/polish/1-animations.md, S4). It listens and
+ * What the effects layer hears from the runner (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S4). It listens and
  * never answers: no signal listener can hold, extend or reschedule an entry (R200).
  */
 export type RunnerSignal =

@@ -1,4 +1,4 @@
-// Prints an `ArtSpec` as a `data:image/svg+xml,…` URI (docs/polish/6-cards.md, Surface A, B3): no
+// Prints an `ArtSpec` as a `data:image/svg+xml,…` URI (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface A, B3): no
 // <text>, <title>, `href` or external reference (its `url(…)`s are its own gradients), percent-encoded
 // in full so it sits inside a CSS `url("…")` in any browser and in jsdom's style parser.
 //

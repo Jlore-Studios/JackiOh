@@ -1,4 +1,4 @@
-// Procedural sound effects (docs/polish/2-sound.md, "sfx.ts"; B14, B15, B16): one sfxr-style recipe
+// Procedural sound effects (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "sfx.ts"; B14, B15, B16): one sfxr-style recipe
 // per `SfxId`. It stays within its returned span, connects only into `out` below peak 1, uses positive
 // exponential ramps, and relies only on Web Audio that the test fake implements.
 // Cypress imports this file alone, so it imports only small leaf modules; local recipe values need no

@@ -1,4 +1,4 @@
-// Polish 1 (docs/polish/1-animations.md, B46–B48): the stage cues. The board shows the view from before
+// Polish 1 (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, B46–B48): the stage cues. The board shows the view from before
 // a burst until the whole burst has played (BUILD M5-T4), so the layer carries a moved card with a
 // stand-in (B46), hides a card the burst has taken away (B47) and aims an attacker's lunge (B48).
 

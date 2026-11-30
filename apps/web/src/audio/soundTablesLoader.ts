@@ -1,4 +1,4 @@
-// Sound tables loader (docs/polish/2-sound.md; #4130).
+// Sound tables loader (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md; #4130).
 //
 // The sound tables (`card-audio.json5`, `voice-manifest.json`, `voice-text.json`, `music-manifest.json`,
 // `music-cards.json`) and the JSON5 parser load lazily on first sound, first unlock or route intent,

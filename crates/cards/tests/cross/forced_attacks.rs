@@ -1,5 +1,5 @@
 //! Forced attacks and whose side their target is on, and when a run is over (SPEC §4.2, §6.3 Forced
-//! attack, R53, R96, R173, R174). Found by the polish-4 edge-case hunt (docs/polish/4-edge-cases.md,
+//! attack, R53, R96, R173, R174). Found by the polish-4 edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md,
 //! lenses L1 and L5).
 //!  - R173: a forced attack is made on an enemy. When #86 "Miss" Mrow dies to #9 Moths to the
 //!    Flame's strike back and its Death steals Moths, the rest of the run is on Moths's new side and

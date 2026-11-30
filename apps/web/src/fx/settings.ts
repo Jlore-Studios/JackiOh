@@ -1,4 +1,4 @@
-// The viewer's effects settings (docs/polish/1-animations.md, Surface S3): speed (R201, R435), intensity,
+// The viewer's effects settings (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, Surface S3): speed (R201, R435), intensity,
 // a motion override and Big moments (R2785000), kept per browser under `FX_SETTINGS_KEY`; the runner reads `getFxSettings()`
 // at every enqueue. Storage is optional and nothing here throws on it. Every value read back is
 // normalized field by field, so a stale or hand-edited entry can never leave R201's range.

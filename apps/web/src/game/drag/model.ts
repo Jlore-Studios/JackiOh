@@ -1,4 +1,4 @@
-// Drag to play, as data (docs/polish/7-mobile-ux.md S9, B34, B35).
+// Drag to play, as data (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S9, B34, B35).
 //
 // A drag is two clicks with the pointer held down between them: the press is the click that
 // picks the source up, the release is the click that puts it down. So this module adds no rule

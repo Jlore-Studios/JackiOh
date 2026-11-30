@@ -1,4 +1,4 @@
-// R2803000: the audit's tier test over every fx/cards table entry (docs/polish/9-card-animations.md,
+// R2803000: the audit's tier test over every fx/cards table entry (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md,
 // "The tables"): every cue its gallery play plans ends within its entry plus FX_MAX_TAIL_MS (R200);
 // every set piece's hold stays within SET_PIECE_HOLD_CAP_MS, and only one set piece holds per action
 // (SET_PIECES_PER_ACTION, R2785000). Planned as the board's effects layer plans it: remember, then

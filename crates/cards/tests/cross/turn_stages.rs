@@ -1,5 +1,5 @@
 //! The stages of the turn loop, each settled before the next (SPEC §2.2, §6.2, §10.3, R44, R62, R68,
-//! R152). Found by the polish-4 edge-case hunt (docs/polish/4-edge-cases.md, lens L8).
+//! R152). Found by the polish-4 edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lens L8).
 //!  - R62, §10.3: what a stage's events wake resolves before the next stage: the end-of-turn trap
 //!    window, the start-of-turn delayed effects, and cleanup, ahead of the turn-cap check (R68, §4.5).
 //!  - R44, R152: the AI turn #96 My Pawn hands over goes on after the other player answers a question.

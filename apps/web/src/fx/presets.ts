@@ -1,5 +1,5 @@
 /**
- * Particle physics per preset (docs/polish/1-animations.md, S5). CLAUDE.md rule 9: this table is
+ * Particle physics per preset (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S5). CLAUDE.md rule 9: this table is
  * where every particle number lives. Blood and frost are R502's (#27 Blood Ridden's price, #21
  * Hinder's cracked crystals) and serve any card's mark drawn in crimson or cyan (R437). Every
  * `life[1]` stays at or under FX_MAX_PARTICLE_LIFE_MS, so no burst outlives the runner's tail (R200).

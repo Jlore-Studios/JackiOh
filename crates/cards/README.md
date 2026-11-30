@@ -225,7 +225,7 @@ every Radiant face meets R275's standard (`tests/cross/radiant_standard.rs` agai
 - A face's own `type` (C+ #22 Blood Moon's Radiant face is a Field Trap) and `xStats` (C+ #69).
 
 `flavor` (R1437000) is what kind of thing the card is, one of the engine's fifteen `Flavor` names,
-chosen by `docs/polish/8-flavor.md`. It picks the card's animations and nothing else: no rule, pool or
+chosen by `https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md`. It picks the card's animations and nothing else: no rule, pool or
 AI reads it, `catalog check` holds it to the fifteen, and a patch reads the catalog without it, so a
 flavor-only change needs no fragment.
 

@@ -747,7 +747,7 @@
 }
 
 /* A phone: the face narrower beside its changes, the name lists in two columns, and every name a
-   finger's 44 px target (docs/polish/7-mobile-ux.md). */
+   finger's 44 px target (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md). */
 @media (max-width: 600px) {
   .tavern.app-shell .patch {
     padding: 16px 14px 18px;

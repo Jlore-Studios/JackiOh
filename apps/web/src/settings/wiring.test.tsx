@@ -1,4 +1,4 @@
-// The settings panel as the integration branch wires it (docs/polish/reference.md, "Who owns what"): every
+// The settings panel as the integration branch wires it (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md, "Who owns what"): every
 // control writes its owner's store and the surface reading it changes at once, on a board behind the
 // panel. "Hover previews" also gates task 6's enlarged preview, "Reduce motion" task 1's effects layer.
 

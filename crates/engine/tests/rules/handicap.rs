@@ -1,4 +1,4 @@
-//! The per-seat handicap (SPEC §9.9; R180–R184, R290, R3582000; docs/polish/3-ai.md B1–B8).
+//! The per-seat handicap (SPEC §9.9; R180–R184, R290, R3582000; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B1–B8).
 //!
 //! Practice gives the AI seat more resources than a human; the tutorial's opponent (AI_TUTORIAL,
 //! R290) gets fewer. A game with no handicap must hash and replay exactly as before the field existed.

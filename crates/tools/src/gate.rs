@@ -1,5 +1,5 @@
 //! `cargo jackioh gate [--full] [--shard k/K] [--out dir]` and `cargo jackioh gate merge [dir]`: the
-//! AI's quality gates (docs/polish/3-ai.md B28–B31, B42, SPEC §9.9; SURFACE §12). `jackioh_ai::gate`
+//! AI's quality gates (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31, B42, SPEC §9.9; SURFACE §12). `jackioh_ai::gate`
 //! plays and measures the games; this file turns a run into a pass or a fail.
 //!
 //! Three matchups, the subject alternating seats: `ai-vs-random` (B28, the Easy AI against §10.7's
@@ -887,7 +887,7 @@ fn gate_matchup(matchup: Matchup, full: bool, shard: Option<GateShard>, out: &Pa
     problems
 }
 
-// The perf gate (docs/polish/3-ai.md "Budgets", SPEC §9.9): a decision at the browser's budget stays
+// The perf gate (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md "Budgets", SPEC §9.9): a decision at the browser's budget stays
 // under AI_GATE.maxDecisionMs as the development machine would time it. The node budget is asserted
 // exactly; the clock is read against a yardstick (`AI_GATE.calibrationGames` random-policy games,
 // scaled by `calibrationRefMs`), since a wall-clock limit failed whenever the machine was busy. The
@@ -980,7 +980,7 @@ pub(crate) fn wide_state(name: &str, setup: &Value) -> GameState {
 }
 
 /// #1240: the pinned positions, by name: decisions found slow, two by the improve screen of
-/// 2026-10-16 (`training/history/improve-cycle-2026-10-16.md`) and one whose search ended the turn
+/// 2026-10-16 (`https://github.com/Jlore-Studios/JackiOh/blob/a1482b7ece3b8489c5fafd0835e58f5fa32ed1f3/training/history/improve-cycle-2026-10-16.md`) and one whose search ended the turn
 /// into the other side's Cognitive Offloading (#1337), captured as the true state, the deciding seat
 /// and its stream (`crates/ai/tests/ai/pinned.rs` says how).
 const PINNED: [(&str, &str); 3] = [

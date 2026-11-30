@@ -1,4 +1,4 @@
-// R2803000: the audit's coverage test over every fx/cards table (docs/polish/9-card-animations.md,
+// R2803000: the audit's coverage test over every fx/cards table (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md,
 // "The tables"): at least FX_COVERAGE_FLOOR of the catalog's non-token cards wears an entry other
 // than `none`; every Spell, Field Spell, Trap and Field Trap has a `cast` (or a recipe or set piece
 // of its own, or the one `none` a Starship part may wear; R3332000: a Field Spell's own `entrance`, which

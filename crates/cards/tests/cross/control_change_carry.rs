@@ -1,5 +1,5 @@
 //! What a card's "you" follows once it changes sides (SPEC §6.2, §8 Conventions: "'Your' means the
-//! controller", R171, R384, R3044000). Found by the polish-4 edge-case hunt (docs/polish/4-edge-cases.md,
+//! controller", R171, R384, R3044000). Found by the polish-4 edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md,
 //! lens L1).
 //!  - #79 Twinspell's "Activate: The next Spell you play this turn gains Echo +1" is its controller's to
 //!    use: stolen, it is the thief who activates it and whose next Spell echoes (until #3044 its grant was

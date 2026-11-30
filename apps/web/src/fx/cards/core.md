@@ -1,6 +1,6 @@
 # Core's card animations (#2793)
 
-Core's pass over its animation table, `core.json5` (`docs/polish/9-card-animations.md`, "A set's
+Core's pass over its animation table, `core.json5` (`https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`, "A set's
 pass"): one row per Core card, tokens included, in catalog order. `core.test.ts` holds every row's
 name, type, entry and scale to the catalog and the table, and the table to the pass's floor.
 
@@ -166,7 +166,7 @@ part (F) builds #88 and #100.
 ## New motifs
 
 Three events no motif read come up on three or more Core cards each, so each got a shared motif
-(`docs/polish/9-card-animations.md`, "Drawn in #2793") rather than a recipe per card.
+(`https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`, "Drawn in #2793") rather than a recipe per card.
 
 | Motif | Reads | Core cards |
 |---|---|---|

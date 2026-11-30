@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md, behavior B29: the frame loop (S5), its frames, visibility and `now` driven by hand.
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, behavior B29: the frame loop (S5), its frames, visibility and `now` driven by hand.
 
 import { describe, expect, it, vi } from "vitest";
 

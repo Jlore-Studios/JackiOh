@@ -5,7 +5,7 @@
 //!     the time the state check returns (§4.5 step 4), so only the `destroyed` it went out with tells.
 //!   * R212: did a card arrive where it is now after an event, or change hands after it?
 //!
-//! No instance field records a stay (docs/polish), and a sequence a prompt splits resumes in a later
+//! No instance field records a stay (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md), and a sequence a prompt splits resumes in a later
 //! action whose events begin after the pause, so R174 is also kept in state (`exit_mark`).
 
 use indexmap::{IndexMap, IndexSet};

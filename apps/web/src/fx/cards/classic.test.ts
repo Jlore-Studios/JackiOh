@@ -2,7 +2,7 @@
 // every non-Unit and an aura on every Field Spell, its three marquee entrances (R670), and its three
 // Flourishes (fx/cards/classic/), each drawn on its play's events inside its entry (R200) and never for a
 // play the seat cannot read (R202), planned the way FxLayer plans them: remember, then plan. As a set's
-// pass asks (docs/polish/9-card-animations.md, "A set's pass"), every hook names a drawn motif, every play's
+// pass asks (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md, "A set's pass"), every hook names a drawn motif, every play's
 // motif draws on its gallery fixture as that card's play (none for a hidden one), and classic.md, the pass's
 // per-card table, holds one row per Classic card that matches the catalog and the table. R3389001: its
 // eleven Legendaries and Mythics are signatures (classic/signatures.test.ts plays them), nine of them with

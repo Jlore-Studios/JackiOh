@@ -1,4 +1,4 @@
-//! The AI's board evaluation (SPEC §9.9 "Evaluation"; docs/polish/3-ai.md B13).
+//! The AI's board evaluation (SPEC §9.9 "Evaluation"; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B13).
 //!
 //! The weights in AI_EVAL are tuning defaults the builder may change, so nothing here pins a number
 //! `evaluate` returns. What is pinned is the ordering the behavior states: a won game over any

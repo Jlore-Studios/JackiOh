@@ -1,4 +1,4 @@
-//! R171 and R172 at the verb level (SPEC §4.1, §11; docs/polish/4-edge-cases.md behaviors 7, 8 and
+//! R171 and R172 at the verb level (SPEC §4.1, §11; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md behaviors 7, 8 and
 //! 10 to 14). A change of control on the field is an entry: the card takes the current turn as its
 //! `summonedTurn` and a fresh exertion, on every path that changes control and on nothing else.
 //! R172: a stolen unit dies as its controller's. `control_change_property.rs` checks the same rows
