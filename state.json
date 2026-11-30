@@ -21953,20 +21953,16 @@
     "what": "build #5501 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-11-30T04:16:55Z",
+    "at": "2026-11-30T04:28:36Z",
     "notes": [
-      "delivered plan #5470 on claude-7 (run 46351581715): planned",
-      "delivered plan #5497 on muse (run 46351506762): planned",
-      "delivered suggest on claude-8 (run 46349594756): suggested",
-      "started build #5470 on claude-7 (run 46352573164)",
-      "started revise #5388 on muse (run 46352648129)",
-      "started plan #5497 on claude-8 (run 46352714418)",
-      "started plan #5500 on gpt (run 46352779549)",
-      "started plan #5501 on claude-8 (run 46352844952)",
+      "delivered plan #5501 on claude-8 (run 46352844952): planned",
+      "delivered review #5499 on muse (run 46351381229): approved",
+      "delivered review #5495 on muse (run 46347331687): approved",
+      "delivered revise #5423 on muse (run 46345682332): built",
+      "started build #5501 on claude-8 (run 46353901253)",
       "nothing more to start: nothing is queued",
       "pruned 1 plan file(s) older than 7 days",
-      "#5501: typed it Task",
-      "#5500: typed it Task"
+      "runner gate: started 2 of 2 waiting run(s) (run 46249871461 on bot/issue-5417, run 46353731373 on bot/issue-5313)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22672,7 +22668,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T04:16:55Z",
+  "loop_tick": "2026-11-30T04:28:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
