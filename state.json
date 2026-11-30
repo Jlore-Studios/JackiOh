@@ -45448,6 +45448,14 @@
         "title": "Patch: every refusal the server sends a player reads in Chinese for a Chinese reader",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-11-30T03:10:34Z",
+        "number": 5448,
+        "reason": "The gap is real (the judge replays a seed by number at scripts/fuzz-slice.sh:109, and every deal is one shuffle of the whole sorted FUZZ_POOL at crates/tools/src/fuzz.rs:558-607), but the proposal counts any failing game that holds a new card against the change, and every card-adding commit since the slice landed was a set of 26 to 232 cards (#5305 alone added 232 of a 1,466-entry catalog), so nea",
+        "title": "Patch: the merge queue's fuzz slice replays a failed game's own decks on main's build, not its seed number, so a pull request that adds cards is judged on the game that failed",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -46336,6 +46344,13 @@
         "number": 5454,
         "reason": "The bug is real and worth fixing: the server sends refusals like \"no player has that username\" (social/friends.rs:228), \"This lobby is full.\" (lobby/mod.rs:680) and \"a new server is taking over; try again\" (api/http.rs:234) with no zh-CN.json entry, and the client passes them through t() (FriendRows.tsx:74, LobbyScreen.tsx:105). But the scan as proposed turns on `web`, its 8 unit shards (at their",
         "title": "Patch: every refusal the server sends a player reads in Chinese for a Chinese reader",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-11-30T03:10:34Z",
+        "number": 5448,
+        "reason": "The gap is real (the judge replays a seed by number at scripts/fuzz-slice.sh:109, and every deal is one shuffle of the whole sorted FUZZ_POOL at crates/tools/src/fuzz.rs:558-607), but the proposal counts any failing game that holds a new card against the change, and every card-adding commit since the slice landed was a set of 26 to 232 cards (#5305 alone added 232 of a 1,466-entry catalog), so nea",
+        "title": "Patch: the merge queue's fuzz slice replays a failed game's own decks on main's build, not its seed number, so a pull request that adds cards is judged on the game that failed",
         "why": "rejected by the judge"
       }
     ],
