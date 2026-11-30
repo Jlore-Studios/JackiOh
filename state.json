@@ -23082,12 +23082,11 @@
     "what": "build #5535 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-30T15:23:59Z",
+    "at": "2026-11-30T15:33:16Z",
     "notes": [
-      "delivered build #5314 on claude-8 (run 46444806153): interrupted",
-      "started build #5314 on claude-4 (run 46450352772)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered build #5535 on claude-8 (run 46442954964): interrupted",
+      "started build #5535 on claude-6 (run 46452192477)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23793,7 +23792,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T15:23:59Z",
+  "loop_tick": "2026-11-30T15:33:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
