@@ -45432,6 +45432,14 @@
         "title": "Patch: a request that changes something runs to its end on the server, even when the player's connection drops midway",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-11-30T03:10:27Z",
+        "number": 5456,
+        "reason": "The bug is real: `recursion_log::kept` (crates/engine/src/recursion_log.rs:82-99) starts the log only once the game holds an Infinite Assault or Plagiarized card, so a Plagiarized card made mid-game, for example by Call to Chaos FvH's Plagiarized entry, reads nothing from before it appeared; but the fix puts the log into every new game's state, which R4589000 rejected as 'always on', moves the pin",
+        "title": "Patch: a Plagiarized card made mid-game reads every play and death of the game, not only those after it appeared",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -46306,6 +46314,13 @@
         "number": 5459,
         "reason": "The bug class is real (six per-handler fixes in three days, and `remove_account` commits the profile's removal at `api/auth.rs:277` before `delete_user` at `:287`), but running every POST to its end in `run_route` would change behaviour that R5440000's proving test `r5440000_a_cut_off_pairing_seek_leaves_the_waiting_seek_listed` (`tests/api/daily.rs:3868`) checks through the real router: today tha",
         "title": "Patch: a request that changes something runs to its end on the server, even when the player's connection drops midway",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-11-30T03:10:27Z",
+        "number": 5456,
+        "reason": "The bug is real: `recursion_log::kept` (crates/engine/src/recursion_log.rs:82-99) starts the log only once the game holds an Infinite Assault or Plagiarized card, so a Plagiarized card made mid-game, for example by Call to Chaos FvH's Plagiarized entry, reads nothing from before it appeared; but the fix puts the log into every new game's state, which R4589000 rejected as 'always on', moves the pin",
+        "title": "Patch: a Plagiarized card made mid-game reads every play and death of the game, not only those after it appeared",
         "why": "rejected by the judge"
       }
     ],
