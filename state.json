@@ -21007,8 +21007,17 @@
     "what": "plan #5365 on muse"
   },
   "last_sweep": {
-    "at": "2026-11-30T00:40:53Z",
-    "notes": [],
+    "at": "2026-11-30T00:47:33Z",
+    "notes": [
+      "#5365 needs a plan",
+      "#5366 needs a plan",
+      "delivered build #5474 on muse (run 46327894847): built",
+      "started review #5478 on muse (run 46331182423)",
+      "started revise #5422 on claude-8 (run 46331237122)",
+      "started plan #5366 on claude-4 (run 46331294675)",
+      "started plan #5365 on muse (run 46331348147)",
+      "nothing more to start: nothing is queued"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -21713,7 +21722,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T00:40:53Z",
+  "loop_tick": "2026-11-30T00:47:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
