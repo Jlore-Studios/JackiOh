@@ -6,8 +6,8 @@ package plan
 // now it waited for a person however clear it was. So the next survey judges such suggestions again
 // before its own work (`Unjudged`, the plan's `rejudge`), usually on another subscription, and
 // delivery puts the judge's word on each as a comment (`deliver.Deliverer.applyRejudged`). One the
-// judge still cannot answer after `RejudgeTries` surveys is left to a person, with a comment that says
-// so.
+// judge still cannot answer after `RejudgeTries` surveys is closed (`CloseRejected`, #5483): no
+// suggestion waits for a person.
 
 import (
 	"sort"
@@ -23,7 +23,7 @@ import (
 // RejudgeMax is how many unanswered suggestions one survey judges again before its own work.
 var RejudgeMax = 3
 
-// RejudgeTries is how many surveys try to judge a suggestion again before it is left to a person.
+// RejudgeTries is how many surveys try to judge a suggestion again before it is closed unjudged.
 var RejudgeTries = 3
 
 // JudgeMarker marks the bot's comment that carries the judge's word on a suggestion opened without
