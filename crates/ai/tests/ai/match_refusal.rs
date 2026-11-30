@@ -125,7 +125,10 @@ mod surface_play_match_when_a_controller_misbehaves {
 
         assert_eq!(record.thrown.len(), 1);
         assert_eq!(record.thrown[0].seat, PlayerId::P1);
-        assert!(record.thrown[0].message.contains("scripted controller failure"));
+        assert_eq!(
+            record.thrown[0].message, "controller random threw: scripted controller failure",
+            "the message names the controller that threw"
+        );
         assert!(record.result.is_none());
         assert!(record.rejected.is_empty());
         // The log stops at the throw, and what it holds still replays to the record's hash.

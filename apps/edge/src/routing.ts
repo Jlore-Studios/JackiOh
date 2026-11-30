@@ -95,7 +95,9 @@ export async function edgeCachedRead(
     console.warn("edge.cache_unreadable", error);
   }
   const answer = await load();
-  if (answer.status === 200 && /\bpublic\b/u.test(answer.headers.get("Cache-Control") ?? "")) {
+  const control = answer.headers.get("Cache-Control");
+  // Stryker disable next-line StringLiteral: the ?? "" stands in only for a missing Cache-Control, and any stand-in without the word public keeps nothing, as "" does.
+  if (answer.status === 200 && /\bpublic\b/u.test(control ?? "")) {
     waitUntil(
       cache.put(request, answer.clone()).catch((error: unknown) => {
         console.warn("edge.cache_unwritten", error);
@@ -169,7 +171,7 @@ export function nextDueOf(body: unknown): number | null | undefined {
   if (typeof body !== "object" || body === null || !("nextDueAt" in body)) return undefined;
   const at = body.nextDueAt;
   if (at === null) return null;
-  return typeof at === "number" && Number.isFinite(at) ? at : undefined;
+  return Number.isFinite(at) ? (at as number) : undefined;
 }
 
 /** The server's settings that wrangler.jsonc's `vars` hold, one set per environment. */

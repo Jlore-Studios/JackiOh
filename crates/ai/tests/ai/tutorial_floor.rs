@@ -75,4 +75,35 @@ mod r2201000_the_ai_against_a_human_who_cannot_lose {
             );
         }
     }
+
+    #[test]
+    fn r2201000_the_solver_spends_no_node_on_a_lethal_against_a_hero_that_cannot_fall() {
+        let floored = board(true);
+        let counter = create_node_counter(AI_BUDGET.lethal_nodes, None);
+        let found = find_lethal(
+            std::slice::from_ref(&floored),
+            AI,
+            &counter,
+            AI_BUDGET.lethal_nodes,
+            Prices::NONE,
+        );
+        assert_eq!(found, None);
+        assert_eq!(
+            counter.used(),
+            0,
+            "nothing is searched on a hero that cannot fall"
+        );
+
+        let open = board(false);
+        let counter = create_node_counter(AI_BUDGET.lethal_nodes, None);
+        let found = find_lethal(
+            std::slice::from_ref(&open),
+            AI,
+            &counter,
+            AI_BUDGET.lethal_nodes,
+            Prices::NONE,
+        );
+        assert!(found.is_some(), "a 9/9 into a hero at 1 is lethal");
+        assert!(counter.used() > 0);
+    }
 }

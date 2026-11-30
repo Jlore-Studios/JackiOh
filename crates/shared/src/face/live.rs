@@ -609,8 +609,12 @@ pub fn named_face(words: Words, view: &PlayerView, named: &NamedCard) -> Option<
         type_: face_type,
         radiant: named.radiant,
         live_cost: named.cost,
+        live_embiggen_cost: None,
+        fixed_x: None,
+        live: None,
         in_play: Some(InPlay::default()),
-        ..FaceSource::default()
+        chinese: None,
+        tags: None,
     };
     Some(face_model(words, &source, &Lookup { defs: &defs }))
 }

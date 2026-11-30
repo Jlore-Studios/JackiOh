@@ -68,6 +68,17 @@ fn stacks_of(stacks: &[i32; 9], kind: AssaultUpgradeKind) -> i32 {
     stacks[at]
 }
 
+/// IA3: what one kind's held stacks add: its stacks times its amount per stack.
+fn held_amount(stacks: &[i32; 9], kind: AssaultUpgradeKind) -> i32 {
+    stacks_of(stacks, kind) * upgrade_row(kind).0
+}
+
+/// IA2: whether a normal level tries the card step first: the seed's roll under
+/// `ASSAULT_CARD_STEP_PERCENT` ([[R4579000]]).
+pub(super) fn card_step_first(rng: &mut Rng) -> bool {
+    rng.int(PERCENT) < ASSAULT_CARD_STEP_PERCENT
+}
+
 /// IA2: a card step: up to `ASSAULT_CARD_STEP` slots promoted one rarity, lowest first, never past
 /// the level's ceiling. True when any slot moved.
 fn card_step(slots: &mut [i32; 5], level: u8) -> bool {
@@ -86,7 +97,7 @@ fn card_step(slots: &mut [i32; 5], level: u8) -> bool {
 /// IA3: one stack of one upgrade, drawn by weight among the rows allowed at this level that hold
 /// fewer than their most stacks. Bigger Dataset also grows the slots of the rarity holding the
 /// most, the lower on a tie. None when no upgrade is left.
-fn upgrade_draw(
+pub(super) fn upgrade_draw(
     slots: &mut [i32; 5],
     stacks: &mut [i32; 9],
     level: u8,
@@ -216,7 +227,7 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
             &mut slots,
             &mut stacks,
             level,
-            rng.int(PERCENT) < ASSAULT_CARD_STEP_PERCENT,
+            card_step_first(&mut rng),
             &mut rng,
         ) {
             escalations.push(escalation);
@@ -264,18 +275,12 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
 
         // d. Handicap: Easy's resources, then every held stack, then the level's health.
         let mut handicap = ASSAULT_BASE_HANDICAP;
-        handicap.extra_opening_cards += stacks_of(&stacks, AssaultUpgradeKind::OpeningCards)
-            * upgrade_row(AssaultUpgradeKind::OpeningCards).0;
-        handicap.deck_size = ASSAULT_DECK_SIZE
-            + stacks_of(&stacks, AssaultUpgradeKind::DeckSize) * upgrade_row(AssaultUpgradeKind::DeckSize).0;
-        handicap.mana_bonus +=
-            stacks_of(&stacks, AssaultUpgradeKind::ManaBonus) * upgrade_row(AssaultUpgradeKind::ManaBonus).0;
-        handicap.mana_cap +=
-            stacks_of(&stacks, AssaultUpgradeKind::ManaCap) * upgrade_row(AssaultUpgradeKind::ManaCap).0;
-        handicap.extra_draws_per_turn +=
-            stacks_of(&stacks, AssaultUpgradeKind::ExtraDraw) * upgrade_row(AssaultUpgradeKind::ExtraDraw).0;
-        let armor =
-            stacks_of(&stacks, AssaultUpgradeKind::HeroArmor) * upgrade_row(AssaultUpgradeKind::HeroArmor).0;
+        handicap.extra_opening_cards += held_amount(&stacks, AssaultUpgradeKind::OpeningCards);
+        handicap.deck_size = ASSAULT_DECK_SIZE + held_amount(&stacks, AssaultUpgradeKind::DeckSize);
+        handicap.mana_bonus += held_amount(&stacks, AssaultUpgradeKind::ManaBonus);
+        handicap.mana_cap += held_amount(&stacks, AssaultUpgradeKind::ManaCap);
+        handicap.extra_draws_per_turn += held_amount(&stacks, AssaultUpgradeKind::ExtraDraw);
+        let armor = held_amount(&stacks, AssaultUpgradeKind::HeroArmor);
         if armor > 0 {
             handicap.hero_armor = Some(armor);
         }
@@ -284,11 +289,8 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
         } else {
             ASSAULT_HERO_HEALTH
         };
-        handicap.hero_health = Some(
-            base + per * i32::from(level)
-                + stacks_of(&stacks, AssaultUpgradeKind::HeroHealth)
-                    * upgrade_row(AssaultUpgradeKind::HeroHealth).0,
-        );
+        handicap.hero_health =
+            Some(base + per * i32::from(level) + held_amount(&stacks, AssaultUpgradeKind::HeroHealth));
         if level <= ASSAULT_FEWER_OPENING_LEVELS {
             handicap.fewer_opening_cards = Some(ASSAULT_FEWER_OPENING);
         }
@@ -368,12 +370,10 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
 
         // f. Marks: Radiant's stacks, then Buffed's with its own shuffle, so a card may be both.
         let length = deck.len();
-        let radiant = (stacks_of(&stacks, AssaultUpgradeKind::Radiant)
-            * upgrade_row(AssaultUpgradeKind::Radiant).0)
+        let radiant = held_amount(&stacks, AssaultUpgradeKind::Radiant)
             .min(length as i32)
             .max(0) as usize;
-        let buffed = (stacks_of(&stacks, AssaultUpgradeKind::Buffed)
-            * upgrade_row(AssaultUpgradeKind::Buffed).0)
+        let buffed = held_amount(&stacks, AssaultUpgradeKind::Buffed)
             .min(length as i32)
             .max(0) as usize;
         let positions: Vec<usize> = (0..length).collect();

@@ -53,6 +53,57 @@ fn r2102000_a_board_the_human_wins_this_turn_lights_the_hint() {
     assert!(lethal_hint(&state, HUMAN, None));
 }
 
+/// R2102000: a prompt the human must answer first darkens the hint, though its answer would win: the
+/// hint lights only in the human's own Main with nothing pending (SPEC §9.9)
+#[test]
+fn r2102000_an_open_prompt_darkens_the_hint_whose_answer_would_win() {
+    register_cards();
+    let state = scenario(json!({
+        "seed": "lethal-hint-prompt",
+        "active": HUMAN,
+        "p1": { "library": SET_A.library, "health": 4 },
+        "p2": { "field": ["core-008"], "hand": ["core-007"], "mana": 1 },
+    }))
+    .state()
+    .clone();
+    assert!(
+        lethal_hint(&state, HUMAN, None),
+        "the Vanilla's 4 into an AI on 4"
+    );
+    let scarab = state.players[HUMAN]
+        .hand
+        .first()
+        .map(|card| card.id.clone())
+        .unwrap_or_default();
+    let play = legal_actions(&state, HUMAN)
+        .into_iter()
+        .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == scarab))
+        .expect("the Scarab can be played");
+    let counter = create_node_counter(LETHAL_HINT_NODES, None);
+    let prompted = simulate(&state, HUMAN, &play, &counter, Prices::NONE)
+        .and_then(Result::ok)
+        .expect("the play runs");
+    assert_eq!(
+        prompted.pending.as_ref().map(|pending| pending.player_id),
+        Some(HUMAN),
+        "the Cry's Discover is the human's to answer"
+    );
+    assert_eq!((prompted.active, prompted.phase), (HUMAN, Phase::Main));
+    let counter = create_node_counter(LETHAL_HINT_NODES, None);
+    assert!(
+        find_lethal(
+            std::slice::from_ref(&prompted),
+            HUMAN,
+            &counter,
+            LETHAL_HINT_NODES,
+            Prices::NONE
+        )
+        .is_some(),
+        "an answer, then the Vanilla's swing, wins"
+    );
+    assert!(!lethal_hint(&prompted, HUMAN, None));
+}
+
 /// R2102000: 7 to the face of an AI on 20 is no win, so the hint stays dark
 #[test]
 fn r2102000_a_board_the_human_cannot_win_this_turn_lights_nothing() {

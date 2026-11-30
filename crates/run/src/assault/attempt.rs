@@ -175,10 +175,8 @@ pub fn assault_fight_setup(state: &AssaultState, day: &AssaultDay) -> Option<Ass
     let level = day.levels.iter().find(|row| row.level == state.level)?.clone();
     Some(AssaultFightSetup {
         seed: format!("{}-L{}-A{}", day.seed, state.level, state.setup.attempt),
-        human_handicap: jackioh_engine::config::Handicap {
-            deck_size: state.setup.deck.len() as i32,
-            ..HUMAN_HANDICAP
-        },
+        // The deck's own size: `assault_create` refuses any deck not of `HUMAN_HANDICAP`'s.
+        human_handicap: HUMAN_HANDICAP,
         human_deck: state.setup.deck.clone(),
         enemy_deck: level.deck.clone(),
         enemy_handicap: level.handicap,

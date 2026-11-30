@@ -58,7 +58,6 @@ fn cross_over(radiant: bool, with_equip: bool) -> Script {
                 };
                 let mut args = AddRandomFromCatalogArgs {
                     query: Some(json_as(json!({ "defId": [picked] }))),
-                    count: Some(1),
                     keywords: Some(granted(with_equip)),
                     ..AddRandomFromCatalogArgs::default()
                 };

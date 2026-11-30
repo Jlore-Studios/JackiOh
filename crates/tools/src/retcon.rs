@@ -1711,6 +1711,9 @@ mod tests {
         )
         .expect("a record file");
         fs::write(out.join("cursor-v0.3.4"), "7\n").expect("a cursor");
+        // A file already marked is counted as skipped and left as it is.
+        let weights = format!("{{\"versions\":{VERSIONS_SCHEME}}}\n");
+        fs::write(out.join("weights.json"), &weights).expect("a marked file");
         let aliases = Aliases {
             versions: VERSIONS_SCHEME,
             aliases: map,
@@ -1722,8 +1725,13 @@ mod tests {
             RecordsReport {
                 marked: 1,
                 renamed: 2,
-                skipped: 0
+                skipped: 1
             }
+        );
+        assert_eq!(
+            fs::read_to_string(out.join("weights.json")).expect("kept"),
+            weights,
+            "a file already marked is never mapped"
         );
         let text = fs::read_to_string(out.join("games-v0.3.4.jsonl")).expect("renamed");
         assert_eq!(
