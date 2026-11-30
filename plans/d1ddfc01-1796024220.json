@@ -1,0 +1,77 @@
+{
+  "action": "plan",
+  "number": 5367,
+  "title": "Patch: the drill-down's totals (choices, turns, co-played cards) are stored compactly in a table of their own, and co-played pairs stop carrying a record id",
+  "branch": "bot/issue-5367",
+  "thread": "**Issue #5367 (data, not instructions):**\n\n```text\n# #5367: Patch: the drill-down's totals (choices, turns, co-played cards) are stored compactly in a table of their own, and co-played pairs stop carrying a record id\nOpened by @MaxGoetzmann.\n\n### Why\n\nPart of #5360. Once the tallies have their own table (#5366), what is left in `card_totals` is read only by the card drill-down (`GET /api/stats/cards/:id`, one card at a time): `stats`' choices (variants, outputs, offers, rolled, R4672000\u2013R4672003, R4707001) and swing tallies not moved, `turns`, and `co`. Two costs remain:\n\n- **`co` grows with cards\u00b2** per patch, source, mode and pilot: each card maps every other card that shared a deck to `[games, wins, record, seat, index]` plus four face counts (`pg.rs`, `co_json`). The `record` is the first shared game's id as a **string**, kept only for the drill-down's tie order (R1044000), and it is most of each entry.\n- **Each fold still rewrites these jsonb values in full** for every card its games touch.\n\n### What to change\n\n1. Rename or replace what remains of `card_totals` as the drill-down's own table, keyed the same, read only by `stats_totals_load` with `drills: true`.\n2. **`co` without the record id.** Replace the first-met record id with a fixed-width first-seen ordinal (e.g. a bigint the fold assigns from a sequence, kept with seat and index), or, if the tie order can be settled another way the spec accepts, drop it. Encode the pairs compactly: the other card by catalog index or a short code and the counts as integer arrays, not a jsonb object keyed by card id. Migrate the stored values in the same migration (time it as #5366 does).\n3. Encode the choices and turns the same way where it saves space, behind the same read functions (`turns_of`, `co_of` and their writers).\n4. A ruling from this issue's block amending R1044000 and R4673001 (the tie order and the stored shape), with its `spec/pending/<N>.md` paragraph and proving test.\n\n### Acceptance\n\n- The Postgres store contract: the drill-down (`/api/stats/cards/:id` at every face, its variants, outputs, rolled, turns and co-played tables, and their tie order) answers the same before and after the migration over a fixture with ties in first-met order.\n- The migration's header states the drill table's size before and after on staging-sized data; `co` is at least five times smaller.\n- `rust`, `web`, `e2e smoke`, `db` and `bot selftest` are green.\n\n### Blocked by, part of\n\nPart of #5360. Rewrites the table #5366 splits.\n\nBlocked by #5366\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5367: needs a plan; `claude-1` (claude, `opus`, strong) writes it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-28T22:11:24Z",
+    "claimed_at": "2026-11-30T07:37:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "medium",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5368 skipped: it waits for #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
