@@ -63,10 +63,22 @@ const FFMPEG_ENCODE = [
   "-ac", "1", "-ar", String(SAMPLE_RATE), "-c:a", "aac", "-b:a", "32k",
   "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", "ipod",
 ];
-/** Silence below this level is trimmed from both ends of a SAPI render. */
+/** Silence below this level is trimmed from both ends of a SAPI or Kokoro render. */
 const TRIM_THRESHOLD_DB = -50;
 /** A SAPI render's loudest sample after normalizing, in dBFS (Core's `say` files peak near -5). */
 const PEAK_TARGET_DB = -4;
+/** A Kokoro line's integrated loudness after leveling, in LUFS: where the say and SAPI lines played, their gains applied. */
+const KOKORO_LOUDNESS_LUFS = -20;
+/** A Kokoro line's loudest sample after leveling, in dBFS: a line whose peak would pass it is leveled lower. */
+const KOKORO_PEAK_DB = -2;
+/** ebur128's integrated loudness of a clip too short to gate: such a line is leveled by its peak alone. */
+const UNGATED_LUFS = -70;
+/** Kokoro-82M's own output rate, at which its lines are shaped and their WAV masters written. */
+const KOKORO_RATE = 24000;
+/** A Kokoro line longer than this once shaped is sped up to it, so its file stays within MAX_SECONDS with AAC's priming. */
+const FIT_SECONDS = 3.85;
+/** The most a line is sped up to fit; one that would need more fails, naming its length. */
+const FIT_MAX_TEMPO = 1.35;
 /** VOICE_BUDGET_BYTES in src/audio/constants.ts: the whole set, counted in whole disk blocks (R501, R1448, R1884000, R3596000, R5188001, R5222002). */
 const BUDGET_BYTES = 37 * 1024 * 1024;
 const BLOCK_BYTES = 4096;
@@ -86,20 +98,36 @@ const KIND_OF_TYPE = { Unit: "unit", Spell: "spell", "Field Spell": "spell", Tra
 const EMOTE_PORTRAITS = ["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"];
 const EMOTE_LINES = ["greetings", "wellPlayed", "oops", "thanks", "threaten"];
 const EMOTE_PREFIX = "emote-";
-const BACKENDS = ["say", "sapi"];
+const BACKENDS = ["say", "sapi", "kokoro"];
+/** What each backend needs, as a key that needs rendering by one this machine lacks reports it. */
+const NEEDS = {
+  say: "macOS say",
+  sapi: "Windows SAPI and ffmpeg",
+  kokoro: "Python with kokoro-requirements.txt and ffmpeg",
+};
 /** SAPI voice ranges: SSML prosody rate in percent, the ffmpeg pitch shift in semitones. */
 const SAPI_RATE_RANGE = [-50, 100];
 const SAPI_SEMITONE_RANGE = [-12, 12];
+/** Kokoro's speed, a multiplier of its own pace; its pitch shift has SAPI's range. */
+const KOKORO_SPEED_RANGE = [0.5, 2];
+/** One of Kokoro-82M's English voices (`a` American, `b` British), or several joined by commas, averaged into one. */
+const KOKORO_VOICE = /^[ab][fm]_[a-z]+(,[ab][fm]_[a-z]+)*$/;
+/** The weights every Kokoro line is rendered with, by their Hugging Face commit (kokoro-speak.py's REVISION); part of each line's hash. */
+const KOKORO_MODEL = "hexgrad/Kokoro-82M@f3ff3571791e39611d31c381e3a41a3af07b4987";
+/** The Python that runs kokoro-speak.py: this variable's, or the first of these on the PATH that has the packages. */
+const KOKORO_PYTHON_ENV = "JACKIOH_KOKORO_PYTHON";
+const KOKORO_PYTHONS = ["python3", "python"];
 /** What a voice's ffmpeg filter chain may contain: filter names, numbers, `=`, `:`, `,`, `.`, `|` and `-`. */
 const FILTER_CHARSET = /^[a-z0-9_=:,.|-]*$/;
 const USAGE =
-  "usage: node scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--root <webDir>] [--catalog <file>]";
+  "usage: node scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--masters <dir>] [--root <webDir>] [--catalog <file>]";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** Found from the script, not from `--root`, so a temp copy of the web dir is still checked against it. */
 const CATALOG = path.resolve(SCRIPT_DIR, "../../../crates/cards/catalog.json");
 // R1420, R3114000: the engine's SHIPPED_SETS, generated into this script's own tree from the set table.
 const ENGINE_CONFIG = path.resolve(SCRIPT_DIR, "../src/wire/engineConfig.ts");
+const KOKORO_SCRIPT = path.join(SCRIPT_DIR, "kokoro-speak.py");
 const POWERSHELL_WSL = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe";
 
 function usage(message) {
@@ -109,19 +137,21 @@ function usage(message) {
 }
 
 function parseArgs(argv) {
-  const opts = { check: false, force: false, only: null, root: path.resolve(SCRIPT_DIR, ".."), catalog: CATALOG };
+  const opts = { check: false, force: false, only: null, masters: null, root: path.resolve(SCRIPT_DIR, ".."), catalog: CATALOG };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--check") opts.check = true;
     else if (arg === "--force") opts.force = true;
-    else if (arg === "--only" || arg === "--root" || arg === "--catalog") {
+    else if (arg === "--only" || arg === "--masters" || arg === "--root" || arg === "--catalog") {
       const value = argv[++i];
       if (value === undefined || value.startsWith("--")) usage(`${arg} needs a value`);
       if (arg === "--only") opts.only = value;
+      else if (arg === "--masters") opts.masters = path.resolve(value);
       else if (arg === "--root") opts.root = path.resolve(value);
       else opts.catalog = path.resolve(value);
     } else usage(`unknown argument ${arg}`);
   }
+  if (opts.check && opts.masters !== null) usage("--masters renders, so it cannot go with --check");
   return opts;
 }
 
@@ -137,6 +167,32 @@ function voiceHash({ say, rate, pbas, pmod, text }) {
 /** `sapi` (R501): sha1(JSON.stringify({ v, backend, voice, rate, semitones, filter, text })), first 16 hex chars. */
 function sapiHash({ voice, rate, semitones, filter, text }) {
   return sha({ v: HASH_VERSION, backend: "sapi", voice, rate, semitones, filter, text });
+}
+
+/** `kokoro`: sha1(JSON.stringify({ v, backend, model, voice, speed, semitones, filter, text })), first 16 hex chars. */
+function kokoroHash({ voice, speed, semitones, filter, text }) {
+  return sha({ v: HASH_VERSION, backend: "kokoro", model: KOKORO_MODEL, voice, speed, semitones, filter, text });
+}
+
+/** What a line renders from (its backend's fields and its text) and its hash; a `say` voice's emote may override rate, pbas and pmod (R644). */
+function lineWant(voice, text, override = {}) {
+  const backend = backendOf(voice);
+  if (backend === "say") {
+    const values = {
+      say: voice.say,
+      rate: override.rate ?? voice.rate,
+      pbas: override.pbas ?? voice.pbas,
+      pmod: override.pmod ?? voice.pmod,
+      text,
+    };
+    return { backend, ...values, hash: voiceHash(values) };
+  }
+  if (backend === "sapi") {
+    const values = { voice: voice.voice, rate: voice.rate, semitones: voice.semitones, filter: voice.filter, text };
+    return { backend, ...values, hash: sapiHash(values) };
+  }
+  const values = { voice: voice.voice, speed: voice.speed, semitones: voice.semitones, filter: voice.filter, text };
+  return { backend, ...values, hash: kokoroHash(values) };
 }
 
 function readJson(file) {
@@ -180,8 +236,15 @@ function voiceProblems(name, voice) {
     return typeof voice.say === "string" && voice.say !== "" ? [] : [`voice ${name}: no say voice`];
   }
   const problems = [];
-  if (typeof voice.voice !== "string" || voice.voice === "") problems.push(`voice ${name}: no SAPI voice`);
-  if (!inRange(voice.rate, SAPI_RATE_RANGE)) problems.push(`voice ${name}: SAPI rate ${JSON.stringify(voice.rate)}`);
+  if (backend === "kokoro") {
+    if (typeof voice.voice !== "string" || !KOKORO_VOICE.test(voice.voice)) {
+      problems.push(`voice ${name}: Kokoro voice ${JSON.stringify(voice.voice)}`);
+    }
+    if (!inRange(voice.speed, KOKORO_SPEED_RANGE)) problems.push(`voice ${name}: Kokoro speed ${JSON.stringify(voice.speed)}`);
+  } else {
+    if (typeof voice.voice !== "string" || voice.voice === "") problems.push(`voice ${name}: no SAPI voice`);
+    if (!inRange(voice.rate, SAPI_RATE_RANGE)) problems.push(`voice ${name}: SAPI rate ${JSON.stringify(voice.rate)}`);
+  }
   if (!inRange(voice.semitones, SAPI_SEMITONE_RANGE)) {
     problems.push(`voice ${name}: semitones ${JSON.stringify(voice.semitones)}`);
   }
@@ -238,46 +301,19 @@ function expectedKeys(table, problems) {
           : Array.isArray(assignment.lines)
             ? pool((i) => (i === 0 ? hook : `${hook}${i + 1}`))
             : [{ key, line: hook, text: assignment.text }];
-      const backend = backendOf(voice);
       for (const { key: lineKey, line: lineName, text } of spoken) {
         if (typeof text !== "string" || text.trim() === "") {
           problems.push(`${lineKey}: no text for its voice`);
           continue;
         }
-        if (backend === "say") {
-          const values = { say: voice.say, rate: voice.rate, pbas: voice.pbas, pmod: voice.pmod, text };
-          expected.set(lineKey, { defId, line: lineName, backend, ...values, hash: voiceHash(values) });
-        } else {
-          const values = { voice: voice.voice, rate: voice.rate, semitones: voice.semitones, filter: voice.filter, text };
-          expected.set(lineKey, { defId, line: lineName, backend, ...values, hash: sapiHash(values) });
-        }
+        expected.set(lineKey, { defId, line: lineName, ...lineWant(voice, text) });
       }
     }
   }
   // R644: one expected `emote-<portrait>-<line>` key per line, resolved through the same voice
   // machinery as a card's lines; the caller names the defId the file is written under.
   const expectEmote = (defId, entry, line) => {
-    const voice = voices[entry.persona];
-    const backend = backendOf(voice);
-    if (backend === "say") {
-      const values = {
-        say: voice.say,
-        rate: entry.rate ?? voice.rate,
-        pbas: entry.pbas ?? voice.pbas,
-        pmod: entry.pmod ?? voice.pmod,
-        text: entry[line],
-      };
-      expected.set(`${defId}-${line}`, { defId, line, backend, ...values, hash: voiceHash(values) });
-    } else {
-      const values = {
-        voice: voice.voice,
-        rate: voice.rate,
-        semitones: voice.semitones,
-        filter: voice.filter,
-        text: entry[line],
-      };
-      expected.set(`${defId}-${line}`, { defId, line, backend, ...values, hash: sapiHash(values) });
-    }
+    expected.set(`${defId}-${line}`, { defId, line, ...lineWant(voices[entry.persona], entry[line], entry) });
   };
   // The emotes section: its own shape — a voice and the five issue-§3 lines, no hooks.
   for (const [portrait, entry] of Object.entries(isObject(table.emotes) ? table.emotes : {})) {
@@ -486,8 +522,17 @@ function check(ctx) {
     const size = fileSize(path.join(files.voiceDir, `${key}.m4a`));
     if (!record) problems.push(`${key}: missing from the manifest`);
     else if (record.hash !== want.hash) problems.push(`${key}: stale hash`);
-    if (size === null) problems.push(`${key}: missing file`);
-    else if (record && record.bytes !== size) problems.push(`${key}: file is ${size} bytes, the manifest says ${record.bytes}`);
+    if (size === null) {
+      problems.push(`${key}: missing file`);
+      continue;
+    }
+    if (record && record.bytes !== size) problems.push(`${key}: file is ${size} bytes, the manifest says ${record.bytes}`);
+    const ms = movieMs(path.join(files.voiceDir, `${key}.m4a`));
+    if (ms === null) problems.push(`${key}: no MP4 duration`);
+    else {
+      if (record && record.ms !== ms) problems.push(`${key}: file is ${ms} ms, the manifest says ${JSON.stringify(record.ms)}`);
+      if (ms > MAX_SECONDS * 1000) problems.push(`${key}: ${(ms / 1000).toFixed(2)} s is longer than ${MAX_SECONDS.toFixed(1)} s`);
+    }
   }
   for (const key of Object.keys(entries)) if (!expected.has(key)) problems.push(`${key}: orphan manifest entry`);
   for (const orphan of orphans(files.voiceDir, expected)) problems.push(`${orphan.label}: orphan file`);
@@ -637,11 +682,11 @@ async function speakBatch(shell, dir, batch) {
   return failures;
 }
 
-/** asetrate + aresample + atempo: a pitch shift that keeps the tempo. */
-function pitchChain(semitones) {
+/** asetrate + aresample + atempo: a pitch shift that keeps the tempo, at the rate the audio is shaped at. */
+function pitchChain(semitones, rate = SAMPLE_RATE) {
   if (semitones === 0) return [];
   const factor = 2 ** (semitones / 12);
-  return [`asetrate=${Math.round(SAMPLE_RATE * factor)}`, `aresample=${SAMPLE_RATE}`, `atempo=${(1 / factor).toFixed(6)}`];
+  return [`asetrate=${Math.round(rate * factor)}`, `aresample=${rate}`, `atempo=${(1 / factor).toFixed(6)}`];
 }
 
 function trimChain() {
@@ -699,17 +744,187 @@ async function renderSapiAll(todo, voiceDir, onDone) {
   }
 }
 
+/* ---------------------------------------------------------------------------- the Kokoro backend --- */
+
+/** The first Python that has kokoro-speak.py's packages ($JACKIOH_KOKORO_PYTHON alone when it is set); null when none does. */
+function kokoroPython() {
+  const probe = "import importlib.util as u, sys; sys.exit(0 if all(u.find_spec(m) for m in ('kokoro', 'soundfile')) else 1)";
+  const fromEnv = process.env[KOKORO_PYTHON_ENV];
+  for (const python of fromEnv ? [fromEnv] : KOKORO_PYTHONS) {
+    if (spawnSync(python, ["-c", probe], { stdio: "ignore" }).status === 0) return python;
+  }
+  return null;
+}
+
+function kokoroAvailable() {
+  return hasTool("ffmpeg") && kokoroPython() !== null;
+}
+
+/** A WAV file's length in seconds, from its fmt and data chunks; null when it is not one. */
+function wavSeconds(file) {
+  const buf = fs.readFileSync(file);
+  if (buf.length < 12 || buf.toString("latin1", 0, 4) !== "RIFF" || buf.toString("latin1", 8, 12) !== "WAVE") return null;
+  let bytesPerSecond = null;
+  for (let at = 12; at + 8 <= buf.length; ) {
+    const id = buf.toString("latin1", at, at + 4);
+    const size = buf.readUInt32LE(at + 4);
+    if (id === "fmt ") bytesPerSecond = buf.readUInt32LE(at + 16);
+    if (id === "data") return bytesPerSecond ? Math.min(size, buf.length - at - 8) / bytesPerSecond : null;
+    at += 8 + size + (size % 2);
+  }
+  return null;
+}
+
+/** ffmpeg's integrated loudness (LUFS) and sample peak (dBFS) of a file; null when it cannot read them. */
+async function loudness(file) {
+  const out = await run("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-af", "ebur128=peak=sample", "-f", "null", "-"]);
+  const integrated = [...out.stderr.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].at(-1);
+  const peak = [...out.stderr.matchAll(/Peak:\s+(-?[\d.]+|-inf) dBFS/g)].at(-1);
+  if (!integrated || !peak || peak[1] === "-inf") return null;
+  return { lufs: Number(integrated[1]), peak: Number(peak[1]) };
+}
+
+/** The gain that levels a line to KOKORO_LOUDNESS_LUFS without its peak passing KOKORO_PEAK_DB. */
+function levelGain({ lufs, peak }) {
+  const byPeak = KOKORO_PEAK_DB - peak;
+  return lufs <= UNGATED_LUFS ? byPeak : Math.min(KOKORO_LOUDNESS_LUFS - lufs, byPeak);
+}
+
+/**
+ * Kokoro's WAV → trimmed, pitched, filtered (and, if it runs long, sped up to FIT_SECONDS), leveled
+ * M4A in the voice dir, and with `--masters` the same line as a 16-bit 24 kHz WAV there.
+ */
+async function encodeKokoro(key, want, wav, dir, voiceDir, masters) {
+  const shaped = path.join(dir, `${key}.shaped.wav`);
+  const m4a = path.join(dir, `${key}.m4a`);
+  const chain = [...trimChain(), ...pitchChain(want.semitones, KOKORO_RATE)];
+  if (want.filter !== "") chain.push(want.filter);
+  const shape = (extra) =>
+    run("ffmpeg", [
+      "-hide_banner", "-loglevel", "error", "-y", "-i", wav, "-af", [...chain, ...extra].join(","),
+      "-ac", "1", "-ar", String(KOKORO_RATE), "-c:a", "pcm_f32le", shaped,
+    ]);
+  let shapedRun = await shape([]);
+  if (shapedRun.code !== 0 || fileSize(shaped) === null) return `ffmpeg shaping failed (${shapedRun.code}) ${shapedRun.stderr}`.trim();
+  const seconds = wavSeconds(shaped);
+  if (seconds === null) return "ffmpeg wrote no readable WAV";
+  if (seconds > FIT_SECONDS) {
+    const tempo = seconds / FIT_SECONDS;
+    if (tempo > FIT_MAX_TEMPO) return `${seconds.toFixed(2)} s once shaped, too long to fit ${FIT_SECONDS} s`;
+    shapedRun = await shape([`atempo=${tempo.toFixed(6)}`]);
+    if (shapedRun.code !== 0) return `ffmpeg fitting failed (${shapedRun.code}) ${shapedRun.stderr}`.trim();
+    console.log(`gen-voice: fit ${key} from ${seconds.toFixed(2)} s to ${FIT_SECONDS} s`);
+  }
+  const level = await loudness(shaped);
+  if (level === null) return "ffmpeg could not measure the loudness";
+  const volume = `volume=${levelGain(level).toFixed(2)}dB`;
+  const encoded = await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", shaped, "-af", volume, ...FFMPEG_ENCODE, m4a]);
+  if (encoded.code !== 0 || fileSize(m4a) === null) return `ffmpeg encoding failed (${encoded.code}) ${encoded.stderr}`.trim();
+  if (masters !== null) {
+    const master = await run("ffmpeg", [
+      "-hide_banner", "-loglevel", "error", "-y", "-i", shaped, "-af", volume,
+      "-ac", "1", "-ar", String(KOKORO_RATE), "-c:a", "pcm_s16le", "-map_metadata", "-1", "-fflags", "+bitexact",
+      "-flags:a", "+bitexact", path.join(masters, `${key}.wav`),
+    ]);
+    if (master.code !== 0) return `ffmpeg master failed (${master.code}) ${master.stderr}`.trim();
+  }
+  const out = path.join(voiceDir, `${key}.m4a`);
+  fs.copyFileSync(m4a, out);
+  fs.chmodSync(out, FILE_MODE);
+  return null;
+}
+
+/**
+ * Renders the Kokoro keys: JOBS Python processes, each speaking its share in one run (loading the
+ * model costs about 15 s), while this process shapes and encodes each line as its WAV lands.
+ */
+async function renderKokoroAll(todo, voiceDir, masters, onDone) {
+  const python = kokoroPython();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gen-voice-kokoro-"));
+  if (masters !== null) fs.mkdirSync(masters, { recursive: true });
+  const workers = Math.min(JOBS, todo.length);
+  const threads = Math.max(1, Math.floor(os.availableParallelism() / workers));
+  try {
+    const shards = Array.from({ length: workers }, (_, i) => todo.filter((_, at) => at % workers === i));
+    await Promise.all(
+      shards.map(async (shard, i) => {
+        const jobs = path.join(dir, `jobs-${i}.json`);
+        fs.writeFileSync(jobs, JSON.stringify(shard.map(([key, want]) => ({ key, voice: want.voice, speed: want.speed, text: want.text }))));
+        const wants = new Map(shard);
+        const reported = new Set();
+        let shaping = Promise.resolve();
+        const child = spawn(python, ["-X", "utf8", KOKORO_SCRIPT, "--jobs", jobs, "--out", dir, "--threads", String(threads)], {
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        let stderr = "";
+        child.stderr.on("data", (chunk) => (stderr = (stderr + chunk).slice(-2000)));
+        let pending = "";
+        const onLine = (line) => {
+          const ok = /^ok (\S+)$/.exec(line);
+          const failed = /^fail (\S+) (.*)$/.exec(line);
+          const key = ok?.[1] ?? failed?.[1];
+          if (key === undefined || !wants.has(key)) return;
+          reported.add(key);
+          const want = wants.get(key);
+          shaping = shaping.then(async () =>
+            onDone(key, want, failed ? `Kokoro failed: ${failed[2]}` : await encodeKokoro(key, want, path.join(dir, `${key}.wav`), dir, voiceDir, masters)),
+          );
+        };
+        child.stdout.setEncoding("utf8");
+        child.stdout.on("data", (chunk) => {
+          const lines = (pending + chunk).split(/\r?\n/);
+          pending = lines.pop();
+          lines.forEach(onLine);
+        });
+        const code = await new Promise((resolve) => {
+          child.on("error", (err) => resolve(`${err.message}`));
+          child.on("close", resolve);
+        });
+        if (pending !== "") onLine(pending);
+        await shaping;
+        for (const [key, want] of shard) {
+          if (!reported.has(key)) onDone(key, want, `Kokoro exited (${code}) before this line: ${stderr.trim().split(/\r?\n/).at(-1) ?? ""}`.trim());
+        }
+      }),
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /* ----------------------------------------------------------------------------------- durations --- */
 
-async function durationSeconds(file) {
-  if (process.platform === "darwin" && hasTool("afinfo")) {
-    const info = await run("afinfo", [file]);
-    const match = /estimated duration:\s*([\d.]+)\s*sec/.exec(info.stdout);
-    return match ? Number(match[1]) : null;
+/** An MP4 box's body and end within buf[from, to), found by its type at that level; null when absent. */
+function findBox(buf, type, from, to) {
+  for (let at = from; at + 8 <= to; ) {
+    let size = buf.readUInt32BE(at);
+    let header = 8;
+    if (size === 1 && at + 16 <= to) {
+      size = Number(buf.readBigUInt64BE(at + 8));
+      header = 16;
+    } else if (size === 0) size = to - at;
+    if (size < header || at + size > to) return null;
+    if (buf.toString("latin1", at + 4, at + 8) === type) return { body: at + header, end: at + size };
+    at += size;
   }
-  const probe = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]);
-  const seconds = Number(probe.stdout.trim());
-  return probe.code === 0 && Number.isFinite(seconds) ? seconds : null;
+  return null;
+}
+
+/** A voice file's length in whole milliseconds, moov/mvhd's duration over its timescale, as voice-assets.test.ts reads it; null when it has none. */
+function movieMs(file) {
+  let buf;
+  try {
+    buf = fs.readFileSync(file);
+  } catch {
+    return null;
+  }
+  const moov = findBox(buf, "moov", 0, buf.length);
+  const mvhd = moov && findBox(buf, "mvhd", moov.body, moov.end);
+  if (!mvhd) return null;
+  const v1 = buf[mvhd.body] === 1;
+  const timescale = buf.readUInt32BE(mvhd.body + (v1 ? 20 : 12));
+  const duration = v1 ? Number(buf.readBigUInt64BE(mvhd.body + 24)) : buf.readUInt32BE(mvhd.body + 16);
+  return timescale > 0 ? Math.round((duration / timescale) * 1000) : null;
 }
 
 function sortedObject(record) {
@@ -719,9 +934,11 @@ function sortedObject(record) {
 }
 
 async function generate(ctx, opts) {
-  const available = { say: sayAvailable(), sapi: sapiAvailable() };
-  if (!available.say && !available.sapi) {
-    console.error("gen-voice: needs macOS say and afconvert, or Windows SAPI (powershell.exe) and ffmpeg");
+  const available = { say: sayAvailable(), sapi: sapiAvailable(), kokoro: kokoroAvailable() };
+  if (!available.say && !available.sapi && !available.kokoro) {
+    console.error(
+      "gen-voice: needs Python with kokoro-requirements.txt and ffmpeg, macOS say and afconvert, or Windows SAPI (powershell.exe) and ffmpeg",
+    );
     return 2;
   }
   const { expected, manifest, files } = ctx;
@@ -739,7 +956,7 @@ async function generate(ctx, opts) {
   const entries = {};
   for (const key of expected.keys()) if (manifest.files[key]) entries[key] = manifest.files[key];
 
-  const todo = { say: [], sapi: [] };
+  const todo = { say: [], sapi: [], kokoro: [] };
   const problems = [];
   let kept = 0;
   for (const [key, want] of expected) {
@@ -752,10 +969,13 @@ async function generate(ctx, opts) {
     }
     if (!available[want.backend]) {
       // Stale, but this machine can't render it: leave its file and entry alone and say what it needs.
-      problems.push(`${key}: needs ${want.backend === "say" ? "macOS say" : "Windows SAPI and ffmpeg"} to render`);
+      problems.push(`${key}: needs ${NEEDS[want.backend]} to render`);
       continue;
     }
     todo[want.backend].push([key, want]);
+  }
+  if (opts.masters !== null && todo.kokoro.length === 0) {
+    console.log("gen-voice: --masters writes the Kokoro lines this run renders, and it renders none (--force renders every one)");
   }
 
   let rendered = 0;
@@ -782,12 +1002,27 @@ async function generate(ctx, opts) {
   if (todo.sapi.length > 0) {
     await renderSapiAll(todo.sapi, files.voiceDir, (key, _want, failure) => finish(key, failure));
   }
+  if (todo.kokoro.length > 0) {
+    await renderKokoroAll(todo.kokoro, files.voiceDir, opts.masters, (key, _want, failure) => finish(key, failure));
+  }
 
   for (const orphan of orphans(files.voiceDir, expected)) {
     if (orphan.isFile) {
       fs.rmSync(path.join(files.voiceDir, orphan.name), { force: true });
       console.log(`gen-voice: removed orphan ${orphan.name}`);
     } else problems.push(`${orphan.label}: unexpected directory ${orphan.name} in the voice dir`);
+  }
+
+  // Each line's length, from its file's MP4 header, is in its entry, and no line runs past MAX_SECONDS.
+  for (const [key, entry] of Object.entries(entries)) {
+    const file = path.join(files.voiceDir, `${key}.m4a`);
+    if (fileSize(file) === null) continue; // a stale key this machine could not render, already reported
+    const ms = movieMs(file);
+    if (ms === null) problems.push(`${key}: no duration could be read`);
+    else {
+      entries[key] = { hash: entry.hash, bytes: entry.bytes, ms };
+      if (ms > MAX_SECONDS * 1000) problems.push(`${key}: ${(ms / 1000).toFixed(2)} s is longer than ${MAX_SECONDS.toFixed(1)} s`);
+    }
   }
 
   const next = { version: 1, format: FORMAT, files: sortedObject(entries) };
@@ -801,13 +1036,6 @@ async function generate(ctx, opts) {
 
   const du = spawnSync("du", ["-sk", files.voiceDir], { encoding: "utf8" });
   if (du.status === 0) console.log(`gen-voice: du -sk ${du.stdout.trim()}`);
-
-  const present = [...expected.keys()].filter((key) => fileSize(path.join(files.voiceDir, `${key}.m4a`)) !== null);
-  await pool(present, JOBS, async (key) => {
-    const seconds = await durationSeconds(path.join(files.voiceDir, `${key}.m4a`));
-    if (seconds === null) problems.push(`${key}: no duration could be read`);
-    else if (seconds > MAX_SECONDS) problems.push(`${key}: ${seconds.toFixed(2)} s is longer than ${MAX_SECONDS.toFixed(1)} s`);
-  });
 
   const sum = totals(files.voiceDir, expected);
   const over = budgetProblem(sum.blocks);
