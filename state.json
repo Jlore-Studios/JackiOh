@@ -18710,6 +18710,7 @@
       },
       "issue": 5344,
       "kind": "review",
+      "last_findings": [],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-3",
