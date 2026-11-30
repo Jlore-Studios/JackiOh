@@ -22085,6 +22085,8 @@
       }
     },
     "5508": {
+      "action": "plan",
+      "asks": [],
       "difficulty_by": {
         "at": "2026-11-30T07:00:09Z",
         "difficulty": "medium",
@@ -22094,13 +22096,23 @@
       },
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse",
+      "owner_since": "2026-11-30T07:04:59Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-11-30T07:00:09Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:86f458c6-1796022270",
+      "runs_on": "night-vm-muse",
       "spot_check_of": 5495,
-      "stop_requested": false
+      "started_at": "2026-11-30T07:04:59Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "5509": {
       "action": "review",
@@ -22253,9 +22265,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T07:04:17Z",
+    "at": "2026-11-30T07:04:59Z",
     "url": "",
-    "what": "review #5498 on muse"
+    "what": "plan #5508 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T06:50:31Z",
