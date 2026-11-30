@@ -46334,16 +46334,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5563": {
-        "at": "2026-11-30T20:19:45Z",
-        "why": "Confirmed: `useEmotes.ts:50-51` makes one session per mount and keeps mutes as a set of seats (`emotes/session.ts:40`, `:72-75`), `/practice` renders `PracticeScreen` without a key (`main.tsx:731-735`, `practice.tsx:1250-1256`) and Play again launches in the same mount with a random seat (`practice.tsx:237`, `:801-816`), so a mute from one game silences the AI in the next whenever it gets the same"
-      },
-      "5564": {
-        "at": "2026-11-30T20:19:48Z",
-        "why": "Confirmed: the Collection's Filters count (`collection/OwnedCards.tsx:192-204`, passed to `BrowsePanel` at `:237`) adds `costs` and five exclusion sets but not `excludedCosts`, which #5541 (f41428bc08) missed, though the cost chips cycle to exclude (`FilterBar.tsx:165-167`), an excluded cost hides cards (`filters.ts:352`) and at 1024 px or less they sit inside the sheet behind that button (`Filter"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-11-30T00:06:54Z",
       "2026-11-30T00:15:32Z",
@@ -46357,7 +46348,9 @@
       "2026-11-30T10:10:21Z",
       "2026-11-30T10:10:21Z",
       "2026-11-30T15:06:05Z",
-      "2026-11-30T20:10:19Z"
+      "2026-11-30T20:10:19Z",
+      "2026-11-30T20:19:51Z",
+      "2026-11-30T20:19:51Z"
     ],
     "decided": [
       {
