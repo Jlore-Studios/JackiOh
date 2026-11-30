@@ -21856,6 +21856,7 @@
       "run_id": "46351381229",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "spot_check_n": 690,
       "started_at": "2026-11-30T04:08:50Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -45003,9 +45004,33 @@
         "title": "Patch: an Infinite Assault fight a Glitch voided offers Deal it again, as a dungeon fight does, instead of a Retry that always fails",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "42052498ee91114b656b6621b4103ec1b1aace65",
+        "issue": 5489,
+        "merged_at": "2026-11-30T04:53:05Z",
+        "n": 690,
+        "pr": 5499,
+        "queued_at": "2026-11-30T04:53:05Z",
+        "sha": "b2bda36c105adc9e57f0f68eea866d3217fd6d20",
+        "status": "queued",
+        "title": "Patch: a match that ends while its player is on the menus, Abandon from the banner included, shows what it paid there: the wallet, quests, rank and card proficiency read again, as a finished board doe",
+        "tries": 0
       }
     ],
-    "count": 689
+    "count": 690
   },
   "statistics": {
     "at": "2026-11-30T04:49:43Z"
