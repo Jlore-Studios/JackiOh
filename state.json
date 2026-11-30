@@ -37033,10 +37033,6 @@
       "refused_until": "2026-11-27T02:30:00Z",
       "spent": [
         {
-          "at": "2026-11-23T10:16:39Z",
-          "minutes": 10.0
-        },
-        {
           "at": "2026-11-23T10:17:53Z",
           "minutes": 45.8
         },
@@ -37831,16 +37827,13 @@
         {
           "at": "2026-11-29T23:52:12Z",
           "minutes": 6.3
+        },
+        {
+          "at": "2026-11-30T02:14:16Z",
+          "minutes": 28.9
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-22T03:27:17Z",
-          "cache": 1148966,
-          "cost": 1.052,
-          "input": 27,
-          "output": 11903
-        },
         {
           "at": "2026-11-22T03:47:13Z",
           "cache": 510132,
@@ -39233,14 +39226,21 @@
           "cost": 4.2278,
           "input": 4,
           "output": 790
+        },
+        {
+          "at": "2026-11-30T02:14:16Z",
+          "cache": 4742114,
+          "cost": 8.5546,
+          "input": 66,
+          "output": 21004
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-11-30T04:00:00Z",
-          "utilization": 0.2
+          "utilization": 0.34
         },
-        "observed_at": "2026-11-29T23:52:12Z",
+        "observed_at": "2026-11-30T02:14:16Z",
         "status": "allowed"
       }
     },
@@ -46123,6 +46123,16 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-11-30T00:54:55Z,claude-8,ping,before,46331237122,27,2026-11-30T04:00:00Z,,,allowed,85,,",
+      "2026-11-30T00:55:30Z,claude-8,stream,call,46331237122,29,2026-11-30T04:00:00Z,,,allowed,85,,",
+      "2026-11-30T00:56:15Z,claude-8,stream,call,46331237122,30,2026-11-30T04:00:00Z,,,allowed,85,,",
+      "2026-11-30T01:06:00Z,claude-8,stream,call,46331237122,31,2026-11-30T04:00:00Z,,,allowed,85,,",
+      "2026-11-30T01:20:23Z,claude-8,stream,call,46331237122,31,2026-11-30T04:00:00Z,,,allowed,85,,",
+      "2026-11-30T02:06:34Z,claude-8,stream,call,46331237122,34,2026-11-30T04:00:00Z,,,allowed,85,,"
+    ]
   },
   "version": 1
 }
