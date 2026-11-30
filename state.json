@@ -45594,7 +45594,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5535": {
+        "at": "2026-11-30T10:10:16Z",
+        "why": "Confirmed on main: the unread count leaves out only a dead lobbyInvite (`notifications/store.rs:307-327`, and `invite_open` at `:513-540`), a sender's cancel marks nothing and pushes the friend only the `friends` frame (`social/friends.rs:384-406`, `nudge_friends` in `live.rs:251`), and the toast keeps its row until Dismiss (`NotificationToast.tsx:30-33`), so a withdrawn friend request or daily ch"
+      }
+    },
     "auto_approved": [
       "2026-11-29T10:59:37Z",
       "2026-11-29T11:54:43Z",
