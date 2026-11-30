@@ -39414,6 +39414,10 @@
         {
           "at": "2026-11-30T01:17:20Z",
           "minutes": 9.3
+        },
+        {
+          "at": "2026-11-30T02:06:14Z",
+          "minutes": 39.5
         }
       ],
       "tokens_spent": [
@@ -39857,13 +39861,20 @@
           "cost": 0.0,
           "input": 4446844,
           "output": 27573
+        },
+        {
+          "at": "2026-11-30T02:06:14Z",
+          "cache": 0,
+          "cost": 0.0,
+          "input": 23816152,
+          "output": 48158
         }
       ],
       "usage": {
-        "observed_at": "2026-11-30T01:17:20Z",
+        "observed_at": "2026-11-30T02:06:14Z",
         "seven_day": {
           "resets_at": "2026-12-06T17:31:24Z",
-          "utilization": 0.51
+          "utilization": 0.64
         },
         "status": "allowed"
       }
@@ -46075,7 +46086,8 @@
       "2026-11-30T00:12:26Z,claude-7,stream,call,46322197060,46,2026-11-30T04:10:00Z,,,allowed,50,,",
       "2026-11-30T00:14:26Z,claude-7,stream,call,46322197060,47,2026-11-30T04:10:00Z,,,allowed,50,,",
       "2026-11-30T00:15:56Z,claude-7,stream,call,46322197060,48,2026-11-30T04:10:00Z,,,allowed,50,,",
-      "2026-11-30T01:47:24Z,claude-7,stream,call,46322197060,48,2026-11-30T04:10:00Z,,,allowed,50,,"
+      "2026-11-30T01:47:24Z,claude-7,stream,call,46322197060,48,2026-11-30T04:10:00Z,,,allowed,50,,",
+      "2026-11-30T01:59:05Z,gpt,stream,call,46334158258,,,64,2026-12-06T17:31:24Z,allowed,100,100,"
     ],
     "runs": [
       "2026-11-30T01:40:34Z,46335707570,muse,muse-spark-1.3-contributor,plan,5313,medium,planned,,3.7,0,0,0,,4,4,1,1,1981.8,,none,,1",
