@@ -510,8 +510,9 @@ Every way of asking either gets an answer at once, or is found again later:
   - an assignment nothing queued;
   - a review asking for changes on a bot pull request, newer than anything the bot acted on;
   - a failed, cancelled or broken CI run (`bot selftest` among its jobs) on a bot pull request's head
-    (not one it stopped itself), and a CI run still going there with a required job red, which it
-    stops ([Stopping red CI early](#stopping-red-ci-early), #2948);
+    (not one it stopped itself, unless an approval shipped that head with nothing fixed, #5484), and
+    a CI run still going there with a required job red, which it stops ([Stopping red CI
+    early](#stopping-red-ci-early), #2948);
   - a label the bot uses (`config.Labels`) that the repository does not have. It checks each
     time that list changes, so a new label exists within ten minutes of its merge, without
     `harness setup` (the method labels shipped in #328 without existing); and one it retired
@@ -1288,7 +1289,12 @@ required job went red in its third, so the harness does not wait for it on a bot
 - **Its own cancellations** are never a red run: `events.OnCI` ignores the completed event of a
   run (that attempt of it) in `ci_stopped`, whatever its conclusion, so it re-runs nothing and
   queues no second fix. A blocked or stopped pull request, and one handed to people, is left alone,
-  as `OnCI` leaves it.
+  as `OnCI` leaves it. The exception is a run whose head an approval then shipped with nothing
+  fixed: the pull request is `bot:merging` with auto-merge on at that head (`events.shippedOver`).
+  Say the run that held it spent its rounds and handed it to a final audit, which reads no CI and
+  approved. No CI event comes for that head again, so the sweep's replay of the red run (`failed_ci`)
+  queues its CI fix, marked early, for the merge owner (#5484: #5388 and #5423 sat a day with
+  auto-merge on and no merge queue build).
 - **No flake re-run first**, for any red CI on a bot pull request's head (stopped early or
   completed red): the fix run judges. Its builder runs the failing check locally first, the failed
   jobs' steps as `ci.yml` runs them (the harness knows its own checks, `gates`, not each CI job's
