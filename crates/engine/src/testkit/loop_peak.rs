@@ -1,6 +1,6 @@
 //! R3925000: measures `RESOLUTION_EVENT_CAP`: the most events one interaction emitted (turn, kind) as
-//! `loop_cap.rs` closes each, and how many hit the cap, which the mark skips. Printed under
-//! `JACKIOH_LOOP_PEAK`; process-wide atomics the rules never read.
+//! `loop_cap.rs` closes it, and how many hit the cap (not marked). Printed under `JACKIOH_LOOP_PEAK`; atomics
+//! the rules never read.
 
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
@@ -9,21 +9,21 @@ use crate::wire::ActionType;
 /// Packed `events << 24 | turn << 8 | kind`, so `fetch_max` keeps the most events.
 static PEAK: AtomicU64 = AtomicU64::new(0);
 
-/// The interactions that reached the cap.
+/// Interactions that hit the cap.
 static CAPPED: AtomicUsize = AtomicUsize::new(0);
 
-/// The most events one interaction emitted, and where.
+/// The peak and where.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoopPeak {
     pub events: usize,
     pub turn: i32,
-    /// `None` for the setup and a Glitch's reset.
+    /// `None`: setup or a Glitch reset.
     pub kind: Option<ActionType>,
-    /// How many interactions reached the cap.
+    /// Interactions that hit the cap.
     pub capped: usize,
 }
 
-/// Notes an interaction closing with `events` emitted.
+/// Notes a closing interaction.
 pub fn note(events: usize, turn: i32, kind: Option<ActionType>, capped: bool) {
     if capped {
         CAPPED.fetch_add(1, Ordering::Relaxed);

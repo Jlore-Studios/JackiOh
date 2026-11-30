@@ -1,12 +1,9 @@
-//! `jackioh_engine`: the JackiOh rules (SPEC.md), wire types and deck validator, pure and seeded (CLAUDE.md
-//! rule 4, SURFACE §3). Module tree: SURFACE §1, §4.1, §6, §16.
+//! `jackioh_engine`: the rules (SPEC.md), wire types and deck validator, pure and seeded (CLAUDE.md rule 4,
+//! SURFACE §3); modules SURFACE §1, §4.1, §6, §16.
 //!
-//! Re-exports (SURFACE §6.1, §8): every top-level module and `wire`, whole, so `crate::<name>` (and the
-//! testkit's `pub use crate::*`) names every item; a clash errors only where named through the root.
-//! `effects`, `subsystems` and `validator` stay modules.
-//!
-//! Three clashes resolve at the root: `UnitView` is `layers`' (§10.4), `HeroView` `query`'s, `PlayAction`
-//! `play_choices`'.
+//! Re-exports (SURFACE §6.1, §8): every top-level module and `wire`, whole, so `crate::<name>` names every
+//! item (a clash errs only where named); not `effects`, `subsystems`, `validator`. Three clashes resolve at
+//! the root: `UnitView` is `layers`' (§10.4), `HeroView` `query`'s, `PlayAction` `play_choices`'.
 
 pub mod wire;
 
@@ -218,7 +215,7 @@ pub use layers::UnitView;
 pub use play_choices::PlayAction;
 pub use query::HeroView;
 
-// B5 E30, R417: last boards, read by the server as a game ends.
+// B5 E30, R417: last boards, for the server.
 pub use subsystems::last_boards::last_board_for;
-// R677: seats after a Glitch's swap, read by the server and practice.
+// R677: seats after a Glitch's swap (server, practice).
 pub use subsystems::glitch::{seat_played_by, seats_swapped};

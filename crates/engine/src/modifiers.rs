@@ -86,8 +86,8 @@ pub fn move_sourced_modifiers(sink: &mut EngineSink<'_>, source_id: &str, from: 
 }
 
 /// R209: an owned modifier (`sourceId`) is its permanent's lasting effect (§5.1), ending as it leaves
-/// (#36, #88, #52, #34, #100, #22, #83, #85); a later card with that id installs its own (R174). Run by the state
-/// check (§4.5, R59); removals reported (R169).
+/// (#36, #88, #52, #34, #100, #22, #83, #85); a later card with that id installs its own (R174). Run by
+/// the state check (§4.5, R59); removals reported (R169).
 pub fn end_orphaned_modifiers(sink: &mut EngineSink<'_>) {
     for player in PLAYER_IDS {
         let mods: Vec<PlayerModifier> = sink.state.players[player].mods.clone();

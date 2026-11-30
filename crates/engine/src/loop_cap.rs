@@ -1,11 +1,11 @@
 //! R3925000, §10.3: the loop cap, one rule that ends every endless resolution loop.
 //!
-//! An *interaction* is what starts a resolution loop: an action a seat takes (`reduce`), each answer a
-//! `timeout` gives and the End turn it takes (R79), each autopilot (R1183002) or AI (R44) action, a turn the
-//! engine ends for a seat (R82, R456), and the setup and a Glitch's reset (R676), which are no seat's. Each
-//! starts a count of the events emitted since (`begin_interaction`), every `GameEvent` counted. When the
-//! count reaches `RESOLUTION_EVENT_CAP`, or one loop goes round that many times (the `passes` of `halted`,
-//! for a loop that could spin without an event), the cap trips (`trip`):
+//! An *interaction* starts a resolution loop: a seat's action (`reduce`), each answer a `timeout` gives and
+//! the End turn it takes (R79), each autopilot (R1183002) or AI (R44) action, a turn the engine ends for a
+//! seat (R82, R456), and the setup and a Glitch's reset (R676), which are no seat's. Each starts a count of
+//! the events emitted since (`begin_interaction`), every `GameEvent` counted. When the count reaches
+//! `RESOLUTION_EVENT_CAP`, or one loop goes round that many times (the `passes` of `halted`, for a loop that
+//! could spin without an event), the cap trips (`trip`):
 //! - the trigger queue and every event not yet offered are dropped;
 //! - a public `loopCapped` names the interaction's seat;
 //! - a last state check collects the dead with no Death, Reborn, Starship fusion or "would die" replacement,
@@ -18,15 +18,15 @@
 //! interaction; so is the answer to one an engine step opens after it.
 //!
 //! The count lives on the sink's `Frontier`, never in state, so a game that never reaches the cap hashes as
-//! before. The per-card terminators (R28, R58, R452, R2067000, R2197004, …) stay as the cap's backstop, and
+//! before. The per-card terminators (R28, R58, R452, R2067000, R2197004, …) stay as its backstop;
 //! `STATE_CHECK_PASS_CAP` and `MAX_WORK_STEPS` are assertions it trips before.
 
 use crate::config::RESOLUTION_EVENT_CAP;
 use crate::script::EngineSink;
 use crate::wire::{ActionType, GameEvent, PlayerId};
 
-/// A new interaction (`by`: seat and kind, `None` for setup or a Glitch's reset) closes the last and restarts
-/// the count; one that ended capped offers none of its leftover events.
+/// A new interaction (`by`: seat and kind; `None` for setup or a Glitch's reset) restarts the count; one that
+/// ended capped offers none of its leftovers.
 pub fn begin_interaction(sink: &mut EngineSink<'_>, by: Option<(PlayerId, ActionType)>) {
     note_peak(sink);
     if capped(sink) {
@@ -39,8 +39,7 @@ pub fn begin_interaction(sink: &mut EngineSink<'_>, by: Option<(PlayerId, Action
     frontier.interaction = by;
 }
 
-/// A nested `reduce`'s copied-in events (an AI turn's, `ai_policy.rs`) were its count, not this
-/// interaction's.
+/// A nested `reduce`'s copied-in events (an AI turn's, `ai_policy.rs`) count there, not here.
 pub fn skip_nested(sink: &mut EngineSink<'_>) {
     let from = sink.events.len();
     sink.frontier.get_mut().interaction_from = from;
@@ -63,7 +62,7 @@ pub fn capped(sink: &EngineSink<'_>) -> bool {
     sink.frontier.get().capped
 }
 
-/// Trip if due, by events or `passes`. An open prompt or game over is a pause or end, never a trip.
+/// Trip if due, by events or `passes`; a prompt or game over never trips.
 pub fn trip_if_due(sink: &mut EngineSink<'_>, passes: usize) {
     if capped(sink) || crate::work::paused(sink) {
         return;
@@ -74,13 +73,13 @@ pub fn trip_if_due(sink: &mut EngineSink<'_>, passes: usize) {
     trip(sink);
 }
 
-/// A loop's top: trip if due, and whether the loop must stop.
+/// A loop's top: trip if due; whether to stop.
 pub fn halted(sink: &mut EngineSink<'_>, passes: usize) -> bool {
     trip_if_due(sink, passes);
     capped(sink)
 }
 
-/// Drop the rest, emit `loopCapped`, run the capped check, so `gameOver` stays last (R216).
+/// Drop the rest, emit `loopCapped`, run the capped check; `gameOver` stays last (R216).
 fn trip(sink: &mut EngineSink<'_>) {
     sink.frontier.get_mut().capped = true;
     let player = sink
@@ -94,8 +93,8 @@ fn trip(sink: &mut EngineSink<'_>) {
     offer_nothing(sink);
 }
 
-/// Capped: all events so far go unoffered; the frontier's list, the trigger queue and the gone killers kept
-/// for a `destroyed` (R2396000) empty.
+/// Capped: empty the frontier's list, the trigger queue and the gone killers kept for a `destroyed`
+/// (R2396000).
 pub fn offer_nothing(sink: &mut EngineSink<'_>) {
     let len = sink.events.len();
     sink.frontier.get_mut().collected = len;
@@ -104,8 +103,7 @@ pub fn offer_nothing(sink: &mut EngineSink<'_>) {
     sink.state.kill_snapshots = None;
 }
 
-/// `triggers::settle` capped: owed work drains text-off (a Spell, a combat, a turn's end), then the capped
-/// check.
+/// Capped `triggers::settle`: owed work drains text-off (a Spell, combat, turn's end), then the capped check.
 pub fn settle_capped(sink: &mut EngineSink<'_>) {
     offer_nothing(sink);
     if crate::work::paused(sink) {
@@ -120,8 +118,7 @@ pub fn settle_capped(sink: &mut EngineSink<'_>) {
     offer_nothing(sink);
 }
 
-/// The cap's measurement seam (`testkit::loop_peak`, `JACKIOH_LOOP_PEAK`): the closing interaction's count
-/// and kind.
+/// Measurement seam (`testkit::loop_peak`, `JACKIOH_LOOP_PEAK`): the closing interaction's count and kind.
 #[cfg(feature = "testkit")]
 fn note_peak(sink: &EngineSink<'_>) {
     let frontier = sink.frontier.get();

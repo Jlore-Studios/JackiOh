@@ -1,8 +1,7 @@
 //! Trigger multipliers (docs/meditative-set.md M5, ME-TRIG; R820–R823, R3536003): extra runs of a player's
-//! hooks of one kind, a pure-read hook of cards acting on their field: `TurnHooks` (Meditative #9 Joint
-//! Filing, R821), `CryAndDeath` (Meditative #10 Double Counting, R822, R823), `Evolutions` (Stinkyscape+ #3
-//! High Evolutionary's Aura, R3536003). The highest acting one holds, never stacking (R820), as Drakkari
-//! Enchanter and Brann Bronzebeard.
+//! hooks of one kind, read off cards acting on their field: `TurnHooks` (Meditative #9, R821), `CryAndDeath`
+//! (Meditative #10, R822, R823), `Evolutions` (Stinkyscape+ #3, R3536003). The highest holds, never stacking
+//! (R820), as Drakkari Enchanter and Brann Bronzebeard.
 
 use crate::config::TRIGGER_EXTRA_NONE;
 use crate::script::{HookArgs, Script, TriggerExtraHook};
@@ -16,9 +15,9 @@ pub enum Multiplied {
     TurnHooks,
     /// Cry and Death (R822, R823).
     CryAndDeath,
-    /// Death alone (R4589003, IA #118 The Recursionist).
+    /// Death alone (R4589003, IA #118).
     Deaths,
-    /// Reborn returns (R4589003, IA #118 The Recursionist).
+    /// Reborn returns (R4589003, IA #118).
     Reborns,
     /// Evolve texts (R3536003).
     Evolutions,
@@ -36,8 +35,8 @@ impl Multiplied {
     }
 }
 
-/// R820: the highest extra runs any card acting on `player`'s side gives (`zones::acting_on`: backrow Units
-/// too, R1081000, R1824000; not face-down, R1487000), else `TRIGGER_EXTRA_NONE`.
+/// R820: the highest extra runs a card acting on `player`'s side gives (`zones::acting_on`: backrow Units,
+/// R1081000, R1824000; not face-down, R1487000), else `TRIGGER_EXTRA_NONE`.
 pub fn extra_runs(state: &GameState, player: PlayerId, kind: Multiplied) -> i32 {
     let cards = crate::zones::acting_on(state, player, crate::zones::StandingAt::AmongUnits);
     let mut highest = TRIGGER_EXTRA_NONE;

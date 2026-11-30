@@ -1,15 +1,12 @@
-//! Face-down facts the Hallucination cards read (R4586001, R4586004).
-//!
-//! "Face-down" is `preview::is_face_down`: a backrow Trap or Field Trap neither flipped nor revealed. A
-//! Cloaked-set card counts; a Revealed one does not. Paranoia Engine's ward: opposing effects' `destroy`,
-//! `destroyAll` and `reveal` pass over the controller's face-down cards.
+//! Face-down facts the Hallucination cards read (R4586001, R4586004). Face-down is `preview::is_face_down`: a
+//! backrow Trap or Field Trap neither flipped nor revealed (Cloaked-set yes, Revealed no). Paranoia Engine's
+//! ward: opposing `destroy`, `destroyAll` and `reveal` skip the controller's face-down cards.
 
 use crate::preview::{is_face_down, lasting_text_off};
 use crate::state::{CardInstance, GameState};
 use crate::wire::PlayerId;
 
-/// `player`'s face-down backrow cards, in lane order. R185, R4595000: on a redacted state an unreadable card
-/// is a def-less placeholder, and only hidden cards are, so it counts as face-down.
+/// `player`'s face-down backrow cards in lane order; R185, R4595000: a redacted placeholder counts.
 pub fn face_down_cards(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     state.players[player]
         .backrow
@@ -27,8 +24,7 @@ pub fn face_down_count(state: &GameState, player: PlayerId) -> i32 {
     face_down_cards(state, player).len() as i32
 }
 
-/// Whether face-down `card` is warded from `by`: `by` is the opponent and the controller has a field card
-/// whose lasting text carries the ward.
+/// Whether `card` is warded from `by`, the opponent, by a controller's field card with the ward.
 pub fn face_down_warded(state: &GameState, card: &CardInstance, by: PlayerId) -> bool {
     if !is_face_down(state, card) || by == card.controller {
         return false;
@@ -40,8 +36,8 @@ pub fn face_down_warded(state: &GameState, card: &CardInstance, by: PlayerId) ->
     })
 }
 
-/// Whether face-down `card` is indestructible: its controller has a field card whose lasting text carries
-/// `face_down_indestructible` (R4594001). Either side's destroy stops; a face-up card still dies.
+/// Whether face-down `card` is indestructible by either side, via a controller's field card with
+/// `face_down_indestructible` (R4594001).
 pub fn face_down_indestructible(state: &GameState, card: &CardInstance) -> bool {
     if !is_face_down(state, card) {
         return false;

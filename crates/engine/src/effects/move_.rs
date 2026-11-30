@@ -1,6 +1,5 @@
-//! Exile, Bounce, Discard, Counter and a plain move to the graveyard (SPEC §6.3, §3.2, §2.4, R11, R12, R16,
-//! R78, R448, R3044000). Every zone change goes through `zones.rs`; each sweep (§3.1) goes down its
-//! single-card form's helper, so "bounce" means one thing.
+//! Exile, Bounce, Discard, Counter and a plain move to the graveyard (§6.3, §3.2, §2.4, R11, R12, R16, R78,
+//! R448, R3044000). Zone changes go through `zones.rs`; each sweep (§3.1) uses its single-card helper.
 
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
@@ -22,17 +21,14 @@ use crate::wire::TargetAim;
 use crate::wire::{CounteredTo, GameEvent, PlayerId, Tag, Zone, ZoneName, opponent_of};
 use crate::zones::{OffFieldZone, exile_to_pile, is_unit_token, move_to_zone, report_graveyard_landing};
 
-/// §6.3 Exile for one card, under every exile verb: one reaching the pile feeds the exile counter (R55); a
-/// unit token ceases instead (R11), uncounted but reported.
+/// §6.3 Exile of one card: counted on reaching the pile (R55); a unit token ceases (R11), reported.
 fn exile_card(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     if card.zone.z() == ZoneName::Exile {
         return;
     }
-    // R178: a resolving Spell's "exile this" names where §10.5 step 7 sends it, so it stays itself through
-    // its text and Echo (§6.2).
+    // R178: a resolving Spell's "exile this" sets §10.5 step 7's landing, kept through text and Echo (§6.2).
     let is_self = ctx.self_.as_ref().is_some_and(|me| me.id == card.id);
-    // R3806000: a set Spell's "exile this" names where its reveal sends it, so it stays set as it resolves
-    // under Paranoia.
+    // R3806000: a set Spell's "exile this" sets its reveal's landing, so it stays set under Paranoia.
     if is_self && find_instance(ctx.state, &card.id).is_some_and(crate::alt_play::resolving_at_set) {
         return;
     }
@@ -46,15 +42,15 @@ fn exile_card(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     exile_to_pile(ctx, card.clone());
 }
 
-/// §6.3 Bounce for one card to its controller's hand, as theirs (R12, R15, R171, R747), reset on the way
-/// (R78). A unit token vanishes (R11); a full hand burns it (§2.4).
+/// §6.3 Bounce to its controller's hand as theirs (R12, R15, R171, R747), reset (R78); tokens vanish (R11), a
+/// full hand burns (§2.4).
 pub fn bounce_card(ctx: &mut EngineSink<'_>, card: &CardInstance) {
     if card.zone.z() == ZoneName::Hand {
         return;
     }
 
     let mut card = card.clone();
-    // R747, R12: only a field card can have another controller; it is theirs before the R78 reset.
+    // R747, R12: only a field card has another controller, read before the R78 reset.
     if card.zone.z() == ZoneName::Field {
         let kept = crate::recursion_log::kept(ctx.state);
         crate::origin::note_origin(kept, &mut card);
@@ -72,7 +68,7 @@ pub fn bounce_card(ctx: &mut EngineSink<'_>, card: &CardInstance) {
     };
 
     if token {
-        // R11: it ceases, never reaching a hand or the cap.
+        // R11: it ceases, reaching no hand or cap.
         move_to_zone(ctx.state, &mut card, OffFieldZone::Hand, Default::default());
         ctx.events.push(event);
         return;
@@ -122,8 +118,7 @@ pub struct ExileRandomFromArgs {
     pub count: i32,
 }
 
-/// MD-D27 (Meditative #69): exile `count` distinct random cards of `player`'s zone (face-down field cards
-/// too, never a Dormant one, R4322000), drawn at apply time.
+/// MD-D27 (Meditative #69): `count` random cards of `player`'s zone (face-down too, never Dormant, R4322000).
 pub fn exile_random_from(args: ExileRandomFromArgs) -> Effect {
     Effect::new("exileRandomFrom", move |ctx| {
         let player = player_of(ctx, args.player);
@@ -159,11 +154,10 @@ pub fn exile_random_from(args: ExileRandomFromArgs) -> Effect {
     })
 }
 
-/// §6.3 Exile over a scope, in `cards_in_scope` order; `excludeSelf` spares the running card (#100 would
-/// exile itself mid-Cry).
+/// §6.3 Exile over a scope, in `cards_in_scope` order; `excludeSelf` spares the running card (#100).
 pub fn exile_all(args: BoardScope) -> Effect {
     Effect::new("exileAll", move |ctx| {
-        // MD-B1, R940: harmful, so a tribal scope passes an immune card.
+        // MD-B1, R940: harmful: a tribal scope passes an immune card.
         let cards: Vec<CardInstance> = cards_in_scope_aimed(ctx, &args, TargetAim::Harm)
             .into_iter()
             .collect();
@@ -173,9 +167,8 @@ pub fn exile_all(args: BoardScope) -> Effect {
     })
 }
 
-/// R1870001 (Stinkyscape #4.1): `exile_all` taking each Stack pile whole: a pass reaches what the last
-/// uncovered, and `seen` ends the walk when a pass finds nothing new, so a card that stays cannot loop it (a
-/// Dormant one, R1839000, is not named).
+/// R1870001 (Stinkyscape #4.1): `exile_all` taking Stack piles whole, pass by pass, until `seen` finds
+/// nothing new, so one that stays (Dormant, R1839000) cannot loop it.
 pub fn exile_all_piles(args: BoardScope) -> Effect {
     Effect::new("exileAllPiles", move |ctx| {
         let mut seen: IndexSet<String> = IndexSet::new();
@@ -204,8 +197,7 @@ pub struct ExileBoardArgs {
 }
 
 /// R3539002 (S+ #80): exile `player`'s whole side: unit piles top first, then the backrow, its piles and
-/// carried Units. Dormant cards go too (R1839000), a card no effect reaches is spared (R940). No rng draw, as
-/// `exile_hand`.
+/// carried Units; Dormant cards too (R1839000), unreachable ones spared (R940). No rng draw.
 pub fn exile_board(args: ExileBoardArgs) -> Effect {
     Effect::new("exileBoard", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -233,7 +225,7 @@ pub fn exile_board(args: ExileBoardArgs) -> Effect {
             if card.zone.z() != ZoneName::Field {
                 continue;
             }
-            // Dormant goes too; unreachable is spared (R940).
+            // Dormant goes; unreachable is spared (R940).
             if !crate::slumber::is_slumbering(&card) && crate::restrictions::unaffected_by(ctx, &card) {
                 continue;
             }
@@ -247,17 +239,16 @@ pub fn exile_board(args: ExileBoardArgs) -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ExileNamedArgs {
-    /// Names holding any of these letters, either case, are exiled.
+    /// Names with any of these letters, either case.
     pub letters: String,
     /// Cards with any of these tags (`query::tags_of`) are spared.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub spare_tags: Vec<Tag>,
 }
 
-/// R3567000 (S+ #4): exile every card on both fields, libraries, hands and graveyards whose name holds any of
-/// `letters`, either case: the controller's field, then the opponent's, each as `exile_board` walks it, then
-/// each side's off-field zones in R135's order, each its own exile (R55). Spared: the running card, any with
-/// `spare_tags`, a field card no effect reaches (R940); Dormant cards go (R3539002).
+/// R3567000 (S+ #4): exile every card on both sides whose name holds any of `letters`: fields (as
+/// `exile_board` walks), then off-field zones in R135's order, one exile each (R55). Spared: the running
+/// card, `spare_tags`, unreachable field cards (R940); Dormant cards go (R3539002).
 pub fn exile_named(args: ExileNamedArgs) -> Effect {
     Effect::new("exileNamed", move |ctx| {
         let wanted: Vec<char> = args.letters.to_lowercase().chars().collect();
@@ -309,7 +300,7 @@ pub fn exile_named(args: ExileNamedArgs) -> Effect {
                 continue;
             }
             if card.zone.z() == ZoneName::Field {
-                // Dormant goes too; unreachable is spared (R940).
+                // Dormant goes; unreachable is spared (R940).
                 if !crate::slumber::is_slumbering(&card) && crate::restrictions::unaffected_by(ctx, &card) {
                     continue;
                 }
@@ -321,7 +312,7 @@ pub fn exile_named(args: ExileNamedArgs) -> Effect {
     })
 }
 
-/// `exileAdjacentTo`'s arguments: the target and the scope its neighbours match.
+/// `exileAdjacentTo`'s arguments: the target and its neighbours' scope.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -331,8 +322,8 @@ pub struct ExileAdjacentToArgs {
     pub scope: BoardScope,
 }
 
-/// §3.1 Adjacent exile: the permanents in lanes N-1 and N+1 on the target's side and row (R2198003), one
-/// lying on a unit zone included (R4665000); the card adds a plain `exile` on the target.
+/// §3.1 Adjacent exile: lanes N-1 and N+1 on the target's side and row (R2198003), unit-zone stackers too
+/// (R4665000).
 pub fn exile_adjacent_to(args: ExileAdjacentToArgs) -> Effect {
     Effect::new("exileAdjacentTo", move |ctx| {
         let cards: Vec<CardInstance> =
@@ -358,7 +349,7 @@ pub enum ExileZone {
 }
 
 impl ExileZone {
-    /// Its off-field pile (`zones::OffFieldZone`, whose literals these are).
+    /// Its off-field pile.
     fn pile(self) -> OffFieldZone {
         match self {
             ExileZone::Library => OffFieldZone::Library,
@@ -368,7 +359,7 @@ impl ExileZone {
     }
 }
 
-/// R135's order, and §8 #94's: library, hand, graveyard.
+/// R135's order, and §8 #94's.
 pub const EXILE_ZONE_ORDER: &[ExileZone] = &[ExileZone::Library, ExileZone::Hand, ExileZone::Graveyard];
 
 /// `CostFilter.parity`.
@@ -380,9 +371,7 @@ pub enum CostParity {
     Even,
 }
 
-/// Which cards a sweep takes, by cost NOW (R65, R66): `effective_cost`, never `query_cost`, which reads a
-/// definition and misses an instance's `costMod` or a library-wide discount; R66 wants each card's cost at
-/// resolution.
+/// Cost NOW (R65, R66): `effective_cost`, as `query_cost` misses `costMod` and library discounts (R66).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -396,7 +385,7 @@ pub struct CostFilter {
     /// R831014: a current cost of at most this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_cost: Option<i32>,
-    /// R66: X-cost cards are exempt: R65 reads one out of play as 0, nobody's number.
+    /// R66: X-cost cards are exempt, R65 reading one out of play as 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exempt_x_cost: Option<bool>,
 }
@@ -439,14 +428,12 @@ pub struct ExileMatchingArgs {
     pub filter: CostFilter,
 }
 
-/// §6.3 Exile over one player's off-field zones by cost (§8 #94). R135: zones in `EXILE_ZONE_ORDER`, each
-/// card its own exile, so `counters.exiled` moves per card (R55).
+/// §6.3 Exile by cost (§8 #94) from off-field zones in `EXILE_ZONE_ORDER` (R135), each its own exile (R55).
 pub fn exile_matching(args: ExileMatchingArgs) -> Effect {
     Effect::new("exileMatching", move |ctx| {
         let owner = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let zones: Vec<ExileZone> = args.zones.clone().unwrap_or_else(|| EXILE_ZONE_ORDER.to_vec());
-        // R66: the set is read once as the clause resolves (R65), then exiled card by card; reread, a cost
-        // counting exiles (#100, R55) would flip parity midway.
+        // R66: read once (R65), then exiled one by one, lest a cost counting exiles (#100, R55) flip midway.
         let mut matching: Vec<CardInstance> = Vec::new();
         for zone in zones {
             let pile: Vec<CardInstance> = zone_cards(ctx.state, owner, zone.pile()).into_iter().collect();
@@ -468,9 +455,8 @@ pub fn exile_matching(args: ExileMatchingArgs) -> Effect {
 #[serde(rename_all = "camelCase")]
 pub struct BounceArgs {
     pub target: TargetSpec,
-    /// R4589008 (IA #103): added to the bounced card's `costMod` in hand; it is gone for the run's later
-    /// effects (R174), so the bounce prices it. A ceased token (R11) or burned card (§2.4) takes nothing
-    /// (R4).
+    /// R4589008 (IA #103): added to the bounced card's `costMod` in hand (R174); not for a ceased token (R11)
+    /// or burned card (§2.4, R4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_mod: Option<i32>,
 }
@@ -509,10 +495,9 @@ pub struct SendToGraveyardArgs {
     pub target: TargetSpec,
 }
 
-/// R3044000: a field card "goes to the graveyard", a plain move, not a death: no `destroyed`, Death, Reborn
-/// or death count (R55), and Indestructible does not hold it. It lands as a dying card does, in its
-/// controller's graveyard (R2618000) or where a replacement sends it (B5 E5, R460); a unit token ceases
-/// (R11). Off the field, nothing moves.
+/// R3044000: a field card "goes to the graveyard" by a plain move: no `destroyed`, Death, Reborn or death
+/// count (R55), Indestructible no help. It lands as a dying card would (R2618000; B5 E5, R460); a unit token
+/// ceases (R11). Off the field, nothing moves.
 pub fn send_to_graveyard(args: SendToGraveyardArgs) -> Effect {
     Effect::new("sendToGraveyard", move |ctx| {
         let Some(mut card) = instance_of(ctx, &args.target) else {
@@ -527,20 +512,18 @@ pub fn send_to_graveyard(args: SendToGraveyardArgs) -> Effect {
     })
 }
 
-/// Hand to GY for one card, with §10.3's discard events, for a price or rule discard (R450, R637) that R800's
-/// guard never reads.
+/// One card hand to GY, with §10.3's events: a price or rule discard (R450, R637), unguarded (R800).
 pub fn discard_from_hand(ctx: &mut EngineSink<'_>, card: &CardInstance) {
     discard_card(ctx, card, false);
 }
 
-/// R3536001: a Temporary discard (`temporary::discard_temporary_cards`), reported `by_temporary` so a card
-/// can evolve in its graveyard.
+/// R3536001: a Temporary discard, reported `by_temporary` so a card can evolve in its graveyard.
 pub fn discard_by_temporary(ctx: &mut EngineSink<'_>, card: &CardInstance) {
     discard_card(ctx, card, true);
 }
 
-/// R800: whether a guard (`draw::discard_guarded`) stops an effect's discard of `count`; then nothing moves,
-/// no rng is drawn (R129), and a public `discardPrevented` reports it.
+/// R800: whether a guard (`draw::discard_guarded`) stops it: nothing moves, no rng drawn (R129),
+/// `discardPrevented` public.
 fn guard_stops(ctx: &mut EngineSink<'_>, player: PlayerId, count: i32) -> bool {
     if count <= 0 || !crate::draw::discard_guarded(ctx.state, player) {
         return false;
@@ -562,9 +545,9 @@ fn discard_card(ctx: &mut EngineSink<'_>, card: &CardInstance, by_temporary: boo
         owner: card.owner,
         by_temporary: by_temporary.then_some(true),
     });
-    // R11: a unit-token card reaches no graveyard; B5 E5: a replaced move reports where it went.
+    // R11: a unit token reaches no graveyard; B5 E5: a replaced move reports where.
     report_graveyard_landing(ctx, &card, moved);
-    // R2250001: a Resource discarded pays its player its Credits.
+    // R2250001: a discarded Resource pays its player its Credits.
     crate::resources::pay_resource_credits(ctx, card.owner, &card);
 }
 
@@ -577,7 +560,7 @@ pub struct DiscardArgs {
     pub target: Option<TargetSpec>,
 }
 
-/// §6.3 Discard of a named card, R16's choice arriving as a prompted selection.
+/// §6.3 Discard of a named card, R16's choice a prompted selection.
 pub fn discard(args: DiscardArgs) -> Effect {
     Effect::new("discard", move |ctx| {
         let spec = args.target.clone().unwrap_or(TargetSpec::Chosen { index: None });
@@ -617,8 +600,7 @@ pub fn discard_random(args: DiscardRandomArgs) -> Effect {
     })
 }
 
-/// `count` random hand cards to the graveyard, one draw each; also the Activate cost (R384,
-/// `subsystems::activate`), unread by R800's guard.
+/// `count` random hand cards to the graveyard; also the Activate cost (R384), unguarded (R800).
 pub fn discard_random_cards(ctx: &mut EngineSink<'_>, player: PlayerId, count: i32) {
     for _ in 0..count {
         if ctx.state.players[player].hand.is_empty() {
@@ -640,8 +622,8 @@ pub struct DiscardHandArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// §6.3 Discard of a whole hand, in hand order (R31). No `ctx.rng` draw: a whole hand is no choice (R16), and
-/// a draw would move `rngCursor` (§10.7) and every later replay hash.
+/// §6.3 Discard of a whole hand, in hand order (R31). No rng draw: no choice (R16), and a draw would move
+/// `rngCursor` (§10.7) and every replay hash.
 pub fn discard_hand(args: DiscardHandArgs) -> Effect {
     Effect::new("discardHand", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -659,7 +641,7 @@ pub fn discard_hand(args: DiscardHandArgs) -> Effect {
 /// `exileHand`'s arguments.
 pub type ExileHandArgs = DiscardHandArgs;
 
-/// §6.3 Exile of a whole hand, each card down `exile_card` (R55, R11, §3.2), no rng draw, as `discard_hand`.
+/// §6.3 Exile of a whole hand via `exile_card` (R55, R11, §3.2), no rng draw.
 pub fn exile_hand(args: ExileHandArgs) -> Effect {
     Effect::new("exileHand", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -672,8 +654,7 @@ pub fn exile_hand(args: ExileHandArgs) -> Effect {
 
 // Counter (B5 E1, E2; R448)
 
-/// Where a countered card goes: its owner's graveyard, exile, or as their own to the hand of the player whose
-/// effect countered it (E2's steal off the stack).
+/// A countered card's landing: owner's graveyard, exile, or the counterer's hand as theirs (E2's steal).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -694,10 +675,9 @@ pub struct CounterPlayArgs {
     pub target: Option<TargetSpec>,
 }
 
-/// B5 E1, R448: §6.3 Counter, canceling the play an announce window answers: it never resolves or counts as a
-/// play (§10.5 step 4), its mana and Tributes stay spent, and a later Counter finds no card. `to: "thief"` is
-/// E2 (`ownership::take_into_hand`), a full hand burning it (§2.4); a unit-token card ceases (R11).
-/// `countered` goes first, naming where it went, then the move's events.
+/// B5 E1, R448: §6.3 Counter: the announced play never resolves or counts (§10.5 step 4), mana and Tributes
+/// stay spent, a later Counter finds no card. `to: "thief"` is E2 (`ownership::take_into_hand`; a full hand
+/// burns, §2.4); a unit-token card ceases (R11). `countered` goes first.
 pub fn counter_play(args: CounterPlayArgs) -> Effect {
     Effect::new("counterPlay", move |ctx| {
         let record: Option<String> = match &args.target {

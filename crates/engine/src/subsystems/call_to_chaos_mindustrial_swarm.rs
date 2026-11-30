@@ -1,12 +1,9 @@
 //! Stinkyscape+ #142 Call to Chaos (Mindustrial-Swarm Edition) (SPEC §8.12 row 142, R28, R87, R423, R436,
-//! R3570000–R3570005): its table of ten effects, which Core #95's subsystem (`call_to_chaos.rs`) rolls,
-//! announces and resolves, so one rule serves every edition. Every entry is built when it resolves
-//! (`lazy_part`), as the other editions' are (R87, R113).
+//! R3570000–R3570005): its ten effects, which Core #95's `call_to_chaos.rs` rolls and resolves, each built as
+//! it resolves (`lazy_part`, R87, R113).
 //!
-//! Entry 8 is the engine's own rest-of-game rule (R3570004), as S #150's death watcher is (R1882004): a
-//! launch watcher under `CHAOS_MS_LAUNCH_WATCH_HOOK`, which `work::script_step_for` answers with
-//! `launch_watch_step` whatever card made it, so the table never leans on a card file; its per-turn cap
-//! terminates it.
+//! Entry 8 is the engine's own rest-of-game rule (R3570004), as S #150's death watcher is (R1882004), so the
+//! table never leans on a card file; its per-turn cap terminates it.
 
 use serde_json::{Value, json};
 
@@ -26,37 +23,34 @@ use crate::subsystems::call_to_chaos::{
 };
 use crate::wire::{CATALOG_SETS, PlayerId, SetName, Tag};
 
-/// §8.12: the set whose indices the table names (B2.2).
+/// §8.12's indices (B2.2).
 const SET: SetName = SetName::StinkyscapePlus;
-/// Entry 6: S+ #121 Toxopid.
+/// Entry 6.
 const TOXOPID_INDEX: &str = "121";
-/// Entry 9: S+ #142.1 Mindustrial Golem and #142.2 Swarm Golem.
+/// Entry 9.
 const MINDUSTRIAL_GOLEM_INDEX: &str = "142.1";
 const SWARM_GOLEM_INDEX: &str = "142.2";
 
-/// The card's declared numbers (`params` in `catalog.json`), read with `param` as the entry resolves
-/// (CLAUDE.md rule 9): the Paperclip, Evolved Swarm, Jlockeed and Terminus counts, and Toxic and Burn.
+/// The card's declared numbers (`params` in `catalog.json`), read with `param` as the entry resolves (rule
+/// 9).
 const PAPERCLIP_COUNT_KEY: &str = "card";
 const SWARM_COUNT_KEY: &str = "card2";
 const JLOCKEED_COUNT_KEY: &str = "card3";
 const TERMINUS_COUNT_KEY: &str = "card4";
 const TOXIC_KEY: &str = "toxic";
 const BURN_KEY: &str = "burn";
-/// R4783032: entry 5's replenish and entry 6's Toxopid price, declared since issue #4783 (3 and 2); a
-/// definition that declares neither, as every one through v0.6.13h, reads the numbers it printed,
+/// R4783032: declared since #4783; a definition through v0.6.13h declares neither and reads
 /// `CHAOS_MS_TERMINUS_REPLENISH` and `CHAOS_MS_CARD_COST` (`param_or`, R2657006).
 const TERMINUS_REPLENISH_KEY: &str = "replenish";
 const TOXOPID_COST_KEY: &str = "toxopidCost";
 
-/// R3570004: the hook of entry 8's rest-of-game effect, the engine's own: `work::script_step_for` answers it
-/// with `launch_watch_step` whatever card made it.
+/// R3570004: entry 8's hook; `work::script_step_for` answers it with `launch_watch_step`.
 pub const CHAOS_MS_LAUNCH_WATCH_HOOK: &str = "@chaosMsLaunchWatch";
-/// Entry 8's step name, under `CHAOS_MS_LAUNCH_WATCH_HOOK`.
 const CHAOS_MS_LAUNCH_WATCH_STEP: &str = "chaosMsLaunchWatch";
-/// R169, R3570000: entry 8's clause and its badge, as the card prints it.
+/// R169, R3570000: entry 8's clause and badge.
 pub const CHAOS_MS_LAUNCH_WATCH_LABEL: &str = "For the rest of the game, when you launch a Starship, cast a random Call to Chaos and summon a random (2) Cost Weapon";
 
-/// `callToChaosMindustrialSwarm:<name>`, the kind of an entry's part (an effect's kind is a static name).
+/// An effect's kind is a static name.
 fn entry_kind(name: &str) -> &'static str {
     match name {
         "paperclips" => "callToChaosMindustrialSwarm:paperclips",
@@ -73,7 +67,7 @@ fn entry_kind(name: &str) -> &'static str {
     }
 }
 
-/// One entry, built as it resolves (`lazy_part`), kept by name across a pause like Core's (R87, R113).
+/// Kept by name across a pause like Core's (R87, R113).
 fn entry(
     name: &'static str,
     build: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static,
@@ -84,13 +78,12 @@ fn entry(
     })
 }
 
-/// R3570000: the pool of every card carrying `tag`, held sets included (R1420), as S #150's quest pool is.
+/// R3570000: held sets included (R1420), as S #150's quest pool.
 fn tag_pool(tag: Tag) -> Value {
     json!({ "tags": [tag], "set": CATALOG_SETS })
 }
 
-/// 1. R3570000: `card` random Paperclip cards, each costing `CHAOS_MS_CARD_COST`; a full hand burns the rest
-///    (§2.4). Then Refresh 2 (§6.3, R364), whatever the hand took.
+/// 1. R3570000: a full hand burns the rest (§2.4); then Refresh (§6.3, R364) regardless.
 fn build_paperclips() -> Effect {
     entry("paperclips", |ctx| {
         vec![
@@ -104,8 +97,7 @@ fn build_paperclips() -> Effect {
     })
 }
 
-/// 2. R3570000, R3570001: `card2` random Swarm cards, each costing `CHAOS_MS_CARD_COST` and marked to enter
-///    the field evolved where their text prints an Evolve hook (R3536002).
+/// 2. R3570000, R3570001: marked to enter evolved where their text prints an Evolve hook (R3536002).
 fn build_swarm() -> Effect {
     entry("swarm", |ctx| {
         vec![crate::effects::add_to_hand::add_random_from_catalog(json_as(
@@ -119,8 +111,8 @@ fn build_swarm() -> Effect {
     })
 }
 
-/// 3. R3570000, R3570002: `CHAOS_MS_GIGA_UNITS` random Radiant Units (a pool naming no set, R380), each
-///    summoned GIGA, drawn only when four open zones fit one (R129, R3546000).
+/// 3. R3570000, R3570002: Radiant Units of any set (R380) summoned GIGA, drawn only when four open zones fit
+///    one (R129, R3546000).
 fn build_giga() -> Effect {
     entry("giga", |_ctx| {
         (0..CHAOS_MS_GIGA_UNITS)
@@ -135,7 +127,7 @@ fn build_giga() -> Effect {
     })
 }
 
-/// 4. R3570003: `card3` random Jlockeed cards, each Spell cast and each permanent summoned.
+/// 4. R3570003: each Spell cast and each permanent summoned.
 fn build_jlockeed() -> Effect {
     entry("jlockeed", |ctx| {
         (0..param(&*ctx, JLOCKEED_COUNT_KEY).max(0))
@@ -144,9 +136,8 @@ fn build_jlockeed() -> Effect {
     })
 }
 
-/// 5. R3570000: `card4` random Terminus cards, tokens among them (S+ #142's designer text names no
-///    printed set: SP5), each at its printed price (the card prints no `(0)`), then Refresh `replenish`
-///    (R4783032; 4 through v0.6.13h).
+/// 5. R3570000: tokens included (the designer text names no printed set: SP5), at printed price, then Refresh
+///    `replenish` (R4783032).
 fn build_terminus() -> Effect {
     entry("terminus", |ctx| {
         let mut query = tag_pool(Tag::Terminus);
@@ -162,8 +153,7 @@ fn build_terminus() -> Effect {
     })
 }
 
-/// 6. R3570000: S+ #121 Toxopid, a fresh hand card costing `toxopidCost` (R4783032; `CHAOS_MS_CARD_COST`
-///    through v0.6.13h); a full hand burns it (§2.4).
+/// 6. R3570000: at `toxopidCost` (R4783032); a full hand burns it (§2.4).
 fn build_toxopid() -> Effect {
     entry("toxopid", |ctx| match def_id_by_index(SET, TOXOPID_INDEX) {
         None => vec![],
@@ -174,7 +164,7 @@ fn build_toxopid() -> Effect {
     })
 }
 
-/// 7. R3570000: Toxic `toxic`, then Burn `burn`, on every enemy Unit and their hero (R3540000).
+/// 7. R3570000: on every enemy Unit and their hero (R3540000).
 fn build_afflict() -> Effect {
     entry("afflict", |ctx| {
         vec![
@@ -192,7 +182,7 @@ fn build_afflict() -> Effect {
     })
 }
 
-/// R3570004: how many of entry 8's launch watchers `player` holds.
+/// R3570004: how many of entry 8's watchers `player` holds.
 pub fn launch_watches_held(state: &GameState, player: PlayerId) -> i32 {
     state.players[player]
         .mods
@@ -206,7 +196,7 @@ pub fn launch_watches_held(state: &GameState, player: PlayerId) -> i32 {
         .count() as i32
 }
 
-/// R3570004: how many launches the launch watch has answered for `player` this turn.
+/// R3570004: launches answered for `player` this turn.
 pub fn launch_watch_answers_this_turn(state: &GameState, player: PlayerId) -> i32 {
     match state.players[player].launch_watch_casts {
         Some(casts) if casts.turn == state.turn => casts.count,
@@ -214,9 +204,8 @@ pub fn launch_watch_answers_this_turn(state: &GameState, player: PlayerId) -> i3
     }
 }
 
-/// R3570004: entry 8's step after each of its holder's Starship launches, as the holder: a base Call to
-/// Chaos cast with no `self`, so a new chain (R28's cap per chain), then a random Weapon of
-/// `CHAOS_MS_WEAPON_COST` summoned (R129); capped per turn (R2176001's shape).
+/// R3570004: entry 8's step after each holder's Starship launch: a base Call to Chaos with no `self`, a new
+/// chain (R28's cap), then a random Weapon (R129); capped per turn (R2176001's shape).
 pub fn launch_watch_step() -> Hook {
     hook(|ctx| {
         let player = ctx.controller;
@@ -224,8 +213,8 @@ pub fn launch_watch_step() -> Hook {
         if count >= CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN {
             return vec![];
         }
-        // CLAUDE.md rule 5 binds card files and this step is no card's, so it writes the count as it
-        // reads it: the cast below and every launch it causes read a count holding this answer.
+        // Rule 5 binds card files, not this step, so it writes the count as it reads it: the cast and every
+        // launch it causes see this answer.
         let turn = ctx.state.turn;
         ctx.state.players[player].launch_watch_casts = Some(DrawCount {
             turn,
@@ -240,8 +229,7 @@ pub fn launch_watch_step() -> Hook {
     })
 }
 
-/// 8. R3570004: a watcher on its caster answering their own Starship launches, stacking up to
-///    `CHAOS_MS_LAUNCH_WATCH_CAP`; at the cap a roll of it resolves into nothing.
+/// 8. R3570004: stacks to `CHAOS_MS_LAUNCH_WATCH_CAP`; at the cap, nothing.
 fn build_launch_watch() -> Effect {
     entry("launchWatch", |ctx| {
         if launch_watches_held(ctx.state, ctx.controller) >= CHAOS_MS_LAUNCH_WATCH_CAP {
@@ -261,7 +249,7 @@ fn build_launch_watch() -> Effect {
     })
 }
 
-/// 9. S+ #142.1 Mindustrial Golem, then #142.2 Swarm Golem, each placed per R64.
+/// 9. Each placed per R64.
 fn build_golems() -> Effect {
     entry("golems", |_ctx| {
         [MINDUSTRIAL_GOLEM_INDEX, SWARM_GOLEM_INDEX]
@@ -272,18 +260,14 @@ fn build_golems() -> Effect {
     })
 }
 
-/// 10. R3570005: Core's recursion, the chain counting casts of every edition (R28, R87), that never draws
-///     this edition's own card.
+/// 10. R3570005: Core's recursion over every edition's casts (R28, R87), never drawing this card.
 fn build_recast() -> Effect {
     cast_random_other_call_to_chaos()
 }
 
-/// §8.12 row 142's ten entries, in the order the card prints them. Each `label` is the clause as the card
-/// prints it, which `chaosRolled` names to both players (R436); a tuned `param` does not change it
-/// (R3570000). Issue #3996 cut entry 4's count 5 → 4 and entry 7's Burn 3 → 2 (R3996200); issue #4154 cut
-/// entries 1, 2 and 5's counts 3 → 2, entry 4's 4 → 3 and entry 7's Burn 2 → 1 (R4154303); issue #4783 cut
-/// entry 5's replenish 4 → 3 and raised entry 6's Toxopid price (0) → (2) (R4783032), each a declared
-/// number, so a replay reads its own catalog's.
+/// §8.12 row 142's entries in print order; `chaosRolled` names each `label` to both players (R436), unchanged
+/// by a tuned `param` (R3570000). Cut by #3996 (R3996200), #4154 (R4154303) and #4783 (R4783032), each a
+/// declared number, so a replay reads its own catalog's.
 pub const CHAOS_MS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "paperclips",

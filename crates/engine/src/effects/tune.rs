@@ -117,9 +117,9 @@ enum MenuApply {
     Cost { delta: i32 },
     /// A split floored by `attack` and `health`; R1160: `total` is scaled.
     Stats { attack: i32, health: i32, total: i32 },
-    /// A keyword row: `count` keywords removed (`own` for the event) or added; a Degrade may add a harmful one
-    /// (R2657005's Crater), an Upgrade remove one (R2657005). The first draw spans both, `remove` first;
-    /// later ones (R1160) keep its way.
+    /// A keyword row: `count` keywords removed (`own` for the event) or added; a Degrade may add a harmful
+    /// one (R2657005's Crater), an Upgrade remove one (R2657005). The first draw spans both, `remove`
+    /// first; later ones (R1160) keep its way.
     Keyword {
         own: Vec<Keyword>,
         remove: Vec<KeywordKind>,

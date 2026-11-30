@@ -1,7 +1,8 @@
 //! Rotate as a verb (SPEC §6.3, §3.1, §3.2; R14, R88, R831000; §8.3 #52).
 //!
 //! A wrapper of `subsystems/rotation.rs`, which holds the topology (R13, R12, R14, R88, R4, R11,
-//! R831000; #52's radiant face), since `rotate_rings` mutates the board, which a script may not (CLAUDE.md rule 5).
+//! R831000; #52's radiant face), since `rotate_rings` mutates the board, which a script may not
+//! (CLAUDE.md rule 5).
 //! §3.1 reads left and right from the rotating player's seat.
 
 use serde::{Deserialize, Serialize};
