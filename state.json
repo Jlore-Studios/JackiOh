@@ -22651,18 +22651,8 @@
     "what": "build #5536 on muse"
   },
   "last_sweep": {
-    "at": "2026-11-30T10:34:12Z",
-    "notes": [
-      "#5531: approved and green, so its strikes are cleared",
-      "delivered build #5536 on claude-6 (run 46400071017): interrupted",
-      "delivered plan #5535 on gpt (run 46398021695): planned",
-      "delivered build #5314 on claude-6 (run 46396368610): interrupted",
-      "started build #5314 on claude-4 (run 46401911945)",
-      "started plan #5535 on claude-4 (run 46402046025)",
-      "started build #5536 on muse (run 46402177300)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
-    ],
+    "at": "2026-11-30T10:47:14Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -23367,7 +23357,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T10:34:12Z",
+  "loop_tick": "2026-11-30T10:47:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
