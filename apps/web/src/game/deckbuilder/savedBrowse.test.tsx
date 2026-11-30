@@ -51,6 +51,27 @@ describe("savedBrowse", () => {
     expect(isDefaultFilter({ ...DEFAULT_FILTER, keywords: new Set(["Rush"]) })).toBe(false);
   });
 
+  it("R5528000 exclusions round-trip through storage, and a copy with no exclusion fields loads as now", () => {
+    const storage = memoryStorage();
+    saveBrowse(storage, { filter: { ...DEFAULT_FILTER, excludedTags: new Set(["Book"]) }, sort: DEFAULT_SORT });
+    expect(storage.data.has(SAVED_BROWSE_KEY)).toBe(true);
+    expect(loadBrowse(storage).filter.excludedTags).toEqual(new Set(["Book"]));
+    expect(isDefaultFilter(loadBrowse(storage).filter)).toBe(false);
+
+    // A copy an older build wrote has no exclusion fields: it loads with empty exclusions.
+    storage.setItem(SAVED_BROWSE_KEY, JSON.stringify({ tags: ["Human"], sort: { key: "cost", dir: "asc" } }));
+    const back = loadBrowse(storage);
+    expect([...back.filter.tags]).toEqual(["Human"]);
+    expect(back.filter.excludedTags.size).toBe(0);
+    expect(back.filter.excludedSets.size).toBe(0);
+    expect(back.filter.excludedCosts.size).toBe(0);
+    expect(back.filter.excludedTypes.size).toBe(0);
+    expect(back.filter.excludedKeywords.size).toBe(0);
+    expect(back.filter.excludedRarities.size).toBe(0);
+    expect(isDefaultFilter({ ...DEFAULT_FILTER, excludedTags: new Set(["Book"]) })).toBe(false);
+    expect(isDefaultFilter(DEFAULT_FILTER)).toBe(true);
+  });
+
   it("removes the key when filter and sort are both back at their defaults", () => {
     const storage = memoryStorage();
     saveBrowse(storage, { filter: FILTERED, sort: DEFAULT_SORT });

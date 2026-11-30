@@ -303,6 +303,20 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(shownIds()).toHaveLength(CARDS.length);
   });
 
+  it("R5528000 excluding the Book tag drops every Book card from the grid and the count, and Clear filters brings them back", () => {
+    render(<AlmanacRoute />);
+    fireEvent.click(screen.getByTestId(filterTagId("Book")));
+    fireEvent.click(screen.getByTestId(filterTagId("Book")));
+    expect(screen.getByTestId(filterTagId("Book"))).toHaveAttribute("aria-pressed", "mixed");
+    expect(shownIds().length).toBeGreaterThan(0);
+    for (const id of shownIds()) expect(cardOf(id).tags, id).not.toContain("Book");
+    expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", String(shownIds().length));
+    expect(shownIds().length).toBeLessThan(CARDS.length);
+    fireEvent.click(screen.getByTestId(DB_FILTER_CLEAR));
+    expect(shownIds()).toHaveLength(CARDS.length);
+    expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", String(CARDS.length));
+  });
+
   it("R630 the sort key and its direction order the pool", () => {
     render(<AlmanacRoute />);
     fireEvent.change(screen.getByTestId(DB_SORT), { target: { value: "name" } });

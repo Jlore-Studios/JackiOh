@@ -272,6 +272,12 @@ describe("the filter vocabulary (B31, B34)", () => {
     expect(DEFAULT_FILTER.tags.size).toBe(0);
     expect(DEFAULT_FILTER.keywords.size).toBe(0);
     expect(DEFAULT_FILTER.rarities.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedSets.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedCosts.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedTypes.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedTags.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedKeywords.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedRarities.size).toBe(0);
     expect(DEFAULT_FILTER.search).toBe("");
     expect(DEFAULT_FILTER.ownedOnly).toBe(true);
   });
@@ -415,6 +421,31 @@ describe("matchesFilter (B31)", () => {
   it("B31 a rarity chip matches that rarity only", () => {
     expect(matching(filter({ rarities: new Set<Rarity>(["Mythic"]) }))).toEqual(["x-04"]);
     expect(matching(filter({ rarities: new Set<Rarity>(["Legendary", "Epic"]) }))).toEqual(["x-03", "x-05", "x-08"]);
+  });
+
+  it("R5528000 an excluded chip hides its cards in every group", () => {
+    // Every inline card is Core, so excluding Core empties the pool while excluding Classic keeps it whole.
+    expect(matching(filter({ excludedSets: new Set<SetName>(["Core"]) }))).toEqual([]);
+    expect(matching(filter({ excludedSets: new Set<SetName>(["Classic"]) }))).toEqual(ALL_IDS);
+    expect(matching(filter({ excludedCosts: new Set<CostBucket>(["0"]) }))).toEqual(ALL_IDS.filter((id) => id !== "x-01"));
+    expect(matching(filter({ excludedTypes: new Set<CardType>(["Unit"]) }))).toEqual(["x-03", "x-05", "x-06", "x-07"]);
+    expect(matching(filter({ excludedTags: new Set<Tag>(["Human"]) }))).toEqual(
+      ALL_IDS.filter((id) => !["x-01", "x-07", "x-09"].includes(id)),
+    );
+    expect(matching(filter({ excludedKeywords: new Set(["Taunt"]) }))).toEqual(ALL_IDS.filter((id) => id !== "x-02"));
+    expect(matching(filter({ excludedRarities: new Set<Rarity>(["Rare"]) }))).toEqual(
+      ALL_IDS.filter((id) => !["x-02", "x-07"].includes(id)),
+    );
+  });
+
+  it("R5528000 one excluded tag hides a card that carries it among others", () => {
+    expect(matching(filter({ excludedTags: new Set<Tag>(["Human"]) }))).not.toContain("x-07");
+    expect(matching(filter({ excludedTags: new Set<Tag>(["CN"]) }))).not.toContain("x-07");
+    expect(matching(filter({ excludedTags: new Set<Tag>(["CN"]) }))).toContain("x-01");
+  });
+
+  it("R5528000 include and exclude combine within a group", () => {
+    expect(matching(filter({ tags: new Set<Tag>(["Human"]), excludedTags: new Set<Tag>(["CN"]) }))).toEqual(["x-01", "x-09"]);
   });
 
   it("B32 the search is part of the filter", () => {
