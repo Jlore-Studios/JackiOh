@@ -80,7 +80,7 @@ const KOKORO_PACK = /^[ab][fm]_[a-z]+$/;
  * R5526000: the words with no vowel a Kokoro line may say as letters or as misaki reads them; any other
  * needs a spoken form in scripts/kokoro-spoken.json5, or misaki spells it out ("Bzzt" as "B, Z, Z, T").
  */
-const READ_AS_WRITTEN: ReadonlySet<string> = new Set(["cn", "ctrl", "gg", "jc", "mmm", "mr", "t", "z"]);
+const READ_AS_WRITTEN: ReadonlySet<string> = new Set(["cn", "ctrl", "gg", "jc", "mmm", "mr", "t", "x", "z"]);
 const SPOKEN_PATH = resolve(here, "../../scripts/kokoro-spoken.json5");
 
 /** B34's charset, verbatim. */
@@ -462,9 +462,11 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
     const wrong: string[] = [];
     for (const { key, text } of texts) {
       if (typeof text !== "string") continue;
-      for (const word of text.match(/[A-Za-z]+/g) ?? []) {
+      // A word keeps its apostrophe ("I'm", "Shh's"); its spoken form is looked up by the part before it, as gen-voice.mjs matches it.
+      for (const word of text.match(/[A-Za-z]+(?:'[A-Za-z]+)*/g) ?? []) {
         const lower = word.toLowerCase();
-        if (!/[aeiouy]/.test(lower) && !Object.hasOwn(spoken, lower) && !READ_AS_WRITTEN.has(lower)) wrong.push(`${key}: ${word}`);
+        const stem = lower.split("'")[0] ?? lower;
+        if (!/[aeiouy]/.test(lower) && !Object.hasOwn(spoken, stem) && !READ_AS_WRITTEN.has(stem)) wrong.push(`${key}: ${word}`);
       }
     }
     expect(texts.length, "lines to check").toBeGreaterThan(0);

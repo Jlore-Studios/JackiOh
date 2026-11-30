@@ -198,10 +198,10 @@ function kokoroHash({ blend, accent, speed, semitones, filter, text }) {
 }
 
 /** A Kokoro line's text as it is spoken: each word kokoro-spoken.json5 lists, in any case, as misaki's `[word](/phonemes/)`. */
-function spokenText(text, spoken) {
+function spokenText(text, spokenForms) {
   return text.replace(/[A-Za-z]+/g, (word) => {
     const lower = word.toLowerCase();
-    return Object.hasOwn(spoken, lower) ? `[${word}](/${spoken[lower]}/)` : word;
+    return Object.hasOwn(spokenForms, lower) ? `[${word}](/${spokenForms[lower]}/)` : word;
   });
 }
 
@@ -231,7 +231,7 @@ function loadSpoken(problems) {
  * What a line renders from (its backend's fields and its text) and its hash; a `say` voice's emote may
  * override rate, pbas and pmod (R644). A Kokoro line's text is as spoken, its sound words' forms applied.
  */
-function lineWant(voice, text, spoken, override = {}) {
+function lineWant(voice, text, spokenForms, override = {}) {
   const backend = backendOf(voice);
   if (backend === "say") {
     const values = {
@@ -253,7 +253,7 @@ function lineWant(voice, text, spoken, override = {}) {
     speed: voice.speed,
     semitones: voice.semitones,
     filter: voice.filter,
-    text: spokenText(text, spoken),
+    text: spokenText(text, spokenForms),
   };
   return { backend, ...values, hash: kokoroHash(values) };
 }
@@ -337,7 +337,7 @@ function isObject(value) {
 }
 
 /** Every key the file expects (each hook assignment that names a voice), with its backend, values and hash. */
-function expectedKeys(table, problems, spoken) {
+function expectedKeys(table, problems, spokenForms) {
   const expected = new Map();
   const voices = isObject(table.voices) ? table.voices : {};
   const badVoices = new Set();
@@ -384,14 +384,14 @@ function expectedKeys(table, problems, spoken) {
           problems.push(`${lineKey}: no text for its voice`);
           continue;
         }
-        expected.set(lineKey, { defId, line: lineName, ...lineWant(voice, text, spoken) });
+        expected.set(lineKey, { defId, line: lineName, ...lineWant(voice, text, spokenForms) });
       }
     }
   }
   // R644: one expected `emote-<portrait>-<line>` key per line, resolved through the same voice
   // machinery as a card's lines; the caller names the defId the file is written under.
   const expectEmote = (defId, entry, line) => {
-    expected.set(`${defId}-${line}`, { defId, line, ...lineWant(voices[entry.persona], entry[line], spoken, entry) });
+    expected.set(`${defId}-${line}`, { defId, line, ...lineWant(voices[entry.persona], entry[line], spokenForms, entry) });
   };
   // The emotes section: its own shape — a voice and the five issue-§3 lines, no hooks.
   for (const [portrait, entry] of Object.entries(isObject(table.emotes) ? table.emotes : {})) {
