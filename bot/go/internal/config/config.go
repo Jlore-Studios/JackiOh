@@ -35,10 +35,13 @@ var Slash = "/" + Identity.Command
 // `fullsend`; the night bot's `fullsend` (#505).
 var Modes = Identity.Modes
 
+// Others are the other bots in the repository, whose issues this one leaves alone (`queue.owner`).
 var Others = Identity.Others
 
+// BranchPrefix starts the bot's branches: `bot/issue-<n>`, `bot/wip/<pr>`, `bot/old/…`.
 var BranchPrefix = Identity.BranchPrefix
 
+// CommitPrefix starts its commit messages (`bot: build pass 1 for #85`): the label prefix without its colons.
 var CommitPrefix = strings.TrimRight(Identity.LabelPrefix, ":")
 
 var ConfigPath = filepath.Join(Home, "config.json")
