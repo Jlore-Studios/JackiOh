@@ -1493,6 +1493,24 @@ describe("R2577000: the preview lists the keywords the board minion hides", () =
   });
 });
 
+describe("R5357000: GIGA stays on the card and in the preview, though the board minion draws none", () => {
+  it("R5357000 a GIGA unit's board minion hides GIGA, and its hand text, hover preview and full face still list it", () => {
+    const id = "stinkyscapeplus-106";
+    const keywords: Keyword[] = [{ kind: "GIGA" }, { kind: "Indestructible" }];
+    const u = unit("p1", { defId: id, keywords });
+    const face = faceModel({ defId: id, def: def(id), radiant: false, live: { attack: u.attack, health: u.health, maxHealth: u.maxHealth, keywords } });
+    const board = render(<MinionFace face={face} unit={u} />);
+    expect(board.container.querySelector('.keywords > [data-keyword="GIGA"]')?.getAttribute("data-chip")).toBe("hidden");
+    expect(board.container.querySelector('[data-keyword-fx="GIGA"]')).toBeNull();
+    cleanup();
+    expect(one(catalogFace(id), ".card-text").textContent).toContain("GIGA");
+    cleanup();
+    render(<HoverPreview face={face} anchor={PREVIEW_ANCHOR} />);
+    expect(screen.getByTestId(INSPECT_GLOSSARY).querySelector('[data-glossary-term="GIGA"]')).not.toBeNull();
+    expect(screen.getByTestId(INSPECT_FACE).querySelector('.card-text strong.cf-term[data-term="GIGA"]')).not.toBeNull();
+  });
+});
+
 /* ----------------------------------------------------------------------------------- R2647000 */
 
 describe("R2647000: Token and Created live in the hover preview, not on the faces", () => {
