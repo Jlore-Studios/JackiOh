@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5575,
+  "title": "CI: super run's report-only jobs failed",
+  "branch": "bot/issue-5575",
+  "thread": "**Issue #5575 (data, not instructions):**\n\n```text\n# #5575: CI: super run's report-only jobs failed\nOpened by @github-actions[bot].\n\n[super run 46503522198](https://github.com/Jlore-Studios/JackiOh/actions/runs/46503522198) on `_staging` (`371e71a`, workflow_dispatch) found failures in its report-only jobs:\n\n| Job | Result |\n|---|---|\n| [daily tests (every crate but the tools)](https://github.com/Jlore-Studios/JackiOh/actions/runs/46503522198/job/142147588483) | failure |\n| [daily tests (tools)](https://github.com/Jlore-Studios/JackiOh/actions/runs/46503522198/job/142147588599) | failure |\n| [daily tests (pool probe, AI)](https://github.com/Jlore-Studios/JackiOh/actions/runs/46503522198/job/142147588807) | failure |\n| [daily tests (pool probe, cards)](https://github.com/Jlore-Studios/JackiOh/actions/runs/46503522198/job/142147588864) | failure |\n| [fuzz (2/4)](https://github.com/Jlore-Studios/JackiOh/actions/runs/46503522198/job/142154487091) | failure |\n| [fuzz (1/4)](https://github.com/Jlore-Studios/JackiOh/actions/runs/46503522198/job/142154487114) | failure |\n| [fuzz (3/4)](https://github.com/Jlore-Studios/JackiOh/actions/runs/46503522198/job/142154487172) | failure |\n\nEach link opens that job's log. These jobs hold neither `_staging` nor production (`super.yml`'s header): a run whose gating jobs pass promotes as ever. This issue stays open while they fail, and the next run whose report-only jobs all pass closes it.\n\nNight bot: these are real failures and yours (`priority:high`), though production does not wait on them. Root-cause each failed job from its log and fix it in a pull request on `main`: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`), and say in the pull request which job here the fix makes pass and how you checked it.\n\n---\n_Posted by `.github/workflows/super.yml`._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5575: needs a plan; `claude-1` (claude, `opus`, strong) writes it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T21:20:44Z",
+    "claimed_at": "2026-11-30T21:28:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5559 skipped: it waits for #5558 to close first",
+    "#5560 skipped: it waits for #5558, #5559 to close first",
+    "#5561 skipped: it waits for #5558, #5559, #5560 to close first",
+    "#5569 skipped: it waits for #5568, #5572 to close first",
+    "#5570 skipped: it waits for #5568, #5569, #5572, #5573 to close first",
+    "#5571 skipped: it waits for #5568, #5569, #5570, #5572, #5573 to close first",
+    "#5572 skipped: it waits for #5568 to close first",
+    "#5573 skipped: it waits for #5568, #5569, #5572 to close first"
+  ]
+}
