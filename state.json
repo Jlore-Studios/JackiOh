@@ -22099,6 +22099,14 @@
       "requested_by": "jgoetzmann-bot",
       "spot_check_of": 5495,
       "stop_requested": false
+    },
+    "5509": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-30T04:36:56Z",
+      "issue": 5491,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
