@@ -20265,7 +20265,7 @@
       }
     },
     "5580": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": false,
       "ci_fixes": 1,
@@ -20293,7 +20293,7 @@
       "interruptions": 0,
       "issue": 5568,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "muse",
       "pending_request": false,
       "provider": "muse",
@@ -20301,11 +20301,11 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "46527501907",
+      "run_id": "pending:67ebf1c7-1796078670",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "ci",
-      "started_at": "2026-11-30T22:28:45Z",
+      "started_at": "2026-11-30T22:45:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -20332,9 +20332,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T22:28:45Z",
+    "at": "2026-11-30T22:45:04Z",
     "url": "",
-    "what": "review #5580 on muse"
+    "what": "revise #5580 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T22:35:18Z",
