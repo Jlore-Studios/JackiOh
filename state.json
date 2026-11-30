@@ -21646,15 +21646,8 @@
       }
     },
     "5497": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46352714418",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-11-30T04:45:30Z",
-        "until": "2026-11-30T05:15:30Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T04:45:22Z",
         "difficulty": "hard",
@@ -21673,10 +21666,9 @@
         "reason": "planned on opus",
         "trail": "; grep -rln 'Dormant Starship' apps/web/src --include=*.test.ts --include=*.test.tsx | head\", \"description\u2026\n- Bash: {\"command\": \"grep -n 'Dormant Starship' -B3 -A12 apps/web/src/game/deckbuilder/filters.test.ts | head -60\", \"description\": \"See how filters test uses the Dormant Starship\"}\n- Bash: {\"command\": \"grep -n 'no Token-tagged cards and no card of a set that has not shipped' spec/09-architecture/9.4-accounts-collection-loadouts.md | cut -c1-20; grep -o '\\\\*\\\\*L3\\\\*\\\\*[^;]*;[^;]*;' spec\u2026\n- Bash: {\"command\": \"sed -n '88,92p' spec/02-core-systems.md | cut -c1-1500; grep -n 'deck' spec/01-overview.md | cut -c1-300 | head -8\", \"description\": \"Read \\u00a72.6 deck construction and overview deck li\u2026\n- Bash: {\"command\": \"cat spec/pending/5479.md | cut -c1-1200; echo; ls spec/rulings | grep '^R5479'; cat spec/rulings/$(ls spec/rulings | grep '^R5479' | head -1) | head -12 | cut -c1-600\", \"description\": \"R\u2026\n- Bash: {\"command\": \"grep -l 'T-dormant-starship' spec/rulings/*.md | head -20 | xargs grep -h '^cards:' | cut -c1-300 | head -12\", \"description\": \"See how rulings cite the hull in cards\"}\n- Bash: {\"command\": \"grep -n 'classify' crates/tools/README.md | head -20\", \"description\": \"Read classify's description in tools README\"}\n- Bash: {\"command\": \"grep -n '^#\\\\|Patch:' docs/issues-and-patches.md | head -40\", \"description\": \"Check what a Patch: issue title implies\"}\n- Bash: {\"command\": \"sed -n '369,400p' docs/issues-and-patches.md\", \"description\": \"Read the patch notes players read section\"}\n- Bash: {\"command\": \"sed -n '400,440p' docs/issues-and-patches.md\", \"description\": \"Read the technical changes rule\"}\n- Bash: {\"command\": \"grep -rn 'SHIPPED_SETS\\\\|constants()' crates/wasm/c/src crates/wasm/src apps/web/src/wasm/*.ts 2>/dev/null | head; grep -rn 'RULE_MADE\\\\|SHIPPED_SETS' luau 2>/dev/null | head -3\", \"descr\u2026\n- Bash: {\"command\": \"grep -rn 'SHIPPED_SETS\\\\|GLITCH_DEF_ID' apps/web/src/wasm/ apps/web/src/wire/*.ts 2>/dev/null | grep -v engineConfig.ts | head\", \"description\": \"Check web wasm typings for constant keys\"}\n- Bash: {\"command\": \"grep -rn 'validator_loadouts' crates/ --include=*.rs | head; grep -n 'fn label\\\\b\\\\|fn label(' -A12 crates/engine/src/validator.rs | head -20\", \"description\": \"Find fixture users and the\u2026\n- Bash: {\"command\": \"sed -n '1,40p' crates/engine/tests/rules/validator_drafts.rs; grep -n 'catalog()\\\\|collection()' crates/engine/tests/rules/validator_drafts.rs | head; grep -n 'let label = \\\\|label = |\\\\\u2026\n- Bash: {\"command\": \"grep -n 'cards\\\"\\\\]\\\\|\\\\.keys()\\\\|\\\\.iter()\\\\|for .* in ' crates/engine/tests/rules/validator_drafts.rs | head -20; grep -n 'fn card_label' -A12 crates/engine/src/validator.rs\", \"descrip\u2026\n- Bash: {\"command\": \"grep -n 'D3\\\\|deckable' crates/server/README.md crates/engine/README.md docs/v0.3.0/SURFACE.md apps/web/README.md 2>/dev/null | cut -c1-250 | head -20\", \"description\": \"Check READMEs and\u2026\n- said: Now let me write the draft so far, then confirm the remaining details (wasm core test command, the server test module name).\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5497/.bot-plan.md\", \"content\": \"# Draft plan for #5497 (opus planner, run 2)\\n\\n## Findings so far (verified in code)\\n- L3 in crates/engine/src/valid\u2026\n- Bash: {\"command\": \"grep -n '^name\\\\|^\\\\[package\\\\]' -A2 crates/wasm/core/Cargo.toml | head -5; ls crates/server/tests/; grep -n 'mod decks\\\\|mod api' crates/server/tests/server.rs crates/server/tests/api/m\u2026\n- Bash: {\"command\": \"grep -n -o '.\\\\{200\\\\}pool.\\\\{200\\\\}' spec/09-architecture/9.4-accounts-collection-loadouts.md | head -8\", \"description\": \"Check \\u00a79.4 for deck builder pool wording\"}\n- Bash: {\"command\": \"grep -n -o '.\\\\{150\\\\}deck builder.\\\\{150\\\\}\\\\|.\\\\{150\\\\}deckbuilder.\\\\{150\\\\}' spec/09-architecture/9.4-accounts-collection-loadouts.md | head -5; wc -c spec/09-architecture/9.4-account\u2026\n- Bash: {\"command\": \"grep -rln 'zh-CN\\\\|validator.rs' crates/tools/tests crates/tools/src 2>/dev/null | head\", \"description\": \"Check tools scans over zh-CN or validator.rs\"}\n- Bash: {\"command\": \"ls spec/rulings/R0250.md spec/rulings/R0251.md spec/rulings/R0253.md spec/rulings/R0674.md spec/rulings/R1420.md spec/rulings/R1852000.md spec/rulings/R1857001.md spec/rulings/R0164.md 2\u2026\n- Bash: {\"command\": \"grep -n 'it(' apps/web/src/i18n/i18n.test.ts | cut -c1-200 | head -40\", \"description\": \"List i18n tests to spot dead-key checks\"}\n- Bash: {\"command\": \"sed -n '140,180p' apps/web/src/i18n/i18n.test.ts; sed -n '405,430p' apps/web/src/i18n/i18n.test.ts\", \"description\": \"Read i18n key-shadowing checks\"}\n- Bash: {\"command\": \"grep -rn 'build_ai_deck\\\\|random_deck\\\\|fn .*deck.*catalog' crates/server/src --include=*.rs | grep -v '^\\\\s*//' | head -10; grep -rn 'validate_loadout_in\\\\|validate_deck_in\\\\|validate_t\u2026\n- Bash: {\"command\": \"cat apps/web/src/wire/generated/DraftRule.ts 2>/dev/null | head -20; ls apps/web/src/wire/ | head -30\", \"description\": \"Check whether DraftRule docs reach generated TS\"}\n- Bash: {\"command\": \"grep -n 'macro_rules! string_union' -A30 crates/engine/src/wire/*.rs | grep -n 'ts\\\\|TS' | head -10\", \"description\": \"Check string_union's ts-rs export setup\"}\n- Bash: {\"command\": \"ls spec/rulings/R0673.md; grep -n '^### 2.6' spec/02-core-systems.md\", \"description\": \"Confirm R673 and \\u00a72.6 heading exist\"}\n- Bash: {\"command\": \"ls crates/engine/tests/ | head -20; grep -n 'mod validator' crates/engine/tests/rules/*.rs crates/engine/tests/*.rs 2>/dev/null | head\", \"description\": \"Find which rules test binary hold\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n- validator tests live in the `rules_3` binary (crates/engine/tests/rules/mod_3.rs).\\n- D3 doc in validator.rs string_union! reaches apps/web/src/wire/genera\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules (crates/engine/src/validator.rs L3) plus design across crates: engine, server, wasm-core and web must agree on one rule-made set\"} --> ## Goal A loadout or Best-of-1 deck holding `stinkyscape-t-dormant-starship` fails queue check **L3** with its\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-11-30T04:21:08Z",
       "owner_why": "handed off from `muse`: its owner `muse` has no strong seat, which it needs",
@@ -21689,9 +21681,9 @@
       "provider": "claude-8",
       "queued_at": "2026-11-30T04:05:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46352714418",
+      "run_id": "pending:20fb4584-1796013964",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T04:21:08Z",
+      "started_at": "2026-11-30T04:46:36Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -21989,9 +21981,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T04:37:42Z",
+    "at": "2026-11-30T04:46:36Z",
     "url": "",
-    "what": "plan #5500 on claude-6"
+    "what": "build #5497 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-30T04:34:02Z",
