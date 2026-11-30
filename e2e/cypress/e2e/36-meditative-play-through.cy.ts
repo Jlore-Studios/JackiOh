@@ -81,12 +81,35 @@ function graveyardDefIds(handle: JackiOhDevHandle): Set<string> {
   return ids;
 }
 
+/** #5001 PROOF ONLY, reverted before merge: plays whose line the log check did not read, and plays whose line never came. */
+const DIAG = { immediate: [] as string[], late: [] as string[], never: [] as string[] };
+
 function afterPlay(game: Game, step: Extract<PlayStep, { kind: "play" }>): void {
   cy.settled();
+  let missed = false;
   cy.get(`${ts(gameTestid.log)} .log-line`).then(($lines) => {
+    missed = ![...$lines].some((line) => line.querySelector(`[data-def-id="${step.defId}"]`) !== null);
+    if (missed) DIAG.immediate.push(`${game.label}: ${step.defId}`);
     const problems = [...new Set([...$lines].flatMap((line) => englishProblems(line.textContent ?? "", `${game.label}, after ${step.defId}`)))];
     expect(problems, `the log after ${step.defId}`).to.deep.equal([]);
   });
+  const deadline = { at: 0 };
+  let seen = false;
+  cy.then(() => {
+    deadline.at = Date.now() + timeouts.view;
+  });
+  cy.get("body", { timeout: timeouts.view + 2_000, log: false })
+    .should(($body) => {
+      if ($body.find(`${ts(gameTestid.log)} [data-def-id="${step.defId}"]`).length > 0) {
+        seen = true;
+        return;
+      }
+      if (Date.now() < deadline.at) throw new Error(`waiting for ${step.defId}'s line`);
+    })
+    .then(() => {
+      if (!seen) DIAG.never.push(`${game.label}: ${step.defId}`);
+      else if (missed) DIAG.late.push(`${game.label}: ${step.defId}`);
+    });
   cy.get("body").then(($body) => {
     $body.find(".hero-jade").each((_, badge) => {
       expect(badge.textContent ?? "", "the Jade Counter badge is a number").to.match(/^\d+$/);
@@ -235,6 +258,11 @@ describe("36 — every Meditative card plays once on /dev/hotseat with the set p
       readHands();
     });
   }
+
+  it("DIAGNOSTIC (#5001 proof, reverted before merge): each play's line was in the log its check read", () => {
+    const counts = `immediate misses ${String(DIAG.immediate.length)}, late ${String(DIAG.late.length)}, never ${String(DIAG.never.length)}`;
+    if (DIAG.immediate.length > 0 || DIAG.never.length > 0) throw new Error(`${counts}: ${JSON.stringify(DIAG)}`);
+  });
 
   it("every deckable Meditative card was played, or was cast as it was drawn", () => {
     expect([...remaining], "cards no game played").to.deep.equal([]);
