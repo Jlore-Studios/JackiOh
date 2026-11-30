@@ -1043,6 +1043,35 @@ mod r5237010_immune_to_tag {
         s.expect_stats(brute.as_str(), json!({ "health": 2 }));
     }
 
+    /// R5344003 (issue #5344, fuzz seed 1798, FvH #100.2 Human Golem under a Felinor's attack): a Human's
+    /// blow on it is no damage instance, so its Divine Shield stays up, and the forecast pops none; a
+    /// blow with no tag pops it, forecast and hit alike.
+    #[test]
+    fn r5344003_a_blow_that_cannot_reach_it_pops_no_divine_shield_in_the_forecast_either() {
+        install(cards());
+        let mut s = board(
+            "r5344003-shield",
+            json!({ "field": [HUMAN_BRUTE, BIG_ON_FIELD], "hand": [FILLER] }),
+            json!({ "field": [WARDED] }),
+        );
+        let (brute, big, warded) = (lane_id(&s, P1, 1), lane_id(&s, P1, 2), lane_id(&s, P2, 1));
+        s.card_mut(warded.as_str())
+            .granted_keywords
+            .push(Keyword::DivineShield);
+        assert!(!forecast(&s, &brute, &warded).pops, "the Human's blow");
+        assert!(forecast(&s, &big, &warded).pops, "the plain blow");
+        let shield_lost = |s: &Scenario| {
+            s.last_events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::DivineShieldLost { instance_id } if *instance_id == warded))
+        };
+        s.attack(brute.as_str(), warded.as_str());
+        assert!(!shield_lost(&s), "the Human's blow pops nothing");
+        s.attack(big.as_str(), warded.as_str());
+        assert!(shield_lost(&s), "the plain blow pops the shield");
+        s.expect_stats(warded.as_str(), json!({ "health": 6 }));
+    }
+
     #[test]
     fn r5237010_a_card_whose_source_carries_the_tag_cannot_damage_it() {
         install(cards());

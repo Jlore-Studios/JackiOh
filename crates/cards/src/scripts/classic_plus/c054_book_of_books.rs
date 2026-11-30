@@ -141,6 +141,24 @@ mod tests {
         s
     }
 
+    /// C #55 Book of Wildfire, which its owner's turn's end Replaces by another Book under a fresh id
+    /// (R671): a test that follows the added Books by id past that end takes a seed that adds none.
+    const WILDFIRE: &str = "classic-055";
+
+    /// `played_rolling` with 2 Books, on the first seed of `prefix` whose Books hold no Wildfire: which Books
+    /// a seed adds moves with every Book joining the pool (#848).
+    fn played_adding_two_but_no_wildfire(radiant: bool, prefix: &str) -> Scenario {
+        let seed = seed_where(prefix, |seed| {
+            let mut s = book(radiant, Some(seed), None);
+            s.play(BOOK, json!({}));
+            let books = added(&s);
+            books.len() == 2 && books.iter().all(|(_, def_id)| def_id != WILDFIRE)
+        });
+        let mut s = book(radiant, Some(&seed), None);
+        s.play(BOOK, json!({}));
+        s
+    }
+
     /// The view of p1's own hand (a list for its owner).
     fn own_hand(s: &Scenario) -> Vec<CardView> {
         match s.view(PlayerId::P1).you.hand {
@@ -290,7 +308,7 @@ mod tests {
 
         #[test]
         fn r637_each_book_is_temporary_discarded_from_your_hand_at_the_end_of_your_turn_the_filler_kept() {
-            let mut s = played_rolling(false, "r5482001-temporary", 2, None);
+            let mut s = played_adding_two_but_no_wildfire(false, "r5482001-temporary");
             let books = added_cards(&s);
             assert_eq!(books.len(), 2);
             for card in &books {
@@ -363,7 +381,7 @@ mod tests {
 
         #[test]
         fn r637_the_radiant_books_are_temporary_too() {
-            let mut s = played_rolling(true, "r5482001-rtemporary", 2, None);
+            let mut s = played_adding_two_but_no_wildfire(true, "r5482001-rtemporary");
             let books = added_cards(&s);
             assert_eq!(books.len(), 2);
             for card in &books {

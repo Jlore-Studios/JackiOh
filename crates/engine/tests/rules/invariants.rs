@@ -2394,6 +2394,37 @@ fn r4555001_i18_an_attack_on_a_unit_by_a_reflector_is_not_judged() {
     );
 }
 
+/// R5344005 (fuzz seed 15235 of the handicapped wave): an attacker whose attack summons joiners from its
+/// side's hand and deck (a Prime's `attack_joiners`, R1203) may leave one on the field that cannot attack,
+/// whose aura changes the combat (Stinkyscape+ #123 Oct's damage pool), and the forecast reads no hand or
+/// deck, so I18 does not judge its attack; the same attack with no joiners is judged.
+#[test]
+fn r5344005_i18_an_attack_that_summons_joiners_is_not_judged() {
+    let (state, attacker, defender) = i18_board("r5344005-i18-joiners");
+    let (judged, found) = judged_drift(&state, &attacker, &defender);
+    assert_eq!(judged, 1, "the plain attack is judged");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("I18 forecast drift"), "{}", found[0]);
+
+    // With no hand and no deck the Prime draws no joiner, so its combat is the plain one the forecast
+    // foretold, and only its flag keeps I18 from judging it.
+    let (mut state, _, defender) = i18_board("r5344005-i18-joiners");
+    crate::rules::fixtures::mb22::register();
+    state.players[P1].hand.clear();
+    state.players[P1].library.clear();
+    let prime = put(
+        &mut state,
+        &crate::rules::fixtures::mb22::prime.id,
+        slot(P1, Row::Units, 2),
+        json!({}),
+    );
+    assert_eq!(
+        judged_drift(&state, &prime.id, &defender),
+        (0, Vec::new()),
+        "an attack that draws joiners from the hand and deck"
+    );
+}
+
 /// R4318000, R4379000: a Unit the state check after the combat takes off with a card dormant beneath it
 /// (R1829000) brings that card in, which may act on a combatant by its aura, and the forecast is not
 /// shown it (R13), so I18 does not judge the attack; a sweep's other hit here, since a Cleave
@@ -5536,6 +5567,125 @@ mod i21 {
             &id,
             &["I21", "buffed"],
         );
+    }
+
+    /// R5344006 (fuzz seed 2782 of the handicapped wave, issue #5344): an answer step picks the target a
+    /// Cast on draw's Spell asked for, inside a Field Spell's start-of-turn hook; the Field Spell's hit
+    /// after the cast's `cardResolved` is its own list's in the record (R5432000), so no Spell's. The
+    /// Spell's own effects stay judged: inside its play, and in a list of its own that a nested play of
+    /// another card comes before.
+    #[test]
+    fn r5344006_a_play_its_own_prompt_announced_ends_the_run_once_it_resolves() {
+        let (state, id) = immune_board("r5344006");
+        let mut asked = state.clone();
+        open_prompt(&mut asked, "r5344006-asked");
+        let resume = &mut asked.pending.as_mut().expect("a prompt").resume;
+        resume.def_id = SPELL.to_string();
+        resume.instance_id = Some("i21-source".to_string());
+        let play = |instance_id: &str, def_id: &str| -> [GameEvent; 2] {
+            [
+                json_as(json!({
+                    "type": "cardPlayed",
+                    "player": "p1",
+                    "instanceId": instance_id,
+                    "defId": def_id,
+                    "costPaid": 0,
+                })),
+                json_as(json!({
+                    "type": "cardResolved",
+                    "player": "p1",
+                    "instanceId": instance_id,
+                    "defId": def_id,
+                    "permanent": false,
+                    "costPaid": 0,
+                })),
+            ]
+        };
+        let [played, resolved] = play("i21-source", SPELL);
+        let own = [played, marker(SPELL), resolved, damage_event(&id, 1)];
+        let field_spell = [by_card(3..4, "i21-field", FIELD_SPELL)];
+        assert_eq!(
+            i21_in(&asked, &own, &state, &field_spell, &[]),
+            Vec::<String>::new()
+        );
+        let spells = [by_card(3..4, "i21-source", SPELL)];
+        only(
+            &i21_in(&asked, &own, &state, &spells, &[]),
+            &id,
+            &["I21", "damage", SPELL],
+        );
+        // The Spell's own run is still judged inside its play.
+        let [played, resolved] = play("i21-source", SPELL);
+        let inside = [played, marker(SPELL), buffed(&id), resolved];
+        only(&i21(&asked, &inside, &state), &id, &["I21", "buffed", SPELL]);
+        // Another card's play nested in the resumed Spell's continuation: once it resolves, the Spell's list
+        // goes on.
+        let [played, resolved] = play("i21-other", PLAIN);
+        let nested = [played, resolved, buffed(&id)];
+        let resumed = [by_card(0..3, "i21-source", SPELL)];
+        only(
+            &i21_in(&asked, &nested, &state, &resumed, &[]),
+            &id,
+            &["I21", "buffed", SPELL],
+        );
+    }
+
+    /// R5344007 (fuzz seed 11575 of the third quarter's plain wave): FvH #100 Call to Chaos casts a card
+    /// Meditative #40 Feng Shui punishes, whose hit, after the cast's `cardResolved` (R983), is redirected
+    /// onto a Shield Layer Immune to Spells. The engine's record names the judge for the hit
+    /// (`rules::feng_shui`'s `r5344007_…`), so it is the Field Spell's, though the Spell's list goes on
+    /// around it; a hit the record leaves in the Spell's list is still the Spell's.
+    #[test]
+    fn r5344007_a_feng_shui_s_hit_after_a_punished_play_resolves_is_no_spell_s() {
+        let (state, id) = immune_board("r5344007");
+        let judged = |outcome: &str| -> GameEvent {
+            json_as(json!({
+                "type": "fengShui",
+                "instanceId": "i21-cast",
+                "sourceId": "i21-judge",
+                "player": "p1",
+                "outcome": outcome,
+            }))
+        };
+        let played: GameEvent = json_as(json!({
+            "type": "cardPlayed",
+            "player": "p1",
+            "instanceId": "i21-cast",
+            "defId": PLAIN,
+            "costPaid": 0,
+        }));
+        let resolved: GameEvent = json_as(json!({
+            "type": "cardResolved",
+            "player": "p1",
+            "instanceId": "i21-cast",
+            "defId": PLAIN,
+            "permanent": false,
+            "costPaid": 0,
+        }));
+        let hit = |source_id: &str| -> GameEvent {
+            json_as(json!({
+                "type": "damage",
+                "sourceId": source_id,
+                "targetId": id,
+                "amount": 1,
+                "combat": false,
+            }))
+        };
+        let cast = |verdict: Option<&str>, after: &[GameEvent]| -> Vec<GameEvent> {
+            let mut events = vec![marker(SPELL)];
+            events.extend(verdict.map(judged));
+            events.extend([played.clone(), resolved.clone()]);
+            events.extend_from_slice(after);
+            events
+        };
+        let punished = cast(Some("negative"), &[hit("i21-judge")]);
+        let at = punished.len() - 1;
+        let judges = [by_card(at..at + 1, "i21-judge", FIELD_SPELL)];
+        assert_eq!(
+            i21_in(&state, &punished, &state, &judges, &[]),
+            Vec::<String>::new()
+        );
+        only(&i21(&state, &punished, &state), &id, &["I21", "damage", SPELL]);
     }
 
     #[test]

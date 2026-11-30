@@ -104,6 +104,20 @@ pub static cell_b: LazyLock<CardDef> = LazyLock::new(|| {
         json!([]),
     )
 });
+/// An Immutable Starship Piece, (1, 1), as S #177 Cloaking Module is (R5344000). A Core card, so the
+/// shipyard's random Stinkyscape piece is never it; its index is clear of the `sm-…` run above, as
+/// 35400 on is `burn_toxic.rs`'s.
+pub static cell_immutable: LazyLock<CardDef> = LazyLock::new(|| {
+    def(
+        "sm-cell-immutable",
+        53440,
+        ("Core", "Unit"),
+        1,
+        (1, 1),
+        json!([{ "kind": "Starship Piece" }, { "kind": "Immutable" }]),
+        json!([]),
+    )
+});
 /// "Summon 2 sealed Starships, each holding a booster and a gunner." (R3539001).
 pub static maker: LazyLock<CardDef> = LazyLock::new(|| spell("sm-maker", 35394));
 /// "Summon 1 sealed Starship. It launches for (3)." (R3539000).
@@ -198,6 +212,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (cell_a.id.clone(), both(Script::default())),
         (cell_b.id.clone(), both(Script::default())),
+        (cell_immutable.id.clone(), both(Script::default())),
         (
             maker.id.clone(),
             spell_cry(hook(move |_ctx| {
@@ -247,6 +262,7 @@ pub static MADE_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         yard.clone(),
         cell_a.clone(),
         cell_b.clone(),
+        cell_immutable.clone(),
         maker.clone(),
         vagabond.clone(),
         voyage.clone(),

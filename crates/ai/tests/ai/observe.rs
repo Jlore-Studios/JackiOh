@@ -709,6 +709,48 @@ mod redact_b9 {
         }
     }
 
+    /// R5344009: a card of the opponent's deck the seat made its own (a steal, R12) and then put in its
+    /// library openly (R311) is read as its record shows it, so a determinized world lists the seat's own
+    /// library as its view does; one still the opponent's stays hidden (R73).
+    #[test]
+    fn r5344009_a_card_of_the_opponents_deck_the_seat_made_its_own_and_put_in_openly_reads_as_its_view_shows_it()
+     {
+        let base = clone(&real_game("observe-r5344009"));
+        let in_seats_library = |made_its_own: bool| {
+            let mut state = clone(&base);
+            let mut card = state.players[PlayerId::P2].library.remove(0);
+            card.zone = Zone::Library { player: AI };
+            if made_its_own {
+                card.owner = AI;
+                card.controller = AI;
+            }
+            jackioh_engine::own_library::show_to_owner(&mut card);
+            let id = card.id.clone();
+            state.players[AI].library.push(card);
+            (state, id)
+        };
+
+        let (state, id) = in_seats_library(true);
+        assert!(
+            !hidden_instance_ids(&state, AI).contains(&id),
+            "{id} is the seat's, shown to it"
+        );
+        let public = redact(&state, AI);
+        let def_id = card_by_id(&state, &id).map(|card| card.def_id.clone());
+        assert_eq!(card_by_id(&public, &id).map(|card| card.def_id.clone()), def_id);
+        let world = det(&public, AI, &mut create_rng("observe-r5344009", 0));
+        assert_eq!(
+            view_without_events(&world, AI)["you"]["ownLibrary"],
+            view_without_events(&state, AI)["you"]["ownLibrary"]
+        );
+
+        let (theirs, id) = in_seats_library(false);
+        assert!(
+            hidden_instance_ids(&theirs, AI).contains(&id),
+            "{id} is still the opponent's"
+        );
+    }
+
     #[test]
     fn r312_a_card_in_the_seats_own_library_it_was_never_shown_is_hidden_so_what_it_is_cannot_move_a_decision()
      {

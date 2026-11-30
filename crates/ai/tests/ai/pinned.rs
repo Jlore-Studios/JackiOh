@@ -3,11 +3,13 @@
 //! and node budgets while blind to hidden cards (R185).
 
 use jackioh_ai::{
-    AI_BUDGET, AI_SEARCH, AiOptions, Decision, DecisionReason, Prices, SearchBudget, StoppedBy,
-    create_node_counter, decide, hidden_instance_ids, redact, simulate, surcharge_nodes,
+    AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, Decision, DecisionReason, Prices,
+    SearchBudget, StoppedBy, create_node_counter, decide, hidden_instance_ids, redact, simulate,
+    surcharge_nodes,
 };
 use jackioh_engine::testkit::{
-    ActionBody, GameState, PlayerId, Value, create_rng, find_instance, hash_state, legal_actions, subsystems,
+    ActionBody, GameState, PlayerId, Value, create_rng, cursor_where, find_instance, hash_state,
+    legal_actions, subsystems,
 };
 
 use super::support::{TEST_BUDGET, register_cards};
@@ -252,16 +254,49 @@ fn r5044000_a_root_move_that_spends_the_last_node_leaves_the_beam_its_end_turn()
     // keeps the position the budget case #5044 pinned, with no lethal to find.
     const HEALTH_PAST_THE_WEAR: i32 = 6;
     at.state.players.p1.hero.health += HEALTH_PAST_THE_WEAR;
-    // R5236011, R5236021: a Nerf's menu now holds Fragile and Unlucky, which moves the draws of the
-    // turns Meditative #21's play runs ahead, so the one world the pinned stream deals ends in the seat's
-    // win there, a lethal played before the beam; the stream this many draws on deals a world that keeps
-    // the budget case #5044 pinned (150 nodes spent, End turn's line the beam's one).
-    const STREAM_PAST_THE_NERF_MENU: u32 = 4;
-    let mut options = AiOptions::with_budget(
-        create_rng(&at.rng_seed, at.rng_cursor + STREAM_PAST_THE_NERF_MENU),
-        TEST_BUDGET,
-    );
-    let d = decide(&at.state, at.seat, &mut options).expect("a decision");
+    // Which world a cursor of the AI's stream deals moves with every card or keyword joining a random
+    // pool (R5236011's Nerf menu, #848), and the world decides whether #5044's budget case is there at
+    // all. So the cursor is the first of the stream, from the pinned one on, whose world holds it, read
+    // from three other decisions on that world and never from whether the test budget's own beam kept a
+    // line, which is what this test pins (issue #5344; with End turn simulated last again, #5044's
+    // order, the cursor this finds fails the test, under the pool probe too):
+    // - at the full game's node count (`AI_BUDGET.nodes`, on the test budget's one world and lethal
+    //   allowance), the world holds neither a lethal nor a won or lost line for the seat;
+    // - at the test budget with a root of End turn alone (no root branch: `expand` keeps End turn past
+    //   the cut), End turn's own simulation fits what the lethal search leaves, which R5044000 needs
+    //   ("Nothing changes when End turn's own simulation is cut");
+    // - at the test budget with a host that wraps up as soon as the root is tried (R4801000), the
+    //   budget still stops the decision and leaves no node to reply to a line with (R3498000): the
+    //   root's moves together want more nodes than the lethal search leaves, whichever is tried first.
+    fn wraps_up_at_once() -> bool {
+        true
+    }
+    let decide_at = |cursor: u32, budget: SearchBudget, wrap_up: Option<&dyn Fn() -> bool>| {
+        decide(
+            &at.state,
+            at.seat,
+            &mut AiOptions {
+                wrap_up,
+                ..AiOptions::with_budget(create_rng(&at.rng_seed, at.rng_cursor + cursor), budget)
+            },
+        )
+    };
+    let world_budget = SearchBudget {
+        nodes: AI_BUDGET.nodes,
+        ..TEST_BUDGET
+    };
+    let end_turn_alone = SearchBudget {
+        root_branching: 0,
+        ..TEST_BUDGET
+    };
+    let cursor = cursor_where(&at.rng_seed, |cursor| {
+        decide_at(cursor, world_budget, None).is_some_and(|d| {
+            d.reason != DecisionReason::Lethal && d.stats.score.abs() <= AI_EVAL.win * AI_WON_SCORE_SHARE
+        }) && decide_at(cursor, end_turn_alone, None).is_some_and(|d| d.stats.lines > 0)
+            && decide_at(cursor, TEST_BUDGET, Some(&wraps_up_at_once))
+                .is_some_and(|d| d.stats.stopped_by == StoppedBy::Budget && d.stats.replied == 0)
+    });
+    let d = decide_at(cursor, TEST_BUDGET, None).expect("a decision");
     assert_ne!(
         d.reason,
         DecisionReason::Fallback,
