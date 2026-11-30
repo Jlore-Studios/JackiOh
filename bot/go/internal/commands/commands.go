@@ -1,7 +1,6 @@
 // Package commands is bot/harness/commands.py.
 //
 // Comment commands: `/harness <verb> [args]`, `/harness-<verb>` and `@<bot> <verb or request>`.
-//
 // The slash is the running bot's (`config.SLASH`): `/harness` for the night bot, `/squishy` for
 // Squishy (#60), whose modes add `oneshot` and `split`. Both have `fullsend` (#505).
 //
@@ -12,9 +11,8 @@
 // Both prefixes read the rest of the line the same way: a verb (or an alias) runs; a single word
 // that is a near miss of a verb runs nothing and gets a "did you mean"; anything else is a request:
 // on an issue it asks for a build, on a pull request for a revision, with those words as the notes.
-// The one difference is plain English: after `@<bot>`, a control verb followed by words that do not
-// fit it is a request ("@bot start with option A"), unless a colon marks the words as the verb's
-// own ("@bot halt: away this week").
+// After `@<bot>`, a control verb followed by words that do not fit it is a request ("@bot start
+// with option A"), unless a colon marks the words as the verb's own ("@bot halt: away this week").
 package commands
 
 import (
@@ -31,7 +29,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// VERBS
 var Verbs = []string{"build", "revise", "review", "rebuild", "stop", "status", "help", "halt",
 	"start", "suggest", "run", "suspend", "oneshot", "split", "fullsend", "handoff"}
 
@@ -47,8 +44,7 @@ var Aliases = pyjson.New(
 )
 
 // LEVELS: the level each verb needs. `request` is naming the bot with free text; `typo` is a near
-// miss of a verb, which only gets a reply; `approve` and `reject` are a vote on a suggestion
-// (`VOTES`).
+// miss of a verb, which only gets a reply; `approve` and `reject` are a vote (`VOTES`).
 var Levels = pyjson.New(
 	"status", 1,
 	"help", 1,
@@ -76,20 +72,16 @@ var Levels = pyjson.New(
 // Operator only.
 var ForceFlag string = "--force"
 
-// FORCE_LEVEL
 var ForceLevel int = 3
 
-// MAX_COMMANDS
 var MaxCommands int = 10
 
-// _FENCE = ^\s*(```|~~~)
 func isFence(line string) bool {
 	text := py.Lstrip(line)
 	return strings.HasPrefix(text, "```") || strings.HasPrefix(text, "~~~")
 }
 
-// matchSlash is `_SLASH.match(line)` and its group 1:
-// `^\s*(?:@[\w-]+\s+)*` + SLASH + `(?:-|[ \t]+|$)(.*)$`, case-insensitive.
+// matchSlash is `_SLASH.match(line)` and its group 1.
 func matchSlash(line string) (string, bool) {
 	rs := []rune(line)
 	i := 0
@@ -138,7 +130,6 @@ func matchSlash(line string) (string, bool) {
 	return "", false
 }
 
-// issueRef is `_ISSUE_REF = ^#\d+$` for a word with no whitespace in it.
 func issueRef(word string) bool {
 	rest, ok := strings.CutPrefix(word, "#")
 	if !ok || rest == "" {
@@ -152,7 +143,6 @@ func issueRef(word string) bool {
 	return true
 }
 
-// Command is commands.Command.
 type Command struct {
 	Verb  string
 	Args  string
@@ -164,7 +154,6 @@ type Command struct {
 	Reason string // default: ""
 }
 
-// Level is Command.level.
 func (x *Command) Level() int {
 	need := 3
 	if v, ok := Levels.Lookup(x.Verb); ok {
@@ -201,7 +190,6 @@ func canonical(word string) (string, bool) {
 	return "", false
 }
 
-// distance is the edits from `a` to `b`, a swap of two neighbouring letters counting as one.
 func distance(a, b string) int {
 	ra, rb := []rune(a), []rune(b)
 	first := make([]int, len(rb)+1)
@@ -229,11 +217,9 @@ func distance(a, b string) int {
 	return last[len(last)-1]
 }
 
-// The verb or alias a request was probably meant to be, or None ("").
-//
-// Only a request of one word (an `#n` aside) counts: "stauts" is a typo, but "do the thing"
-// is plain words even though "do" is one letter from "go". A long word may be two edits off,
-// a short one only one.
+// The verb or alias a request was probably meant to be, or "". Only a request of one word (an `#n`
+// aside) counts: "stauts" is a typo, but "do the thing" is plain words. A long word may be two
+// edits off, a short one only one.
 func Misspelt(args string) string {
 	var words []string
 	for _, w := range py.Split(args) {
@@ -266,12 +252,12 @@ func Misspelt(args string) string {
 }
 
 // The lines of `body` that may carry a command: outside fences, not quoted, and none of a Claude
-// session's handoff (config.IsSessionHandoff).
+// session's handoff.
 func CommandLines(body string) []string {
 	lines := []string{}
 	if config.IsSessionHandoff(body) {
-		// A Claude session's handoff (CLAUDE.md rule 14) quotes what was asked and what is left,
-		// `/harness` lines and votes included: it is notes for the next run, never a request.
+		// A Claude session's handoff (CLAUDE.md rule 14) quotes `/harness` lines and votes: it is notes
+		// for the next run, never a request.
 		return lines
 	}
 	fenced := false
@@ -290,10 +276,9 @@ func CommandLines(body string) []string {
 
 // _MENTION_ARGS: in the `@bot <verb>` form, a control verb counts only when what follows fits it;
 // otherwise the line is a request in plain words ("@bot start with option A" asks for a build, it
-// does not lift a halt). A colon right after the verb ("@bot halt: away this week") says the words
-// are the verb's own. `/harness <verb>` is always a command.
-//
-// Each is its pattern's `.match(args)` on what `_strip_force` leaves, which holds no newline.
+// does not lift a halt). A colon right after the verb says the words are the verb's own.
+// `/harness <verb>` is always a command. Each is its pattern's `.match(args)` on what
+// `_strip_force` leaves.
 var mentionArgs = map[string]func(string) bool{
 	"status":   empty,      // ^$
 	"help":     oneWord,    // ^\S*$
@@ -333,10 +318,8 @@ func handoffArg(args string) bool {
 	return args == "" || py.FoldEqual(args, "medium") || py.FoldEqual(args, "hard") || py.FoldEqual(args, "human")
 }
 
-// _WRAP
 const wrap = "`*_~"
 
-// listMark is `_LIST_MARK.sub("", line)`: `^\s*(?:[-*+]|\d+[.)])\s+` taken off the front.
 func listMark(line string) string {
 	rs := []rune(line)
 	i := 0
@@ -366,8 +349,7 @@ func listMark(line string) string {
 	return string(rs[j:])
 }
 
-// unmark is a line without the markdown a person may wrap a command in: a list marker, and
-// backticks or emphasis around the whole command.
+// unmark is a line without the markdown a person may wrap a command in.
 func unmark(line string) string {
 	text := py.Strip(listMark(line))
 	for text != "" {
@@ -385,7 +367,7 @@ func unmark(line string) string {
 	return strings.TrimRight(strings.TrimLeft(text, wrap), wrap)
 }
 
-// The command in what follows a prefix. `plain_words` is the `@bot` form.
+// Read is the command in what follows a prefix; `plainWords` is the `@bot` form.
 func Read(rest string, line string, plainWords bool) *Command {
 	first, tail, _ := strings.Cut(rest, " ")
 	verb, ok := "", false
@@ -408,7 +390,6 @@ func Read(rest string, line string, plainWords bool) *Command {
 	return &Command{Verb: "request", Args: args, Force: force, Line: py.Strip(line)}
 }
 
-// matchMention is `^\s*@<login>\b[:,]?\s*(.*)$` (case-insensitive) on `line`, and its group 1.
 func matchMention(line string, login string) (string, bool) {
 	rs := []rune(line)
 	i := 0
@@ -432,7 +413,7 @@ func matchMention(line string, login string) (string, bool) {
 	return string(rs[i:]), true
 }
 
-// Every command in a comment, in order, at most `MAX_COMMANDS`.
+// Parse is every command in a comment, in order, at most `MAX_COMMANDS`.
 func Parse(body string, botLogin string) []*Command {
 	login := strings.TrimLeft(botLogin, "@")
 	found := []*Command{}
@@ -459,11 +440,10 @@ func Parse(body string, botLogin string) []*Command {
 }
 
 // VOTES: the words that answer one of the bot's suggestions (#760): `approve` queues it to build,
-// `reject` closes it. A vote is a line of its own holding only the word, bare or after `@<bot>`
-// or `/harness`, and it counts only on an open suggestion (`events.on_comment`).
+// `reject` closes it. A vote is a line of its own holding only the word, bare or after `@<bot>` or
+// `/harness`, and counts only on an open suggestion (`events.on_comment`).
 var Votes = []string{"approve", "reject"}
 
-// withoutMention is `re.sub(r"^@<login>\b[:,]?\s*", "", line)`, case-insensitive.
 func withoutMention(line string, login string) string {
 	rs := []rune(line)
 	if len(rs) == 0 || rs[0] != '@' {
@@ -482,8 +462,7 @@ func withoutMention(line string, login string) string {
 	return string(rs[end:])
 }
 
-// The first vote in a comment, `(word, line)`, or `("", "")`. Quoted and fenced lines never
-// vote, so quoting a vote back cannot cast it again.
+// Vote is the first vote in a comment, `(word, line)`; quoted and fenced lines never vote.
 func Vote(body string, botLogin string) (string, string) {
 	login := strings.TrimLeft(botLogin, "@")
 	for _, raw := range CommandLines(body) {
@@ -503,8 +482,7 @@ func Vote(body string, botLogin string) (string, string) {
 var reasonLead = regexp.MustCompile(`(?i)^\s*why\b[^:\n]{0,40}:\s*`)
 
 // VoteReason is the reason a vote's comment gives: its text without the vote's line, quoted lines,
-// HTML comments and whatever follows a `---` rule (a signature, a tool's footer), with a leading
-// "Why …:" dropped. "" when it says nothing else.
+// HTML comments and whatever follows a `---` rule, with a leading "Why …:" dropped.
 func VoteReason(body string, voteLine string) string {
 	var kept []string
 	voted := false
@@ -527,7 +505,6 @@ func VoteReason(body string, voteLine string) string {
 	return py.Strip(reasonLead.ReplaceAllString(strings.Join(kept, " "), ""))
 }
 
-// namesHandle is `(?<![\w-])@<login>(?![\w-])` searched in `line`, case-insensitive.
 func namesHandle(line string, login string) bool {
 	rs := []rune(line)
 	edge := func(r rune) bool { return py.IsWord(r) || r == '-' }
@@ -542,7 +519,6 @@ func namesHandle(line string, login string) bool {
 	return false
 }
 
-// namesSlash is `(?<![\w/])` + SLASH + `\b` searched in `line`, case-insensitive.
 func namesSlash(line string) bool {
 	rs := []rune(line)
 	slash := config.Slash
@@ -557,8 +533,8 @@ func namesSlash(line string) bool {
 	return false
 }
 
-// True when the bot's handle, or `/harness`, appears anywhere outside quotes and code, even
-// mid-sentence: a request that did not parse is answered with a hint, never ignored.
+// NamesTheBot is whether the bot's handle, or `/harness`, appears outside quotes and code, even
+// mid-sentence: a request that did not parse is answered with a hint.
 func NamesTheBot(body string, botLogin string) bool {
 	login := strings.TrimLeft(botLogin, "@")
 	for _, line := range CommandLines(body) {
@@ -569,9 +545,8 @@ func NamesTheBot(body string, botLogin string) bool {
 	return false
 }
 
-// HELP_ROWS: the help table's rows, by verb. `oneshot`, `split` and `fullsend` show only for a
-// bot with those modes (Squishy's three, both bots' `fullsend`), `suggest` only for one that makes
-// suggestions (the night bot).
+// HELP_ROWS: the help table's rows, by verb. `oneshot`, `split` and `fullsend` show only for a bot
+// with those modes, `suggest` only for one that makes suggestions (the night bot).
 var HelpRows = [][2]string{
 	{"build", "| `build [notes]` | queue this issue for the bot | issue | 2 |"},
 	{"oneshot", "| `oneshot [notes]` | build this issue in one run, many agents at once (fullsend) | issue | 2 |"},
@@ -592,8 +567,7 @@ var HelpRows = [][2]string{
 	{"suspend", "| `suspend <subscription> [reason]` | start no new work on one subscription until `resume <subscription>` | anywhere | 3 |"},
 }
 
-// Whether this bot has the verb: the modes only where they are, suggestions only where
-// they are made.
+// Offered is whether this bot has the verb.
 func Offered(verb string) bool {
 	modes := config.Modes
 	switch verb {
@@ -609,7 +583,7 @@ func Offered(verb string) bool {
 	return true
 }
 
-// FORCED: the verbs `--force` starts at once, as the help names them: those of this bot's.
+// FORCED: the verbs `--force` starts at once, as the help names them.
 var Forced = forcedText()
 
 func forcedText() string {
@@ -622,7 +596,6 @@ func forcedText() string {
 	return strings.Join(forced[:len(forced)-1], ", ") + " or " + forced[len(forced)-1]
 }
 
-// HELP
 var Help = helpTable()
 
 func helpTable() string {
@@ -709,15 +682,13 @@ var VerbHelp = pyjson.New(
 		"@{bot} suspend: claude-3 using it myself"},
 )
 
-// VOTE_HELP: `help approve` and `help reject`: the votes on a suggestion (#760), which are not
-// verbs.
+// VOTE_HELP: `help approve` and `help reject` (#760), which are not verbs.
 var VoteHelp string = "**`approve`** or **`reject`** (level 2, maintainer), alone on a line of a comment on " +
 	"one of my open suggestions (`{prefix}suggestion`), bare or after `{slash}` or " +
 	"`@{bot}`. `approve` queues it to build, as `{prefix}build` does; `reject` closes it " +
 	"unbuilt, which makes room for the next survey. Anywhere else the words are only " +
 	"words.\n\nFor example: `approve`. "
 
-// POINTER
 var Pointer string = "`{slash} help` (or `@{bot} help`) lists the commands."
 
 // format is str.format(**values) for templates whose fields are plain names.
@@ -751,12 +722,10 @@ func format(template string, values map[string]string) string {
 	return b.String()
 }
 
-// The line that says where the commands are listed.
 func Pointer_(bot string) string {
 	return format(Pointer, map[string]string{"bot": bot, "slash": config.Slash})
 }
 
-// The reply to `help`, or to `help <verb>`.
 func HelpText(bot string, topic string /* = "" */) string {
 	words := py.Split(topic)
 	word := ""

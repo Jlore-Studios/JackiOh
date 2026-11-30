@@ -1,11 +1,9 @@
-// Package sweep is bot/harness/sweep.py.
+// Package sweep is bot/harness/sweep.py: find every request the event handler never answered, and
+// answer it now.
 //
-// The sweep: find every request the event handler never answered, and answer it now.
-//
-// Events are delivered once, and a handler can fail before it acts (GitHub is down, a write
-// races, a bug). The labels are the queue and survive all of that, but a comment, a review, an
-// assignment or a failed CI run lives only in its event. So every ten minutes, and on demand, this
-// reads recent history back from GitHub itself and answers, through the same code the event would
+// A handler can fail before it acts. The labels are the queue and survive that, but a comment, a
+// review, an assignment or a failed CI run lives only in its event. So every ten minutes, and on
+// demand, this reads recent history back from GitHub and answers, through the code the event would
 // have used:
 //
 //   - a trusted comment, diff comment or review that carries a command or names the bot, and that
@@ -13,45 +11,37 @@
 //   - a trusted review asking a bot pull request for changes, likewise unclaimed;
 //   - an open issue or PR assigned to the bot that nothing ever queued;
 //   - a failed CI run on the head of a bot PR that nothing reran or queued a fix for;
-//   - a label the bot uses (`config.LABELS`) that the repository does not have: a new one used to
-//     wait for a person to run `harness setup`, so the method labels (#307) shipped
-//     without existing, and no issue could be triaged; and one it no longer uses
-//     (`config.RETIRED_LABELS`), which it deletes;
+//   - a label the bot uses (`config.LABELS`) that the repository lacks (#307), and one it no longer
+//     uses (`config.RETIRED_LABELS`), which it deletes;
 //   - a tree the bot split (`squishy:tree`, #60) whose sub-issues have all closed: its close-out is
-//     queued, which checks the parent against `main` and closes it or opens what is missing;
-//   - an item held for its owner (#2748, `plan.SyncHolds`): `bot:waiting` and its comment go on
-//     while only its owner's 5-hour window keeps it, and come off once the owner can start again
-//     or the hold runs out (`hold_minutes`), so the next run takes it;
-//   - a pull request waiting its turn (#2948, `plan.SyncTurns`) whose turn came: each it waited
-//     behind has closed, or its wait ran out (`hold_minutes`); it is taken up again on its lane;
+//     queued;
+//   - an item held for its owner (#2748, `plan.SyncHolds`): `bot:waiting` goes on while only its
+//     owner's 5-hour window keeps it, and comes off once the owner can start again or the hold
+//     runs out (`hold_minutes`);
+//   - a pull request waiting its turn (#2948, `plan.SyncTurns`) whose turn came;
 //   - an item stopped on a question (#2986, #3009, `plan.SyncDecisions`): a trusted person's reply
-//     (no command) queues it again on the lane that asked, with the reply as the decision; a question
-//     with a default that nobody answered within `decision_wait_hours` goes ahead on it, on that lane;
-//     `needs decision` and the people it assigned come off then, and once it closes; the first sweep
-//     also labels the items that stopped on a question before #2986 (`plan.OlderQuestions`), with no
-//     deadline, and every sweep takes `needs decision` off a `human required` item (`plan.HandedOver`);
+//     queues it again on the lane that asked; a question with a default nobody answered within
+//     `decision_wait_hours` goes ahead on it; `needs decision` comes off then, and once it closes;
+//     the first sweep also labels the items stopped before #2986 (`plan.OlderQuestions`), and
+//     every sweep takes `needs decision` off a `human required` item (`plan.HandedOver`);
 //   - a pull request a person merges (`ready for merge`, `person merges`) whose head the reviews
-//     cleared and CI passed (#2948): its merge owner gives up its claim on it (`PersonMerges`);
-//   - an issue the bot has planned, and a pull request it opened, that carries no `difficulty:*` label
-//     (a planner that gave no rating line leaves none, #735): it gets its issue's label, or medium,
-//     which is how it routes anyway; an issue still waiting for its plan is left to the planner;
-//   - a bot pull request still labelled `bot:merging` (#2748) that is merging no more: closed, or
-//     open with auto-merge off and out of `main`'s merge queue; the label comes off;
+//     cleared and CI passed (#2948): its merge owner gives up its claim (`PersonMerges`);
+//   - a planned issue or a bot pull request with no `difficulty:*` label (#735): it gets its
+//     issue's label, or medium;
+//   - a bot pull request still labelled `bot:merging` (#2748) that merges no more: the label
+//     comes off;
 //   - the production countdown, the open issue labelled `production merge`, without `tracking`
-//     (#2748): it gets the label, and nothing else about it changes;
-//   - last, a night run that should be going and is not: GitHub drops scheduled runs, sometimes a
-//     whole night of `bot-night`'s hourly ones, so when the gate's own question (`plan.peek`) finds
-//     work for a free lane and no `bot-night` run is on its way to take it, the sweep starts one.
-//     With `controller` on (#1455) the status loop's sweep plans the work and starts each run with
-//     its plan (`controller.start`), and any other sweep leaves the work to the loop while it goes;
+//     (#2748): it gets the label;
+//   - last, a night run that should be going and is not: GitHub drops scheduled runs, so when the
+//     gate's own question (`plan.peek`) finds work for a free lane and no `bot-night` run is on its
+//     way, the sweep starts one. With `controller` on (#1455) the status loop's sweep plans the
+//     work and starts each run (`controller.start`), and any other sweep leaves it to the loop;
 //   - just before that, in the status loop, the night runs it started that have ended: it delivers
-//     them itself (`controller.deliver`, #1537), as they have no `deliver` job, so a run's item is
-//     delivered within a tick of its model job ending, before the loop plans again.
+//     them itself (`controller.deliver`, #1537), as they have no `deliver` job.
 //
-// It looks back to the later of `LOOKBACK` and the first sweep ever (so the first one replays
-// nothing), leaves anything younger than `SETTLE` to a handler that may still be running, and
-// skips an edited comment, whose editor it cannot see: an author's edit arrives as its own event.
-// One failure never stops the rest.
+// It looks back to the later of `LOOKBACK` and the first sweep ever, leaves anything younger than
+// `SETTLE` to a handler that may still be running, and skips an edited comment, whose editor it
+// cannot see: an author's edit arrives as its own event. One failure never stops the rest.
 package sweep
 
 import (
@@ -85,14 +75,14 @@ import (
 // Lookback is LOOKBACK.
 var Lookback = 3 * 24 * time.Hour
 
-// Settle is SETTLE: anything younger than this may still be in its handler's hands.
+// Settle is SETTLE: anything younger may still be in its handler's hands.
 var Settle = 10 * time.Minute
 
 // Edited is EDITED: an edit shows as `updated_at` later than `created_at` by more than this.
 var Edited = 5 * time.Second
 
-// QueueLabels is QUEUE_LABELS: the queue's, every label that says a run holds the thread
-// (`config.HeldLabels`) and `bot:blocked`.
+// QueueLabels is QUEUE_LABELS: every label that says a run holds the thread (`config.HeldLabels`)
+// and `bot:blocked`.
 var QueueLabels = slices.Concat([]string{config.LabelBuild, config.LabelRevise}, config.HeldLabels,
 	[]string{config.LabelBlocked})
 
@@ -101,14 +91,13 @@ var LiveRun = []string{"queued", "in_progress", "waiting", "pending", "requested
 
 var numberRe = regexp.MustCompile(`/(?:issues|pulls)/(\d+)$`)
 
-// part is one of the sweep's parts, with the name its failure is noted under
-// (`part.__name__.strip('_')`).
+// part is one of the sweep's parts, with the name its failure is noted under.
 type part struct {
 	name string
 	run  func(ctx *hctx.Context, since time.Time) []string
 }
 
-// Sweep is sweep.
+// Sweep runs every part.
 func Sweep(ctx *hctx.Context) []string {
 	st := ctx.Store.Load()
 	first := clock.ParseISOValue(st.Obj("last_sweep").Get("since"))
@@ -162,9 +151,8 @@ func Sweep(ctx *hctx.Context) []string {
 	return notes
 }
 
-// queueEvac is a look at the merge queue's builds (`events.EvacQueue`), as each tick of the runner
-// gate is: a pull request whose build failed a required job of its own leaves the queue at once,
-// at the sweep's pace while the status loop is down.
+// queueEvac looks at the merge queue's builds (`events.EvacQueue`): a pull request whose build
+// failed a required job of its own leaves the queue at once, even while the status loop is down.
 func queueEvac(ctx *hctx.Context, since time.Time) []string {
 	out := []string{}
 	for _, note := range events.EvacQueue(ctx) {
@@ -173,10 +161,8 @@ func queueEvac(ctx *hctx.Context, since time.Time) []string {
 	return out
 }
 
-// runnerGate is a tick of the runner gate (`cigate.Tick`): every sweep runs one, the status loop's
-// and bot-commands' scheduled one alike, so CI waiting in `ci-runners` keeps starting at the
-// sweep's pace even while the status loop, which ticks the gate every `--gate-every` seconds, is
-// down.
+// runnerGate is a tick of the runner gate (`cigate.Tick`), so CI waiting in `ci-runners` keeps
+// starting even while the status loop, which ticks it every `--gate-every` seconds, is down.
 func runnerGate(ctx *hctx.Context, since time.Time) []string {
 	if note := cigate.Tick(ctx); note != "" {
 		return []string{"runner gate: " + note}
@@ -185,15 +171,12 @@ func runnerGate(ctx *hctx.Context, since time.Time) []string {
 }
 
 // Labels is _labels: create every label in `config.LABELS` the repository lacks and delete every
-// one in `config.RETIRED_LABELS` it still has, once each time those lists change
-// (`labels_synced`, their fingerprint, in the state file), so a tick normally reads nothing. A
-// label a person deleted comes back with the next change to the list, or with
-// `harness setup`. A retired label whose meaning another one carries (`config.RELABELLED`:
-// `difficulty:easy` is `difficulty:medium`, #2748) is first moved to that one on every open
-// thread that carries it, so deleting it loses nothing: a person's easy label becomes a person's
-// medium label. `bot:working` (`config.LABEL_WORKING`, #2748) is moved on every thread, closed ones
-// too, to the live label of the run its record names (`live_label_of`), so a thread a run holds
-// stays held. One the move could not finish stays, and the next tick tries again.
+// one in `config.RETIRED_LABELS` it still has, once each time those lists change (`labels_synced`,
+// their fingerprint, in the state file). A retired label whose meaning another carries
+// (`config.RELABELLED`: `difficulty:easy` is `difficulty:medium`, #2748) is first moved to that
+// one on every open thread that carries it. `bot:working` (`config.LABEL_WORKING`, #2748) is moved
+// on every thread, closed ones too, to the live label of the run its record names
+// (`live_label_of`). One the move could not finish stays, and the next tick tries again.
 func Labels(ctx *hctx.Context, since time.Time) []string {
 	specs := config.LabelSpecs()
 	sorted := append([]config.LabelSpec(nil), specs...)
@@ -252,9 +235,9 @@ func Labels(ctx *hctx.Context, since time.Time) []string {
 	return notes
 }
 
-// relabel moves `name` to its replacement (`replacement` of the thread) on every issue and pull
-// request in `state` (`open`, `all`) that carries it, and says so per thread. Whether a thread
-// could not be moved, so `name` must stay for now.
+// relabel moves `name` to its replacement (`replacementOf` the thread) on every issue and pull
+// request in `state` that carries it. The bool is whether a thread could not be moved, so `name`
+// must stay for now.
 func relabel(ctx *hctx.Context, name string, state string, replacementOf func(*pyjson.Object) string) ([]string, bool) {
 	notes, failed := []string{}, false
 	var threads []*pyjson.Object
@@ -280,9 +263,9 @@ func relabel(ctx *hctx.Context, name string, state string, replacementOf func(*p
 	return notes, failed
 }
 
-// liveLabelOf is the live label of the run that holds `thread`, from its record: the one its
-// claim kept (`live`), or what its kind, action, source and tree say (`config.LiveRun`), for a
-// thread an older claim labelled `bot:working`.
+// liveLabelOf is the live label of the run that holds `thread`: the one its claim kept (`live`),
+// or what its kind, action, source and tree say (`config.LiveRun`), for a thread an older claim
+// labelled `bot:working`.
 func liveLabelOf(st *pyjson.Object, thread *pyjson.Object) string {
 	record := st.Obj("items").Obj(py.Str(py.Item(thread, "number")))
 	run := py.OrStr(record.Get("live"), "")
@@ -294,11 +277,10 @@ func liveLabelOf(st *pyjson.Object, thread *pyjson.Object) string {
 	return config.LiveLabel(run)
 }
 
-// Merging is _merging: `bot:merging` comes off a bot pull request merging no more (#2748): one
-// closed, or open with auto-merge off and out of `main`'s merge queue (GitHub turned it off, or a
-// path that turned it off missed the label). A queued pull request reads no auto-merge (REST
-// `auto_merge` is null once it is in the queue), so only the queue says it still merges; one whose
-// queue cannot be read keeps the label.
+// Merging is _merging: `bot:merging` comes off a bot pull request merging no more (#2748): closed,
+// or open with auto-merge off and out of `main`'s merge queue. A queued pull request reads no
+// auto-merge (REST `auto_merge` is null once it is in the queue), so only the queue says it still
+// merges; one whose queue cannot be read keeps the label.
 func Merging(ctx *hctx.Context, since time.Time) []string {
 	notes := []string{}
 	act := func(thread *pyjson.Object) string {
@@ -323,8 +305,7 @@ func Merging(ctx *hctx.Context, since time.Time) []string {
 
 // tracking is _tracking: the production countdown, the open issue labelled `production merge`
 // (scripts/promote-production.sh), carries `tracking` (#2748), which keeps every queue path off
-// it. Only the label is added: its title, body, comments and other labels are the workflow's.
-// The pull requests that carry `production merge` are left as they are.
+// it. Only the label is added.
 func tracking(ctx *hctx.Context, since time.Time) []string {
 	notes := []string{}
 	act := func(issue *pyjson.Object) string {
@@ -340,57 +321,52 @@ func tracking(ctx *hctx.Context, since time.Time) []string {
 }
 
 // ProductionMerge is the label the production countdown carries (`RELEASE_LABEL` in
-// scripts/promote-production.sh, `config`'s workflow labels).
+// scripts/promote-production.sh).
 var ProductionMerge = "production merge"
 
-// needsPlan is _needs_plan: every queued item with no plan its difficulty may build from, an
-// unrated one included, carries `bot:needs-plan` within one sweep (#317 part 8), so nothing waits
-// for a person to rate it: the planning lane rates and plans it, and `_night_run` starts that run.
+// needsPlan is _needs_plan: every queued item with no plan its difficulty may build from carries
+// `bot:needs-plan` within one sweep (#317 part 8).
 func needsPlan(ctx *hctx.Context, since time.Time) []string {
 	return plan.SyncNeedsPlan(ctx, ctx.Store.Load())
 }
 
-// holds keeps the holds for owners (#2748, `plan.SyncHolds`) between the planner's runs: an item
-// whose owner's 5-hour window alone keeps it gets `bot:waiting` and its comment within one sweep,
-// and one whose owner can start again, or whose hold ran out, loses it, so `_night_run`'s look at
-// the queue finds it for its owner, or for anyone.
+// holds keeps the holds for owners (#2748, `plan.SyncHolds`) between the planner's runs.
 func holds(ctx *hctx.Context, since time.Time) []string {
 	state := ctx.Store.Load()
 	return plan.SyncHolds(ctx, state, plan.ReadLanes(ctx, state), false, plan.AnyQuiet)
 }
 
-// turns takes up the pull requests waiting their turn whose turn came (#2948, `plan.SyncTurns`).
+// turns takes up the pull requests whose turn came (#2948, `plan.SyncTurns`).
 func turns(ctx *hctx.Context, since time.Time) []string {
 	return plan.SyncTurns(ctx, 0)
 }
 
-// autoApprove queues the suggestions the judge would approve that waited with no one's vote,
-// comment or 👎 (`suggestions.auto_approve`, `plan.AutoApprove`).
+// autoApprove queues the suggestions the judge would approve that waited with no vote, comment or
+// 👎 (`suggestions.auto_approve`, `plan.AutoApprove`).
 func autoApprove(ctx *hctx.Context, since time.Time) []string {
 	return plan.AutoApprove(ctx)
 }
 
-// autoReject closes the suggestions the judge left to a person that no one voted on, commented on or
-// 👎'd within `reject_after_hours` (`plan.AutoReject`, #5483).
+// autoReject closes the suggestions the judge left to a person that no one voted on, commented on
+// or 👎'd within `reject_after_hours` (`plan.AutoReject`, #5483).
 func autoReject(ctx *hctx.Context, since time.Time) []string {
 	return plan.AutoReject(ctx)
 }
 
-// decisions keeps the stops for a decision (#2986, #3009, `plan.SyncDecisions`): a question a trusted
-// person answered queued again with the answer, one past its end gone ahead on its default, `needs
-// decision` off a closed thread and off every hand-over (`plan.HandedOver`); and, the first time,
-// labels the items stopped on a question before #2986 (`plan.OlderQuestions`).
+// decisions keeps the stops for a decision (#2986, #3009, `plan.SyncDecisions`), `needs decision`
+// off a closed thread and every hand-over (`plan.HandedOver`), and, the first time, labels the
+// items stopped before #2986 (`plan.OlderQuestions`).
 func decisions(ctx *hctx.Context, since time.Time) []string {
 	notes := append(plan.OlderQuestions(ctx), plan.HandedOver(ctx)...)
 	return append(notes, plan.SyncDecisions(ctx)...)
 }
 
-// PersonMerges: a pull request a person merges (`ready for merge`, `person merges`, #2948) waits for
-// that person once the reviews cleared its head and CI passed on it, not for a lane, so the
-// subscription whose approval shipped it gives up its claim on it: its record's `merge_owner` goes
-// (`merge_owner_gave_up` keeps whose it was, and for which head), so a conflict or red CI on it later
-// goes to whoever takes it rather than first to that lane (`plan.Housekeeping`, `events.fixCI`), and
-// no other pull request waits its turn behind it (`deliver.ahead`).
+// PersonMerges: a pull request a person merges (`ready for merge`, `person merges`, #2948) waits
+// for that person once the reviews cleared its head and CI passed, not for a lane, so the
+// subscription whose approval shipped it gives up its claim: its record's `merge_owner` goes
+// (`merge_owner_gave_up` keeps whose it was, and for which head), so a later conflict or red CI
+// goes to whoever takes it (`plan.Housekeeping`, `events.fixCI`), and no other pull request waits
+// behind it (`deliver.ahead`).
 func PersonMerges(ctx *hctx.Context, since time.Time) []string {
 	notes := []string{}
 	items := ctx.Store.Load().Obj("items")
@@ -419,8 +395,7 @@ func PersonMerges(ctx *hctx.Context, since time.Time) []string {
 }
 
 // GreenHeads is _green_heads: a bot pull request whose head met the review rule and then went
-// green in CI ends its item's strikes (#316). Only a head the review rule cleared is looked at, and
-// its check runs are read only when its item has strikes to clear.
+// green in CI ends its item's strikes (#316); check runs are read only when it has strikes.
 func GreenHeads(ctx *hctx.Context, since time.Time) []string {
 	notes := []string{}
 	items := ctx.Store.Load().Obj("items")
@@ -443,9 +418,8 @@ func GreenHeads(ctx *hctx.Context, since time.Time) []string {
 	return notes
 }
 
-// issueTypes is _issue_types: every open issue gets a type. Triage types the ones people open as
-// they open; the ones a bot opens (the CI-duration alerts, the status issue) never reach it, and
-// triage can miss one. Those get the same `triage.fallback_type`.
+// issueTypes is _issue_types: every open issue gets a type. The ones a bot opens never reach
+// triage, and triage can miss one; those get `triage.fallback_type`.
 func issueTypes(ctx *hctx.Context, since time.Time) []string {
 	notes := []string{}
 	var types map[string]string
@@ -475,12 +449,10 @@ func issueTypes(ctx *hctx.Context, since time.Time) []string {
 }
 
 // difficultyLabels is _difficulty_labels: a planned issue or a bot pull request with no
-// `difficulty:*` label gets one (#735). The planner labels what it rates, but a plan with no
-// rating line leaves the item bare, and a pull request copies its issue's label only when the
-// issue has one. A pull request takes its issue's label (`bot/issue-<n>`) and an issue takes
-// medium, recorded as the bot's own rating so a later planner may still raise it. An issue still
-// waiting for its plan is left to the planner, which rates it. A `human` thread, and a person's
-// label, are never touched.
+// `difficulty:*` label gets one (#735). A pull request takes its issue's label (`bot/issue-<n>`)
+// and an issue takes medium, recorded as the bot's own rating so a later planner may still raise
+// it. An issue still waiting for its plan is left to the planner; a `human` thread and a person's
+// label are never touched.
 func difficultyLabels(ctx *hctx.Context, since time.Time) []string {
 	notes := []string{}
 	// The issues API lists pull requests too, without their branch: take those from the pulls.
@@ -729,16 +701,14 @@ func assignments(ctx *hctx.Context, since time.Time) []string {
 	return notes
 }
 
-// queueBuild is `queue_build(ctx, number, by=by, mode=mode)`, where Python's `mode=None` (leave
-// the issue's mode labels as they are) is a nil `mode`.
+// queueBuild is `queue_build(ctx, number, by=by, mode=mode)`; a nil `mode` is Python's None.
 func queueBuild(ctx *hctx.Context, n int, by string, mode *string) string {
 	return queue.QueueBuild(ctx, n, by, false, false, nil, mode)
 }
 
-// earlyCI stops the CI runs going on this bot's pull requests once a required job failed on the
-// head (#2948, `events.StopRedRuns`): the status loop's runners refresh does it every two minutes
-// for the night bot, and this, each tick's sweep, for Squishy too, whose sweep runs in a process of
-// its own.
+// earlyCI stops the CI runs on this bot's pull requests once a required job failed on the head
+// (#2948, `events.StopRedRuns`): the status loop's runners refresh does it for the night bot, and
+// this, each tick's sweep, for Squishy too, whose sweep runs in its own process.
 func earlyCI(ctx *hctx.Context, since time.Time) []string {
 	return events.StopRedRuns(ctx)
 }
@@ -818,10 +788,9 @@ func failedCI(ctx *hctx.Context, since time.Time) []string {
 }
 
 // Trees is _trees: a tree the bot split (#60) whose sub-issues have all closed is queued for its
-// close-out: the same split session, which checks the parent's end state against `main` and
-// closes it, or opens the sub-issues still missing. A fullsend tree's close-out is its reconcile
-// (#505): an ordinary build of the parent on its own branch, where its parts landed, which opens
-// one pull request into `main`. One stopped (`stop`) or blocked is left alone.
+// close-out: the same split session, which checks the parent's end state against `main` and closes
+// it, or opens the sub-issues still missing. A fullsend tree's close-out is its reconcile (#505):
+// an ordinary build of the parent on its own branch. One stopped (`stop`) or blocked is left alone.
 func Trees(ctx *hctx.Context, since time.Time) []string {
 	var splits []string
 	for _, mode := range config.Modes {
@@ -883,8 +852,8 @@ func Trees(ctx *hctx.Context, since time.Time) []string {
 }
 
 // Deliveries is _deliveries: the status loop delivers the night runs it started once they end
-// (`controller.deliver`, #1537): before `_night_run`, so the lanes they held are free, and their
-// items settled, when it plans. Any other sweep leaves them to the loop.
+// (`controller.deliver`, #1537), before `_night_run`, so the lanes they held are free when it
+// plans.
 func Deliveries(ctx *hctx.Context, since time.Time) []string {
 	if !ctx.Cfg.ControllerLoop {
 		return []string{}
@@ -892,14 +861,12 @@ func Deliveries(ctx *hctx.Context, since time.Time) []string {
 	return controller.Deliver(ctx, "")
 }
 
-// NightRun is _night_run; a variable so the tests can replace it, and the sweep calls it through
-// the variable.
+// NightRun is _night_run; a variable so the tests can replace it.
 var NightRun = nightRun
 
 // nightRun is _night_run: start a night run when a lane and a subscription are free for work and
-// no run is on its way to take it. Runs after the other parts, so a request they just answered
-// counts. A run that is going but holds no lane yet (still in its gate or plan, or delivering) is
-// on its way, so the sweep waits for it rather than piling more runs behind it.
+// no run is on its way to take it. Runs after the other parts. A run that holds no lane yet (in
+// its gate or plan, or delivering) is on its way, so the sweep waits for it.
 func nightRun(ctx *hctx.Context, since time.Time) []string {
 	look := plan.Peek_(ctx, false, nil, "auto")
 	// The clock a survey waits on (#797): a free lane with nothing to start, tick after tick.
