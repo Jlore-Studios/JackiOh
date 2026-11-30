@@ -21967,10 +21967,21 @@
     "what": "plan #5470 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-11-30T03:57:43Z",
+    "at": "2026-11-30T04:04:30Z",
     "notes": [
       "#5470 is held for `claude-7` until 22:10 (5-hour usage is 77%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "delivered revise #5388 on muse (run 46345613727): built"
+      "delivered suggest on claude-8 (run 46349649978): suggested",
+      "delivered build #5366 on claude-4 (run 46347390515): interrupted",
+      "delivered build #5480 on claude-1 (run 46344761612): built",
+      "delivered build #5489 on muse (run 46341609125): built",
+      "started review #5498 on claude-1 (run 46351324297)",
+      "started review #5499 on muse (run 46351381229)",
+      "started build #5366 on claude-4 (run 46351443003)",
+      "started plan #5497 on muse (run 46351506762)",
+      "started plan #5470 on claude-7 (run 46351581715)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days",
+      "#5497: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22676,7 +22687,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T03:57:43Z",
+  "loop_tick": "2026-11-30T04:04:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
