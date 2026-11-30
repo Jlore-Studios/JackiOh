@@ -22,7 +22,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// osError is an OSError as Python prints it: "[Errno 2] No such file or directory: 'bash'".
 type osError struct {
 	errno    syscall.Errno
 	filename string
@@ -32,7 +31,6 @@ func (e *osError) Error() string { return py.ErrnoText(e.errno) + ": " + py.Repr
 
 func (e *osError) Unwrap() error { return e.errno }
 
-// timeoutExpired is subprocess.TimeoutExpired.
 type timeoutExpired struct {
 	cmd     []string
 	timeout time.Duration
@@ -47,13 +45,10 @@ func (e *timeoutExpired) Error() string {
 	return fmt.Sprintf("Command '%s' timed out after %s seconds", py.Repr(e.cmd), shown)
 }
 
-// unicodeDecodeError is text=True's strict decoding failing on output that is not UTF-8.
 type unicodeDecodeError struct{ msg string }
 
 func (e *unicodeDecodeError) Error() string { return e.msg }
 
-// command is the program subprocess runs for argv: argv[0] itself when it names a path, else the
-// first executable of that name on the PATH of the child's own environment.
 func command(argv []string, env map[string]string) *exec.Cmd {
 	cmd := &exec.Cmd{Path: argv[0], Args: argv}
 	path, errno := py.ExecPath(argv[0], env)
@@ -65,10 +60,6 @@ func command(argv []string, env map[string]string) *exec.Cmd {
 	return cmd
 }
 
-// run is subprocess.run(argv, env=env, capture_output=True, text=True, timeout=timeout): stdin
-// is this process's own, the output is decoded strictly as UTF-8 with universal newlines. Past
-// the timeout (the output must have ended by then too) the program is killed, not its children,
-// and waited for.
 func run(argv []string, env map[string]string, timeout time.Duration) (string, string, error) {
 	cmd := command(argv, env)
 	keys := make([]string, 0, len(env))
@@ -152,8 +143,6 @@ func startError(err error, program string) error {
 	return &osError{errno: errno, filename: program}
 }
 
-// decodeStrict is bytes.decode("utf-8") with universal newlines, as text=True reads output:
-// UnicodeDecodeError, which Python's clean() does not catch, on bytes that are not UTF-8.
 func decodeStrict(b []byte) (string, error) {
 	for i := 0; i < len(b); {
 		r, size := utf8.DecodeRune(b[i:])

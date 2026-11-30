@@ -10,8 +10,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 )
 
-// ------------------------------------------------------------------ the branch
-
 func (x *Deliverer) openPull() *pyjson.Object {
 	branch := py.OrStr(x.Plan.Get("branch"), "")
 	if branch == "" {
@@ -20,8 +18,8 @@ func (x *Deliverer) openPull() *pyjson.Object {
 	return queue.OpenPullForBranch(x.Ctx, branch)
 }
 
-// Turn auto-merge off on the branch's open PR (or on PR `number`), and take it out of the
-// merge queue, before unapproved work lands on it. `number` 0 is the Python's None.
+// Turn auto-merge off on the branch's open PR (or on PR `number`), and take it out of the merge queue, before
+// unapproved work lands on it. `number` 0 is the Python's None.
 func (x *Deliverer) holdAutoMerge(number int /* = None */) {
 	var pull *pyjson.Object
 	if number != 0 {
@@ -37,14 +35,11 @@ func (x *Deliverer) holdAutoMerge(number int /* = None */) {
 	}
 }
 
-// fetch is `self.repo.run("fetch", "--quiet", "--no-tags", "origin",
-// f"+refs/heads/{ref}:refs/remotes/origin/{ref}", check=check)`.
 func (x *Deliverer) fetch(ref string, check bool) {
 	x.Repo.Run(check, 600, nil, "fetch", "--quiet", "--no-tags", "origin",
 		fmt.Sprintf("+refs/heads/%s:refs/remotes/origin/%s", ref, ref))
 }
 
-// isAncestor is `self.repo.run("merge-base", "--is-ancestor", a, b, check=False).returncode`.
 func (x *Deliverer) isAncestor(a, b string) int {
 	return x.Repo.Run(false, 600, nil, "merge-base", "--is-ancestor", a, b).Returncode
 }
@@ -53,8 +48,8 @@ func (x *Deliverer) remoteURL() string {
 	return fmt.Sprintf("%s/%s.git", x.Cfg.ServerURL, x.Cfg.Repo)
 }
 
-// Push the bundle's branch. `(pushed, problem)`; no bundle is `(False, "")`. A bundle
-// whose head holds a conflict marker in a file it changed is refused (#317 part 2).
+// Push the bundle's branch. `(pushed, problem)`; no bundle is `(False, "")`. A bundle whose head holds a
+// conflict marker in a file it changed is refused (#317 part 2).
 func (x *Deliverer) publish(approved bool) (bool, string) {
 	name := x.Result.Get("bundle")
 	branch := py.OrStr(x.Plan.Get("branch"), "")
@@ -82,9 +77,9 @@ func (x *Deliverer) publish(approved bool) (bool, string) {
 	}
 	remote := x.Repo.Rev("origin/" + branch)
 	if remote == head {
-		// An earlier delivery of this same run pushed it and then lost its record (GitHub
-		// answered the state write with a 500 on 2026-11-04, so the loop delivered the run
-		// again): the branch is already what this delivery would push.
+		// An earlier delivery of this same run pushed it and then lost its record (GitHub answered the state write
+		// with a 500 on 2026-11-04, so the loop delivered the run again): the branch is already what this delivery
+		// would push.
 		x.log(fmt.Sprintf("`%s` is at `%s` already, this run's own head: an earlier delivery pushed it", branch,
 			py.SliceTo(head, 12)))
 		return true, ""

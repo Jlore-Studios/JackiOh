@@ -1,14 +1,14 @@
 package tests
 
-// test_plan_draft.py: a planning run cut off mid-call keeps its draft, and the next planner goes
-// on from it.
+// test_plan_draft.py: a planning run cut off mid-call keeps its draft, and the next planner
+// goes on from it.
 //
-// #37 was planned three times on 2026-10-06 and never got a plan: `claude-1` read for 20 minutes
-// and was stopped at its 40% cap, `claude-4` started just under its 70% cap and was stopped four
-// minutes in, and `claude-5` stopped before it started. The planner was a reader, so it wrote
-// nothing down; its transcript's end was never kept; and each run started from scratch. Now the
-// planner keeps a draft (`work.PLAN_DRAFT_FILE`), a cut-off run hands it on as a `draft` handoff
-// and in the journal, and the planning lane starts only `start_headroom` under each cap.
+// #37 was planned three times on 2026-10-06 and never got a plan: `claude-1` read for 20
+// minutes and was stopped at its 40% cap, `claude-4` started just under its 70% cap and was
+// stopped four minutes in, and `claude-5` stopped before it started. The planner wrote nothing
+// down, and each run started from scratch. Now the planner keeps a draft
+// (`work.PLAN_DRAFT_FILE`), a cut-off run hands it on as a `draft` handoff and in the journal,
+// and the planning lane starts only `start_headroom` under each cap.
 
 import (
 	"os"
@@ -43,8 +43,8 @@ func planDraftCutOffPlanner(request *runner.RunRequest) *runner.RunResult {
 	return r
 }
 
-// planDraftTrailRunner is TrailRunner: a fake that leaves a transcript, whose end is something to
-// hand on.
+// planDraftTrailRunner is TrailRunner: a fake that leaves a transcript, whose end is something
+// to hand on.
 type planDraftTrailRunner struct {
 	*runner.FakeRunner
 }
@@ -65,7 +65,6 @@ func (x *planDraftTrailRunner) Trail(transcript string) string {
 	return "- Read: SPEC.md §4\n- said: the change is in src/game.txt"
 }
 
-// planDraftHarness is planning_harness.
 func planDraftHarness(t *testing.T) *flowHarness {
 	h := newFlowHarness(t, flowHarnessOpts{Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN_2"), Machine: testsupport.Machine,
 		At: testsupport.Day, CommittedPlanLanes: true})
@@ -88,7 +87,6 @@ func TestPlanDraft_ACutOffPlanKeepsItsDraftAndTheNextPlannerGoesOnFromIt(t *test
 	assertIn(t, strings.TrimSpace(work.DraftAsk), call.Prompt)
 	assertIn(t, "The one file you write is your draft, `"+work.PlanDraftFile+"`", call.Prompt)
 	assertEqual(t, dig(t, first, "handoff", "draft"), planDraftDraft)
-	// The draft is kept for the next run, with the end of the planner's session.
 	record := crossObj(t, h.ctx.Store.Load(), "items", "12")
 	assertEqual(t, dig(t, record, "handoff", "kind"), "draft")
 	assertEqual(t, dig(t, record, "handoff", "draft"), planDraftDraft)
@@ -97,7 +95,6 @@ func TestPlanDraft_ACutOffPlanKeepsItsDraftAndTheNextPlannerGoesOnFromIt(t *test
 	journalText, _ := h.gh.GetFile("12.md", journal.Branch)
 	assertIn(t, "The planner's draft when it stopped", journalText)
 	assertIn(t, "Rules v2.", journalText)
-	// Nothing was built, and the planner's stray edit went nowhere.
 	assertEqual(t, h.originSHA("bot/issue-12"), "")
 	assertNotIn(t, "a planner's edit", fakes.Git(h.origin, "show", "main:src/game.txt"))
 	assertIn(t, config.LabelBuild, h.gh.LabelNames(12))
@@ -114,11 +111,9 @@ func TestPlanDraft_ACutOffPlanKeepsItsDraftAndTheNextPlannerGoesOnFromIt(t *test
 	assertEqual(t, dig(t, planned, "handoff", "kind"), "draft")
 	assertEqual(t, strings.TrimSpace(seen["draft"]), planDraftDraft)
 	assertIn(t, "## An unfinished plan from an earlier run", seen["prompt"])
-	// The lane's weakest planner meeting the floor plans first (#695): Muse, not claude-2.
 	assertIn(t, "`muse` (muse) was cut off before it finished", seen["prompt"])
 	assertIn(t, "which is now `"+work.PlanDraftFile+"` at the top of your worktree", seen["prompt"])
 	assertIn(t, "the change is in src/game.txt", seen["prompt"])
-	// The finished plan supersedes the draft everywhere.
 	assertNotIn(t, "draft", crossObj(t, second, "handoff"))
 	assertFalse(t, exists(filepath.Join(h.root, "work", "item-12", work.PlanDraftFile)))
 	record = crossObj(t, h.ctx.Store.Load(), "items", "12")

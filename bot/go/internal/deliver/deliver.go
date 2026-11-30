@@ -1,37 +1,31 @@
 // Package deliver is bot/harness/deliver.py.
 //
-// The last job of a night run: check the model job's output and publish it.
+// The last job of a night run: check the model job's output and publish it. It does not trust the model job's
+// files: the item comes from the plan job's outputs and the branch is worked out again here, and the bundle
+// must hold the head the result names, descend from the commit the work started at, change no forbidden path,
+// and fast-forward the branch on GitHub.
 //
-// This job holds the bot's token and runs no model. It does not trust the model job's files: the
-// item comes from the plan job's outputs and the branch is worked out again here, and the bundle
-// must hold the head the result names, descend from the commit the work started at, change no
-// forbidden path, and fast-forward the branch on GitHub.
+// The review rule (`review_rule.py`): a commit ships when its lane's final audit approved it (one medium or
+// strong model for a medium item, one strong model for a hard item, #2748), from any subscription, its
+// builder's own run's reviewer included (2026-11-02), and no model's rejection of it stands. Votes are kept
+// per commit, one per review, with the tier of the seat that cast them and its subscription (`_vote`), and the
+// head's builder's subscription, from the plan's seats and provider, never from the model job. A pull request
+// whose commit has that gets auto-merge, which merges it once the required CI checks pass; one still short of
+// it waits in `bot:cross-review` for a review run.
 //
-// The review rule (`review_rule.py`): a commit ships when its lane's final audit approved it (one
-// medium or strong model for a medium item, one strong model for a hard item, #2748), from any
-// subscription, its builder's own run's reviewer included (2026-11-02), and no model's rejection
-// of it stands.
-// A weak approval never ships anything. Votes are kept per commit, one per review, with the tier
-// of the seat that cast them and its subscription (`_vote`), and the head's builder's
-// subscription, from the plan's seats and provider, never from the model job. A pull request
-// whose commit has that gets auto-merge, which merges it once the required CI checks pass; one
-// still short of it waits in `bot:cross-review` for a review run.
+// With `own_review_run` (#2748; `ownreview.go`) a build or revision that changes code pushes it, opens its
+// pull request as a draft and hands its lane to the change's own review run on the same subscription
+// (`handOn`); that run's approval is the one its votes record (`OwnReview`), which marks the pull request
+// ready and turns auto-merge on.
 //
-// With `own_review_run` (#2748, 2026-11-02; `ownreview.go`) a build or revision that changes code
-// pushes it, opens its pull request as a draft and hands its lane to the change's own review run on
-// the same subscription (`handOn`); that run's approval is the one its votes record (`OwnReview`),
-// which marks the pull request ready and turns auto-merge on.
+// A final audit that asks for changes makes the auditor's subscription the owner of the fix, which it makes in
+// a revision of its own, whose own run's reviewer's approval ships it (2026-11-02); the subscription whose
+// approval ships a head is its merge owner, which a CI fix goes to first (#2748, section 4).
 //
-// A final audit that asks for changes makes the auditor's subscription the owner of the fix, which
-// it makes in a revision of its own, whose own run's reviewer's approval ships it (2026-11-02); the
-// subscription whose approval ships a head is its merge owner, which a CI fix goes to first
-// (#2748, section 4). An after-merge spot-check's verdict is recorded, and its findings open one
-// follow-up issue (`SpotCheck`, section 5).
-//
-// A commit that meets the rule is recorded as cleared (`_clear`). When `main` then leaves it with
-// conflicts, the revision that resolves them carries the clearance (`_carry`) if it started from
-// that commit, its own run's reviewer approved it, and git shows it changed nothing beyond the files
-// the merge left conflicted; it then ships on that one approval, with no review run.
+// A commit that meets the rule is recorded as cleared (`_clear`). When `main` then leaves it with conflicts,
+// the revision that resolves them carries the clearance (`_carry`) if it started from that commit, its own
+// run's reviewer approved it, and git shows it changed nothing beyond the files the merge left conflicted; it
+// then ships on that one approval, with no review run.
 package deliver
 
 import (
@@ -67,19 +61,15 @@ var (
 	HandoffTrail = 6000
 )
 
-// DiedLimit is DIED_LIMIT: runs that die without a result on one item before it is blocked.
 var DiedLimit = 2
 
-// VaultAttempts is VAULT_ATTEMPTS: writes of a refreshed login tried before giving up (another
-// writer raced it).
 var VaultAttempts = 4
 
-// NoResult is NO_RESULT.
 var NoResult = "the model job left no result: it failed before the model started (the doctor " +
 	"step, the install or the CLI setup), or it was cancelled"
 
-// A label a split's sub-issue may not be given from the model's answer: a bot's own, or one
-// the harness or a person sets (`human`, `tracking`, a difficulty, a priority, a method).
+// A label a split's sub-issue may not be given from the model's answer: a bot's own, or one the harness or a
+// person sets (`human`, `tracking`, a difficulty, a priority, a method).
 func reservedLabel(name string) bool {
 	lowered := strings.ToLower(name)
 	build := config.LabelBuild
@@ -102,7 +92,6 @@ func reservedLabel(name string) bool {
 	return false
 }
 
-// `text` cut to `limit` characters: its beginning (a plan) or its end (a builder's log).
 func cut(text string, limit int, head bool) string {
 	if head {
 		return py.SliceTo(text, limit)
@@ -110,10 +99,8 @@ func cut(text string, limit int, head bool) string {
 	return py.SliceFrom(text, -limit)
 }
 
-// LoadResult is deliver.load_result.
 func LoadResult(outDir string) *pyjson.Object {
 	path := filepath.Join(outDir, "result.json")
-	// read_text raises UnicodeDecodeError, a ValueError, on a file that is not UTF-8.
 	if data, err := os.ReadFile(path); err == nil && utf8.Valid(data) {
 		if v, err := pyjson.Loads(data); err == nil {
 			if o, ok := v.(*pyjson.Object); ok {
@@ -124,15 +111,12 @@ func LoadResult(outDir string) *pyjson.Object {
 	return pyjson.New("status", "infra", "reason", NoResult, "no_result", true)
 }
 
-// Deliverer is deliver.Deliverer.
 type Deliverer struct {
-	Ctx      *hctx.Context
-	Cfg      *config.Config
-	GH       gh.Client
-	Plan     *pyjson.Object
-	Provider *providers.Provider
-	// The seats that built and reviewed in the run, from the plan's outputs: a vote's tier
-	// comes from here, never from the model job's result.
+	Ctx        *hctx.Context
+	Cfg        *config.Config
+	GH         gh.Client
+	Plan       *pyjson.Object
+	Provider   *providers.Provider
 	BuildSeat  *providers.Seat
 	ReviewSeat *providers.Seat
 	OutDir     string
@@ -140,14 +124,12 @@ type Deliverer struct {
 	Result     *pyjson.Object
 	Log        []string
 	Chain      bool
-	// RatingNote is `self.rating_note`: the sentence `_item` had from `_apply_rating`, "" before.
 	RatingNote string
-	// OwnReviewPR is the pull request whose own review run this build or revision reserved
-	// (`handOn`, #2748), 0 for none: its handoff and session go on there.
+	// OwnReviewPR is the pull request whose own review run this build or revision reserved (`handOn`, #2748), 0
+	// for none: its handoff and session go on there.
 	OwnReviewPR int
 }
 
-// NewDeliverer is Deliverer(...).
 func NewDeliverer(ctx *hctx.Context, plan *pyjson.Object, outDir string, repoDir string, action string /* = None */, number *int /* = None */, provider string /* = None */) *Deliverer {
 	x := &Deliverer{Ctx: ctx, Cfg: ctx.Cfg, GH: ctx.GH, Plan: plan.Copy()}
 	if action != "" {
@@ -196,13 +178,9 @@ func NewDeliverer(ctx *hctx.Context, plan *pyjson.Object, outDir string, repoDir
 
 func (x *Deliverer) log(line string) { x.Log = append(x.Log, line) }
 
-// ------------------------------------------------------------------ entry
-
-// Run is Deliverer.run.
 func (x *Deliverer) Run() *pyjson.Object {
 	action := x.Plan.Get("action")
 	usage, resetAt := x.Result.Get("usage"), x.Result.Get("reset_at")
-	// The refreshed login first: a rotated one that is lost cannot be recovered.
 	x.storeVault()
 	minutes, _ := py.Float(py.Or(x.Result.Get("minutes"), 0))
 	tokens := pyjson.Obj(x.Result.Get("tokens"))
@@ -215,8 +193,8 @@ func (x *Deliverer) Run() *pyjson.Object {
 		}
 		providers.NoteUsage(s, x.Provider.ID, pyjson.Obj(usage), py.OrStr(resetAt, ""), x.Ctx.Now(),
 			minutes, tokens, spent)
-		// The run's readings for the usage history (#2749), in the same write: the loop never sees
-		// the newest reading here without them.
+		// The run's readings for the usage history (#2749), in the same write: the loop never sees the newest
+		// reading here without them.
 		usagemod.Spool(s, readings...)
 		return nil
 	}, "usage "+x.Provider.ID)
@@ -237,8 +215,8 @@ func (x *Deliverer) Run() *pyjson.Object {
 	return pyjson.New("status", x.Result.Get("status"), "log", pyjson.ListOf(x.Log))
 }
 
-// Keep a login the CLI refreshed during the run (`vault.py`) for this provider's next
-// run. The model job sealed it; this job cannot open it and only checks its shape.
+// Keep a login the CLI refreshed during the run (`vault.py`) for this provider's next run. The model job
+// sealed it; this job cannot open it and only checks its shape.
 func (x *Deliverer) storeVault() {
 	path := filepath.Join(x.OutDir, "vault.enc")
 	if !isFile(path) {
@@ -274,8 +252,6 @@ func (x *Deliverer) storeVault() {
 	x.log(fmt.Sprintf("could not keep the refreshed login of %s: %s", x.Provider.ID, problem))
 }
 
-// A job on the bot's machine read its disk: keep the newest reading, and open, rewrite
-// or close the issue about a disk filling up (`disk.py`).
 func (x *Deliverer) machineDisk() {
 	if providers.Hosted(x.Provider.RunsOn) {
 		return
@@ -302,8 +278,6 @@ func (x *Deliverer) machineDisk() {
 	}
 }
 
-// A job on the bot's machine read its memory: keep its summary for the status issue's
-// line on the machine's memory (`memory.py`, #312).
 func (x *Deliverer) machineMemory() {
 	if providers.Hosted(x.Provider.RunsOn) {
 		return
@@ -325,9 +299,8 @@ func (x *Deliverer) machineMemory() {
 	}, "machine memory")
 }
 
-// A model call went through on this run's subscription: any streak of runs that could
-// not work there is over (`providers.clear_infra`), and the issue asking a person about it,
-// if one was opened, is closed.
+// A model call went through on this run's subscription: any streak of runs that could not work there is over
+// (`providers.clear_infra`), and the issue asking a person about it is closed.
 func (x *Deliverer) loginWorks() {
 	calls, _ := py.Int(py.Or(x.Result.Get("model_calls"), 0))
 	if x.Result.Get("status") == "infra" || calls == 0 {
@@ -337,7 +310,6 @@ func (x *Deliverer) loginWorks() {
 		return
 	}
 	var opened []int
-	// As in the Python, a retried write runs this again, and each run adds what it cleared.
 	x.Ctx.Store.Update(func(s *pyjson.Object) any {
 		if n := providers.ClearInfra(s, x.Provider.ID); n != nil && *n != 0 {
 			opened = append(opened, *n)
@@ -354,9 +326,8 @@ func (x *Deliverer) loginWorks() {
 	}
 }
 
-// After `providers.INFRA_ASK_AFTER` runs in a row that could not work on this
-// subscription, open one issue asking a person to fix it (the bot cannot: a login is a
-// secret, and `.harness/` is not the bot's to change).
+// After `providers.INFRA_ASK_AFTER` runs in a row that could not work on this subscription, open one issue
+// asking a person to fix it (the bot cannot: a login is a secret, and `.harness/` is not the bot's to change).
 func (x *Deliverer) askAboutInfra(streak int, reason string) {
 	if streak < providers.InfraAskAfter {
 		return
@@ -400,13 +371,12 @@ func (x *Deliverer) askAboutInfra(streak int, reason string) {
 	}
 }
 
-// Work the branch out again from GitHub, whatever the plan file says.
 func (x *Deliverer) rederive() {
 	number := py.MustInt(x.Plan.Get("number"))
 	if action := x.Plan.Get("action"); action == "plan" || action == "build" {
 		x.Plan.Set("branch", queue.BranchForIssue(number))
-		// Where a fullsend part lands (#505) comes from the state file, which deliver wrote
-		// when it opened the part, never from the plan file alone.
+		// Where a fullsend part lands (#505) comes from the state file, which deliver wrote when it opened the part,
+		// never from the plan file alone.
 		record := x.Record(number)
 		parent := py.MustInt(py.Or(record.Get("part_of"), 0))
 		x.Plan.Pop("onto")

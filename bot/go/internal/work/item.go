@@ -29,20 +29,17 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
 
-// isObj is isinstance(v, dict).
 func isObj(v any) bool {
 	o, ok := v.(*pyjson.Object)
 	return ok && o != nil
 }
 
-// fetchRef is `repo.run("fetch", "--quiet", "--no-tags", "origin", f"+refs/heads/{ref}:refs/remotes/origin/{ref}", check=check)`.
 func fetchRef(repo *git.Git, ref string, check bool) int {
 	code, _ := run(repo, check, "fetch", "--quiet", "--no-tags", "origin",
 		"+refs/heads/"+ref+":refs/remotes/origin/"+ref)
 	return code
 }
 
-// backticked is `", ".join(f"`{p}`" for p in paths)`.
 func backticked(paths []string) string {
 	quoted := make([]string, len(paths))
 	for i, p := range paths {
@@ -51,7 +48,6 @@ func backticked(paths []string) string {
 	return strings.Join(quoted, ", ")
 }
 
-// upTo is `list[:n]`.
 func upTo(list []string, n int) []string {
 	if len(list) > n {
 		return list[:n]
@@ -59,7 +55,6 @@ func upTo(list []string, n int) []string {
 	return list
 }
 
-// gateDicts is `[{**r.to_dict(), "tail": r.tail[-1500:]} for r in results]`.
 func gateDicts(results []*gates.GateResult) []any {
 	out := []any{}
 	for _, r := range results {
@@ -70,7 +65,6 @@ func gateDicts(results []*gates.GateResult) []any {
 	return out
 }
 
-// findingDicts is `[f.to_dict() for f in findings]`.
 func findingDicts(findings []*verdicts.Finding) []any {
 	out := []any{}
 	for _, f := range findings {
@@ -79,13 +73,11 @@ func findingDicts(findings []*verdicts.Finding) []any {
 	return out
 }
 
-// newFinding is Finding(severity, where, claim, evidence).
 func newFinding(severity, where, claim, evidence string) *verdicts.Finding {
 	return &verdicts.Finding{Severity: severity, Where: where, Claim: claim, Evidence: evidence}
 }
 
-// resetTo puts the worktree back at `head` when a reader moved it, and drops what a reader left
-// in it.
+// resetTo puts the worktree back at `head` when a reader moved it, and drops what a reader left in it.
 func (x *Worker) resetTo(head string) {
 	if x.Wt.Head() != head {
 		run(x.Wt, true, "reset", "--quiet", "--hard", head)
@@ -111,15 +103,14 @@ func (x *Worker) prepare(mergeMain bool /* = True */, install bool /* = True */)
 	fetchRef(x.Repo, branch, false)
 	onto := py.OrStr(x.Plan.Get("onto"), "")
 	if onto != "" {
-		// A fullsend part (#505) starts from its tree's branch, and that is its base: every
-		// diff it measures leaves out the parts that landed before it.
+		// A fullsend part (#505) starts from its tree's branch, and that is its base: every diff it measures leaves
+		// out the parts that landed before it.
 		if fetchRef(x.Repo, onto, false) != 0 || x.Repo.Rev("origin/"+onto) == "" {
 			herr.Raise(&py.Error{Type: "RuntimeError", Msg: "the integration branch " + onto + " is gone"})
 		}
 		x.BaseRef = "origin/" + onto
 	}
 	for _, parked := range pyjson.List(x.Plan.Get("parked")) {
-		// The parts a fullsend reconcile merges first (#505).
 		fetchRef(x.Repo, py.Str(parked), false)
 	}
 	remote := "origin/" + branch
@@ -181,8 +172,8 @@ func (x *Worker) prepare(mergeMain bool /* = True */, install bool /* = True */)
 	return conflicts
 }
 
-// Resolve is the conflicts the merge of `main` left that the harness settles itself
-// (`resolve.py`, `resolvers` in the config); the rest are the builder's. Returns those.
+// Resolve is the conflicts the merge of `main` left that the harness settles itself (`resolve.py`, `resolvers`
+// in the config); the rest are the builder's. Returns those.
 func (x *Worker) Resolve(conflicts []string, commands bool) []string {
 	if len(x.Cfg.Resolvers) == 0 {
 		return conflicts
@@ -194,7 +185,6 @@ func (x *Worker) Resolve(conflicts []string, commands bool) []string {
 	if len(done) == 0 {
 		return conflicts
 	}
-	// After what Mergiraf settled in the merge itself, if anything (`mergirafSettled`, #2948).
 	dicts := x.Result.List("resolved")
 	for _, r := range done {
 		if r.OK {
@@ -209,9 +199,9 @@ func (x *Worker) Resolve(conflicts []string, commands bool) []string {
 	return left
 }
 
-// What the builder is told of the files the harness resolved ("" when none): one it took
-// stays as it is; one a command regenerated is that command's output from the merged tree,
-// so it goes stale when the builder changes what the command reads.
+// What the builder is told of the files the harness resolved: one it took stays as it is; one a command
+// regenerated is that command's output from the merged tree, so it goes stale when the builder changes what
+// the command reads.
 func (x *Worker) resolvedNote() string {
 	if len(x.Resolved) == 0 {
 		return ""
@@ -234,8 +224,8 @@ func (x *Worker) resolvedNote() string {
 	return "\n\nThe harness resolved these conflicts itself:\n" + strings.Join(lines, "\n")
 }
 
-// What every reviewer of the run is told of the files the harness resolved ("" when
-// none): by a rule, so the branch's side of each is gone on purpose.
+// What every reviewer is told of the files the harness resolved: by a rule, so the branch's side of each is
+// gone on purpose.
 func (x *Worker) resolvedReviewNote() string {
 	if len(x.Resolved) == 0 {
 		return ""
@@ -254,10 +244,9 @@ func (x *Worker) resolvedReviewNote() string {
 		strings.Join(lines, "\n")
 }
 
-// Where a revision's worktree starts: the last cut-off revision's work on
-// `bot/wip/<pr>` (#317 part 3), when it started from the pull request's head as it is now
-// and descends from it; otherwise (someone pushed since) the pull request's head. The
-// work's `start` stays the pull request's head either way, which deliver checks.
+// Where a revision's worktree starts: the last cut-off revision's work on `bot/wip/<pr>` (#317 part 3), when
+// it started from the pull request's head as it is now and descends from it; otherwise the head. The work's
+// `start` stays the pull request's head either way, which deliver checks.
 func (x *Worker) wipStart(number int, start string) string {
 	wip := pyjson.Obj(x.Plan.Get("wip"))
 	if wip == nil || !wip.Truthy("sha") {
@@ -277,14 +266,13 @@ func (x *Worker) wipStart(number int, start string) string {
 	return start
 }
 
-// isStr is isinstance(v, str).
 func isStr(v any) bool {
 	_, ok := v.(string)
 	return ok
 }
 
-// Tell git to ignore the notes file and the journal in every worktree of this clone
-// (the machine keeps its clone between jobs, so this lasts there).
+// Tell git to ignore the notes file and the journal in every worktree of this clone (the machine keeps its
+// clone between jobs).
 func (x *Worker) excludeNotes() {
 	_, out := run(x.Wt, false, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	common := strings.TrimSpace(out)
@@ -297,7 +285,6 @@ func (x *Worker) excludeNotes() {
 	if exists(exclude) {
 		lines = py.Splitlines(readText(exclude, false))
 	}
-	// A one-shot's scratch and its agents' worktrees (`.fullsend/`, #60) never ship either.
 	var missing []string
 	for _, name := range []string{NotesFile, journal.JournalFile, FullsendDir, PlanDraftFile} {
 		if !contains(lines, "/"+name) {
@@ -309,10 +296,8 @@ func (x *Worker) excludeNotes() {
 	}
 }
 
-// Start the notes file from the handoff's notes (a planner's plan, or an earlier
-// builder's notes), so this run's builder keeps them going, and the draft file from a
-// cut-off planner's draft, so this run's planner does; and put the item's journal beside
-// them (#342).
+// Start the notes file from the handoff's notes, so this run's builder keeps them going, and the draft file
+// from a cut-off planner's draft; and put the item's journal beside them (#342).
 func (x *Worker) seedNotes() {
 	handoff := pyjson.Obj(x.Plan.Get("handoff"))
 	cwd := x.Wt.Cwd
@@ -327,8 +312,8 @@ func (x *Worker) seedNotes() {
 	}
 }
 
-// Handoff is what the next agent needs if this run did not finish the item: the builder's notes
-// and the end of its last session. None (nil) when there is neither.
+// Handoff is what the next agent needs if this run did not finish the item: the builder's notes and the end of
+// its last session. nil when there is neither.
 func (x *Worker) Handoff() *pyjson.Object {
 	if x.Wt == nil {
 		return nil
@@ -337,8 +322,6 @@ func (x *Worker) Handoff() *pyjson.Object {
 	notes := ""
 	if isFile(notesPath) {
 		notes = readText(notesPath, true)
-		// A planning run's notes are its plan, which starts at the top; a builder's log is
-		// newest at the end.
 		if x.Plan.Get("action") == "plan" {
 			notes = py.SliceTo(notes, NotesChars)
 		} else {
@@ -360,14 +343,11 @@ func (x *Worker) Handoff() *pyjson.Object {
 		handoff.Set("draft", redact.Redact(draft, nil))
 	}
 	if draft != "" || (x.Planning && !isObj(x.Result.Get("plan"))) {
-		// An unfinished plan: deliver keeps it as a `draft`, for the next planner only.
 		handoff.Set("planning", true)
 	}
 	return handoff
 }
 
-// The planner's draft, while no plan is finished: its beginning, where the goal and
-// the first steps are. A finished plan supersedes it, so a run that has one hands on none.
 func (x *Worker) draft() string {
 	if x.Wt == nil {
 		return ""
@@ -383,14 +363,12 @@ func (x *Worker) draft() string {
 	return text
 }
 
-// HandoffText is what a first prompt gets when other agents worked on this before: the last
-// one's handoff, and the journal of every earlier run (#342).
+// HandoffText is what a first prompt gets when other agents worked on this before: the last one's handoff, and
+// the journal of every earlier run (#342).
 func (x *Worker) HandoffText(builder bool /* = True */) string {
 	return x.handoffSection(builder) + x.journalText(builder)
 }
 
-// What a planner is told when an earlier planning run was cut off before it finished:
-// where its draft is, and the end of its session.
 func (x *Worker) draftSection(handoff *pyjson.Object) string {
 	draft := strings.TrimSpace(py.OrStr(handoff.Get("draft"), ""))
 	trail := strings.TrimSpace(py.OrStr(handoff.Get("trail"), ""))
@@ -416,7 +394,6 @@ func (x *Worker) draftSection(handoff *pyjson.Object) string {
 	return "\n\n" + strings.Join(parts, "\n\n")
 }
 
-// The section a first prompt gets when earlier runs left a journal (`journal.py`).
 func (x *Worker) journalText(builder bool /* = True */) string {
 	runs := journal.RunsIn(py.OrStr(x.Plan.Get("journal"), ""))
 	if len(runs) == 0 {
@@ -449,7 +426,6 @@ func (x *Worker) journalText(builder bool /* = True */) string {
 	return text + "\n\n" + prompts.Data(listed, "Earlier runs, oldest first")
 }
 
-// The section a first prompt gets when another agent worked on this before.
 func (x *Worker) handoffSection(builder bool /* = True */) string {
 	handoff, ok := x.Plan.Get("handoff").(*pyjson.Object)
 	if !ok || handoff == nil {
@@ -458,8 +434,6 @@ func (x *Worker) handoffSection(builder bool /* = True */) string {
 	provider := py.Str(handoff.GetOr("provider", "?"))
 	family := py.Str(handoff.GetOr("family", "?"))
 	if handoff.Get("kind") == "draft" {
-		// A builder starts from a finished plan (this run's planner's, or the issue's),
-		// never from a draft; a planner goes on from it.
 		if builder {
 			return ""
 		}
@@ -501,7 +475,6 @@ func (x *Worker) handoffSection(builder bool /* = True */) string {
 	return "\n\n" + strings.Join(parts, "\n\n")
 }
 
-// What a revision is told about the last cut-off run's work (#317 part 3).
 func (x *Worker) wipText() string {
 	if x.WipUsed != "" {
 		return "\n\n## Unfinished work from the last run\n\nThe last revision run was cut " +
@@ -578,7 +551,6 @@ func (x *Worker) findingsText(findings []*verdicts.Finding, label string /* = "B
 	return prompts.Data(strings.Join(lines, "\n"), label)
 }
 
-// FirstWhy is why the run's first builder pass runs, for the journal.
 func (x *Worker) FirstWhy(role string, conflicts []string) string {
 	handoff := pyjson.Obj(x.Plan.Get("handoff"))
 	var why string
@@ -709,10 +681,9 @@ func (x *Worker) FirstPrompt(conflicts []string) (string, string) {
 	return "build", prompt + x.HandoffText(true)
 }
 
-// What a conflict revision of a cleared change tells its builder and its reviewer, when
-// it starts from the commit the review rule cleared: only its own review stands between
-// the resolution and `main`. ("", "") for any other run. Deliver decides the carry from
-// git alone (`deliver._carry`).
+// What a conflict revision of a cleared change tells its builder and reviewer, when it starts from the commit
+// the review rule cleared: only its own review stands between the resolution and `main`. ("", "") for any
+// other run. Deliver decides the carry from git alone (`deliver._carry`).
 func (x *Worker) clearedNotes(conflicts []string) (string, string) {
 	clear := pyjson.Obj(x.Plan.Get("cleared"))
 	if sha, _ := clear.Get("sha").(string); x.Plan.Get("action") != "revise" ||
@@ -774,7 +745,6 @@ func (x *Worker) commit(message string) bool {
 	return x.Wt.CommitAll(message, x.Who)
 }
 
-// Changed files that still hold a conflict marker line.
 func (x *Worker) unresolvedMarkers() []string {
 	var changed []string
 	for _, p := range x.Wt.ChangedPaths(x.BaseRef, "HEAD") {
@@ -795,7 +765,6 @@ func (x *Worker) unresolvedMarkers() []string {
 	return found
 }
 
-// Commits the branch may carry content from: where it started, and the main it merged.
 func (x *Worker) anchors() []string {
 	var out []string
 	for _, s := range []string{x.StartSHA, x.BaseSHA} {
@@ -806,12 +775,9 @@ func (x *Worker) anchors() []string {
 	return out
 }
 
-// Guard is Worker._guard as the run calls it; a variable so the tests can replace it
-// (`mock.patch.object(Worker, "_guard", ...)`).
+// Guard is Worker._guard as the run calls it; a variable so the tests can replace it.
 var Guard = (*Worker).guard
 
-// Put back forbidden paths the work changed, and report them, conflict markers left
-// behind, and an empty change.
 func (x *Worker) guard() []*verdicts.Finding {
 	found := []*verdicts.Finding{}
 	touched := x.Wt.Unsanctioned("HEAD", x.anchors(), x.Cfg.ForbiddenPaths)
@@ -837,7 +803,6 @@ func (x *Worker) guard() []*verdicts.Finding {
 	return found
 }
 
-// Install again when a manifest changed (or never succeeded), then every gate.
 func (x *Worker) checks() []*gates.GateResult {
 	results := []*gates.GateResult{}
 	stale := x.InstalledAt == ""
@@ -868,7 +833,6 @@ func (x *Worker) checks() []*gates.GateResult {
 	return results
 }
 
-// A check run, for the journal, then a checkpoint.
 func (x *Worker) checksStep(results []*gates.GateResult) {
 	var red []string
 	took := 0.0
@@ -894,9 +858,9 @@ func (x *Worker) checksStep(results []*gates.GateResult) {
 	x.checkpoint()
 }
 
-// MarkPreExisting runs each gate this change left red again on the untouched base. A gate that
-// timed out is not: it is inconclusive (`gates.mark_inconclusive`), and on the base it would only
-// spend its whole timeout again.
+// MarkPreExisting runs each gate this change left red again on the untouched base. A gate that timed out is
+// not: it is inconclusive (`gates.mark_inconclusive`), and on the base it would only spend its whole timeout
+// again.
 func (x *Worker) MarkPreExisting(results []*gates.GateResult) {
 	names := map[string]bool{}
 	for _, g := range x.Gates {
@@ -930,8 +894,6 @@ func (x *Worker) MarkPreExisting(results []*gates.GateResult) {
 	}
 }
 
-// baseWorktree is work.Worker._base_worktree. As in Python, a base whose install failed is kept
-// in `BaseWt` all the same, so the next red gate is run on it without asking again.
 func (x *Worker) baseWorktree() *git.Git {
 	if x.BaseWt == nil {
 		if x.SecondsLeft() < 20*60 {
@@ -947,10 +909,9 @@ func (x *Worker) baseWorktree() *git.Git {
 	return x.BaseWt
 }
 
-// prepareMerged is `prepare` for an after-merge spot-check (#2748, section 5): the worktree at the
-// commit that merged the pull request into the default branch (the plan's `merge_sha`), on a
-// local branch of its own, and that commit's first parent as the base, so the review's diff is
-// the change exactly as it merged. Nothing is merged, installed or run, and nothing is pushed.
+// prepareMerged is `prepare` for an after-merge spot-check (#2748, section 5): the worktree at the commit that
+// merged the pull request (the plan's `merge_sha`), on a local branch, and that commit's first parent as the
+// base, so the review's diff is the change as it merged. Nothing is merged, installed, run or pushed.
 func (x *Worker) prepareMerged() {
 	number := py.MustInt(x.planItem("number"))
 	merged := py.OrStr(x.Plan.Get("merge_sha"), "")
@@ -981,7 +942,6 @@ func (x *Worker) prepareMerged() {
 		pyjson.New("outcome", "at `"+first12(sha)+"`, against its parent `"+first12(parent)+"`"))
 }
 
-// review is `self._review(...)` as the run calls it: through ReviewFunc when a test replaced it.
 func (x *Worker) review(cycle int, report *verdicts.BuildReport, results []*gates.GateResult, previous []*verdicts.Finding, context string, maxCycles *int, role string) *verdicts.Review {
 	if x.ReviewFunc != nil {
 		return x.ReviewFunc(cycle, report, results, previous, context, maxCycles, role)
@@ -1056,10 +1016,9 @@ func (x *Worker) Review(cycle int, report *verdicts.BuildReport, results []*gate
 	return review
 }
 
-// A planning session before any building: the planner reads the task and the code and
-// writes the plan, which the harness puts at the top of the notes file (and so into the
-// handoff) for the builder, this run's or a later one's. It keeps a draft as it goes
-// (`PLAN_DRAFT_FILE`), which a cut-off run hands on (`_handoff`) for the next planner.
+// A planning session before any building: the planner reads the task and the code and writes the plan, which
+// the harness puts at the top of the notes file for the builder. It keeps a draft as it goes
+// (`PLAN_DRAFT_FILE`), which a cut-off run hands on for the next planner.
 func (x *Worker) planning() {
 	x.Check()
 	seat := x.SeatFor("plan")
@@ -1106,7 +1065,6 @@ func (x *Worker) planning() {
 	if len(rated) > 0 {
 		plan.Set("rating", pyjson.New("difficulty", rated["difficulty"], "why", rated["why"]))
 	}
-	// The plan is finished: its draft is spent, and the builder never reads it.
 	unlinkMissingOK(filepath.Join(x.Wt.Cwd, PlanDraftFile))
 }
 
@@ -1115,7 +1073,6 @@ func (x *Worker) ratingSource() string {
 	return py.OrStr(rating.Get("source"), "")
 }
 
-// What the planner is told about rating the item (#317 part 8).
 func (x *Worker) ratingAsk() string {
 	rating := pyjson.Obj(x.Plan.Get("rating"))
 	difficulty := py.OrStr(rating.Get("difficulty"), py.OrStr(x.Plan.Get("difficulty"), "medium"))
@@ -1143,14 +1100,12 @@ func (x *Worker) ratingAsk() string {
 	return ask
 }
 
-// The rule the planner rates by (`DifficultyRule`), its number filled in.
 func (x *Worker) difficultyRule() string {
 	return pyTemplate(DifficultyRule).safeSubstitute(map[string]string{"hard_files": strconv.Itoa(HardFiles)})
 }
 
-// A round the reviewer sent back, built on `built_on`. On a lane with two models,
-// `SWITCH_UP_AFTER` of them in a row on the weaker one move the builder to the stronger for
-// the next pass; one the stronger built counts towards nothing.
+// A round the reviewer sent back, built on `built_on`. On a lane with two models, `SWITCH_UP_AFTER` of them in
+// a row on the weaker one move the builder to the stronger for the next pass.
 func (x *Worker) sentBack(cycle int, builtOn *providers.Seat) {
 	if len(x.Switchable) == 0 {
 		return
@@ -1167,10 +1122,9 @@ func (x *Worker) sentBack(cycle int, builtOn *providers.Seat) {
 	}
 }
 
-// A build run whose planner rated the item (an unrated one, or one the bot rated before
-// and the planner rated higher) stops after planning when the rating needs a stronger model
-// than this run's builder, or a stronger planner than this one (`PLAN_FLOOR`): the item goes
-// back to the queue, rated, for those. A lane with two models switches instead.
+// A build run whose planner rated the item higher stops after planning when the rating needs a stronger model
+// than this run's builder, or a stronger planner than this one (`PLAN_FLOOR`): the item goes back to the
+// queue, rated. A lane with two models switches instead.
 func (x *Worker) ratedOut() bool {
 	if !isObj(x.Result.Obj("plan").Get("rating")) || x.ratingSource() == "person" {
 		return false
@@ -1178,8 +1132,6 @@ func (x *Worker) ratedOut() bool {
 	difficulty := x.Difficulty()
 	planner := x.SeatFor("plan")
 	if providers.TierAtLeast(planner.Tier, config.PlanFloor[difficulty]) && len(x.Switchable) > 0 {
-		// A lane with two models builds what its planner rated on the weakest of them that
-		// meets the rating, up or down: no need to send the item back to the queue.
 		var fits []*providers.Seat
 		for _, seat := range x.Switchable {
 			if providers.TierAtLeast(seat.Tier, config.MinTier[difficulty]) {
@@ -1205,8 +1157,6 @@ func (x *Worker) ratedOut() bool {
 	return true
 }
 
-// A planning run: the plan, and nothing built. The deliver job keeps it as the item's
-// handoff and queues the item to build from it.
 func (x *Worker) planRun() {
 	x.prepare(false, false)
 	x.planning()
@@ -1217,9 +1167,8 @@ func (x *Worker) planRun() {
 	x.finish()
 }
 
-// A plan that leaves the bot nothing it may build (#793, `human.plan_needs`): the run
-// ends `blocked`, flagged `human_required`, before any builder is spent on it, and the
-// plan goes into the description for the person who does it.
+// A plan that leaves the bot nothing it may build (#793, `human.plan_needs`): the run ends `blocked`, flagged
+// `human_required`, before any builder is spent, and the plan goes into the description.
 func (x *Worker) needsAPerson() bool {
 	why := human.PlanNeeds(x.PlanText, x.Cfg.ForbiddenPaths)
 	if why == "" {
@@ -1233,8 +1182,6 @@ func (x *Worker) needsAPerson() bool {
 	return true
 }
 
-// One builder session and its commit. Returns its report, or None (nil) when it stopped to
-// ask a person (the run then ends as `blocked`), and the round's record.
 func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* = "" */) (*verdicts.BuildReport, *pyjson.Object) {
 	before := x.Wt.Head()
 	built := x.Call(role, prompt, x.Wt.Cwd, false, or(why, fmt.Sprintf("round %d: %s", cycle, role)), false)
@@ -1245,9 +1192,8 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 		"model", x.BuildSeat.Model, "tier", x.BuildSeat.Tier)
 	entry := pyjson.New("n", cycle, "builder", builder)
 	if !built.OK && !built.TimedOut && x.Wt.Head() == before && len(x.Wt.Dirty()) == 0 {
-		// A session that failed and changed nothing is no pass (#317 part 1): the checks and
-		// the self check would only judge the branch as it was. One that failed after doing
-		// work (Claude's turn limit, say) keeps it, and the checks and the review judge it.
+		// A session that failed and changed nothing is no pass (#317 part 1): the checks and self check would only
+		// judge the branch as it was. One that failed after doing work (Claude's turn limit) keeps it.
 		builder.Set("changed", false)
 		x.Result.Set("status", "failed")
 		x.Result.Set("reason", py.SliceTo(redact.Redact("the builder's session failed and changed "+
@@ -1267,9 +1213,8 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 		x.Result.Set("reason", reason)
 		x.Result.Set("human_required", report.HumanRequired)
 		if !report.HumanRequired {
-			// Its problem, its options with their trade-offs, and its suggestion, which the lane that
-			// asked builds if no trusted answer comes in time (#2986, #3009); and the model that asked,
-			// which takes it up again either way.
+			// Its problem, options and suggestion, which the lane that asked builds if no trusted answer comes in time
+			// (#2986, #3009); and the model that asked, which takes it up again either way.
 			options := []any{}
 			for _, option := range report.Options {
 				options = append(options, pyjson.New("change", option.Change, "tradeoff", option.Tradeoff))
@@ -1296,8 +1241,6 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 		x.cameOfIt(report.Status + "; " + what)
 	}
 	if report.NextModel != "" && len(x.Switchable) > 0 {
-		// Taken once this round is judged, so its review counts against the model that
-		// built it (`_sent_back`).
 		builder.Set("next_model", report.NextModel)
 		x.Asked = &AskedModel{Model: report.NextModel, Cycle: cycle}
 	}
@@ -1305,15 +1248,12 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 	return report, entry
 }
 
-// MergeOnly is a conflict revision with nothing left for a builder: the harness resolved every
-// conflict the merge of `main` left (`_resolve`), and nothing else was asked of it (no new
-// trusted feedback, no earlier findings, no cut-off work to pick up). Its checks and its
-// reviewer judge the merge as it stands, so no builder session is spent on it; findings the
-// review sends back go to the builder as on any round.
+// MergeOnly is a conflict revision with nothing left for a builder: the harness resolved every conflict the
+// merge of `main` left (`_resolve`), and nothing else was asked of it. Its checks and reviewer judge the merge
+// as it stands, so no builder session is spent; findings the review sends back go to the builder as on any
+// round.
 func (x *Worker) MergeOnly(conflicts []string) bool {
 	plan := x.Plan
-	// A pull request whose turn came (#2948) merges `main` as it is now: a clean merge is the
-	// harness's too, and its reviewer judges it as any.
 	settled := len(x.Resolved) > 0 || plan.Truthy("turn")
 	return plan.Get("action") == "revise" && plan.Get("source") == "conflict" &&
 		settled && len(conflicts) == 0 && x.WipUsed == "" &&
@@ -1321,9 +1261,8 @@ func (x *Worker) MergeOnly(conflicts []string) bool {
 		threads.NoFeedback_(py.OrStr(plan.Get("feedback"), ""), py.MustInt(x.planItem("number")))
 }
 
-// Round one of a `_merge_only` revision: commit the merge as the harness resolved it,
-// with no builder session. Returns the report the pull request shows in the builder's place
-// and the round's record, shaped as `_build_pass`'s.
+// Round one of a `_merge_only` revision: commit the merge as the harness resolved it, with no builder session.
+// Returns the report the pull request shows in the builder's place and the round's record.
 func (x *Worker) mergePass(cycle int) (*verdicts.BuildReport, *pyjson.Object) {
 	before := x.Wt.Head()
 	var paths, lines []string
@@ -1347,7 +1286,6 @@ func (x *Worker) mergePass(cycle int) (*verdicts.BuildReport, *pyjson.Object) {
 		"merged it and resolved every conflict itself, so no builder ran:\n\n" +
 		strings.Join(lines, "\n")
 	if len(lines) == 0 {
-		// Its turn came (#2948), and `main` merged into it cleanly.
 		body = "## What changed\n\nIts turn came after it waited behind another pull request, and the " +
 			"harness merged `main` into it, cleanly, so no builder ran."
 	}
@@ -1361,11 +1299,10 @@ func (x *Worker) mergePass(cycle int) (*verdicts.BuildReport, *pyjson.Object) {
 	return &verdicts.BuildReport{Status: "done", Title: "", Question: "", Body: body}, entry
 }
 
-// Self checks until one is clean: a fresh session of the builder's own model reads the
-// change as a reviewer would; on findings the builder fixes them, the checks run and the
-// self check goes again, up to `max_self_check_rounds`. Returns the last report, checks and
-// path guard, and the findings still open (none after a clean self check). The report is
-// None (nil) when a fix stopped to ask a person.
+// Self checks until one is clean: a fresh session of the builder's own model reads the change as a reviewer
+// would; on findings the builder fixes them, the checks run and the self check goes again, up to
+// `max_self_check_rounds`. Returns the last report, checks and path guard, and the findings still open. The
+// report is nil when a fix stopped to ask a person.
 func (x *Worker) selfCheckLoop(cycle int, entry *pyjson.Object, report *verdicts.BuildReport, results []*gates.GateResult, guard []*verdicts.Finding) (*verdicts.BuildReport, []*gates.GateResult, []*verdicts.Finding, []*verdicts.Finding) {
 	limit := x.Cfg.MaxSelfCheckRounds
 	rounds := []any{}
@@ -1428,8 +1365,6 @@ func (x *Worker) Item() {
 		}
 	}
 	if x.roundsSpent() >= x.CyclesCap() && x.planIn("action", "build", "revise") {
-		// Earlier runs used every verdict round with this owner (#725): no new review here,
-		// so the kept work goes to its final audit untouched, with no model call spent.
 		status, reason := x.roundsOut(x.roundsSpent())
 		x.Result.Set("status", status)
 		x.Result.Set("reason", reason)
@@ -1440,30 +1375,27 @@ func (x *Worker) Item() {
 	x.rounds(conflicts, false)
 }
 
-// ChainsReview is: this build or revision hands its lane to the change's own review run (#2748,
-// 2026-11-02; the plan's `own_review_next`, `plan.Chains`): it builds and runs the checks, fixes the
-// ones it turned red (up to `CheckFixRounds`), and reviews nothing itself.
+// ChainsReview is: this build or revision hands its lane to the change's own review run (#2748; the plan's
+// `own_review_next`, `plan.Chains`): it builds, runs the checks, fixes the ones it turned red (up to
+// `CheckFixRounds`), and reviews nothing itself.
 func (x *Worker) ChainsReview() bool {
 	return x.Plan.Truthy("own_review_next") && x.planIn("action", "build", "revise")
 }
 
-// OwnReviewRun is: this run is a change's own review run (#2748, 2026-11-02; the plan's
-// `own_review`), on the subscription whose run built it: the change's adversarial review loop,
-// moved out of its build into a run of its own.
+// OwnReviewRun is: this run is a change's own review run (#2748; the plan's `own_review`), on the subscription
+// whose run built it.
 func (x *Worker) OwnReviewRun() bool {
 	return x.Plan.Truthy("own_review") && x.planIn("action", "review")
 }
 
-// OwnReview is a change's own review run (#2748, the owner's decision of 2026-11-02): its build
-// pushed it and handed its lane to this run, on the same subscription. Its first round builds
-// nothing: a fresh adversarial session of the lane's reviewer (the subscription's strongest seat at
-// or above the item's tier, Opus for a hard item) reviews the head as the build left it, with the
-// checks that build ran on it and the pull request's CI on it (`ciRed`: a red required check is a
-// finding). Blocking findings go to a fix pass of the lane's builder in this run, then the checks
-// and a fresh review again, as a build's review loop did, up to the item's verdict rounds
-// (`max_review_cycles`), counted across runs. This run runs on the builder's own login, so it
-// installs and runs the branch's code as its build did; a final audit on another subscription
-// still runs nothing (`SecondReview`).
+// OwnReview is a change's own review run (#2748): its build pushed the change and handed its lane to this run,
+// on the same subscription. Its first round builds nothing: a fresh adversarial session of the lane's reviewer
+// (the subscription's strongest seat at or above the item's tier) reviews the head as the build left it, with
+// the checks that build ran and the pull request's CI (`ciRed`: a red required check is a finding). Blocking
+// findings go to a fix pass of the lane's builder in this run, then the checks and a fresh review again, up to
+// the item's verdict rounds (`max_review_cycles`), counted across runs. This run runs on the builder's own
+// login, so it installs and runs the branch's code as its build did; a final audit on another subscription
+// runs nothing (`SecondReview`).
 func (x *Worker) OwnReview() {
 	x.prepare(false, false)
 	x.Result.Set("own_review", true)
@@ -1478,9 +1410,6 @@ func (x *Worker) OwnReview() {
 	x.rounds(nil, true)
 }
 
-// handedPass is an own review run's first round: no builder session, the head its build pushed.
-// Its report is the pull request's description, which holds that build's, and its record names
-// who built it.
 func (x *Worker) handedPass(cycle int) (*verdicts.BuildReport, *pyjson.Object) {
 	by := py.OrStr(x.Plan.Get("built_by"), x.Provider.ID)
 	x.Step("handed", "the head its build pushed, for its own review run", pyjson.New(
@@ -1495,8 +1424,6 @@ func (x *Worker) handedPass(cycle int) (*verdicts.BuildReport, *pyjson.Object) {
 		Body: py.OrStr(x.Plan.Get("pull"), "")}, entry
 }
 
-// builtGates is the checks the build ran on the head it handed on, when this run starts from that
-// head: its own review's first round judges them rather than run them again (nil otherwise).
 func (x *Worker) builtGates() []*gates.GateResult {
 	if py.OrStr(x.Plan.Get("built_head"), "") != x.StartSHA || x.Wt.Head() != x.StartSHA {
 		return nil
@@ -1512,10 +1439,10 @@ func (x *Worker) builtGates() []*gates.GateResult {
 	return out
 }
 
-// rounds is a build's, a revision's or an own review run's rounds: a builder pass (none in an own
-// review's first round, `handed`, nor in a harness merge), the path guard and the checks, then the
-// run's own adversarial review, until it approves or the verdict rounds run out. A build or revision
-// that hands its lane to its own review run (`ChainsReview`) stops after the checks instead.
+// rounds is a build's, revision's or own review run's rounds: a builder pass (none in an own review's first
+// round, `handed`, nor in a harness merge), the path guard and the checks, then the run's own adversarial
+// review, until it approves or the verdict rounds run out. A build or revision that hands its lane to its own
+// review run (`ChainsReview`) stops after the checks.
 func (x *Worker) rounds(conflicts []string, handed bool) {
 	findings := []*verdicts.Finding{}
 	for _, f := range pyjson.List(x.Plan.Get("previous_findings")) {
@@ -1526,9 +1453,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 	var review *verdicts.Review
 	results := []*gates.GateResult{}
 	openSelfCheck := []*verdicts.Finding{}
-	// Verdict rounds (#725): only rounds that end in a readable review verdict count toward
-	// the lane's cap. Usage pauses, infra failures, halts and stops return early with the
-	// work kept, burning nothing; a new owner tier starts its own count.
 	ownerTier := x.BuildSeat.Tier
 	used := x.roundsSpent()
 	laneVerdicts := 0
@@ -1582,11 +1506,9 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 			break
 		}
 		if cycle == 1 && !harnessRound && !handedRound && built.Status == "send_back" && x.reconciles() {
-			// A reconcile that sends parts back to their builders ends here (#2748, `sendBack`).
 			if x.sendBack(built) {
 				return
 			}
-			// None it named may go back: it fixes them itself, in one more pass before the checks.
 			fixed, fixEntry := x.buildPass(cycle, "fix", x.fixPrompt(cycle,
 				[]*verdicts.Finding{x.refusedFinding(built)}, "", "Blocking findings"),
 				"the parts it named cannot be sent back")
@@ -1618,8 +1540,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 			report = checked
 		}
 		if chained {
-			// Its own review run reviews it (#2748, 2026-11-02): this run fixes only the checks it
-			// turned red, up to `CheckFixRounds` passes, then hands the change on as it stands.
 			after = "checks"
 			findings = append([]*verdicts.Finding{}, guard...)
 			failures = gates.FailuresText(results)
@@ -1641,10 +1561,9 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 			break
 		}
 		if x.ReviewSeat == nil {
-			// No seat here reviews in the run (a weak one only in a review run): a review
-			// run judges it. But never with conflict markers left in it (#317 part 2): its
-			// self checks may run out with them still open, as a weak builder's did on #203,
-			// #214 and #287, and nothing after this would catch them before CI.
+			// No seat here reviews in the run: a review run judges it. But never with conflict markers left in it (#317
+			// part 2): its self checks may run out with them still open, as a weak builder's did on #203, #214 and
+			// #287, and nothing after this would catch them before CI.
 			var left *verdicts.Finding
 			left, report = x.clearMarkers(cycle, entry, report)
 			if report == nil {
@@ -1684,13 +1603,11 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 		if x.final.note != "" {
 			context = x.withEarlier(context, findings, x.final.note) // review the final check's merge only
 		}
-		// No run merges a `main` that merges cleanly before its review (#2948): `main`'s merge queue
-		// tests the two together, and a merge would only run the checks, and CI, again. Run 2's
-		// final check merges a conflicting one; a one-run flow's is left for the conflict path.
+		// No run merges a `main` that merges cleanly before its review (#2948): `main`'s merge queue tests the two
+		// together. Run 2's final check merges a conflicting one; a one-run flow's is left for the conflict path.
 		var redCI []*verdicts.Finding
 		ciFailures := ""
 		if handed {
-			// Its own review run reads the pull request's CI on the head it reviews (#2748).
 			redCI, ciFailures = x.ciRed(x.Wt.Head())
 			entry.Set("ci", x.ciRecord(redCI))
 			context = x.withEarlier(context, findings, x.ownReviewNote(cycle, redCI))
@@ -1706,8 +1623,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 		x.Result.Set("verdict_rounds", used+laneVerdicts)
 		if review.Approved() && gates.Green(results) && len(guard) == 0 && len(redCI) == 0 {
 			if step := x.finalCheckOf(handed, review.ReviewedSHA); step != nil {
-				// Approved, and its final check before it goes ready asks for one more round: a fix
-				// pass for red CI or the conflicts a merge of `main` left, or the harness's merge.
 				entry.Set("final_check", step.what)
 				next, after = step, "final check"
 				findings, failures = step.findings, step.failures
@@ -1765,8 +1680,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 	x.finish()
 }
 
-// withEarlier is `earlier = context or (findings_text(findings) if findings else "")` and
-// `(earlier + "\n\n" if earlier else "") + note`.
 func (x *Worker) withEarlier(context string, findings []*verdicts.Finding, note string) string {
 	earlier := context
 	if earlier == "" && len(findings) > 0 {
@@ -1778,10 +1691,9 @@ func (x *Worker) withEarlier(context string, findings []*verdicts.Finding, note 
 	return note
 }
 
-// Before a change leaves the run with no reviewer in it: one fix pass when conflict
-// markers are left in it and there is time. Returns the marker finding still open (None when
-// there are none), and the builder's latest report (None when that pass stopped to ask a
-// person, which ends the run).
+// Before a change leaves the run with no reviewer in it: one fix pass when conflict markers are left and there
+// is time. Returns the marker finding still open, and the builder's latest report (nil when that pass stopped
+// to ask a person, which ends the run).
 func (x *Worker) clearMarkers(cycle int, entry *pyjson.Object, report *verdicts.BuildReport) (*verdicts.Finding, *verdicts.BuildReport) {
 	markers := x.unresolvedMarkers()
 	if len(markers) == 0 {
@@ -1809,9 +1721,9 @@ func (x *Worker) clearMarkers(cycle int, entry *pyjson.Object, report *verdicts.
 	return finding, report
 }
 
-// OnlyForbidden is a build whose whole change was in paths the bot may not change (`bot/`,
-// `.harness/`, `.github/`, ...): the path guard put it all back, so no fix or review can deliver
-// it. The run ends now, asking a person, with nothing bundled, instead of spending its rounds.
+// OnlyForbidden is a build whose whole change was in paths the bot may not change (`bot/`, `.harness/`,
+// `.github/`, ...): the path guard put it all back, so no fix or review can deliver it. The run ends now,
+// asking a person, instead of spending its rounds.
 func (x *Worker) OnlyForbidden() bool {
 	if x.planItem("action") != "build" || len(x.PutBack) == 0 {
 		return false
@@ -1832,9 +1744,6 @@ func (x *Worker) OnlyForbidden() bool {
 	return true
 }
 
-// A halt or a stop said during the last review still counts: no finished change is
-// handed on past one. The clock, the usage stop and a suspension of the run's subscription
-// no longer matter here: its model calls are over, so the finished change is handed on.
 func (x *Worker) lastCheckpoint() {
 	if x.Probe == nil {
 		return
@@ -1844,20 +1753,18 @@ func (x *Worker) lastCheckpoint() {
 	}
 }
 
-// SecondReview is a review run: the lane's final audit (#725), for a head its own run's reviewer
-// did not approve. A model reads a bot pull request (a medium one first for a medium item, a
-// strong one for a hard item, on another subscription than the builder's when one is free, #2748).
-// Nothing is built or pushed: the verdict goes
-// to `deliver`, which merges once the approvals for the same commit meet the review rule
-// (`review_rule.py`), or makes the auditor's subscription the owner of a revision that fixes what
-// it found, whose own run's reviewer approving it ships it (2026-11-02).
-// Nothing is installed or run either: the reviewer holds another subscription's login, and
-// the builder's code (a postinstall script, a test) must not run beside it. CI runs every
-// check on the pull request before it can merge.
+// SecondReview is a review run: the lane's final audit (#725), for a head its own run's reviewer did not
+// approve. A model reads a bot pull request (a medium one first for a medium item, a strong one for a hard
+// item, on another subscription than the builder's when one is free, #2748). Nothing is built or pushed: the
+// verdict goes to `deliver`, which merges once the approvals for the same commit meet the review rule
+// (`review_rule.py`), or makes the auditor's subscription the owner of a revision that fixes what it found
+// (2026-11-02). Nothing is installed or run either: the reviewer holds another subscription's login, and the
+// builder's code (a postinstall script, a test) must not run beside it. CI runs every check before it can
+// merge.
 //
-// An after-merge spot-check (#2748, section 5; the plan's `spot_check`) is the same review of a
-// pull request that has merged: the worktree is the commit that merged it, its base that
-// commit's first parent (`prepareMerged`), and its prompt is `spotcheck`, since it blocks nothing.
+// An after-merge spot-check (#2748, section 5; the plan's `spot_check`) is the same review of a pull request
+// that has merged: the worktree is the commit that merged it, its base that commit's first parent
+// (`prepareMerged`), and its prompt is `spotcheck`, since it blocks nothing.
 func (x *Worker) SecondReview() {
 	spot := x.Plan.Truthy("spot_check")
 	if spot {
@@ -1934,10 +1841,9 @@ func (x *Worker) SecondReview() {
 	x.Result.Set("reason", reason)
 }
 
-// Split is a split (#60): one session reads the issue and the code and answers with sub-issues,
-// each small enough for one run (`split.py`); nothing is built, installed or committed. The
-// deliver job opens them. With `children` in the plan, every sub-issue the issue had has
-// closed and this is its close-out: `done`, or what is still missing.
+// Split is a split (#60): one session reads the issue and the code and answers with sub-issues, each small
+// enough for one run (`split.py`); nothing is built, installed or committed. The deliver job opens them. With
+// `children` in the plan, every sub-issue has closed and this is its close-out: `done`, or what is missing.
 func (x *Worker) Split() {
 	x.prepare(false, false)
 	x.Check()
@@ -1983,11 +1889,10 @@ func (x *Worker) Split() {
 	x.Result.Set("reason", "split: "+said)
 }
 
-// Part is a fullsend part (#505): one builder pass from its tree's branch (`onto`, the base
-// `_prepare` set), and the path guard, and nothing else: no checks, no self check, no
-// catch-up with `main` and no review. The parts land on that branch blind to each other, as
-// fullsend's builders write their slices, and the tree's reconcile checks and reviews them
-// all at once. The deliver job lands it (`deliver.Deliverer._land_part`).
+// Part is a fullsend part (#505): one builder pass from its tree's branch (`onto`, the base `_prepare` set),
+// and the path guard, and nothing else: no checks, self check, catch-up with `main` or review. The parts land
+// on that branch blind to each other, and the tree's reconcile checks and reviews them all at once. The
+// deliver job lands it (`deliver.Deliverer._land_part`).
 func (x *Worker) Part() {
 	conflicts := x.prepare(true, true)
 	if x.PlanSeat != nil {

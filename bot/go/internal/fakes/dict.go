@@ -8,8 +8,7 @@ import (
 )
 
 // Dict is a Python dict whose keys are not text (`FakeGitHub.Threads`, keyed by number): its keys
-// keep the order they were first set in, as a dict's do, so "the first one" and a listing in
-// insertion order come out as the Python's. A dict keyed by text is a *pyjson.Object instead.
+// keep the order they were first set in. A dict keyed by text is a *pyjson.Object instead.
 type Dict[K comparable, V any] struct {
 	keys []K
 	vals map[K]V
@@ -35,8 +34,7 @@ func (d *Dict[K, V]) Values() []V {
 	return out
 }
 
-// All is d.items(), in order: `for n, thread := range gh.Threads.All()`. It walks a copy of the
-// keys, so the loop may set and delete.
+// All is d.items(), in order; it walks a copy of the keys, so the loop may set and delete.
 func (d *Dict[K, V]) All() iter.Seq2[K, V] {
 	return func(yield func(K, V) bool) {
 		for _, k := range d.Keys() {
@@ -117,10 +115,9 @@ func (d *Dict[K, V]) Clear() {
 	d.vals = map[K]V{}
 }
 
-// PyError is one of Python's own exceptions, raised (panicked) where fakes.py's Python would raise
-// it: a KeyError for a missing thread, an AttributeError for a method fakes.py does not define,
-// StopIteration, ValueError, TypeError, AssertionError from Git, FileExistsError. Type is the
-// class's name; Error() is str(e). herr.Try catches it as `except Exception` does.
+// PyError is one of Python's own exceptions, panicked where fakes.py's Python would raise it (a
+// KeyError for a missing thread, an AttributeError, StopIteration, …). Type is the class's name;
+// Error() is str(e). herr.Try catches it as `except Exception` does.
 type PyError struct {
 	Type string
 	Msg  string
@@ -128,7 +125,6 @@ type PyError struct {
 
 func (e *PyError) Error() string { return e.Msg }
 
-// keyError is KeyError(k): its str is repr(k).
 func keyError(k any) *PyError {
 	var msg string
 	switch key := k.(type) {

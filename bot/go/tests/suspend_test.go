@@ -1,8 +1,6 @@
 // #294: `/harness suspend <subscription>` starts no new work on one subscription until
 // `/harness resume <subscription>`, `--force` included; a halt and a suspension never lift each
-// other.
-//
-// bot/tests/test_suspend.py.
+// other (bot/tests/test_suspend.py).
 package tests
 
 import (
@@ -34,7 +32,6 @@ const (
 
 var suspendHelper = pyjson.New("login", "helper", "id", 7)
 
-// suspendSuspend is suspend(ctx, provider_id, reason="").
 func suspendSuspend(ctx *hctx.Context, providerID string, reason ...string) {
 	why := ""
 	if len(reason) > 0 {
@@ -47,7 +44,6 @@ func suspendSuspend(ctx *hctx.Context, providerID string, reason ...string) {
 	}, "state")
 }
 
-// suspendVerbs is verbs(body): each command's (verb, args).
 func suspendVerbs(body string) [][2]string {
 	out := [][2]string{}
 	for _, c := range commands.Parse(body, suspendBotName) {
@@ -55,8 +51,6 @@ func suspendVerbs(body string) [][2]string {
 	}
 	return out
 }
-
-// ---------------------------------------------------------------------------- ParseTests
 
 func TestSuspend_SuspendIsAnOperatorCommandAfterEitherPrefix(t *testing.T) {
 	assertEqual(t, suspendVerbs("/harness suspend claude-3 using it myself"),
@@ -81,9 +75,6 @@ func TestSuspend_HelpExplainsSuspend(t *testing.T) {
 	assertIn(t, "`suspend <subscription> [reason]`", commands.HelpText(suspendBotName, ""))
 }
 
-// ---------------------------------------------------------------------------- CommandTests
-
-// suspendCommands is CommandTests' world.
 type suspendCommands struct {
 	t   *testing.T
 	gh  *fakes.FakeGitHub
@@ -98,13 +89,11 @@ func newSuspendCommands(t *testing.T) *suspendCommands {
 	return &suspendCommands{t: t, gh: gh, ctx: ctx, cid: 600}
 }
 
-// send is CommandTests.send(body, user=OPERATOR, association="OWNER").
 func (w *suspendCommands) send(body string, as ...any) {
 	user, association := fakes.Operator, "OWNER"
 	if len(as) == 2 {
 		user, association = as[0].(*pyjson.Object), as[1].(string)
 	}
-	// A fresh comment id each time: a line already answered on one id never runs again.
 	w.cid++
 	events.Handle(w.ctx, "issue_comment", pyjson.New(
 		"action", "created", "sender", user, "issue", pyjson.New("number", 5, "title", "t"),
@@ -117,7 +106,6 @@ func (w *suspendCommands) reply() string {
 	return lastOf(w.t, w.gh.BotComments(5))
 }
 
-// why is CommandTests.why(provider_id, forced=False): "" is None.
 func (w *suspendCommands) why(providerID string, forced ...bool) string {
 	cfg := w.ctx.Cfg
 	return providers.Availability(cfg.Pool.Get(providerID), w.ctx.Store.Load(), testsupport.Night,
@@ -182,8 +170,8 @@ func TestSuspend_ResumeOfASubscriptionLeavesAHaltAlone(t *testing.T) {
 	w.send("/harness resume over")
 	assertIn(t, "`over` is not a subscription", w.reply())
 	assertTrue(t, dig(t, w.ctx.Store.Load(), "halted"))
-	// A bare start, or one with a note that names no subscription, lifts the halt as it always
-	// did, and never a suspension.
+	// A bare start, or one with a note that names no subscription, lifts the halt, never a
+	// suspension.
 	w.send("/harness suspend gpt")
 	w.send("/harness start now, back from vacation")
 	assertIn(t, "Started.", w.reply())
@@ -201,14 +189,11 @@ func TestSuspend_ResumeOfOneNotSuspendedSaysSo(t *testing.T) {
 	assertIn(t, "`claude-1` is not suspended", w.reply())
 }
 
-// ---------------------------------------------------------------------------- SchedulingTests
-
 func newSuspendScheduling() (*fakes.FakeGitHub, *hctx.Context) {
 	gh := fakes.NewFakeGitHub()
 	return gh, testsupport.MakeCtx(gh)
 }
 
-// suspendProbe is make_probe(ctx, number, provider)(None): the reason and kind, or nil (None).
 func suspendProbe(ctx *hctx.Context, number int, provider *providers.Provider) any {
 	reason, kind, ok := cli.MakeProbe(ctx, &number, provider, nil)(nil)
 	if !ok {
@@ -251,9 +236,6 @@ func TestSuspend_TheStatusIssueShowsASuspendedAccountAsOff(t *testing.T) {
 		[2]string{"off", "⚫ suspended"})
 }
 
-// ---------------------------------------------------------------------------- RunTests
-
-// suspendRunWithProbe is RunTests.run_with_probe.
 func suspendRunWithProbe(t *testing.T, h *flowHarness, fake *runner.FakeRunner) (*pyjson.Object, *pyjson.Object) {
 	t.Helper()
 	planned := plan.Make(h.ctx, false, nil, "auto", nil)
@@ -266,7 +248,6 @@ func suspendRunWithProbe(t *testing.T, h *flowHarness, fake *runner.FakeRunner) 
 	return planned, result
 }
 
-// suspendCount is int(record.get(key) or 0).
 func suspendCount(t *testing.T, record *pyjson.Object, key string) int {
 	t.Helper()
 	if !record.Truthy(key) {

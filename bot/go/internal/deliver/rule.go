@@ -17,24 +17,20 @@ import (
 	statemod "github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
 )
 
-// ------------------------------------------------------------------ the review rule
-
-// Difficulty is Deliverer._difficulty: the item's difficulty: its labels, and what its record
-// carries (a bot PR keeps its issue's).
+// Difficulty is Deliverer._difficulty: the item's difficulty: its labels, and what its record carries (a bot
+// PR keeps its issue's).
 func (x *Deliverer) Difficulty(number int) string {
 	return queue.DifficultyOf(x.Labels(number), py.OrStr(x.Record(number).Get("difficulty"), ""))
 }
 
-// The head's approvals as (family, tier), one per review.
 func (x *Deliverer) approvals(votes *pyjson.Object) [][2]string {
 	return reviewrule.Approvals(votes, x.Cfg.Pool.FamilyTier)
 }
 
-// RuleMet is Deliverer._rule_met.
-//
-// A commit ships when its approvals (`review_rule.counted`: any subscription's, the builder's own
-// lane's included) meet the review rule for its difficulty (`review_rule.met`) and no model's
-// rejection of it stands (a model that rejected it and later approved it has withdrawn it).
+// RuleMet is Deliverer._rule_met: a commit ships when its approvals (`review_rule.counted`: any
+// subscription's, the builder's own lane's included) meet the review rule for its difficulty
+// (`review_rule.met`) and no model's rejection of it stands (a model that rejected it and later approved it
+// has withdrawn it).
 func (x *Deliverer) RuleMet(votes *pyjson.Object, difficulty string /* = "medium" */) bool {
 	approvals := py.Each(votes.Get("approvals"))
 	for _, family := range py.Each(votes.Get("rejections")) {
@@ -48,16 +44,12 @@ func (x *Deliverer) RuleMet(votes *pyjson.Object, difficulty string /* = "medium
 	return reviewrule.Met(reviewrule.Counted(votes, x.Cfg.Pool.FamilyTier), difficulty)
 }
 
-// Vote is Deliverer._vote.
-//
-// Record this run's reviewer's verdict on `head`, with its tier and this run's subscription
-// (`provider`, from the plan job's record): an approval adds one review (once per run and
-// family), a rejection withdraws that family's approvals of the head. A new head starts afresh:
-// its builder is this run's model and subscription (`builder`, `built_by`) when this run built
-// it, and unknown ("") otherwise; its own lane's approval ships it as any other does (2026-11-02),
-// and the two let the statistics and the spot-check tell them apart. Votes on a head recorded
-// before #2748 name no `built_by` and keep the rule they were cast under (`review_rule.tiers`).
-// `carried` is the clearance a conflict resolution carries to it (`_carry`).
+// Vote is Deliverer._vote: record this run's reviewer's verdict on `head`, with its tier and this run's
+// subscription (`provider`): an approval adds one review (once per run and family), a rejection withdraws that
+// family's approvals of the head. A new head starts afresh: its builder is this run's model and subscription
+// (`builder`, `built_by`) when this run built it, and unknown ("") otherwise; its own lane's approval ships it
+// as any other does (2026-11-02), and the two let the statistics and the spot-check tell them apart. Votes
+// recorded before #2748 name no `built_by` and keep the rule they were cast under (`review_rule.tiers`).
 func (x *Deliverer) Vote(pr int, head string, approve bool, builder bool, carried *pyjson.Object /* = None */) *pyjson.Object {
 	family, tier := x.Provider.Family, "weak"
 	if x.ReviewSeat != nil {
@@ -78,7 +70,6 @@ func (x *Deliverer) Vote(pr int, head string, approve bool, builder bool, carrie
 		}
 		reviews, isList := current.Get("reviews").([]any)
 		if !isList {
-			// A record from before reviews were counted one by one: one per family.
 			reviews = []any{}
 			for _, a := range reviewrule.Approvals(current, x.Cfg.Pool.FamilyTier) {
 				reviews = append(reviews, pyjson.New("family", a[0], "tier", a[1]))
@@ -95,7 +86,6 @@ func (x *Deliverer) Vote(pr int, head string, approve bool, builder bool, carrie
 		} else if !(run != "" && slices.ContainsFunc(reviews, func(r any) bool {
 			return pyjson.Obj(r).Get("run") == run && pyjson.Obj(r).Get("family") == family
 		})) {
-			// Once per run: a deliver job run again must not count its review twice.
 			review := pyjson.New("family", family, "tier", tier, "provider", x.Provider.ID)
 			if run != "" {
 				review.Set("run", run)
@@ -128,9 +118,9 @@ func (x *Deliverer) Vote(pr int, head string, approve bool, builder bool, carrie
 	return votes
 }
 
-// Record this run's reviewer's approval of `head` on the PR, then turn on auto-merge
-// when the rule is met (recording `head` as cleared); otherwise turn it off and queue a
-// review run. Returns the line for the comment.
+// Record this run's reviewer's approval of `head` on the PR, then turn on auto-merge when the rule is met
+// (recording `head` as cleared); otherwise turn it off and queue a review run. Returns the line for the
+// comment.
 func (x *Deliverer) approved(pr int, head string, merge bool /* = True */, vote bool /* = True */, builder bool /* = True */, carried *pyjson.Object /* = None */) string {
 	var votes *pyjson.Object
 	if vote {
@@ -164,26 +154,24 @@ func (x *Deliverer) approved(pr int, head string, merge bool /* = True */, vote 
 	return x.waitForReview(pr, votes, labels, difficulty)
 }
 
-// Record `head` as cleared: its approvals met the review rule. A conflict with `main`
-// later needs only the resolving run's own review (`_carry`). A clearance carried across
-// a resolution keeps who cleared the change, and adds who reviewed the resolution.
+// Record `head` as cleared: its approvals met the review rule. A conflict with `main` later needs only the
+// resolving run's own review (`_carry`). A clearance carried across a resolution keeps who cleared the change,
+// and adds who reviewed the resolution.
 func (x *Deliverer) clear_(pr int, head string, votes *pyjson.Object) {
 	who := reviewrule.Who(x.approvals(votes))
 	entry := pyjson.New("sha", head, "at", clock.ISO(x.Ctx.Now()), "by", who)
-	// Who built the head (`built_by`, "" when no run of the bot's did) beside whose approval
-	// shipped it (`approver`'s `provider`): the two tell a head its own lane approved from one
-	// another subscription did (2026-11-02, #2748), for the statistics and the spot-check.
+	// Who built the head (`built_by`, "" when no run of the bot's did) beside whose approval shipped it: the two
+	// tell a head its own lane approved from one another subscription did (2026-11-02, #2748), for the statistics
+	// and the spot-check.
 	entry.Set("built_by", py.OrStr(votes.Get("built_by"), ""))
-	// The last approver owns the merge (#2748, section 4): this run's approval met the rule, so a
-	// red check or the merge queue's failure on this head comes back to its subscription
-	// (`events.fixCI`), and the after-merge spot-check knows whose approval shipped it.
+	// The last approver owns the merge (#2748, section 4): this run's approval met the rule, so a red check or
+	// the merge queue's failure on this head comes back to its subscription (`events.fixCI`), and the after-merge
+	// spot-check knows whose approval shipped it.
 	approver := pyjson.New("provider", x.Provider.ID, "family", x.Provider.Family)
 	if x.ReviewSeat != nil {
 		approver.Set("family", x.ReviewSeat.Family()).Set("model", x.ReviewSeat.Model).Set("tier", x.ReviewSeat.Tier)
 	}
 	entry.Set("approver", approver)
-	// The item's strikes end once this head is green in CI too (#316): the sweep sees that
-	// (`sweep._green_heads`), and a merge does (`events.on_pull_closed`).
 	if carried, ok := votes.Get("carried").(*pyjson.Object); ok {
 		entry.Set("by", py.OrStr(carried.Get("by"), who))
 		entry.Set("resolved_by", who)
@@ -192,15 +180,11 @@ func (x *Deliverer) clear_(pr int, head string, votes *pyjson.Object) {
 	x.remember(pr, pyjson.New("cleared", entry, "merge_owner", x.Provider.ID))
 }
 
-// Carry is Deliverer._carry.
-//
-// Whether a revision carries its change's clearance to `head` (`review_rule`): it was
-// queued because `main` left the change with conflicts, it started from the commit the
-// rule cleared, a medium or strong model reviewed it in the run, and it changed nothing but
-// the files the merge left conflicted. That last is worked out here from git, never from
-// the model job: `head` against the merge git makes by itself of the cleared commit and the
-// `main` that `head` took in. Returns the carry, or None and why not (empty when the
-// revision was not a conflict on a cleared change).
+// Carry is Deliverer._carry: whether a revision carries its change's clearance to `head` (`review_rule`): it
+// was queued because `main` left the change with conflicts, it started from the commit the rule cleared, a
+// medium or strong model reviewed it in the run, and it changed nothing but the files the merge left
+// conflicted. That last is worked out here from git, never from the model job: `head` against the merge git
+// makes by itself of the cleared commit and the `main` that `head` took in.
 func (x *Deliverer) Carry(record *pyjson.Object, head string) (*pyjson.Object, string) {
 	cleared := queue.Cleared(record)
 	if record.Get("source") != "conflict" || cleared.Len() == 0 {
@@ -249,8 +233,6 @@ func (x *Deliverer) Carry(record *pyjson.Object, head string) (*pyjson.Object, s
 		"by", py.OrStr(cleared.Get("by"), "")), ""
 }
 
-// What a conflict revision of a cleared change did with the clearance, for the comment
-// ("" for any other revision).
 func (x *Deliverer) carryLine(record *pyjson.Object, carry *pyjson.Object, whyNot string) string {
 	cleared := queue.Cleared(record)
 	if cleared.Len() == 0 || !(carry.Len() > 0 || whyNot != "") {
@@ -276,8 +258,6 @@ func (x *Deliverer) carryLine(record *pyjson.Object, carry *pyjson.Object, whyNo
 		"approved that, so the clearance carries over and no review run is needed. ", said, resolved)
 }
 
-// A change no model in its run could review: its commit has no vote yet, and it waits
-// for a review run.
 func (x *Deliverer) awaitReview(pr int, head string, queueIt bool /* = True */) string {
 	votes := x.voteReset(pr, head, x.Provider.Family, x.Provider.ID)
 	if !queueIt {
@@ -315,25 +295,19 @@ func (x *Deliverer) waitForReview(pr int, votes *pyjson.Object, labels map[strin
 	return line
 }
 
-// A head no model reviewed (someone pushed during the run, or no model here may
-// review): its votes start empty, naming the run that built it when one did.
 func (x *Deliverer) voteReset(pr int, head string, builder string /* = "" */, builtBy string /* = "" */) *pyjson.Object {
 	votes := freshVotes(head, builder, builtBy)
 	x.remember(pr, pyjson.New("votes", votes))
 	return votes
 }
 
-// freshVotes is a head's votes before any review: who built it, as the family of its model
-// (`builder`) and its subscription (`built_by`, #2748), "" for either when no run of the bot's
-// built it.
 func freshVotes(head string, builder string, builtBy string) *pyjson.Object {
 	return pyjson.New("sha", head, "builder", builder, "built_by", builtBy, "approvals", []any{},
 		"rejections", []any{}, "tiers", pyjson.New(), "reviews", []any{})
 }
 
-// Whether the set-up subscriptions, the builder's own included, could still give the reviews the
-// head needs (`review_rule.reachable`), at the tiers whose approval of it counts
-// (`review_rule.tiers`).
+// Whether the set-up subscriptions, the builder's own included, could still give the reviews the head needs
+// (`review_rule.reachable`), at the tiers whose approval of it counts (`review_rule.tiers`).
 func (x *Deliverer) reviewerSetUp(votes *pyjson.Object, difficulty string) bool {
 	secrets := x.Cfg.Secrets
 	wanted := reviewrule.Tiers(votes, difficulty)
@@ -356,11 +330,8 @@ func (x *Deliverer) reviewerSetUp(votes *pyjson.Object, difficulty string) bool 
 	return reviewrule.Reachable(reviewrule.Counted(votes, x.Cfg.Pool.FamilyTier), available, difficulty)
 }
 
-// Carried is Deliverer._carried.
-//
-// The issue's labels its pull request starts with, approved or a draft: its difficulty,
-// so the same models revise and review it, its priority tier (#90), and `person merges`
-// (#839).
+// Carried is Deliverer._carried: the issue's labels its pull request starts with, approved or a draft: its
+// difficulty, so the same models revise and review it, its priority tier (#90), and `person merges` (#839).
 func (x *Deliverer) Carried(issue int) []string {
 	out := []string{}
 	for _, name := range sortedKeys(x.Labels(issue)) {
@@ -372,12 +343,10 @@ func (x *Deliverer) Carried(issue int) []string {
 	return out
 }
 
-// SecondReview is Deliverer._second_review: act on a review run's verdict on a bot pull
-// request.
+// SecondReview is Deliverer._second_review: act on a review run's verdict on a bot pull request.
 func (x *Deliverer) SecondReview(number int, status string) {
 	record := x.Record(number)
 	if status != "infra" && status != "interrupted" {
-		// A review a person asked for is answered: the next one takes any tier again.
 		x.remember(number, pyjson.New("review_floor", "", "review_notes", ""))
 	}
 	if status == "infra" {
@@ -419,7 +388,6 @@ func (x *Deliverer) SecondReview(number int, status string) {
 		x.GH.CreateComment(number, fmt.Sprintf("Second review (%s): %s approved it. %s", x.link(), who, note))
 		return
 	}
-	// A rejection stands against this head until that model approves it or the head moves.
 	x.Vote(number, head, false, false, nil)
 	x.holdAutoMerge(number)
 	first := x.firstFinding()
@@ -443,10 +411,9 @@ func (x *Deliverer) SecondReview(number int, status string) {
 	x.remember(number, pyjson.New("cross_rounds", rounds, "last_findings", findings, "source", "cross-review",
 		"kind", "revise", "queued_at", clock.ISO(x.Ctx.Now()), "failures", 0,
 		"audit_tier", x.auditTier()))
-	// The auditor fixes its own findings (#2748, section 4): its subscription owns the fix, which
-	// a revision of its own makes, ahead of its new work (`plan.Pairs`), held for it a while or
-	// handed off as any owner's work (`plan.Owning`). That run builds the new head, and its own
-	// run's reviewer approving the fix at the item's tier ships it (2026-11-02).
+	// The auditor fixes its own findings (#2748, section 4): its subscription owns the fix, which a revision of
+	// its own makes, ahead of its new work (`plan.Pairs`), held for it a while or handed off as any owner's work
+	// (`plan.Owning`). Its own run's reviewer approving the fix at the item's tier ships it (2026-11-02).
 	x.Ctx.Store.Update(func(s *pyjson.Object) any {
 		planmod.Own(s, number, x.Provider.ID, fmt.Sprintf("its final audit of `%s` asked for changes, "+
 			"and the auditor fixes its own findings", py.SliceTo(head, 12)), x.Ctx.Now())
@@ -458,7 +425,6 @@ func (x *Deliverer) SecondReview(number int, status string) {
 		"\n\n%s", x.link(), who, x.Provider.ID, approverWords(x.Difficulty(number)), x.findingsMd()))
 }
 
-// approverWords is whose approval ships an item of `difficulty`, in words (`review_rule.shipping`).
 func approverWords(difficulty string) string {
 	if difficulty == "hard" {
 		return "a strong model (Opus)"

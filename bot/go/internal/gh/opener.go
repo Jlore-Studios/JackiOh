@@ -1,8 +1,8 @@
 package gh
 
 // What urllib does for gh.py, which Go's net/http does otherwise: the opener a client sends its
-// requests through (`urllib.request.urlopen`, and `build_opener(_NoRedirect)` for the two calls
-// whose redirect must not carry the token), the errors it raises, and how it decodes a body.
+// requests through (`urlopen`, and `build_opener(_NoRedirect)` for the two calls whose redirect
+// must not carry the token), the errors it raises, and how it decodes a body.
 
 import (
 	"bytes"
@@ -22,8 +22,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// Request is urllib.request.Request as the client builds it: the method, the URL, the headers
-// and the body (nil for none).
+// Request is urllib.request.Request as the client builds it (nil body for none).
 type Request struct {
 	Method string
 	URL    string
@@ -31,20 +30,18 @@ type Request struct {
 	Body   []byte
 }
 
-// Response is what an opener answers with for a 2xx status: its headers and its body, read
-// whole.
+// Response is what an opener answers with for a 2xx status: headers and body, read whole.
 type Response struct {
 	Header http.Header
 	Body   []byte
 }
 
-// Opener is the shape of `urllib.request.urlopen(req, timeout=…)`: the answer to a 2xx status,
-// an *HTTPError for any other status (a redirect the opener does not follow included), and a
-// *URLError, *TimeoutError or *ConnectionError when no answer arrived.
+// Opener is the shape of `urlopen(req, timeout=…)`: the answer to a 2xx status, an *HTTPError for
+// any other (a redirect it does not follow included), and a *URLError, *TimeoutError or
+// *ConnectionError when no answer arrived.
 type Opener func(req *Request, timeout time.Duration) (*Response, error)
 
-// HTTPError is urllib.error.HTTPError: the server answered with a status the opener does not
-// take as success. Body is nil when the answer had none (Python's `exc.fp` None).
+// HTTPError is urllib.error.HTTPError. Body is nil when the answer had none.
 type HTTPError struct {
 	URL    string
 	Code   int
@@ -55,48 +52,41 @@ type HTTPError struct {
 
 func (e *HTTPError) Error() string { return fmt.Sprintf("HTTP Error %d: %s", e.Code, e.Msg) }
 
-// URLError is urllib.error.URLError: the request could not be sent (no connection, a name that
-// does not resolve, a refused TLS handshake). Reason is the text of the OSError it wraps.
+// URLError is urllib.error.URLError: the request could not be sent. Reason is the OSError's text.
 type URLError struct{ Reason string }
 
 func (e *URLError) Error() string { return "<urlopen error " + e.Reason + ">" }
 
-// TimeoutError is Python's TimeoutError: a read on a connection that was made waited longer
-// than the timeout.
+// TimeoutError is Python's: a read on a made connection waited longer than the timeout.
 type TimeoutError struct{}
 
 func (e *TimeoutError) Error() string { return "timed out" }
 
-// ConnectionError is Python's ConnectionError: a connection that was made broke before the
-// answer was read.
+// ConnectionError is Python's: a made connection broke before the answer was read.
 type ConnectionError struct{ Msg string }
 
 func (e *ConnectionError) Error() string { return e.Msg }
 
-// Urlopen is urllib.request.urlopen: a client's opener when it is given none, and the fetch of
-// the storage URL a log or an artifact redirects to. Redirects are followed as urllib follows
-// them. A variable so the tests can replace it.
+// Urlopen is urllib.request.urlopen: a client's default opener, and the fetch of the storage URL a
+// log or an artifact redirects to. Redirects are followed as urllib follows them. A test variable.
 var Urlopen Opener = func(req *Request, timeout time.Duration) (*Response, error) {
 	return open(req, timeout, true)
 }
 
-// BuildOpener is `urllib.request.build_opener(_NoRedirect)`: an opener that answers a redirect
-// with an *HTTPError, so the location is fetched without the token. A variable so the tests can
-// replace it.
+// BuildOpener is `build_opener(_NoRedirect)`: answers a redirect with an *HTTPError, so the
+// location is fetched without the token. A test variable.
 var BuildOpener = func() Opener {
 	return func(req *Request, timeout time.Duration) (*Response, error) {
 		return open(req, timeout, false)
 	}
 }
 
-// redirectCodes are the statuses urllib's HTTPRedirectHandler follows.
 var redirectCodes = map[int]bool{301: true, 302: true, 303: true, 307: true, 308: true}
 
-// open sends one request as urllib does: HTTP/1.1, a new connection closed after the answer
-// (`Connection: close`), `Accept-Encoding: identity`, the proxy the environment names, and the
-// timeout on every blocking operation of the socket (connect, each read and write) rather than
-// on the whole exchange. `follow` follows redirects as HTTPRedirectHandler does; without it a
-// redirect is an HTTPError (`_NoRedirect`).
+// open sends one request as urllib does: HTTP/1.1, a new connection closed after the answer,
+// `Accept-Encoding: identity`, the environment's proxy, and the timeout on every blocking socket
+// operation rather than the whole exchange. `follow` follows redirects as HTTPRedirectHandler
+// does; without it a redirect is an HTTPError (`_NoRedirect`).
 func open(req *Request, timeout time.Duration, follow bool) (*Response, error) {
 	var body io.Reader
 	if req.Body != nil {
@@ -145,10 +135,10 @@ func open(req *Request, timeout time.Duration, follow bool) (*Response, error) {
 }
 
 // redirectAllowed is HTTPRedirectHandler's rule: a GET or HEAD follows any redirect, a POST
-// follows 301, 302 and 303 as a GET, and any other is answered as the HTTPError it is; a URL
-// seen four times, or ten URLs, end it the same way (`max_repeats`, `max_redirections`). The new
-// request carries every header of the first but Content-Length and Content-Type, Authorization
-// included whatever its host (Go drops that for another host; urllib does not).
+// follows 301, 302 and 303 as a GET, any other is the HTTPError it is; a URL seen four times, or
+// ten URLs, end it the same way. The new request carries every header of the first but
+// Content-Length and Content-Type, Authorization included whatever its host (Go drops that for
+// another host; urllib does not).
 func redirectAllowed(next *http.Request, via []*http.Request) error {
 	code := next.Response.StatusCode
 	method := via[len(via)-1].Method
@@ -187,7 +177,6 @@ func transport(timeout time.Duration) *http.Transport {
 	}
 }
 
-// deadlineConn is a socket with Python's timeout: each read and write may wait that long.
 type deadlineConn struct {
 	net.Conn
 	timeout time.Duration
@@ -203,9 +192,8 @@ func (c *deadlineConn) Write(b []byte) (int, error) {
 	return c.Conn.Write(b)
 }
 
-// classify turns a failed exchange into the exception urllib raises for it: a URLError before
-// the connection was made (urlopen wraps every OSError of sending), and after it a TimeoutError
-// or a ConnectionError (reading the answer is outside that wrap).
+// classify turns a failed exchange into the exception urllib raises: a URLError before the
+// connection was made, a TimeoutError or ConnectionError after it.
 func classify(err error, connected bool) error {
 	if !connected {
 		return &URLError{Reason: osErrorText(err)}
@@ -220,9 +208,8 @@ func classify(err error, connected bool) error {
 	return &ConnectionError{Msg: osErrorText(err)}
 }
 
-// osErrorText is str(OSError) for the errors a socket raises, as near as Go's errors allow:
-// "timed out", "[Errno 111] Connection refused", a name that does not resolve as getaddrinfo
-// says it; anything else in Go's words.
+// osErrorText is str(OSError) for socket errors, as near as Go allows: "timed out", "[Errno 111]
+// Connection refused", a name that does not resolve as getaddrinfo says it.
 func osErrorText(err error) string {
 	var ne net.Error
 	if errors.As(err, &ne) && ne.Timeout() {

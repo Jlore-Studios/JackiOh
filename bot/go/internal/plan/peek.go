@@ -13,9 +13,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 )
 
-// Peek is what the gate learns: whether a run would find work, and whether it must first wait
-// for the shared subscription to be quiet (`quiet_provider`), with `fallback` when other work
-// could go ahead without it.
+// Peek is what the gate learns: whether a run would find work, and whether it must first wait for the shared
+// subscription to be quiet (`quiet_provider`), with `fallback` when other work could go ahead without it.
 type Peek struct {
 	Work          bool
 	Reason        string
@@ -27,19 +26,14 @@ type Peek struct {
 	Held          int    // default: 0
 	// Queued items passed over because of `human` (#96), one line each.
 	Skipped []string // default: field(default_factory=list)
-	// The queue holds nothing a free lane can start, and the excess compute stands at
-	// `suggestions.spare_lanes` or more (#797, #3659): the sweep keeps the clock a survey waits on
-	// from this (`note_idle`).
-	Idle bool // default: False
-	// Spare is the excess compute then, in lanes (`SpareTotal`): 0 while the queue holds work a
-	// free lane can start.
-	Spare int // default: 0
+	// The queue holds nothing a free lane can start, and the excess compute stands at `suggestions.spare_lanes`
+	// or more (#797, #3659): the sweep keeps the survey's clock from this (`note_idle`).
+	Idle  bool // default: False
+	Spare int  // default: 0
 }
 
-// Peek_ is plan.peek: whether a run would find work, why, and with which subscription. Changes
-// nothing.
-//
-// The gate asks this before it spends anything on reading the subscription's usage.
+// Peek_ is plan.peek: whether a run would find work, why, and with which subscription. Changes nothing. The
+// gate asks this before it spends anything on reading the subscription's usage.
 func Peek_(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, mode string /* = "auto" */) *Peek {
 	skipped := []string{}
 	seen := &peekSeen{}
@@ -49,13 +43,11 @@ func Peek_(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, 
 	return look
 }
 
-// peekSeen is what `peek` saw on its way, for `Peek`'s `Idle` and `Spare`.
 type peekSeen struct {
 	idle  bool
 	spare int
 }
 
-// peek is plan._peek.
 func peek(ctx *hctx.Context, force bool, item *int, mode string, skipped *[]string, seen *peekSeen) *Peek {
 	if !slices.Contains(Modes, mode) {
 		return &Peek{Work: false, Reason: "unknown mode " + py.Repr(mode)}
@@ -81,7 +73,6 @@ func peek(ctx *hctx.Context, force bool, item *int, mode string, skipped *[]stri
 			Held: len(lanes.Held)}
 	}
 	q := queueOf(ctx, state, item, mode, skipped)
-	// found: (candidate or None, provider, forced)
 	type work struct {
 		candidate *queue.Candidate
 		provider  *providers.Provider
@@ -104,10 +95,9 @@ func peek(ctx *hctx.Context, force bool, item *int, mode string, skipped *[]stri
 			seen.idle, seen.spare = spare >= ctx.Cfg.SuggestionsSpareLanes, spare
 		}
 	}
-	// A survey once the excess compute has stood at `suggestions.spare_lanes` for
-	// `suggestions.idle_minutes` (#797, #3659), or when one is asked for: queued work that waits
-	// for another subscription, or for an issue it depends on, no longer keeps a spare lane from
-	// surveying.
+	// A survey once the excess compute has stood at `suggestions.spare_lanes` for `suggestions.idle_minutes`
+	// (#797, #3659), or when one is asked for: queued work that waits for another subscription or issue no longer
+	// keeps a spare lane from surveying.
 	if found == nil && item == nil && (mode == "suggest" || mode == "auto") &&
 		SuggestionsDue(ctx, state, mode == "suggest", spare) != 0 {
 		if provider := SurveyProvider(ctx, state, lanes, force, AnyQuiet, spareLanes); provider != nil {
@@ -140,8 +130,6 @@ func peek(ctx *hctx.Context, force bool, item *int, mode string, skipped *[]stri
 	if !(provider.QuietCheck && ctx.Cfg.Quiet.Enabled && !forced) {
 		return &Peek{Work: true, Reason: reason, Forced: forced, Provider: provider.ID, Held: len(lanes.Held)}
 	}
-	// The best subscription for it is the shared one: wait for quiet, unless another run is
-	// already waiting, and say whether other work could go ahead without it.
 	var other *Pair
 	if mode != "suggest" {
 		if next := Pairs(ctx, state, q, lanes, force, "", *skipped); len(next) > 0 {
@@ -150,7 +138,6 @@ func peek(ctx *hctx.Context, force bool, item *int, mode string, skipped *[]stri
 	}
 	fallback := other != nil
 	if other != nil && other.Assignment.Provider.Family == provider.Family {
-		// Another account of the same model can take work now: no reason to wait for this one.
 		return &Peek{Work: true, Reason: fmt.Sprintf("#%d (%s) is queued to %s, for `%s`: %s",
 			other.Candidate.Number, other.Candidate.Difficulty, other.Candidate.Kind,
 			other.Assignment.Provider.ID, other.Assignment.Describe()),
@@ -182,8 +169,8 @@ func RunRequest(ctx *hctx.Context, state *pyjson.Object) *pyjson.Object {
 	return asked
 }
 
-// AnnounceSwitchedOff is, on the day a subscription's `off_from` comes, open one issue asking a
-// person what it should do now (the bot cannot change `.harness/`), and remember that it did.
+// AnnounceSwitchedOff is, on the day a subscription's `off_from` comes, open one issue asking a person what it
+// should do now (the bot cannot change `.harness/`), and remember that it did.
 func AnnounceSwitchedOff(ctx *hctx.Context, state *pyjson.Object) []string {
 	notes := []string{}
 	cfg := ctx.Cfg
@@ -220,8 +207,7 @@ func AnnounceSwitchedOff(ctx *hctx.Context, state *pyjson.Object) []string {
 	return notes
 }
 
-// HousekeepingDue is what `housekeeping` would requeue, read without changing anything, or ""
-// (None).
+// HousekeepingDue is what `housekeeping` would requeue, read without changing anything, or "".
 func HousekeepingDue(ctx *hctx.Context, state *pyjson.Object) string {
 	for _, thread := range WorkingThreads(ctx) {
 		runID := recordOf(state, py.Str(thread.Get("number"))).Get("run_id")

@@ -1,29 +1,23 @@
 package plan
 
 // A question a person answers and the bot carries out (#2986, sections 2 and 3; #3009, section 1;
-// the owners' decisions of 2026-11-04; `queue/decision.go` has the record). `SyncDecisions`, in
-// every plan's housekeeping and in the sweep, keeps the stops for a decision, and `SyncDecisionsOn`
-// does it at once for the item a comment that is no command lands on (`events.OnComment`):
+// `queue/decision.go` has the record). `SyncDecisions`, in every plan's housekeeping and in the sweep, keeps
+// the stops for a decision, and `SyncDecisionsOn` does it at once for the item a comment that is no command
+// lands on (`events.OnComment`):
 //
 //   - one whose thread closed loses `needs decision`, the people it assigned and its record;
-//   - one handed to a person (`human required`; #2986 put the label on those too) loses the label
-//     and its record, and a hand-over of #2986's is archived as #3009's are (`queue.Archive`);
-//   - one that waits no more (a person queued it with a command, which takes the label off, or
-//     took the label or `bot:blocked` off) loses its record, the label and the people it assigned;
-//   - one a trusted person answered (`reply`: their first comment after the question, on the item
-//     or its pull request, that is no command and no session's handoff) is taken up again at once
-//     (`answer`): the subscription that asked owns it, and takes it up on the model that asked, in a
-//     fresh session, by the ownership and hold rules, as a build of an issue or a revision
-//     (`source: decision`) of a pull request, with the reply quoted to it as the decision; `needs
-//     decision`, `bot:blocked` and the people it assigned come off;
-//   - one with a default past its end (`decision_wait_hours` after it was asked) and no answer goes
-//     ahead (`goAhead`) the same way, to build its default; each other option is filed as an issue of
-//     its own for a person to approve, and nothing queues those.
+//   - one handed to a person (`human required`) loses the label and its record, and a hand-over of #2986's is
+//     archived as #3009's are (`queue.Archive`);
+//   - one that waits no more (a person queued it with a command, or took the label or `bot:blocked` off)
+//     loses its record, the label and the people it assigned;
+//   - one a trusted person answered (`reply`) is taken up again at once (`answer`): the subscription that
+//     asked owns it, on the model that asked, in a fresh session, as a build of an issue or a revision
+//     (`source: decision`) of a pull request, with the reply quoted as the decision;
+//   - one with a default past its end (`decision_wait_hours`) and no answer goes ahead (`goAhead`) the same
+//     way, to build its default; each other option is filed as an issue for a person to approve.
 //
-// A question with no default never goes ahead, and one on an item a person labelled `human` or
-// `tracking` waits for them. `OlderQuestions`, in the sweep, labels the items that stopped on a
-// question before #2986, with no deadline; `HandedOver` takes `needs decision` off every open
-// `human required` item, another bot's (#2980) among them.
+// A question with no default never goes ahead, and one on an item a person labelled `human` or `tracking`
+// waits for them.
 
 import (
 	"fmt"
@@ -47,24 +41,21 @@ import (
 // OptionTitleChars is how much of its thread's title an option's issue keeps.
 var OptionTitleChars = 200
 
-// DecisionClock is a question's time as its comments say it: the day, the date and the local time.
 func DecisionClock(ctx *hctx.Context, at time.Time) string {
 	return at.In(clock.Zone(ctx.Cfg.Timezone)).Format("Mon 2 Jan 15:04 MST")
 }
 
-// SyncDecisions keeps the stops for a decision (the package's rules above). Returns what it did.
+// SyncDecisions keeps the stops for a decision. Returns what it did.
 func SyncDecisions(ctx *hctx.Context) []string {
 	return syncDecisions(ctx, 0)
 }
 
-// SyncDecisionsOn is SyncDecisions for the stops a comment on thread `thread` may answer: the item
-// itself, or the issue whose pull request it is (#3009). Returns what it did.
+// SyncDecisionsOn is SyncDecisions for the stops a comment on thread `thread` may answer: the item itself, or
+// the issue whose pull request it is (#3009).
 func SyncDecisionsOn(ctx *hctx.Context, thread int) []string {
 	return syncDecisions(ctx, thread)
 }
 
-// syncDecisions is SyncDecisions for every stop (`thread` 0), or for those a comment on `thread` may
-// answer.
 func syncDecisions(ctx *hctx.Context, thread int) []string {
 	notes := []string{}
 	state := ctx.Store.Load()
@@ -86,7 +77,6 @@ func syncDecisions(ctx *hctx.Context, thread int) []string {
 	return notes
 }
 
-// dropDecision forgets `number`'s stop for a decision.
 func dropDecision(ctx *hctx.Context, number int) {
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		hstate.Item(s, number).Pop(queue.DecisionKey)
@@ -94,22 +84,18 @@ func dropDecision(ctx *hctx.Context, number int) {
 	}, fmt.Sprintf("decision #%d dropped", number))
 }
 
-// unassign takes off `number` the people its stop assigned (`queue.Assigned`, #3009): a person who
-// was assigned before it stays.
 func unassign(ctx *hctx.Context, number int, decision *pyjson.Object) {
 	if who := queue.Assigned(decision); len(who) > 0 {
 		herr.Catch[*herr.GitHubError](func() { ctx.GH.RemoveAssignees(number, who) })
 	}
 }
 
-// labelOff takes `needs decision` off `number` when it is on.
 func labelOff(ctx *hctx.Context, number int, names map[string]bool) {
 	if names[config.LabelNeedsDecision] {
 		ctx.GH.RemoveLabel(number, config.LabelNeedsDecision)
 	}
 }
 
-// syncDecision is SyncDecisions for one item.
 func syncDecision(ctx *hctx.Context, number int, record, decision *pyjson.Object) string {
 	thread := ctx.GH.GetIssue(number)
 	names := queue.LabelNames(thread)
@@ -120,8 +106,6 @@ func syncDecision(ctx *hctx.Context, number int, record, decision *pyjson.Object
 		return fmt.Sprintf("#%d closed, so it waits for no decision (`%s` off)", number, config.LabelNeedsDecision)
 	}
 	if names[config.LabelHumanRequired] || decision.Truthy("human_required") {
-		// Handed to a person (#3009): a hand-over is no question. One #2986 made is archived as a
-		// hand-over is now, when it is still people's, so nothing of the bot's takes it up again.
 		labelOff(ctx, number, names)
 		ctx.Store.Update(func(s *pyjson.Object) any {
 			entry := hstate.Item(s, number)
@@ -141,8 +125,6 @@ func syncDecision(ctx *hctx.Context, number int, record, decision *pyjson.Object
 		return "" // its answer's or its default's run is queued or going: its delivery forgets it
 	}
 	if !names[config.LabelNeedsDecision] || !names[config.LabelBlocked] {
-		// A person queued it with a command, or took `bot:blocked` or the label off: the label and
-		// the people it assigned go with the stop.
 		labelOff(ctx, number, names)
 		unassign(ctx, number, decision)
 		dropDecision(ctx, number)
@@ -161,11 +143,10 @@ func syncDecision(ctx *hctx.Context, number int, record, decision *pyjson.Object
 	return goAhead(ctx, number, thread, names, decision)
 }
 
-// reply is the first trusted person's answer to `number`'s question (#3009): their first comment
-// (no bot's: the other bot's are its account's with its marker, `identity.Other.Wrote`, #3508) after
-// it was asked, on the item or on the pull request its record names, that is no
-// command (`commands.Parse`, a mention of the bot, a vote on a suggestion: each is answered as a
-// command) and no session's handoff (`config.IsSessionHandoff`). nil for none.
+// reply is the first trusted person's answer to `number`'s question (#3009): their first comment (no bot's:
+// the other bot's are its account's with its marker, `identity.Other.Wrote`, #3508) after it was asked, on the
+// item or its pull request, that is no command (`commands.Parse`, a mention of the bot, a vote on a
+// suggestion) and no session's handoff (`config.IsSessionHandoff`). nil for none.
 func reply(ctx *hctx.Context, number int, record, decision *pyjson.Object, names map[string]bool) *pyjson.Object {
 	since := clock.ParseISOValue(decision.Get("asked_at"))
 	bots := map[string]bool{strings.ToLower(ctx.Cfg.BotLogin): true, "github-actions[bot]": true}
@@ -219,9 +200,8 @@ func reply(ctx *hctx.Context, number int, record, decision *pyjson.Object, names
 }
 
 // answer takes `number` up again on a trusted person's reply to its question (#3009): owned by the
-// subscription that asked, queued for it on the model that asked, in a fresh session (a build of an
-// issue, a revision of a pull request, `source: decision`), the reply kept as the decision
-// (`answered_at`, which its claim reads); `bot:blocked`, `needs decision` and the people it assigned
+// subscription that asked, queued for it on the model that asked, in a fresh session, the reply kept as the
+// decision (`answered_at`, which its claim reads); `bot:blocked`, `needs decision` and the assigned people
 // off, and a comment that says so.
 func answer(ctx *hctx.Context, number int, thread *pyjson.Object, names map[string]bool, decision,
 	found *pyjson.Object) string {
@@ -268,10 +248,6 @@ func answer(ctx *hctx.Context, number int, thread *pyjson.Object, names map[stri
 	return fmt.Sprintf("#%d: @%s answered its question, so it is queued again with the answer", number, who)
 }
 
-// goAhead takes `number` up again on its default: owned by the subscription that asked, queued for
-// it (a build of an issue, a revision of a pull request, `source: default`), `bot:blocked`, `needs
-// decision` and the people it assigned off, each other option filed as an issue, and a comment that
-// says so.
 func goAhead(ctx *hctx.Context, number int, thread *pyjson.Object, names map[string]bool, decision *pyjson.Object) string {
 	isPR := thread.Has("pull_request")
 	kind, label := "build", config.LabelBuild
@@ -323,8 +299,6 @@ func goAhead(ctx *hctx.Context, number int, thread *pyjson.Object, names map[str
 	return fmt.Sprintf("#%d: nobody answered its question in time, so `%s` goes ahead on its default", number, provider)
 }
 
-// fileOptions opens an issue for each option but the default, for a person to approve: not queued,
-// with the thread's type and difficulty labels. Returns their numbers, and what GitHub refused.
 func fileOptions(ctx *hctx.Context, number int, thread *pyjson.Object, names map[string]bool,
 	decision *pyjson.Object) ([]int, []string) {
 	var labels []string
@@ -392,8 +366,6 @@ func fileOptions(ctx *hctx.Context, number int, thread *pyjson.Object, names map
 	return filed, failed
 }
 
-// optionsText is a stop's question (after its problem, when it has one) and its numbered options
-// with their trade-offs, as a run that takes it up again reads them.
 func optionsText(decision *pyjson.Object) string {
 	text := py.OrStr(decision.Get("question"), "")
 	if problem := strings.TrimSpace(py.OrStr(decision.Get("problem"), "")); problem != "" {
@@ -410,8 +382,8 @@ func optionsText(decision *pyjson.Object) string {
 	return text + "\n\n" + strings.Join(options, "\n")
 }
 
-// DefaultNote is what a run that goes ahead on its question's default reads (#2986): the question,
-// the option to build and what it gives up, and that the others are a person's.
+// DefaultNote is what a run that goes ahead on its question's default reads (#2986): the question, the option
+// to build and what it gives up.
 func DefaultNote(decision *pyjson.Object) string {
 	gives := ""
 	if chosen := py.MustInt(py.Or(decision.Get("default"), 0)); chosen >= 1 && chosen <= len(queue.OptionsOf(decision)) {
@@ -427,9 +399,8 @@ func DefaultNote(decision *pyjson.Object) string {
 		prompts.Data(optionsText(decision), "The question asked, and its options"))
 }
 
-// AnswerNote is what a run that carries a person's answer out reads (#3009): the question and its
-// options, and the answer, which is the decision whatever it says (an option's number or words, or
-// something else).
+// AnswerNote is what a run that carries a person's answer out reads (#3009): the question, its options, and
+// the answer, which is the decision whatever it says.
 func AnswerNote(decision *pyjson.Object) string {
 	who := py.OrStr(decision.Get("answered_by"), "a trusted person")
 	answer := py.OrStr(decision.Get("answer"), "")
@@ -446,19 +417,17 @@ func AnswerNote(decision *pyjson.Object) string {
 		prompts.Data(answer, "@"+who+"'s answer, the decision"))
 }
 
-// OlderKey is the state file's field that says `OlderQuestions` has labelled the older stops: it
-// runs until one pass of it finishes.
+// OlderKey is the state file's field that says `OlderQuestions` has labelled the older stops.
 var OlderKey = "older_questions_labelled"
 
-// QuestionPhrases are what the bot's last comment on a thread says when it stopped there on a
-// question (`deliver`'s question comments).
+// QuestionPhrases are what the bot's last comment says when it stopped on a question (`deliver`'s question
+// comments).
 var QuestionPhrases = []string{"need a decision before", "needs a decision before"}
 
-// OlderQuestions labels, once, the items this bot stopped on a question before #2986: still
-// `bot:blocked`, the record keeping their `question` and no stop for a decision, and the bot's last
-// comment on them its question. `needs decision` goes on, and the record keeps the stop, asked when
-// that comment was made, with no default and no deadline. A hand-over (`human required`) is no
-// question (#3009): it is left alone. Returns what it did.
+// OlderQuestions labels, once, the items this bot stopped on a question before #2986: still `bot:blocked`, the
+// record keeping their `question` and no stop for a decision, and the bot's last comment on them its question.
+// `needs decision` goes on, and the record keeps the stop with no default and no deadline. A hand-over (`human
+// required`) is no question (#3009).
 func OlderQuestions(ctx *hctx.Context) []string {
 	state := ctx.Store.Load()
 	if state.Truthy(OlderKey) {
@@ -510,15 +479,14 @@ func OlderQuestions(ctx *hctx.Context) []string {
 	return notes
 }
 
-// LabelSyncedKey is the state file's field that keeps the `needs decision` colour and description
-// the sweep last brought the label to (#3009 gave it the `suggestion` label's colour; the sweep's
-// labels part only creates a missing label).
+// LabelSyncedKey is the state file's field that keeps the `needs decision` colour and description the sweep
+// last brought the label to (the sweep's labels part only creates a missing label).
 var LabelSyncedKey = "needs_decision_synced"
 
-// HandedOver takes `needs decision` off every open item labelled `human required` (#3009): a
-// hand-over is the bot deciding it cannot do the item itself, never a question, and #2986 put both
-// labels on some (#2980, Squishy's, among them). Once for each colour and description the label has
-// in `config.Labels`, it brings the label to them first. Returns what it did.
+// HandedOver takes `needs decision` off every open item labelled `human required` (#3009): a hand-over is the
+// bot deciding it cannot do the item itself, never a question, and #2986 put both labels on some (#2980,
+// Squishy's, among them). It first brings the label to the colour and description in `config.Labels`, once for
+// each.
 func HandedOver(ctx *hctx.Context) []string {
 	notes := []string{}
 	spec := pyjson.List(py.Item(config.Labels, config.LabelNeedsDecision))

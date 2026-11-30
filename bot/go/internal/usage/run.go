@@ -13,20 +13,16 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// ---------------------------------------------------------------------- a run's readings
-
-// ResultKey is where a run's readings go in its `result.json`: a list of readings, numbers and
-// times only (`Note`), which deliver hands on to the history (`ReadingsOf`).
+// ResultKey is where a run's readings go in its `result.json`: a list of readings, numbers and times only
+// (`Note`), which deliver hands on to the history (`ReadingsOf`).
 var ResultKey = "readings"
 
-// MaxRunReadings is the most readings one run's result keeps; past it, each newer reading takes
-// the last one's place, so the first ones and the newest stay.
+// MaxRunReadings is the most readings one run's result keeps; past it, each newer reading takes the last one's
+// place, so the first ones and the newest stay.
 var MaxRunReadings = 400
 
-// A run keeps a reading only when it says something its last kept one did not: a window's
-// utilization moved by `ThinPoints` or more, a reset, its status, a cap in force or a refusal
-// changed, or `ThinEvery` passed since. A call's watch sees a reading every 15 seconds, most of
-// them a tenth of a point apart, so this keeps a run to a few dozen rows.
+// A run keeps a reading only when it says something its last kept one did not: a window's utilization moved by
+// `ThinPoints` or more, a reset, its status, a cap in force or a refusal changed, or `ThinEvery` passed since.
 var (
 	ThinPoints = 1.0
 	ThinEvery  = 10 * time.Minute
@@ -35,11 +31,9 @@ var (
 // FactsKey is where a claim puts what the run row needs from it in the plan (`plan.UsageFacts`).
 var FactsKey = plan.UsageFacts
 
-// Note is `list` (a run's readings so far, as its result carries them) with one more: `reading`
-// (as a runner reads it: `{five_hour: {utilization, resets_at}, seven_day: {…}, status}`), read at
-// `at` from `source` `during` the run, with `caps`, the caps in force then (window to share,
-// `providers.Provider.CapsAt`), and, for a refusal, when it ends. One that says what the run's last
-// reading said adds nothing.
+// Note is `list` (a run's readings so far, as its result carries them) with one more: `reading` (as a runner
+// reads it), read at `at` from `source` `during` the run, with `caps`, the caps in force then
+// (`providers.Provider.CapsAt`), and, for a refusal, when it ends.
 func Note(list []any, at time.Time, source, during string, reading *pyjson.Object, caps *pyjson.Object,
 	refusedUntil time.Time) []any {
 	row := FromUsage(reading, at, "", source, during, "", caps)
@@ -64,7 +58,6 @@ func Note(list []any, at time.Time, source, during string, reading *pyjson.Objec
 	return append(list, entry)
 }
 
-// newsIn is: `row` says something `last` did not (`ThinPoints`, `ThinEvery`).
 func newsIn(row, last *Reading) bool {
 	moved := func(a, b Num) bool { return a.OK != b.OK || (a.OK && absFloat(a.V-b.V) >= ThinPoints) }
 	if moved(row.Util5h, last.Util5h) || moved(row.Util7d, last.Util7d) ||
@@ -83,8 +76,8 @@ func absFloat(v float64) float64 {
 	return v
 }
 
-// FromUsage is a reading row from `reading` (a runner's or the state file's, windows as shares),
-// read at `at`, with the caps in force then (window to share; nil or {} for none).
+// FromUsage is a reading row from `reading` (a runner's or the state file's, windows as shares), read at `at`,
+// with the caps in force then (nil or {} for none).
 func FromUsage(reading *pyjson.Object, at time.Time, subscription, source, during, runID string,
 	caps *pyjson.Object) *Reading {
 	row := &Reading{ObservedAt: utc(at), Subscription: subscription, Source: source, During: during,
@@ -109,7 +102,6 @@ func FromUsage(reading *pyjson.Object, at time.Time, subscription, source, durin
 	return row
 }
 
-// capOf is the cap `caps` holds for `window`, as a percent; unknown when it holds none.
 func capOf(caps *pyjson.Object, window string) Num {
 	if share, isNumber := py.Number(caps.Get(window)); isNumber {
 		return Pct(share)
@@ -117,8 +109,8 @@ func capOf(caps *pyjson.Object, window string) Num {
 	return Num{}
 }
 
-// ReadingsOf is the readings a run's result carries (`Note`), as rows of `subscription`'s run
-// `runID`. A result from before the history, or one with none, has none.
+// ReadingsOf is the readings a run's result carries (`Note`), as rows of `subscription`'s run `runID`. A
+// result from before the history, or one with none, has none.
 func ReadingsOf(result *pyjson.Object, subscription, runID string) []*Reading {
 	var out []*Reading
 	for _, raw := range pyjson.List(result.Get(ResultKey)) {
@@ -130,7 +122,6 @@ func ReadingsOf(result *pyjson.Object, subscription, runID string) []*Reading {
 	return out
 }
 
-// readingOf is one of a result's readings as a row (no subscription or run yet), or nil.
 func readingOf(raw any) *Reading {
 	entry, ok := raw.(*pyjson.Object)
 	if !ok || entry == nil {
@@ -143,8 +134,7 @@ func readingOf(raw any) *Reading {
 		return Num{}
 	}
 	when := func(key string) time.Time { return utc(clock.ParseISOValue(entry.Get(key))) }
-	// Deliver trusts nothing of the model job's but what it can check: the words are the
-	// history's own, or none.
+	// Deliver trusts nothing of the model job's but what it can check: the words are the history's own, or none.
 	source, during := entry.Str("source"), entry.Str("during")
 	if !slices.Contains(Sources, source) {
 		source = ""
@@ -158,17 +148,15 @@ func readingOf(raw any) *Reading {
 		RefusedUntil: when("refused_until")}
 }
 
-// Sources and Durings are the words a reading's `source` and `during` may hold.
 var (
 	Sources = []string{"ping", "stream", "usage-command", "refusal"}
 	Durings = []string{"before", "call", "after", "tick"}
 )
 
-// word is a short id: letters, digits and `._:+-`, at most 64 of them.
 var word = regexp.MustCompile(`^[A-Za-z0-9._:+-]{1,64}$`)
 
-// Word is `text` when it is a short id (a status, an outcome, a model), else "": the history
-// holds ids and numbers, never text a model wrote.
+// Word is `text` when it is a short id (a status, an outcome, a model), else "": the history holds ids and
+// numbers, never text a model wrote.
 func Word(text string) string {
 	if word.MatchString(text) {
 		return text
@@ -176,8 +164,8 @@ func Word(text string) string {
 	return ""
 }
 
-// RefusalEnd is when a refusal named by a runner (`RunResult.ResetAt`: a time, or `+PT…` from
-// `at`) ends; the zero time when it names nothing readable.
+// RefusalEnd is when a refusal named by a runner (`RunResult.ResetAt`: a time, or `+PT…` from `at`) ends; the
+// zero time when it names nothing readable.
 func RefusalEnd(resetAt string, at time.Time) time.Time {
 	if strings.HasPrefix(resetAt, "+PT") {
 		return utc(at.Add(durationOf(resetAt)))
@@ -185,8 +173,6 @@ func RefusalEnd(resetAt string, at time.Time) time.Time {
 	return utc(clock.ParseISO(resetAt))
 }
 
-// durationOf is `+PT1H30M` as a duration (`providers.Duration`'s reading, kept here so this file
-// needs nothing of providers).
 func durationOf(text string) time.Duration {
 	text = strings.TrimPrefix(strings.ToUpper(py.Strip(text)), "+PT")
 	var total time.Duration
@@ -205,23 +191,19 @@ func durationOf(text string) time.Duration {
 	return total
 }
 
-// ---------------------------------------------------------------------- a run's row
-
 // RunFacts is what deliver knows of a run as it delivers it.
 type RunFacts struct {
-	// At is when it is delivered, its end when its result names none.
 	At           time.Time
 	RunID        string
 	Subscription string
-	// Models is the models its seats ran.
-	Models   []string
-	Plan     *pyjson.Object
-	Result   *pyjson.Object
-	Readings []*Reading
+	Models       []string
+	Plan         *pyjson.Object
+	Result       *pyjson.Object
+	Readings     []*Reading
 }
 
-// RunOf is a delivered run's row: the numbers its journal section gives, its readings at its start
-// and end, and what its claim recorded (`FactsKey`).
+// RunOf is a delivered run's row: the numbers its journal section gives, its readings at its start and end,
+// and what its claim recorded (`FactsKey`).
 func RunOf(f RunFacts) *Run {
 	result, plan := f.Result, f.Plan
 	status := Word(py.OrStr(result.Get("status"), "unknown"))
@@ -274,7 +256,6 @@ func RunOf(f RunFacts) *Run {
 	return row
 }
 
-// ends is the first and the last known value of `of` among `readings`, in their order.
 func ends(readings []*Reading, of func(*Reading) Num) (Num, Num) {
 	var first, last Num
 	for _, r := range readings {
@@ -288,10 +269,9 @@ func ends(readings []*Reading, of func(*Reading) Num) (Num, Num) {
 	return first, last
 }
 
-// StopReason is why a run stopped short, from its outcome, its interrupt's kind (the result's
-// `interrupt`, "" when it has none, as no journal section names it) and its reason: 5-hour cap,
-// weekly cap, refusal, time budget, halt, stop (a person's, a closed item, a suspension), infra
-// or died; "" for a run that was not cut off.
+// StopReason is why a run stopped short, from its outcome, its interrupt's kind and its reason: 5-hour cap,
+// weekly cap, refusal, time budget, halt, stop (a person's, a closed item, a suspension), infra or died; ""
+// for a run that was not cut off.
 func StopReason(status, interrupt, reason string) string {
 	switch {
 	case status == "died" || interrupt == "died":
@@ -320,11 +300,9 @@ func StopReason(status, interrupt, reason string) string {
 	return ""
 }
 
-// HandoffReason is why an item came to a subscription from another, from its record's
-// `owner_why` as the claim that took it up left it (`plan.takeOver`): person (a person's
-// `/harness handoff`), time budget, cap (its owner's usage held it: a cap, a refusal, a hold
-// that ran out), other (its hours, its lanes, a suspension, …), or "" when it did not change
-// hands.
+// HandoffReason is why an item came to a subscription from another, from its record's `owner_why` as the claim
+// left it (`plan.takeOver`): person (`/harness handoff`), time budget, cap (its owner's usage held it), other
+// (its hours, its lanes, a suspension, …), or "" when it did not change hands.
 func HandoffReason(why string) string {
 	lowered := py.Lower(why)
 	switch {
@@ -343,10 +321,6 @@ func HandoffReason(why string) string {
 	return "other"
 }
 
-// ---------------------------------------------------------------------- helpers
-
-// utc is `t` as a cell holds it: UTC, to the second, no monotonic reading; the zero time stays
-// zero.
 func utc(t time.Time) time.Time {
 	if t.IsZero() {
 		return time.Time{}

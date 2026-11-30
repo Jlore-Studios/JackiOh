@@ -1,10 +1,9 @@
 // #317 parts 4, 8 and 10: the bot rates each item's difficulty when it plans it, medium or hard
 // (#2748 retired easy); three failures of an item's own raise it a step and rebuild its pull
-// request from `main`; `/harness rebuild` and `/harness review [strong|medium]`.
-//
-// bot/tests/test_rating.py. Its rated_plan, planner, day_harness, EASY and MEDIUM are
-// ratingRatedPlan, ratingPlanner, ratingDayHarness, ratingEasy and ratingMedium, which other files
-// import.
+// request from `main`; `/harness rebuild` and `/harness review [strong|medium]`
+// (bot/tests/test_rating.py). Its rated_plan, planner, day_harness, EASY and MEDIUM are
+// ratingRatedPlan, ratingPlanner, ratingDayHarness, ratingEasy and ratingMedium, which other
+// files import.
 package tests
 
 import (
@@ -28,9 +27,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// ---------------------------------------------------------------------------- the file's helpers
-
-// ratingReadResult is json.loads((out / "result.json").read_text()), or {} when it is not there.
 func ratingReadResult(t *testing.T, out string) *pyjson.Object {
 	t.Helper()
 	text, err := os.ReadFile(filepath.Join(out, "result.json"))
@@ -47,15 +43,12 @@ func ratingReadResult(t *testing.T, out string) *pyjson.Object {
 	return v.(*pyjson.Object)
 }
 
-// ---------------------------------------------------------------------------- test_rating.py
-
 const (
 	ratingEasy   = "difficulty:easy"
 	ratingMedium = "difficulty:medium"
 	ratingHard   = "difficulty:hard"
 )
 
-// ratingRatedPlan is rated_plan(difficulty, files=("src/game.txt",), why="one file, one test").
 func ratingRatedPlan(difficulty string, files []string, why string) string {
 	if files == nil {
 		files = []string{"src/game.txt"}
@@ -72,7 +65,6 @@ func ratingRatedPlan(difficulty string, files []string, why string) string {
 		"|---|---|---|\n" + strings.Join(rows, "\n") + "\n\n## 3. Steps\n\n1. Edit it.\n"
 }
 
-// ratingPlanner is planner(text): a runner whose planner answers `text` in five minutes.
 func ratingPlanner(text string) *runner.FakeRunner {
 	return workFake(map[string]runner.Handler{"plan": func(request *runner.RunRequest) *runner.RunResult {
 		result := runner.NewRunResult(true, text)
@@ -81,9 +73,8 @@ func ratingPlanner(text string) *runner.FakeRunner {
 	}})
 }
 
-// ratingDayHarness is day_harness(test, machine=("muse", "lite")): by day, no Claude account
-// (they keep to the night in tests), Muse and the weak one on the machine, and the planning lane
-// on.
+// ratingDayHarness is day_harness(test, machine=("muse", "lite")): by day, no Claude account,
+// Muse and the weak one on the machine, and the planning lane on.
 func ratingDayHarness(t *testing.T, machine ...string) *flowHarness {
 	if machine == nil {
 		machine = []string{"muse", "lite"}
@@ -92,7 +83,6 @@ func ratingDayHarness(t *testing.T, machine ...string) *flowHarness {
 		Machine: machine, At: testsupport.Day, CommittedPlanLanes: true})
 }
 
-// ratingDifficulties is {n for n in labels if n.startswith("difficulty:")}.
 func ratingDifficulties(labels map[string]bool) map[string]bool {
 	out := map[string]bool{}
 	for n := range labels {
@@ -103,7 +93,6 @@ func ratingDifficulties(labels map[string]bool) map[string]bool {
 	return out
 }
 
-// ratingPrompt is runner.calls[i].prompt.
 func ratingPrompt(t *testing.T, fake *runner.FakeRunner, i int) string {
 	t.Helper()
 	if i >= len(fake.Calls) {
@@ -111,8 +100,6 @@ func ratingPrompt(t *testing.T, fake *runner.FakeRunner, i int) string {
 	}
 	return fake.Calls[i].Prompt
 }
-
-// ---------------------------------------------------------------------------- RatingTests
 
 func TestRating_AMediumPlannerRatesAnUnratedItemMediumAndItIsCleared(t *testing.T) {
 	h := ratingDayHarness(t)
@@ -136,12 +123,10 @@ func TestRating_AMediumPlannerRatesAnUnratedItemMediumAndItIsCleared(t *testing.
 	assertIn(t, "Rated `difficulty:medium` by `muse`", said)
 	assertIn(t, "Cleared and queued to build", said)
 	assertNotIn(t, "<!-- bot:", issueplan.PlanOf(pyjson.Str(dig(t, h.gh.Threads.Item(12), "body"))))
-	// Muse, its planner, builds it from its own plan (one lane, one owner); the weak one never does.
 	planned = plan.Make(h.ctx, false, nil, "auto", nil)
 	assertEqual(t, []any{dig(t, planned, "action"), dig(t, planned, "provider")}, []any{"build", "muse"})
 }
 
-// A planner that still answers `easy` (#2748 retired it) rates the item medium.
 func TestRating_ARetiredEasyRatingIsMedium(t *testing.T) {
 	h := ratingDayHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}, Body: "Make the rules v2."})
@@ -166,8 +151,7 @@ func TestRating_APlanWithNoRatingLineStillLabelsTheItemMedium(t *testing.T) {
 	assertIn(t, "gave no rating, so it is `difficulty:medium`", lastOf(t, h.gh.BotComments(12)))
 }
 
-// A medium plan meets a medium item's floor (#695): no strong plan comes next, it is cleared to
-// build.
+// A medium plan meets a medium item's floor (#695): no strong plan comes next.
 func TestRating_AMediumRatingByAMediumPlannerStands(t *testing.T) {
 	h := ratingDayHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}, Body: "Make the rules v2."})
@@ -178,8 +162,8 @@ func TestRating_AMediumRatingByAMediumPlannerStands(t *testing.T) {
 }
 
 func TestRating_ARatingIsNeverLoweredAndAPersonsLabelNeverReplaced(t *testing.T) {
-	// A hard item with only a medium plan still needs a strong one: by night claude-1, strong,
-	// plans it, and its medium rating does not lower it.
+	// A hard item with only a medium plan still needs a strong one: by night claude-1 plans it, and
+	// its medium rating does not lower it.
 	h := newFlowHarness(t, flowHarnessOpts{Machine: []string{"muse"}, CommittedPlanLanes: true})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, ratingHard}, Body: "Make the rules v2."})
 	flowUpdateItem(h.ctx, 12, pyjson.New("difficulty_by", pyjson.New("difficulty", "hard", "provider", "muse", "tier", "medium"), "planned_at", "2026-09-29T00:00:00Z", "planned_tier", "medium"))
@@ -190,8 +174,7 @@ func TestRating_ARatingIsNeverLoweredAndAPersonsLabelNeverReplaced(t *testing.T)
 	assertIn(t, ratingHard, h.gh.LabelNames(12))
 	assertIn(t, "a rating is never lowered", lastOf(t, h.gh.BotComments(12)))
 	assertIn(t, "Cleared and queued", lastOf(t, h.gh.BotComments(12)))
-	// A person's label: the planner is told not to rate, and a rating it gives anyway is
-	// ignored.
+	// A person's label: the planner is told not to rate, and a rating it gives anyway is ignored.
 	h = ratingDayHarness(t, "muse")
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, ratingMedium}, Body: "Make the rules v2."})
 	fake = ratingPlanner(ratingRatedPlan("hard", nil, ""))
@@ -201,8 +184,8 @@ func TestRating_ARatingIsNeverLoweredAndAPersonsLabelNeverReplaced(t *testing.T)
 	assertEqual(t, ratingDifficulties(h.gh.LabelNames(12)), setOf(ratingMedium))
 }
 
-// With the planning lane off, Muse plans the unrated item in its own build run; it rates it hard,
-// which Muse may not build, so the run stops after planning.
+// With the planning lane off, Muse plans the unrated item in its own build run; it rates it
+// hard, which Muse may not build, so the run stops after planning.
 func TestRating_ABuildRunThatRatesItsItemOutOfReachStopsAfterPlanning(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": ""},
 		Machine: []string{"muse"}, At: testsupport.Day})
@@ -219,9 +202,6 @@ func TestRating_ABuildRunThatRatesItsItemOutOfReachStopsAfterPlanning(t *testing
 	assertIsNone(t, h.originSHA("bot/issue-12"))
 }
 
-// ---------------------------------------------------------------------------- StepUpTests
-
-// ratingCtx is StepUpTests.ctx and CommandTests.ctx.
 func ratingCtx() (*fakes.FakeGitHub, *hctx.Context) {
 	gh := fakes.NewFakeGitHub()
 	return gh, testsupport.MakeCtx(gh, testsupport.Ctx{Cfg: testsupport.MakeConfig()})
@@ -291,9 +271,6 @@ func TestRating_StrikesOnAPullRequestCountOnItsIssueAndRebuildIt(t *testing.T) {
 	assertTrue(t, dig(t, ctx.Store.Load(), "items", "40", "rebuilt"))
 }
 
-// ---------------------------------------------------------------------------- CommandTests
-
-// ratingRunCommand is CommandTests.run_command.
 func ratingRunCommand(ctx *hctx.Context, number int, line string) string {
 	command := commands.Parse(line, "jgoetzmann-bot")[0]
 	thread := ctx.GH.GetIssue(number)
@@ -309,11 +286,9 @@ func TestRating_RebuildClosesThePullRequestAndQueuesTheIssue(t *testing.T) {
 	assertEqual(t, dig(t, gh.Threads.Item(40), "state"), "closed")
 	assertIn(t, config.LabelBuild, gh.LabelNames(12))
 	assertIn(t, "@jgoetzmann asked for it", dig(t, ctx.Store.Load(), "items", "12", "previous_why"))
-	// The same from the issue; and an issue with no pull request has nothing to rebuild.
 	gh.AddIssue(13)
 	assertIn(t, "no open pull request of mine to rebuild",
 		ratingRunCommand(ctx, 13, "@jgoetzmann-bot rebuild"))
-	// The new build is told about the old pull request.
 	planned := plan.Make(ctx, false, nil, "auto", nil)
 	assertEqual(t, []any{dig(t, planned, "number"), dig(t, planned, "previous_pr")}, []any{12, 40})
 }
@@ -327,12 +302,10 @@ func TestRating_ReviewQueuesAReviewRunAtATierAndNoRevision(t *testing.T) {
 	record := dig(t, ctx.Store.Load(), "items", "40")
 	assertEqual(t, []any{dig(t, record, "review_floor"), dig(t, record, "review_notes")},
 		[]any{"strong", "check the replay"})
-	// By night a strong model is free: it takes the review, with the notes.
 	planned := plan.Make(ctx, false, nil, "auto", nil)
 	review := difficultySeatOf(t, planned, "review")
 	assertEqual(t, []any{dig(t, planned, "action"), review[2]}, []any{"review", "strong"})
 	assertEqual(t, dig(t, planned, "review_notes"), "check the replay")
-	// By day only medium models are free (in tests): a strong-floor review waits.
 	gh2 := fakes.NewFakeGitHub()
 	ctx2 := testsupport.MakeCtx(gh2, testsupport.Ctx{At: testsupport.Day, Cfg: testsupport.MakeConfig(testsupport.Config{Machine: []string{"muse"}})})
 	gh2.AddPull(40, "bot/issue-12", fakes.Pull{Body: "Closes #12", Labels: []string{config.LabelPR}, SHA: "h1"})
@@ -340,7 +313,6 @@ func TestRating_ReviewQueuesAReviewRunAtATierAndNoRevision(t *testing.T) {
 	assertEqual(t, dig(t, plan.Make(ctx2, false, nil, "auto", nil), "action"), "none")
 	ratingRunCommand(ctx2, 40, "/harness review medium")
 	assertEqual(t, dig(t, plan.Make(ctx2, false, nil, "auto", nil), "provider"), "muse")
-	// On an issue it says where it works.
 	gh.AddIssue(13)
 	assertIn(t, "one of my pull requests", ratingRunCommand(ctx, 13, "/harness review"))
 }

@@ -1,7 +1,7 @@
 package tests
 
-// bot/tests/test_logins.py: logins: each CLI's secret written where it looks, and refreshed logins
-// kept in the vault.
+// bot/tests/test_logins.py: logins: each CLI's secret written where it looks, and refreshed
+// logins kept in the vault.
 
 import (
 	"encoding/base64"
@@ -20,20 +20,17 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/vault"
 )
 
-// loginsCodexAuth is CODEX_AUTH (a fresh copy each time).
 func loginsCodexAuth() *pyjson.Object {
 	return pyjson.New("auth_mode", "chatgpt", "OPENAI_API_KEY", nil, "last_refresh", "2026-10-01T00:00:00Z",
 		"tokens", pyjson.New("id_token", "id-"+strings.Repeat("a", 40), "access_token", "acc-"+strings.Repeat("b", 40),
 			"refresh_token", "ref-"+strings.Repeat("c", 40), "account_id", "acct-1234567890abcdef"))
 }
 
-// loginsMuseAuth is MUSE_AUTH (a fresh copy each time).
 func loginsMuseAuth() *pyjson.Object {
 	return pyjson.New("schema_version", 1, "providers", pyjson.New("meta", pyjson.New("mechanism", "oauth",
 		"access_token", "m-"+strings.Repeat("f", 40), "refresh_token", "mr-"+strings.Repeat("g", 40))))
 }
 
-// loginsSeal is vault.seal, whose error Python raises.
 func loginsSeal(t *testing.T, payload *pyjson.Object, secret string) string {
 	t.Helper()
 	sealed, err := vault.Seal(payload, secret)
@@ -42,8 +39,6 @@ func loginsSeal(t *testing.T, payload *pyjson.Object, secret string) string {
 	}
 	return sealed
 }
-
-// ---------------------------------------------------------------------------- VaultTests
 
 func TestLogins_RoundTripAndRefusals(t *testing.T) {
 	sealed := loginsSeal(t, pyjson.New("provider", "gpt", "files", pyjson.New("auth.json", "{}")), "secret-one")
@@ -65,9 +60,6 @@ func TestLogins_TheCiphertextShowsNothing(t *testing.T) {
 	assertNotIn(t, "chatgpt", sealed)
 }
 
-// ---------------------------------------------------------------------------- PrepareTests
-
-// loginsWorld is PrepareTests' setUp.
 type loginsWorld struct {
 	pool  *providers.Pool
 	home  string
@@ -131,11 +123,9 @@ func TestLogins_ARotatedLoginIsSealedAndUsedNextTime(t *testing.T) {
 	again := logins.Prepare(w.codex, secret, sealed, filepath.Join(w.home, "two"))
 	auth := loadsObject(t, readText(t, filepath.Join(again.Env["CODEX_HOME"], "auth.json")))
 	assertEqual(t, auth.Obj("tokens").Get("refresh_token"), "ref-"+strings.Repeat("z", 40))
-	// A vault under another secret is ignored: a freshly pasted login wins.
 	pasted := pyjson.Dumps(loginsCodexAuth().Set("x", 1))
 	other := logins.Prepare(w.codex, pasted, sealed, filepath.Join(w.home, "three"))
 	assertEqual(t, readText(t, other.Files.Str("auth.json")), pasted)
-	// And so is one sealed for another provider, even under the same secret.
 	foreign := loginsSeal(t, pyjson.New("provider", "muse", "files", pyjson.New("auth.json", "{}")), secret)
 	mismatch := logins.Prepare(w.codex, secret, foreign, filepath.Join(w.home, "four"))
 	assertEqual(t, readText(t, mismatch.Files.Str("auth.json")), secret)

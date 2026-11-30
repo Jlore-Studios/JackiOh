@@ -13,13 +13,13 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
 )
 
-// TickEvery is the longest a subscription's tick rows (and the pool's) go without one: a row is
-// written whenever anything in it changed, and at least this often. A tick row stands for its
-// state until the next one, so a reader takes each row to hold until the next, or `TickCovers`.
+// TickEvery is the longest a subscription's tick rows (and the pool's) go without one: a row is written
+// whenever anything in it changed, and at least this often. A tick row stands for its state until the next
+// one, or `TickCovers`.
 var TickEvery = time.Hour
 
-// TickCovers is the longest one tick row stands for: a gap longer than `TickEvery` and a few
-// ticks means the loop was not running, and nothing is known of it.
+// TickCovers is the longest one tick row stands for: a longer gap means the loop was not running, and nothing
+// is known of it.
 var TickCovers = TickEvery + 15*time.Minute
 
 // States is a tick's `state`, from what the status issue says of the subscription now
@@ -28,28 +28,26 @@ var TickCovers = TickEvery + 15*time.Minute
 //   - working: a run of it is going (`busy`), whatever else holds it;
 //   - ready: the planner gives it an item at the next run (`next`);
 //   - idle: it may start work, and nothing queued is for it (`idle`);
-//   - capped: its usage holds it: over a cap, within `start_headroom` of one for a long run (it
-//     may still take reviews, `reviews`), a refusal not yet over, or a minute budget spent
-//     (`capped`);
+//   - capped: its usage holds it: over a cap, within `start_headroom` of one for a long run (it may still take
+//     reviews, `reviews`), a refusal not yet over, or a minute budget spent (`capped`);
 //   - outside-hours: outside its hours, with no `off_hours` caps (`closed`);
 //   - backing-off: its last run could not work, and it is left alone a while (`broken`);
-//   - off: switched off in providers.json, off from its `off_from` day, suspended, its secret not
-//     set, or the bot halted (`off`);
+//   - off: switched off in providers.json, off from its `off_from` day, suspended, its secret not set, or the
+//     bot halted (`off`);
 //   - no-runner: it may start, but no runner slot is free where it runs (`full`).
 var States = map[string]string{"busy": "working", "next": "ready", "idle": "idle", "capped": "capped",
 	"reviews": "capped", "closed": "outside-hours", "broken": "backing-off", "off": "off", "full": "no-runner"}
 
-// TickFacts is what one status tick knows, all of it read already for the status issue
-// (`dashboard.Look`): the state file, the lanes held now (item number written out -> subscription)
-// and the queue explained.
+// TickFacts is what one status tick knows, all of it read already for the status issue (`dashboard.Look`): the
+// state file, the lanes held now and the queue explained.
 type TickFacts struct {
 	State     *pyjson.Object
 	Live      *pyjson.Object
 	Explained *waiting.Explained
 }
 
-// TickRows is one row per subscription, in the usage order, and the pool's row, for a tick at
-// `ctx.Now()`. It reads nothing from GitHub.
+// TickRows is one row per subscription, in the usage order, and the pool's row, for a tick at `ctx.Now()`. It
+// reads nothing from GitHub.
 func TickRows(ctx *hctx.Context, facts TickFacts) ([]*Tick, *PoolTick) {
 	cfg, now := ctx.Cfg, utc(ctx.Now())
 	zone := cfg.Timezone
@@ -128,8 +126,6 @@ func TickRows(ctx *hctx.Context, facts TickFacts) ([]*Tick, *PoolTick) {
 	return ticks, poolRow(ctx, now, lanes.Held, lanes.Planning, rows)
 }
 
-// poolRow is the pools' row: the runner slots and planning lanes the held runs take, and the
-// queue by kind and difficulty.
 func poolRow(ctx *hctx.Context, now time.Time, held map[int]string, planning map[int]bool,
 	rows []*waiting.Row) *PoolTick {
 	pool := ctx.Cfg.Pool
@@ -178,9 +174,8 @@ func poolRow(ctx *hctx.Context, now time.Time, held map[int]string, planning map
 	return row
 }
 
-// StateReadings is the newest reading the state file keeps for each subscription
-// (`providers.<id>.usage`), as a reading row of the loop's (`during` tick, no source: whatever run
-// took it handed it on itself, if it could), with the caps in force when it was read, in the
+// StateReadings is the newest reading the state file keeps for each subscription (`providers.<id>.usage`), as
+// a reading row of the loop's (`during` tick, no source), with the caps in force when it was read, in the
 // usage order. One with no `observed_at` has no row.
 func StateReadings(ctx *hctx.Context, state *pyjson.Object) []*Reading {
 	var out []*Reading

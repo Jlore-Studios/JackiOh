@@ -30,29 +30,19 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// ---------------------------------------------------------------------------- the file's helpers
-
-// wasteWorker is Worker(cfg, plan, runner, repo_dir, work_dir, out_dir) with no keyword argument.
 func wasteWorker(cfg *config.Config, planned *pyjson.Object, r any, repo, workDir, out string) *work.Worker {
 	return work.NewWorker(cfg, planned, r, repo, workDir, out, nil, nil, nil, nil, nil, nil)
 }
 
-// wasteStr is a string field of a result, `d[key]` as text.
 func wasteStr(o *pyjson.Object, key string) string { return py.Str(o.Get(key)) }
 
-// ---------------------------------------------------------------------------- the tests
-
-// wasteAt is AT = DAY.
 var wasteAt = testsupport.Day
 
-// wasteTimedOut is timed_out(name).
 func wasteTimedOut(name string) *gates.GateResult {
 	return &gates.GateResult{Name: name, Run: "pnpm test", OK: false, ExitCode: gates.TimedOut,
 		Seconds: 2400.0, Tail: "(timed out after 2400s)"}
 }
 
-// ---------------------------------------------------------------------------- TimedOutCheckTests
-//
 // `pnpm test` never finished inside its 40 minutes on GitHub's runners; the harness then ran it
 // again on a copy of main, which timed out too, and called it "also red on main".
 
@@ -99,7 +89,6 @@ func TestWaste_TheCommittedTestGateRunsOnlyRelatedTestsInMinutes(t *testing.T) {
 		t.Fatal("StopIteration: no gate named web tests")
 	}
 	assertIn(t, "vitest run --project web --changed origin/main", gate.Run)
-	// As CI's web unit tests: the audio, fx and asset tests run in the daily super run.
 	for _, skipped := range []string{"'**/src/audio/**'", "'**/src/fx/**'",
 		"'**/src/cards/art/convention.test.ts'"} {
 		assertIn(t, "--exclude "+skipped, gate.Run)
@@ -107,17 +96,13 @@ func TestWaste_TheCommittedTestGateRunsOnlyRelatedTestsInMinutes(t *testing.T) {
 	assertLessEqual(t, gate.TimeoutMinutes, 20)
 }
 
-// ---------------------------------------------------------------------------- PlanCutTests
-//
 // Only the last 20,000 characters of a plan were kept, so #160's Plan began mid-table.
 
-// wastePlanItem is the plan every PlanCutTests run takes.
 func wastePlanItem() *pyjson.Object {
 	return pyjson.New("action", "plan", "number", 12, "title", "Rules v2", "branch", "bot/issue-12",
 		"thread", "Please make the rules v2.")
 }
 
-// wasteRunPlan is PlanCutTests.run_plan(text): a planning run whose planner answers `text`.
 func wasteRunPlan(t *testing.T, text string) (*runner.FakeRunner, *pyjson.Object) {
 	t.Helper()
 	root := t.TempDir()
@@ -141,7 +126,6 @@ func TestWaste_ALongPlanKeepsItsBeginning(t *testing.T) {
 	assertTrue(t, strings.HasPrefix(wasteStr(result.Obj("handoff"), "notes"), "# Plan"))
 }
 
-// #208: plans were cut at 20,000 characters (#307's among them).
 func TestWaste_APlanOverTheOldCutIsKeptWhole(t *testing.T) {
 	planText := "## Goal\nThe first step.\n" + strings.Repeat("x", 25_000) + "\nThe last step."
 	assertTrue(t, 20_000 < py.Len(planText) && py.Len(planText) < issueplan.PlanChars)
@@ -179,8 +163,6 @@ func TestWaste_APlanTheDescriptionRefusedGoesWholeIntoItsComment(t *testing.T) {
 	assertIn(t, "The last step.", said)
 }
 
-// ---------------------------------------------------------------------------- ForbiddenOnlyTests
-//
 // Muse built #160 for 73 minutes; every path was in `bot/`, so delivery refused it all.
 
 func TestWaste_ABuildThatOnlyChangesForbiddenPathsStopsAndAsksAPerson(t *testing.T) {
@@ -193,7 +175,6 @@ func TestWaste_ABuildThatOnlyChangesForbiddenPathsStopsAndAsksAPerson(t *testing
 	assertTrue(t, !slices.Contains(workRoles(r), "review")) // no rounds spent on it
 	assertTrue(t, !result.Has("bundle"))
 	assertIsNone(t, h.originSHA("bot/issue-12"))
-	// Handed to people (#793): `human required` in place of the bot's own `bot:blocked`.
 	assertTrue(t, h.gh.LabelNames(12)[config.LabelHumanRequired])
 	assertTrue(t, !h.gh.LabelNames(12)[config.LabelBlocked])
 	said := lastOf(t, h.gh.BotComments(12))
@@ -212,8 +193,6 @@ func TestWaste_ABuildWithWorkOutsideThemGoesOn(t *testing.T) {
 	assertFalse(t, pyjson.Equal(result.Get("status"), "blocked"))
 }
 
-// ---------------------------------------------------------------------------- ClosedDuringTheRunTests
-//
 // A builder stayed on #125 for hours after #163 closed it.
 
 func TestWaste_TheProbeStopsARunWhoseThreadClosed(t *testing.T) {
@@ -230,8 +209,8 @@ func TestWaste_TheProbeStopsARunWhoseThreadClosed(t *testing.T) {
 	assertEqual(t, [2]string{reason, kind}, [2]string{"#5 was closed", "stop"})
 }
 
-// An after-merge spot-check's thread is the pull request it reviews, closed by its merge: the probe
-// stopped every one at its first step, so all 12 recorded `failed` (#3133).
+// An after-merge spot-check's thread is the pull request it reviews, closed by its merge: the
+// probe stopped every one at its first step (#3133).
 func TestWaste_TheProbeLetsASpotCheckOfAMergedPullRequestGoOn(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	gh.AddPull(30, "bot/issue-20").Update(pyjson.New("state", "closed", "merged", true, "merge_commit_sha", "m1"))
@@ -243,7 +222,6 @@ func TestWaste_TheProbeLetsASpotCheckOfAMergedPullRequestGoOn(t *testing.T) {
 	number := 30
 	reason, _, stop := cli.MakeProbe(ctx, &number, nil, nil)(nil)
 	assertFalse(t, stop, reason)
-	// It still stops when a person asks it to.
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		state.Item(s, 30).Update(pyjson.New("stop_requested", true, "stopped_by", "jgoetzmann"))
 		return nil
@@ -260,8 +238,6 @@ func TestWaste_GithubFailingToAnswerDoesNotStopIt(t *testing.T) {
 	assertFalse(t, stop)
 }
 
-// ---------------------------------------------------------------------------- BrokenLoginTests
-//
 // claude-3's token was refused for 6+ hours and was tried every 50 minutes regardless.
 
 func TestWaste_EachFailureInARowWaitsLonger(t *testing.T) {
@@ -321,12 +297,9 @@ func TestWaste_AStreakAsksAPersonOnceAndAWorkingRunEndsIt(t *testing.T) {
 	assertIn(t, "works again", lastOf(t, h.gh.BotComments(issue)))
 }
 
-// ---------------------------------------------------------------------------- HonestReportTests
-//
 // The pull request said "the reviewer still had blocking findings" after one unreadable review
 // (#176 fixed the comment); one-commit PRs landed on main as "bot: build pass 1 for #85".
 
-// wastePull is `gh.list_pulls(head=branch)[0]`.
 func wastePull(t *testing.T, gh *fakes.FakeGitHub, branch string) *pyjson.Object {
 	t.Helper()
 	pulls := gh.ListPulls("open", branch, 200)
@@ -348,20 +321,18 @@ func TestWaste_AnUnapprovedPullRequestSaysHowManyRoundsItTookAndWhy(t *testing.T
 }
 
 func TestWaste_TheSquashCommitTakesThePullRequestsTitle(t *testing.T) {
-	// claude-3 alone: its own Opus review meets the rule (#695; 2026-11-02, #2748) and auto-merge
-	// turns on.
+	// claude-3 alone: its own Opus review meets the rule (#695, #2748) and auto-merge turns on.
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_3"}})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
 	h.night(workFake(map[string]runner.Handler{"build": workBuilder(map[string]string{"src/game.txt": "v2\n"}),
 		"review": workReviewer(workApprove)}))
 	pr, _ := pyjson.AsInt(wastePull(t, h.gh, "bot/issue-12").Get("number"))
-	// Neither the builder's title nor the fake issue's passes the title check, so it is written.
 	assertEqual(t, h.gh.MergeTitles[fmt.Sprintf("PR_%d", pr)], fmt.Sprintf("Patch: Make the rules v2 (#%d)", pr))
 }
 
 // #187: the title check holds a pull request's title to docs/issues-and-patches.md, so a
 // builder's plain sentence gives way to its issue's conventional title, and a builder's
-// conventional title (its version numbered, say) stands.
+// conventional title stands.
 func TestWaste_ATitleThatBreaksTheConventionGivesWayToTheIssues(t *testing.T) {
 	issue := "Patch: the rules, version two"
 	for _, c := range [][2]string{
@@ -370,8 +341,7 @@ func TestWaste_ATitleThatBreaksTheConventionGivesWayToTheIssues(t *testing.T) {
 			"Patch v0.3.2: the rules, version two"},
 	} {
 		text, want := c[0], c[1]
-		// claude-3 alone: its own Opus review meets the rule (#695; 2026-11-02, #2748) and
-		// auto-merge turns on.
+		// claude-3 alone: its own Opus review meets the rule (#695, #2748) and auto-merge turns on.
 		h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_3"}})
 		h.gh.AddIssue(12, fakes.Issue{Title: issue, Labels: []string{config.LabelBuild}})
 		h.night(workFake(map[string]runner.Handler{"build": workBuilder(map[string]string{"src/game.txt": "v2\n"}, text),
@@ -383,12 +353,9 @@ func TestWaste_ATitleThatBreaksTheConventionGivesWayToTheIssues(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------- DependencyTests
-//
-// #131 said "Do not start until #125 has merged" and would have gone first; part 4 of a patch was
-// queued while part 2 was open.
+// #131 said "Do not start until #125 has merged" and would have gone first; part 4 of a patch
+// was queued while part 2 was open.
 
-// wastePicks is picks(ctx, gh): the queue's numbers and what it skipped.
 func wastePicks(ctx *hctx.Context) ([]int, []string) {
 	skipped := []string{}
 	st := ctx.Store.Load()
@@ -486,6 +453,5 @@ func TestWaste_NothingNamedAsksGithubNothingMore(t *testing.T) {
 	}
 	gh.AddIssue(9, fakes.Issue{Labels: []string{config.LabelBuild}})
 	wastePicks(ctx)
-	// Only the queue's label reads: each call names labels (`kw.get("labels")`).
 	assertTrue(t, !slices.Contains(calls, ""), calls)
 }
