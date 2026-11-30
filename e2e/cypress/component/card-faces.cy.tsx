@@ -42,6 +42,20 @@ const DEFS: readonly CardDef[] = Object.values(CATALOG);
 const SETTLE_TIMEOUT_MS = 15_000;
 
 /**
+ * #5491: the most faces one mount holds. The whole catalog in one document (1466 definitions, about 570,000 DOM nodes)
+ * cost minutes of the browser's own style and layout per check and more between checks, past the component job's
+ * 40 minutes; a catalog-wide check mounts its faces a chunk at a time, and every face is still measured.
+ */
+const FACES_PER_MOUNT = 150;
+
+/** `items` in runs of at most `size`, in order. */
+function chunksOf<T>(items: readonly T[], size: number): (readonly T[])[] {
+  const chunks: (readonly T[])[] = [];
+  for (let at = 0; at < items.length; at += size) chunks.push(items.slice(at, at + size));
+  return chunks;
+}
+
+/**
  * R3343001: whether `def`'s Default prints Full art, a Mythic's (a token's by its printed rarity, a listed token's its
  * parent's, R2655002), which the Full-art cards setting decides on it.
  */
@@ -200,13 +214,16 @@ describe("B15: every catalog face fits its name and rules text at 270 px and 170
           const defs = DEFS.filter(setting.measures);
           // Control: an empty catalog fits trivially.
           expect(defs.length, "faces to measure").to.be.greaterThan(0);
-          cy.mount(<FaceGrid defs={defs} width={box.width} radiant={face.radiant} />);
-          cy.get("[data-fit-box] > .cf").should("have.length", defs.length);
+          // Each mount replaces the chunk before it.
+          for (const chunk of chunksOf(defs, FACES_PER_MOUNT)) {
+            cy.mount(<FaceGrid defs={chunk} width={box.width} radiant={face.radiant} />);
+            cy.get("[data-fit-box] > .cf").should("have.length", chunk.length);
 
-          cy.document({ log: false, timeout: SETTLE_TIMEOUT_MS }).should((doc) => {
-            const problems = defs.flatMap((def) => fitProblems(doc, def, box, face.radiant));
-            expect(problems, `B15 ${face.label} faces at ${box.width}px${setting.label}`).to.deep.equal([]);
-          });
+            cy.document({ log: false, timeout: SETTLE_TIMEOUT_MS }).should((doc) => {
+              const problems = chunk.flatMap((def) => fitProblems(doc, def, box, face.radiant));
+              expect(problems, `B15 ${face.label} faces at ${box.width}px${setting.label}`).to.deep.equal([]);
+            });
+          }
         });
       }
     }
@@ -231,21 +248,15 @@ describe("R1017002: every card the homescreen's hand can deal prints whole on a 
         const defs = FAN_DEFS[setting.fullArt ? "on" : "off"].filter(setting.measures);
         // Control: an empty pool fits trivially.
         expect(defs.length, "faces to measure").to.be.greaterThan(0);
-        const height = heightFor(FAN_CARD_MAX_PX);
-        cy.mount(
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 8, padding: 8 }}>
-            {defs.map((def) => (
-              <div key={def.id} data-fit-box={def.id} style={{ width: FAN_CARD_MAX_PX, height, flex: "none" }}>
-                <CardFace face={faceModel({ defId: def.id, def, radiant: face.radiant })} layout="full" />
-              </div>
-            ))}
-          </div>,
-        );
-        cy.get("[data-fit-box] > .cf").should("have.length", defs.length);
-        cy.document({ log: false, timeout: SETTLE_TIMEOUT_MS }).should((doc) => {
-          const problems = defs.flatMap((def) => fitProblems(doc, def, fanBox, face.radiant));
-          expect(problems, `R1017002 ${face.label} fan faces at ${String(FAN_CARD_MAX_PX)}px${setting.label}`).to.deep.equal([]);
-        });
+        // Each mount replaces the chunk before it.
+        for (const chunk of chunksOf(defs, FACES_PER_MOUNT)) {
+          cy.mount(<FaceGrid defs={chunk} width={FAN_CARD_MAX_PX} radiant={face.radiant} />);
+          cy.get("[data-fit-box] > .cf").should("have.length", chunk.length);
+          cy.document({ log: false, timeout: SETTLE_TIMEOUT_MS }).should((doc) => {
+            const problems = chunk.flatMap((def) => fitProblems(doc, def, fanBox, face.radiant));
+            expect(problems, `R1017002 ${face.label} fan faces at ${String(FAN_CARD_MAX_PX)}px${setting.label}`).to.deep.equal([]);
+          });
+        }
       });
     }
   }

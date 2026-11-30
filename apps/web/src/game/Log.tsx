@@ -116,13 +116,28 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
   // R745: the lines that have left the window, and the key each window event keeps as it slides.
   const history = useLogHistory(view, keepFrom(view, lookup, lines));
 
-  // The newest line is the one worth reading, so a log taller than its box keeps its end in view. A
-  // log that was hidden (the phone's popover) has no height to scroll, so it scrolls again as it opens.
+  // The newest line is the one worth reading, so a log taller than its box keeps its end in view while its
+  // reader stays there (#4614): an arrival re-pins only a pinned log, so one scrolled up is never yanked down
+  // (#5491). A log that fitted its box at the last arrival had nowhere to be scrolled, so it follows too. A log
+  // that was hidden (the phone's popover) has no height to scroll, so it pins and scrolls again as it opens, and a
+  // new reader (a hotseat hand-over) starts at the end.
   const listRef = useRef<HTMLOListElement>(null);
+  const pinnedRef = useRef(true);
+  const fitsRef = useRef(true);
   useLayoutEffect(() => {
     const list = listRef.current;
+    if (list === null) return;
+    if (pinnedRef.current || fitsRef.current) {
+      pinnedRef.current = true;
+      list.scrollTop = list.scrollHeight;
+    }
+    fitsRef.current = list.scrollHeight - list.clientHeight <= LOG_PIN_TOLERANCE_PX;
+  }, [view.events]);
+  useLayoutEffect(() => {
+    pinnedRef.current = true;
+    const list = listRef.current;
     if (list !== null) list.scrollTop = list.scrollHeight;
-  }, [view.events, revealed]);
+  }, [view.viewer, revealed]);
 
   const windowLines = lines.flatMap((line, index): Line[] => {
     if (line === null) return [];
@@ -142,9 +157,7 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
   const last = windowed ? windowing.last : shown.length - 1;
   const head = windowed ? windowing.head : 0;
   const tail = windowed ? windowing.tail : 0;
-  // Whether the list sits at its newest line: arrivals re-pin only a pinned list, so one
-  // scrolled up is never yanked down.
-  const pinnedRef = useRef(true);
+  // A window that moved re-pins only a pinned list (pinnedRef, above).
   useLayoutEffect(() => {
     const list = listRef.current;
     if (list !== null && pinnedRef.current) list.scrollTop = list.scrollHeight;
@@ -176,6 +189,7 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
         onScroll={(event) => {
           const list = event.currentTarget;
           pinnedRef.current = list.scrollHeight - list.scrollTop - list.clientHeight <= LOG_PIN_TOLERANCE_PX;
+          fitsRef.current = list.scrollHeight - list.clientHeight <= LOG_PIN_TOLERANCE_PX;
         }}
         onFocus={(event) => {
           const row = event.target instanceof Element ? event.target.closest<HTMLElement>("li[data-log-key]") : null;
