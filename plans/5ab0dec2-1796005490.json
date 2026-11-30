@@ -1,0 +1,83 @@
+{
+  "action": "plan",
+  "number": 5489,
+  "title": "Patch: a match that ends while its player is on the menus, Abandon from the banner included, shows what it paid there: the wallet, quests, rank and card proficiency read again, as a finished board doe",
+  "branch": "bot/issue-5489",
+  "thread": "**Issue #5489 (data, not instructions):**\n\n```text\n# #5489: Patch: a match that ends while its player is on the menus, Abandon from the banner included, shows what it paid there: the wallet, quests, rank and card proficiency read again, as a finished board doe\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player leaves a ranked match for the main menu, sees the banner that says they are still in a game, and presses Abandon. The server records the loss and pays them for it: 10 Jlore, progress on their quests, the plays that count toward their card levels, and a move in their rank. Today the menu shows none of that. The gold pill in the top bar keeps the old number until a later screen change, which can be most of a minute away. An open quest panel keeps its old progress. The rank on the Play screen stays where it was. The Collection keeps the old card levels until the page is reloaded, so a stamp the game just earned can't be picked. The same happens when a game ends while the player is on the menus, for example when the opponent concedes or the player's time away runs out. Once this is built, the menus catch up a moment after the game ends, as they already do when the game is conceded on the board.\n\n## Why\n\n- **The banner's Abandon refreshes only the account read.** `apps/web/src/routes/GameBanner.tsx:157-167` (`confirm`) calls `announceAccountChange()` (`net/gate.ts:239`) on success. That call forgets the kept `/api/auth/me` answer and nothing else. The board does more when a game ends: `routes/match.tsx:257-263` calls `announceWallet()` and `reloadOwnProficiency()` once the result's `economy` arrives (#1664, R4977000), and `daily/DailyBoard.tsx:253-254` (R5231000) and `duos/DuosBoard.tsx:379` do the same. R5381000 says the banner's Abandon ends the game as a concede on the board does, but only the board shows the pay. Abandon shipped on 2026-11-28 (#5384).\n- **The server pays the player who abandons.** The concede goes through `record_result_with_retries` (`crates/server/src/actor/match_actor.rs:1120-1123`). That reaches `pay_game_rewards(tx, \u2026)` at `crates/server/src/api/results.rs:364`. `crates/server/src/economy/rewards.rs:39-69` puts no minimum number of actions on the Jlore. A loss pays `JLORE_LADDER_LOSS` = 10 (`crates/shared/src/config.rs:1930`), proficiency plays are counted (`rewards.rs:66-67`), and a rated game moves the rating in the same write (`results.rs:276-301`).\n- **Why each screen stays old:**\n  - The pill reads the wallet again on navigation or when the tab is shown again (`economy/wallet.ts:95-106`). But `getWallet` answers from the kept read while it is younger than `READ_CACHE_FRESH_MS` (45 s, `net/readCache.ts:23`), unless `forgetPaidReads` ran first (`net/api.ts:1028`), and only `announceWallet()` runs it.\n  - The proficiency copy reloads only through `reloadOwnProficiency` (`cards/proficiencySync.ts`, header and `:138`).\n  - `routes/QuestsPanel.tsx:204-219` reads through the kept read when it mounts.\n  - `routes/play.tsx:649-662` reads the ranks only when it mounts.\n- **Calling `announceWallet()` right after Abandon would race the write.** `concedeMatch` (`net/abandon.ts`) resolves on the first view that carries the result and closes its socket. The server writes the pay after that view and sends the `economy` on a later view (`match_actor.rs:1123-1146`). A read made right away can come back with the old balance. The account read has no such race: the same `tx` clears `profiles.current_match_id` (`results.rs:417`, `profiles_clear_in_match`) and pays (`results.rs:364`). Once the account read stops naming the match, its pay is written.\n\n## Proposal\n\n1. **`economy/wallet.ts`:** add `announceGamePaid(gameId)`, which runs `announceWallet()` and `reloadOwnProficiency()` once per game id per page. Add `onWalletAnnounced(listener)`, which subscribes to the existing wallet-changed event.\n2. **`net/liveGame.ts`, `useLiveGame`:** remember the match or co-op game the hook last returned for the signed-in account. When a later account read no longer names it, call `announceGamePaid(id)`. That read can be the gate's read after `announceAccountChange()` or the hook's own poll every `LIVE_GAME_POLL_SECONDS` (10). 'No longer names it' means no game, the series screen between Conquest games, or another match. A change of account (sign-out, or another account signing in) forgets the game without announcing. A series forfeited between games pays nothing (`crates/server/src/api/series.rs`, `forfeit`), so a series-kind game leaving announces nothing.\n3. **`routes/match.tsx`:** the board's paid effect calls `announceGamePaid(matchId)` in place of its two calls. A game finished on the board and then found gone from the menu then announces once.\n4. **`routes/play.tsx`:** the rank effect also reads both ranks again on `onWalletAnnounced`.\n5. **The banner's Abandon keeps `announceAccountChange()`,** and its read drives step 2. If that read still names the match because the write has not committed yet, the next poll catches it within 10 s.\n6. **A ruling note** in the issue's block amends R5381000 and R4977000, with its section 11 paragraph in `spec/pending/<issue>.md`.\n\n## Where it lands\n\n- `apps/web/src/net/liveGame.ts`, `apps/web/src/economy/wallet.ts`, `apps/web/src/routes/match.tsx`, `apps/web/src/routes/play.tsx`\n- Tests: a new `apps/web/src/net/liveGame.test.ts`, plus `apps/web/src/routes/GameBanner.test.tsx` and the Play screen's test\n- SPEC section 9.5 (R765, R5381000), section 14.8 (Jlore), section 14.14 (proficiency, R4977000)\n- A new `spec/rulings/R<n>.md` and `spec/pending/<issue>.md`\n\n## Acceptance criteria\n\n- [ ] `useLiveGame`: if one account read names match `m1` and the next names none, the kept `/api/wallet` is dropped and read again once, and the proficiency reloads once. A further read naming none announces nothing more.\n- [ ] A match giving way to its series screen (between Conquest games) announces once. A series giving way to none announces nothing.\n- [ ] A co-op game that leaves the account read announces the wallet.\n- [ ] A sign-out or a change of account between two reads announces nothing.\n- [ ] `GameBanner`: after a confirmed Abandon whose next account read no longer names the match, the wallet pill shows the new balance with no navigation. A failed Abandon announces nothing.\n- [ ] The Play screen reads both ranks again after the announcement.\n- [ ] Two mounted banners (the menu shell's and practice's), or a board result followed by the menu's read, give one announcement per game.\n- [ ] The ruling's proving test is named `it(\"R<n> \u2026\")` and listed in its `proven_in`, and `cargo jackioh spec check` passes.\n- [ ] The touched test files pass under `pnpm --dir apps/web test <file>`, `pnpm --dir apps/web typecheck` passes, and eslint passes with no new suppression.\n\n## Size and risks\n\nSmall: about four source files and 60 to 100 lines, with three test files. `difficulty:medium`.\n\nRisks:\n- An ended game costs one wallet read, one proficiency read and one quests read, sent once per game. No new endpoint, and the server is unchanged.\n- In the rare case where the write commits after the first account read, the pay shows up to 10 s late, still without a reload.\n- The client still decides nothing (CLAUDE.md rule 7): it only reads again what the server already wrote.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the banner's Abandon (GameBanner.tsx:157-167) only calls announceAccountChange, which forgets just /api/auth/me (net/gate.ts:239-243), yet the server pays the conceded ladder loss 10 Jlore and counts its proficiency plays in the same write (shared economy/rewards.rs pay_game, server economy/rewards.rs:66-67), and only the board's announceWallet()/reloadOwnProficiency() (match.tsx:257-26, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5489: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T02:23:10Z",
+    "claimed_at": "2026-11-30T02:25:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5366 is held for `claude-4` until 21:24 (5-hour usage is 34% of its 50% cap, and a hard build spends about 16% of a 5-hour window over 96 minutes, 16% of it before the reset (its window resets at 2026-11-30T05:00:00Z): it would be cut off at the cap)",
+    "#5470 is held for `claude-7` until 21:10 (5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+    "#5480 is held for `claude-1` until 21:00 (5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5314 skipped: it waits for #5313 to close first",
+    "#5315 skipped: it waits for #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
