@@ -1,5 +1,5 @@
-//! SPEC §8.14 FvH #18 Villa-D Moneybags ((3) Unit, Human, Epic; 4/4 → 8/8), a card of the Felinors vs
-//! Humans set (R5235000).
+//! SPEC §8.14 FvH #18 Villa-D Moneybags ((4) Unit, Human, Epic; 4/4 → 8/8; (3) until issue #5482, card
+//! data), a card of the Felinors vs Humans set (R5235000).
 //!   Base:    "Cry: Raise your max mana's cap by {cap} for the rest of the game. Add {cards} random cards of
 //!            (5) Cost or more to your hand." (2, 2)
 //!   Radiant: the same with {cap} 4 and random Radiant cards.

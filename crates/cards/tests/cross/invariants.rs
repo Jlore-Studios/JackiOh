@@ -3456,13 +3456,14 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         swept(glimpse, PlayerId::P2, 1, |s| {
             s.play(GLIMPSE, json!({}));
         });
-        // S+ #78 Slashed Dream Cries in Red, the opponent's lane 3.
-        let slash = scenario(json!({
+        // S+ #78 Slashed Dream Cries in Red, the opponent's lane 3: the lane its caster picks (R5482003).
+        let mut slash = scenario(json!({
             "p1": { "hand": [SLASH], "mana": 4, "library": library() },
             "p2": { "field": [dormant(3)], "library": library() },
         }));
+        slash.play(SLASH, json!({}));
         swept(slash, PlayerId::P2, 3, |s| {
-            s.play(SLASH, json!({}));
+            s.answer(json!("3"));
         });
         // S+ #81 Doomsayer, at the start of its controller's turn.
         let doomsayer = scenario(json!({
@@ -3759,11 +3760,17 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
 
     #[test]
     fn r4508004_the_slash_and_the_black_hole_take_an_immune_unit_with_their_lane_and_i21_allows_it() {
-        // The slash's base face: lane 3 (R3554002).
+        // The slash's base face: the lane its caster picks, 3 (R3554002, R5482003).
         let (mut s, id) = board(SLASH, false, 3);
         assert_eq!(
             i21_of(&mut s, |s| {
                 s.play(SLASH, json!({}));
+            }),
+            no_violations()
+        );
+        assert_eq!(
+            i21_of(&mut s, |s| {
+                s.answer(json!("3"));
             }),
             no_violations()
         );

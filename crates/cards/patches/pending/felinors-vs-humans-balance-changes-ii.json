@@ -1,0 +1,50 @@
+{
+  "title": "Felinors vs Humans Balance Changes II",
+  "sources": "issue #5482",
+  "notes": "R5482000 to R5482008: the owner's second balance pass over Felinors vs Humans and the cards beside it: The Last Meow costs (1) more for each Felinor in its owner's hand or deck (the Radiant face's deck alone); Book of Books adds 1-2 Books at even odds, its Radiant face with Lucky 1; The Last Voyage's base face launches one now and at the start of each of its caster's turns; Slashed Dream Cries in Red's base face picks the lane and its Radiant face casts its caster's Spells on both halves (GameState.bothHalves); Jilliax Deluxe's X can be 0 (StaticFlags.x_can_be_zero), its words clearer and its Modules shown as Equipped (gear, R5050000); Repeater v4 is Activate 4 for 1 (Radiant 2) and Repeater v5 Activate 3; and card data: Villa-D Moneybags and Ripple cost (4), 𓃠 3/1 (6/2), Quad 3/9 (6/18), Tommy Tempo 2/2 (4/4) gaining +3/+3 (+6/+6) a mana, Animosity waits for 7 exiled cards and Small Time Recruits draws 2. Each changed script keeps the one it replaced (script_before_5482, KEPT_SCRIPTS).",
+  "player": {
+    "title": "Felinors vs Humans balance changes II",
+    "new": [],
+    "balance": [
+      "Villa-D Moneybags costs (4), up from (3).",
+      "Ripple costs (4), up from (3).",
+      "Quad is 3/9 (Radiant 6/18), down from 3/12 (Radiant 6/24).",
+      "𓃠 is 3/1 (Radiant 6/2), up from 1/1 (Radiant 2/2).",
+      "Tommy Tempo is 2/2 (Radiant 4/4), down from 3/3 (Radiant 6/6), and gains +3/+3 (Radiant +6/+6) for each mana it loses, up from +1/+1 (Radiant +2/+2).",
+      "Animosity casts itself once your exile holds 7 cards, up from 5.",
+      "Small Time Recruits draws 2 (1) Cost Units from your deck, down from 3.",
+      "Repeater v4 has Activate 4, up from Activate 3, and deals 1 damage (Radiant 2), down from 2 (Radiant 4).",
+      "Repeater v5 has Activate 3, down from Activate 4."
+    ],
+    "changes": [
+      "The Last Meow costs (1) more for each Felinor in your hand or deck; the Radiant one counts only your deck.",
+      "Book of Books adds 1 or 2 random Books, each half the time, instead of 2; the Radiant one has Lucky 1.",
+      "The Last Voyage launches a Starship now and at the start of each of your turns, instead of at the end of your turns after this one.",
+      "Slashed Dream Cries in Red lets you choose the lane to slash.",
+      "After a Radiant Slashed Dream Cries in Red, each of your Spells that would choose a half of the board is cast on both halves.",
+      "Jilliax Deluxe can be played for X = 0, which costs no mana."
+    ],
+    "text": [
+      "Jilliax Deluxe's text is clearer, and its Modules show on the card under Equipped, as Radi's and Phalanx's Weapons do."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "classicplus-026",
+    "classicplus-054",
+    "meditative-062",
+    "stinkyscape-055",
+    "stinkyscape-059",
+    "stinkyscapeplus-073",
+    "stinkyscapeplus-078",
+    "stinkyscapeplus-080",
+    "stinkyscapeplus-089",
+    "stinkyscapeplus-122",
+    "felinorsvshumans-018",
+    "felinorsvshumans-082",
+    "felinorsvshumans-084",
+    "felinorsvshumans-112"
+  ],
+  "plays": [],
+  "visual": true
+}
