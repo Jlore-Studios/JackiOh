@@ -22538,11 +22538,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-30T10:36:05Z",
+        "at": "2026-11-30T10:55:29Z",
         "difficulty": "hard",
-        "provider": "gpt",
-        "tier": "medium",
-        "why": "rule 3: the server and web app must agree on the new notificationGone social-socket frame and its ordering and semantics"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 3, design across crates: the server and the web client must agree on a new /ws/social frame, beside a change to the unread count's SQL that both stores must match"
       },
       "failures": 0,
       "forced": false,
