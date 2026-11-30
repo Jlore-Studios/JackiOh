@@ -18195,13 +18195,24 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse",
+            "run": "46357345427",
+            "tier": "medium"
+          }
+        ],
         "sha": "27850b3f5810c46b4bb36223fbcc758312871456",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       },
       "waiting_comment": 7247842611
     },
