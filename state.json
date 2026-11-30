@@ -22535,15 +22535,8 @@
       "taken_asks": []
     },
     "5535": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46402046025",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-11-30T10:55:40Z",
-        "until": "2026-11-30T11:25:40Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T10:55:29Z",
         "difficulty": "hard",
@@ -22562,10 +22555,9 @@
         "reason": "planned on opus",
         "trail": "sh: {\"command\": \"sed -n 552,590p crates/server/README.md; echo ----; sed -n 944,962p crates/server/README.md\", \"description\": \"Read README social socket and feed paragraphs\"}\n- Bash: {\"command\": \"grep -rn \\\"lobbyInviteGone\\\" --include=*.md . 2>/dev/null | grep -v \\\"^./spec/history\\\\|^./target\\\" | cut -c1-200\", \"description\": \"Find docs mentioning lobbyInviteGone\"}\n- Bash: {\"command\": \"git log --oneline -3 --grep \\\"#5476\\\" ; h=$(git log --format=%h -1 --grep \\\"(#5476)\\\\|#5476\\\"); git show --stat $h | tail -25\", \"description\": \"Show the files the R5476000 change touched\u2026\n- Bash: {\"command\": \"git show 8d94e50dce -- apps/web/src/lobby/LobbyInviteToast.tsx apps/web/src/lobby/LobbyInviteToast.test.tsx | head -120; cat spec/pending/5476.md 2>/dev/null || git show 8d94e50dce -- sp\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub async fn wait_for\\\\|pub fn of_type_since\\\\|pub fn received\\\\|pub fn frames\\\\|pub struct WsClient\\\" -A 6 crates/server/tests/ | head -60\", \"description\": \"Read the WsClient\u2026\n- Grep: {\"pattern\": \"fn (wait_for|of_type_since|received|frames)\\\\b\", \"path\": \"crates/server/tests\", \"output_mode\": \"content\", \"-A\": 8}\n- Bash: {\"command\": \"sed -n 195,200p crates/server/src/db/fake.rs; grep -n \\\"pub fn tables\\\" -A 3 crates/server/src/db/fake.rs | head; grep -n \\\"^pub struct FakeTables\\\\|^pub struct FakeData\\\" crates/server/\u2026\n- Bash: {\"command\": \"sed -n 560,640p docs/implicit-states.md | grep -n \\\"cancel\\\\|lapse\\\" | cut -c1-260\", \"description\": \"Find other implicit-state rows about cancel or lapse\"}\n- Bash: {\"command\": \"grep -n \\\"R5476000\\\\|decided by\\\\|now decided\\\\|Decided\\\" docs/implicit-states.md | head -10 | cut -c1-250; sed -n 555,562p docs/implicit-states.md | cut -c1-300\", \"description\": \"Check \u2026\n- Bash: {\"command\": \"sed -n 1322,1336p docs/implicit-states.md | cut -c1-700; grep -n \\\"T8 \\\\|| T8\\\\b\\\" docs/implicit-states.md | head -3 | cut -c1-300\", \"description\": \"See how a later ruling decided an uns\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5535/.bot-plan.md\", \"content\": \"# Draft plan #5535 (opus planner, run 2)\\n\\n## Findings (verified in code at 41f3a023ba)\\n- pg::unread (store.rs:307) \u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/server/tests/api/daily.rs | grep -n \\\"use \\\\|befriend\\\"; grep -n \\\"mod r4233000_read_on_open\\\" -A 12 crates/server/tests/api/daily.rs | head -20; grep -n \\\"async fn t\u2026\n- Bash: {\"command\": \"grep -rln \\\"/api/daily/challenges\\\" crates/server/tests | head; grep -n \\\"async fn person\\\" -A 12 crates/server/tests/api/daily.rs | head -16\", \"description\": \"Find daily challenge creat\u2026\n- Bash: {\"command\": \"grep -n \\\"/api/daily/challenges\\\" -B 30 crates/server/tests/actor/social_live.rs | grep -n \\\"async fn\\\\|empty_test_app\\\\|app_with\\\\|three_friends\\\\|daily/challenges\\\\|json!\\\" | head -20\"\u2026\n- Bash: {\"command\": \"sed -n 1134,1200p crates/server/tests/actor/social_live.rs\", \"description\": \"Read the R4233000 push tests for setup pattern\"}\n- Bash: {\"command\": \"grep -n \\\"^use crate::social::live\\\\|^use crate::notifications\\\\|^use super::live\\\\|live::{\\\" crates/server/src/social/friends.rs crates/server/src/daily/invites.rs\", \"description\": \"Che\u2026\n- Bash: {\"command\": \"grep -rn \\\"&& let Some\\\\|if let (.*, Some\\\" crates/server/src | head -5; grep -n \\\"edition\\\" Cargo.toml crates/server/Cargo.toml | head; cat rust-toolchain.toml; grep -n \\\"enum DailyInvi\u2026\n- Bash: {\"command\": \"grep -o \\\"which needs no push service (\\\\[\\\\[R4039001\\\\]\\\\])\\\\..\\\\{0,200\\\\}\\\" spec/09-architecture/9.5-matchmaking-lifecycle.md; grep -c \\\"which needs no push service\\\" spec/09-architect\u2026\n- Bash: {\"command\": \"grep -rn \\\"SocialPush\\\\b\\\" apps/web/src e2e --include=*.ts --include=*.tsx | grep -v \\\"^apps/web/src/together/socialSocket.ts\\\" | head; grep -n \\\"pub fn friends_request_delete\\\\|pub asyn\u2026\n- Bash: {\"command\": \"sed -n 388,407p apps/web/src/together/socialSocket.test.ts; sed -n 10,22p apps/web/src/net/notifications.ts\", \"description\": \"Check the null-frames list and the FeedKind type\"}\n- Bash: {\"command\": \"git show --stat --format=%s 41f3a023ba | head -20; git show --stat --format=%s 8bc2db09a1 | head -12\", \"description\": \"Check whether recent Patch PRs added fragment files\"}\n- Bash: {\"command\": \"grep -n \\\"ws/social\\\\|lobbyInvite\\\\b\\\\|\\\\\\\"notification\\\\\\\"\\\" docs/v0.3.0/SURFACE.md docs/architecture.md apps/web/README.md 2>/dev/null | head; grep -n \\\"ci-scope\\\\|implicit-states\\\" sc\u2026\n- Bash: {\"command\": \"grep -n \\\"NotificationToast\\\\|socialSocket.ts\\\\|socialPoll.ts\\\" apps/web/README.md | head; sed -n 1056,1062p apps/web/README.md\", \"description\": \"Check web README entries for touched fil\u2026\n- Bash: {\"command\": \"sed -n 788,800p apps/web/README.md\", \"description\": \"Read web README toast description\"}\n- Bash: {\"command\": \"command -v docker && docker info >/dev/null 2>&1 && echo docker-ok || echo no-docker\", \"description\": \"Check whether Docker is available for Postgres tests\"}\n- Bash: {\"command\": \"grep -n \\\"cargo test\\\\|\\\\$1\\\\|FILTER\\\\|ONLY\\\" crates/server/tests/db/run.sh | head\", \"description\": \"Check the Postgres runner for a test filter\"}\n- Bash: {\"command\": \"sed -n 95,140p crates/server/tests/db/run.sh\", \"description\": \"Read how the Postgres runner passes test arguments\"}\n- Bash: {\"command\": \"grep -n \\\"testkit\\\\|\\\\[dev-dependencies\\\\]\\\" crates/server/Cargo.toml | head\", \"description\": \"Check server dev-dependency features\"}\n- Bash: {\"command\": \"grep -rln \\\"socialPoll\\\\|NotificationToast\\\" e2e/cypress 2>/dev/null | head\", \"description\": \"Check e2e specs referencing the toast or social poll\"}\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## Decisions so far\\n- pg: exists-subqueries keyed on to_profile + id::text = subject; new $3::bigint (now) for daily expiry; $2 f64 unchanged.\\n- fake: su\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 3, design across crates: the server and the web client must agree on a new /ws/social frame, beside a change to the unread count's SQL that both stores must match\"} --> ## Goal The feed's unread count (`notificationsUnread`, the bell's dot) counts a `fr\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-11-30T10:39:18Z",
       "owner_why": "handed off from `gpt`: its owner `gpt` has no strong seat, which it needs",
@@ -22578,9 +22570,9 @@
       "provider": "claude-4",
       "queued_at": "2026-11-30T10:10:29Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46402046025",
+      "run_id": "pending:cb8f4c4b-1796036184",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T10:39:18Z",
+      "started_at": "2026-11-30T10:57:02Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22639,9 +22631,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T10:40:13Z",
+    "at": "2026-11-30T10:57:02Z",
     "url": "",
-    "what": "build #5536 on muse"
+    "what": "build #5535 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-30T10:47:14Z",
