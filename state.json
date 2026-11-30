@@ -48124,6 +48124,9 @@
       "2026-11-30T15:58:56Z,claude-6,stream,call,46452192477,13,2026-11-30T20:40:00Z,,,allowed,70,,",
       "2026-11-30T16:01:11Z,claude-6,stream,call,46452192477,23,2026-11-30T20:40:00Z,,,allowed,70,,",
       "2026-11-30T16:56:20Z,claude-6,stream,call,46452192477,71,2026-11-30T20:40:00Z,,,allowed,70,,"
+    ],
+    "runs": [
+      "2026-11-30T16:56:20Z,46452192477,claude-6,opus,build,5535,hard,interrupted,5-hour cap,20.3,42,9430,1352420,1.0153,0,71,,,325.5,claude-8,fresh,cap,2"
     ]
   },
   "version": 1
