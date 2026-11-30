@@ -197,6 +197,7 @@ export default function OwnedCards({
     filter.keywords.size +
     filter.rarities.size +
     filter.excludedSets.size +
+    filter.excludedCosts.size +
     filter.excludedTypes.size +
     filter.excludedTags.size +
     filter.excludedKeywords.size +
