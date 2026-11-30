@@ -1,4 +1,4 @@
-// Polish 6: the pixel half of the card faces (docs/polish/6-cards.md, behaviors B15 and B21). jsdom has no layout, so
+// Polish 6: the pixel half of the card faces (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, behaviors B15 and B21). jsdom has no layout, so
 // apps/web/src/cards/CardFace.test.tsx can only check the DOM; whether a name and a rules box fit their boxes, and
 // whether the board fits BUILD M5-T1's two viewports with the real catalog's names, is measured here, in Chrome:
 //   B15  every catalog card, base and radiant face, as a full CardFace 270 px and 170 px wide.
@@ -42,17 +42,17 @@ const DEFS: readonly CardDef[] = Object.values(CATALOG);
 const SETTLE_TIMEOUT_MS = 15_000;
 
 /**
- * #5491: the most faces one mount holds. The whole catalog in one document (1466 definitions, about 570,000 DOM nodes)
- * cost minutes of the browser's own style and layout per check and more between checks, past the component job's
- * 40 minutes; a catalog-wide check mounts its faces a chunk at a time, and every face is still measured.
+ * #5491: how many faces one mount holds. A document of the whole catalog (1,466 entries, about 570,000 DOM nodes) spent
+ * its time in style and layout and ran this spec past its shard's 40-minute timeout; 150 at a time measured all eight
+ * B15 checks in about 12 minutes, each face still measured once in each check.
  */
 const FACES_PER_MOUNT = 150;
 
-/** `items` in runs of at most `size`, in order. */
-function chunksOf<T>(items: readonly T[], size: number): (readonly T[])[] {
-  const chunks: (readonly T[])[] = [];
-  for (let at = 0; at < items.length; at += size) chunks.push(items.slice(at, at + size));
-  return chunks;
+/** `items` in runs of `size`, the last one shorter. */
+function chunksOf<T>(items: readonly T[], size: number): T[][] {
+  const runs: T[][] = [];
+  for (let at = 0; at < items.length; at += size) runs.push(items.slice(at, at + size));
+  return runs;
 }
 
 /**
@@ -214,13 +214,12 @@ describe("B15: every catalog face fits its name and rules text at 270 px and 170
           const defs = DEFS.filter(setting.measures);
           // Control: an empty catalog fits trivially.
           expect(defs.length, "faces to measure").to.be.greaterThan(0);
-          // Each mount replaces the chunk before it.
-          for (const chunk of chunksOf(defs, FACES_PER_MOUNT)) {
-            cy.mount(<FaceGrid defs={chunk} width={box.width} radiant={face.radiant} />);
-            cy.get("[data-fit-box] > .cf").should("have.length", chunk.length);
-
+          // #5491: a run of FACES_PER_MOUNT faces at a time, each mount replacing the last.
+          for (const run of chunksOf(defs, FACES_PER_MOUNT)) {
+            cy.mount(<FaceGrid defs={run} width={box.width} radiant={face.radiant} />);
+            cy.get("[data-fit-box] > .cf").should("have.length", run.length);
             cy.document({ log: false, timeout: SETTLE_TIMEOUT_MS }).should((doc) => {
-              const problems = chunk.flatMap((def) => fitProblems(doc, def, box, face.radiant));
+              const problems = run.flatMap((def) => fitProblems(doc, def, box, face.radiant));
               expect(problems, `B15 ${face.label} faces at ${box.width}px${setting.label}`).to.deep.equal([]);
             });
           }
@@ -248,12 +247,12 @@ describe("R1017002: every card the homescreen's hand can deal prints whole on a 
         const defs = FAN_DEFS[setting.fullArt ? "on" : "off"].filter(setting.measures);
         // Control: an empty pool fits trivially.
         expect(defs.length, "faces to measure").to.be.greaterThan(0);
-        // Each mount replaces the chunk before it.
-        for (const chunk of chunksOf(defs, FACES_PER_MOUNT)) {
-          cy.mount(<FaceGrid defs={chunk} width={FAN_CARD_MAX_PX} radiant={face.radiant} />);
-          cy.get("[data-fit-box] > .cf").should("have.length", chunk.length);
+        // #5491: a run of FACES_PER_MOUNT faces at a time, each mount replacing the last.
+        for (const run of chunksOf(defs, FACES_PER_MOUNT)) {
+          cy.mount(<FaceGrid defs={run} width={FAN_CARD_MAX_PX} radiant={face.radiant} />);
+          cy.get("[data-fit-box] > .cf").should("have.length", run.length);
           cy.document({ log: false, timeout: SETTLE_TIMEOUT_MS }).should((doc) => {
-            const problems = chunk.flatMap((def) => fitProblems(doc, def, fanBox, face.radiant));
+            const problems = run.flatMap((def) => fitProblems(doc, def, fanBox, face.radiant));
             expect(problems, `R1017002 ${face.label} fan faces at ${String(FAN_CARD_MAX_PX)}px${setting.label}`).to.deep.equal([]);
           });
         }
