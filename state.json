@@ -22554,9 +22554,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-11-30T10:39:18Z",
-      "owner_why": "handed off from `gpt`: its owner `gpt` has no strong seat, which it needs",
+      "owner": "claude-1",
+      "owner_since": "2026-11-30T11:11:08Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` 5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-11-30T15:00:00Z; it can start again only in 2h 48m, more than the 120 minutes an item waits for its owner",
       "paused": {
         "at": "2026-11-30T11:06:25Z",
         "interrupt": "usage",
@@ -22568,13 +22568,13 @@
       "planned_by_id": "claude-4",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-4",
+      "provider": "claude-1",
       "queued_at": "2026-11-30T10:10:29Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "46404735158",
+      "run_id": "pending:54bed7cd-1796037029",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T10:57:02Z",
+      "started_at": "2026-11-30T11:11:08Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -22732,9 +22732,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T11:10:14Z",
+    "at": "2026-11-30T11:11:08Z",
     "url": "",
-    "what": "build #5314 on claude-1"
+    "what": "build #5535 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-30T10:54:24Z",
