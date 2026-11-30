@@ -51,7 +51,7 @@ begin
          ('v0.5.13b', 'dev', 'random', 'ai', 'ai', '{"games": 14}');
   -- A card's co-played map keeps the record where two cards first met: renamed as the record is,
   -- v0.5.13 never read inside v0.5.13b.
-  insert into public.card_totals (patch, source, mode, pilot, card, stats, co)
+  insert into public.card_totals (patch, source, mode, pilot, card, turns, co)
   values ('v0.5.13b', 'dev', 'random', 'ai', 'core-001', '{"n": 14}',
           '{"core-002": [1, 1, "dev:v0.5.13b:learned-v0.5.13-20261110-1:2", 0, 0], "core-003": [1, 0, "e3631000-0000-4000-8000-0000000000aa", 1, 2]}'),
          ('v0.5.13', 'dev', 'random', 'ai', 'core-001', '{"n": 13}', '{"core-002": [1, 1, "dev:v0.5.13:r3631:1", 0, 0]}'),
@@ -122,7 +122,7 @@ begin
   if exists (select 1 from public.game_totals where starts_with(patch, '~')) then
     raise exception 'FAIL (R3631001): a game total kept its passing name';
   end if;
-  select string_agg(patch || '=' || (stats ->> 'n') || ':' || (co #>> '{core-002,2}'), ',' order by patch) into v
+  select string_agg(patch || '=' || (turns ->> 'n') || ':' || (co #>> '{core-002,2}'), ',' order by patch) into v
     from public.card_totals where card = 'core-001' and patch in ('v0.5.12z', 'v0.5.12aa', 'v0.5.12ab', 'v0.5.13', 'v0.5.13b');
   if v <> 'v0.5.12aa=13:dev:v0.5.12aa:r3631:1,v0.5.12ab=14:dev:v0.5.12ab:learned-v0.5.12aa-20261110-1:2,v0.5.12z=12:dev:v0.5.12z:r3631:1' then
     raise exception 'FAIL (R3631001): the card totals are %', v;

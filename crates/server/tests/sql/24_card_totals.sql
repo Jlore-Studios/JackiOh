@@ -25,15 +25,15 @@ begin
   end if;
 
   begin
-    insert into public.card_totals (patch, source, mode, pilot, card, stats)
-    values ('v0.2.3', 'practice', 'random', 'ai', 'core-001', '{}'::jsonb);
+    insert into public.card_totals (patch, source, mode, pilot, card)
+    values ('v0.2.3', 'practice', 'random', 'ai', 'core-001');
     raise exception 'FAIL (R1044000): a card total was filed under the source practice';
   exception
     when check_violation then null;
   end;
   begin
-    insert into public.card_totals (patch, source, mode, pilot, card, stats)
-    values ('v0.2.3', 'dev', 'random', 'bot', 'core-001', '{}'::jsonb);
+    insert into public.card_totals (patch, source, mode, pilot, card)
+    values ('v0.2.3', 'dev', 'random', 'bot', 'core-001');
     raise exception 'FAIL (R1044000): a card total was filed under the pilot bot';
   exception
     when check_violation then null;

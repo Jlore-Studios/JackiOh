@@ -31,8 +31,8 @@ use uuid::Uuid;
 
 use jackioh_engine::wire::{
     CardChoices, CardStats, CardTotal, CoCount, DrillCount, FaceDrills, FirstMet, FirstSeen, GameEventType,
-    GameRecord, ListTotal, PortraitId, RecordsKey, Sparse, StatsFace, StatsTotals, SwingSums, SwingTally, Tally,
-    TotalsKey, parse_game_record, portrait_or_default, sources_of,
+    GameRecord, ListTotal, PortraitId, RecordsKey, Sparse, StatsFace, StatsTotals, SwingSums, SwingTally,
+    Tally, TotalsKey, parse_game_record, portrait_or_default, sources_of,
 };
 use jackioh_engine::{Action, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
@@ -40,8 +40,9 @@ use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 use crate::auth::is_uuid;
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::{
-    CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS, POOL_MIN_CONNECTIONS,
-    POOL_PING_AFTER_IDLE_MS, RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START,
+    CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS,
+    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, RATING_DEVIATION_START, RATING_START,
+    RATING_VOLATILITY_START,
 };
 use crate::db::fake::to_public_player_summary;
 use crate::db::store::{
@@ -5153,7 +5154,10 @@ impl TallyColumn {
 
     /// The fold's update of the column: the delta's value added to the row's (migration 0106's functions).
     fn add(self, column: &str) -> String {
-        let (held, delta) = (format!("public.card_tallies.{column}"), format!("excluded.{column}"));
+        let (held, delta) = (
+            format!("public.card_tallies.{column}"),
+            format!("excluded.{column}"),
+        );
         match self {
             TallyColumn::Count | TallyColumn::Turns => format!("{column} = {held} + {delta}"),
             TallyColumn::Sums => format!("{column} = app.card_tallies_sums_add({held}, {delta})"),
@@ -5199,7 +5203,11 @@ fn sums_literal(sums: &SwingSums) -> Result<Option<String>, StoreError> {
     if sums.is_empty() {
         return Ok(None);
     }
-    if let Some(bucket) = sums.buckets.keys().find(|bucket| !swing_buckets().any(|slot| slot == **bucket)) {
+    if let Some(bucket) = sums
+        .buckets
+        .keys()
+        .find(|bucket| !swing_buckets().any(|slot| slot == **bucket))
+    {
         return Err(StoreError::from(format!(
             "card_tallies: swing bucket {bucket} is outside -{CARD_TALLIES_SWING_BUCKETS}..={CARD_TALLIES_SWING_BUCKETS}"
         )));
@@ -5222,7 +5230,10 @@ fn sums_of(slots: Option<Vec<i64>>) -> Result<SwingSums, StoreError> {
     };
     let bad = |what: &str| StoreError::from(format!("card_tallies: a swing sums column {what}: {slots:?}"));
     if slots.len() != CARD_TALLIES_SWING_SLOTS {
-        return Err(bad(&format!("of {} slots, not {CARD_TALLIES_SWING_SLOTS}", slots.len())));
+        return Err(bad(&format!(
+            "of {} slots, not {CARD_TALLIES_SWING_SLOTS}",
+            slots.len()
+        )));
     }
     let (pairs, rest) = slots.split_at(CARD_TALLIES_SWING_SLOTS - 4);
     let mut sums = SwingSums::default();
@@ -5299,7 +5310,10 @@ async fn card_tallies_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
             let parts = [&total.stats.swing, &total.stats.created_swing];
             for (at, part) in parts.into_iter().enumerate() {
                 let tally = part.get().unwrap_or(&none);
-                for (of, part_sums) in [&tally.played, &tally.acting, &tally.facing].into_iter().enumerate() {
+                for (of, part_sums) in [&tally.played, &tally.acting, &tally.facing]
+                    .into_iter()
+                    .enumerate()
+                {
                     sums[at * SWING_SUMS.len() + of].push(sums_literal(part_sums)?);
                 }
                 made[at].push(if tally.made_acting.is_empty() {
@@ -5333,11 +5347,7 @@ async fn card_tallies_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
         }
         upsert = upsert.bind(made).bind(held);
     }
-    upsert
-        .bind(choices)
-        .execute(&mut **t)
-        .await
-        .map_err(db_error)?;
+    upsert.bind(choices).execute(&mut **t).await.map_err(db_error)?;
     Ok(())
 }
 
@@ -9592,7 +9602,11 @@ mod tests {
         }
         let mut keys: Vec<&String> = wire.as_object().expect("an object").keys().collect();
         keys.retain(|key| *key != "card");
-        assert_eq!(keys.len(), TALLY_FIELDS.len(), "every breakdown has a column: {keys:?}");
+        assert_eq!(
+            keys.len(),
+            TALLY_FIELDS.len(),
+            "every breakdown has a column: {keys:?}"
+        );
 
         let columns = tally_columns();
         assert_eq!(columns.len(), TALLY_COLUMN_COUNT);
@@ -9616,7 +9630,10 @@ mod tests {
         let upsert = card_tallies_upsert_sql();
         let last = format!("${}::", CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT);
         assert!(upsert.contains(&last), "{upsert}");
-        assert!(!upsert.contains(&format!("${}::", CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + 1)));
+        assert!(!upsert.contains(&format!(
+            "${}::",
+            CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + 1
+        )));
     }
 }
 

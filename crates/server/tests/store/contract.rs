@@ -13,9 +13,9 @@ use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 
 use jackioh_engine::wire::{
-    CardStats, CardStatsFilter, CardTotal, DrillCount, FaceTally, GAME_SOURCES, GameMode, GameReport, GameSource,
-    Pilot, PilotFilter, SourceFilter, StatsTotals, Tally, TotalsKey, card_stats, card_stats_of, game_figures_of,
-    game_report, parse_game_record, sources_of,
+    CardStats, CardStatsFilter, CardTotal, DrillCount, FaceTally, GAME_SOURCES, GameMode, GameReport,
+    GameSource, Pilot, PilotFilter, SourceFilter, StatsTotals, Tally, TotalsKey, card_stats, card_stats_of,
+    game_figures_of, game_report, parse_game_record, sources_of,
 };
 use jackioh_engine::{Action, DECK_SIZE, GameRecord, LastBoardEntry, PlayerId};
 use jackioh_server::config::PersonaName;
@@ -6119,14 +6119,23 @@ mod game_records {
             .flat_map(|cards| cards.values())
             .map(|total| &total.stats)
             .collect();
-        assert!(stats.iter().any(|stats| stats.swing.get().is_some()), "a swing tally");
+        assert!(
+            stats.iter().any(|stats| stats.swing.get().is_some()),
+            "a swing tally"
+        );
         assert!(
             stats.iter().any(|stats| stats.created_swing.get().is_some()),
             "a Created swing tally"
         );
         assert!(stats.iter().any(|stats| stats.choices.get().is_some()), "choices");
-        assert!(stats.iter().any(|stats| stats.seen_radiant.games > 0), "seen Radiant");
-        assert!(stats.iter().any(|stats| stats.created_played.games > 0), "a Created play");
+        assert!(
+            stats.iter().any(|stats| stats.seen_radiant.games > 0),
+            "seen Radiant"
+        );
+        assert!(
+            stats.iter().any(|stats| stats.created_played.games > 0),
+            "a Created play"
+        );
         // Records 0 and 2 of a patch file under one key and roll the same outcome; the second's words stand.
         let key = TotalsKey {
             patch: "v0.1.2".to_string(),
@@ -6184,8 +6193,12 @@ mod game_records {
                 .fetch_one(&mut **t)
                 .await
                 .expect("the transaction's counts of card_tallies");
-            let (scans, probes, inserted, updated) =
-                (after.0 - scans, after.1 - probes, after.2 - inserted, after.3 - updated);
+            let (scans, probes, inserted, updated) = (
+                after.0 - scans,
+                after.1 - probes,
+                after.2 - inserted,
+                after.3 - updated,
+            );
             assert_eq!(scans, 0, "the fold scanned card_tallies");
             assert!(updated > 0, "the fold added to no row it had written before");
             assert_eq!(
