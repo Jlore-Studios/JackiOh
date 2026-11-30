@@ -18,7 +18,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// Backends is BACKENDS: each CLI's backend, made for a binary and a login.
 var Backends = map[string]func(binary string, login *logins.Login, popen Popen) Runner{
 	"claude": func(b string, l *logins.Login, p Popen) Runner { return NewClaudeCli(b, l, p) },
 	"codex":  func(b string, l *logins.Login, p Popen) Runner { return NewCodexCli(b, l, p) },
@@ -28,16 +27,16 @@ var Backends = map[string]func(binary string, login *logins.Login, popen Popen) 
 
 var PingPrompt string = "Reply with the word ok."
 
-// PingSystem is the ping's whole system prompt. With it, and no tools, skills or commands, the
-// call is a few hundred tokens of input rather than the CLI's default ~18,000.
+// PingSystem is the ping's whole system prompt: with no tools, skills or commands, the call is a
+// few hundred tokens of input rather than the CLI's default ~18,000.
 var PingSystem string = "Answer in one word."
 
 var PingTimeoutS int = 180
 
 // Ping is `(result line, usage reading)` of the smallest call there is: one turn of `model` (at
-// `effort`, when one is named) in an empty directory, with no tools, skills, commands, MCP
-// servers or saved session and a one-line system prompt, signed in with `token` (else this
-// process's own). `(None, None)` when the CLI could not run. A nil run is subprocess.run.
+// `effort`, when named) in an empty directory, with no tools, skills, commands, MCP servers or
+// saved session and a one-line system prompt, signed in with `token` (else this process's own).
+// `(None, None)` when the CLI could not run. A nil run is subprocess.run.
 func Ping(claudeBin string, model string, run RunFunc /* = subprocess.run */, token string /* = "" */, effort string /* = "" */) (*pyjson.Object, *pyjson.Object) {
 	if run == nil {
 		run = SubprocessRun
@@ -74,14 +73,12 @@ func Ping(claudeBin string, model string, run RunFunc /* = subprocess.run */, to
 	return ParseStream(py.Splitlines(proc.Stdout))
 }
 
-// PingUsage is the Claude subscription's usage now, read off `ping`. nil when the CLI gave no
-// reading.
+// PingUsage is the Claude subscription's usage now, read off `ping`; nil when the CLI gave none.
 func PingUsage(claudeBin string, model string, run RunFunc /* = subprocess.run */, token string /* = "" */, effort string /* = "" */) *pyjson.Object {
 	_, usage := Ping(claudeBin, model, run, token, effort)
 	return usage
 }
 
-// exhaustedReset is _exhausted_reset: the soonest reset of a window that is full, or "".
 func exhaustedReset(usage *pyjson.Object) string {
 	if usage == nil {
 		return ""
@@ -106,7 +103,6 @@ func exhaustedReset(usage *pyjson.Object) string {
 	return soonest
 }
 
-// ownPIDs is every process of this user, or nil where /proc cannot say (then nothing is reaped).
 func ownPIDs() map[int]bool {
 	if info, err := os.Stat("/proc"); err != nil || !info.IsDir() {
 		return nil
@@ -130,7 +126,6 @@ func ownPIDs() map[int]bool {
 	return found
 }
 
-// statFields are the fields of /proc/<pid>/stat after the command's closing parenthesis.
 func statFields(pid int) ([]string, bool) {
 	stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
 	if err != nil {
@@ -143,7 +138,6 @@ func statFields(pid int) ([]string, bool) {
 	return py.Split(string(stat[i+1:])), true
 }
 
-// ancestors is this process and every one above it.
 func ancestors() map[int]bool {
 	found, pid := map[int]bool{}, os.Getpid()
 	for pid > 1 {
@@ -161,7 +155,6 @@ func ancestors() map[int]bool {
 	return found
 }
 
-// belongs is true when `pid` came from the call: it carries the call's marker, or its session.
 func belongs(pid int, marker string, session int, hasSession bool) bool {
 	environ, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/environ")
 	if err != nil {
@@ -181,9 +174,9 @@ func belongs(pid int, marker string, session int, hasSession bool) bool {
 	return hasSession && sid == session
 }
 
-// reap kills what the call left behind (daemons, `nohup`, `setsid`), so nothing the model
-// started can touch the worktree after its session ends. Only processes that carry the call's
-// marker or share its session are touched, never another program of the same user.
+// reap kills what the call left behind (daemons, `nohup`, `setsid`), so nothing the model started
+// can touch the worktree after its session ends. Only processes carrying the call's marker or
+// sharing its session are touched.
 func reap(before map[int]bool, marker string, session int, hasSession bool) {
 	if before == nil {
 		return
@@ -205,7 +198,6 @@ func reap(before map[int]bool, marker string, session int, hasSession bool) {
 	}
 }
 
-// kill is _kill: the CLI's process group asked to end, then made to, and the CLI waited for.
 func kill(proc *process) {
 	if err := syscall.Kill(-proc.pid, syscall.SIGTERM); err == nil && proc.wait(20*time.Second) {
 		return
@@ -216,13 +208,11 @@ func kill(proc *process) {
 	proc.wait(-1)
 }
 
-// Text is _text: a result event's final text, or "".
 func Text(result *pyjson.Object) string {
 	s, _ := result.Get("result").(string)
 	return s
 }
 
-// turns is _turns: a result event's turn count, or nil.
 func turns(result *pyjson.Object) *int {
 	if n, ok := intValue(result.Get("num_turns")); ok {
 		return &n
@@ -230,16 +220,15 @@ func turns(result *pyjson.Object) *int {
 	return nil
 }
 
-// TokenNames is TOKEN_NAMES: a result event's token block under the names one harness-wide
-// shape: Claude's result event carries `input_tokens`, `output_tokens`,
-// `cache_creation_input_tokens` and `cache_read_input_tokens`; Codex's `turn.completed` and
-// agy's result carry subsets.
+// TokenNames: a result event's token block under one harness-wide shape: Claude's carries
+// `input_tokens`, `output_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`;
+// Codex's `turn.completed` and agy's result carry subsets.
 var TokenNames = [][2]string{{"input_tokens", "input"}, {"output_tokens", "output"},
 	{"cache_read_input_tokens", "cache_read"},
 	{"cache_creation_input_tokens", "cache_write"}}
 
-// TokensFromBlock is a result event's token counts as {input, output, cache_read, cache_write},
-// or None when it names none (#695).
+// TokensFromBlock is a result event's token counts as {input, output, cache_read, cache_write}, or
+// None when it names none (#695).
 func TokensFromBlock(block any) *pyjson.Object {
 	b, ok := block.(*pyjson.Object)
 	if !ok || b == nil {
@@ -278,7 +267,6 @@ func CostFromResult(result *pyjson.Object) *float64 {
 	return &f
 }
 
-// writeRedacted is _write_redacted: `source` copied to `target` a line at a time, redacted.
 func writeRedacted(source, target string) {
 	dst, err := os.Create(target)
 	herr.Must(err)
@@ -289,8 +277,7 @@ func writeRedacted(source, target string) {
 	}))
 }
 
-// FakePlan is what a scripted planning call answers when the script gives it no handler of its
-// own.
+// FakePlan is what a scripted planning call answers when the script gives it no handler.
 var FakePlan string = "1. **Goal.** Do what the issue asks.\n2. **Steps.** Change it, test it."
 
 var FakeRunnerName = "fake"
@@ -298,14 +285,13 @@ var FakeRunnerName = "fake"
 // Handler is one scripted call: it receives the request and returns a RunResult.
 type Handler func(request *RunRequest) *RunResult
 
-// FakeRunner replays scripted calls. Each handler receives the request and returns a RunResult.
+// FakeRunner replays scripted calls.
 type FakeRunner struct {
 	Handlers map[string][]Handler
 	Calls    []*RunRequest
 }
 
-// NewFakeRunner is FakeRunner(handlers): each role's handlers in the order they answer, the last
-// one answering every call after.
+// NewFakeRunner: each role's handlers in the order they answer, the last answering every call after.
 func NewFakeRunner(handlers map[string][]Handler /* = None */) *FakeRunner {
 	x := &FakeRunner{Handlers: map[string][]Handler{}}
 	for role, queue := range handlers {
@@ -337,8 +323,7 @@ func (x *FakeRunner) Run(request *RunRequest) *RunResult {
 
 func (x *FakeRunner) Trail(transcript string) string { return "" }
 
-// GetRunner is the backend for `provider` (the first Claude account when there is none), signed
-// in with `login`.
+// GetRunner is the backend for `provider` (the first Claude account when none), signed in with `login`.
 func GetRunner(cfg *config.Config, provider *providers.Provider /* = None */, login *logins.Login /* = None */) Runner {
 	if cfg.Backend == "fake" {
 		return NewFakeRunner(nil)

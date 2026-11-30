@@ -1,20 +1,18 @@
-// Package runner is bot/harness/runner.py.
-//
-// Model calls: one backend per CLI (`claude`, `codex`, `agy`, `muse`), and a scripted
-// fake.
+// Package runner is bot/harness/runner.py: model calls, one backend per CLI (`claude`, `codex`,
+// `agy`, `muse`), and a scripted fake.
 //
 // Every backend runs its CLI the same way (`_Cli._launch`): the prompt on stdin or in a file, the
 // output written straight to a file so a long session never sits in memory, a timeout that kills
 // the whole process group, and afterwards every process the call left behind reaped. The child's
 // environment has every secret stripped (`config.child_env`) and gets back only its own login
 // (`logins.Login.env`). What differs is the command line, how the output is read (the final text,
-// success, the subscription's usage, a refusal and when it resets) and how a transcript is boiled
-// down to a trail for the agent that picks the work up next (`trail`).
+// success, usage, a refusal and when it resets) and how a transcript is boiled down to a trail for
+// the next agent (`trail`).
 //
 // Claude Code takes the system prompt as an appended system prompt and its tool lists as flags.
 // The other CLIs get the system text at the top of the prompt, with a note that the instructions
 // were written for Claude Code, and their own guard rails: Codex's workspace sandbox with the
-// network off; agy's and Muse's own permission switches, inside a job that holds no write token.
+// network off; agy's and Muse's own permission switches, inside a job with no write token.
 package runner
 
 import (
@@ -29,12 +27,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// Words is a case-insensitive search for any of a list of phrases (RATE_LIMIT_WORDS and
-// AUTH_WORDS), as Python's re.IGNORECASE matches them: its MatchString is
-// `bool(PATTERN.search(text))`.
+// Words is a case-insensitive search for any of a list of phrases (as Python's re.IGNORECASE); its
+// MatchString is `bool(PATTERN.search(text))`.
 type Words struct{ re *regexp.Regexp }
 
-// MatchString is whether text holds any of the words.
 func (w *Words) MatchString(text string) bool { return w.re.MatchString(foldI(text)) }
 
 var RateLimitWords = &Words{regexp.MustCompile(
@@ -44,25 +40,24 @@ var RateLimitWords = &Words{regexp.MustCompile(
 		// subscription to increase your limits. Resets in 1h44m44s."
 		`|quota reached|upgrade your subscription to increase your limits` +
 		// Muse, once its week is spent: "API error 429 […]: Subscription quota exhausted. Your usage
-		// window resets at 2026-10-26T00:00:00Z. (rate_limit_error)". Unread, six runs on 2026-10-25
-		// ended as infra and handed their items on (#2272's audit, finding 3).
+		// window resets at 2026-10-26T00:00:00Z. (rate_limit_error)". Unread, six runs on 2026-10-25 ended
+		// as infra and handed their items on (#2272's audit, finding 3).
 		`|quota exhausted|rate_limit_error)`)}
 
-// ResetsAt is RESETS_AT: "resets at 2026-10-26T00:00:00Z" (Muse): when a refusal ends, as a
-// time.
+// ResetsAt: "resets at 2026-10-26T00:00:00Z" (Muse): when a refusal ends, as a time.
 var ResetsAt = regexp.MustCompile(`(?i)resets? at[` + py.SpaceClass + `]+(` + py.DigitClass + `{4}-` + py.DigitClass +
 	py.DigitClass + `-` + py.DigitClass + py.DigitClass + `T` + py.DigitClass + py.DigitClass + `:` + py.DigitClass + py.DigitClass + `(?::` +
 	py.DigitClass + py.DigitClass + `(?:\.` + py.DigitClass + `+)?)?(?:Z|[+-]` + py.DigitClass + py.DigitClass + `:?` + py.DigitClass +
 	py.DigitClass + `))`)
 
-// ResetsIn is RESETS_IN: "Resets in 1h44m44s" (agy), "resets in 3h", "try again in 5 days 2 hours
-// 22 minutes" (Codex): how long a refusal lasts. The Python is the regular expression
+// ResetsIn: "Resets in 1h44m44s" (agy), "resets in 3h", "try again in 5 days 2 hours 22 minutes"
+// (Codex): how long a refusal lasts. The Python regular expression
 //
 //	(?i)(?:resets?|try again) in\s*(?:(\d+)\s*d(?:ays?)?\b)?[\s,]*(?:(\d+)\s*h(?:ours?)?\b|(\d+)h)?
 //	[\s,]*(?:(\d+)\s*m(?:in(?:ute)?s?)?(?![a-z])|(\d+)m(?=\d))?[\s,]*(?:(\d+)\s*s)?
 //
-// whose lookarounds and Unicode `\b` RE2 lacks, so it is matched by hand, part by part, in the
-// order Python's backtracking tries them.
+// has lookarounds and Unicode `\b` RE2 lacks, so it is matched by hand, part by part, in the order
+// Python's backtracking tries them.
 var ResetsIn = resetsInPattern{}
 
 type resetsInPattern struct{}
@@ -117,8 +112,8 @@ func (resetsInPattern) FindStringSubmatch(text string) []string {
 		return nil
 	}
 	boundary := func(p int) bool { return p >= n || !py.IsWord(rs[p]) }
-	// unit is `(\d+)\s*<letter>(?:<rest>)?` and what may follow it: the longest of `options`
-	// that is there, tried in order, its end then checked by `follows`.
+	// unit is `(\d+)\s*<letter>(?:<rest>)?` and what may follow it: the longest of `options` that is
+	// there, its end then checked by `follows`.
 	unit := func(p int, letter string, options []string, follows func(int) bool) (string, int, bool) {
 		num, q := digits(p)
 		if num == "" {
@@ -167,11 +162,11 @@ func (resetsInPattern) FindStringSubmatch(text string) []string {
 // WatchSeconds is how often a running call's usage is looked at (`_Cli._launch`'s watcher).
 var WatchSeconds float64 = 15
 
-// PollSeconds is how often a running call's usage is read again with the CLI's own command, for
-// a CLI whose call streams none (agy, Muse): each reading starts a process of its own.
+// PollSeconds is how often a running call's usage is read again with the CLI's own command, for a
+// CLI whose call streams none (agy, Muse): each reading starts a process.
 var PollSeconds float64 = 600
 
-// UsageTimeoutS is how long one such reading may take before it is given up.
+// UsageTimeoutS is how long one such reading may take.
 var UsageTimeoutS int = 90
 
 var AuthWords = &Words{regexp.MustCompile(
@@ -186,32 +181,29 @@ var AuthWords = &Words{regexp.MustCompile(
 
 var UsageWindows = []string{"five_hour", "seven_day"}
 
-// CallMarker is set in every model call's environment, so the processes it leaves behind can be
-// found.
+// CallMarker is set in every model call's environment, so the processes it leaves can be found.
 var CallMarker string = "JACKIOH_BOT_CALL"
 
 // ActionsFiles are the Actions file-command variables: a process holding one can set the
 // environment, path or outputs of the job's later steps, so the model never sees them.
 var ActionsFiles = []string{"GITHUB_ENV", "GITHUB_PATH", "GITHUB_OUTPUT", "GITHUB_STATE", "GITHUB_STEP_SUMMARY"}
 
-// QuietEnv is no telemetry, error reporting or update checks: the session talks to the API and
-// nothing else.
+// QuietEnv: no telemetry, error reporting or update checks.
 var QuietEnv = map[string]string{"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_AUTOUPDATER": "1"}
 
 var ExitTimeout int = 124
 
 var ExitNotFound int = 127
 
-// defaultPark is DEFAULT_PARK: when a refusal names no reset time, try again after this long.
-// It lives in providers (providers.DefaultPark), which the Python imported from here lazily: the one
-// import cycle Go would not allow.
+// defaultPark: when a refusal names no reset time, try again after this long. It lives in
+// providers (providers.DefaultPark) to avoid an import cycle.
 var defaultPark = providers.DefaultPark
 
-// ErrorLines is how many of a failed CLI's last stderr lines its error keeps (`stderr_error`).
+// ErrorLines is how many of a failed CLI's last stderr lines its error keeps.
 var ErrorLines int = 20
 
-// jsonMessage is the message in a JSON error body: its `message`, `error`, `detail` or
-// `error_description`, looked for inside a nested `error` object too.
+// jsonMessage is the message in a JSON error body: `message`, `error`, `detail` or
+// `error_description`, also inside a nested `error` object.
 func jsonMessage(body any) string {
 	if s, ok := body.(string); ok {
 		return py.Strip(s)
@@ -235,9 +227,8 @@ func jsonMessage(body any) string {
 }
 
 // StderrError is what a failed CLI said on stderr: the message of the JSON error body it ended
-// with, when it ended with one (a CLI may print `{"error": {"message": ...}}` over several lines,
-// so its last line alone is a bare `}`, #317 part 1), else its last `ERROR_LINES` lines, else
-// `fallback`.
+// with (a CLI may print `{"error": {"message": ...}}` over several lines, so its last line alone is
+// a bare `}`, #317 part 1), else its last `ERROR_LINES` lines, else `fallback`.
 func StderrError(stderr string, fallback string) string {
 	var lines []string
 	for _, line := range py.Splitlines(stderr) {
@@ -264,8 +255,7 @@ func StderrError(stderr string, fallback string) string {
 	return strings.Join(lines[max(0, len(lines)-ErrorLines):], "\n")
 }
 
-// resetsInMinutes is the minutes a "resets in 1h44m44s" names, a started minute counted whole;
-// false for none.
+// resetsInMinutes is the minutes a "resets in 1h44m44s" names, a started minute counted whole.
 func resetsInMinutes(text string) (int, bool) {
 	match := ResetsIn.FindStringSubmatch(text)
 	if match == nil {
@@ -290,8 +280,8 @@ func resetsInMinutes(text string) (int, bool) {
 	return max(1, (days*24+hours+hours2)*60+minutes+minutes2+extra), true
 }
 
-// ParkFor is how long a refused CLI is left alone: until the reset its message names (as a time,
-// or as a wait plus a minute), or an hour when it names none.
+// ParkFor is how long a refused CLI is left alone: until the reset its message names, or an hour
+// when it names none.
 func ParkFor(error_ string) string {
 	if at := ResetsAt.FindStringSubmatch(error_); at != nil {
 		if resets, ok := fromISOFormat(strings.ReplaceAll(at[1], "Z", "+00:00")); ok {
@@ -305,9 +295,8 @@ func ParkFor(error_ string) string {
 	return "+PT" + py.Str(total+1) + "M"
 }
 
-// fromISOFormat is datetime.fromisoformat for what ResetsAt captures (a date, `T` or `t`, a time
-// to the minute or finer, an offset): false where Python raises ValueError (a digit not ASCII, a
-// field out of range, an offset a day or more).
+// fromISOFormat is datetime.fromisoformat for what ResetsAt captures: false where Python raises
+// ValueError (a digit not ASCII, a field out of range, an offset a day or more).
 func fromISOFormat(s string) (time.Time, bool) {
 	for i := 0; i < len(s); i++ {
 		if s[i] > 0x7f {
@@ -351,7 +340,6 @@ func fromISOFormat(s string) (time.Time, bool) {
 	return time.Date(year, time.Month(month), day, hour, minute, second, 0, zone), true
 }
 
-// daysIn is the number of days in a month of the Gregorian calendar.
 func daysIn(year, month int) int {
 	return time.Date(year, time.Month(month)+1, 0, 0, 0, 0, 0, time.UTC).Day()
 }
@@ -359,7 +347,6 @@ func daysIn(year, month int) int {
 // TrailEntries and TrailChars are how much of a transcript the next agent is shown (`trail`).
 var TrailEntries int = 40
 
-// TrailChars: see TrailEntries.
 var TrailChars int = 6000
 
 var CLINote string = "## You are running in the {cli} CLI\n\nThese instructions were written for Claude Code. Where they mention subagents, `TodoWrite`,\n`EnterWorktree` or another tool you do not have, do that work yourself, one step after another.\n`CLAUDE.md` binds you exactly as it binds Claude: read it, and `AGENTS.md`, before you change\nanything."
@@ -376,18 +363,16 @@ type RunRequest struct {
 	Model           string
 	Effort          string
 	Transcript      string
-	// ExtraDirs are directories outside `cwd` the session may need to write (a worktree's git
-	// directory).
+	// ExtraDirs are directories outside `cwd` the session may need to write (a worktree's git dir).
 	ExtraDirs []string
 	// UsageStop is asked with each usage reading the CLI streams while the call runs (Claude's
-	// `rate_limit_event`): a reason stops the call there, "" (None) lets it go on.
+	// `rate_limit_event`): a reason stops the call, "" lets it go on.
 	UsageStop func(*pyjson.Object) string
-	// UsageSeen is given each usage reading the call's watch sees, as UsageStop is, whether or not
-	// it stops anything: the run keeps them for the usage history (#2749). nil sees none.
+	// UsageSeen is given each usage reading the call's watch sees, whether or not it stops anything:
+	// the run keeps them for the usage history (#2749). nil sees none.
 	UsageSeen func(*pyjson.Object)
-	// Resume is the id of an earlier session this call goes on in (`claude --resume`, #2748),
-	// "" for a fresh one. Only Claude's backend reads it: Codex's `codex exec resume <id>`, and
-	// whatever Muse and agy offer, would each go in its own Argv.
+	// Resume is the id of an earlier session this call goes on in (`claude --resume`, #2748), "" for a
+	// fresh one. Only Claude's backend reads it.
 	Resume string
 }
 
@@ -403,20 +388,17 @@ type RunResult struct {
 	ResetAt   string
 	TimedOut  bool
 	Extra     *pyjson.Object
-	// InfraHint is the backend knows the CLI could not run at all (its exit code says so).
+	// InfraHint: the backend knows the CLI could not run at all (its exit code says so).
 	InfraHint bool
-	// Tokens are this call's token counts ({input, output, cache_read, cache_write}), when its
-	// CLI reports any (#695: Claude's result event, Codex's turn.completed, agy's result).
+	// Tokens are this call's token counts, when its CLI reports any (#695).
 	Tokens *pyjson.Object
-	// CostUSD is this call's cost in USD, when its CLI reports one (Claude's `total_cost_usd`).
+	// CostUSD is this call's cost in USD, when its CLI reports one.
 	CostUSD *float64
-	// SessionID is the session the call ran in, when its CLI names it (Claude's stream-json does,
-	// in its init and result events): what a later run resumes (#2748).
+	// SessionID is the session the call ran in, when its CLI names it: what a later run resumes (#2748).
 	SessionID string
 }
 
-// NewRunResult is RunResult(ok, text) with the dataclass's defaults; set the other fields on
-// what it returns.
+// NewRunResult is RunResult(ok, text) with its defaults; set the other fields on what it returns.
 func NewRunResult(ok bool, text string) *RunResult {
 	return &RunResult{OK: ok, Text: text, Extra: pyjson.New()}
 }
@@ -439,8 +421,6 @@ func (x *RunResult) RateLimited() bool {
 	return !x.OK && RateLimitWords.MatchString(x.Error)
 }
 
-// epochISO is _epoch_iso: a reset time as ISO UTC (seconds since the epoch, as a number or
-// digits) or the text itself; false for None.
 func epochISO(value any) (string, bool) {
 	switch v := value.(type) {
 	case int:
@@ -460,8 +440,8 @@ func epochISO(value any) (string, bool) {
 	return "", false
 }
 
-// unixISO is datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), whose
-// microseconds Python rounds half to even before the seconds are shown.
+// unixISO is datetime.fromtimestamp(t, utc).strftime("%Y-%m-%dT%H:%M:%SZ"); Python rounds the
+// microseconds half to even before the seconds are shown.
 func unixISO(t float64) string {
 	sec, frac := math.Modf(t)
 	us := math.RoundToEven(frac * 1e6)
@@ -481,8 +461,7 @@ func isoOrNone(value any) any {
 	return nil
 }
 
-// UsageFromEvent is one `rate_limit_event` as `{five_hour: {...}, seven_day: {...}, status}`,
-// or None.
+// UsageFromEvent is one `rate_limit_event` as `{five_hour: {...}, seven_day: {...}, status}`, or None.
 func UsageFromEvent(event *pyjson.Object) *pyjson.Object {
 	info, ok := event.Get("rate_limit_info").(*pyjson.Object)
 	if !ok || info == nil {
@@ -515,7 +494,7 @@ func UsageFromEvent(event *pyjson.Object) *pyjson.Object {
 	return usage
 }
 
-// jsonLine is one line as _json_lines reads it: the JSON object it holds, or nil.
+// jsonLine is the JSON object one line holds, or nil.
 func jsonLine(line string) *pyjson.Object {
 	text := py.Strip(line)
 	if !strings.HasPrefix(text, "{") {
@@ -529,7 +508,6 @@ func jsonLine(line string) *pyjson.Object {
 	return obj
 }
 
-// jsonLines is _json_lines: the JSON objects among lines.
 func jsonLines(lines []string) []*pyjson.Object {
 	var out []*pyjson.Object
 	for _, line := range lines {
@@ -574,7 +552,6 @@ func ParseStream(lines []string) (*pyjson.Object, *pyjson.Object) {
 	return p.result, p.usage
 }
 
-// Clip is _clip: text on one line, cut to `limit` characters with an ellipsis.
 func Clip(text any, limit int /* = 300 */) string {
 	shown := ""
 	if pyjson.Truthy(text) {
@@ -587,7 +564,6 @@ func Clip(text any, limit int /* = 300 */) string {
 	return py.SliceTo(flat, limit-1) + "…"
 }
 
-// trailText is _trail_text: the last entries, as a list, redacted.
 func trailText(entries []string) string {
 	shown := entries[max(0, len(entries)-TrailEntries):]
 	lines := make([]string, len(shown))
@@ -597,7 +573,6 @@ func trailText(entries []string) string {
 	return redact.Redact(py.SliceFrom(strings.Join(lines, "\n"), -TrailChars), nil)
 }
 
-// Read is _read: a file's text, "" when it cannot be read.
 func Read(path string) string {
 	text, err := py.ReadText(path)
 	if err != nil {
