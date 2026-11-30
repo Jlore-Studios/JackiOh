@@ -1663,10 +1663,13 @@ fn reference_to(ty: &str) -> Option<(bool, &str)> {
     })
 }
 
-/// Whether `signature` (a function's header, joined onto one line) looks a card up in a state: two
-/// parameters, a `&GameState` and a `&str`, and a `&CardInstance` back, the state and the card both
-/// `mut` or neither, whatever the names and lifetimes.
-fn is_state_lookup(signature: &str) -> bool {
+/// Whether `signature` (a function's header, joined onto one line) and `body` look a card up in a
+/// state: two parameters, a `&GameState` and a `&str`, and a `&CardInstance` back, the state and the
+/// card both `mut` or neither, whatever the names and lifetimes. It also matches an owned
+/// `CardInstance` back from a `&GameState` when the body calls `find_instance`: a copy of `live`. A
+/// reader of one pile is left alone on purpose, since its panic is the test's check of where the
+/// card lies (#5501).
+fn is_state_lookup(signature: &str, body: &str) -> bool {
     let Some((params, returns)) = signature.split_once("->") else {
         return false;
     };
@@ -1682,15 +1685,19 @@ fn is_state_lookup(signature: &str) -> bool {
         return false;
     };
     let returns = returns.split('{').next().unwrap_or("");
-    reference_to(&id) == Some((false, "str"))
-        && matches!(
-            (reference_to(&state), reference_to(returns)),
-            (Some((a, "GameState")), Some((b, "CardInstance"))) if a == b
-        )
+    let by_reference = matches!(
+        (reference_to(&state), reference_to(returns)),
+        (Some((a, "GameState")), Some((b, "CardInstance"))) if a == b
+    );
+    let by_value = returns.trim() == "CardInstance"
+        && reference_to(&state) == Some((false, "GameState"))
+        && body.contains("find_instance(");
+    reference_to(&id) == Some((false, "str")) && (by_reference || by_value)
 }
 
 /// The 1-based header lines of `text`'s state lookups (`is_state_lookup`), `//` comments aside: a
-/// copy of the harness's `live` or `live_mut` under any name.
+/// copy of the harness's `live` or `live_mut` under any name. A function's body is read down to the
+/// first closing line at its header's indentation.
 fn state_lookup_definitions(text: &str) -> Vec<usize> {
     let code: Vec<&str> = text
         .lines()
@@ -1703,7 +1710,21 @@ fn state_lookup_definitions(text: &str) -> Vec<usize> {
                     .iter()
                     .position(|line| line.contains(['{', ';']))
                     .map_or(code.len(), |offset| index + offset + 1);
-                is_state_lookup(&code[index..end].concat())
+                let indent = |line: &str| line.len() - line.trim_start().len();
+                let body = if code[end - 1].trim_end().ends_with('}') {
+                    code[end - 1].to_string()
+                } else if !code[end - 1].contains('{') {
+                    String::new()
+                } else {
+                    let close = (end..code.len())
+                        .find(|&line| {
+                            indent(code[line]) == indent(code[index])
+                                && code[line].trim_start().starts_with('}')
+                        })
+                        .map_or(code.len(), |line| line + 1);
+                    code[end..close].join("\n")
+                };
+                is_state_lookup(&code[index..end].concat(), &body)
             }
         })
         .map(|index| index + 1)
@@ -1820,7 +1841,7 @@ fn helpers_each_test_takes_its_shared_helpers_from_their_home() {
     let homes: Vec<&str> = SHARED_TEST_HELPERS.iter().map(|row| row.home).collect();
     assert!(
         copies.is_empty(),
-        "a test defines its own copy of a shared helper, nonce counter or sink bench, looks a card up in a state under a name of its own, or reads a prompt's Mode options by hand (#1777, #1826, #1997, #2023, #2024, #3796, #3827, #3913): import the one in {homes:?} or {PICK_HOME}, or give a helper whose body differs another name: {copies:?}"
+        "a test defines its own copy of a shared helper, nonce counter or sink bench, looks a card up in a state under a name of its own, or reads a prompt's Mode options by hand (#1777, #1826, #1997, #2023, #2024, #3796, #3827, #3913, #5501): import the one in {homes:?} or {PICK_HOME}, or give a helper whose body differs another name: {copies:?}"
     );
 }
 
@@ -1929,6 +1950,25 @@ fn helpers_the_lookup_scan_finds_each_state_lookup() {
         r#"    find_instance(state, id).expect("the card")"#,
         "}",
         "fn owned(state: &GameState, id: &str) -> CardInstance {",
+        r#"    find_instance(state, id).cloned().unwrap_or_else(|| panic!("no card {id}"))"#,
+        "}",
+        "fn owned_wrapped(",
+        "    state: &GameState,",
+        "    id: &str,",
+        ") -> CardInstance {",
+        "    let found = find_instance(state, id);",
+        r#"    found.cloned().expect("the card")"#,
+        "}",
+        "fn owned_inline(state: &GameState, id: &str) -> CardInstance { find_instance(state, id).cloned().unwrap() }",
+        "    fn owned_nested(state: &GameState, id: &str) -> CardInstance {",
+        r#"        find_instance(state, id).cloned().expect("the card")"#,
+        "    }",
+        "fn pile(state: &GameState, id: &str) -> CardInstance {",
+        r#"    state.players.p1.graveyard.iter().find(|card| card.id == id).cloned().expect("in the graveyard")"#,
+        "}",
+        "fn owned_mut(state: &mut GameState, id: &str) -> CardInstance {",
+        r#"    find_instance(state, id).cloned().expect("the card")"#,
+        "}",
         "fn in_lane<'a>(state: &'a GameState, lane: i32) -> &'a CardInstance {",
         "fn mixed<'a>(state: &'a GameState, id: &str) -> &'a mut CardInstance {",
         "fn seat<'a>(state: &'a GameState, id: &str) -> &'a PlayerState {",
@@ -1937,7 +1977,7 @@ fn helpers_the_lookup_scan_finds_each_state_lookup() {
         r#"    let card = by_id(&state, "c1");"#,
     ]
     .join("\n");
-    assert_eq!(state_lookup_definitions(&text), [1, 4, 7]);
+    assert_eq!(state_lookup_definitions(&text), [1, 4, 7, 13, 16, 23, 24]);
 }
 
 #[test]
@@ -2001,11 +2041,17 @@ fn helpers_the_check_refuses_a_copy_in_each_covered_directory() {
         ") -> &'a CardInstance {",
         "    find(state, id)",
         "}",
+        "fn owned_found(state: &GameState, id: &str) -> CardInstance {",
+        r#"    find_instance(state, id).cloned().expect("the card")"#,
+        "}",
+        "fn pile(state: &GameState, id: &str) -> CardInstance {",
+        r#"    state.players.p1.hand.iter().find(|card| card.id == id).cloned().expect("in hand")"#,
+        "}",
     ]
     .join("\n");
     for dir in LOOKUP_READERS {
         write(&format!("{dir}/lookup_copy.rs"), &lookups);
-        expected.extend([1, 2, 3].map(|line| format!("{dir}/lookup_copy.rs:{line}")));
+        expected.extend([1, 2, 3, 9].map(|line| format!("{dir}/lookup_copy.rs:{line}")));
     }
     write(
         "crates/cards/mode_copy.rs",

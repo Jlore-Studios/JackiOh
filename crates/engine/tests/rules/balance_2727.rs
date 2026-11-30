@@ -13,7 +13,9 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::zones::is_locked;
 
 use super::fixtures::catalog::spell_def;
-use super::fixtures::harness::{act, act_result, apply_now, both, events_of_type, put, set_library, slot};
+use super::fixtures::harness::{
+    act, act_result, apply_now, both, events_of_type, live, put, set_library, slot,
+};
 use super::fixtures::keywords_783::{
     cloak_units, cloaked_unit, crater_field, crater_trap, crater_unit, plain_spell, plain_unit,
     register_keywords_783,
@@ -145,14 +147,9 @@ fn locked_count(state: &GameState) -> usize {
         .count()
 }
 
-/// The card as it stands now.
-fn now(state: &GameState, id: &str) -> CardInstance {
-    must(find_instance(state, id).cloned(), "the card")
-}
-
 /// One Buff or Nerf on `id`, drawn from the match rng at the state's cursor.
 fn tune(state: &mut GameState, id: &str, direction: TuneDirection) {
-    let card = now(state, id);
+    let card = live(state, id);
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
     {
@@ -193,7 +190,7 @@ fn tuned_each(state: &GameState, id: &str, direction: TuneDirection) -> Vec<Game
 
 /// The keyword kinds the card has of its own: printed, given or tuned, no aura's.
 fn own_kinds(state: &GameState, id: &str) -> Vec<KeywordKind> {
-    card_keywords(state, &now(state, id))
+    card_keywords(state, &live(state, id))
         .iter()
         .map(Keyword::kind)
         .collect()
@@ -201,7 +198,7 @@ fn own_kinds(state: &GameState, id: &str) -> Vec<KeywordKind> {
 
 /// Whether the card's tuning adds a keyword of this kind (a Buff's or a Nerf's addition).
 fn tuning_adds(state: &GameState, id: &str, kind: KeywordKind) -> bool {
-    now(state, id)
+    live(state, id)
         .tuning
         .and_then(|tuning| tuning.add_keywords)
         .is_some_and(|added| added.iter().any(|keyword| keyword.kind() == kind))
@@ -213,7 +210,7 @@ fn lend_cloaked(state: &mut GameState) -> CardInstance {
     if let Some(card) = find_instance_mut(state, &lender.id) {
         card.face_up = Some(true);
     }
-    now(state, &lender.id)
+    live(state, &lender.id)
 }
 
 mod r2727000_a_buff_in_a_hand_may_give_cloaked {
@@ -230,7 +227,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
             assert_eq!(face_down_offered(&state, &card.id, P1), Vec::<Value>::new());
 
             let mut state = tuned_where(&state, &card.id, TuneDirection::Upgrade, |tuned| {
-                is_cloaked(tuned, &now(tuned, &card.id))
+                is_cloaked(tuned, &live(tuned, &card.id))
             });
             assert!(own_kinds(&state, &card.id).contains(&KeywordKind::Cloaked));
             assert!(tuning_adds(&state, &card.id, KeywordKind::Cloaked));
@@ -294,7 +291,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
         let cloaked = in_hand(&mut state, &cloaked_unit().id, P1);
         for card in [&trap, &field_trap, &vanilla] {
             for tuned in tuned_each(&state, &card.id, TuneDirection::Upgrade) {
-                assert!(!is_cloaked(&tuned, &now(&tuned, &card.id)), "{}", card.def_id);
+                assert!(!is_cloaked(&tuned, &live(&tuned, &card.id)), "{}", card.def_id);
                 assert_eq!(face_down_offered(&tuned, &card.id, P1), Vec::<Value>::new());
             }
         }
@@ -374,13 +371,13 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
         let mut state = tuned_where(&state, &card.id, TuneDirection::Upgrade, |tuned| {
             tuning_adds(tuned, &card.id, KeywordKind::Cloaked)
         });
-        let mut gone = now(&state, &lender.id);
+        let mut gone = live(&state, &lender.id);
         jackioh_engine::zones::remove_from_any_zone(&mut state, &mut gone);
 
         // The aura has left: a fresh Unit in hand is plain, the Buffed one keeps its own Cloaked.
         let other = in_hand(&mut state, &plain_unit().id, P1);
         assert!(!is_cloaked(&state, &other));
-        assert!(is_cloaked(&state, &now(&state, &card.id)));
+        assert!(is_cloaked(&state, &live(&state, &card.id)));
         assert!(!face_down_offered(&state, &card.id, P1).is_empty());
     }
 
@@ -390,7 +387,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
         in_hand(&mut state, &plain_unit().id, P1);
         let card = in_hand(&mut state, &plain_unit().id, P1);
         let mut state = tuned_where(&state, &card.id, TuneDirection::Upgrade, |tuned| {
-            is_cloaked(tuned, &now(tuned, &card.id))
+            is_cloaked(tuned, &live(tuned, &card.id))
         });
         let set = cloak(&mut state, &card.id, 2);
         apply_now(
@@ -427,7 +424,7 @@ mod r2727000_a_nerf_in_a_hand_takes_off_its_own_cloaked {
         let printed = in_hand(&mut state, &cloaked_unit().id, P1);
         assert!(!face_down_offered(&state, &printed.id, P1).is_empty());
         let state = tuned_where(&state, &printed.id, TuneDirection::Degrade, |tuned| {
-            !is_cloaked(tuned, &now(tuned, &printed.id))
+            !is_cloaked(tuned, &live(tuned, &printed.id))
         });
         assert_eq!(face_down_offered(&state, &printed.id, P1), Vec::<Value>::new());
 
@@ -436,10 +433,10 @@ mod r2727000_a_nerf_in_a_hand_takes_off_its_own_cloaked {
         in_hand(&mut state, &plain_unit().id, P1);
         let card = in_hand(&mut state, &plain_unit().id, P1);
         let state = tuned_where(&state, &card.id, TuneDirection::Upgrade, |tuned| {
-            is_cloaked(tuned, &now(tuned, &card.id))
+            is_cloaked(tuned, &live(tuned, &card.id))
         });
         let state = tuned_where(&state, &card.id, TuneDirection::Degrade, |tuned| {
-            !is_cloaked(tuned, &now(tuned, &card.id))
+            !is_cloaked(tuned, &live(tuned, &card.id))
         });
         assert!(!tuning_adds(&state, &card.id, KeywordKind::Cloaked));
         assert_eq!(face_down_offered(&state, &card.id, P1), Vec::<Value>::new());
@@ -451,7 +448,7 @@ mod r2727000_a_nerf_in_a_hand_takes_off_its_own_cloaked {
         let unit = in_hand(&mut state, &plain_unit().id, P1);
         let spell = in_hand(&mut state, &plain_spell().id, P1);
         for tuned in tuned_each(&state, &unit.id, TuneDirection::Degrade) {
-            assert!(is_cloaked(&tuned, &now(&tuned, &unit.id)));
+            assert!(is_cloaked(&tuned, &live(&tuned, &unit.id)));
         }
         for tuned in tuned_each(&state, &spell.id, TuneDirection::Degrade) {
             assert!(!own_kinds(&tuned, &spell.id).contains(&KeywordKind::Cloaked));
@@ -463,7 +460,7 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
     use super::*;
 
     fn has_crater(state: &GameState, id: &str) -> bool {
-        unit_has(state, &now(state, id), KeywordKind::Crater)
+        unit_has(state, &live(state, id), KeywordKind::Crater)
     }
 
     #[test]

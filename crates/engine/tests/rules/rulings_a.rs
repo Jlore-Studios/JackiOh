@@ -3,7 +3,7 @@
 //! constant in `config.rs` and the behavior it drives.
 //!
 //! Every fixture def and script is this file's own (BUILD §0, CLAUDE.md). A card a helper hands back
-//! is a copy: write through `edit` and re-read with `instance_in`.
+//! is a copy: write through `edit` and re-read with `live`.
 //! Surface contract: docs/v0.3.0/SURFACE.md §4.1, §8.
 
 use std::borrow::Borrow;
@@ -16,7 +16,7 @@ use jackioh_engine::subsystems::scorer::{ScorerOptions, ZEPHYRS_INDEX, candidate
 use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{
-    both, events_json, ids, in_hand, json_of, new_game, put, set_library, sink_for, slot, spread,
+    both, events_json, ids, in_hand, json_of, live, new_game, put, set_library, sink_for, slot, spread,
 };
 use super::fixtures::scripts::infinite_reserves;
 
@@ -538,10 +538,6 @@ fn at<T: Clone>(list: &[T], index: usize) -> T {
     must(list.get(index).cloned(), &format!("item {index}"))
 }
 
-fn instance_in(state: &GameState, id: &str) -> CardInstance {
-    must(find_instance(state, id).cloned(), &format!("instance {id}"))
-}
-
 fn edit(state: &mut GameState, card: &CardInstance, change: impl FnOnce(&mut CardInstance)) {
     change(must(
         find_instance_mut(state, &card.id),
@@ -625,7 +621,7 @@ fn play(state: &GameState, instance_id: &str, nonce: &str) -> ReduceResult {
 
 /// Enough damage to take a unit to 0 health, then the state check that collects it (§4.5).
 fn kill_and_check(state: &mut GameState, unit: &CardInstance) -> Vec<GameEvent> {
-    let live = instance_in(state, &unit.id);
+    let live = live(state, &unit.id);
     let max_health = unit_view(state, &live).max_health;
     edit(state, unit, |card| card.damage = max_health);
     let mut events = Vec::new();
@@ -876,7 +872,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         let mut state = playing("r6");
         let unit = put(&mut state, BODY, slot(P1, UNITS, 1), json!({}));
         edit(&mut state, &unit, |card| card.position = Some(Position::Def));
-        let unit = instance_in(&state, &unit.id);
+        let unit = live(&state, &unit.id);
 
         assert_eq!(
             refusal(why_cannot_attack(&state, &unit, &hero(P2))),
@@ -891,7 +887,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         );
         assert_eq!(result.error, None);
 
-        let switched = instance_in(&result.state, &unit.id);
+        let switched = live(&result.state, &unit.id);
         assert_eq!(switched.position, Some(Position::Atk));
         assert_eq!(
             json_of(switched.exertion),
@@ -1044,7 +1040,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         let drawn = must(from_library, "token from library");
         assert!(state.players.p1.hand.iter().any(|card| card.id == drawn.id));
         // Leaving the hand any other way — here, shuffled back — ends it.
-        let mut drawn = instance_in(&state, &drawn.id);
+        let mut drawn = live(&state, &drawn.id);
         assert_eq!(
             move_to_zone(&mut state, &mut drawn, OffFieldZone::Library, Default::default()),
             MoveResult::Vanished
@@ -1074,7 +1070,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::steal(json_as(json!({ "instanceId": victim.id }))),
             run_by(P1),
         );
-        let stolen = instance_in(&state, &victim.id);
+        let stolen = live(&state, &victim.id);
         assert_eq!(stolen.controller, P1);
         assert_eq!(stolen.owner, P2);
 
@@ -1082,7 +1078,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         assert_eq!(ids(&state.players.p1.graveyard), vec![victim.id.clone()]);
         assert!(state.players.p2.graveyard.is_empty());
         // R2618000: it died on p1's side, so it is p1's card in p1's graveyard from then on.
-        let dead = instance_in(&state, &victim.id);
+        let dead = live(&state, &victim.id);
         assert_eq!((dead.owner, dead.controller), (P1, P1));
         assert_eq!(dead.zone, Zone::Graveyard { player: P1 });
     }
@@ -1103,7 +1099,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             must(card_at(&state, slot(P1, UNITS, 1)), "top of pile").id,
             top.id
         );
-        let buried = instance_in(&state, &buried.id);
+        let buried = live(&state, &buried.id);
         assert!(!is_active_on_field(&state, &buried));
         assert_eq!(ids(active_units_of(&state, P1)), vec![top.id.clone()]);
         assert_eq!(ids(dormant_units_of(&state, P1)), vec![buried.id.clone()]);
@@ -1154,7 +1150,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             must(card_at(&state, slot(P2, UNITS, 5)), "crossed unit").id,
             crosser.id
         );
-        let crossed = instance_in(&state, &crosser.id);
+        let crossed = live(&state, &crosser.id);
         assert_eq!(crossed.controller, P2);
         assert_eq!(crossed.owner, P1);
         assert_eq!(crossed.damage, 1);
@@ -1199,7 +1195,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         };
         assert_eq!(radiant_result.bounced, vec![bouncer.id.clone()]);
         assert!(ids(&radiant.players.p1.hand).contains(&bouncer.id));
-        assert_eq!(instance_in(&radiant, &bouncer.id).cost_override, Some(0));
+        assert_eq!(live(&radiant, &bouncer.id).cost_override, Some(0));
     }
 
     #[test]
@@ -1242,8 +1238,8 @@ mod spec_11_rulings_r1_r42_m3_gate {
             must(card_at(&state, slot(P2, UNITS, 2)), "unstolen unit").id,
             stays.id
         );
-        assert_eq!(instance_in(&state, &stays.id).controller, P2);
-        assert_eq!(instance_in(&state, &stays.id).marked_destroyed, Some(true));
+        assert_eq!(live(&state, &stays.id).controller, P2);
+        assert_eq!(live(&state, &stays.id).marked_destroyed, Some(true));
     }
 
     #[test]
@@ -1425,9 +1421,9 @@ mod spec_11_rulings_r1_r42_m3_gate {
 
         let heal = || effects::heal(json_as(json!({ "target": { "of": "chosen" }, "amount": 20 })));
         run(&mut state, heal(), targeting(P1, pick(&foe)));
-        assert_eq!(instance_in(&state, &foe.id).damage, 0);
+        assert_eq!(live(&state, &foe.id).damage, 0);
         run(&mut state, heal(), targeting(P1, pick(&ally)));
-        assert_eq!(instance_in(&state, &ally.id).damage, 0);
+        assert_eq!(live(&state, &ally.id).damage, 0);
         run(
             &mut state,
             heal(),
@@ -1447,7 +1443,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::switch_position_of(json_as(json!({ "target": { "of": "chosen" }, "to": "DEF" }))),
             targeting(P1, pick(&unit)),
         );
-        let switched = instance_in(&state, &unit.id);
+        let switched = live(&state, &unit.id);
         assert_eq!(switched.position, Some(Position::Def));
         assert_eq!(
             json_of(switched.exertion),
@@ -1459,7 +1455,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::switch_position_of(json_as(json!({ "target": { "of": "chosen" }, "to": "ATK" }))),
             targeting(P1, pick(&unit)),
         );
-        let back = instance_in(&state, &unit.id);
+        let back = live(&state, &unit.id);
         assert_eq!(back.position, Some(Position::Atk));
         assert_eq!(
             json_of(back.exertion),
@@ -1503,7 +1499,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             targeting(P1, pick(&unit)),
         );
 
-        let kinds: Vec<KeywordKind> = instance_in(&state, &unit.id)
+        let kinds: Vec<KeywordKind> = live(&state, &unit.id)
             .granted_keywords
             .iter()
             .map(Keyword::kind)
@@ -1525,7 +1521,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::grant_random_keywords(json_as(json!({ "target": { "of": "chosen" }, "count": 1 }))),
             targeting(P1, pick(&unit)),
         );
-        assert_eq!(instance_in(&state, &unit.id).granted_keywords.len(), expected);
+        assert_eq!(live(&state, &unit.id).granted_keywords.len(), expected);
     }
 
     #[test]
@@ -1542,7 +1538,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::set_radiant(json_as(json!({ "instanceId": unit.id }))),
             run_by(P1),
         );
-        let now = instance_in(&state, &unit.id);
+        let now = live(&state, &unit.id);
         assert!(now.radiant);
         let view = unit_view(&state, &now);
         assert_eq!(view.attack, 4 + 1);
@@ -1563,7 +1559,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::set_radiant(json_as(json!({ "target": { "of": "self" } }))),
             as_self(&saintess),
         );
-        assert!(instance_in(&state, &saintess.id).radiant);
+        assert!(live(&state, &saintess.id).radiant);
         // The flag is never unset, so a second call changes nothing (§5.2).
         assert!(
             run(
@@ -1586,7 +1582,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::vanilla(json_as(json!({ "instanceId": warded.id }))),
             run_by(P1),
         );
-        assert!(!instance_in(&state, &warded.id).vanilla);
+        assert!(!live(&state, &warded.id).vanilla);
 
         run(
             &mut state,
@@ -1598,8 +1594,8 @@ mod spec_11_rulings_r1_r42_m3_gate {
             IMMUTABLE
         );
 
-        let warded_now = instance_in(&state, &warded.id);
-        let ingredient_now = instance_in(&state, &ingredient.id);
+        let warded_now = live(&state, &warded.id);
+        let ingredient_now = live(&state, &ingredient.id);
         let fused = {
             let mut sink = sink_for(&mut state);
             fuse(
@@ -1608,7 +1604,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             )
         };
         assert!(fused.is_none());
-        assert_eq!(instance_in(&state, &warded.id).def_id, IMMUTABLE);
+        assert_eq!(live(&state, &warded.id).def_id, IMMUTABLE);
         assert_eq!(
             must(card_at(&state, slot(P1, UNITS, 2)), "ingredient").id,
             ingredient.id
@@ -1619,7 +1615,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::set_radiant(json_as(json!({ "instanceId": warded.id }))),
             run_by(P1),
         );
-        assert!(instance_in(&state, &warded.id).radiant);
+        assert!(live(&state, &warded.id).radiant);
     }
 
     #[test]
@@ -1865,29 +1861,25 @@ mod spec_11_rulings_r1_r42_m3_gate {
             )),
             targeting(P1, pick(&lucky)),
         );
-        assert!(unit_has(
-            &state,
-            &instance_in(&state, &lucky.id),
-            KeywordKind::Lucky
-        ));
+        assert!(unit_has(&state, &live(&state, &lucky.id), KeywordKind::Lucky));
 
         // Both Cries start from the same (seed, cursor), so identical outcomes mean Lucky did nothing.
         let start = state.rng_cursor;
-        let plain_now = instance_in(&state, &plain.id);
+        let plain_now = live(&state, &plain.id);
         let plain_cursor = {
             let mut sink = sink_for(&mut state);
             run_hook(&mut sink, &plain_now, HookName::Cry, HookOptions::default());
             sink.rng.cursor()
         };
-        let lucky_now = instance_in(&state, &lucky.id);
+        let lucky_now = live(&state, &lucky.id);
         let lucky_cursor = {
             let mut sink = sink_for(&mut state);
             run_hook(&mut sink, &lucky_now, HookName::Cry, HookOptions::default());
             sink.rng.cursor()
         };
 
-        let plain_buffs = instance_in(&state, &plain.id).buffs;
-        assert_eq!(instance_in(&state, &lucky.id).buffs, plain_buffs);
+        let plain_buffs = live(&state, &plain.id).buffs;
+        assert_eq!(live(&state, &lucky.id).buffs, plain_buffs);
         assert_eq!(plain_buffs.attack + plain_buffs.health, 5);
         // No extra rolls were taken for the Lucky unit either.
         assert_eq!(plain_cursor - start, 5);
@@ -1914,7 +1906,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::steal(json_as(json!({ "instanceId": hidden.id }))),
             run_by(P1),
         );
-        let stolen = instance_in(&state, &hidden.id);
+        let stolen = live(&state, &hidden.id);
         assert_eq!(stolen.controller, P1);
         assert_eq!(stolen.owner, P2);
         assert_matches(
@@ -1932,7 +1924,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             let mut sink = sink_for(&mut state);
             consume_trap(&mut sink, &fired);
         }
-        assert_eq!(instance_in(&state, &fired.id).face_up, Some(true));
+        assert_eq!(live(&state, &fired.id).face_up, Some(true));
         assert_matches(
             json_of(at(&view_for(&state, P1).opponent.backrow, 1)),
             json!({ "faceDown": false, "defId": FIELD_TRAP }),
@@ -2109,7 +2101,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             state_check(&mut sink);
             settle(&mut sink, SettleOptions::default());
         }
-        assert_eq!(instance_in(&state, &hungry.id).buffs, fed);
+        assert_eq!(live(&state, &hungry.id).buffs, fed);
 
         // A unit token never reaches a graveyard, so it never feeds the trigger (R11).
         let token = put(&mut state, UNIT_TOKEN, slot(P2, UNITS, 2), json!({}));
@@ -2122,7 +2114,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             sink.events.clone()
         };
         assert!(events_json(&token_events, GameEventType::EnteredGraveyard).is_empty());
-        assert_eq!(instance_in(&state, &hungry.id).buffs, fed);
+        assert_eq!(live(&state, &hungry.id).buffs, fed);
     }
 
     #[test]
@@ -2143,7 +2135,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         ));
         assert_eq!(ids(dormant_units_of(&state, P1)), vec![dormant.id.clone()]);
 
-        let view = unit_view(&state, &instance_in(&state, &boss.id));
+        let view = unit_view(&state, &live(&state, &boss.id));
         assert_eq!(view.attack, 4 + 1 + 1);
         assert_eq!(view.max_health, 4 + 1 + 1);
 
@@ -2281,10 +2273,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::remember(json_as(json!({ "key": "eaten", "value": TRAP }))),
             as_self(&hungry),
         );
-        assert_eq!(
-            instance_in(&state, &hungry.id).memory.get("eaten"),
-            Some(&json!(TRAP))
-        );
+        assert_eq!(live(&state, &hungry.id).memory.get("eaten"), Some(&json!(TRAP)));
         let death = kill_and_check(&mut state, &hungry);
         assert_eq!(
             pluck(&events_json(&death, GameEventType::Summoned), "defId"),
@@ -2338,16 +2327,16 @@ mod spec_11_rulings_r1_r42_m3_gate {
         let mut sink = sink_for(&mut state);
         resolve_combat(&mut sink, &attacker, &unit_target(&defender));
 
-        let struck = instance_in(sink.state, &defender.id);
+        let struck = live(sink.state, &defender.id);
         assert!(unit_view(sink.state, &struck).health <= 0);
         assert_eq!(struck.last_damaged_by, Some(attacker.id.clone()));
         // The Cleave hit is this unit's damage too, so its kills belong to it as well.
-        let cleaved = instance_in(sink.state, &neighbour.id);
+        let cleaved = live(sink.state, &neighbour.id);
         assert!(unit_view(sink.state, &cleaved).health <= 0);
         assert_eq!(cleaved.last_damaged_by, Some(attacker.id.clone()));
 
         // A death from someone else's damage is not credited to it.
-        let bystander_now = instance_in(sink.state, &bystander.id);
+        let bystander_now = live(sink.state, &bystander.id);
         deal_damage(
             &mut sink,
             hit(
@@ -2358,6 +2347,6 @@ mod spec_11_rulings_r1_r42_m3_gate {
                 99,
             ),
         );
-        assert_eq!(instance_in(sink.state, &bystander.id).last_damaged_by, None);
+        assert_eq!(live(sink.state, &bystander.id).last_damaged_by, None);
     }
 }

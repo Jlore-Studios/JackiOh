@@ -6,8 +6,8 @@
 //! `find_instance_mut`.
 //! The rules tests take these helpers from here rather than a copy (#1777, #1997, #2024, #2160, #2930;
 //! crates/tools/tests/acceptance.rs refuses a copy, a local `static NONCE`, a local struct of just
-//! `events` and `rng`, and a card lookup of its own under any name, #3827); a file that calls one `run` or
-//! `playing` imports it under that name.
+//! `events` and `rng`, and a card lookup of its own under any name, by reference or by value, #3827,
+//! #5501); a file that calls one `run` or `playing` imports it under that name.
 
 use std::borrow::Borrow;
 use std::cell::Cell;

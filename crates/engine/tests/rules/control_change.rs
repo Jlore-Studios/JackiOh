@@ -298,7 +298,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             slot(P1, Row::Units, 2),
             json_as(json!({ "stack": true }))
         ));
-        let top = live_by_id(&state, &top_id);
+        let top = live(&state, &top_id);
         let top = exhausted(&mut state, top, turn - 1);
         let my_trap = put(&mut state, &trap().id, slot(P1, Row::Backrow, 3), json!({}));
         find_instance_mut(&mut state, &my_trap.id)
@@ -622,12 +622,6 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         assert_eq!(victim.exertion, FRESH);
         assert_eq!(live(&state, &target).damage, unit_view(&state, &victim).attack);
     }
-}
-
-fn live_by_id(state: &GameState, id: &str) -> CardInstance {
-    find_instance(state, id)
-        .cloned()
-        .unwrap_or_else(|| panic!("{id} is gone"))
 }
 
 mod r172_a_stolen_unit_dies_as_its_controller_s {
