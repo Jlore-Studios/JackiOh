@@ -7,9 +7,10 @@ float at 24 kHz; gen-voice.mjs trims, pitches, filters, levels and encodes it.
 
     python3 -X utf8 kokoro-speak.py --jobs <jobs.json> --out <dir> [--threads <n>]
 
-The jobs file is UTF-8 JSON, a list of {"key", "voice", "speed", "text"}. A voice is one of
-Kokoro-82M's English voices (`af_heart`; `a` American, `b` British) or several joined by commas,
-which are averaged into one (`am_onyx,am_fenrir`); its first name's language picks the phonemizer.
+The jobs file is UTF-8 JSON, a list of {"key", "blend", "lang", "speed", "text"}. A blend is a list
+of [pack, weight] pairs, Kokoro-82M's English voice packs (`af_heart`, `bm_george`) and their whole
+weights, averaged by weight into the one voice the line is spoken in; `lang` picks the phonemizer,
+"a" American English or "b" British English.
 
 The model and the voices are Kokoro-82M (Apache-2.0) at the revision REVISION pins, fetched once into
 the Hugging Face cache. The noise the vocoder draws is seeded per line, so a line renders the same
@@ -60,23 +61,25 @@ def main() -> int:
             pipelines[lang] = KPipeline(lang_code=lang, repo_id=REPO, model=model)
         return pipelines[lang]
 
-    def pack(voice: str):
-        if voice not in packs:
-            loaded = [torch.load(fetch(f"voices/{name}.pt"), weights_only=True) for name in voice.split(",")]
-            packs[voice] = loaded[0] if len(loaded) == 1 else torch.mean(torch.stack(loaded), dim=0)
-        return packs[voice]
+    def blended(blend: list):
+        name = ",".join(f"{pack}:{weight}" for pack, weight in blend)
+        if name not in packs:
+            total = sum(weight for _, weight in blend)
+            loaded = [torch.load(fetch(f"voices/{pack}.pt"), weights_only=True) * (weight / total) for pack, weight in blend]
+            packs[name] = torch.sum(torch.stack(loaded), dim=0)
+        return packs[name]
 
     with open(args.jobs, encoding="utf-8") as handle:
         jobs = json.load(handle)
     for job in jobs:
         key = job["key"]
         try:
-            lang = job["voice"][0]
+            lang = job["lang"]
             if lang not in LANGS:
-                raise ValueError(f"voice {job['voice']} is not an English one")
+                raise ValueError(f"lang {lang} is not English")
             torch.manual_seed(SEED)
             with torch.inference_mode():
-                results = pipeline(lang)(job["text"], voice=pack(job["voice"]), speed=job["speed"])
+                results = pipeline(lang)(job["text"], voice=blended(job["blend"]), speed=job["speed"])
                 chunks = [result.audio.numpy() for result in results if result.audio is not None]
             if not chunks:
                 raise RuntimeError("the model returned no audio")

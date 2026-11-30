@@ -110,8 +110,15 @@ const SAPI_RATE_RANGE = [-50, 100];
 const SAPI_SEMITONE_RANGE = [-12, 12];
 /** Kokoro's speed, a multiplier of its own pace; its pitch shift has SAPI's range. */
 const KOKORO_SPEED_RANGE = [0.5, 2];
-/** One of Kokoro-82M's English voices (`a` American, `b` British), or several joined by commas, averaged into one. */
-const KOKORO_VOICE = /^[ab][fm]_[a-z]+(,[ab][fm]_[a-z]+)*$/;
+/** One of Kokoro-82M's English voice packs (`af_heart`: American, female; `bm_george`: British, male). */
+const KOKORO_PACK = /^[ab][fm]_[a-z]+$/;
+/** A Kokoro voice is a blend: at least this many packs, by whole weights that sum to KOKORO_BLEND_TOTAL, so no line is one pack's voice. */
+const KOKORO_MIN_PACKS = 2;
+const KOKORO_BLEND_TOTAL = 100;
+/** Packs no voice may use. */
+const KOKORO_EXCLUDED_PACKS = ["af_sky"];
+/** A Kokoro voice's accent, the phonemizer kokoro-speak.py reads its lines with. */
+const KOKORO_ACCENTS = { us: "a", uk: "b" };
 /** The weights every Kokoro line is rendered with, by their Hugging Face commit (kokoro-speak.py's REVISION); part of each line's hash. */
 const KOKORO_MODEL = "hexgrad/Kokoro-82M@f3ff3571791e39611d31c381e3a41a3af07b4987";
 /** The Python that runs kokoro-speak.py: this variable's, or the first of these on the PATH that has the packages. */
@@ -169,9 +176,9 @@ function sapiHash({ voice, rate, semitones, filter, text }) {
   return sha({ v: HASH_VERSION, backend: "sapi", voice, rate, semitones, filter, text });
 }
 
-/** `kokoro`: sha1(JSON.stringify({ v, backend, model, voice, speed, semitones, filter, text })), first 16 hex chars. */
-function kokoroHash({ voice, speed, semitones, filter, text }) {
-  return sha({ v: HASH_VERSION, backend: "kokoro", model: KOKORO_MODEL, voice, speed, semitones, filter, text });
+/** `kokoro`: sha1(JSON.stringify({ v, backend, model, blend, accent, speed, semitones, filter, text })), first 16 hex chars. */
+function kokoroHash({ blend, accent, speed, semitones, filter, text }) {
+  return sha({ v: HASH_VERSION, backend: "kokoro", model: KOKORO_MODEL, blend, accent, speed, semitones, filter, text });
 }
 
 /** What a line renders from (its backend's fields and its text) and its hash; a `say` voice's emote may override rate, pbas and pmod (R644). */
@@ -191,7 +198,7 @@ function lineWant(voice, text, override = {}) {
     const values = { voice: voice.voice, rate: voice.rate, semitones: voice.semitones, filter: voice.filter, text };
     return { backend, ...values, hash: sapiHash(values) };
   }
-  const values = { voice: voice.voice, speed: voice.speed, semitones: voice.semitones, filter: voice.filter, text };
+  const values = { blend: voice.blend, accent: voice.accent, speed: voice.speed, semitones: voice.semitones, filter: voice.filter, text };
   return { backend, ...values, hash: kokoroHash(values) };
 }
 
@@ -228,6 +235,22 @@ function inRange(value, [min, max]) {
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 }
 
+/** A Kokoro voice's blend's problems: at least KOKORO_MIN_PACKS packs, none excluded, whole weights summing to KOKORO_BLEND_TOTAL. */
+function blendProblems(name, blend) {
+  if (!isObject(blend)) return [`voice ${name}: blend ${JSON.stringify(blend)} is not an object of packs and weights`];
+  const problems = [];
+  const packs = Object.entries(blend);
+  if (packs.length < KOKORO_MIN_PACKS) problems.push(`voice ${name}: a blend of ${packs.length} pack(s), fewer than ${KOKORO_MIN_PACKS}`);
+  for (const [pack, weight] of packs) {
+    if (!KOKORO_PACK.test(pack)) problems.push(`voice ${name}: ${JSON.stringify(pack)} is not a Kokoro English pack`);
+    else if (KOKORO_EXCLUDED_PACKS.includes(pack)) problems.push(`voice ${name}: ${pack} is excluded`);
+    if (!Number.isInteger(weight) || weight < 1) problems.push(`voice ${name}: ${pack}'s weight ${JSON.stringify(weight)} is not a whole number from 1`);
+  }
+  const total = packs.reduce((sum, [, weight]) => sum + (Number.isInteger(weight) ? weight : 0), 0);
+  if (total !== KOKORO_BLEND_TOTAL) problems.push(`voice ${name}: blend weights sum to ${total}, not ${KOKORO_BLEND_TOTAL}`);
+  return problems;
+}
+
 /** A voice's problems, or [] when it can render. */
 function voiceProblems(name, voice) {
   const backend = backendOf(voice);
@@ -237,9 +260,8 @@ function voiceProblems(name, voice) {
   }
   const problems = [];
   if (backend === "kokoro") {
-    if (typeof voice.voice !== "string" || !KOKORO_VOICE.test(voice.voice)) {
-      problems.push(`voice ${name}: Kokoro voice ${JSON.stringify(voice.voice)}`);
-    }
+    problems.push(...blendProblems(name, voice.blend));
+    if (!Object.hasOwn(KOKORO_ACCENTS, voice.accent)) problems.push(`voice ${name}: accent ${JSON.stringify(voice.accent)}`);
     if (!inRange(voice.speed, KOKORO_SPEED_RANGE)) problems.push(`voice ${name}: Kokoro speed ${JSON.stringify(voice.speed)}`);
   } else {
     if (typeof voice.voice !== "string" || voice.voice === "") problems.push(`voice ${name}: no SAPI voice`);
@@ -849,7 +871,14 @@ async function renderKokoroAll(todo, voiceDir, masters, onDone) {
     await Promise.all(
       shards.map(async (shard, i) => {
         const jobs = path.join(dir, `jobs-${i}.json`);
-        fs.writeFileSync(jobs, JSON.stringify(shard.map(([key, want]) => ({ key, voice: want.voice, speed: want.speed, text: want.text }))));
+        const job = ([key, want]) => ({
+          key,
+          blend: Object.entries(want.blend),
+          lang: KOKORO_ACCENTS[want.accent],
+          speed: want.speed,
+          text: want.text,
+        });
+        fs.writeFileSync(jobs, JSON.stringify(shard.map(job)));
         const wants = new Map(shard);
         const reported = new Set();
         let shaping = Promise.resolve();
