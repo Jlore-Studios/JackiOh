@@ -223,7 +223,10 @@ the sandbox's destroy less after its remove (R923003), once for each controller,
 the price of its own board (R4024000); `unit_worth` adds `AI_EVAL.death` of it,
 `kill_worth` takes all of it off a kill. A Starship Piece is priced the same way, by the copy its death
 fuses into its owner's Starship, its probe after every Death's, so pieces never take a Death's nodes
-(R2566000). A backrow card's Death counts the same way (R2687000): after the units, `death_prices`
+(R2566000). A card a castable Spell in the seat's hand would make a piece is priced the same
+way, after every other, within `AI_PIECE_GRANT_PROBE_NODES` of its own, by playing the Spell once on the
+sandbox (`piece_grant_prices`), so a line that plays it counts what its pieces are worth (R5460000).
+A backrow card's Death counts the same way (R2687000): after the units, `death_prices`
 probes each backrow card the seat can read on either side (never a face-down enemy card nor a Unit
 standing there), then the hand's Units and Field Spells (set first), within the same budget, and
 `material` adds `AI_EVAL.death` of it outside the Brittle share, a crumble being a destroy. A destroy is

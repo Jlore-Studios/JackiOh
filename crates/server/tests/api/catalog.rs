@@ -4,6 +4,7 @@
 //! - R388: GET /api/catalog/:version for shipped patches (§10.1).
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{HeaderMap, Request};
@@ -17,9 +18,11 @@ use jackioh_server::api::catalog::{self as catalog_api, Catalog, DEPLOYED_COMMIT
 use jackioh_server::api::http::AuthLevel;
 use jackioh_server::app::{self, App};
 use jackioh_server::bug_reports::BUG_REPORTS_HEADER;
+use jackioh_server::config::API_REQUESTS_PER_MINUTE;
 use jackioh_server::env::load_env;
 
 use crate::support::deps::from_json;
+use crate::support::test_app::API_RATE_WINDOW_MS;
 
 // Harness
 
@@ -552,7 +555,7 @@ mod r163_the_catalog_endpoint_section_9_1_section_9_4_r105 {
 mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
     use super::*;
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn r388_serves_every_patch_in_patches_json_whole_to_a_caller_with_no_account() {
         let app = test_app().await;
         let versions = catalog_api::load_patch_versions().await;
@@ -560,7 +563,15 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
         let patches_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cards/patches");
         // R5268000: each snapshot is the fold of its version's delta and every one before it.
         let mut folded = serde_json::Map::new();
-        for version in &versions {
+        for (read, version) in versions.iter().enumerate() {
+            // R109: one address's reads, paced under the API's per-minute limit, which the history
+            // outgrew at its 301st version (#5461): a new window before each limit's worth.
+            if read > 0 && read % API_REQUESTS_PER_MINUTE == 0 {
+                tokio::time::advance(Duration::from_millis(
+                    u64::try_from(API_RATE_WINDOW_MS).expect("a window"),
+                ))
+                .await;
+            }
             let response = get(&app, &format!("/api/catalog/{version}"), None).await;
             assert_eq!(response.status, 200, "{version}: expected 200");
             let body = response.json();

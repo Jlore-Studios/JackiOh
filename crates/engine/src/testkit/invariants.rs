@@ -75,10 +75,12 @@
 //!      `damage` event deals more than 0 (R63, R1361, R1362).
 //!   I18 every plain attack does what its seat's forecast said (R3100000, R4111000; #4111): `before` keeps
 //!      the `combat_forecast` entry of a chosen `attack`, and `after` holds `PlayedAttack::read` of the
-//!      step to it, a Cleave attack's splash and a Trample attack's overflow included (R4290000); what it
-//!      skips is `foreseeable_attack`'s and `plain_combat`'s (a hook, a trap, a redirect, a damage chain,
-//!      a reflection, a prompt, a turn end, or a unit of the other side in a secret grant's disguise,
-//!      which the forecast reads as its seat is shown, R5238001). 1v1 only.
+//!      step to it, a Cleave attack's splash and a Trample attack's overflow included (R4290000); `before`
+//!      opens `seams`' record of the attack hooks, replacements and Tributes the step runs, after the
+//!      forecast, and `after` takes it (R5453000); what it skips is `foreseeable_attack`'s and
+//!      `plain_combat`'s (a hook, marked or reported, a trap, a redirect, a damage chain, a reflection, a
+//!      prompt, a turn end, or a unit of the other side in a secret grant's disguise, which the forecast
+//!      reads as its seat is shown, R5238001). 1v1 only.
 //!   I19 nothing reaches a Dormant card (§6.1 Dormant, §3.2, R1839000; #4454): `before` notes each Dormant
 //!      field card and its record (`SLUMBER_KEPT`); `after` fails an event that changes one and names it
 //!      (`reached_ids`) before its `awakened`, `starshipLaunched` or own `activated` (R1839001, R1839002),
@@ -4381,11 +4383,6 @@ fn card_label(state: &GameState, id: &str) -> String {
 /// - no attacker card;
 /// - the attacker, a Unit target or a unit its Cleave strikes (R4290000) in a split or shared damage
 ///   chain (§4.4 steps 0b and 8b, R3554007), which R4032000 leaves unprojected;
-/// - the attacker's "When this attacks" (R2285000) or "After this attacks" (R2285001), or the Unit
-///   target's "After this is attacked" (MD-C26);
-/// - a card acting for the attacker's side with "After one of your Units attacks" (R2199000), or for
-///   the target's side with "When one of your Units is attacked" (R1849008). `hook_marks.rs` marks none
-///   of these attack hooks with a `hookResolving`, so `plain_combat` cannot see them run;
 /// - for a Unit target, a card acting for its side that reflects an attacker's strike back onto it
 ///   (Stinkyscape #104 Reflective Plating's Radiant face, §4.4 step 8a, R1849003): the forecast's
 ///   `taken` is the strike back alone (fuzz seed 1298), until the forecast projects it;
@@ -4398,14 +4395,6 @@ fn card_label(state: &GameState, id: &str) -> String {
 ///   R1850003): its leaving the field brings them in at the state check after the combat, where an aura
 ///   among them may exile a combatant (Stinkyscape #115 Scornboi), and the forecast foretells nothing
 ///   past the combat (R4221002; fuzz seeds 4897 and 6161);
-/// - a card acting for either side with a "would die" replacement (Classic #14 Shadowstep's Radiant
-///   face, Stinkyscape #138 Pocket Peptides; §4.5 step 1, R4221000): it answers the death check after
-///   the combat, a flicker or its own `then`, with no `trapFired` or `hookResolving` for `plain_combat`
-///   to see, and the forecast projects no replacement (fuzz seed 9561);
-/// - a card acting for either side with a "lethal hit" replacement (Classic #52 Final Gambit fused onto a
-///   Unit, which stays on the field; §4.4 step 4a, R1704001): it cancels the blow that would bring a hero
-///   to 0, then heals and draws, fatigue included, with no `trapFired` or `hookResolving` either, and the
-///   forecast projects no replacement (R4604010; fuzz seed 13680);
 /// - a Unit the state check after the combat takes off, as the forecast settles it (R4379000; a Cleave
 ///   neighbour, §4.4 step 10, a sweep's other hit, R3554008, or one an aura no longer holds up), with a
 ///   card dormant beneath it or held by it (R4221002's reason, R4318000): its leaving brings that card
@@ -4414,11 +4403,11 @@ fn card_label(state: &GameState, id: &str) -> String {
 ///   Reflective Plating, either face, R1849003): its strike back is dealt again to the target's hero
 ///   after any Trample excess and may end the game, and the forecast projects no reflection (R4555001;
 ///   fuzz seed 4338).
-/// - a permanent of either side with a "When …, Tribute this" (Classic #88 Siphon Squad's "When your
-///   opponent has no Units", R403), face-down or fused onto a Unit (Stinkyscape+ #160 Icarus): the
-///   combat's deaths may make it hold at the state check after the combat, which sacrifices it, and the
-///   forecast models no Tribute condition (R4379000, R4984000; the fused pair
-///   stinkyscapeplus-160+classic-088).
+///
+/// The five attack hooks (R2285000, R2285001, MD-C26, R2199000, R1849008), a "would die" or "lethal hit"
+/// replacement (R4221000, R4604010) and a "When …, Tribute this" (R4984000) are no board condition here:
+/// the engine reports each that runs (`testkit::seams::record_hook_run`) and `plain_combat` skips that
+/// step alone (R5453000).
 fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> bool {
     let Some(attacker) = find_instance(state, attacker_id) else {
         return false;
@@ -4446,52 +4435,7 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     if target.is_some_and(disguised) || struck.iter().any(disguised) {
         return false;
     }
-    let script = crate::scripts::script_of(state, attacker);
-    if script.when_attacks.is_some() || script.after_attack.is_some() {
-        return false;
-    }
-    if target.is_some_and(|unit| crate::scripts::script_of(state, unit).after_attacked.is_some()) {
-        return false;
-    }
-    let attacking_side = crate::damage::acting_texts_of(state, attacker.controller);
-    if attacking_side
-        .iter()
-        .any(|card| crate::scripts::script_of(state, card).ally_attack.is_some())
-    {
-        return false;
-    }
     let defending_side = crate::damage::acting_texts_of(state, target_side);
-    if defending_side
-        .iter()
-        .any(|card| crate::scripts::script_of(state, card).ally_attacked.is_some())
-    {
-        return false;
-    }
-    // R4604010: a "lethal hit" replacement (Classic #52 Final Gambit, fused onto a Unit that stays on the
-    // field) answers the blow itself, as a "would die" one answers the death check after it.
-    let takes_deaths = |card: &CardInstance| {
-        crate::scripts::script_of(state, card)
-            .replacements
-            .iter()
-            .any(|def| {
-                matches!(
-                    def.on,
-                    crate::script::ReplacementMoment::WouldDie | crate::script::ReplacementMoment::LethalHit
-                )
-            })
-    };
-    if attacking_side.iter().chain(&defending_side).any(takes_deaths) {
-        return false;
-    }
-    // R4984000: a "When …, Tribute this" on the field, face-down ones included (R403), which the
-    // combat's deaths may make hold at the state check after it, and the forecast models no Tribute
-    // condition (R4379000).
-    if crate::state_check::permanents_in_play(state)
-        .iter()
-        .any(|card| !card.vanilla && crate::scripts::script_of(state, card).tribute_when.is_some())
-    {
-        return false;
-    }
     let brings_in = |card: &CardInstance| {
         crate::zones::slot_of(state, card)
             .is_some_and(|slot| !crate::zones::beneath_at(state, slot).is_empty())
@@ -4527,14 +4471,21 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
 /// I18 (#4111): whether one step's `events`, and the `state` it left, were `entry`'s attack and nothing
 /// the forecast does not foretell. All of these hold:
 /// - no prompt is open after it (R3477000: an answer is still to come);
+/// - the engine reported no attack hook, `wouldDie` or `lethalHit` replacement or Tribute running in it
+///   (`hook_runs`, R5453000), none of which a `hookResolving` marks;
 /// - exactly one `attackDeclared`, with the entry's ids, not forced (R53) and no substitute's (R1202);
 /// - no `hookResolving` (R2783000: a hook ran), `trapFired` (R3477000), `attackCancelled` or
 ///   `redirected` (of the attack, R1122, or of a hit, §4.4 steps 0a and 4a, which R4032000 leaves
 ///   unprojected);
 /// - no `turnEnded`, `turnAutoEnded` or `turnCutShort`: the next turn's hits would read as the
 ///   attack's (R82).
-fn plain_combat(events: &[GameEvent], state: &GameState, entry: &crate::query::AttackForecast) -> bool {
-    if state.pending.is_some() {
+fn plain_combat(
+    events: &[GameEvent],
+    state: &GameState,
+    entry: &crate::query::AttackForecast,
+    hook_runs: &[crate::testkit::seams::HookRun],
+) -> bool {
+    if state.pending.is_some() || !hook_runs.is_empty() {
         return false;
     }
     let mut declared = 0;
@@ -4569,10 +4520,10 @@ fn plain_combat(events: &[GameEvent], state: &GameState, entry: &crate::query::A
 }
 
 /// The monitor, made by `create_invariant_monitor`: the shadow of this file's header and the checks
-/// run against it. `before` is I1, I3, I12's chosen-action snapshot, I18's kept forecast, I19's
-/// Dormant cards, I21's immune Units and I22's open record, `after` feeds one action's events into the
-/// shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18, I19, I20, I21 and I22's recorded
-/// draws, `hidden` is I6, I13, I15 and I22's listed targets for both seats and I22's open prompt,
+/// run against it. `before` is I1, I3, I12's chosen-action snapshot, I18's kept forecast and open record
+/// of hook runs, I19's Dormant cards, I21's immune Units and I22's open record, `after` feeds one action's
+/// events into the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18 (on the hook runs it
+/// takes), I19, I20, I21 and I22's recorded draws, `hidden` is I6, I13, I15 and I22's listed targets for both seats and I22's open prompt,
 /// `unlisted` is I8 and `listed` is I14 (I19 and I21 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
@@ -5320,7 +5271,7 @@ impl InvariantMonitor {
     /// I1 and I3 on the state the next action is chosen in, plus I12's chosen exertion snapshot, the
     /// forecast I18 holds a chosen attack to, the Dormant cards I19 holds untouched, the Units Immune to
     /// Spells I21 does and the Immutable cards whose text I23 does; opens I22's record of random `target`
-    /// draws (`testkit::seams`). Empty when clean.
+    /// draws and I18's of hook runs (`testkit::seams`). Empty when clean.
     pub fn before(&mut self, state: &GameState, player: PlayerId, action: &ActionBody) -> Vec<String> {
         // I22: the random target draws from here to `after` are the step's (#4540).
         crate::testkit::seams::start_target_draws();
@@ -5347,6 +5298,9 @@ impl InvariantMonitor {
                     entry,
                 });
         }
+        // I18: the attack hooks, replacements and Tributes the engine runs from here to `after` are the
+        // step's; opened after the forecast above, which runs none (R5453000).
+        crate::testkit::seams::start_hook_runs();
         let mut found: Vec<String> = Vec::new();
         self.chosen_exertion = match action {
             ActionBody::Attack { attacker_id, .. } => {
@@ -5454,13 +5408,14 @@ impl InvariantMonitor {
     /// Feeds one action's events into the shadow, then I2, I4, I5, I7, I9–I12, I16–I21 and I23 against the
     /// resulting state, and I22 on each random `target` draw the step made, on the state it was drawn on.
     pub fn after(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
-        // I18: a kept forecast is this step's alone, and so are I19's Dormant cards, I21's immune Units,
-        // I22's draws and I23's Immutable cards.
+        // I18: a kept forecast and its hook runs are this step's alone, and so are I19's Dormant cards,
+        // I21's immune Units, I22's draws and I23's Immutable cards.
         let kept = self.forecast_kept.take();
         let slumber = self.slumber_step.take();
         let immune = self.immune_step.take();
         let immutable = self.immutable_step.take();
         let draws = crate::testkit::seams::take_target_draws();
+        let hook_runs = crate::testkit::seams::take_hook_runs();
         let mut found: Vec<String> = Vec::new();
         // R1829000: the turn the action began on; an uncovering inside it happened on a turn from here on.
         let began_on = self.turn;
@@ -6035,7 +5990,7 @@ impl InvariantMonitor {
         // I18: a plain attack did what its seat's forecast said (R3100000, R4111000).
         if let Some(kept) = kept
             && kept.foreseeable
-            && plain_combat(events, state, &kept.entry)
+            && plain_combat(events, state, &kept.entry, &hook_runs)
         {
             self.forecast_judged += 1;
             let forecast = PlayedAttack::forecast(&kept.entry);

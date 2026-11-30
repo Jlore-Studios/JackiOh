@@ -432,6 +432,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0104_cards_tags_open.sql",
         include_str!("../../migrations/0104_cards_tags_open.sql"),
     ),
+    (
+        "0105_stats_answers.sql",
+        include_str!("../../migrations/0105_stats_answers.sql"),
+    ),
 ];
 
 /// One advisory lock id for the whole runner, so two deploys cannot interleave migrations. It is

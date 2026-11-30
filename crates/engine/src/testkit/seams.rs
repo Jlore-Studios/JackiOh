@@ -15,6 +15,9 @@
 //!   draw sites under the feature, and it keeps a draw only while a record is open. The monitor's
 //!   `before` opens one and its `after` takes it, so a run with no monitor (`cargo jackioh gate`, an
 //!   AI search; `jackioh-tools` links the testkit) keeps nothing.
+//! - `record_hook_run` keeps, for the fuzz monitor's I18 (R5453000), each attack hook, `wouldDie` or
+//!   `lethalHit` replacement and Tribute the engine runs, none of which an event marks. The record is
+//!   opened and taken as I22's is, and a dry run (the autopilot's, the scorer's) keeps nothing.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -36,6 +39,8 @@ thread_local! {
     static RETURN_AT_CLEANUP: Cell<Option<Rc<StageDouble>>> = const { Cell::new(None) };
     /// `None` while no record is open.
     static TARGET_DRAWS: Cell<Option<Vec<TargetDraw>>> = const { Cell::new(None) };
+    /// `None` while no record is open.
+    static HOOK_RUNS: Cell<Option<Vec<HookRun>>> = const { Cell::new(None) };
 }
 
 /// What drew a `target` pick at random, with nobody asked.
@@ -58,6 +63,29 @@ pub struct TargetDraw {
     pub seat: PlayerId,
     pub by: TargetDrawBy,
     pub picks: Vec<Selection>,
+}
+
+/// What the engine ran that the forecast leaves out and no event marks (R5453000).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HookRunKind {
+    /// One of the five attack hooks, named by its owed item's `OwedHook::WORK`
+    /// (`combat::WHEN_ATTACKS_WORK`, `AFTER_ATTACK_WORK`, `AFTER_ATTACKED_WORK`, `ALLY_ATTACK_WORK`,
+    /// `ALLY_ATTACKED_WORK`).
+    AttackHook(&'static str),
+    /// A `wouldDie` replacement answered (§4.5).
+    WouldDie,
+    /// A `lethalHit` replacement answered (R1704001).
+    LethalHit,
+    /// A "When …, Tribute this" condition held and its card was sacrificed (R403).
+    TributeWhen,
+}
+
+/// One run the engine reported, as I18 reads it (R5453000).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HookRun {
+    /// The instance whose text ran.
+    pub card_id: String,
+    pub kind: HookRunKind,
 }
 
 /// For this thread, `handler` runs every owed item whose `resume.hook` is `hook` and that no engine
@@ -183,14 +211,44 @@ pub fn record_target_draw(
     });
 }
 
+/// Opens this thread's record of hook runs, empty (the monitor's `before`, after its forecast).
+pub fn start_hook_runs() {
+    HOOK_RUNS.with(|cell| cell.set(Some(Vec::new())));
+}
+
+/// The runs this thread recorded since `start_hook_runs`, in run order; closes the record.
+pub fn take_hook_runs() -> Vec<HookRun> {
+    HOOK_RUNS.with(|cell| cell.take().unwrap_or_default())
+}
+
+/// Keeps one run of `card_id`'s text of `kind` while a record is open and `sink` runs no dry line;
+/// nothing else. What the engine calls where it runs one (`combat::run_engine_hook`,
+/// `replacements::lethal_hit_window`, `replacements::would_die_window`, `state_check::state_check`).
+pub fn record_hook_run(sink: &EngineSink<'_>, card_id: &str, kind: HookRunKind) {
+    if sink.dry_running {
+        return;
+    }
+    HOOK_RUNS.with(|cell| {
+        let Some(mut runs) = cell.take() else {
+            return;
+        };
+        runs.push(HookRun {
+            card_id: card_id.to_string(),
+            kind,
+        });
+        cell.set(Some(runs));
+    });
+}
+
 /// Every seam back to the engine's own code for this thread: no test work handler, no stage double, no
-/// record of target draws.
+/// record of target draws or hook runs.
 pub fn clear_seams() {
     WORK_HANDLERS.with(|cell| cell.set(Vec::new()));
     BRITTLE_TICK.with(|cell| cell.set(None));
     ANIMATE_AT_TURN_START.with(|cell| cell.set(None));
     RETURN_AT_CLEANUP.with(|cell| cell.set(None));
     TARGET_DRAWS.with(|cell| cell.set(None));
+    HOOK_RUNS.with(|cell| cell.set(None));
 }
 
 #[cfg(test)]
@@ -285,5 +343,54 @@ mod tests {
         s.end_turn();
         assert_eq!(s.state().players[PlayerId::P1].hero.health, p1 - 4);
         assert_eq!(s.state().players[PlayerId::P2].hero.health, p2 - 3);
+    }
+
+    fn run(card_id: &str, kind: HookRunKind) -> HookRun {
+        HookRun {
+            card_id: card_id.to_string(),
+            kind,
+        }
+    }
+
+    /// R5453000: a run counts only while a record is open, comes back in run order, and the take, like
+    /// `clear_seams`, closes the record.
+    #[test]
+    fn r5453000_hook_runs_are_kept_in_order_only_while_a_record_is_open() {
+        let mut state = board().state().clone();
+        let seed = state.seed.clone();
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&seed, 0);
+        let sink = EngineSink::new(&mut state, &mut events, &mut rng);
+        let attack = HookRunKind::AttackHook(crate::combat::WHEN_ATTACKS_WORK);
+
+        record_hook_run(&sink, "a", attack);
+        start_hook_runs();
+        record_hook_run(&sink, "b", attack);
+        record_hook_run(&sink, "c", HookRunKind::TributeWhen);
+        assert_eq!(
+            take_hook_runs(),
+            vec![run("b", attack), run("c", HookRunKind::TributeWhen)]
+        );
+        assert!(take_hook_runs().is_empty());
+
+        start_hook_runs();
+        record_hook_run(&sink, "d", HookRunKind::WouldDie);
+        clear_seams();
+        record_hook_run(&sink, "e", HookRunKind::LethalHit);
+        assert!(take_hook_runs().is_empty());
+    }
+
+    /// R5453000: an autopilot's or a scorer's trial line is no run of the step.
+    #[test]
+    fn r5453000_a_dry_run_records_no_hook_run() {
+        let mut state = board().state().clone();
+        let seed = state.seed.clone();
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&seed, 0);
+        let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
+        sink.dry_running = true;
+        start_hook_runs();
+        record_hook_run(&sink, "a", HookRunKind::WouldDie);
+        assert!(take_hook_runs().is_empty());
     }
 }

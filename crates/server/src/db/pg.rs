@@ -55,10 +55,11 @@ use crate::db::store::{
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, PushSubRow,
     QueueMode, RatedGameRow, RatedSide, RedeemInviteCodeInput, RedeemResult, ReplayListRow, ReplayRow,
     ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
-    SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow, StatsTotalsQuery, StoreError, TermsAcceptanceRow,
-    TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome, TutorialHiddenChoice,
-    TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome,
-    UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step,
+    SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery, StoreError,
+    TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
+    TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
+    UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
+    deck_version_step,
 };
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
@@ -5268,6 +5269,16 @@ async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
         .await
         .map_err(db_error)?;
     }
+    // R5364000: the totals moved, so their generation does, in this transaction. Last, so the one row is held
+    // from here to the commit alone; every fold takes its advisory locks, then the totals' rows, then this.
+    sqlx::query(
+        "insert into public.stats_totals_generation (singleton, generation) values (true, 1)
+           on conflict (singleton)
+           do update set generation = public.stats_totals_generation.generation + 1",
+    )
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
     Ok(())
 }
 
@@ -5448,6 +5459,85 @@ pub async fn stats_decklists(t: &mut PgTx<'_>, patch: &str) -> Result<Vec<ListTo
     .await
     .map_err(db_error)?;
     rows.iter().map(list_total_of).collect()
+}
+
+// The card statistics' kept answers (R5364000): migration 0105's two tables. No `app.*` function: each read
+// and write is a single statement.
+
+/// R5364000: the totals' generation, 0 when the row is missing.
+pub async fn stats_totals_generation(t: &mut PgTx<'_>) -> Result<i64, StoreError> {
+    run_as(t, None).await?;
+    let row = sqlx::query(
+        "select coalesce((select generation from public.stats_totals_generation where singleton), 0)::int8
+           as generation",
+    )
+    .fetch_one(&mut **t)
+    .await
+    .map_err(db_error)?;
+    get(&row, "generation")
+}
+
+/// R5364000: the kept answer at `key`, when it was built under `catalog_version`.
+pub async fn stats_answers_get(
+    t: &mut PgTx<'_>,
+    key: &str,
+    catalog_version: &str,
+) -> Result<Option<StatsAnswerRow>, StoreError> {
+    run_as(t, None).await?;
+    let row = sqlx::query(
+        "select key, generation, catalog_version, build, built_at, body from public.stats_answers
+          where key = $1::text and catalog_version = $2::text",
+    )
+    .bind(key)
+    .bind(catalog_version)
+    .fetch_optional(&mut **t)
+    .await
+    .map_err(db_error)?;
+    row.map(|row| {
+        Ok(StatsAnswerRow {
+            key: get(&row, "key")?,
+            generation: get(&row, "generation")?,
+            catalog_version: get(&row, "catalog_version")?,
+            build: get(&row, "build")?,
+            built_at: get(&row, "built_at")?,
+            body: get(&row, "body")?,
+        })
+    })
+    .transpose()
+}
+
+/// R5364000: each answer written over the row at its key.
+pub async fn stats_answers_put(t: &mut PgTx<'_>, answers: &[StatsAnswerRow]) -> Result<(), StoreError> {
+    run_as(t, None).await?;
+    for answer in answers {
+        sqlx::query(
+            "insert into public.stats_answers (key, generation, catalog_version, build, built_at, body)
+             values ($1::text, $2::int8, $3::text, $4::text, $5::int8, $6::bytea)
+             on conflict (key)
+             do update set generation = excluded.generation, catalog_version = excluded.catalog_version,
+                           build = excluded.build, built_at = excluded.built_at, body = excluded.body",
+        )
+        .bind(&answer.key)
+        .bind(answer.generation)
+        .bind(&answer.catalog_version)
+        .bind(&answer.build)
+        .bind(answer.built_at)
+        .bind(&answer.body)
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?;
+    }
+    Ok(())
+}
+
+/// R5364000: every kept answer dropped.
+pub async fn stats_answers_clear(t: &mut PgTx<'_>) -> Result<(), StoreError> {
+    run_as(t, None).await?;
+    sqlx::query("delete from public.stats_answers")
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?;
+    Ok(())
 }
 
 // Play telemetry (SPEC §9.11, R1442): migration 0029's three tables. No `app.*` function: each read
