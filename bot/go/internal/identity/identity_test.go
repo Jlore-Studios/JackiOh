@@ -7,7 +7,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// asDict is dataclasses.asdict(found).
 func asDict(x *Identity) *pyjson.Object {
 	others := []any{}
 	for _, o := range x.Others {

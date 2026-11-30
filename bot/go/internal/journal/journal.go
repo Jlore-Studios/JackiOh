@@ -5,19 +5,16 @@
 // A run that does not finish its item hands the next one its notes and the end of its session
 // (`work.Worker._handoff`), but that handoff is one slot in the state file: the next run overwrites
 // it, a finished item drops it, and nobody can read it from the pull request. The journal keeps
-// them all. Deliver appends one section per run to `<issue>.md`, whatever the run did and however it
-// ended: what it was, a line per step the harness took (each model call, why it ran and what came of
-// it; each check run; the merges of `main`), the builder's notes as they stood at the end, and a
-// cut-off planner's draft (`work.PLAN_DRAFT_FILE`), so a plan's progress is never lost either. A pull
-// request's runs go to the file of the issue it closes, so one file holds the build and every
-// revision and review after it.
+// them all. Deliver appends one section per run to `<issue>.md`, however the run ended: what it
+// was, a line per step the harness took (each model call, each check run, the merges of `main`),
+// the builder's notes as they stood at the end, and a cut-off planner's draft
+// (`work.PLAN_DRAFT_FILE`). A pull request's runs go to the file of the issue it closes.
 //
 // The plan job reads the end of the file into the plan (`read`), and the work job puts it in the
 // worktree as `JOURNAL_FILE`, which git ignores, so the next agent, on any subscription and any
-// CLI, can read every run before it. The model job needs no GitHub credential for that, which is
-// how it works on the bot's machine too. The builder's own notes come in two parts (`work.NOTES_ASK`):
-// a `## State` it rewrites in place, which is the compressed history, and a `## Log` it adds to;
-// `compact` keeps the first whole and the end of the second when the notes must be cut.
+// CLI, can read every run before it, with no GitHub credential. The builder's own notes come in two
+// parts (`work.NOTES_ASK`): a `## State` it rewrites in place, and a `## Log` it adds to; `compact`
+// keeps the first whole and the end of the second when the notes must be cut.
 //
 // Writes go through the Contents API with the blob sha as a compare-and-set, as the state file's do
 // (`state.py`). The journal is a record, never a gate: a failed read or write is logged, and the
@@ -40,22 +37,19 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// Branch is BRANCH = IDENTITY.journal_branch.
 var Branch = config.Identity.JournalBranch
 
-// JournalFile is where the work job puts the item's journal in its worktree: beside the notes,
-// ignored by git.
+// JournalFile is where the work job puts the item's journal in its worktree, ignored by git.
 var JournalFile string = ".bot-journal.md"
 
 // RunMarker: each run's section starts with this line, so the file can be cut at a run.
 var RunMarker string = "<!-- jackioh-bot:run -->"
 
-// ReadChars is how much of the journal the plan carries to the work job: its end, from a run's
-// start.
+// ReadChars is how much of the journal the plan carries to the work job: its end, from a run's start.
 var ReadChars int = 100000
 
-// FileChars: a file over this drops its oldest runs' notes, then its oldest runs, until it fits
-// (the Contents API reads files up to 1 MB). The branch's history keeps every version.
+// FileChars: a file over this drops its oldest runs' notes, then its oldest runs, until it fits (the
+// Contents API reads files up to 1 MB).
 var FileChars int = 300000
 
 // NotesChars is how much of a run's notes its section keeps.
@@ -64,23 +58,17 @@ var NotesChars int = 20000
 // MaxSteps is the steps of a run its section lists, and CellChars the characters of one cell.
 var MaxSteps int = 200
 
-// CellChars is CELL_CHARS.
 var CellChars int = 300
 
-// MaxAttempts is MAX_ATTEMPTS.
 var MaxAttempts int = 6
 
 // Cut is what `compact` leaves where it cut the log.
 var Cut string = "(earlier lines of the log were cut here)\n"
 
-// logHeading is _LOG, `^##\s+Log\b.*$` (multiline). RE2's `\b` is ASCII only, so Python's
-// Unicode boundary after "Log" is written out: the line ends there, or goes on with a character
-// that is not a word character.
 var logHeading = regexp.MustCompile(`(?m)^##` + py.ReS + `+Log(?:[^` + py.WordClass + `\n].*)?$`)
 
 var details = regexp.MustCompile(`(?s)\n<details><summary>The (?:builder's notes|planner's draft).*?</details>\n`)
 
-// PathFor is journal.path_for.
 func PathFor(number int) string {
 	return strconv.Itoa(number) + ".md"
 }
@@ -102,9 +90,8 @@ func Key(plan *pyjson.Object) int {
 }
 
 // Compact is `notes` cut to `limit` characters, keeping what the next agent needs: everything
-// before `## Log` (the plan the harness seeded and the State the builder rewrites) whole, or its
-// first half of `limit` when it alone is longer, then as much of the end of the log as fits.
-// Notes with no `## Log` heading keep their end, as before.
+// before `## Log` whole (or its first half of `limit` when it alone is longer), then as much of the
+// end of the log as fits. Notes with no `## Log` heading keep their end.
 func Compact(notes string, limit int) string {
 	if py.Len(notes) <= limit {
 		return notes
@@ -127,7 +114,6 @@ func Compact(notes string, limit int) string {
 	return state + heading + Cut + tail
 }
 
-// Cell is journal._cell.
 func Cell(text any) string {
 	s := ""
 	if text != nil {
@@ -140,7 +126,6 @@ func Cell(text any) string {
 	return py.SliceTo(flat, CellChars-1) + "…"
 }
 
-// Clock is journal._clock.
 func Clock(at any) string {
 	text := ""
 	if pyjson.Truthy(at) {
@@ -152,7 +137,6 @@ func Clock(at any) string {
 	return text
 }
 
-// tokenTotal is sum(int(tokens.get(name) or 0) for name in ("input", "output")).
 func tokenTotal(tokens *pyjson.Object) int {
 	total := 0
 	for _, name := range []string{"input", "output"} {
@@ -161,7 +145,6 @@ func tokenTotal(tokens *pyjson.Object) int {
 	return total
 }
 
-// tokenCount is int(tokens.get(name) or 0).
 func tokenCount(tokens *pyjson.Object, name string) int {
 	v := tokens.Get(name)
 	if !pyjson.Truthy(v) {
@@ -174,8 +157,7 @@ func tokenCount(tokens *pyjson.Object, name string) int {
 	return n
 }
 
-// Took is a step's cost in one cell: its minutes, then its tokens and USD cost when the call
-// reported any (#695).
+// Took is a step's cost in one cell: its minutes, then its tokens and USD cost when reported (#695).
 func Took(step *pyjson.Object) string {
 	took := step.Get("minutes")
 	text := ""
@@ -200,8 +182,8 @@ func Took(step *pyjson.Object) string {
 	return text
 }
 
-// StepRows is one table row per step the work job recorded (`work.Worker._step`). A step that is
-// not an object is skipped, and still counted.
+// StepRows is one table row per step the work job recorded; a step that is not an object is
+// skipped, and still counted.
 func StepRows(steps []any) []string {
 	rows := []string{}
 	for i, raw := range steps[:min(len(steps), MaxSteps)] {
@@ -234,13 +216,11 @@ func StepRows(steps []any) []string {
 	return rows
 }
 
-// fence is the notes or draft in a Markdown fence that a ```` inside cannot close.
 func fence(summary, text string) []string {
 	return []string{"", "<details><summary>" + summary + "</summary>", "",
 		"````markdown", strings.ReplaceAll(text, "````", "``​``"), "````", "", "</details>"}
 }
 
-// Section is the journal's section for one run, from the model job's result.
 func Section(result *pyjson.Object, provider string, models string, action string, number int, at string, runURL string /* = "" */) string {
 	status := py.OrStr(result.Get("status"), "unknown")
 	if s, ok := result.Get("interrupt").(string); ok && s == "died" {
@@ -304,7 +284,6 @@ func Section(result *pyjson.Object, provider string, models string, action strin
 	return py.Rstrip(strings.Join(lines, "\n")) + "\n"
 }
 
-// Header is journal.header.
 func Header(number int) string {
 	return fmt.Sprintf("# Journal of #%d\n\n", number) +
 		fmt.Sprintf("Every night-bot run on #%d, and on the pull requests that close it, adds a ", number) +
@@ -312,7 +291,6 @@ func Header(number int) string {
 		fmt.Sprintf("reads the end of this file, as `%s` in its worktree, before it starts.\n", JournalFile)
 }
 
-// Split is journal._split.
 func Split(text string) (string, []string) {
 	parts := strings.Split(text, "\n"+RunMarker+"\n")
 	runs := []string{}
@@ -322,7 +300,6 @@ func Split(text string) (string, []string) {
 	return parts[0], runs
 }
 
-// joinedLen is len("\n".join([head, *runs])).
 func joinedLen(head string, runs []string) int {
 	n := py.Len(head)
 	for _, run := range runs {
@@ -354,11 +331,10 @@ func Trim(text string, limit int /* = FILE_CHARS */) string {
 	return strings.Join(append([]string{head}, runs...), "\n")
 }
 
-// pySleep is time.sleep(seconds).
 func pySleep(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.Second))) }
 
-// Append adds one run's section to the item's file, creating the branch and the file as needed.
-// Raises GitHubError when GitHub keeps refusing; the caller logs it. A nil sleep is time.sleep.
+// Append adds one run's section to the item's file, creating the branch and the file as needed. It
+// raises GitHubError when GitHub keeps refusing. A nil sleep is time.sleep.
 func Append(gh gh.Client, number int, text string, sleep func(float64) /* = time.sleep */) {
 	if sleep == nil {
 		sleep = pySleep
@@ -371,8 +347,7 @@ func Append(gh gh.Client, number int, text string, sleep func(float64) /* = time
 			start = py.Rstrip(old) + "\n\n"
 		}
 		updated := Trim(start+text, FileChars)
-		// `old is None`: the Go client gives ("", "") for (None, None), and a file that is there
-		// always has a blob sha.
+		// `old is None`: the Go client gives ("", "") for (None, None); a file that is there has a blob sha.
 		if old == "" && sha == "" && gh.BranchSHA(Branch) == "" {
 			created := false
 			if exc, ok := herr.Catch[*herr.GitHubError](func() {
@@ -402,7 +377,6 @@ func Append(gh gh.Client, number int, text string, sleep func(float64) /* = time
 		path, Branch, MaxAttempts), Status: 409})
 }
 
-// uniform is random.uniform(a, b).
 func uniform(a, b float64) float64 { return a + (b-a)*rand.Float64() }
 
 // Read is the end of an item's journal, from the start of a run, or "" (none yet, or unreadable).
@@ -438,7 +412,6 @@ func RunsIn(text string) []string {
 	return found
 }
 
-// URL is journal.url.
 func URL(serverURL string, repo string, number int) string {
 	return fmt.Sprintf("%s/%s/blob/%s/%s", serverURL, repo, Branch, PathFor(number))
 }

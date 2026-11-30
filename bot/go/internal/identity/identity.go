@@ -1,19 +1,15 @@
 // Package identity is bot/harness/identity.py.
 //
-// Which bot this process is (#60): the night bot, or Squishy, from the one harness.
+// Which bot this process is (#60): the night bot, or Squishy, from the one harness. Each workflow
+// names its bot's home directory in `HARNESS_HOME`: `.harness` (the default) for the night bot,
+// `.squishy` for Squishy. The home holds that bot's `config.json` and `providers.json`, and the
+// config's `identity` section says what sets the bot apart: its labels' prefix, slash command,
+// branches, state and journal branches, workflow, marker, and the modes it has beyond building. A
+// config without the section is the night bot's.
 //
-// Both bots run this code. Each workflow names its bot's home directory in `HARNESS_HOME`:
-// `.harness` (the default) for the night bot, `.squishy` for Squishy. The home holds that bot's
-// `config.json` and `providers.json`, and the config's `identity` section says what sets the bot
-// apart from the other: its labels' prefix, its slash command, its branches, its state and journal
-// branches, its workflow, the marker on everything it writes, and the modes it has beyond building.
-// A config without the section is the night bot's, as it always was.
-//
-// The rest of the harness reads these through `config.py`'s constants (`LABEL_BUILD`, `SLASH`,
-// `STATE_BRANCH`, …), which are fixed when the process starts: one process is one bot. Code that
-// needs the other bot (the night bot's status issue carries Squishy's section, and its status loop
-// sweeps for Squishy too) starts a second process with the other home (`__main__._companion`).
-//
+// The rest of the harness reads these through `config.py`'s constants, fixed when the process
+// starts: one process is one bot. Code that needs the other bot (the night bot's status issue
+// carries Squishy's section) starts a second process with the other home (`__main__._companion`).
 // This module and `config.py` are the only ones that read `os.environ`.
 package identity
 
@@ -32,10 +28,9 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// RepoRoot is the repository root. The Python's is two directories above
-// `bot/harness/identity.py`; a Go binary has no such file, so it is the first directory from the
-// working directory up that holds `.harness/config.json` (bot/go/README.md, Read the repository
-// from disk), or the working directory when none does.
+// RepoRoot is the repository root: the first directory from the working directory up that holds
+// `.harness/config.json` (bot/go/README.md, Read the repository from disk), or the working
+// directory when none does.
 var RepoRoot = findRepoRoot()
 
 func findRepoRoot() string {
@@ -43,7 +38,7 @@ func findRepoRoot() string {
 	if err != nil {
 		return "."
 	}
-	if resolved, err := filepath.EvalSymlinks(wd); err == nil { // Path.resolve()
+	if resolved, err := filepath.EvalSymlinks(wd); err == nil {
 		wd = resolved
 	}
 	for dir := wd; ; {
@@ -60,39 +55,35 @@ func findRepoRoot() string {
 
 // Modes are the modes a bot may have beyond a plain build (#60): `oneshot` builds an issue in one
 // run with fullsend, `split` breaks it into sub-issues the bot builds itself, `split-bot` into
-// sub-issues for the other bot, and `fullsend` (#505) into parts the bot lands on one branch of
-// the issue's own, which a last run then reconciles into one pull request.
+// sub-issues for the other bot, and `fullsend` (#505) into parts the bot lands on one branch of its
+// own, which a last run then reconciles into one pull request.
 var Modes = []string{"oneshot", "split", "split-bot", "fullsend"}
 
-// Other is another bot in the same repository: the issues it owns this one leaves alone (its
-// queue labels on them, or assigned to its account), and, with `home`, the status section and
-// sweep the night bot's status loop runs for it.
+// Other is another bot in the same repository: the issues it owns this one leaves alone, and, with
+// `home`, the status section and sweep the night bot's status loop runs for it.
 type Other struct {
 	Name        string
 	Login       string
 	LabelPrefix string
-	Home        string // default: ""
-	// TokenEnv is the environment variable that holds its GitHub token, for a process started as
-	// it (`__main__._companion`).
-	TokenEnv string // default: ""
-	// Workflow is its workflow (`squishy-run.yml`, `bot-night.yml`): its live runs there hold
-	// slots of the GitHub runners the bots share, first come first served
+	Home        string
+	// TokenEnv is the environment variable that holds its GitHub token (`__main__._companion`).
+	TokenEnv string
+	// Workflow is its workflow: its live runs there hold slots of the GitHub runners the bots share
 	// (`plan.others_on_github`, #1455).
-	Workflow string // default: ""
-	// Marker is the marker its harness puts on everything it writes (its identity's `marker`).
-	// With one, a comment from its account that lacks it was typed by a person working as that
-	// account, and is theirs (#961, #3508); without one, everything from its account is its own.
-	Marker string // default: ""
+	Workflow string
+	// Marker is the marker its harness puts on everything it writes. With one, a comment from its
+	// account that lacks it was typed by a person working as that account, and is theirs (#961,
+	// #3508); without one, everything from its account is its own.
+	Marker string
 }
 
-// Wrote: this bot wrote a comment or review `body` that `login` posted. Its account's, and with
+// Wrote: this bot wrote a comment or review `body` that `login` posted: its account's, and with
 // its marker when it has one.
 func (o *Other) Wrote(login, body string) bool {
 	return strings.EqualFold(o.Login, login) && (o.Marker == "" || Carries(body, o.Marker))
 }
 
-// Carries: `body` holds `marker` on a line of its own words, not quoted behind `>` (a person
-// quoting a bot keeps its marker there).
+// Carries: `body` holds `marker` on a line of its own words, not quoted behind `>`.
 func Carries(body, marker string) bool {
 	for _, line := range py.Splitlines(body) {
 		if strings.Contains(line, marker) && !strings.HasPrefix(strings.TrimLeftFunc(line, unicode.IsSpace), ">") {
@@ -102,35 +93,33 @@ func Carries(body, marker string) bool {
 	return false
 }
 
-// Identity is identity.Identity. Build one with NewIdentity, which sets the night bot's values.
+// Identity is identity.Identity; build one with NewIdentity, which sets the night bot's values.
 type Identity struct {
-	// Name is how it names itself in a sentence ("the night bot", "Squishy"), and Title at the
-	// head of a title.
-	Name  string // default: "the night bot"
-	Title string // default: "Night bot"
+	// Name is how it names itself in a sentence ("the night bot", "Squishy"), and Title at the head
+	// of a title.
+	Name  string
+	Title string
 	// Command is the slash command, without its slash: `/harness build`, `/squishy build`.
-	Command       string // default: "harness"
-	LabelPrefix   string // default: "bot:"
-	BranchPrefix  string // default: "bot/"
-	StateBranch   string // default: "_bot-state"
-	JournalBranch string // default: "_bot-journal"
+	Command       string
+	LabelPrefix   string
+	BranchPrefix  string
+	StateBranch   string
+	JournalBranch string
 	// UsageBranch is where the status loop keeps every subscription's usage history (#2749,
-	// `internal/usage`): the night bot's `_bot-usage`. "" keeps none, as Squishy's identity says.
-	UsageBranch string // default: "_bot-usage"
-	// Workflow is the workflow a run is (`bot-night.yml`): dispatched to start one, read to list
-	// the runs.
-	Workflow string // default: "bot-night.yml"
-	Marker   string // default: "<!-- jackioh-bot -->"
+	// `internal/usage`); "" keeps none, as Squishy's identity says.
+	UsageBranch string
+	// Workflow is the workflow a run is: dispatched to start one, read to list the runs.
+	Workflow string
+	Marker   string
 	// Trust is where the trust list is: the bots share one.
-	Trust  string   // default: ".harness/trust.txt"
-	Modes  []string // default: ()
-	Others []*Other // default: field(default_factory=tuple)
-	// Suggestions is whether it makes suggestions (the config's `suggestions.enabled`): Squishy
-	// does not, so it has no labels for them.
-	Suggestions bool // default: True
+	Trust  string
+	Modes  []string
+	Others []*Other
+	// Suggestions is whether it makes suggestions (`suggestions.enabled`): Squishy does not.
+	Suggestions bool
 }
 
-// NewIdentity is Identity() with the dataclass's defaults: the night bot's.
+// NewIdentity is Identity() with the defaults: the night bot's.
 func NewIdentity() *Identity {
 	return &Identity{
 		Name:          "the night bot",
@@ -170,7 +159,6 @@ func other(raw any, where string) (*Other, error) {
 	}
 	for _, key := range []string{"name", "login", "label_prefix"} {
 		if !o.Has(key) {
-			// str(KeyError('name')) is "'name'"
 			return nil, fmt.Errorf("%s: needs name, login and label_prefix (%s)", where, py.Repr(key))
 		}
 	}
@@ -189,8 +177,8 @@ func other(raw any, where string) (*Other, error) {
 var Keys = []string{"name", "title", "command", "label_prefix", "branch_prefix", "state_branch",
 	"journal_branch", "usage_branch", "workflow", "marker", "trust", "modes", "others"}
 
-// Parse is an `Identity` from a config's `identity` section (None or {} is the night bot's). Its
-// error is Python's ValueError, with its message; config.parse turns it into a ConfigError.
+// Parse is an `Identity` from a config's `identity` section (nil or {} is the night bot's). Its
+// error is Python's ValueError; config.parse turns it into a ConfigError.
 func Parse(raw any, suggestions bool /* = True */) (*Identity, error) {
 	if o, ok := raw.(*pyjson.Object); raw == nil || (ok && o == nil) {
 		found := NewIdentity()
@@ -272,9 +260,9 @@ func Parse(raw any, suggestions bool /* = True */) (*Identity, error) {
 	return found, nil
 }
 
-// Load is the identity in `<root>/<home>/config.json`; the night bot's when the file or the
-// section is missing (a test's temporary root, say). A section that is there but wrong is an
-// error (Parse's). An empty `root` is RepoRoot and an empty `where` is Home().
+// Load is the identity in `<root>/<home>/config.json`; the night bot's when the file or the section
+// is missing. A section that is there but wrong is an error (Parse's). An empty `root` is RepoRoot
+// and an empty `where` is Home().
 func Load(root string /* = None */, where string /* = None */) (*Identity, error) {
 	if root == "" {
 		root = RepoRoot
@@ -299,7 +287,6 @@ func Load(root string /* = None */, where string /* = None */) (*Identity, error
 	return Parse(raw.Get("identity"), pyjson.Truthy(wanted.GetOr("enabled", true)))
 }
 
-// joinPath is Path(a) / b: an absolute `b` stands alone.
 func joinPath(a, b string) string {
 	if filepath.IsAbs(b) {
 		return b
@@ -307,12 +294,10 @@ func joinPath(a, b string) string {
 	return filepath.Join(a, b)
 }
 
-// Home_ is HOME = home(), read once when the process starts.
 var Home_ = Home()
 
-// Current is CURRENT = load(), read once when the process starts. Python raises at import when
-// the section is wrong, which ends the process with exit code 1 before anything runs; so does
-// this.
+// Current is CURRENT = load(), read once at start. A wrong section ends the process with exit
+// code 1 before anything runs, as Python's import does.
 var Current = loadCurrent()
 
 func loadCurrent() *Identity {

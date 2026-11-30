@@ -17,8 +17,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/vault"
 )
 
-// needPorted skips a test while a package it leans on is still the generated stub (each package
-// is ported on its own; the tests run in full once they are merged).
 func needPorted(t *testing.T, calls ...func()) {
 	t.Helper()
 	for _, call := range calls {

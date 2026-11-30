@@ -9,22 +9,22 @@
 // those and the golden traces (`crates/engine/tests/golden/games.jsonl`). A resolver names one path
 // and how its conflict is settled:
 //
-//   - `take: "main"`: the version the merge brought in (`git checkout --theirs`), or its deletion. For
-//     a file a job on `main` rewrites and no branch should touch (`spec/INDEX.md`, the daily spec fold).
-//   - `take: "union"`: both sides' lines, as git's union merge keeps them (#2948): only for a file that
-//     is truly an append-only list, never for prose, where it would keep both sides of an edited
-//     paragraph. A side that deleted the file, or a file git cannot merge as text, is left for the
-//     builder.
+//   - `take: "main"`: the version the merge brought in (`git checkout --theirs`), or its deletion.
+//     For a file a job on `main` rewrites and no branch should touch (`spec/INDEX.md`).
+//   - `take: "union"`: both sides' lines, as git's union merge keeps them (#2948): only for a file
+//     that is truly an append-only list, never for prose, where it would keep both sides of an
+//     edited paragraph. A side that deleted the file, or a file git cannot merge as text, is left
+//     for the builder.
 //   - `run: <command>`: a command that rewrites the file from the merged tree (`cargo jackioh golden
 //     bless`). It runs only once nothing else is conflicted, because it builds that tree, only when
 //     both sides kept the file, and only with time left for it and for a review after it. A command
 //     that fails, times out, is cut off, leaves the file as it was or leaves a conflict marker puts
-//     the file back exactly as git left it, markers and all, so the builder resolves it as before.
+//     the file back exactly as git left it, so the builder resolves it as before.
 //
 // Every other file stays as git left it. The run's checks then judge the merged head as they judge
 // a builder's work, and its reviewer reviews it (`work.Worker._resolve`). Before any of these, a
 // syntax-aware merge driver (Mergiraf, `mergiraf.go`) may already have merged the TypeScript,
-// JavaScript, JSON and YAML files the root `.gitattributes` gives it, during the merge itself.
+// JavaScript, JSON and YAML files the root `.gitattributes` gives it.
 package resolve
 
 import (
@@ -44,20 +44,18 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// MinSeconds: a command resolver needs at least this many seconds of the run left to start,
-// beyond what the caller keeps for the calls after it (`reserve_seconds`).
+// MinSeconds: a command resolver needs at least this many seconds of the run left to start, beyond
+// what the caller keeps for the calls after it (`reserve_seconds`).
 var MinSeconds int = 120
 
-// Resolution is what the harness did with one conflicted file: `ok` when it is resolved and
-// staged.
+// Resolution is what the harness did with one conflicted file: `ok` when resolved and staged.
 type Resolution struct {
 	Path   string
 	How    string
 	OK     bool
-	WhyNot string // default: ""
+	WhyNot string
 }
 
-// ToDict is resolve.Resolution.to_dict (dataclasses.asdict).
 func (x *Resolution) ToDict() *pyjson.Object {
 	return pyjson.New("path", x.Path, "how", x.How, "ok", x.OK, "why_not", x.WhyNot)
 }
@@ -72,8 +70,8 @@ func marked(path string) bool {
 	if err != nil {
 		panic(err)
 	}
-	// Read as text, every line break ("\r\n", "\r") is a "\n" where `^` matches; nothing the
-	// decoder replaces can be a break or a marker.
+	// Read as text, every line break is a "\n" where `^` matches; nothing the decoder replaces can be
+	// a break or a marker.
 	return markerLine.Match(bytes.ReplaceAll(data, []byte("\r"), []byte("\n")))
 }
 
@@ -81,8 +79,6 @@ func existsAt(wt *git.Git, ref string, path string) bool {
 	return wt.Run(false, 600, nil, "cat-file", "-e", ref+":"+path).Returncode == 0
 }
 
-// takeMain is `base`'s side of `path` (the branch merged in, `main` but for a fullsend part): its
-// version, or its deletion when it deleted the file.
 func takeMain(wt *git.Git, path string, base string) *Resolution {
 	if existsAt(wt, "MERGE_HEAD", path) {
 		wt.Run(true, 600, nil, "checkout", "--theirs", "--", path)
@@ -93,10 +89,10 @@ func takeMain(wt *git.Git, path string, base string) *Resolution {
 	return &Resolution{Path: path, How: fmt.Sprintf("took `%s`'s side: it deleted the file", base), OK: true}
 }
 
-// takeUnion is both sides' lines of `path` (`take: union`, #2948), as git's union merge driver keeps
-// them: the three stages of the conflict, byte for byte (`git checkout-index --temp`), merged by
-// `git merge-file --union`, which resolves every conflicting hunk by keeping our lines and then
-// theirs. A side that deleted the file, or one git cannot merge as text, is not resolved.
+// takeUnion is both sides' lines of `path` (`take: union`, #2948), as git's union merge driver
+// keeps them: the three stages of the conflict, merged by `git merge-file --union`, which keeps our
+// lines and then theirs. A side that deleted the file, or one git cannot merge as text, is not
+// resolved.
 func takeUnion(wt *git.Git, path string) *Resolution {
 	how := "kept both sides' lines (union)"
 	fail := func(why string) *Resolution { return &Resolution{Path: path, How: how, OK: false, WhyNot: why} }
@@ -149,16 +145,15 @@ func takeUnion(wt *git.Git, path string) *Resolution {
 	return &Resolution{Path: path, How: how, OK: true}
 }
 
-// exists is Path.exists().
 func exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }
 
-// runResolver is _run: rewrite `resolver.path` with its command from the merged tree. Unless that
+// runResolver rewrites `resolver.path` with its command from the merged tree. Unless that
 // succeeds, the file is put back byte for byte as the merge left it, even when the run is cut off
-// mid-command (the job's signal handler raises), so it is the builder's again and never a
-// half-written file a work-in-progress commit could take up.
+// mid-command (the job's signal handler raises), so it is never a half-written file a
+// work-in-progress commit could take up.
 func runResolver(wt *git.Git, resolver *config.Resolver, env map[string]string, seconds float64) *Resolution {
 	path := resolver.Path
 	how := fmt.Sprintf("ran `%s`", resolver.Run)
@@ -214,8 +209,6 @@ func runResolver(wt *git.Git, resolver *config.Resolver, env map[string]string, 
 	return &Resolution{Path: path, How: how, OK: false, WhyNot: why}
 }
 
-// sameAs is `path.read_bytes() == original`, where an original of None (had false) equals no
-// bytes read.
 func sameAs(path string, original []byte, had bool) bool {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -224,7 +217,6 @@ func sameAs(path string, original []byte, had bool) bool {
 	return had && bytes.Equal(data, original)
 }
 
-// remove is list.remove(x): the first x goes.
 func remove(xs []string, x string) []string {
 	for i, s := range xs {
 		if s == x {
@@ -234,10 +226,10 @@ func remove(xs []string, x string) []string {
 	panic(fmt.Sprintf("list.remove(x): %s not in list", x))
 }
 
-// Resolve settles the conflicts of the merge in progress in `wt` that a resolver names. Returns
-// the paths still conflicted, in git's order, and what was done (resolved or not, and why not).
-// `commands` False (the dependencies did not install) runs no command resolver; one starts only
-// with `MIN_SECONDS` left beyond `reserve_seconds`. `base` names the branch merged in.
+// Resolve settles the conflicts of the merge in progress in `wt` that a resolver names. Returns the
+// paths still conflicted, in git's order, and what was done. `commands` false (the dependencies did
+// not install) runs no command resolver; one starts only with `MIN_SECONDS` left beyond
+// `reserve_seconds`. `base` names the branch merged in.
 func Resolve(wt *git.Git, conflicts []string, resolvers []*config.Resolver, env map[string]string, secondsLeft func() float64, commands bool /* = True */, reserveSeconds float64 /* = 0.0 */, base string /* = "main" */) ([]string, []*Resolution) {
 	byPath := map[string]*config.Resolver{}
 	for _, r := range resolvers {
@@ -305,7 +297,6 @@ func Resolve(wt *git.Git, conflicts []string, resolvers []*config.Resolver, env 
 	return left, done
 }
 
-// Summary is one line for the journal: what was resolved, what was not and why, what is left.
 func Summary(done []*Resolution, left []string) string {
 	parts := []string{}
 	for _, r := range done {

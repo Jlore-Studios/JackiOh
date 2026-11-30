@@ -1,7 +1,7 @@
 package titles
 
-// The command line, `harness titles shipped …` (patches-ship.yml): `main`, with what its argparse parser does (usage, help, errors and exit
-// codes, as Python 3.13's prints them at 80 columns, as on a runner).
+// The command line, `harness titles shipped …` (patches-ship.yml): `main`, with what its argparse
+// parser does (usage, help, errors and exit codes, as Python 3.13 prints them at 80 columns).
 
 import (
 	"bytes"
@@ -19,13 +19,12 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// stdout and stderr are where `main` prints; variables so the tests can read them.
 var (
 	stdout io.Writer = os.Stdout
 	stderr io.Writer = os.Stderr
 )
 
-// Main is titles.main: the exit code. `argv` nil is None (the process's arguments).
+// Main is titles.main: the exit code. `argv` nil is the process's arguments.
 func Main(argv []string /* = None */) (code int) {
 	if argv == nil {
 		argv = os.Args[1:]
@@ -36,8 +35,7 @@ func Main(argv []string /* = None */) (code int) {
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			// An uncaught exception: Python prints its traceback, whose last line this is, and
-			// exits 1.
+			// An uncaught exception: Python prints its traceback, whose last line this is, and exits 1.
 			fmt.Fprintln(stderr, exceptionLine(r))
 			code = 1
 		}
@@ -54,8 +52,6 @@ func Main(argv []string /* = None */) (code int) {
 	return 0
 }
 
-// environ is `os.environ[name]`: a KeyError when it is not set. (The Python reads the
-// environment here, outside config, and so does this.)
 func environ(name string) string {
 	value, ok := os.LookupEnv(name)
 	if !ok {
@@ -64,7 +60,6 @@ func environ(name string) string {
 	return value
 }
 
-// gitOutput is `_git`.
 func gitOutput(args ...string) string {
 	cmd := exec.Command("git", args...)
 	var out, errOut bytes.Buffer
@@ -79,7 +74,6 @@ func gitOutput(args ...string) string {
 	return py.Universal(text)
 }
 
-// calledProcessError is subprocess.CalledProcessError.
 type calledProcessError struct {
 	cmd  []string
 	code int
@@ -89,7 +83,6 @@ func (e *calledProcessError) Error() string {
 	return fmt.Sprintf("Command '%s' returned non-zero exit status %d.", py.Repr(e.cmd), e.code)
 }
 
-// exceptionLine is the last line of the traceback Python prints for an uncaught exception.
 func exceptionLine(r any) string {
 	err, ok := r.(error)
 	if !ok {
@@ -119,9 +112,6 @@ func exceptionLine(r any) string {
 	return err.Error()
 }
 
-// ------------------------------------------------------------------ argparse
-
-// arguments is the parsed command line.
 type arguments struct {
 	command       string
 	before, after string
@@ -140,7 +130,6 @@ options:
   -h, --help  show this help message and exit
 `
 
-// option is one of a parser's options, each taking one value.
 type option struct {
 	flag     string
 	required bool
@@ -165,15 +154,12 @@ options:
 	},
 }
 
-// fail is parser.error(message): the usage and the message on stderr, exit 2.
 func fail(usage, prog, message string) (*arguments, int, bool) {
 	fmt.Fprint(stderr, usage)
 	fmt.Fprintf(stderr, "%s: error: %s\n", prog, message)
 	return nil, 2, false
 }
 
-// parseArgs is parser.parse_args(argv): the arguments, or the exit code when it printed help
-// (0) or an error (2).
 func parseArgs(argv []string) (*arguments, int, bool) {
 	var extras []string
 	i := 0
@@ -259,13 +245,8 @@ func parseArgs(argv []string) (*arguments, int, bool) {
 	return args, 0, true
 }
 
-// negativeNumber is argparse's `_negative_number_matcher`.
 var negativeNumber = regexp.MustCompile(`^-\p{Nd}+\n?$|^-\p{Nd}*\.\p{Nd}+\n?$`)
 
-// classify is argparse's `_parse_optional`: "positional" (a value), "help", "option" (one of
-// options, with the value after its `=`), or "unknown" (an option no parser has). A long option
-// may be shortened to any prefix no other option shares (none of these parsers' options share
-// one), and `-h` takes anything after it as help does.
 func classify(a string, options []option) (kind string, opt option, explicit string, hasExplicit bool) {
 	if a == "" || a[0] != '-' || a == "-" {
 		return "positional", opt, "", false
@@ -291,7 +272,6 @@ func classify(a string, options []option) (kind string, opt option, explicit str
 	return "unknown", opt, "", false
 }
 
-// isPositional is whether argparse reads `a` as a value (its 'A').
 func isPositional(a string, options []option) bool {
 	kind, _, _, _ := classify(a, options)
 	return kind == "positional"
