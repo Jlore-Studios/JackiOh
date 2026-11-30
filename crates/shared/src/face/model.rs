@@ -1191,9 +1191,10 @@ mod tests {
     }
 
     /// R5524000: Spice, no Resource but `paysCredits`, prints the range its play or discard draws in,
-    /// 7–21 on its base face and 13–41 on its Radiant face, in the `Credits: min–max` line a Resource prints.
+    /// 7–21 on its base face and 14–42 on its Radiant face (R5524001), in the `Credits: min–max` line a
+    /// Resource prints.
     #[test]
-    fn r5524000_spice_prints_its_credits_like_a_resource() {
+    fn r5524000_r5524001_spice_prints_its_credits_like_a_resource() {
         use jackioh_engine::config::{HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE};
         let spice = catalog("stinkyscape-089");
         assert!(spice.resource.is_none(), "Spice is no Resource (R4410000)");
@@ -1215,7 +1216,7 @@ mod tests {
         }
         let (base, radiant) = (HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE);
         assert_eq!((base.sell_min, base.sell_max), (7, 21));
-        assert_eq!((radiant.sell_min, radiant.sell_max), (13, 41));
+        assert_eq!((radiant.sell_min, radiant.sell_max), (14, 42));
     }
 
     /// R1438: a keyword is gained once, however often the card has it, and only where the printed face lacks it;

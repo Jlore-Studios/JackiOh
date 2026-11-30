@@ -1,15 +1,17 @@
 {
   "title": "Spice prints its Credits like a Resource",
   "sources": "issue #5524",
-  "notes": "R5524000: S #89 Spice's two faces print the range it pays in under their text, in the italic line a Resource prints (R2521009), \"Credits: 7–21\" on its base face and \"Credits: 13–41\" on its Radiant face (HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE), and its text reads \"When you play or discard this: Gain Credits, as a Resource does.\" in place of \"Gives Credits like a Resource when played or discarded.\", in Travertine Stack's wording. Its Chinese reads the same way. Wording and its face only: nothing plays differently, and it is still no Resource.",
+  "notes": "R5524000: S #89 Spice reads as a Resource: it carries the Resource tag (a label no rule reads; it is still no Resource, so no Resource roll gives it), its two faces print the range it pays in under their text, in the italic line a Resource prints (R2521009), \"Credits: 7–21\" on its base face and \"Credits: 14–42\" on its Radiant face (HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE), and its text is its Discover alone, \"Discover a Stinkyscape card.\" (Radiant: \"Discover a Radiant Stinkyscape card.\"), in place of \"Gives Credits like a Resource when played or discarded.\" before it. Its Chinese reads the same way, and the deck builder's tag chips offer Resource. R5524001: its Radiant range is twice its base range, 14–42 Credits, up from 13–41 (HAND_SALE_RADIANT_PRICE); the base range keeps 7–21.",
   "player": {
-    "title": "Spice shows how many Credits it gives",
+    "title": "Spice reads like a Resource",
     "new": [],
-    "balance": [],
+    "balance": [
+      "Radiant Spice now gives 14 to 42 Credits, up from 13 to 41: twice what Spice gives."
+    ],
     "changes": [],
     "text": [
-      "Spice now prints how many Credits it gives under its text, as Resources do: 7 to 21, or 13 to 41 when Radiant.",
-      "Spice's text now says it gives them when you play or discard it. It works exactly as before."
+      "Spice now carries the Resource tag and shows under its text the Credits it gives, as Resources do: 7 to 21, or 14 to 42 when Radiant.",
+      "Spice's text is now just its Discover. It still gives its Credits when you play or discard it, as a Resource does."
     ],
     "fixes": []
   },

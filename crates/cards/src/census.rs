@@ -492,8 +492,8 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::Legacy => training_grounds(20),
         // #2521: the Stinkyscape set's six Resources, T-reknite, T-korrelite, T-gellium, T-axnit,
         // T-narcor and T-red-narcor (Resource), and its five Faction cards, #95 and #159 to #162
-        // (Faction).
-        Tag::Resource => stinkyscape(6) + stinkyscape_plus(1),
+        // (Faction). Issue #5524: S #89 Spice carries Resource too (R5524000).
+        Tag::Resource => stinkyscape(7) + stinkyscape_plus(1),
         Tag::Faction => stinkyscape(5),
         // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships.
         Tag::Starship => stinkyscape(1) + stinkyscape_plus(10),

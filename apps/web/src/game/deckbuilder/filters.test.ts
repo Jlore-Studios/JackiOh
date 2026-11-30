@@ -237,6 +237,7 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Weapon",
       "Swarm",
       "Legacy",
+      "Resource",
       "Faction",
       "Mindustrial",
       "Mineral",
@@ -250,14 +251,14 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Roblox-Tool",
       "Losecon",
     ]);
-    // Only the ten AI tokens carry "AI", the Prime tokens "Prime", Otherworldly Removal's three
-    // tokens "Other-Origins" (R1837000) and the six Resource tokens "Resource" (#2521), and the pool
-    // never offers a Token.
+    // Only the ten AI tokens carry "AI", the Prime tokens "Prime" and Otherworldly Removal's three
+    // tokens "Other-Origins" (R1837000), and the pool never offers a Token. "Resource" is offered
+    // since Spice, a card a deck may hold, carries it (R5524000).
     expect(FILTER_TAGS).not.toContain("AI");
     expect(FILTER_TAGS).not.toContain("Prime");
     expect(FILTER_TAGS).not.toContain("Other-Origins");
     expect(FILTER_TAGS).not.toContain("War Doctrine");
-    expect(FILTER_TAGS).not.toContain("Resource");
+    expect(FILTER_TAGS).toContain("Resource");
     expect(FILTER_TAGS).not.toContain("Automa-ζ");
     expect([...FILTER_RARITIES]).toEqual(["Common", "Rare", "Epic", "Legendary", "Mythic"]);
     expect(FILTER_TAGS).not.toContain("Token");
@@ -898,8 +899,8 @@ describe("the almanac's pool (R630)", () => {
     expect(almanacPool(bare, DEFAULT_FILTER, DEFAULT_SORT)).toEqual([]);
   });
 
-  it("R630 offers a chip for every tag a catalog card carries: the deck builder's, then Prime, AI, Other-Origins, War Doctrine, Resource, Starship, Automa-ζ, the Assault's, Golem and Token", () => {
-    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Resource", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"]);
+  it("R630 offers a chip for every tag a catalog card carries: the deck builder's, then Prime, AI, Other-Origins, War Doctrine, Starship, Automa-ζ, the Assault's, Golem and Token", () => {
+    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"]);
     // R1420, R1381: the chips are the tags the cards of the shipped sets carry, and R5131000 the Infinite
     // Assault's; a set being built adds its tags when it ships.
     const carried = new Set(SHOWN.filter((d) => d.id !== GLITCH_DEF_ID).flatMap((d) => d.tags));

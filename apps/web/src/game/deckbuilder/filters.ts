@@ -77,8 +77,11 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Swarm",
   // R2511000: Training Grounds #41 to #60, the Legacy cards.
   "Legacy",
+  // R5524000: S #89 Spice, the one card a deck may hold that carries "Resource" (the Resources
+  // themselves are tokens).
+  "Resource",
   // Issue #2521: the Stinkyscape set's five Faction cards, #95 and #159 to #162, which a deck may
-  // hold. "Resource" is left out with "War Doctrine": only the six Resource tokens carry it.
+  // hold.
   "Faction",
   // R3572000: the Stinkyscape+ set's (S26): the Mindustrial, Mineral and Paperclip cards and the five
   // Automa families a deck may hold. "Automa-ζ" is left out: only its five tokens carry it.
@@ -106,13 +109,13 @@ export const ASSAULT_TAGS: readonly Tag[] = ["Hallucination", "Overclock", "Batc
 /**
  * The almanac's tag chips (R630): the deck builder's, then the tags no deckable card carries: "Prime" (R1421),
  * "AI", "Other-Origins" (Classic+ #32.1 to #32.3, R1837000), "War Doctrine" (#137.1 to #137.4, R1883000),
- * "Resource" (issue #2521), "Starship" (the Dormant Starship, which only a rule makes, R3038000), "Automa-ζ"
+ * "Starship" (the Dormant Starship, which only a rule makes, R3038000), "Automa-ζ"
  * (Stinkyscape+'s five Automa-ζ tokens, R3572000), the Infinite Assault's eight doctrines and "Commander"
  * (R4596000: a single-player set's, which no deck holds, R1846001), "Golem" (Felinors vs Humans #100.1 and
  * #100.2, tokens both, R5235002, and the earlier sets' Golem tokens, R5382000) and "Token".
  * Every tag a catalog card carries.
  */
-export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Resource", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"];
+export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"];
 
 /** R1381: the tags of `order` a card of a shipped set carries (R1420), in order; Glitch lends none (R674). `shows`
  *  picks the sets that lend theirs: the almanac's are every set it shows (R5131000). */
