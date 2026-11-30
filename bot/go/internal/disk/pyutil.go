@@ -60,10 +60,6 @@ func command(argv []string, env map[string]string) *exec.Cmd {
 	return cmd
 }
 
-// run is subprocess.run(argv, env=env, capture_output=True, text=True, timeout=timeout): stdin
-// is this process's own, the output is decoded strictly as UTF-8 with universal newlines. Past
-// the timeout (the output must have ended by then too) the program is killed, not its children,
-// and waited for.
 func run(argv []string, env map[string]string, timeout time.Duration) (string, string, error) {
 	cmd := command(argv, env)
 	keys := make([]string, 0, len(env))

@@ -96,7 +96,6 @@ func b64decode(text string) (string, bool) {
 	return string(data), true
 }
 
-// leaves is every string inside a JSON document: the tokens a transcript must never show.
 func leaves(text string) []string {
 	found := []string{}
 	var walk func(node any)

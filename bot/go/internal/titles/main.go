@@ -247,9 +247,6 @@ func parseArgs(argv []string) (*arguments, int, bool) {
 
 var negativeNumber = regexp.MustCompile(`^-\p{Nd}+\n?$|^-\p{Nd}*\.\p{Nd}+\n?$`)
 
-// classify is argparse's `_parse_optional`: "positional" (a value), "help", "option" (one of
-// options, with the value after its `=`), or "unknown". A long option may be shortened to any
-// prefix no other option shares, and `-h` takes anything after it as help does.
 func classify(a string, options []option) (kind string, opt option, explicit string, hasExplicit bool) {
 	if a == "" || a[0] != '-' || a == "-" {
 		return "positional", opt, "", false

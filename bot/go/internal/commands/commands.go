@@ -276,8 +276,7 @@ func CommandLines(body string) []string {
 // _MENTION_ARGS: in the `@bot <verb>` form, a control verb counts only when what follows fits it;
 // otherwise the line is a request in plain words ("@bot start with option A" asks for a build, it
 // does not lift a halt). A colon right after the verb says the words are the verb's own.
-// `/harness <verb>` is always a command. Each is its pattern's `.match(args)` on what
-// `_strip_force` leaves.
+// `/harness <verb>` is always a command.
 var mentionArgs = map[string]func(string) bool{
 	"status":   empty,      // ^$
 	"help":     oneWord,    // ^\S*$

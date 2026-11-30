@@ -120,8 +120,6 @@ func Describe(found *pyjson.Object) string {
 
 var Clean = clean
 
-// clean runs the machine's clean-up as this job's user, and returns the end of what it said. It
-// never fails the job.
 func clean(root string, env map[string]string) string {
 	script := filepath.Join(root, CleanScript)
 	stdout, stderr, err := run([]string{"bash", script}, env, time.Duration(CleanSeconds)*time.Second)

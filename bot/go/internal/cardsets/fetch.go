@@ -87,9 +87,8 @@ func client() *http.Client {
 	}}
 }
 
-// raiseNetwork raises a failed request as urllib did: URLError while connecting or sending (an
-// OSError in `h.request`), and the OSError itself once the request went out (a timeout waiting for
-// the answer is `TimeoutError: The read operation timed out`).
+// raiseNetwork raises a failed request as urllib did: URLError while connecting or sending, the
+// OSError itself once the request went out.
 func raiseNetwork(err error) {
 	var op *net.OpError
 	sending := errors.As(err, &op) && (op.Op == "dial" || op.Op == "proxyconnect" || op.Op == "write")

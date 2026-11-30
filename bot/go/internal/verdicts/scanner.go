@@ -9,12 +9,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// rawDecode is `json.JSONDecoder(strict=False).raw_decode(s)`: the JSON value at the very start
-// of `s` (no whitespace skipped) and the byte index just past it, or false where Python raises
-// JSONDecodeError. It follows the C scanner (Modules/_json.c) step for step: control characters
-// are allowed inside strings, NaN and Infinity are read, a duplicate key keeps its first place and
-// its last value, and an integer too large for a Go int is a float (as pyjson.Loads has it). A
-// lone surrogate escape, which a Python str holds, becomes U+FFFD.
+// rawDecode is `json.JSONDecoder(strict=False).raw_decode(s)`: the JSON value at the very start of
+// `s` and the byte index just past it, or false where Python raises JSONDecodeError. It follows the
+// C scanner (Modules/_json.c): control characters are allowed inside strings, NaN and Infinity are
+// read, a duplicate key keeps its first place and its last value, and a lone surrogate escape
+// becomes U+FFFD.
 func rawDecode(s string) (any, int, bool) {
 	return (&scanner{s}).value(0)
 }

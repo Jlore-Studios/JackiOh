@@ -193,9 +193,6 @@ func Wake(cfg *config.Config, providerID string) (bool, string) {
 
 func rateLimited(text string) bool { return runner.RateLimitWords.MatchString(text) }
 
-// localTime is a wall-clock time (held in UTC) read in `zone` as Python's aware datetimes are, with
-// fold=0 (Go's time.Date picks either offset in a gap). Where the wall time does not exist (02:00
-// on the night the clocks go forward), Python still prints 02:00 while this instant prints 03:00.
 func localTime(wall time.Time, zone *time.Location) time.Time {
 	unix := wall.Unix()
 	offsetAt := func(at int64) int64 {

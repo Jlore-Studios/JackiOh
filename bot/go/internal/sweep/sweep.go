@@ -203,8 +203,6 @@ func Labels(ctx *hctx.Context, since time.Time) []string {
 	return notes
 }
 
-// relabel moves `name` to its replacement on every issue and pull request in `state` that carries
-// it. The bool is whether a thread could not be moved, so `name` must stay for now.
 func relabel(ctx *hctx.Context, name string, state string, replacementOf func(*pyjson.Object) string) ([]string, bool) {
 	notes, failed := []string{}, false
 	var threads []*pyjson.Object

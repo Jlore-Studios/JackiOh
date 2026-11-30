@@ -35,11 +35,9 @@ func (b *lockedBuffer) bytes() []byte {
 }
 
 // run is subprocess.run(args, cwd=cwd, env=env, capture_output=True, timeout=timeout) on POSIX:
-// it reads both pipes to their end and waits for the process, all within the timeout. When the
-// timeout strikes first, the process is killed (SIGKILL, the process alone, not what it started)
-// and reaped, and the output read until then is what is left: subprocess does not wait for the
-// pipes once it has killed the process. The child inherits stdin, as there. A process that
-// cannot start raises the OSError.
+// both pipes are read to their end within the timeout. When it strikes first, the process alone is
+// killed (SIGKILL) and reaped, and the output read until then is what is left. The child inherits
+// stdin. A process that cannot start raises the OSError.
 func run(args []string, cwd string, env map[string]string, timeout time.Duration) completed {
 	cmd := exec.Command(args[0], args[1:]...)
 	cmd.Dir = cwd

@@ -55,10 +55,6 @@ func numberOf(thread *pyjson.Object) int {
 	return py.MustInt(py.Or(v, 0))
 }
 
-// threadsOf is the order CPython iterates `{target, *([pr] if pr else [])}` in, which is the order
-// of the GitHub calls made for each: by slot in a set's first table of 8, an int's slot its value
-// & 7, a taken one probed onward as setobject.c does (`perturb >>= 5`, then
-// `i = (i*5 + 1 + perturb) & 7`).
 func threadsOf(target int, pr *int) []int {
 	members := []int{target}
 	if pr != nil && *pr != 0 {

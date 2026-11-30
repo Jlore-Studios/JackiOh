@@ -115,9 +115,8 @@ func losesData(upper string) bool {
 
 // updatesEveryRow is: the upper-cased statement holds an `UPDATE … SET` with no `WHERE` of its own
 // (#3009), `UPDATE … FROM` among them. Its `WHERE` is the first one after its `SET` at its own
-// depth of parentheses and outside a string or a quoted name: a subquery's is not, and one inside a
-// `WITH` ends at the parenthesis that closes it. An `INSERT … ON CONFLICT DO UPDATE SET` names no
-// table. An `UPDATE` written inside a string is read too: it errs toward a person.
+// depth of parentheses and outside a string or quoted name; an `INSERT … ON CONFLICT DO UPDATE SET`
+// names no table. An `UPDATE` inside a string is read too: it errs toward a person.
 func updatesEveryRow(upper string) bool {
 	runes := []rune(upper)
 	for _, at := range updateSetRe.FindAllStringSubmatchIndex(upper, -1) {

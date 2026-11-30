@@ -57,9 +57,6 @@ func letsGo() map[string]bool {
 var said = regexp.MustCompile(`(?im)^[` + py.SpaceClass + `>*_]*human required[*_]*` + py.ReS + `*:[*_]*` +
 	py.ReS + `*(.*)$`)
 
-// goal is the plan's **Goal** heading: the planner's line goes before it (`bot/prompts/plan.md`).
-// Only its start is read, so its `\b` (Unicode in Python, which RE2 has not) is written as the end
-// of the text or a character after "goal" that is not a word character.
 var goal = regexp.MustCompile(`(?im)^` + py.ReS + `*(?:#+` + py.ReS + `*)?(?:\p{Nd}+\.` + py.ReS +
 	`*)?\**` + py.ReS + `*goal(?:$|` + py.ReNotW + `)`)
 
