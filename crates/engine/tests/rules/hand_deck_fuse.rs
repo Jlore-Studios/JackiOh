@@ -1,8 +1,5 @@
-//! Stinkyscape+ E8's hand, deck and fuse verbs (#3558), proved on the `hand_deck_fuse` fixture scripts before
-//! a card uses them: hand positions and ends, a hand aura on neighbours, a meeting pair, a Spell filled once
-//! with random Fruits, fusing until a cost, an end-of-turn Grape fuse, bottom starters, a deck cast, casting
-//! one card N times. The cards' tests play the real scripts; these pin the verbs, so the engine never imports
-//! `crates/cards`.
+//! Stinkyscape+ E8's hand, deck and fuse verbs (#3558) on the `hand_deck_fuse` fixture scripts, pinned before
+//! a card uses them, so the engine never imports `crates/cards`; the cards' tests play the real scripts.
 
 use jackioh_engine::effects;
 use jackioh_engine::subsystems::fuse::fused_ingredients;
@@ -38,7 +35,7 @@ fn exile_count(state: &GameState, player: PlayerId) -> usize {
     state.players[player].exile.len()
 }
 
-/// R3558000: hand reads (index 0 leftmost), and an added card takes the named end.
+/// R3558000: index 0 is the leftmost card; an add takes the named end.
 #[test]
 fn r3558000_hand_reads_and_adds_at_either_end() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L, PAIR_R] }), json!({}));
@@ -65,7 +62,7 @@ fn r3558000_hand_reads_and_adds_at_either_end() {
     assert_eq!(s.card(&ids[1]).def_id, ESSENCE);
 }
 
-/// R3558001: the leftmost Essence lends its right neighbour Radiance and −1 cost until it moves.
+/// R3558001: the leftmost Essence lends its right neighbour Radiance and −1 cost.
 #[test]
 fn r3558001_leftmost_essence_lends_radiance_and_discount_until_it_moves() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L] }), json!({}));
@@ -88,7 +85,7 @@ fn r3558001_leftmost_essence_lends_radiance_and_discount_until_it_moves() {
     assert_eq!(effective_cost(s.state(), s.card(&lent), Default::default()), 2);
 }
 
-/// R3558001: a lent card played to the field leaves the hand Radiant and stays so.
+/// R3558001: played to the field, a lent card stays Radiant.
 #[test]
 fn r3558001_a_lent_card_played_stays_radiant() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L], "mana": 10 }), json!({}));
@@ -105,7 +102,7 @@ fn r3558001_a_lent_card_played_stays_radiant() {
     )));
 }
 
-/// R3558001: a lent card made Radiant on its own is no longer lent, so keeps the face.
+/// R3558001: made Radiant on its own, a lent card is no longer lent.
 #[test]
 fn r3558001_make_radiant_keeps_a_lent_card_radiant() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L] }), json!({}));
@@ -125,7 +122,7 @@ fn r3558001_make_radiant_keeps_a_lent_card_radiant() {
     )));
 }
 
-/// R3558002: a pair with cards between meets (Radiant at 0) once the middle leaves.
+/// R3558002: a split pair meets once the middle leaves.
 #[test]
 fn r3558002_pair_meets_when_the_cards_between_leave_radiant_at_cost_0() {
     let mut s = board(json!({ "hand": [ESSENCE, SHIP], "mana": 10 }), json!({}));
@@ -157,7 +154,7 @@ fn r3558002_pair_meets_when_the_cards_between_leave_radiant_at_cost_0() {
     );
 }
 
-/// R3558002: a pair added side by side to an empty hand meets at once.
+/// R3558002: added side by side, a pair meets at once.
 #[test]
 fn r3558002_pair_added_to_an_empty_hand_meets_at_once() {
     let mut s = board(json!({ "hand": [SHIP] }), json!({}));
@@ -171,7 +168,7 @@ fn r3558002_pair_added_to_an_empty_hand_meets_at_once() {
     assert_eq!(s.state().hand_meets, None);
 }
 
-/// R3558002: a card leaving the hand ends the meeting; only the owner sees the mark.
+/// R3558002: a leaving card ends the meeting; only its owner sees the mark.
 #[test]
 fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark() {
     let mut s = board(json!({ "hand": [ESSENCE, SHIP], "mana": 10 }), json!({}));
@@ -195,8 +192,8 @@ fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark()
     assert!(owner_marks.iter().any(|mark| mark.color == "gold"));
     assert_eq!(s.view(P2).opponent.hand_marked, None);
 
-    // The left card leaves: the meet ends unmet, no Radiant, no meeting price. (Essence, leftmost again,
-    // lends the right card Radiance: a lend, not a meeting.)
+    // The left card leaves: the meet ends unmet, at no meeting price. Essence, leftmost again, lends the
+    // right card Radiance: a lend, not a meeting.
     s.play(&left, json!({}));
     assert_eq!(s.state().hand_meets, None);
     assert_eq!(s.card(&right).cost_override, None);
@@ -204,8 +201,7 @@ fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark()
     assert!(!s.card(&left).radiant);
 }
 
-/// R3558003: a Smoothie filled on arrival holds two Fruits, keeps its instance and cost, and both target
-/// declarations ask on play.
+/// R3558003: a Smoothie is filled on arrival, its instance and cost kept.
 #[test]
 fn r3558003_smoothie_holds_two_fruits_keeps_instance_and_cost_and_asks_both_targets() {
     let mut s = board(json!({ "mana": 10 }), json!({ "field": [PAIR_L] }));
@@ -240,7 +236,7 @@ fn r3558003_smoothie_holds_two_fruits_keeps_instance_and_cost_and_asks_both_targ
     );
 }
 
-/// R3558003: a filled Smoothie is never filled again.
+/// R3558003: no second fill.
 #[test]
 fn r3558003_a_filled_smoothie_is_not_filled_again() {
     let mut s = board(json!({}), json!({}));
@@ -263,7 +259,7 @@ fn r3558003_a_filled_smoothie_is_not_filled_again() {
     assert_eq!(s.card(&id).def_id, filled);
 }
 
-/// R3558004: Droat fuses until printed costs reach 5, and the fusion costs 2 in hand.
+/// R3558004: Droat's fuse; 2 is the fusion's cost in hand.
 #[test]
 fn r3558004_fuses_until_printed_costs_reach_5_and_costs_2() {
     let mut s = board(json!({ "hand": [DROAT], "mana": 10 }), json!({}));
@@ -306,8 +302,7 @@ fn r3558004_a_0_cost_pool_stops_at_fused_cards_cap() {
     assert_eq!(ingredients.len(), FUSED_CARDS_CAP);
 }
 
-/// R3558005: at its controller's End of Turn the fermented card fuses in a different Grape, never itself or
-/// the Apple.
+/// R3558005: the fermented card fuses in a different Grape at its controller's End of Turn.
 #[test]
 fn r3558005_end_of_turn_fuses_a_different_grape_never_itself_or_apple() {
     let mut s = board(json!({ "hand": [FERMENTED] }), json!({}));
@@ -328,7 +323,7 @@ fn r3558005_end_of_turn_fuses_a_different_grape_never_itself_or_apple() {
     );
 }
 
-/// R3558005: the next End of Turn fuses the other Grape, and the one after fuses nothing.
+/// R3558005: then the other Grape, then nothing.
 #[test]
 fn r3558005_next_end_of_turn_fuses_the_other_then_none() {
     let mut s = board(json!({ "hand": [FERMENTED] }), json!({}));
@@ -360,19 +355,19 @@ fn r3558005_next_end_of_turn_fuses_the_other_then_none() {
     assert_eq!(s.card(&id).def_id, done, "the pool is empty: nothing more fuses");
 }
 
-/// R3558005: the opponent's End of Turn fuses nothing into the fermented card.
+/// R3558005: only its controller's End of Turn fuses.
 #[test]
 fn r3558005_opponents_end_of_turn_fuses_nothing() {
     let mut s = board(json!({ "hand": [FERMENTED] }), json!({}));
     let id = s.hand(P1)[0].id.clone();
     s.end_turn();
     let fused = s.card(&id).def_id.clone();
-    // Not its controller's End of Turn: nothing fuses.
+    // The opponent's End of Turn: nothing fuses.
     s.end_turn();
     assert_eq!(s.card(&id).def_id, fused);
 }
 
-/// R3558006: two bottom starters end last, in either order across seeds.
+/// R3558006: bottom starters end last.
 #[test]
 fn r3558006_two_bottom_starters_end_last_in_either_order_across_seeds() {
     register_e8_fixtures();
@@ -422,7 +417,7 @@ fn r3558006_two_bottom_starters_end_last_in_either_order_across_seeds() {
     );
 }
 
-/// R3558006: with no bottom starter the deal is unchanged: every card dealt, none lost.
+/// R3558006: every card dealt, none lost.
 #[test]
 fn r3558006_no_bottom_starter_deals_as_before() {
     register_e8_fixtures();
@@ -483,8 +478,7 @@ fn play_exiler(s: &mut Scenario) {
     s.play(&id, json!({}));
 }
 
-/// R3558007: the fifth exiled card casts Animosity from deep in the deck: 2 to the enemy hero, once, then the
-/// graveyard.
+/// R3558007: Animosity, deep in the deck: 2 to the enemy hero, once, then the graveyard.
 #[test]
 fn r3558007_fifth_exiled_card_casts_it_from_deep_in_the_deck() {
     let mut s = animosity_board();
@@ -523,9 +517,8 @@ fn r3558007_fifth_exiled_card_casts_it_from_deep_in_the_deck() {
     );
 }
 
-/// R3920001: a deck cast is a cast, not a play, as a cast on draw is (R2179002): no play count takes it and
-/// its `cardPlayed` and `cardResolved` carry `onDraw`, so nothing answering a play answers it (handicapped
-/// fuzz seed 4517).
+/// R3920001: a deck cast is a cast, not a play, like a cast on draw (R2179002): no play count takes it, and
+/// its `cardPlayed` and `cardResolved` carry `onDraw` (handicapped fuzz seed 4517).
 #[test]
 fn r3920001_a_deck_cast_is_no_play() {
     let mut s = animosity_board();
@@ -604,7 +597,7 @@ fn r3558007_round_trip_casts_the_same() {
     );
 }
 
-/// R3558008: each cast asks its own target, the first resolving before the second asks.
+/// R3558008: one card cast N times, each asking its own target.
 #[test]
 fn r3558008_each_cast_asks_its_own_target_first_resolving_before_the_second_asks() {
     let mut s = board(
@@ -625,8 +618,8 @@ fn r3558008_each_cast_asks_its_own_target_first_resolving_before_the_second_asks
     assert_eq!(hero_health(s.state(), P2), p2_before - 1);
 }
 
-// R671 (Classic #55 Book of Wildfire's shape): the Book in its owner's hand becomes another Book at its
-// controller's end of turn, never the opponent's, and goes on swapping.
+// R671 (Classic #55 Book of Wildfire): in hand, the Book becomes another at its controller's end of turn, not
+// the opponent's, and goes on swapping.
 mod r671_a_book_swaps_in_hand_at_its_controllers_end_of_turn {
     use super::*;
     use jackioh_engine::effects::transform::book_swap_source_of;

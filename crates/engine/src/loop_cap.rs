@@ -1,32 +1,31 @@
-//! R3925000, §10.3: the loop cap, one rule that ends every endless resolution loop.
+//! R3925000, §10.3: the loop cap, one rule ending every endless resolution loop.
 //!
 //! An *interaction* starts a resolution loop: a seat's action (`reduce`), each answer a `timeout` gives and
-//! the End turn it takes (R79), each autopilot (R1183002) or AI (R44) action, a turn the engine ends for a
-//! seat (R82, R456), and the setup and a Glitch's reset (R676), which are no seat's. Each starts a count of
-//! the events emitted since (`begin_interaction`), every `GameEvent` counted. When the count reaches
-//! `RESOLUTION_EVENT_CAP`, or one loop goes round that many times (the `passes` of `halted`, for a loop that
-//! could spin without an event), the cap trips (`trip`):
+//! its End turn (R79), each autopilot (R1183002) or AI (R44) action, a turn the engine ends for a seat (R82,
+//! R456), and the setup and a Glitch's reset (R676), no seat's. Each restarts a count of every `GameEvent`
+//! emitted since (`begin_interaction`). When it reaches `RESOLUTION_EVENT_CAP`, or one loop goes round that
+//! often (`halted`'s `passes`, for a loop that could spin eventless), the cap trips (`trip`):
 //! - the trigger queue and every event not yet offered are dropped;
 //! - a public `loopCapped` names the interaction's seat;
 //! - a last state check collects the dead with no Death, Reborn, Starship fusion or "would die" replacement,
-//!   and its hero check still ends a game that has ended (`state_check::capped_check`).
+//!   and its hero check still ends an ended game (`state_check::capped_check`).
 //!
 //! Card text is then off until the next interaction: no event is offered, no trap fires, no queued trigger
 //! runs, and an effect list stops at its next effect, as at a game's end (R216). Owed work still drains, so
-//! the engine's own steps under way (a play's last steps, a combat, a turn's end) finish with their cards'
-//! text off. A prompt that opens before the cap is a pause, not a trip, and its answer is the next
-//! interaction; so is the answer to one an engine step opens after it.
+//! engine steps under way (a play's last steps, a combat, a turn's end) finish text-off. A prompt opening
+//! before the cap is a pause, not a trip, and its answer is the next interaction; so is the answer to one an
+//! engine step opens after it.
 //!
 //! The count lives on the sink's `Frontier`, never in state, so a game that never reaches the cap hashes as
-//! before. The per-card terminators (R28, R58, R452, R2067000, R2197004, …) stay as its backstop;
+//! before. The per-card terminators (R28, R58, R452, R2067000, R2197004, …) stay as backstop;
 //! `STATE_CHECK_PASS_CAP` and `MAX_WORK_STEPS` are assertions it trips before.
 
 use crate::config::RESOLUTION_EVENT_CAP;
 use crate::script::EngineSink;
 use crate::wire::{ActionType, GameEvent, PlayerId};
 
-/// A new interaction (`by`: seat and kind; `None` for setup or a Glitch's reset) restarts the count; one that
-/// ended capped offers none of its leftovers.
+/// A new interaction (`by`: seat and kind; `None` for setup or a Glitch's reset) restarts the count; a capped
+/// one's leftovers are not offered.
 pub fn begin_interaction(sink: &mut EngineSink<'_>, by: Option<(PlayerId, ActionType)>) {
     note_peak(sink);
     if capped(sink) {

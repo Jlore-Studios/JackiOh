@@ -1,6 +1,6 @@
-//! Combat, damage and keyword fixtures (BUILD §0; SPEC §6.1, §4.1 to §4.5, §10.4), each its §8 card cut to
-//! its named property, alike on both faces; the four mirroring a radiant text (Big D-fender, Moths, Deft
-//! Duelist, Spikey Pillow) are §8's exceptions. Surface: docs/v0.3.0/SURFACE.md §4.2.
+//! Combat, damage and keyword fixtures (BUILD §0; SPEC §6.1, §4.1 to §4.5, §10.4): each §8 card cut to its
+//! named property, both faces alike, but for §8's four mirroring a radiant text (Big D-fender, Moths, Deft
+//! Duelist, Spikey Pillow). Surface: docs/v0.3.0/SURFACE.md §4.2.
 
 #![expect(
     non_upper_case_globals,
@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 
 use super::harness::spread;
 
-/// A cost-1 Core Common Unit with empty faces, `overrides` (its `id`, `index`, `name`) over it.
+/// The shared Unit shell, `overrides` (its `id`, `index`, `name`) over it.
 fn def(overrides: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -32,7 +32,7 @@ fn def(overrides: Value) -> CardDef {
 
 // Bodies with no keywords.
 
-/// The vanilla 3/3 every test attacks with, trades and targets.
+/// The vanilla 3/3 tests attack with, trade and target.
 pub static plain: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-plain",
@@ -69,7 +69,7 @@ pub static zero_attack: LazyLock<CardDef> = LazyLock::new(|| {
 
 // One keyword each (§6.1).
 
-/// §8 #19's keyword: Taunt on a 2/5.
+/// §8 #19's keyword: Taunt.
 pub static taunter: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-taunter",
@@ -103,7 +103,7 @@ pub static charger: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #20's keyword on a 4/4: First Strike's step 1 kills a 3/3 outright (§4.3).
+/// §8 #20's keyword on a 4/4, whose step 1 kills a 3/3 outright (§4.3).
 pub static first_striker: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-first-striker",
@@ -115,7 +115,7 @@ pub static first_striker: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #3's keyword: Divine Shield on a 2/2, the negated hit outsizing the body (§4.4 step 1).
+/// §8 #3's keyword: Divine Shield, the negated hit outsizing the body (§4.4 step 1).
 pub static shielded: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-shielded",
@@ -126,7 +126,7 @@ pub static shielded: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #25 (4-mana 7/7) cut to Armor 7 (§4.4 step 2); `indestructible` stands for its radiant Indestructible.
+/// §8 #25 cut to Armor 7 (§4.4 step 2); `indestructible` stands for its radiant Indestructible.
 pub static armored: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-armored",
@@ -138,7 +138,7 @@ pub static armored: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #66's keyword: Indestructible on a 4/4 (§4.4 step 4, §4.5 step 1, R46, R69).
+/// §8 #66's keyword: Indestructible (§4.4 step 4, §4.5 step 1, R46, R69).
 pub static indestructible: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-indestructible",
@@ -173,7 +173,7 @@ pub static lifestealer: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// Trample is pool-only in §8 (R21): a 6/4 into a 3-health unit tramples 3 (R63).
+/// Trample is pool-only in §8 (R21): into a 3-health unit it tramples 3 (R63).
 pub static trampler: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-trampler",
@@ -207,7 +207,7 @@ pub static trample_lifesteal: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #32r's Cleave (§4.4 step 10) on a 3/8: each hit reads 3; it outlives a Big Body's 5.
+/// §8 #32r's Cleave (§4.4 step 10): each hit reads 3; it outlives a Big Body's 5.
 pub static cleaver: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-cleaver",
@@ -244,8 +244,7 @@ pub static stacker: LazyLock<CardDef> = LazyLock::new(|| {
 
 // The three §8 cards under test, scripts included.
 
-/// §8 #9 Moths to the Flame, 1/14 (2/28 + Armor 1 radiant): the forced-attack target, minus the real card's
-/// start-of-turn script (R53).
+/// §8 #9 Moths to the Flame: the forced-attack target, without its start-of-turn script (R53).
 pub static moths: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-moths",
@@ -258,8 +257,8 @@ pub static moths: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #1 Big D-fender, 0/8 → 0/16: never attacks (R7); a §10.4 layer-5 aura gives its controller's
-/// Defense-Position units Armor +2 (+4 radiant).
+/// §8 #1 Big D-fender: never attacks (R7); a §10.4 layer-5 aura gives its controller's Defense-Position units
+/// Armor +2 (+4 radiant).
 pub static big_dfender: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-big-dfender",
@@ -272,7 +271,7 @@ pub static big_dfender: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// Armor +n to the controller's Defense-Position units on the field (§4.1, §10.4).
+/// Armor +n to the controller's Defense-Position field units (§4.1, §10.4).
 fn defense_armor_aura(n: i32) -> AuraHook {
     aura_hook(move |a| {
         let controller = a.self_.controller;
@@ -303,8 +302,8 @@ fn big_dfender_scripts() -> CardScripts {
     }
 }
 
-/// §8 #45 Deft Duelist, 4/3 → 8/6, Charge and Deft (radiant adds Armor 1). R49: Deft's two exertions, one
-/// attack and one switch a turn (BUILD M2-T1).
+/// §8 #45 Deft Duelist, Charge and Deft (radiant adds Armor 1). R49: Deft's two exertions, one attack and one
+/// switch a turn (BUILD M2-T1).
 pub static deft_duelist: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-deft-duelist",
@@ -335,8 +334,8 @@ fn deft_duelist_scripts() -> CardScripts {
     }
 }
 
-/// §8 token 65.1 Spikey Pillow, 0/2 → 0/4: §4.1's `neverDefense` plus a layer-5 aura of −2 attack on your
-/// units, floored at 0 (§10.4); radiant spares other Pillows.
+/// §8 token 65.1 Spikey Pillow: §4.1's `neverDefense` plus a layer-5 aura of −2 attack on your units, floored
+/// at 0 (§10.4); radiant spares other Pillows.
 pub static spikey_pillow: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-spikey-pillow",
@@ -360,7 +359,7 @@ pub static spikey_pillow: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// R636: a plain 3/3 that may attack twice each turn.
+/// R636: a 3/3 that may attack twice a turn.
 pub static windfurier: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-windfurier",
@@ -371,7 +370,7 @@ pub static windfurier: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// R637: a 2/2 printing Temporary, discarded from hand at its owner's turn end.
+/// R637: a Temporary 2/2, discarded from hand at its owner's turn end.
 pub static temporary_body: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-temporary",

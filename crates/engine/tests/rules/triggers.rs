@@ -1,5 +1,5 @@
 //! SPEC §10.3's event registry, trigger queue and resolution loop (BUILD M3-T2), per §10.3's diagram: apply →
-//! emit → traps fire at once → queue the rest in R68's order → state check → repeat.
+//! emit → traps fire → the rest queue in R68's order → state check → repeat.
 //!
 //! Echo's repeats live in `echo.rs` (`state.echo_queue`). Fixtures: `tg-` defs above 1400 (BUILD §0).
 
@@ -55,15 +55,15 @@ fn unit(name: &str, index: u32) -> CardDef {
     )
 }
 
-/// The note sink: a Field Spell in p1's backrow lane 5, its memory recording the order.
+/// The note sink: a p1 backrow Field Spell whose memory records the order.
 fn log_card() -> CardDef {
     def("log", 1401, "Field Spell", json!({}))
 }
-/// #13's shape: an end-of-turn hook naming the lane it fired from (R68).
+/// #13's shape: an end-of-turn hook naming its lane (R68).
 fn closer() -> CardDef {
     unit("closer", 1402)
 }
-/// An ordinary trigger on a summon: no trap, so it waits its turn (§10.3).
+/// An ordinary summon trigger: no trap, so it waits its turn (§10.3).
 fn watcher() -> CardDef {
     def("watcher", 1403, "Field Spell", json!({}))
 }
@@ -71,23 +71,23 @@ fn watcher() -> CardDef {
 fn snap_trap() -> CardDef {
     def("snap-trap", 1404, "Trap", json!({}))
 }
-/// #18's shape: a Field Trap answering the turn end, so in R62's window.
+/// #18's shape: a Field Trap on the turn end, so in R62's window.
 fn window_trap() -> CardDef {
     def("window-trap", 1405, "Field Trap", json!({}))
 }
-/// A Trap answering with a prompt for its controller (§10.3's "prompts for the trap's owner").
+/// A Trap answering with a prompt for its controller (§10.3).
 fn ask_trap() -> CardDef {
     def("ask-trap", 1406, "Trap", json!({}))
 }
-/// A Unit's Cry, to compare `summon` and `play` on one card (R1).
+/// A Unit's Cry, comparing `summon` and `play` on one card (R1).
 fn crier() -> CardDef {
     unit("crier", 1407)
 }
-/// #21's shape: a Spell that casts itself on draw and notes it ran (R70).
+/// #21's shape: a Spell casting itself on draw, noting it ran (R70).
 fn draw_caster() -> CardDef {
     def("draw-caster", 1408, "Spell", json!({}))
 }
-/// A Spell a Call to Chaos cast resolves for free (R70).
+/// A Spell a Call to Chaos cast resolves free (R70).
 fn chaos_spell() -> CardDef {
     def("chaos-spell", 1409, "Spell", json!({}))
 }
@@ -279,7 +279,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
 
 // Harness.
 
-/// A fresh game, this file's fixtures in its catalog and registry.
+/// A fresh game with this file's fixtures registered.
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -295,7 +295,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past the mulligans in p1's main phase, the note log in p1's backrow lane 5.
+/// p1's main phase past the mulligans, with the note log.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     state = act(
@@ -369,7 +369,7 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
         );
         assert!(id_number(&later.id) < id_number(&earlier.id));
 
-        // The registry reads lane 1 before lane 3 (R68's within-a-side order).
+        // The registry reads lane 1 first (R68's within-a-side order).
         let order: Vec<String> = cards_in_trigger_order(&state)
             .iter()
             .map(|holder| holder.card.id.clone())
@@ -384,7 +384,7 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
     #[test]
     fn s10_3_fires_a_trap_before_a_queued_trigger_because_a_trap_is_a_response() {
         let mut state = playing("trap-before-trigger");
-        // Lane order alone would run the Field Spell first: the trap's response status wins.
+        // Lane order would run the Field Spell first; the trap, a response, wins.
         put(
             &mut state,
             &watcher().id,
@@ -459,7 +459,7 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
             json!({}),
         );
 
-        // `turnEnded` alone is withheld from immediate dispatch: the window owns it (R62).
+        // `turnEnded` alone skips immediate dispatch: the window owns it (R62).
         let turn_ended = GameEvent::TurnEnded {
             player: PlayerId::P1,
             turn: state.turn,
@@ -473,7 +473,7 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
         );
         assert!(notes(&state).is_empty());
 
-        // At its point it fires on both sides, the ending player's traps first (R68).
+        // At its point it fires both sides, the ender's traps first (R68).
         let mut scheduled = Bench::new(&state);
         assert_eq!(
             run_trap_window(&mut scheduled.sink(&mut state), &turn_ended)
@@ -510,14 +510,14 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
     #[test]
     fn r59_runs_no_state_check_between_the_hits_of_one_effect_so_one_effect_can_leave_both_heroes_at_0() {
         let mut state = playing("r59-double-edge");
-        // #fx-999 Double Edge: 30 to the enemy hero, then a draw from p1's empty library, fatigue on p1's own
-        // hero (§2.4, R3): two lethal hits in one list.
+        // #fx-999 Double Edge: 30 to the enemy hero, then a draw from p1's empty library, fatiguing p1 (§2.4,
+        // R3): two lethal hits in one list.
         state.players.p1.library = vec![];
         state.players.p1.fatigue_count = 0;
         state.players.p1.hero.health = 1;
         let card = hand_card(&mut state, &double_edge().id, PlayerId::P1);
 
-        // Contrast: a check between the hits would make it a p1 win.
+        // A check between the hits would make it a p1 win.
         let cry = script_of(&state, &card.def_id).base.cry.clone();
         let mut split = Bench::new(&state);
         let mut split_sink = split.sink(&mut state);
@@ -587,10 +587,10 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
         }
         settle(&mut sink.sink(&mut state), SettleOptions::default());
 
-        // The prompt is the trap's owner's, not the active player's (§10.3, §10.6).
+        // The trap's owner gets the prompt, not the active player (§10.3, §10.6).
         assert_eq!(state.pending.as_ref().map(|p| p.player_id), Some(PlayerId::P2));
         assert_eq!(state.active, PlayerId::P1);
-        // The trigger the trap jumped is still owed in state, not on the sink (§9.3).
+        // The trigger the trap jumped is owed in state, not on the sink (§9.3).
         assert_eq!(
             state
                 .trigger_queue
@@ -627,8 +627,8 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
         );
         assert_eq!(played.error, None);
 
-        // p2's trap holds the game inside §10.5, between step 4's `summoned` and step 5's Cry, answering the
-        // play first (§10.3, R17).
+        // p2's trap pauses §10.5 between step 4's `summoned` and step 5's Cry, answering the play first
+        // (§10.3, R17).
         let mut paused = played.state;
         assert_eq!(paused.pending.as_ref().map(|p| p.player_id), Some(PlayerId::P2));
         assert!(notes(&paused).is_empty());
@@ -647,8 +647,8 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
             .as_deref()
         ));
 
-        // Once p2 answers, the trap's continuation runs, then the play resumes: the Cry fires once, never
-        // dropped (§10.5 step 5, R1, R113).
+        // Once p2 answers, the trap's continuation runs, then the play: the Cry fires once (§10.5 step 5, R1,
+        // R113).
         let choice_id = paused.pending.as_ref().map(|p| p.id.clone()).unwrap_or_default();
         let answered = act(
             &paused,
@@ -729,7 +729,7 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
         );
         assert_eq!(cost_paid_of_plays(&sink.events), vec![0]);
 
-        // A Call to Chaos cast: free, a play, fires the script (R70).
+        // A Call to Chaos cast: free, a play, runs the script (R70).
         let chaos = hand_card(&mut state, &chaos_spell().id, PlayerId::P1);
         cast_card(&mut sink.sink(&mut state), &chaos, CastOptions::default());
         assert_eq!(notes(&state), strings(&["cry:onDraw", "cry:cast"]));

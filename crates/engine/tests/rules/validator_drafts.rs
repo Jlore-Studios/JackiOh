@@ -1,9 +1,8 @@
 //! Saved decks, saved trios and the Best-of-1 deck check (SPEC §9.4, R250–R253, R641).
 //!
-//! A saved deck or trio is a draft: the save checks only its structure (D1–D5, T1–T3), and the
-//! legality rules run when it is queued — L2, L3, L5 and L6 for a Best-of-1 deck, L1–L6 for a trio.
-//! The limits a caller passes (`nameMaxLength`) come from its own config, so the tests pass a value
-//! of their own. The portrait roster D5 checks against is the caller's too: the wire's `is_portrait_id`.
+//! A saved deck or trio is a draft: saving checks structure (D1–D5, T1–T3), queueing legality (L2,
+//! L3, L5, L6 for a Best-of-1 deck, L1–L6 for a trio). Callers pass their limits (`nameMaxLength`)
+//! and D5's roster (the wire's `is_portrait_id`); the tests pass theirs.
 
 use std::sync::Arc;
 
@@ -20,17 +19,17 @@ use super::fixtures::validator_loadouts::{
 
 const NAME_MAX: usize = 12;
 
-/// The catalog as the JSON the validator is handed.
+/// The validator's catalog JSON.
 fn snapshot() -> Value {
     serde_json::to_value(catalog()).expect("the fixture catalog serializes")
 }
 
-/// The collection as JSON, so a test can set one id's count.
+/// As JSON, so a test can set one id's count.
 fn owned() -> Value {
     serde_json::to_value(collection()).expect("the fixture collection serializes")
 }
 
-/// In the snapshot and not a Token, by the flag or the tag.
+/// In the snapshot and no Token (flag or tag).
 fn is_deckable() -> Arc<dyn Fn(&str) -> bool + Send + Sync> {
     let snapshot = snapshot();
     Arc::new(move |card_id: &str| match snapshot["cards"].get(card_id) {
@@ -44,16 +43,16 @@ fn is_deckable() -> Arc<dyn Fn(&str) -> bool + Send + Sync> {
     })
 }
 
-/// The roster predicate a draft check is handed.
+/// A draft check's roster predicate.
 type PortraitCheck = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
-/// The roster predicate a caller passes for D5: the wire's `is_portrait_id`, which reads any JSON value.
+/// D5's roster predicate: the wire's `is_portrait_id`, reading any JSON value.
 fn is_portrait() -> PortraitCheck {
     Arc::new(|portrait: &str| is_portrait_id(&json!(portrait)))
 }
 
-/// The issues for a deck draft with `is_deckable` and `NAME_MAX`. The input borrows its predicates
-/// (`DeckDraftInput<'a>`), so it is built and checked here, where they live.
+/// Issues with `is_deckable` and `NAME_MAX`, built here as the input borrows its predicates
+/// (`DeckDraftInput<'a>`).
 fn draft_issues(
     name: &str,
     cards: &[String],
@@ -74,7 +73,7 @@ fn draft_issues(
     issues_of(&input)
 }
 
-/// The deck draft's issues, as JSON.
+/// The issues as JSON.
 fn issues_of(input: &DeckDraftInput) -> Value {
     serde_json::to_value(check_deck_draft(input)).expect("draft issues serialize")
 }
@@ -107,7 +106,7 @@ fn rules_and_cards(issues: &Value) -> Value {
     )
 }
 
-/// The distinct rules a result failed, sorted; none when it is ok.
+/// The distinct rules failed, sorted.
 fn rules(result: &Value) -> Vec<String> {
     if result["ok"] == json!(true) {
         return Vec::new();
@@ -163,7 +162,7 @@ mod r250_a_saved_deck_is_a_draft_d1_d4_are_all_a_save_checks {
         assert_eq!(rule_list(&draft(&[], &"x".repeat(NAME_MAX + 1))), vec!["D1"]);
         assert_eq!(draft(&[], &format!("  {}  ", "x".repeat(NAME_MAX))), json!([]));
         assert_eq!(rule_list(&draft(&[], "bad\u{0007}name")), vec!["D1"]);
-        // Code points, not UTF-16 units: an emoji is one character to a player.
+        // Code points, not UTF-16 units: an emoji is one character.
         assert_eq!(draft(&[], &"🃏".repeat(NAME_MAX)), json!([]));
     }
 
@@ -176,21 +175,21 @@ mod r250_a_saved_deck_is_a_draft_d1_d4_are_all_a_save_checks {
                 .and_then(|issue| issue["message"].as_str().map(str::to_string))
         };
         let control = Some("A deck name cannot contain control characters.".to_string());
-        // The bidirectional controls make a name display as text it does not hold ("Aggro" + RLO + "orez"
-        // reads "Aggrozero"), and the zero-width ones hide characters inside it.
+        // Bidi controls make a name display text it lacks ("Aggro" + RLO + "orez" reads "Aggrozero");
+        // zero-width ones hide characters.
         assert_eq!(refused_as("Aggro\u{202e}orez"), control);
         assert_eq!(refused_as("Ag\u{2066}gro\u{2069}"), control);
         assert_eq!(refused_as("Aggro\u{200f}"), control);
         assert_eq!(refused_as("Ag\u{200b}gro"), control);
         assert_eq!(refused_as("Ag\u{2060}gro"), control);
         assert_eq!(refused_as("Ag\u{00ad}gro"), control);
-        // A name made only of characters that draw nothing is no name at all.
+        // A name of only invisible characters is no name.
         assert_eq!(refused_as("\u{200d}"), Some("A deck needs a name.".to_string()));
         assert_eq!(
             refused_as("\u{fe0f}\u{200d}\u{fe0f}"),
             Some("A deck needs a name.".to_string())
         );
-        // The joiners that emoji and several scripts are written with stay legal, as does a flag.
+        // Joiners emoji and some scripts use stay legal, as does a flag.
         assert_eq!(
             draft(&[], "\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467} family"),
             json!([])
@@ -252,7 +251,7 @@ mod r250_a_saved_deck_is_a_draft_d1_d4_are_all_a_save_checks {
 mod r641_d5_a_saved_decks_portrait_is_null_or_a_known_portrait_id {
     use super::*;
 
-    /// A draft carrying `portrait`, D5-checked against the shared roster as the caller passes it.
+    /// A `portrait` draft, D5-checked against the caller's roster.
     fn portrait_draft(portrait: Option<&str>, is_portrait: Option<PortraitCheck>) -> Value {
         draft_issues("Aggro", &[], portrait, is_portrait)
     }
@@ -272,7 +271,7 @@ mod r641_d5_a_saved_decks_portrait_is_null_or_a_known_portrait_id {
             portrait_draft(Some("not-a-portrait"), Some(is_portrait())),
             json!([{ "rule": "D5", "message": "\"portrait\" is not a known portrait id." }])
         );
-        // D5 is collected with the other rules' failures, not instead of them.
+        // D5 is collected with the other failures, not instead.
         assert_eq!(
             rule_list(&draft_issues(
                 "",
@@ -288,7 +287,7 @@ mod r641_d5_a_saved_decks_portrait_is_null_or_a_known_portrait_id {
     fn r641_checks_nothing_when_no_portrait_is_given_or_the_caller_knows_no_roster() {
         assert_eq!(draft(&[], "Aggro"), json!([]));
         assert_eq!(portrait_draft(None, Some(is_portrait())), json!([]));
-        // No roster predicate from the caller: the field is taken as given.
+        // No roster predicate: taken as given.
         assert_eq!(portrait_draft(Some("not-a-portrait"), None), json!([]));
     }
 }
@@ -361,7 +360,7 @@ mod r252_a_saved_trio_is_three_slots_naming_three_different_decks_any_of_them_em
     #[test]
     fn r252_t1_names_t2_counts_the_slots_t3_refuses_one_deck_twice() {
         assert_eq!(trio(json!(["a", "b", "c"]), ""), vec!["T1"]);
-        // T1 is "a name as D1": the invisible controls are refused in a trio's name too.
+        // T1 is "a name as D1": invisible controls are refused in a trio's name.
         assert_eq!(trio(json!(["a", "b", "c"]), "Ladder\u{202e}"), vec!["T1"]);
         assert_eq!(trio(json!(["a", "b"]), "Ladder"), vec!["T2"]);
         assert_eq!(trio(json!(["a", "a", null]), "Ladder"), vec!["T3"]);
@@ -449,7 +448,7 @@ mod r253_what_may_be_queued_a_best_of_1_deck_passes_l2_l3_l5_and_l6 {
 
     #[test]
     fn r253_checks_a_trio_with_l1_l6_a_trio_is_s9_4s_loadout() {
-        // Compared by what the two functions answer, on a legal trio and on a short one.
+        // Compared by the two functions' answers, on a legal trio and a short one.
         let all: Vec<Value> = legal_decks()
             .iter()
             .map(|cards| json!({ "cards": cards }))
@@ -485,7 +484,7 @@ mod r340_room_for_an_imported_trio {
         import_room(json!({ "saved": saved, "limits": limits(), "adding": adding }))
     }
 
-    /// Every key of `expected` is in `actual` with the same value.
+    /// Every key of `expected` is in `actual`, equal.
     fn matches_object(actual: &Value, expected: &Value) -> bool {
         expected
             .as_object()
@@ -579,12 +578,12 @@ mod r1705001_a_deck_saved_at_the_earlier_size_is_a_draft {
     fn r1705001_a_saved_twenty_card_deck_is_a_draft_d2_keeps_and_l2_refuses() {
         let earlier = EARLIER_DECK_SIZE as usize;
         let today = DECK_SIZE as usize;
-        // D2 is "at most": a deck saved complete at 20 before #1705 still saves, as does one of 25.
+        // D2 is "at most": a 20-card deck from before #1705 still saves, as does a 25.
         assert_eq!(draft(&POOL_IDS[..earlier], "Old Aggro"), json!([]));
         assert_eq!(draft(&POOL_IDS[..today], "Aggro"), json!([]));
         assert_eq!(rule_list(&draft(&POOL_IDS[..today + 1], "Aggro")), vec!["D2"]);
 
-        // L2 is "exactly": queueing it is refused, naming the deck, until it holds 25.
+        // L2 is "exactly": queueing is refused, naming the deck, until 25.
         let queued = |cards: &[String], name: &str| {
             deck_result(json!({
                 "deck": { "name": name, "cards": cards },

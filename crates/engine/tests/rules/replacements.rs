@@ -1,7 +1,6 @@
 // B5 E5 replacement windows, E8's heal conversion and E9's redirects (docs/classic-sets.md B5; SPEC §4.2,
-// §4.4, §4.5, §3.2; R460, R461, R462, R463, R4207000), each via a fixture shaped like its card. `reduce`
-// scenarios replay from their start (§9.3), paused ones via JSON; hidden cards are checked from the other
-// seat (R97, R177).
+// §4.4, §4.5, §3.2; R460, R461, R462, R463, R4207000) via card-shaped fixtures. `reduce` scenarios replay
+// from their start (§9.3), paused ones via JSON; hidden cards are checked from the other seat (R97, R177).
 
 use jackioh_engine::effects::{discard, exile, heal};
 use jackioh_engine::giga::covering;
@@ -162,9 +161,9 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         ));
         let after = game.state().clone();
 
-        // Moved to p1's hero, a new instance from the same source (E9).
+        // To p1's hero, a new instance from the same source (E9).
         assert_eq!(hero(&after, P1), 30 - 2);
-        // p2 took none; its follow-up healed 10 and drew 3 after the combat.
+        // p2 took none, then healed 10 and drew 3 after combat.
         assert_eq!(hero(&after, P2), 2 + 10);
         assert_eq!(after.players.p2.hand.len(), hand_before + 3);
         assert_eq!(notes(&after), strings(&["gambit:after:p1"]));
@@ -178,7 +177,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
             field_of(&result.events, GameEventType::TrapFired, "instanceId"),
             vec![json!(first.id)]
         );
-        // The first is spent; the second re-checked the changed hit and stays set.
+        // The first is spent; the second re-checked the changed hit and stays.
         assert!(in_pile(&after, P2, ZoneName::Graveyard, &first.id));
         assert_eq!(
             backrow_at(&after, P2, 2).map(|c| c.id.clone()),
@@ -214,7 +213,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         ));
         let after = game.state().clone();
 
-        // p2's Gambit sent it to p1, p1's back, and p2 has no second: p2 falls, p1 wins.
+        // p2's Gambit sent it to p1, p1's back, and p2 has no second: p1 wins.
         let moves: Vec<Value> = events_json(&result.events, GameEventType::Redirected)
             .into_iter()
             .map(|e| json!([e["fromId"], e["toId"], e["byInstanceId"]]))
@@ -280,7 +279,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         let mut b = Bench::new(&state);
         deal(&mut b, &mut state, None, hero_target(P2), 4);
         assert_eq!(hero(&state, P2), 1);
-        // R18: losing health is not damage: no replacement answers it, lethal or not.
+        // R18: losing health is not damage, so no replacement answers it.
         lose_health(&mut b.sink(&mut state), P2, 3);
         assert_eq!(hero(&state, P2), -2);
         assert_eq!(
@@ -305,7 +304,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         draw_one(&mut b.sink(&mut state), P2, None);
         assert_eq!(hero(&state, P2), 1);
         assert_eq!(hero(&state, P1), 29);
-        // The follow-up is owed on `state.work` (R113, R462) and the loop resolves it.
+        // The follow-up is owed on `state.work` (R113, R462); the loop resolves it.
         let owed: Vec<String> = state.work.iter().map(|item| item.resume.step.clone()).collect();
         assert_eq!(owed, strings(&["after"]));
         settle(&mut b.sink(&mut state), Default::default());
@@ -471,7 +470,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             "type": "play", "instanceId": first_mend.id, "targets": [{ "pick": "hero", "player": "p1" }], "playerId": "p1"
         })));
         let now = game.state().clone();
-        // Pierce: the hero's Armor 3 stops none of the 5; the damage is Blood Moon's.
+        // Pierce: Armor 3 stops none of the 5; the damage is Blood Moon's.
         assert_eq!(hero(&now, P1), 25);
         assert_eq!(
             events_json(&first.events, GameEventType::Damage),
@@ -528,7 +527,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
         let sucker = put(&mut state, &leech.id, slot(P1, Row::Units, 1), Default::default());
         let target = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
         let mut b = Bench::new(&state);
-        // Lifesteal: 3 dealt heals p1 3, which Blood Moon turns into 3 Pierce on p1.
+        // Lifesteal: 3 dealt heals p1 3, which Blood Moon turns into 3 Pierce.
         let hit = DamageTarget::Unit {
             instance: live(&state, &target).clone(),
         };
@@ -569,7 +568,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             ))],
         );
         assert_eq!(live(&state, &fresh).damage, 5);
-        // Heal to full on an undamaged unit heals nothing: nothing converts.
+        // Heal to full on an undamaged unit heals nothing, so nothing converts.
         let whole = put(&mut state, &grunt.id, slot(P1, Row::Units, 3), Default::default());
         let before = b.events.len();
         apply(
@@ -629,7 +628,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             vec![json!(moon.id)]
         );
         assert_eq!(backrow_at(&state, P2, 1).and_then(|c| c.face_up), Some(true));
-        // Now the face-up Field Trap converts by its text: no firing, no modifier.
+        // Now the face-up Field Trap converts by its text: no firing or modifier.
         heal_hero(&mut b.sink(&mut state), P1, 6);
         assert_eq!(hero(&state, P1), 20);
         assert_eq!(events_json(&b.events, GameEventType::TrapFired).len(), 1);
@@ -687,7 +686,7 @@ mod e5_would_die {
         ));
         let after = game.state().clone();
 
-        // Back in their zones at once, reset (no buff or damage) and summoning sick.
+        // Back in their zones at once, reset and summoning sick.
         for (lane, unit) in mine.iter().enumerate() {
             let back = unit_in(&after, P1, lane + 1).expect("back in its zone");
             assert_eq!(back.id, unit.id);
@@ -700,7 +699,7 @@ mod e5_would_die {
             field_of(&result.events, GameEventType::Flickered, "instanceId"),
             mine_ids
         );
-        // No death for them (no `destroyed`, no Death hook); the enemy's rattle dies.
+        // No death or Death hook for them; the enemy's rattle dies.
         assert_eq!(
             field_of(&result.events, GameEventType::Destroyed, "instanceId"),
             vec![json!(theirs.id)]
@@ -750,9 +749,8 @@ mod e5_would_die {
 
     #[test]
     fn r460_r1884001_a_card_no_firing_spends_flickers_once_a_check_and_a_unit_that_returns_dying_dies() {
-        // A Field Trap stays after firing, as a fused Unit with Classic #14's text does (Twice Forward's
-        // copy, R831011), and flickered a returning unit forever when asked every pass; like a `resolveFirst`
-        // follow-up it answers once a check (R1884001).
+        // A Field Trap stays after firing, like a fused Unit with Classic #14's text (R831011); asked every
+        // pass it flickered a returning unit forever, so it answers once a check (R1884001).
         let mut state = playing("dc-shadowstep-stays");
         let unit = put(&mut state, &husk.id, slot(P1, Row::Units, 1), Default::default());
         let trap = put(
@@ -853,8 +851,8 @@ mod e5_would_go_to_a_graveyard {
         ));
         let after = game.state().clone();
 
-        // R4207000 (superseding R461): both died, so the phoenix's Reborn returns it from exile and the
-        // rattle's Death fires, the rattle staying where the aura sent it.
+        // R4207000 (superseding R461): both died: the phoenix's Reborn returns it from exile; the rattle's
+        // Death fires, it staying exiled.
         let back = unit_in(&after, P2, 1).expect("the phoenix is Reborn from exile");
         assert_eq!(back.id, bird.id);
         assert_eq!(back.reborn_spent, Some(true));
@@ -871,8 +869,7 @@ mod e5_would_go_to_a_graveyard {
         dead.sort();
         assert_eq!(destroyed, dead);
         assert_eq!(after.counters.destroyed, 2);
-        // The Spell is exiled on its way to the graveyard too: three exiles, the Reborn body's included, its
-        // return notwithstanding.
+        // The Spell is exiled too: three exiles, the Reborn body's included.
         assert!(in_pile(&after, P1, ZoneName::Exile, &spell.id));
         assert_eq!(after.counters.exiled, exiled_before + 3);
         let mut exiled: Vec<String> = field_of(&result.events, GameEventType::Exiled, "instanceId")
@@ -1079,7 +1076,7 @@ mod e5_would_go_to_a_graveyard {
         state_check(&mut b.sink(&mut state));
         assert!(in_pile(&state, P1, ZoneName::Graveyard, &own.id));
         assert!(in_pile(&state, P2, ZoneName::Exile, &foe.id));
-        // R4207000: the exiled one died all the same, so both Deaths fire, in R68's order.
+        // R4207000: the exiled one died too: both Deaths fire, in R68's order.
         assert_eq!(notes(&state), strings(&["rattle:death:p1", "rattle:death:p2"]));
     }
 
@@ -1198,7 +1195,7 @@ mod e5_would_go_to_a_graveyard {
 
     #[test]
     fn r460_r68_replacements_of_one_move_apply_in_r68s_order_the_active_sides_first_each_once() {
-        // p1 active: p1's Voidwalker (a unit) precedes p1's Second Wind (backrow) and the card; once exiled,
+        // p1 active: its Voidwalker (a unit) precedes its Second Wind (backrow) and the card; once exiled,
         // nothing re-checks it.
         let mut one = playing("dc-order-one");
         put(
@@ -1295,12 +1292,12 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
             field_of(&result.events, GameEventType::AttackDeclared, "targetId").first(),
             Some(&json!(decoy.id))
         );
-        // The 2/2 killed the 1/1 Joro and took 1 back; its chosen wall was never hit.
+        // The 2/2 killed the 1/1 Joro, taking 1; its chosen wall was never hit.
         assert!(in_pile(&after, P2, ZoneName::Graveyard, &decoy.id));
         assert_eq!(find_instance(&after, &chosen.id).map(|c| c.damage), Some(0));
         assert_eq!(find_instance(&after, &attacker.id).map(|c| c.damage), Some(1));
-        // The declaration reached the traps once, in its window, not again from the frontier (R100), as did
-        // the interposer's summon, before combat.
+        // The declaration and the interposer's summon each reached the traps once, before combat, not again
+        // from the frontier (R100).
         assert_eq!(
             notes(&after),
             vec![
@@ -1367,9 +1364,8 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
         );
     }
 
-    /// R4990000: a GIGA interposer needs four free zones. Walls in lanes 1, 3 and 5 leave 2 and 4 open with
-    /// no open neighbour, so no anchor fits: nothing is summoned or redirected; the attack hits its chosen
-    /// unit.
+    /// R4990000: walls in lanes 1, 3 and 5 leave no two open lanes side by side, the four free zones a GIGA
+    /// interposer needs.
     #[test]
     fn r4990000_a_giga_interposer_with_no_fitting_anchor_stays_in_hand_and_the_attack_goes_on() {
         let mut state = playing("dc-joro-giga-none");
@@ -1400,8 +1396,8 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
         assert!(replays_to(&game.start, &game.log, game.state()));
     }
 
-    /// R4990000: lane 2 is open, 3 not, so a GIGA interposer anchors at lane 4, the leftmost with four free
-    /// zones, covering both rows' lanes 4 and 5.
+    /// R4990000: with lane 2 open but not 3, a GIGA interposer anchors at lane 4, the leftmost with four free
+    /// zones (both rows' lanes 4 and 5).
     #[test]
     fn r4990000_a_giga_interposer_answers_at_the_leftmost_fitting_anchor_covering_four_zones() {
         let mut state = playing("dc-joro-giga-fit");
@@ -1485,7 +1481,7 @@ mod r97_r177_the_replacement_events_in_both_views {
                     json!({ "type": "redirected", "what": "damage", "fromId": "hero-p2", "toId": "hero-p1", "byInstanceId": trap.id })
                 ]
             );
-            // R2734000: `trapFired` names the trap to both seats, now in its owner's graveyard.
+            // R2734000: `trapFired` names the trap, now in its owner's graveyard, to both seats.
             let fired = gambit.id.clone();
             assert_eq!(
                 field_of(events, GameEventType::TrapFired, "defId"),
