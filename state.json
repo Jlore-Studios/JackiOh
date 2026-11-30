@@ -21690,21 +21690,21 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-11-30T04:21:08Z",
-      "owner_why": "handed off from `muse`: its owner `muse` has no strong seat, which it needs",
+      "owner": "claude-4",
+      "owner_since": "2026-11-30T07:05:42Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-11-30T07:41:14Z",
       "pending_request": false,
       "planned_at": "2026-11-30T04:45:24Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
       "planned_by_id": "claude-8",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-8",
+      "provider": "claude-4",
       "queued_at": "2026-11-30T06:51:14Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46355391187",
+      "run_id": "pending:cbf919fb-1796022312",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T04:46:36Z",
+      "started_at": "2026-11-30T07:05:42Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -22265,9 +22265,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T07:04:59Z",
+    "at": "2026-11-30T07:05:42Z",
     "url": "",
-    "what": "plan #5508 on muse"
+    "what": "build #5497 on claude-4"
   },
   "last_sweep": {
     "at": "2026-11-30T06:50:31Z",
