@@ -1,14 +1,12 @@
-//! `jackioh_engine`: the JackiOh rules (SPEC.md), the wire types every layer shares and the deck
-//! validator, pure and seeded (CLAUDE.md rule 4, SURFACE §3). Module tree: SURFACE §1, §4.1, §6, §16.
+//! `jackioh_engine`: the JackiOh rules (SPEC.md), wire types and deck validator, pure and seeded (CLAUDE.md
+//! rule 4, SURFACE §3). Module tree: SURFACE §1, §4.1, §6, §16.
 //!
-//! Re-exports (SURFACE §6.1, §8): every top-level module and `wire` are re-exported whole, so
-//! `crate::<name>` (and the testkit's `pub use crate::*`) names every engine item; a name two modules
-//! both define is only an error where someone names it through the root. `effects`, `subsystems` and
-//! `validator` stay modules (`jackioh_engine::validator::validate_deck`).
+//! Re-exports (SURFACE §6.1, §8): every top-level module and `wire`, whole, so `crate::<name>` (and the
+//! testkit's `pub use crate::*`) names every item; a clash errors only where named through the root.
+//! `effects`, `subsystems` and `validator` stay modules.
 //!
-//! Three names defined twice resolve explicitly at the root: `UnitView` is `layers`' (§10.4's layered
-//! stats; the view's is `wire::UnitView`), `HeroView` is `query`'s (the view's is `wire::HeroView`),
-//! and `PlayAction` is `play_choices`' (`play_steps` has its own).
+//! Three clashes resolve at the root: `UnitView` is `layers`' (§10.4), `HeroView` `query`'s, `PlayAction`
+//! `play_choices`'.
 
 pub mod wire;
 
@@ -123,7 +121,7 @@ pub mod validator;
 // What a card script may name (SURFACE §7.1).
 pub mod prelude;
 
-// `scenario()` and the invariant monitor, for tests and the fuzz CLI (SURFACE §8).
+// `scenario()` and the invariant monitor (SURFACE §8).
 #[cfg(feature = "testkit")]
 pub mod testkit;
 
@@ -215,12 +213,12 @@ pub use woozy::*;
 pub use work::*;
 pub use zones::*;
 
-// Names two modules define: these win at the root (see the header).
+// These win at the root (see the header).
 pub use layers::UnitView;
 pub use play_choices::PlayAction;
 pub use query::HeroView;
 
-// B5 E30, R417: last boards, a setup input; the server reads `last_board_for` as a game ends.
+// B5 E30, R417: last boards, read by the server as a game ends.
 pub use subsystems::last_boards::last_board_for;
-// R677: which seat each account plays after a Glitch's swap; the server and practice read it.
+// R677: seats after a Glitch's swap, read by the server and practice.
 pub use subsystems::glitch::{seat_played_by, seats_swapped};

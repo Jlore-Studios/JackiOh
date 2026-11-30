@@ -1,5 +1,4 @@
-//! Board geometry and damage routing verbs (Stinkyscape+, issue #3554, R3554000–R3554009): Black Hole,
-//! slashed board, line damage, chain lightning, damage chains (scripts mutate nothing, CLAUDE.md rule 5).
+//! Board geometry and damage routing verbs (Stinkyscape+, R3554000–R3554009).
 
 use serde::{Deserialize, Serialize};
 
@@ -19,18 +18,18 @@ use crate::wire::{CardType, GameEvent, KeywordKind, PLAYER_IDS, Row, Zone, ZoneR
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct OpenBlackHoleArgs {
-    /// Radiant: pulls only the opponent's permanents, at their turn start.
+    /// Radiant: only the opponent's, at their turn start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opponent_only: Option<bool>,
     /// R3561000: the permanents it closes after; `None`: the engine's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capacity: Option<i32>,
-    /// R4440050: pulls at each pulled player's turn end instead of the start.
+    /// R4440050: pulls at turn end instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_end: Option<bool>,
 }
 
-/// R3554000 (S+ #77): open a Black Hole in the middle lane, replacing an open one and its count.
+/// R3554000 (S+ #77): open a Black Hole mid-lane, replacing any open one.
 pub fn open_black_hole(args: OpenBlackHoleArgs) -> Effect {
     Effect::new("openBlackHole", move |ctx| {
         let pulls = if args.opponent_only == Some(true) {
@@ -51,13 +50,13 @@ pub fn open_black_hole(args: OpenBlackHoleArgs) -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SlashBoardArgs {
-    /// The lane: one of `SLASH_LANES`, default `SLASH_BASE_LANE`.
+    /// One of `SLASH_LANES`, default `SLASH_BASE_LANE`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
 }
 
-/// R3554002 (S+ #78): exile the lane with every permanent (Dormant too, a covering GIGA by its anchor) and
-/// void it for good. A second slash, or a lane outside `SLASH_LANES`, does nothing.
+/// R3554002 (S+ #78): exile the lane's permanents, Dormant too, and void it for good; a second slash or a
+/// lane off `SLASH_LANES` does nothing.
 pub fn slash_board(args: SlashBoardArgs) -> Effect {
     Effect::new("slashBoard", move |ctx| {
         if ctx.state.slashed_lane.is_some() {
@@ -71,7 +70,7 @@ pub fn slash_board(args: SlashBoardArgs) -> Effect {
         for player in PLAYER_IDS {
             for row in [Row::Units, Row::Backrow] {
                 let slot = crate::zones::ZoneSlot { player, row, lane };
-                // A covering GIGA goes once, by its anchor; Dormant cards too.
+                // A covering GIGA goes once, by its anchor.
                 if let Some(found) = crate::giga::covering(ctx.state, slot).cloned()
                     && !met.contains(&found.id)
                 {
@@ -88,8 +87,7 @@ pub fn slash_board(args: SlashBoardArgs) -> Effect {
     })
 }
 
-/// R3554002: the Radiant face's lane pick, a `mode` prompt over `SLASH_LANES` that `legal_actions`, the AI
-/// and the timeout answer too.
+/// R3554002: the Radiant lane pick, a `mode` prompt over `SLASH_LANES` (so the AI and timeout answer it).
 pub fn ask_slash_lane(step: impl Into<String>) -> Effect {
     let options: Vec<String> = SLASH_LANES.iter().map(|lane| lane.to_string()).collect();
     let labels = SLASH_LANES
@@ -114,9 +112,8 @@ pub fn chosen_slash_lane(ctx: &EffectContext<'_>) -> Option<i32> {
         .find(|lane| SLASH_LANES.contains(lane))
 }
 
-/// R5482004 (S+ #78 Radiant, "Your cards are duplicated across both sides"): mark the controller for good, so
-/// each Spell a slashed board casts on one half is cast on both, Left first (`play_steps::cast_half_chosen`).
-/// Idempotent.
+/// R5482004 (S+ #78 Radiant): mark the controller for good: a slashed board's Spell cast on one half is cast
+/// on both, Left first (`play_steps::cast_half_chosen`). Idempotent.
 pub fn duplicate_across_halves() -> Effect {
     Effect::new("duplicateAcrossHalves", move |ctx| {
         let player = ctx.controller;
@@ -127,18 +124,18 @@ pub fn duplicate_across_halves() -> Effect {
     })
 }
 
-/// R3554005 (#109 Lancer, #126 Vela, #127 Corvus): the rules a line runs under.
+/// R3554005: the rules a line runs under (#109, #126, #127).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LineRules {
-    /// The damage each Unit on the line takes.
+    /// Damage to each Unit on the line.
     pub amount: i32,
-    /// Enemy tiles offered (`None`: all; Lancer Discovers `DISCOVER_OPTIONS`).
+    /// Enemy tiles offered; `None`, all.
     pub offers: Option<i32>,
-    /// Vela's and Corvus's Radiant faces hit each neighbour too, `via` Cleave.
+    /// Hit each neighbour too, `via` Cleave.
     pub cleave: bool,
-    /// Corvus draws the line as a laser.
+    /// Draws the line as a laser (Corvus).
     pub laser: bool,
-    /// Pierces Armor: Lancer, Vela, Corvus print Pierce; S+ T-AI-7 does not (R3571000).
+    /// Pierces Armor; S+ T-AI-7 does not (R3571000).
     pub pierce: bool,
 }
 
@@ -156,8 +153,8 @@ fn option_point(option: &str) -> Option<(i32, i32)> {
     Some((x.parse().ok()?, y.parse().ok()?))
 }
 
-/// R3554005: the enemy-tile Discover, drawn on opening: enemy cells minus the void lane and lanes off the
-/// source's half.
+/// R3554005: the enemy-tile Discover, drawn on opening, of enemy cells off the void lane and on the source's
+/// half.
 pub fn line_damage_begin(rules: LineRules) -> Vec<Effect> {
     vec![Effect::new("lineTile", move |ctx| {
         let half = ctx
@@ -170,7 +167,7 @@ pub fn line_damage_begin(rules: LineRules) -> Vec<Effect> {
             if void == Some(lane) || !crate::geometry::lane_in_half(ctx.state, lane, half) {
                 continue;
             }
-            // y 2 and 3 from the caster's seat: enemy Units, then enemy backrow.
+            // y 2 and 3 from the caster's seat: enemy Units, then backrow.
             free.push((lane - 1, 2));
             free.push((lane - 1, 3));
         }
@@ -210,8 +207,8 @@ fn is_line_unit(state: &crate::state::GameState, card: &CardInstance) -> bool {
     crate::zones::is_unit_face(state, card) && !crate::slumber::is_slumbering(card)
 }
 
-/// R3554005: the answer: the line from source to tile (as KY's papaya draws it) hits every Unit on it, friend
-/// or foe, piercing with `pierce`, neighbours too with `cleave`.
+/// R3554005: the answer: the source-to-tile line (as KY's papaya draws it) hits every Unit on it, either
+/// side.
 pub fn line_damage_answered(rules: LineRules, ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(source) = ctx.live_self().cloned() else {
         return Vec::new();
@@ -295,7 +292,7 @@ pub fn line_damage_answered(rules: LineRules, ctx: &mut EffectContext<'_>) -> Ve
             if !cleave {
                 continue;
             }
-            // Radiant Vela, Corvus: each unhit neighbour, `via` Cleave.
+            // Each unhit neighbour.
             let mut neighbours: Vec<CardInstance> = Vec::new();
             for slot in crate::giga::adjacent_slots(ctx.state, &live) {
                 if let Some(found) = crate::giga::occupant_at(ctx.state, slot).cloned()
@@ -339,7 +336,7 @@ pub struct ChainLightningArgs {
     pub amount: i32,
 }
 
-/// A chain's next slots from `unit`: same-row neighbours and its lane's other row, as it stood when hit.
+/// Next slots from `unit` as it stood when hit: same-row neighbours, its lane's other row.
 fn chain_slots(state: &crate::state::GameState, unit: &CardInstance) -> Vec<crate::zones::ZoneSlot> {
     let mut slots = crate::giga::adjacent_slots(state, unit);
     if let Zone::Field { player, row, .. } = unit.zone {
@@ -355,9 +352,8 @@ fn chain_slots(state: &crate::state::GameState, unit: &CardInstance) -> Vec<crat
     slots
 }
 
-/// R3554006 (#38 Arc): deal `amount` to a Unit, then jump at random to an unhit Unit beside any hit so far
-/// (next lane or the other row) until none is left, so the whole connected group is hit whatever the draws.
-/// All draws use the game's Rng.
+/// R3554006 (#38 Arc): hit a Unit for `amount`, then jump at random to an unhit Unit beside any hit until
+/// none is left: the whole connected group is hit whatever the draws.
 pub fn chain_lightning(args: ChainLightningArgs) -> Effect {
     Effect::new("chainLightning", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = resolve_target(ctx, &args.to) else {
@@ -411,8 +407,8 @@ pub struct ChainUnitsArgs {
     pub kind: ChainKind,
 }
 
-/// R3554007 (S+ #7): chain every Unit of `side` now on the field, for good: chained enemies each take any
-/// damage one takes; chained allies split it, rounded down.
+/// R3554007 (S+ #7): chain `side`'s field Units for good: chained enemies each take what one takes; chained
+/// allies split it, rounded down.
 pub fn chain_units(args: ChainUnitsArgs) -> Effect {
     Effect::new("chainUnits", move |ctx| {
         let next = ctx.state.chains_made.unwrap_or(0) + 1;

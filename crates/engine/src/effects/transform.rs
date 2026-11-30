@@ -1,10 +1,8 @@
-//! Transform and Vanilla (SPEC §6.3): the two verbs that rewrite what a card is, so Immutable
-//! refuses both (R23). A Transform puts a new instance of another definition in the same zone and
-//! position, with no Cry (R1), but it arrives: it starts what any arrival starts and runs its
-//! start-of-game clause (R4816000). The card it replaces ceases to exist rather than reaching a
-//! graveyard (R35). Vanilla is a flag the layers read (§10.4): stats, buffs and damage are other layers and
-//! must survive it, and the definition is shared by every copy of the card, so it is never edited.
-//! A retired card goes to `zones::cease_to_exist` as the copy read here: it has already left its pile.
+//! Transform and Vanilla (§6.3) rewrite a card, so Immutable refuses both (R23). A Transform puts a new
+//! instance in place with no Cry (R1), but it arrives and runs its start-of-game clause (R4816000); the old
+//! card ceases to exist (R35). Vanilla is a flag the layers read (§10.4), so stats, buffs and damage survive
+//! it and the shared definition stays unedited. A retired card reaches `zones::cease_to_exist` as a copy: it
+//! has left its pile.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -33,8 +31,7 @@ use super::card_scope::{CardScope, CardScopeOptions, cards_in_card_scope};
 use super::summon::{clone_of, row_of};
 use super::targets::{TargetSpec, instance_by_id_or_spec, instance_on_its_stay, resolve_target};
 
-/// Which card to rewrite: the pick the play or a prompt carried (R81), or an instance id a trigger
-/// read off the event it answers — Sheepish transforms the unit the opponent just played (#41).
+/// Which card to rewrite: a pick (R81), or an id a trigger read off its event (#41).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -45,10 +42,8 @@ pub struct TransformTarget {
     pub instance_id: Option<String>,
 }
 
-/// §6.3 Replace: the same zone and position, owner and controller. The new card takes the old one's
-/// place (`zones::replace_in_zone`): a Transform result is no summon (§6.2), so neither a §3.2 Lock nor
-/// a reservation (R64) refuses it, #36's locks (R46, R15) included (R35). A Stack pile keeps its
-/// dormant cards beneath the replacement (§3.2).
+/// §6.3 Replace in place (`zones::replace_in_zone`): no summon (§6.2), so no §3.2 Lock or reservation (R64)
+/// refuses it, #36's (R46, R15) included (R35); a Stack pile keeps its dormant cards (§3.2).
 fn replace_on_field(
     ctx: &mut EffectContext<'_>,
     old: &CardInstance,
@@ -56,7 +51,7 @@ fn replace_on_field(
     radiant: bool,
 ) -> Option<CardInstance> {
     let at = slot_of(ctx.state, old)?;
-    // R446, R1081000: a Unit a carrier holds, or one standing in a backrow zone, is replaced as a Unit.
+    // R446, R1081000: carried or backrow-standing, replaced as a Unit.
     let row_here = if is_carried(ctx.state, old) || crate::zones::stands_in_backrow(ctx.state, old) {
         Row::Units
     } else {
@@ -72,7 +67,7 @@ fn replace_on_field(
     if old.position.is_some() {
         replacement.position = old.position;
     }
-    // R659: a new body is summoning sick like a summoned card (§4.1) unless text lifts it (R424).
+    // R659: summoning sick (§4.1) unless text lifts it (R424).
     replacement.summoned_turn = Some(turn);
     crate::generators::record_generator(ctx, &replacement);
     let replacement_id = replacement.id.clone();
@@ -80,10 +75,10 @@ fn replace_on_field(
     if !replace_in_zone(&mut *ctx.state, old, &mut replacement) {
         return None;
     }
-    // §6.3, R35: no graveyard, no exile, no Death trigger; R174 still counts it as leaving the field.
+    // §6.3, R35: no graveyard, exile or Death trigger; R174 still counts it leaving.
     let mut retired = old.clone();
     cease_to_exist(&mut *ctx.state, &mut retired);
-    // §3.2: a Field Spell is public where a Trap stays face-down until it fires (R33).
+    // §3.2: a Field Spell is public; a Trap stays face-down (R33).
     if def.type_ == CardType::FieldSpell
         && let Some(live) = find_instance_mut(ctx.state, &replacement_id)
     {
@@ -92,9 +87,8 @@ fn replace_on_field(
     find_instance(ctx.state, &replacement_id).cloned()
 }
 
-/// R4816000, R151: a Transform's new card on the field runs its start-of-game clause as it arrives, as
-/// a summoned card's does (`summon_onto`), after its `transformed`: a #98 Heroic Power rolls its power
-/// (R3134002). It runs for the card's controller, the fuse's choice (`subsystems::fuse`).
+/// R4816000, R151: the start-of-game clause runs after `transformed`, as in `summon_onto` (R3134002), for the
+/// controller (`subsystems::fuse`).
 fn run_arrival_clause(ctx: &mut EffectContext<'_>, id: &str) {
     let Some(live) = find_instance(ctx.state, id).cloned() else {
         return;
@@ -116,15 +110,14 @@ fn off_field_pile(ctx: &EffectContext<'_>, player: PlayerId, at: OffFieldZone) -
     }
 }
 
-/// R35's other zones ("same counts" per zone). A library and a hand keep their order, so the
-/// replacement takes the old card's index there; `move_to_zone` appends in the other piles.
+/// R35's other zones: a library or hand replacement takes the old index; other piles append.
 fn replace_off_field(
     ctx: &mut EffectContext<'_>,
     old: &CardInstance,
     def: &CardDef,
     radiant: bool,
 ) -> Option<CardInstance> {
-    // A card mid-resolution, or one that has ceased to exist (R11), is in no pile to replace it in.
+    // Mid-resolution or ceased (R11): in no pile.
     let at = match old.zone.z() {
         ZoneName::Hand => OffFieldZone::Hand,
         ZoneName::Library => OffFieldZone::Library,
@@ -132,7 +125,7 @@ fn replace_off_field(
         ZoneName::Exile => OffFieldZone::Exile,
         ZoneName::Field | ZoneName::Resolving | ZoneName::Gone => return None,
     };
-    // R11: a unit token would cease to exist in a graveyard or exile, so it is refused, not thinning it.
+    // R11: a unit token would cease there, so it is refused rather than thinning the pile.
     if matches!(at, OffFieldZone::Graveyard | OffFieldZone::Exile) && def.token && def.type_ == CardType::Unit
     {
         return None;
@@ -145,7 +138,7 @@ fn replace_off_field(
 
     let mut retired = old.clone();
     cease_to_exist(&mut *ctx.state, &mut retired);
-    // R312: no `knownAs`, so its owner's list counts a library replacement unknown (R177).
+    // R312: no `knownAs`: a library replacement counts unknown (R177).
     let zone = match at {
         OffFieldZone::Hand => Zone::Hand { player: owner },
         OffFieldZone::Library => Zone::Library { player: owner },
@@ -166,10 +159,10 @@ fn replace_off_field(
             ..MoveToZoneOptions::default()
         },
     );
-    // R671: a hand keeps its order too, so a card swapped in hand stays where its owner put it.
+    // R671: a hand keeps its order.
     if at == OffFieldZone::Hand {
         let hand = &mut ctx.state.players[owner].hand;
-        // When the replacement is not in the hand, the last card gives way to it.
+        // Else the last card gives way.
         let moved = match hand.iter().position(|card| card.id == replacement_id) {
             Some(now) => Some(hand.remove(now)),
             None => {
@@ -184,7 +177,7 @@ fn replace_off_field(
     Some(find_instance(ctx.state, &replacement_id).cloned().unwrap_or(made))
 }
 
-/// `transform`'s argument: `TransformTarget & { defId; radiant?; costOverride?; chinese? }`.
+/// `transform`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -194,16 +187,15 @@ pub struct TransformArgs {
     pub def_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// MD-B10, R921: the replacement's price where it is a price (a hand or a deck, R766).
+    /// MD-B10, R921: the price, in a hand or deck (R766).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_override: Option<i32>,
-    /// ME-CN, R921: the replacement is shown in Chinese (Meditative #37).
+    /// ME-CN, R921: shown in Chinese (Meditative #37).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chinese: Option<bool>,
 }
 
-/// MD-B10, R921: `costOverride` only on a card in a hand or a library (a price, which R766 takes off
-/// a card in a graveyard or exile), and `chinese` wherever the replacement is.
+/// MD-B10, R921: `costOverride` only in a hand or library (R766); `chinese` anywhere.
 fn apply_transform_riders(
     ctx: &mut EffectContext<'_>,
     id: &str,
@@ -223,7 +215,7 @@ fn apply_transform_riders(
     }
 }
 
-/// §6.3 Transform into `defId` (R1, R23), refused where the old card's zone cannot hold it (§5.1).
+/// §6.3 Transform into `defId` (R1, R23), refused where the zone cannot hold it (§5.1).
 pub fn transform(args: TransformArgs) -> Effect {
     Effect::new("transform", move |ctx| {
         let Some(old) = instance_by_id_or_spec(
@@ -244,13 +236,13 @@ pub fn transform(args: TransformArgs) -> Effect {
     })
 }
 
-/// R23: Immutable blocks a Transform, which a Replace is on the field (§6.3). Off it the card is not
-/// rewritten but replaced, so R35 replaces an Immutable card too and a library keeps its count (§9.1).
+/// R23: Immutable blocks a field Transform (§6.3); off the field it is a replacement, so R35 still applies
+/// and a library keeps its count (§9.1).
 fn transformable(ctx: &EffectContext<'_>, old: &CardInstance) -> bool {
     !(old.zone.z() == ZoneName::Field && crate::layers::is_immutable(ctx.state, old))
 }
 
-/// Replace `old` with a new card of `def` where it is, and report it; `None` when the zone refuses it.
+/// Replace `old` with a new `def` card in place; `None` when refused.
 fn replace_card(
     ctx: &mut EffectContext<'_>,
     old: &CardInstance,
@@ -286,9 +278,8 @@ fn replace_card(
     )
 }
 
-/// R177: who could not read this card where it is (a library card: both, §9.1; a hand card: the
-/// opponent; a face-down trap: all but its controller, R33), recorded on the event because a card
-/// that ceases to exist leaves no zone to be judged by later.
+/// R177: who could not read the card where it is (library: both, §9.1; hand: the opponent; face-down: all but
+/// its controller, R33), kept on the event since a ceased card has no zone.
 fn unreadable_by(ctx: &EffectContext<'_>, card: &CardInstance) -> Vec<PlayerId> {
     match card.zone {
         Zone::Library { .. } => PLAYER_IDS.to_vec(),
@@ -307,16 +298,15 @@ fn unreadable_by(ctx: &EffectContext<'_>, card: &CardInstance) -> Vec<PlayerId> 
     }
 }
 
-/// R781003: a Vanilla returns a card to the stats printed on the face it wears (§6.3): its buffs and
-/// its `tuning` stats go; the rest of its tuning, a summon's X/X (`statsOverride`, not a buff) and the
-/// Radiant flag stay.
+/// R781003: Vanilla's printed stats (§6.3): buffs and `tuning` stats go; other tuning, `statsOverride` and
+/// Radiant stay.
 pub(crate) fn to_printed_stats(card: &mut CardInstance) {
     card.buffs = AttackHealth { attack: 0, health: 0 };
-    // R4587000: a Vanilla takes its this-turn Attack, while its this-turn keywords stay.
+    // R4587000: this-turn Attack goes, keywords stay.
     if let Some(held) = card.turn_buff.as_mut() {
         held.attack = 0;
     }
-    // R5237001: and a grant for N turns' Attack the same, its keywords staying.
+    // R5237001: likewise for N turns.
     for held in card.timed_buffs.iter_mut().flatten() {
         held.attack = 0;
     }
@@ -329,9 +319,9 @@ pub(crate) fn to_printed_stats(card: &mut CardInstance) {
     }
 }
 
-/// §6.3 Vanilla: its printed keywords and scripts stop applying and it returns to its printed stats
-/// (R781003), keeping its damage, but a Unit the lost stats would kill stays alive at 1 health.
-/// Immutable refuses it (R23); the layers read the flag (§10.4) and R78 clears it off the field.
+/// §6.3 Vanilla: printed keywords and scripts stop and stats go printed (R781003), damage kept, but the lost
+/// stats kill no Unit (1 health left). Immutable refuses (R23); the layers read the flag (§10.4); R78 clears
+/// it.
 pub fn vanilla(args: TransformTarget) -> Effect {
     Effect::new("vanilla", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, args.instance_id.as_deref(), args.target.as_ref())
@@ -345,7 +335,7 @@ pub fn vanilla(args: TransformTarget) -> Effect {
             return;
         }
 
-        // R1081000: a Unit standing in the backrow is kept alive as one in the unit row is.
+        // R1081000: backrow-standing too.
         let in_units_row = crate::zones::in_units_row_or_standing(ctx.state, &card);
         let alive_before = in_units_row && unit_view(ctx.state, &card).health > 0;
         if let Some(live) = find_instance_mut(ctx.state, &card.id) {
@@ -360,7 +350,7 @@ pub fn vanilla(args: TransformTarget) -> Effect {
                 stored.damage = (view.max_health - 1).max(0);
             }
         }
-        // Both sides of `transformed` name the same card: the client animates the text going away.
+        // Both sides name the same card, for the client's animation.
         ctx.events.push(GameEvent::Transformed {
             instance_id: card.id.clone(),
             from_def_id: card.def_id.clone(),
@@ -369,17 +359,16 @@ pub fn vanilla(args: TransformTarget) -> Effect {
             hidden_from: None,
             creator: None,
         });
-        // R1174000: a Vanilla removes Frozen, as Hearthstone's Silence removes Freeze.
+        // R1174000: removes Frozen, as Silence does Freeze.
         crate::freeze::unfreeze(&mut ctx.sink, &card.id);
-        // R3540004: and Burn and Toxic, as it removes Frozen.
+        // R3540004: and Burn and Toxic.
         crate::afflictions::clear_afflictions(&mut ctx.sink, &card.id);
     })
 }
 
-// The Transform variants (docs/classic-sets.md B5 E24; §6.3 Transform, R23, R35).
+// Transform variants (B5 E24; §6.3, R23, R35).
 
-/// Whether `def` could take `old`'s place: on the field one of the same row (R35; a Unit standing in a
-/// backrow zone counts as a Unit, R1081000); in a graveyard or exile never a unit token (R11).
+/// On the field the same row (R35, R1081000); in a graveyard or exile no unit token (R11).
 fn can_replace(state: &GameState, old: &CardInstance, def: &CardDef) -> bool {
     match old.zone {
         Zone::Field { .. } if crate::zones::stands_in_backrow(state, old) => {
@@ -392,7 +381,7 @@ fn can_replace(state: &GameState, old: &CardInstance, def: &CardDef) -> bool {
     }
 }
 
-/// `"keep"`: `transformRandom`'s radiant literal for the old card's face.
+/// `transformRandom`'s `"keep"`: the old face.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum KeepFace {
@@ -409,8 +398,7 @@ pub enum TransformRadiant {
     Keep(KeepFace),
 }
 
-/// `transformRandom`'s argument: `TransformTarget & { query?; radiant?; readyToAttack?;
-/// scope?; same?; costOverride?; chinese?; arrives? }`.
+/// `transformRandom`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -423,36 +411,33 @@ pub struct TransformRandomArgs {
     pub radiant: Option<TransformRadiant>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ready_to_attack: Option<bool>,
-    /// MD-B10, R921: replace the scope's cards instead of the target's (Meditative #32's hand).
+    /// MD-B10, R921: the scope's cards (Meditative #32).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<CardScope>,
-    /// MD-B10, R921: one definition drawn for every card replaced (Meditative #32's "the same CN card").
+    /// MD-B10, R921: one definition for all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub same: Option<bool>,
-    /// MD-B10, R921: the replacements' price where it is a price (a hand or a deck, R766).
+    /// MD-B10, R921: the price, in a hand or deck (R766).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_override: Option<i32>,
-    /// ME-CN, R921: the replacements are shown in Chinese (Meditative #37).
+    /// ME-CN, R921: shown in Chinese.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chinese: Option<bool>,
-    /// MD-B18, R925: a replacement in a hand runs its own arrival hooks (Meditative #37).
+    /// MD-B18, R925: a hand replacement runs its arrival hooks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arrives: Option<bool>,
 }
 
-/// E24, Classic+ #73.1 Classic Golem (the Unit it attacks, R2285002): a §6.3 Transform into a definition
-/// drawn with `ctx.rng` from `query` (§5.1's one pool, never the running card or its ingredients, B4.1),
-/// narrowed to those that could take the card's place (R35), so the draw never lands on a refusal.
-/// Immutable refuses it (R23); a refusal or an empty pool draws nothing (R129). `readyToAttack` lifts the
-/// new body's summoning sickness (R424).
+/// E24, Classic+ #73.1 Classic Golem (R2285002): a §6.3 Transform into a `query` draw with `ctx.rng` (§5.1,
+/// B4.1), narrowed to cards that could take the place (R35). Immutable refuses (R23); nothing to draw draws
+/// nothing (R129); `readyToAttack` lifts sickness (R424).
 ///
-/// MD-B10, R921 (Meditative #32): `scope` replaces each card of the scope instead, and `same` draws one
-/// definition all of them could take, each replaced in its place (R31, R671; an Immutable hand card too,
-/// R35). Each replacement in a hand or a deck rolls for Glitch on its own (R673).
+/// MD-B10, R921 (Meditative #32): `scope` replaces each scope card; `same` draws one definition for all (R31,
+/// R671, R35). Each hand or deck replacement rolls Glitch (R673).
 pub fn transform_random(args: TransformRandomArgs) -> Effect {
     Effect::new("transformRandom", move |ctx| {
         let olds: Vec<CardInstance> = match &args.scope {
-            // MD-B1, R940: a harmful walk — an immune card in a tribal scope is passed by.
+            // MD-B1, R940: harmful.
             Some(scope) => cards_in_card_scope(
                 ctx,
                 scope,
@@ -487,7 +472,7 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
             &args.query.clone().unwrap_or_default(),
             own.as_deref(),
         );
-        // With `same`, one definition every old card could take; without it, each draws its own below.
+        // `same`: one definition all could take.
         let shared: Option<CardDef> = if args.same == Some(true) {
             let pool: Vec<&CardDef> = query(&asked)
                 .into_iter()
@@ -501,8 +486,7 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
             return;
         }
         for old in &olds {
-            // R673: a card transformed in a hand or a deck is generated there and may be Glitch; one on
-            // the field may not, since Glitch is only ever played.
+            // R673: Glitch only in a hand or deck; it is only ever played.
             let held = matches!(old.zone, Zone::Hand { .. } | Zone::Library { .. });
             let def: Option<CardDef> = match &shared {
                 Some(shared) if held => Some(glitch_or_not(ctx.sink.rng, shared, &*ctx.sink.state).clone()),
@@ -513,7 +497,7 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
                         .filter(|def| can_replace(&*ctx.state, old, def))
                         .collect();
                     let glitch: Option<&GameState> = if held { Some(&*ctx.sink.state) } else { None };
-                    // R3563000: each pick draws through the run's tally, unique while it holds.
+                    // R3563000: unique while the tally holds.
                     pick_generated_unique(ctx.sink.rng, &pool, glitch, &mut ctx.draw_tally).cloned()
                 }
             };
@@ -537,7 +521,7 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
             }
             let id = replacement.id.clone();
             apply_transform_riders(ctx, &id, args.cost_override, args.chinese);
-            // MD-B18, R925: opt in, and only for a replacement in a hand (#37's new card arrives).
+            // MD-B18, R925: opt-in, hand only (#37).
             if args.arrives == Some(true)
                 && let Some(live) = find_instance(ctx.state, &id).cloned()
                 && matches!(live.zone, Zone::Hand { .. })
@@ -548,8 +532,7 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
     })
 }
 
-/// `transformCostStep`'s argument: the cards to rewrite (the scope's, else the one the target names) and
-/// how many more each new card costs.
+/// `transformCostStep`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -561,16 +544,11 @@ pub struct TransformCostStepArgs {
     pub step: i32,
 }
 
-/// R3557004 (Stinkyscape+ #103 Transcend, #104 Tireless Cultivation, #105 Spacersi): "Transform into
-/// one that costs (N) more". Each card of the scope (else the target) that a Transform may reach
-/// (Immutable refuses it, R23; a Dormant card is passed by, R1839000; one beneath a Stack pile is in no
-/// scope) is Replaced (§6.3, R35) in place, no Cry (R691), keeping its face, by a card of its own type
-/// whose printed price (R65: X as 0, an embiggen card at its base price) is the old card's own plus `step`, one
-/// drawn with `ctx.rng` from §5.1's pool (shipped sets, never a token, R380, R1420), never the running
-/// card (R387). With none at that price the closest higher one is used (R5238010: for a negative step, the
-/// closest lower one, never below (0)), and with none at all, or in a
-/// row the card could not stay in, the card stays as it is (R129). The price it starts from is the old
-/// card's printed one, read as the pool reads prices, so cost changes on the field move nothing.
+/// R3557004 (Stinkyscape+ #103 Transcend, #104 Tireless Cultivation, #105 Spacersi): Replace (§6.3, R35) each
+/// reachable card (R23, R1839000) in place, no Cry (R691), with one of its type whose printed price (R65) is
+/// its own plus `step`, from §5.1's pool (R380, R1420), never the running card (R387). Else the closest
+/// higher (R5238010: lower for a negative step, floor (0)); else it stays (R129). Field cost changes move
+/// nothing.
 pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
     Effect::new("transformCostStep", move |ctx| {
         let olds: Vec<CardInstance> = match &args.scope {
@@ -596,9 +574,8 @@ pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
                 continue;
             }
             let start = query_cost(def_of(Some(&*ctx.state), &old.def_id));
-            // R5238010: a negative step (Hearthstone's Devolve) asks for prices at or below `start + step`,
-            // floored at 0 so a (0) becomes a random (0), and takes the highest of them; a step of 0 or
-            // more asks at or above, and takes the lowest.
+            // R5238010: a negative step (Devolve) takes the highest at or below `start + step`, floored at 0;
+            // else the lowest at or above.
             let down = args.step < 0;
             let range = if down {
                 CostRange {
@@ -624,8 +601,7 @@ pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
                 .into_iter()
                 .filter(|def| can_replace(&*ctx.state, &old, def))
                 .collect();
-            // The exact price when the pool has it, else the closest past it: the cheapest above it, or
-            // for a negative step the dearest below it (R5238010).
+            // Exact, else the closest past it (R5238010).
             let prices = higher.iter().map(|def| query_cost(def));
             let closest = if down { prices.max() } else { prices.min() };
             let Some(price) = closest else {
@@ -635,7 +611,7 @@ pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
                 .into_iter()
                 .filter(|def| query_cost(def) == price)
                 .collect();
-            // R3563000: the pick draws through the run's tally, unique while it holds.
+            // R3563000: unique while the tally holds.
             let Some(def) = pick_generated_unique(ctx.sink.rng, &pool, None, &mut ctx.draw_tally).cloned()
             else {
                 continue;
@@ -645,7 +621,7 @@ pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
     })
 }
 
-/// `transformBeneath`'s argument (TS default `{}`).
+/// `transformBeneath`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -654,9 +630,8 @@ pub struct TransformBeneathArgs {
     pub of: Option<TargetSpec>,
 }
 
-/// R57's copy takes `old`'s place as a Transform result: `old`'s position, a new body this turn
-/// (§4.1), `old`'s controller; `old` ceases to exist (R35), then its `transformed`, hidden as `old`
-/// was (R177), and the copy's arrival clause (R4816000). Nothing when the zone refuses it.
+/// R57's copy replaces `old` as a Transform result (a new body, §4.1); `old` ceases (R35), then
+/// `transformed`, hidden as `old` (R177), then the arrival clause (R4816000).
 fn copy_takes_place(ctx: &mut EffectContext<'_>, old: &CardInstance, mut copy: CardInstance) {
     if old.position.is_some() {
         copy.position = old.position;
@@ -689,10 +664,9 @@ fn copy_takes_place(ctx: &mut EffectContext<'_>, old: &CardInstance, mut copy: C
     run_arrival_clause(ctx, &copy_id);
 }
 
-/// E24, Classic+ #4 Juhan Biggest Bat: "the cards beneath it become copies of this". Each card dormant
-/// beneath the top of the pile `of` names (default the running card, which must be that top) is Replaced
-/// (§6.3) by R57's copy of the top, keeping its owner, controller, position and place in the pile, and
-/// stays dormant (R13). An Immutable card stays as it is (R23); each replaced one ceases to exist (R35).
+/// E24, Classic+ #4 Juhan Biggest Bat: each dormant card beneath the top of `of`'s pile (default the running
+/// card) is Replaced (§6.3) by R57's copy of the top, in place, still dormant (R13); Immutable stays (R23);
+/// the replaced cease (R35).
 pub fn transform_beneath(args: TransformBeneathArgs) -> Effect {
     Effect::new("transformBeneath", move |ctx| {
         let spec = args.of.clone().unwrap_or(TargetSpec::SelfCard);
@@ -712,7 +686,7 @@ pub fn transform_beneath(args: TransformBeneathArgs) -> Effect {
             return;
         }
         for old in pile.iter().skip(1) {
-            // R1839003: a Dormant card beneath the pile is reached by nothing, this Transform included.
+            // R1839003: reached by nothing.
             if crate::layers::is_immutable(ctx.state, old) || crate::slumber::is_slumbering(old) {
                 continue;
             }
@@ -766,10 +740,9 @@ pub struct SwapBookArgs {
     pub from: String,
 }
 
-/// Classic #55 Book of Wildfire, R671: "Becomes a different Book at the end of your turn". The hand card
-/// `instanceId` names is Replaced (§6.3, R35) by a Book from §5.1's pool, any non-token Book (R380) but
-/// its own and `from`'s, keeping its face and hand place and carrying `swapsBook` on. A Temporary card's
-/// Book stays Temporary with its count (R637, R2179001): the swap comes before cleanup.
+/// Classic #55 Book of Wildfire, R671: the `instanceId` hand card is Replaced (§6.3, R35) by another
+/// non-token Book (R380, §5.1), not `from`'s, in place. A Temporary Book stays so (R637, R2179001): the swap
+/// precedes cleanup.
 pub fn swap_book(args: SwapBookArgs) -> Effect {
     Effect::new("swapBook", move |ctx| {
         let Some(old) = instance_on_its_stay(ctx, &args.instance_id) else {
@@ -783,7 +756,7 @@ pub fn swap_book(args: SwapBookArgs) -> Effect {
             .into_iter()
             .filter(|def| def.id != old.def_id && def.id != args.from)
             .collect();
-        // R3563000: the pick draws through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
+        // R3563000: unique while `UNIQUE_RANDOM_DRAWS` holds.
         let Some(def) = pick_generated_unique(ctx.sink.rng, &pool, None, &mut ctx.draw_tally) else {
             return;
         };
@@ -809,7 +782,7 @@ pub fn swap_book(args: SwapBookArgs) -> Effect {
     })
 }
 
-/// R671: the card that started a card's Book swap, or `None` when it carries none.
+/// R671: a Book swap's source, or `None`.
 pub fn book_swap_source_of(card: &CardInstance) -> Option<String> {
     card.enchantments.iter().flatten().find_map(|entry| match entry {
         Enchantment::SwapsBook { from } => Some(from.clone()),

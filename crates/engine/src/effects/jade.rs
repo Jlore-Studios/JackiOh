@@ -1,7 +1,6 @@
-//! ME-JADE (Meditative #39.2, #39.4, #39.5; docs/meditative-set.md M5): a public Jade Counter that only
-//! rises, so `JADE_BEAUTY_AT` (summon a Jade Beauty, R64, no Cry) then `JADE_ASCEND_AT` (Beauties made
-//! Radiant, or a Radiant one summoned) each fire once a game (MD-C3, R962), even into a full row.
-//! `PlayerState.jade` starts absent (D14).
+//! ME-JADE (docs/meditative-set.md M5): a public Jade Counter that only rises, so `JADE_BEAUTY_AT` (a Jade
+//! Beauty, R64, no Cry) then `JADE_ASCEND_AT` (Beauties made Radiant, or a Radiant one) each fire once a game
+//! (MD-C3, R962), even into a full row. `PlayerState.jade` starts absent (D14).
 
 use serde::{Deserialize, Serialize};
 
@@ -23,7 +22,7 @@ pub struct AddJadeArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R961, R962, MD-C2, MD-C3: raise a Jade Counter (public `jadeChanged`); 0 or less does nothing.
+/// R961, R962, MD-C2, MD-C3: raise a Jade Counter (public `jadeChanged`); 0 or less is a no-op.
 pub fn add_jade(args: AddJadeArgs) -> Effect {
     Effect::new("addJade", move |ctx| {
         if args.amount <= 0 {
@@ -36,7 +35,7 @@ pub fn add_jade(args: AddJadeArgs) -> Effect {
         ctx.sink
             .events
             .push(GameEvent::JadeChanged { player, value: after });
-        // MD-C3: 5 first, then 10, inside the same add.
+        // MD-C3: 5, then 10, in one add.
         if before < JADE_BEAUTY_AT && JADE_BEAUTY_AT <= after {
             let beauty = summon(SummonArgs {
                 player: args.player,
@@ -46,7 +45,7 @@ pub fn add_jade(args: AddJadeArgs) -> Effect {
             (beauty.apply)(ctx);
         }
         if before < JADE_ASCEND_AT && JADE_ASCEND_AT <= after {
-            // R1081000: a backrow Jade Beauty counts too, after the unit row's.
+            // R1081000: a backrow Beauty too, after the unit row's.
             let beauties: Vec<String> = slots_of(player, Row::Units)
                 .into_iter()
                 .filter_map(|slot| card_at(ctx.sink.state, slot).cloned())

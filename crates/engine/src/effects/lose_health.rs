@@ -1,4 +1,4 @@
-//! Lose health: not damage, so no Armor, no hero cap and no on-damage effects (R18).
+//! Lose health, not damage: no Armor, cap or on-damage effects (R18).
 
 use serde::{Deserialize, Serialize};
 

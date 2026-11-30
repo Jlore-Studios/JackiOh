@@ -1,6 +1,5 @@
-//! Evolve and "evolve all cards in your deck" (SPEC §6.3's "Evolve" row, R1849001, R3536000, R3536002;
-//! Stinkyscape #91, #92). A card's `evolve` hook runs only via this verb, resumably (`prompts::run_evolve`),
-//! once per instance.
+//! Evolve and "evolve all cards in your deck" (SPEC §6.3, R1849001, R3536000, R3536002). An `evolve` hook
+//! runs only via this verb, resumably (`prompts::run_evolve`), once per instance.
 
 use serde::{Deserialize, Serialize};
 
@@ -15,7 +14,7 @@ pub struct EvolveArgs {
     pub target: TargetSpec,
 }
 
-/// R1849001, R3536000: run the target's `evolve` hook once per instance, extra runs queued behind
+/// R1849001, R3536000: run the target's `evolve` hook once per instance, extras queued
 /// (`evolution::evolve_now`).
 pub fn evolve(args: EvolveArgs) -> Effect {
     Effect::new("evolve", move |ctx| {
@@ -26,7 +25,7 @@ pub fn evolve(args: EvolveArgs) -> Effect {
     })
 }
 
-/// `evolveDeck`'s arguments: `player` defaults to "self".
+/// `evolveDeck`'s arguments; `player` defaults to "self".
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -35,7 +34,7 @@ pub struct EvolveDeckArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R3536002: mark `player`'s library cards with an Evolve text to enter evolved (`evolution::mark_library`).
+/// R3536002: mark `player`'s Evolve-text library cards to enter evolved (`evolution::mark_library`).
 pub fn evolve_deck(args: EvolveDeckArgs) -> Effect {
     Effect::new("evolveDeck", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

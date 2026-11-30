@@ -1,15 +1,12 @@
-//! Hidden Nerfs (issue #1845, Stinkyscape #123 Gokugains; R1845000, R1845001): Nerfs put on a card in
-//! a hand or a deck that no seat reads, the card's own owner included, until the card is played.
+//! Hidden Nerfs (Stinkyscape #123; R1845000, R1845001): Nerfs on a hand or deck card that no seat reads until
+//! played.
 //!
-//! `degrade_secretly` adds to a card's `hiddenNerfs` count and reports nothing: no event, no view
-//! field, and the AI's `redact` and the dry run's `concealed_copy` drop it (`state::forget_hidden_nerfs`),
-//! so no seat's decision hangs on it (R1845000).
+//! `degrade_secretly` raises `hiddenNerfs` silently (no event or view field; `redact` and `concealed_copy`
+//! drop it, `state::forget_hidden_nerfs`), so no decision hangs on it (R1845000).
 //!
-//! `land_hidden_nerfs` is §10.5 step 3's: as the card is played or cast, after a replacement, Feng
-//! Shui, Gifted Program and the Garden, its count is spent as that many §6.3 Nerfs drawn from the
-//! being-played column of R3888000's table (`tune::degrade_as_played`), reported as every Nerf is
-//! (R177, R440), so neither the card's price nor its Tribute, both paid at step 2, is touched and its
-//! Nerfs are seen as it is played (R1845001).
+//! `land_hidden_nerfs` (§10.5 step 3): on play, after replacements, Feng Shui, Gifted Program and the Garden,
+//! the count becomes §6.3 Nerfs (`tune::degrade_as_played`, R3888000), reported as usual (R177, R440), after
+//! step 2's price and Tribute (R1845001).
 
 use indexmap::IndexSet;
 
@@ -22,15 +19,13 @@ use crate::wire::{TargetAim, ZoneName};
 use super::card_scope::{CardScopeOptions, cards_in_card_scope};
 use super::tune::{TuneArgs, degrade_as_played, named_card};
 
-/// R1845000: a card a hidden Nerf can wait on — one in a hand or a deck, which no Immutable card is
-/// (R23, R386).
+/// R1845000: a hand or deck card, never Immutable (R23, R386).
 fn can_hide(state: &GameState, card: &CardInstance) -> bool {
     matches!(card.zone.z(), ZoneName::Hand | ZoneName::Library)
         && !crate::layers::immutable_by(state, card, &card_keywords(state, card))
 }
 
-/// R60, R129, R242: `random` different ids of the pool, kept in the pool's order — all of them, with
-/// nothing drawn, when the pool has no more.
+/// R60, R129, R242: `random` distinct pool ids in pool order, or all, drawing nothing.
 fn picked(ctx: &mut EffectContext<'_>, pool: Vec<String>, random: Option<i32>) -> Vec<String> {
     let Some(random) = random else {
         return pool;
@@ -46,8 +41,8 @@ fn picked(ctx: &mut EffectContext<'_>, pool: Vec<String>, random: Option<i32>) -
     pool.into_iter().filter(|id| chosen.contains(id)).collect()
 }
 
-/// R1845000: `times` hidden Nerfs (default 1) on each card `args` reaches that can take them. A random
-/// pick draws among the cards that can take them, so it never lands on nothing while another could.
+/// R1845000: `times` (default 1) hidden Nerfs on each card `args` reaches that can take one, randomly among
+/// those only.
 pub fn degrade_secretly(args: TuneArgs) -> Effect {
     Effect::new("degradeSecretly", move |ctx| {
         let times = args.times.unwrap_or(1).max(0);
@@ -59,7 +54,7 @@ pub fn degrade_secretly(args: TuneArgs) -> Effect {
                 .filter(|card| can_hide(ctx.state, card))
                 .map(|card| vec![card.id])
                 .unwrap_or_default(),
-            // MD-B1, R940: a Nerf is harmful, so an immune card in a tribal scope is passed by.
+            // MD-B1, R940: harmful, so tribal scopes pass immune cards.
             Some(scope) => cards_in_card_scope(
                 ctx,
                 scope,
@@ -81,7 +76,7 @@ pub fn degrade_secretly(args: TuneArgs) -> Effect {
     })
 }
 
-/// R1845001: the played card's hidden Nerfs landed, run as its controller's; none draws nothing.
+/// R1845001: land the played card's hidden Nerfs as its controller's.
 pub fn land_hidden_nerfs(sink: &mut EngineSink<'_>, instance_id: &str) {
     let Some(live) = find_instance_mut(sink.state, instance_id) else {
         return;
