@@ -22343,7 +22343,7 @@
         "question": "How should this branch get past `almanac.test.tsx`'s R5528000 timeout?",
         "why": "the timeout comes from main's slowest Almanac test and hits any branch that touches the web's module graph, so fixing it on main once is better than raising a timeout here, and this branch has nothing else left to do"
       },
-      "died": 1,
+      "died": 0,
       "difficulty_by": {
         "at": "2026-11-30T10:55:29Z",
         "difficulty": "hard",
@@ -22362,7 +22362,7 @@
         "reason": "`claude-6` stops mid-call: 5-hour usage is 71%, at or over its 70% cap; it resets at 2026-11-30T20:40:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -60; git status --short | head; git log --oneline -3\"}\n- Bash: {\"command\": \"echo \\\"- run 7 (pass 2): red check is almanac.test.tsx R5528000 timeout; investigating whether this branch causes it.\\\" >> .bot-notes.md; sed -n 280,340p apps/web/src/routes/almanac.test\u2026\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg 2>/dev/null | head -3; (time pnpm --dir apps/web exec vitest run src/routes/almanac.test.tsx) 2>&1 | grep -vE \\\"did not load|ApiRequestError|status:|code:|detail\u2026\n- tool error: Exit code 137 jackioh_wasm.d.ts jackioh_wasm.js jackioh_wasm_bg.wasm"
       },
-      "interruptions": 2,
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
