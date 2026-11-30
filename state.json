@@ -22624,6 +22624,14 @@
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 0
+    },
+    "5538": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-11-30T10:25:51Z",
+      "issue": 5533,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
