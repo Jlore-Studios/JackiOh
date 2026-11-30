@@ -29,7 +29,7 @@ const CHANGED_CARDS_TIMEOUT_MS = 60_000;
  * run only: issue #4092, an owner decision, cut them because each took a smoke shard to itself (7.1-7.7
  * and 5.6-6.0 minutes) and set the slowest chain through CI. Spec number prefixes, as WEIGHTS keys them.
  */
-export const SMOKE = ["01", "06", "10", "13", "19", "51"];
+export const SMOKE = ["01", "06", "10", "13", "19", "51", "36"]; // #5001 proof, reverted before merge
 
 /**
  * Seconds of WEIGHTS a pull request's extra specs may add per shard (#5099); today's heaviest smoke
