@@ -46114,20 +46114,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5548": {
-        "at": "2026-11-30T15:06:03Z",
-        "why": "Confirmed on main: the sweep takes its time once at the start (crates/server/src/daily/notify.rs:522) and marks each channel sent at that time (:144-148), but it reads the player's games fresh under the lock (:78-80), so a game whose move landed after that time (since stamped at daily/games.rs:851) is still due by crates/shared/src/notify.rs:61 and goes out again: a duplicate push once the move's "
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-11-29T10:59:37Z",
-      "2026-11-29T11:54:43Z",
-      "2026-11-29T13:09:01Z",
-      "2026-11-29T13:19:40Z",
-      "2026-11-29T13:20:44Z",
-      "2026-11-29T13:21:23Z",
-      "2026-11-29T14:56:33Z",
       "2026-11-29T17:21:23Z",
       "2026-11-29T18:23:12Z",
       "2026-11-29T18:24:48Z",
@@ -46144,7 +46132,8 @@
       "2026-11-30T10:01:36Z",
       "2026-11-30T10:01:36Z",
       "2026-11-30T10:10:21Z",
-      "2026-11-30T10:10:21Z"
+      "2026-11-30T10:10:21Z",
+      "2026-11-30T15:06:05Z"
     ],
     "decided": [
       {
