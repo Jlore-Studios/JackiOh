@@ -40721,10 +40721,6 @@
       "refused_until": "2026-11-30T00:00:00Z",
       "spent": [
         {
-          "at": "2026-11-23T21:19:26Z",
-          "minutes": 150.0
-        },
-        {
           "at": "2026-11-23T21:49:40Z",
           "minutes": 3.7
         },
@@ -41519,17 +41515,21 @@
         {
           "at": "2026-11-30T05:04:33Z",
           "minutes": 33.8
+        },
+        {
+          "at": "2026-11-30T05:44:37Z",
+          "minutes": 36.6
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-11-30T05:11:00Z",
-          "utilization": 0.13
+          "resets_at": "2026-11-30T10:12:00Z",
+          "utilization": 0.0
         },
-        "observed_at": "2026-11-30T05:04:33Z",
+        "observed_at": "2026-11-30T05:44:37Z",
         "seven_day": {
           "resets_at": "2026-12-07T00:00:00Z",
-          "utilization": 0.04
+          "utilization": 0.05
         },
         "status": "allowed"
       }
@@ -46964,7 +46964,11 @@
       "2026-11-30T05:21:40Z,claude-1,stream,call,46358326014,97,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
       "2026-11-30T05:22:25Z,claude-1,stream,call,46358326014,98,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
       "2026-11-30T05:24:10Z,claude-1,stream,call,46358326014,99,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
-      "2026-11-30T05:37:34Z,claude-1,refusal,call,46358326014,100,2026-11-30T06:00:00Z,,,rejected,100,,2026-11-30T06:00:00Z"
+      "2026-11-30T05:37:34Z,claude-1,refusal,call,46358326014,100,2026-11-30T06:00:00Z,,,rejected,100,,2026-11-30T06:00:00Z",
+      "2026-11-30T04:55:04Z,muse,usage-command,before,46356201031,13,2026-11-30T05:11:00Z,4,2026-12-07T00:00:00Z,allowed,100,100,",
+      "2026-11-30T05:05:22Z,muse,usage-command,call,46356201031,15,2026-11-30T05:11:00Z,5,2026-12-07T00:00:00Z,allowed,100,100,",
+      "2026-11-30T05:15:26Z,muse,usage-command,call,46356201031,0,2026-11-30T10:12:00Z,5,2026-12-07T00:00:00Z,allowed,100,100,",
+      "2026-11-30T05:25:31Z,muse,usage-command,call,46356201031,0,2026-11-30T10:12:00Z,5,2026-12-07T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-11-30T05:37:34Z,46358326014,claude-1,opus,build,5500,hard,interrupted,refusal,17.6,76,34453,3913221,2.5812,94,100,,,56.1,claude-6,fresh,other,1"
