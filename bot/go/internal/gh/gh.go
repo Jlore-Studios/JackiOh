@@ -1,9 +1,6 @@
-// Package gh is bot/harness/gh.py.
-//
-// The GitHub client. The only module that sends a token or writes to GitHub.
-//
-// Every body the harness posts is redacted and carries `config.MARKER`. In dry-run mode every
-// write is recorded in `writes` and answered with a stand-in, and nothing is sent.
+// Package gh is bot/harness/gh.py: the GitHub client, the only module that sends a token or writes
+// to GitHub. Every body the harness posts is redacted and carries `config.MARKER`. In dry-run mode
+// every write is recorded in `writes` and answered with a stand-in, and nothing is sent.
 package gh
 
 import (
@@ -22,41 +19,33 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// version is the harness's `__version__` (bot/harness/__init__.py).
 const version = "1.0.0"
 
-// API is the REST root.
 var API = "https://api.github.com"
 
-// UserAgent is the User-Agent of every request.
 var UserAgent = "jackioh-night-bot/" + version
 
-// Retries is how many times a request is sent before it fails.
 var Retries = 3
 
 // BackoffSeconds is the wait after the first failed attempt; the n-th waits n times it.
 var BackoffSeconds = 2.0
 
-// Cached holds the answers to GETs, every one of which is conditional (`Request`), by token and
-// URL: GitHub answers one whose ETag still matches with 304 Not Modified, which costs no rate
-// limit, so a read the status loop repeats (the state file, the open issues, a run, its jobs,
-// every two minutes or more often) costs a call only when what it reads changed. Before #4059
-// only the loop's reads of runs and jobs were conditional, and at 15 runs the loop alone spent
-// the bot token's 5,000 REST calls an hour, 1,460 of them on `GET /issues` with 41 issues open.
-// Kept for the process, since the loop builds a client each tick; the most recently used
-// `CachedKeep`, and no more than `CachedBytes` of text. (Python's `_CACHED`.)
+// Cached holds the answers to GETs, every one conditional (`Request`), by token and URL: GitHub
+// answers one whose ETag still matches with 304 Not Modified, which costs no rate limit, so a read
+// the status loop repeats costs a call only when what it reads changed. Before #4059 only the
+// loop's reads of runs and jobs were conditional, and at 15 runs the loop alone spent the bot
+// token's 5,000 REST calls an hour, 1,460 of them on `GET /issues` with 41 issues open. Kept for
+// the process, since the loop builds a client each tick; the most recently used `CachedKeep`, and
+// no more than `CachedBytes` of text.
 var Cached = &ETagCache{vals: map[[2]string][2]string{}}
 
-// CachedKeep is how many answers Cached keeps.
 var CachedKeep = 1000
 
 // CachedBytes is how much text Cached keeps, its ETags included: 64 MiB, about thirty of the
-// largest answers the loop reads (the state file's blob, 2 MB, and the open issues with their
-// bodies, 0.7 MB, in November 2026) beside every small one.
+// largest answers the loop reads (the state file's blob, 2 MB, and the open issues, 0.7 MB).
 var CachedBytes = 64 << 20
 
-// ETagCache is `_CACHED`: a dict from (token, URL) to (ETag, text) whose least recently used
-// entry goes first.
+// ETagCache is `_CACHED`: (token, URL) to (ETag, text), least recently used first out.
 type ETagCache struct {
 	mu    sync.Mutex
 	keys  [][2]string
@@ -64,7 +53,6 @@ type ETagCache struct {
 	bytes int
 }
 
-// Len is len(_CACHED).
 func (c *ETagCache) Len() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -77,7 +65,6 @@ func (c *ETagCache) Clear() {
 	c.keys, c.vals, c.bytes = nil, map[[2]string][2]string{}, 0
 }
 
-// Bytes is how much text the cache holds, its ETags included.
 func (c *ETagCache) Bytes() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -91,9 +78,9 @@ func (c *ETagCache) get(key [2]string) ([2]string, bool) {
 	return v, ok
 }
 
-// put is `_CACHED.pop(key, None); _CACHED[key] = value`, then the least recently used dropped
-// until at most CachedKeep remain, holding at most CachedBytes; the newest stays whatever its
-// size. An answer given again (a 304) is put again, so the reads the loop repeats stay.
+// put stores the answer, then drops the least recently used until at most CachedKeep remain,
+// holding at most CachedBytes; the newest stays whatever its size. An answer given again (a 304)
+// is put again, so the reads the loop repeats stay.
 func (c *ETagCache) put(key, value [2]string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -117,14 +104,12 @@ func (c *ETagCache) put(key, value [2]string) {
 	}
 }
 
-// ValueError is Python's ValueError as the client raises it: a 2xx answer that is not JSON
-// (json.JSONDecodeError), or a Retry-After that is not a number (float()). Callers that catch
-// ValueError catch this.
+// ValueError is Python's ValueError as the client raises it: a 2xx answer that is not JSON, or a
+// Retry-After that is not a number.
 type ValueError struct{ Msg string }
 
 func (e *ValueError) Error() string { return e.Msg }
 
-// WithMarker is `body`, redacted, with the marker once at the end.
 func WithMarker(body string) string {
 	text := redact.Redact(body, nil)
 	marker := config.Marker
@@ -155,18 +140,18 @@ func parsed(text string, raw bool) any {
 type GitHub struct {
 	Repo  string
 	Token string
-	// FallbackToken is used for the rest of the run when `token` is refused (a revoked or
-	// expired bot token), so replies still go out, as the Actions bot.
+	// FallbackToken is used for the rest of the run when `token` is refused (revoked or expired), so
+	// replies still go out, as the Actions bot.
 	FallbackToken string
 	DryRun        bool
-	// Open is the opener every request goes through (Python's `_open`).
+	// Open is the opener every request goes through.
 	Open Opener
-	// Sleep waits between attempts, in seconds (Python's `_sleep`).
+	// Sleep waits between attempts, in seconds.
 	Sleep  func(float64)
 	Writes []*pyjson.Object
 }
 
-// NewGitHub is GitHub(...). A nil opener is Urlopen, read now, and a nil sleep is time.sleep.
+// NewGitHub is GitHub(...). A nil opener is Urlopen, and a nil sleep is time.sleep.
 func NewGitHub(repo string, token string, dryRun bool /* = False */, opener Opener /* = None */, sleep func(float64) /* = time.sleep */, fallbackToken string /* = "" */) *GitHub {
 	if opener == nil {
 		opener = Urlopen
@@ -214,9 +199,8 @@ func (x *GitHub) URL(path string) string {
 
 // Request is one request, retried on 5xx, connection errors and secondary rate limits. Every GET
 // is conditional (#4059): its last answer is kept, and given again when GitHub says it has not
-// changed (`Cached`), which costs no rate limit. The last argument, `cached`, is from before, when
-// only the reads of runs and jobs asked for that; it changes nothing now. `body` nil sends none;
-// `accept` "" is the API's JSON.
+// changed (`Cached`), which costs no rate limit. The last argument, `cached`, changes nothing now.
+// `body` nil sends none; `accept` "" is the API's JSON.
 func (x *GitHub) Request(method string, path string, body any /* = None */, accept string /* = None */, raw bool /* = False */, _ bool /* cached = False */) any {
 	cached := method == "GET"
 	if method != "GET" && x.DryRun {
@@ -281,8 +265,8 @@ func (x *GitHub) Request(method string, path string, body any /* = None */, acce
 		retryAfter := exc.Header.Get("Retry-After")
 		limited := (exc.Code == 403 || exc.Code == 429) &&
 			(retryAfter != "" || strings.Contains(strings.ToLower(detail), "secondary rate limit"))
-		// A POST that failed with a 5xx may still have happened (a comment posted, a pull
-		// request opened), so only a rate-limit refusal is retried for it.
+		// A POST that failed with a 5xx may still have happened (a comment posted, a pull request opened),
+		// so only a rate-limit refusal is retried for it.
 		retryable := limited || (exc.Code >= 500 && method != "POST")
 		if retryable && attempt+1 < Retries {
 			wait := BackoffSeconds * float64(attempt+1)
@@ -319,8 +303,8 @@ func (x *GitHub) Request(method string, path string, body any /* = None */, acce
 	return nil
 }
 
-// isTransportError is `except (urllib.error.URLError, TimeoutError, ConnectionError)` (an
-// HTTPError, a URLError too, is caught before it).
+// isTransportError is `except (URLError, TimeoutError, ConnectionError)` (HTTPError, a URLError
+// too, is caught before it).
 func isTransportError(err error) bool {
 	var u *URLError
 	var t *TimeoutError
@@ -328,9 +312,8 @@ func isTransportError(err error) bool {
 	return errors.As(err, &u) || errors.As(err, &t) || errors.As(err, &c)
 }
 
-// Paginate is every item of a paged list, up to `limit`, each page a conditional GET as every
-// GET is (`cached` changes nothing, as `Request`'s). `key` "" is None: the answer is the list
-// itself.
+// Paginate is every item of a paged list, up to `limit`, each page a conditional GET. `key` "" is
+// None: the answer is the list itself.
 func (x *GitHub) Paginate(path string, params *pyjson.Object /* = None */, key string /* = None */, limit int /* = 1000 */, cached bool /* = False */) []any {
 	query := params.Copy()
 	query.SetDefault("per_page", 100)
@@ -358,7 +341,6 @@ func (x *GitHub) Paginate(path string, params *pyjson.Object /* = None */, key s
 	return items
 }
 
-// perPage is int(query["per_page"]).
 func perPage(v any) int {
 	if s, ok := v.(string); ok {
 		n, err := strconv.Atoi(py.Strip(s))
@@ -371,8 +353,7 @@ func perPage(v any) int {
 	return n
 }
 
-// Graphql is one GraphQL request: its `data`, or a GitHubError (status 200) carrying the errors
-// GitHub answered with.
+// Graphql is one GraphQL request: its `data`, or a GitHubError (status 200) carrying the errors.
 func (x *GitHub) Graphql(query string, variables *pyjson.Object) *pyjson.Object {
 	result := x.Request("POST", "/graphql", pyjson.New("query", query, "variables", variables), "", false, false)
 	if x.DryRun {
@@ -412,6 +393,5 @@ func objs(items []any) []*pyjson.Object {
 	return out
 }
 
-// obj is an answer that should be an object (a nil object, which reads as empty, when it is
-// not one).
+// obj is an answer that should be an object (nil, which reads as empty, when it is not).
 func obj(v any) *pyjson.Object { return pyjson.Obj(v) }

@@ -94,8 +94,8 @@ func (x *GitHub) CreateIssue(title string, body string, labels []string /* = () 
 }
 
 // SetIssueBody replaces an issue's description as it is: no redaction of a person's text and no
-// bot marker, which would make the whole description read as the bot's (the plan section,
-// `issueplan.py`, is redacted before it gets here).
+// bot marker, which would make the whole description read as the bot's (the plan section is
+// redacted before it gets here).
 func (x *GitHub) SetIssueBody(number int, body string) *pyjson.Object {
 	return obj(x.Request("PATCH", fmt.Sprintf("%s/issues/%d", x.r(), number), pyjson.New("body", body),
 		"", false, false))
@@ -128,8 +128,7 @@ func (x *GitHub) ListSubIssues(parent int) []*pyjson.Object {
 	return objs(x.Paginate(fmt.Sprintf("%s/issues/%d/sub_issues", x.r(), parent), nil, "", 100, false))
 }
 
-// UpdateIssue is `update_issue(number, **fields)`: fields is not changed (Python's kwargs are a
-// new dict).
+// UpdateIssue is `update_issue(number, **fields)`: fields is not changed.
 func (x *GitHub) UpdateIssue(number int, fields *pyjson.Object) *pyjson.Object {
 	fields = fields.Copy()
 	if body, ok := fields.Lookup("body"); ok {
@@ -163,7 +162,6 @@ func (x *GitHub) RemoveAssignees(number int, logins []string) {
 	}
 }
 
-// nonEmpty is `[n for n in names if n]`.
 func nonEmpty(names []string) []string {
 	out := []string{}
 	for _, n := range names {
@@ -293,8 +291,7 @@ func (x *GitHub) CreatePull(title string, head string, base string, body string,
 	return obj(x.Request("POST", x.r()+"/pulls", payload, "", false, false))
 }
 
-// UpdatePull is `update_pull(number, **fields)`: fields is not changed (Python's kwargs are a new
-// dict).
+// UpdatePull is `update_pull(number, **fields)`: fields is not changed.
 func (x *GitHub) UpdatePull(number int, fields *pyjson.Object) *pyjson.Object {
 	fields = fields.Copy()
 	if body, ok := fields.Lookup("body"); ok {
@@ -320,10 +317,9 @@ func (x *GitHub) RequestReviewers(number int, logins []string) {
 }
 
 // RequiredChecks is the status checks branch protection requires on `branch`, or nil when
-// unprotected (a protected branch with none is an empty, non-nil set).
-//
-// Read through the branch endpoint, which any reader may call, rather than the protection
-// endpoint, which needs admin rights the bot account does not have.
+// unprotected (a protected branch with none is an empty, non-nil set). Read through the branch
+// endpoint, which any reader may call, not the protection endpoint, which needs admin rights the
+// bot account lacks.
 func (x *GitHub) RequiredChecks(branch string) map[string]bool {
 	data, ok := x.Request("GET", x.r()+"/branches/"+quote(branch, "/"), nil, "", false, false).(*pyjson.Object)
 	if !ok || !data.Truthy("protected") {
@@ -387,8 +383,7 @@ func (x *GitHub) InMergeQueue(nodeID string) bool {
 
 // QueueRemoval is how the merge queue took a pull request out, when that is the last thing
 // auto-merge or the queue did to it (`{"actor", "type", "reason"}`: the remover's login and
-// GraphQL type, `User` or `Bot`), else nil: still queued, never queued, or auto-merge turned on
-// or off since.
+// GraphQL type, `User` or `Bot`), else nil.
 func (x *GitHub) QueueRemoval(nodeID string) map[string]string {
 	data := x.Graphql(
 		"query($id: ID!) { node(id: $id) { ... on PullRequest { isInMergeQueue"+
@@ -484,9 +479,8 @@ func (x *GitHub) MergePull(number int, method string, title string /* = "" */) *
 	return obj(x.Request("PUT", fmt.Sprintf("%s/pulls/%d/merge", x.r(), number), body, "", false, false))
 }
 
-// GetFile is `(text, blob sha)` of a file on `ref`, or `("", "")` when it does not exist
-// (Python's `(None, None)`). A file that exists always has its sha, so a caller tells a missing
-// file from an empty one by the sha.
+// GetFile is `(text, blob sha)` of a file on `ref`, or `("", "")` when it does not exist. A file
+// that exists always has its sha, so a caller tells a missing file from an empty one by it.
 func (x *GitHub) GetFile(path string, ref string) (string, string) {
 	quoted := quote(path, "/")
 	var answer any
@@ -509,10 +503,9 @@ func (x *GitHub) GetFile(path string, ref string) (string, string) {
 	}
 	big := content == "" && data.Truthy("size") && data.Truthy("sha")
 	if big {
-		// Over 1 MB the contents API leaves `content` empty (`encoding: "none"`); the blob API
-		// serves up to 100 MB. Read as empty, state.json was wiped on 2026-10-25
-		// (#2272's audit, finding 5). A blob never changes: one read or
-		// written before costs no call (`Blobs`, #4059).
+		// Over 1 MB the contents API leaves `content` empty (`encoding: "none"`); the blob API serves up to
+		// 100 MB. Read as empty, state.json was wiped on 2026-10-25 (#2272's audit, finding 5). A blob
+		// never changes: one read or written before costs no call (`Blobs`, #4059).
 		if text, ok := Blobs.get(sha); ok {
 			return text, sha
 		}
@@ -535,20 +528,18 @@ func (x *GitHub) GetFile(path string, ref string) (string, string) {
 
 // Blobs is the text of the last large files `GetFile` read through the blob API, or `PutFile`
 // wrote, by blob sha (#4059). A blob is named by its content, so a read of one already here costs
-// no call: the state file the loop just wrote is here when it reads it back, as it does before
-// each change, where it cost a call for its contents and another for its blob (183 an hour of each
-// at 15 runs). The newest `BlobsKeep`.
+// no call: the state file the loop just wrote is here when it reads it back (183 an hour of each
+// of two calls at 15 runs before). The newest `BlobsKeep`.
 var Blobs = &BlobCache{text: map[string]string{}}
 
 // BlobsKeep is how many files Blobs keeps: the state file's last few versions (2 MB each).
 var BlobsKeep = 4
 
-// BlobInline is the size up to which the contents API gives a file's content itself, so that
-// only a larger one's blob is read (`GetFile`), and only a larger one goes in Blobs once
-// written: GitHub's 1 MB, read as the smaller million bytes, so a file at the edge goes in too.
+// BlobInline is the size up to which the contents API gives a file's content itself, so only a
+// larger one's blob is read (`GetFile`) and goes in Blobs: GitHub's 1 MB, read as the smaller
+// million bytes, so a file at the edge goes in too.
 var BlobInline = 1_000_000
 
-// BlobCache is Blobs: blob sha to text, the oldest dropped first.
 type BlobCache struct {
 	mu    sync.Mutex
 	order []string
@@ -586,8 +577,8 @@ func (c *BlobCache) Clear() {
 	c.order, c.text = nil, map[string]string{}
 }
 
-// b64decode is base64.b64decode(text): the characters outside the alphabet (GitHub's line
-// breaks) dropped, then decoded with its padding.
+// b64decode is base64.b64decode(text): characters outside the alphabet (GitHub's line breaks)
+// dropped, then decoded with its padding.
 func b64decode(text string) ([]byte, error) {
 	var clean strings.Builder
 	for _, r := range text {
@@ -674,9 +665,8 @@ func (x *GitHub) BranchSHA(branch string) string {
 	return py.Str(sha)
 }
 
-// CreateOrphanBranch makes a new branch whose only commit holds one file, and any `extra` ones.
-// A Go map has no order: the extra files go in their names' order, then `path` (Python's
-// `{**extra, path: text}`; GitHub sorts a tree's entries itself).
+// CreateOrphanBranch makes a new branch whose only commit holds one file, and any `extra` ones, in
+// their names' order, then `path` (GitHub sorts a tree's entries itself).
 func (x *GitHub) CreateOrphanBranch(branch string, path string, text string, message string, extra map[string]string /* = None */) {
 	names := make([]string, 0, len(extra)+1)
 	for name := range extra {
@@ -715,8 +705,7 @@ func (x *GitHub) DeleteBranch(branch string) {
 	}
 }
 
-// DispatchWorkflow starts a workflow_dispatch run. A Go map has no order: the inputs go in their
-// names' order (the Python's are the caller's; GitHub reads them by name).
+// DispatchWorkflow starts a workflow_dispatch run; inputs go in their names' order.
 func (x *GitHub) DispatchWorkflow(workflow string, ref string, inputs map[string]string) {
 	names := make([]string, 0, len(inputs))
 	for name := range inputs {
@@ -766,16 +755,16 @@ func (x *GitHub) RerunFailedJobs(runID any) {
 	x.Request("POST", x.r()+"/actions/runs/"+py.Str(runID)+"/rerun-failed-jobs", nil, "", false, false)
 }
 
-// CancelRun cancels a run that is still going: the status loop stops a bot pull request's CI once a
-// required job failed on its head (#2948, `events.StopRedCI`). GitHub refuses (409) a run that has
-// ended.
+// CancelRun cancels a run still going: the status loop stops a bot pull request's CI once a
+// required job failed on its head (#2948, `events.StopRedCI`). GitHub refuses (409) a run that
+// has ended.
 func (x *GitHub) CancelRun(runID any) {
 	x.Request("POST", x.r()+"/actions/runs/"+py.Str(runID)+"/cancel", nil, "", false, false)
 }
 
 // PendingDeployments is what a run's jobs wait on for a reviewer: one entry per environment, with
 // `environment` (its `id` and `name`) and `current_user_can_approve`. The runner gate reads it
-// (`cigate`, ci.yml's `changes` job waits in `ci-runners`).
+// (`cigate`; ci.yml's `changes` job waits in `ci-runners`).
 func (x *GitHub) PendingDeployments(runID any) []*pyjson.Object {
 	return objs(pyjson.List(x.Request("GET", x.r()+"/actions/runs/"+py.Str(runID)+"/pending_deployments",
 		nil, "", false, false)))
@@ -788,10 +777,10 @@ func (x *GitHub) ApproveDeployments(runID any, environmentIDs []any, comment str
 		pyjson.New("environment_ids", environmentIDs, "state", "approved", "comment", comment), "", false, false)
 }
 
-// RerunRun runs every job of a run that has ended again, as a new attempt of the same run: its
-// failed, cancelled and skipped jobs and the ones that passed (`rerun-failed-jobs` re-runs only the
-// failed ones and what needs them). A CI fix whose failing check passes locally asks for it, with no
-// commit (#2948, `deliver.rerunHead`).
+// RerunRun runs every job of an ended run again, as a new attempt: its failed, cancelled and
+// skipped jobs and the ones that passed (`rerun-failed-jobs` re-runs only the failed ones and what
+// needs them). A CI fix whose failing check passes locally asks for it, with no commit (#2948,
+// `deliver.rerunHead`).
 func (x *GitHub) RerunRun(runID any) {
 	x.Request("POST", x.r()+"/actions/runs/"+py.Str(runID)+"/rerun", nil, "", false, false)
 }
