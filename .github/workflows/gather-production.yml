@@ -116,8 +116,8 @@ jobs:
             fi
             rm -rf "$dir"
           done < "$RUNNER_TEMP/runs"
-          for day in $(sort -u "$RUNNER_TEMP/days"); do
-            if out=$(sh training/file-day.sh target/release/jackioh-server "$day" "$RUNNER_TEMP/gather-days/$day" 2>&1); then
+          while read -r day; do
+            if out=$(sh training/file-day.sh target/release/jackioh-server "$day" "$RUNNER_TEMP/gather-days/$day" 2>&1 < /dev/null); then
               echo "- day $day: $out" >> "$GITHUB_STEP_SUMMARY"
             else
               echo "::warning::gather day $day was not filed: $out"
@@ -125,7 +125,7 @@ jobs:
               failed=$(( failed + 1 ))
             fi
             rm -rf "$RUNNER_TEMP/gather-days/$day"
-          done
+          done < <(sort -u "$RUNNER_TEMP/days")
           if [ "$failed" -gt 0 ]; then
             echo "::error::$failed gather runs or days were not filed (above); the next run of this tries them again"
             exit 1
