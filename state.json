@@ -21686,6 +21686,7 @@
         "by": "`muse` (medium)",
         "sha": "2b3a0567beeb56b1a0a14b5786a6e43984844d72"
       },
+      "closed_at": "2026-11-30T09:42:24Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -21698,6 +21699,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "muse",
+      "merged": true,
       "pending_request": false,
       "provider": "muse",
       "question": "",
