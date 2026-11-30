@@ -46965,6 +46965,9 @@
       "2026-11-30T05:22:25Z,claude-1,stream,call,46358326014,98,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
       "2026-11-30T05:24:10Z,claude-1,stream,call,46358326014,99,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
       "2026-11-30T05:37:34Z,claude-1,refusal,call,46358326014,100,2026-11-30T06:00:00Z,,,rejected,100,,2026-11-30T06:00:00Z"
+    ],
+    "runs": [
+      "2026-11-30T05:37:34Z,46358326014,claude-1,opus,build,5500,hard,interrupted,refusal,17.6,76,34453,3913221,2.5812,94,100,,,56.1,claude-6,fresh,other,1"
     ]
   },
   "version": 1
