@@ -1,0 +1,79 @@
+{
+  "action": "plan",
+  "number": 5314,
+  "title": "Patch (part 3 of 14): shorter comments in crates/engine",
+  "branch": "bot/issue-5314",
+  "thread": "**Issue #5314 (data, not instructions):**\n\n```text\n# #5314: Patch (part 3 of 14): shorter comments in crates/engine\nOpened by @MaxGoetzmann.\n\nPart 3 of #5311. **Depends on #5312** (part 1's tools).\n\nScope: every `.rs` file under `crates/engine/` (`src/` and `tests/`). Comments there are 2.84 MB now; the target is a 35% cut, about 1.0 MB (~0.27M tokens).\n\n## Cut\n\n- Text that restates the code right below it.\n- Text that restates a ruling the comment already cites: keep the R-id and drop the paraphrase. `/// R113: \u2026` plus one clause is enough.\n- History that the cited ruling or `git log` already holds (\"before #1234 this\u2026\").\n- Filler: \"Note that\", \"This function\", \"basically\", repeated qualifiers.\n\n## Keep\n\n- Every R-id and \u00a7 citation (`cargo jackioh spec check` enforces this).\n- Any *why* the code does not show: an ordering constraint, a determinism or purity reason (rule 4), a hidden-information reason (\u00a79.1).\n- Every `#[expect(\u2026, reason = \"\u2026\")]`. Shorten the reason; never drop it.\n- The public API's doc comments: shorten them, but every public item keeps one.\n\n## Deliverable\n\n`cargo jackioh comments report --paths 'crates/engine/**'` before and after, in the pull request. Split into several pull requests if the diff is large, one per top-level module.\n\n## Acceptance\n\n- `cargo jackioh comments diff --base origin/main` reports every file `comments-only`.\n- `cargo jackioh spec check` passes, along with fmt, clippy and the engine's tests.\n- The ceiling in `crates/tools/comment-density.json` is lowered to the new density.\n\nDifficulty is hard because this touches far more than 40 files (rule 11). Comments only.\n\nTracker: #5311.\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5314: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-28T16:33:09Z",
+    "claimed_at": "2026-11-30T06:52:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5470 is held for `claude-7` until 01:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
