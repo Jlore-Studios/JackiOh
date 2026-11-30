@@ -21714,6 +21714,7 @@
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 699,
       "started_at": "2026-11-30T08:44:43Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -45666,7 +45667,7 @@
         "verdict": "findings"
       }
     ],
-    "count": 698
+    "count": 699
   },
   "statistics": {
     "at": "2026-11-30T09:40:18Z"
