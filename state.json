@@ -21565,24 +21565,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse",
-            "run": "46347331687",
-            "tier": "medium"
-          }
-        ],
-        "sha": "69d4f106a0d63533576ff6c9db1a206e5fa1d47b",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "984f8d1bbde44b7ecade62459431e7befab166c6",
+        "tiers": {}
       }
     },
     "5496": {
