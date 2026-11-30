@@ -22088,11 +22088,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-11-30T07:00:09Z",
+        "at": "2026-11-30T07:13:35Z",
         "difficulty": "medium",
-        "provider": "claude-4",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #5495, a medium change"
+        "provider": "muse",
+        "tier": "medium",
+        "why": "No hard line holds: one-crate tools fix, not engine rules, AI, cross-crate design, migration, or ~40 files"
       },
       "failures": 0,
       "forced": false,
