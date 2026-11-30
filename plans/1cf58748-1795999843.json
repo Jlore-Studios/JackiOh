@@ -1,0 +1,80 @@
+{
+  "action": "plan",
+  "number": 5365,
+  "title": "Patch: the site Worker serves the public card statistics from its cache, so a /stats visit does not wake the game server",
+  "branch": "bot/issue-5365",
+  "thread": "**Issue #5365 (data, not instructions):**\n\n```text\n# #5365: Patch: the site Worker serves the public card statistics from its cache, so a /stats visit does not wake the game server\nOpened by @MaxGoetzmann.\n\n### Why\n\nPart of #5360. The Worker already answers the shipped catalog from the data centre's cache (`apps/edge/src/routing.ts`, `edgeCachedRead`, #4713, R4691002), but only for a `GET` with no query string (`isEdgeCachedRead`). Every `/api/stats/*` read carries one (`?mode=all`, `?face=`, `?patch=`), so each visit goes to the container and wakes it if it sleeps. The server already marks a public statistics answer cacheable for `CARD_STATS_MAX_AGE_SECONDS` (five minutes) and a dev account's `private, no-store` (R4677000).\n\n### What to change\n\n- Let the public statistics reads (`/api/stats/cards`, `/api/stats/cards/:id`, `/api/stats/games`, `/api/stats/versions`, `/api/stats/play-rates`, `/api/stats/hall-of-fame`) through `edgeCachedRead` with their query strings, keyed by the full URL.\n- Never from the cache, and never kept, when the request carries an `Authorization` header: a dev account's answer differs (R4677000), and one signed-in reader must not be served another's. The existing rule that only a `200` marked `public` is kept stays.\n- Not `/api/stats/loading`, `/api/stats/player`, `/api/stats/players` or `/api/stats/ci`.\n- A ruling from this issue's block extending R4691002, with its `spec/pending/<N>.md` paragraph, and `apps/edge/README.md` updated.\n\n### Acceptance\n\n- `pnpm exec vitest run --project edge`: a public stats read with a query string is answered from the cache on the second call without calling the server; one with `Authorization` always reaches the server and is not kept; a `no-store` answer is not kept; `/api/stats/loading` is never cached. Each fails against today's `routing.ts`.\n- `rust`, `web`, `e2e smoke`, `db` and `bot selftest` are green.\n\n### Blocked by, part of\n\nPart of #5360.\n\nBlocked by #5364\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5365: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-28T22:11:08Z",
+    "claimed_at": "2026-11-30T00:51:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "medium",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
