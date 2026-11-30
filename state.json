@@ -22748,11 +22748,6 @@
       "owner": "claude-8",
       "owner_since": "2026-11-30T11:51:43Z",
       "owner_why": "handed off from `claude-1`: `claude-1` it refused a call; its limit resets at 2026-11-30T16:10:00Z; it can start again only in 4h 18m, more than the 120 minutes an item waits for its owner",
-      "paused": {
-        "at": "2026-11-30T11:48:29Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "planned_at": "2026-11-30T10:55:32Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
