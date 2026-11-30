@@ -1727,12 +1727,12 @@ pub const HAND_SALE_PRICE: ResourcePrice = ResourcePrice {
     sell_max: 21,
     buy: 0,
 };
-/// R4410000, R4154206, R4440001, R5347011: `HAND_SALE_PRICE` on the Radiant face, a Radiant Rare
-/// Resource's 6 to 20 a quarter higher (8 to 25), that 15% higher (9 to 29), and that 40% higher: 13 to
-/// 41.
+/// R4410000, R4154206, R4440001, R5347011, R5524001: `HAND_SALE_PRICE` on the Radiant face, a Radiant Rare
+/// Resource's 6 to 20 a quarter higher (8 to 25), that 15% higher (9 to 29), and that 40% higher (13 to 41,
+/// through issue #5524); since issue #5524 twice the base face's at each end: 14 to 42.
 pub const HAND_SALE_RADIANT_PRICE: ResourcePrice = ResourcePrice {
-    sell_min: 13,
-    sell_max: 41,
+    sell_min: 14,
+    sell_max: 42,
     buy: 0,
 };
 

@@ -5733,7 +5733,16 @@ const STINKYSCAPE: &[SpecRow] = &[
         st(5, 4),
         st(10, 8),
     ),
-    row("89", "Spice", c(1), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row(
+        "89",
+        "Spice",
+        c(1),
+        T::Spell,
+        &[G::Resource],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
     row(
         "90",
         "After Burner",
@@ -15147,10 +15156,12 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
         for index in carrying(Tag::Swarm) {
             assert_eq!(row_at(index).type_, CardType::Unit, "a Swarm entry is a Unit");
         }
-        // And #2521's two: the six Resources (Resource) and the five Faction cards (Faction).
+        // And #2521's two: the six Resources (Resource) and the five Faction cards (Faction), and since
+        // issue #5524 #89 Spice, which pays Credits as a Resource does (R5524000).
         assert_eq!(
             carrying(Tag::Resource),
             [
+                "89",
                 "T-reknite",
                 "T-korrelite",
                 "T-gellium",
@@ -15160,8 +15171,16 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
             ]
         );
         for index in carrying(Tag::Resource) {
-            assert_eq!(row_at(index).rarity, Rarity::Token, "a Resource is a token");
+            if index == "89" {
+                continue;
+            }
+            assert_eq!(
+                row_at(index).rarity,
+                Rarity::Token,
+                "a Resource is a token, Spice aside"
+            );
         }
+        assert_eq!(row_at("89").rarity, Rarity::Rare, "Spice is no token");
         assert_eq!(carrying(Tag::Faction), ["95", "159", "160", "161", "162"]);
         for index in carrying(Tag::Faction) {
             assert!(row_at(index).name.starts_with("Faction: "), "{index}");

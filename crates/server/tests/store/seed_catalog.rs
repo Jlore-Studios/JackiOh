@@ -626,8 +626,9 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         assert_eq!(rows_tagged("Legacy"), tagged("Legacy"));
         assert_eq!(tagged("Legacy"), training_grounds(20));
         // #2521: the two tags 0070 admits, the Stinkyscape set's alone: its six Resource tokens and its
-        // five Faction cards, #95 and #159 to #162; the Stinkyscape+ set adds the Warhero Token, a Resource.
-        for (tag, count, stinky_plus) in [("Resource", 6, 1), ("Faction", 5, 0)] {
+        // five Faction cards, #95 and #159 to #162; the Stinkyscape+ set adds the Warhero Token, a Resource,
+        // and issue #5524 puts Resource on S #89 Spice too (R5524000).
+        for (tag, count, stinky_plus) in [("Resource", 7, 1), ("Faction", 5, 0)] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
                 tagged(tag),
