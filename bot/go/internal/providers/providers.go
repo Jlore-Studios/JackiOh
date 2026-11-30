@@ -1,24 +1,23 @@
-// Package providers is bot/harness/providers.py.
+// Package providers is bot/harness/providers.py: the subscriptions the bot can spend
+// (`.harness/providers.json`), and whether each is usable now.
 //
-// The subscriptions the bot can spend: `.harness/providers.json`, and whether each is usable now.
-//
-// A *provider* is one subscription behind one CLI: a Claude account (`claude`), ChatGPT through
-// the Codex CLI (`codex`), Google through the Antigravity CLI (`agy`), or Meta through Muse Code
-// (`muse`). Each has its own hours (`schedule`), its own limits (`limits`), the runner its model job
-// runs on (`runs_on`: GitHub's `ubuntu-latest`, or its own runner on the bot's machine,
-// `night-vm-<id>`, which runs as a Linux user of its own; `bot/machine/README.md`), and its login
-// (`login`): a `secret` the workflows hand to that model job and to nothing else, or a login made
-// once on the machine in that user's home (`machine`), which never leaves it. A run uses exactly one
-// provider from start to finish; `plan` chooses it and records it on the item it claims, so a
-// provider works on one item at a time and at most `max_parallel` items run at once.
+// A *provider* is one subscription behind one CLI: a Claude account (`claude`), ChatGPT through the
+// Codex CLI (`codex`), Google through the Antigravity CLI (`agy`), or Meta through Muse Code
+// (`muse`). Each has its own hours (`schedule`), limits (`limits`), the runner its model job runs
+// on (`runs_on`: GitHub's `ubuntu-latest`, or its own runner on the bot's machine,
+// `night-vm-<id>`, a Linux user of its own; `bot/machine/README.md`), and its login (`login`): a
+// `secret` the workflows hand to that model job and nothing else, or a login made once on the
+// machine (`machine`), which never leaves it. A run uses exactly one provider from start to
+// finish; `plan` chooses it and records it on the item it claims, so a provider works on one item
+// at a time and at most `max_parallel` items run at once.
 //
 // Every model a provider can run is a *seat* with a *tier* (`weak`, `medium` or `strong`): its main
-// `model` with its `tier`, and any `extra_models` (every Claude account runs Sonnet, medium, as well
-// as Opus, strong, and a run switches between them: `work.Worker._switch`). The tier attaches to the model a role runs on, not to the subscription. The
-// top-level `tiers` map lists each tier's models in the order the router tries them, after the
-// subscriptions' own order (`priority`, the usage order). Nothing is built at weak since
-// `difficulty:easy` went (#2748), so a weak seat takes no work. A provider with `self_check`
-// checks its own builds before any review.
+// `model` with its `tier`, and any `extra_models` (every Claude account runs Sonnet, medium, as
+// well as Opus, strong, and a run switches between them: `work.Worker._switch`). The top-level
+// `tiers` map lists each tier's models in the order the router tries them, after the
+// subscriptions' own order (`priority`). Nothing is built at weak since `difficulty:easy` went
+// (#2748), so a weak seat takes no work. A provider with `self_check` checks its own builds before
+// any review.
 //
 // Whether a provider may start a run now is `availability()`; its reading of the state file is
 // `state["providers"][<id>]` (usage readings, a refusal's reset time, minutes spent), which
@@ -41,34 +40,30 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// ProvidersPath is PROVIDERS_PATH: the running bot's subscriptions (`identity.py`):
-// `.harness/providers.json` for the night bot, `.squishy/providers.json` for Squishy.
+// ProvidersPath is the running bot's subscriptions (`identity.py`): `.harness/providers.json` for
+// the night bot, `.squishy/providers.json` for Squishy.
 var ProvidersPath = py.PurePath(identity.Home_, "providers.json")
 
-// DefaultPark is runner.DEFAULT_PARK, defined here so that providers need not import runner (the
-// Python's one import cycle, broken this way: runner uses this one). A refusal that names no
-// reset parks its provider this long.
+// DefaultPark is runner.DEFAULT_PARK, defined here so providers need not import runner. A refusal
+// that names no reset parks its provider this long.
 var DefaultPark = "+PT60M"
 
-// Clis is CLIS.
 var Clis = []string{"claude", "codex", "agy", "muse"}
 
-// Logins is LOGINS.
 var Logins = []string{"secret", "machine"}
 
-// SecretClis is SECRET_CLIS: the CLIs that can be logged in from a secret on a fresh runner
-// (`logins.py`). agy keeps its login only on the machine.
+// SecretClis are the CLIs that can be logged in from a secret on a fresh runner (`logins.py`); agy
+// keeps its login only on the machine.
 var SecretClis = []string{"claude", "codex", "muse"}
 
-// label is _LABEL, `^[A-Za-z0-9._-]+$`. Python's `$` also matches before a newline that ends the
-// text, so the Go pattern allows one.
+// label is `^[A-Za-z0-9._-]+$`. Python's `$` also matches before a trailing newline, so the Go
+// pattern allows one.
 var label = regexp.MustCompile(`\A[A-Za-z0-9._-]+\n?\z`)
 
-// HostedPrefixes is HOSTED_PREFIXES: labels of GitHub's own runners: a fresh virtual machine per
-// job, with no login on it.
+// HostedPrefixes are labels of GitHub's own runners: a fresh virtual machine per job, no login.
 var HostedPrefixes = []string{"ubuntu-", "windows-", "macos-"}
 
-// Hosted is hosted: whether `label` is one of GitHub's own runners rather than the bot's machine.
+// Hosted is whether `label` is one of GitHub's own runners rather than the bot's machine.
 func Hosted(label string) bool {
 	for _, prefix := range HostedPrefixes {
 		if strings.HasPrefix(label, prefix) {
@@ -78,18 +73,15 @@ func Hosted(label string) bool {
 	return false
 }
 
-// Roles is ROLES.
 var Roles = []string{"plan", "build", "fix", "revise", "review", "suggest"}
 
-// Tiers is TIERS: the tiers, weakest first. A difficulty needs at least `MIN_TIER[difficulty]` to
-// build it.
+// Tiers are the tiers, weakest first. A difficulty needs at least `MIN_TIER[difficulty]`.
 var Tiers = []string{"weak", "medium", "strong"}
 
 var TierRank = map[string]int{"weak": 0, "medium": 1, "strong": 2}
 
-// SecretNames is SECRETS: the secrets a provider may name. The workflows can only hand a run a
-// secret they list, so this is the same list as `bot-night.yml`'s (a test checks), and nothing
-// else: never the bot's GitHub token.
+// SecretNames are the secrets a provider may name. The workflows can only hand a run a secret they
+// list, so this is `bot-night.yml`'s list (a test checks), never the bot's GitHub token.
 var SecretNames = []string{
 	"CLAUDE_CODE_OAUTH_TOKEN",
 	"CLAUDE_CODE_OAUTH_TOKEN_2",
@@ -105,49 +97,41 @@ var SecretNames = []string{
 	"CLAUDE_CODE_OAUTH_TOKEN_SQUISHY",
 }
 
-// InfraBackoffs is INFRA_BACKOFFS: after a run on a provider could not work (its login refused,
-// its CLI would not install or start), unforced runs leave that provider alone this long. The
-// others carry on. Each failure in a row waits longer (the last wait repeats), so a dead login
-// stops costing a run every hour; the streak ends when a run on the provider gets a model call
-// through (`clear_infra`).
+// InfraBackoffs: after a run on a provider could not work (its login refused, its CLI would not
+// install or start), unforced runs leave that provider alone this long. Each failure in a row
+// waits longer (the last wait repeats); the streak ends when a run gets a model call through
+// (`clear_infra`).
 var InfraBackoffs = []time.Duration{50 * time.Minute, 2 * time.Hour, 8 * time.Hour}
 
-// InfraAskAfter is INFRA_ASK_AFTER: after this many failures in a row, `deliver` opens an issue
-// asking a person to fix it.
+// InfraAskAfter: after this many failures in a row, `deliver` opens an issue asking a person.
 var InfraAskAfter int = 3
 
-// Windows is WINDOWS: usage windows, and how long each lasts when a reading carries no reset time
-// of its own. A Go map has no order; windowOrder is the Python dict's.
+// Windows are usage windows, and how long each lasts when a reading carries no reset time. A Go
+// map has no order; windowOrder is the Python dict's.
 var Windows = map[string]time.Duration{"five_hour": 5 * time.Hour, "seven_day": 7 * 24 * time.Hour}
 
-// windowOrder is the order of WINDOWS's keys, wherever the Python iterates it.
 var windowOrder = []string{"five_hour", "seven_day"}
 
 var WindowNames = map[string]string{"five_hour": "5-hour", "seven_day": "7-day"}
 
-// LastHour is LAST_HOUR: the last hour of a 5-hour session (`last_hour` in providers.json): what
-// is left of a session is lost at its reset, so a subscription its owner left alone may spend it
-// past its cap.
+// LastHour is the last hour of a 5-hour session (`last_hour` in providers.json): what is left of a
+// session is lost at its reset, so a subscription its owner left alone may spend it past its cap.
 var LastHour = time.Hour
 
-// LastHourSlack is LAST_HOUR_SLACK: how far over its 5-hour cap a reading may be and still count
-// as the bot's own spending: a call the cap stops can end a point past it (its watcher looks every
-// 15 seconds, at whole points). Further over, somebody else spent the session, and its last hour
-// stays capped.
+// LastHourSlack is how far over its 5-hour cap a reading may be and still count as the bot's own
+// spending: a call the cap stops can end a point past it (its watcher looks every 15 seconds).
+// Further over, somebody else spent the session, and its last hour stays capped.
 var LastHourSlack float64 = 0.01
 
-// LateWeekSpan is LATE_WEEK_SPAN: the longest a late week (`late_week`) may last, from its start
-// to the week's reset: a reset that moved further off raises nothing, rather than the week's cap
-// for days.
+// LateWeekSpan is the longest a late week (`late_week`) may last, from its start to the week's
+// reset: a reset that moved further off raises nothing, rather than the week's cap for days.
 var LateWeekSpan = 24 * time.Hour
 
-// HardCapMargin is HARD_CAP_MARGIN: how far under its hard cap (`hard_cap`) a run already going
-// stops. A call the cap stops can end a point past it (`LastHourSlack`), so stopping a point
-// under the hard cap keeps every call at it or under it.
+// HardCapMargin is how far under its hard cap (`hard_cap`) a run already going stops, since a call
+// the cap stops can end a point past it (`LastHourSlack`).
 var HardCapMargin = LastHourSlack
 
-// Weekdays is WEEKDAYS: weekday names as `late_week` writes them, Monday first
-// (`datetime.weekday`).
+// Weekdays are weekday names as `late_week` writes them, Monday first.
 var Weekdays = []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
 // Schedule is when a provider may start work: `always`, or a daily `window` in the bot's time zone.
@@ -170,7 +154,6 @@ func (x *Schedule) IsOpen(zoneName string, at time.Time) bool {
 	return window == nil || window.IsOpen(at)
 }
 
-// Describe is describe.
 func (x *Schedule) Describe(zoneName string) string {
 	window := x.Window(zoneName)
 	if window == nil {
@@ -180,21 +163,19 @@ func (x *Schedule) Describe(zoneName string) string {
 }
 
 // Limits is `caps`: no new run past these fractions of the 5-hour or 7-day allowance, or past these
-// minutes of model time in a rolling 5 hours or 7 days (for a CLI that reports no usage).
-// `none`: use whatever there is; a refusal parks the provider until the limit resets.
+// minutes of model time in a rolling 5 hours or 7 days (for a CLI that reports no usage). `none`:
+// use whatever there is; a refusal parks the provider until the limit resets.
 type Limits struct {
 	Mode            string
 	FiveHour        *float64
 	SevenDay        *float64
 	FiveHourMinutes *int
 	SevenDayMinutes *int
-	// Headroom is how far under a cap a build, a revision or a plan must be to start
-	// (`start_headroom` in providers.json): one that starts at 39% under a 40% cap is cut off
-	// almost at once. Window name to a float64 share.
+	// Headroom is how far under a cap a build, revision or plan must be to start (`start_headroom`):
+	// one that starts at 39% under a 40% cap is cut off at once. Window name to a float64 share.
 	Headroom *pyjson.Object
 }
 
-// Stops is the property stops: each window's cap (a float64) under `caps`.
 func (x *Limits) Stops() *pyjson.Object {
 	stops := pyjson.New()
 	if x.Mode != "caps" {
@@ -209,7 +190,6 @@ func (x *Limits) Stops() *pyjson.Object {
 	return stops
 }
 
-// Budgets is the property budgets: each window's minutes (an int) under `caps`.
 func (x *Limits) Budgets() *pyjson.Object {
 	budgets := pyjson.New()
 	if x.Mode != "caps" {
@@ -248,57 +228,50 @@ type Provider struct {
 	Login string
 	// RunsOn is the runner label its model job runs on.
 	RunsOn string
-	// OffFrom is the first day (in the bot's time zone) it takes no new work, and OffReason why:
-	// a free offer that ends, say. On that day the planner also opens one issue asking a person
-	// to decide. A date, at midnight UTC; the zero time is None.
+	// OffFrom is the first day (in the bot's time zone) it takes no new work, and OffReason why (a
+	// free offer that ends, say); the planner also opens one issue asking a person to decide. A date at
+	// midnight UTC; the zero time is None.
 	OffFrom   time.Time
 	OffReason string
-	// UsageSince is when its plan last changed: a usage reading taken before it is the old
-	// plan's, so no cap holds on it (`current_usage`), and the next run reads the new plan's
-	// usage afresh. The zero time is None.
+	// UsageSince is when its plan last changed: a usage reading taken before it is the old plan's, so
+	// no cap holds on it (`current_usage`). The zero time is None.
 	UsageSince time.Time
-	// Lanes is how many items it may work on at once. On the machine each needs a runner of its
-	// own with its `runs_on` label (`register-runners.sh` registers that many). For one the pool's
-	// `lanes_by_cap` matches, the most it may hold: the lanes in force when a run starts are
-	// `Pool.LanesAt`'s.
+	// Lanes is how many items it may work on at once; on the machine each needs a runner of its own
+	// with its `runs_on` label (`register-runners.sh`). For one the pool's `lanes_by_cap` matches, the
+	// most it may hold: the lanes in force when a run starts are `Pool.LanesAt`'s.
 	Lanes int
-	// FillIn is the lanes it may borrow from other machine subscriptions while they cannot use
-	// them (`FillIn`).
+	// FillIn is the lanes it may borrow from other machine subscriptions while they cannot use them.
 	FillIn *FillIn
 	// SelfCheck: its builds check themselves before any review (`work.py`'s self-check loop).
 	SelfCheck bool
-	// BuildLast: it builds, fixes and revises only after every other subscription that may
-	// (claude-2, kept for planning and review); it plans and reviews in its `priority` place.
+	// BuildLast: it builds, fixes and revises only after every other subscription that may (claude-2,
+	// kept for planning and review); it plans and reviews in its `priority` place.
 	BuildLast bool
 	// ExtraModels are other models the subscription can run for a role, each with its own tier.
 	ExtraModels []*ExtraModel
-	// OffHours is caps outside its `schedule` window (`{"five_hour": 0.4}`): it may work then
-	// too, but only under these, and a run that goes past them there stops. No entry: it works
-	// in its hours only. Window name to a float64 share (nil for a null in providers.json, which
-	// the Python keeps too and fails on where it is used).
+	// OffHours is caps outside its `schedule` window (`{"five_hour": 0.4}`): it may work then, but only
+	// under these, and a run going past them stops. No entry: it works in its hours only. Window name
+	// to a float64 share (nil for a null in providers.json).
 	OffHours *pyjson.Object
-	// FixEffort is the effort a fix pass runs at (#160, #317 part 12): a fix answers named
-	// findings, which needs less thought than the build. "" runs it at the seat's own effort.
+	// FixEffort is the effort a fix pass runs at (#160, #317 part 12), which answers named findings
+	// and needs less thought than the build. "" runs it at the seat's own effort.
 	FixEffort string
-	// ReviewEffort is the effort a review runs at (#695): a review checks a finished change,
-	// which needs less thought than the build. "" runs it at `high`.
+	// ReviewEffort is the effort a review runs at (#695). "" runs it at `high`.
 	ReviewEffort string
-	// LastHour is its last hour (`last_hour: true`): in the hour before its 5-hour session
-	// resets, while its reading is no further over its 5-hour cap than the bot's own spending
-	// takes it (so nobody else spent the session), that cap is lifted; a run that starts there
-	// goes on past it until the reset (`last_hour_of`). Its weekly cap still holds.
+	// LastHour is its last hour (`last_hour: true`): in the hour before its 5-hour session resets,
+	// while its reading is no further over its 5-hour cap than the bot's own spending takes it, that
+	// cap is lifted; a run that starts there goes on past it until the reset (`last_hour_of`). Its
+	// weekly cap still holds.
 	LastHour bool
-	// LateWeek is its late week (`late_week`): from a weekday and time until its week resets,
-	// higher caps, and its last hour there alone (claude-5's whole week, 80% of a session and
-	// its last hour from Sunday 17:00).
+	// LateWeek is its late week (`late_week`): from a weekday and time until its week resets, higher
+	// caps, and its last hour there alone (claude-5's whole week, 80% of a session and its last hour
+	// from Sunday 17:00).
 	LateWeek *LateWeek
-	// HardCap is its hard cap (`hard_cap`, claude-5's 90%): no cap on any window goes past it,
-	// whatever its late week or its last hour would make it, and a run going on stops
-	// `HardCapMargin` under it, so no call passes it.
+	// HardCap is its hard cap (`hard_cap`, claude-5's 90%): no cap on any window goes past it, and a
+	// run going on stops `HardCapMargin` under it.
 	HardCap *float64
 }
 
-// ceiling is the highest a cap of its may go: its hard cap, else all of the window.
 func (x *Provider) ceiling() float64 {
 	if x.HardCap != nil {
 		return *x.HardCap
@@ -306,7 +279,6 @@ func (x *Provider) ceiling() float64 {
 	return 1.0
 }
 
-// Describe is describe.
 func (x *Provider) Describe() string {
 	return fmt.Sprintf("`%s` (%s, %s)", x.ID, x.CLI, x.Model)
 }
@@ -325,15 +297,12 @@ func (x *Provider) Hours(zoneName string) string {
 	return text
 }
 
-// CapsAt is the usage caps that hold at `at`: its own, and outside its window the tighter of
-// those and its `off_hours` ones. With its reading (`usage`), its late week raises them
-// (`late_week_holds`) and its last hour lifts the 5-hour one (`last_hour_of`).
-// `last_hour` is the reset of a session whose last hour a run already took
-// (`work.Worker`): the 5-hour cap stays lifted until then, however far past it the run
-// has gone. Lifted means up to its hard cap (`hard_cap`), which holds every window.
-//
-// `usage` is nil for None, else the reading (a *pyjson.Object, {} included); `lastHour` is the
-// zero time for None.
+// CapsAt is the usage caps that hold at `at`: its own, and outside its window the tighter of those
+// and its `off_hours` ones. With its reading (`usage`), its late week raises them
+// (`late_week_holds`) and its last hour lifts the 5-hour one (`last_hour_of`), up to its hard cap
+// (`hard_cap`), which holds every window. `last_hour` is the reset of a session whose last hour a
+// run already took (`work.Worker`): the 5-hour cap stays lifted until then. `usage` is nil for
+// None; `lastHour` is the zero time for None.
 func (x *Provider) CapsAt(at time.Time, zoneName string, usage any /* = None */, lastHour time.Time /* = None */) *pyjson.Object {
 	caps := x.HeldCaps(at, zoneName, usage)
 	if !isNone(usage) && caps.Has("five_hour") &&
@@ -343,8 +312,8 @@ func (x *Provider) CapsAt(at time.Time, zoneName string, usage any /* = None */,
 	return caps
 }
 
-// HeldCaps is `caps_at` without its last hour: the caps a reading is held to before that lifts
-// the 5-hour one, each held to its hard cap.
+// HeldCaps is `caps_at` without its last hour: the caps a reading is held to before that lifts the
+// 5-hour one, each held to its hard cap.
 func (x *Provider) HeldCaps(at time.Time, zoneName string, usage any /* = None */) *pyjson.Object {
 	caps := x.Limits.Stops()
 	if x.OffHours.Len() > 0 && zoneName != "" && !x.Schedule.IsOpen(zoneName, at) {
@@ -369,17 +338,16 @@ func (x *Provider) HeldCaps(at time.Time, zoneName string, usage any /* = None *
 	return caps
 }
 
-// TakesLastHours is the property takes_last_hours: it may take a session's last hour: always
-// (`last_hour`), or in its late week.
+// TakesLastHours: it may take a session's last hour: always (`last_hour`), or in its late week.
 func (x *Provider) TakesLastHours() bool {
 	return x.LastHour || (x.LateWeek != nil && x.LateWeek.LastHour)
 }
 
-// LateWeek is `late_week` in providers.json, `{"from": "Sun 17:00", "seven_day": 1.0, "five_hour": 0.8,
-// "last_hour": true}`: from that weekday and time in the bot's time zone until the week resets,
-// the weekly cap is `seven_day`, the 5-hour one `five_hour` (if given), and with `last_hour` a
-// session's last hour lifts that (`last_hour_of`) there and nowhere else. It holds only while
-// the reset is at most `LATE_WEEK_SPAN` after the start.
+// LateWeek is `late_week` in providers.json, `{"from": "Sun 17:00", "seven_day": 1.0,
+// "five_hour": 0.8, "last_hour": true}`: from that weekday and time in the bot's time zone until
+// the week resets, the weekly cap is `seven_day`, the 5-hour one `five_hour` (if given), and with
+// `last_hour` a session's last hour lifts that there and nowhere else. Only while the reset is at
+// most `LATE_WEEK_SPAN` after the start.
 type LateWeek struct {
 	Weekday  int
 	Start    clock.TimeOfDay
@@ -388,7 +356,6 @@ type LateWeek struct {
 	LastHour bool
 }
 
-// Caps is the property caps: each window's cap (a float64).
 func (x *LateWeek) Caps() *pyjson.Object {
 	caps := pyjson.New()
 	if x.FiveHour != nil {
@@ -398,7 +365,6 @@ func (x *LateWeek) Caps() *pyjson.Object {
 	return caps
 }
 
-// Since is the latest start at or before `at`.
 func (x *LateWeek) Since(at time.Time, zoneName string) time.Time {
 	zone := clock.Zone(zoneName)
 	local := at.In(zone)
@@ -417,12 +383,11 @@ func (x *LateWeek) Describe() string {
 	return fmt.Sprintf("%s%s %02d:%02d", strings.ToUpper(name[:1]), name[1:], x.Start.Hour, x.Start.Minute)
 }
 
-// FillIn is the lanes of other subscriptions on the machine that this one fills in (`fill_in` in
-// providers.json): Muse runs in gpt's and agy's lanes on the night box while one of them cannot
-// start work (capped, off, outside its hours, backing off), on runners of its own there labelled
-// `runs_on`, one per lane it may fill. Those subscriptions and its runs there share their lanes,
-// never more at once than theirs: a subscription whose lane Muse fills waits for it
-// (`plan.fill_in_full`).
+// FillIn is the lanes of other subscriptions on the machine that this one fills in (`fill_in`):
+// Muse runs in gpt's and agy's lanes on the night box while one of them cannot start work (capped,
+// off, outside its hours, backing off), on runners of its own there labelled `runs_on`, one per
+// lane it may fill. Those subscriptions and its runs share their lanes, never more at once than
+// theirs: a subscription whose lane Muse fills waits for it (`plan.fill_in_full`).
 type FillIn struct {
 	RunsOn string
 	// Of is the subscriptions whose lanes it fills.
@@ -451,10 +416,8 @@ type Seat struct {
 	Rank int
 }
 
-// Family is the property family.
 func (x *Seat) Family() string { return x.Provider.Family }
 
-// Describe is describe.
 func (x *Seat) Describe() string {
 	return fmt.Sprintf("`%s` (%s, `%s`, %s)", x.Provider.ID, x.Provider.CLI, x.Model, x.Tier)
 }
@@ -468,7 +431,6 @@ func TierAtLeast(tier string, floor string) bool {
 	return tierRank(tier) >= tierRank(floor)
 }
 
-// tierRank is TIER_RANK[tier], which raises KeyError for a tier that is none of the three.
 func tierRank(tier string) int {
 	rank, ok := TierRank[tier]
 	if !ok {
@@ -478,42 +440,36 @@ func tierRank(tier string) int {
 }
 
 type Pool struct {
-	// MaxParallel is how many runs may go at once on GitHub's runners (the Claude accounts'),
-	// planning runs included (#1455): the organization runs 60 hosted jobs at once (#3740), so this
-	// is the share the bots' model jobs may hold while CI, the training lanes and the bots' own
-	// short jobs keep the rest. Both bots name the same
-	// pool and count each other's runs against it, first come first served
-	// (`plan.others_on_github`).
+	// MaxParallel is how many runs may go at once on GitHub's runners (the Claude accounts'), planning
+	// runs included (#1455): the organization runs 60 hosted jobs at once (#3740), so this is the
+	// share the bots' model jobs may hold while CI, the training lanes and the bots' own short jobs
+	// keep the rest. Both bots count each other's runs against it (`plan.others_on_github`).
 	MaxParallel int
 	Priority    []string
 	// Providers is each provider by id, in providers.json's order: the values are *Provider.
 	Providers *pyjson.Object
-	// MachineParallel is how many runs may go at once on the bot's machine (`runs_on` not
-	// GitHub's), apart from `max_parallel`, so neither waits on the other: its vCPUs run every
-	// machine job's checks, while each of GitHub's runners has its own four.
+	// MachineParallel is how many runs may go at once on the bot's machine, apart from `max_parallel`:
+	// its vCPUs run every machine job's checks, while each of GitHub's runners has its own four.
 	MachineParallel int
 	// PlanLanes is how many planning runs may go at once (the planning lane), on top of each
-	// subscription's own `lanes`: a strong model plans the Needs plan stage there while its
-	// builds go on. Each still takes a runner, a machine slot or one of `max_parallel` (#1455).
+	// subscription's `lanes`: a strong model plans the Needs plan stage there while builds go on. Each
+	// still takes a runner, a machine slot or one of `max_parallel` (#1455).
 	PlanLanes int
-	// Tiers is each tier's models, in the order the router tries them: the values are
-	// []*TierEntry.
+	// Tiers is each tier's models, in the order the router tries them: []*TierEntry.
 	Tiers *pyjson.Object
-	// Balance is the load balancer (`plan.balance`): within a tier, the subscription with the
-	// most room under its caps goes first, then the one holding the fewest runs, and only then
-	// the usage order. Off, the usage order alone breaks the tie.
+	// Balance is the load balancer (`plan.balance`): within a tier, the subscription with the most
+	// room under its caps goes first, then the one holding the fewest runs, then the usage order. Off,
+	// the usage order alone breaks the tie.
 	Balance bool
-	// LanesByCap is `lanes_by_cap` (#2748): the lanes of the subscriptions it matches, by the
-	// 5-hour cap in force when a run starts (`LanesAt`). nil: every subscription has its own
-	// `lanes` (Squishy's pool).
+	// LanesByCap is `lanes_by_cap` (#2748): the lanes of the subscriptions it matches, by the 5-hour
+	// cap in force when a run starts (`LanesAt`). nil: every subscription has its own `lanes`.
 	LanesByCap *LanesByCap
 	// RunCosts is `run_costs` (#5337): what each kind of run spends of a 5-hour window on the
 	// subscriptions it matches, so a run starts only where its window can hold it (`Unfit`) and a
-	// survey only on what no work would use (`Excess`). nil: `start_headroom` alone, as before.
+	// survey only on what no work would use (`Excess`). nil: `start_headroom` alone.
 	RunCosts *RunCosts
 }
 
-// provider is self.providers.get(provider_id).
 func (x *Pool) provider(providerID string) *Provider {
 	p, _ := x.Providers.Get(providerID).(*Provider)
 	return p
@@ -528,7 +484,6 @@ func (x *Pool) providerList() []*Provider {
 	return out
 }
 
-// TierEntries is self.tiers.get(tier, ()).
 func (x *Pool) TierEntries(tier string) []*TierEntry {
 	entries, _ := x.Tiers.Get(tier).([]*TierEntry)
 	return entries
@@ -550,7 +505,7 @@ func (x *Pool) FillerOf(providerID string) *Provider {
 }
 
 // FilledBy is the subscriptions whose lanes `filler` fills (`FillIn`): those of its `for` on the
-// machine. One moved to GitHub's runners has no lane on a box to lend.
+// machine; one moved to GitHub's runners has no lane to lend.
 func (x *Pool) FilledBy(filler *Provider) []string {
 	var of []string
 	if filler.FillIn != nil {
@@ -578,7 +533,7 @@ func (x *Pool) Ordered() []*Provider {
 	return out
 }
 
-// Get is get: the provider, or nil. "" stands for None.
+// Get is the provider, or nil. "" stands for None.
 func (x *Pool) Get(providerID string) *Provider {
 	return x.provider(providerID)
 }

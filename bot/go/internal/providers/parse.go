@@ -17,12 +17,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// configError raises ConfigError.
 func configError(format string, args ...any) {
 	herr.Raise(&herr.ConfigError{Msg: fmt.Sprintf(format, args...)})
 }
 
-// fraction is _fraction: nil for None.
 func fraction(value any, where string) *float64 {
 	if value == nil {
 		return nil
@@ -73,8 +71,8 @@ func schedule(raw any, where string) *Schedule {
 	return nil
 }
 
-// headroom is _headroom: `start_headroom`, the pool's or one subscription's: a share of each
-// window, 0 included (a build, a revision or a plan may start right up to that cap).
+// headroom is `start_headroom`, the pool's or one subscription's: a share of each window, 0
+// included (a build, revision or plan may start right up to that cap).
 func headroom(raw any, where string) *pyjson.Object {
 	if noneOrEmpty(raw) {
 		return pyjson.New()
@@ -207,8 +205,8 @@ func fillIn(raw any, where string) *FillIn {
 	return &FillIn{RunsOn: runsOn, Of: of}
 }
 
-// lateWeekFrom is the pattern `late_week`'s `from` must match:
-// `\s*([A-Za-z]{3})[A-Za-z]*\s+(\d{1,2}:\d{2})\s*`, with Python's Unicode `\s` and `\d`.
+// lateWeekFrom is the pattern `late_week`'s `from` must match, with Python's Unicode `\s`, `\d`:
+// `\s*([A-Za-z]{3})[A-Za-z]*\s+(\d{1,2}:\d{2})\s*`.
 var lateWeekFrom = regexp.MustCompile(`\A` + py.ReS + `*([A-Za-z]{3})[A-Za-z]*` + py.ReS +
 	`+(\p{Nd}{1,2}:\p{Nd}{2})` + py.ReS + `*\z`)
 
@@ -380,7 +378,6 @@ func provider(name string, raw any) *Provider {
 		configError("%s.hard_cap: it holds the caps on its usage, and %s has none "+
 			"(limits five_hour or seven_day)", where, name)
 	}
-	// The keyword arguments in the Python's order, since each may raise.
 	p := &Provider{ID: name}
 	p.Enabled = pyjson.Truthy(obj.GetOr("enabled", true))
 	p.CLI = cli
@@ -420,7 +417,7 @@ func provider(name string, raw any) *Provider {
 	return p
 }
 
-// Parse is parse: a `Pool` from the JSON of `.harness/providers.json`. Raises `ConfigError`.
+// Parse is a `Pool` from the JSON of `.harness/providers.json`. Raises `ConfigError`.
 func Parse(raw any) *Pool {
 	obj, ok := mapping(raw)
 	if !ok {
@@ -467,8 +464,8 @@ func Parse(raw any) *Pool {
 	if clash := repeated(secrets); len(clash) > 0 {
 		configError("%s: two providers share the secret %s", ProvidersPath, strings.Join(clash, ", "))
 	}
-	// A runner on the machine is one Linux user with one home: a machine login lives there, and a
-	// second provider on the same runner would run in the first one's home, with its login.
+	// A runner on the machine is one Linux user with one home: a second provider on the same runner
+	// would run in the first one's home, with its login.
 	for _, p := range all {
 		var shared []string
 		for _, q := range all {
@@ -482,8 +479,8 @@ func Parse(raw any) *Pool {
 				ProvidersPath, p.ID, strings.Join(shared, ", "), p.RunsOn)
 		}
 	}
-	// A fill-in (`FillIn`) runs on runners of its own, in the lanes of other machine
-	// subscriptions, each filled by one subscription at most.
+	// A fill-in (`FillIn`) runs on runners of its own, in the lanes of other machine subscriptions,
+	// each filled by one subscription at most.
 	var labels []string
 	for _, q := range all {
 		labels = append(labels, q.RunsOn)
@@ -552,9 +549,8 @@ func Parse(raw any) *Pool {
 	if !ok {
 		configError("%s: balance must be true or false", ProvidersPath)
 	}
-	// A subscription `lanes_by_cap` matches has its lanes from the rule (#2748): the most it may
-	// hold is the rule's `high`, and one that names its own `lanes` is refused, since nothing
-	// would read them.
+	// A subscription `lanes_by_cap` matches has its lanes from the rule (#2748): the most it may hold
+	// is the rule's `high`; one that names its own `lanes` is refused, since nothing would read them.
 	rule := lanesByCap(obj.Get("lanes_by_cap"), ProvidersPath+".lanes_by_cap")
 	if rule != nil {
 		listed, _ := mapping(obj.Get("providers"))
@@ -578,8 +574,7 @@ func Parse(raw any) *Pool {
 	pool = &Pool{MaxParallel: maxParallel, Priority: priority, Providers: providers,
 		MachineParallel: machine, PlanLanes: planLanes, Tiers: tiers, Balance: balance,
 		LanesByCap: rule, RunCosts: runCosts(obj.Get("run_costs"), ProvidersPath+".run_costs")}
-	// Every model a provider runs has its place in its own tier's order, so the router always
-	// knows which to try first, and a model never has two tiers.
+	// Every model a provider runs has its place in its own tier's order, and never has two tiers.
 	for _, p := range all {
 		for _, seat := range pool.Seats(p) {
 			var placed []string
@@ -603,7 +598,6 @@ func Parse(raw any) *Pool {
 	return pool
 }
 
-// Load is load.
 func Load(root string) *Pool {
 	path := py.PurePath(root, ProvidersPath)
 	data, err := os.ReadFile(path)
