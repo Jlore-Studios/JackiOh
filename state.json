@@ -25423,10 +25423,6 @@
       "refused_until": "2026-11-30T06:00:00Z",
       "spent": [
         {
-          "at": "2026-11-15T14:29:57Z",
-          "minutes": 79.4
-        },
-        {
           "at": "2026-11-15T16:06:08Z",
           "minutes": 48.5
         },
@@ -26221,16 +26217,13 @@
         {
           "at": "2026-11-30T05:35:56Z",
           "minutes": 19.1
+        },
+        {
+          "at": "2026-11-30T05:43:59Z",
+          "minutes": 17.6
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-13T15:49:24Z",
-          "cache": 12916228,
-          "cost": 5.1993,
-          "input": 201,
-          "output": 61076
-        },
         {
           "at": "2026-11-13T18:21:58Z",
           "cache": 17973658,
@@ -27623,6 +27616,13 @@
           "cost": 2.0854,
           "input": 102,
           "output": 34783
+        },
+        {
+          "at": "2026-11-30T05:43:59Z",
+          "cache": 3913221,
+          "cost": 2.5812,
+          "input": 76,
+          "output": 34453
         }
       ],
       "usage": {
@@ -27630,7 +27630,7 @@
           "resets_at": "2026-11-30T06:00:00Z",
           "utilization": 1.0
         },
-        "observed_at": "2026-11-30T05:35:56Z",
+        "observed_at": "2026-11-30T05:43:59Z",
         "rejected_resets_at": "2026-11-30T06:00:00Z",
         "status": "rejected"
       }
@@ -46930,6 +46930,17 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-11-30T05:19:41Z,claude-1,ping,before,46358326014,94,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
+      "2026-11-30T05:20:10Z,claude-1,stream,call,46358326014,95,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
+      "2026-11-30T05:20:40Z,claude-1,stream,call,46358326014,96,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
+      "2026-11-30T05:21:40Z,claude-1,stream,call,46358326014,97,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
+      "2026-11-30T05:22:25Z,claude-1,stream,call,46358326014,98,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
+      "2026-11-30T05:24:10Z,claude-1,stream,call,46358326014,99,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
+      "2026-11-30T05:37:34Z,claude-1,refusal,call,46358326014,100,2026-11-30T06:00:00Z,,,rejected,100,,2026-11-30T06:00:00Z"
+    ]
   },
   "version": 1
 }
