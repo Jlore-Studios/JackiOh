@@ -16941,14 +16941,6 @@
         "reason": "`claude-6` stops mid-call: 5-hour usage is 100%, at or over its 100% cap; it resets at 2026-11-30T10:00:00Z",
         "trail": "runner/work/_temp/work/item-5314; head -8 crates/engine/src/testkit/mod.rs; head -5 crates/engine/src/testkit/loop_peak.rs\", \"description\": \"Show mod.rs and loop_peak.rs headers\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; cat > /tmp/c5314/edits/crates__engine__src__testkit__mod.rs.3.txt <<'EOF'\\n@@ 1-7\\n`jackioh_engine::testkit` (feature `testkit`, SURFACE \\u00a7\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; for n in duos_scenario glow loop_peak mod pick played_attack pool_probe preview see\u2026\n- Write: {\"file_path\": \"/tmp/c5314/edits/crates__engine__src__combat.rs.2.txt\", \"content\": \"@@ 936-937\\nR783000: a Ranged attacker takes no strike back (First Strike's included) unless the defender is Ranged;\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/tmp/c5314/edits/crates__engine__src__combat.rs.2.txt\", \"old_string\": \"@@ 2269-2269\\n@@ 2274-2274\", \"new_string\": \"@@ 2274-2274\"}\n- Bash: {\"command\": \"cd /tmp/c5314/dump; cat crates__engine__src__testkit__golden.rs.txt crates__engine__src__testkit__stand_in.rs.txt\", \"description\": \"Show golden and stand_in dumps\"}\n- Bash: {\"command\": \"python3 -I /tmp/c5314/blocks.py apply crates/engine/src/combat.rs /tmp/c5314/edits/crates__engine__src__combat.rs.2.txt && python3 -I /tmp/c5314/census.py crates/engine/src/combat.rs; ec\u2026\n- Write: {\"file_path\": \"/tmp/c5314/edits/crates__engine__src__config.rs.2.txt\", \"content\": \"@@ 353-354\\nR3582000: the fewest cards a seat's opening draw deals under `fewerOpeningCards`, so it always has a han\u2026\n- Bash: {\"command\": \"sed -n 1,80p /tmp/c5314/census.py\", \"description\": \"Read the census script\"}\n- Bash: {\"command\": \"python3 -I /tmp/c5314/blocks.py apply crates/engine/src/config.rs /tmp/c5314/edits/crates__engine__src__config.rs.2.txt && python3 -I /tmp/c5314/census.py crates/engine/src/config.rs; ec\u2026\n- Bash: {\"command\": \"python3 -I /tmp/c5314/blocks.py dump crates/engine/src/combat.rs > /tmp/c5314/dump/crates__engine__src__combat.rs.3.txt; awk '/^@@/{split($2,a,\\\"-\\\"); n=a[2]-a[1]+1; if(n>=2) print}' /tm\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J comments diff --base origin/main --paths crates/engine/src/config.rs; python3 -I /tmp/c5314/blocks.py dump crates/engine/sr\u2026\n- Bash: {\"command\": \"awk '/^@@/{split($2,a,\\\"-\\\"); n=a[2]-a[1]+1; p=(n>=2)} p' /tmp/c5314/dump/crates__engine__src__combat.rs.3.txt | grep -v \\\"^>>\\\" \", \"description\": \"Show remaining multi-line blocks in co\u2026\n- Read: {\"file_path\": \"/tmp/c5314/dump/crates__engine__src__config.rs.3.txt\", \"offset\": 672, \"limit\": 420}\n- Bash: {\"command\": \"cd /tmp/c5314/edits; cat > crates__engine__src__testkit__golden.rs.txt <<'EOF'\\n@@ 1-8\\nThe golden replay (SURFACE \\u00a713.3), its pure half: the canonical texts, one recorded game's re\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; for n in golden stand_in; do python3 -I /tmp/c5314/blocks.py dump crates/engine/src/testkit/$n.rs > /tmp/c5314/dump/crates__engine__src__testki\u2026\n- Write: {\"file_path\": \"/tmp/c5314/edits/crates__engine__src__combat.rs.3.txt\", \"content\": \"@@ 1-8\\nPositions, exertion, attack validation and combat (SPEC \\u00a74.1, \\u00a74.2, \\u00a74.3; BUILD M2-T1, M2-T2,\u2026\n- Bash: {\"command\": \"sed -n 60,140p /tmp/c5314/dump/crates__engine__src__testkit__golden.rs.2.txt\", \"description\": \"Show rest of golden dump\"}\n- Bash: {\"command\": \"python3 -I /tmp/c5314/blocks.py apply crates/engine/src/combat.rs /tmp/c5314/edits/crates__engine__src__combat.rs.3.txt && python3 -I /tmp/c5314/census.py crates/engine/src/combat.rs; ec\u2026\n- Write: {\"file_path\": \"/tmp/c5314/edits/crates__engine__src__config.rs.3.txt\", \"content\": \"@@ 798-799\\nR59, \\u00a78.7 C+ #32.3: the printed round cap. The card reads its declared `rounds` (R386), printed as \u2026\n- Bash: {\"command\": \"python3 -I /tmp/c5314/blocks.py dump crates/engine/src/combat.rs > /tmp/c5314/dump/crates__engine__src__combat.rs.4.txt; grep -n -A3 \\\"after the window, if the declaration stands\\\" /tmp/\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; python3 -I /tmp/c5314/blocks.py apply crates/engine/src/config.rs /tmp/c5314/edits/crates__engine__src__config.rs.3.txt && pyt\u2026\n- Bash: {\"command\": \"sed -n 325p /tmp/c5314/dump/crates__engine__src__combat.rs.4.txt; cat > /tmp/c5314/edits/crates__engine__src__combat.rs.4.txt <<'EOF'\\n@@ 1076-1077\\n\\u00a74.2 step 5 after the window, if\u2026\n- Bash: {\"command\": \"python3 -I /tmp/c5314/blocks.py dump crates/engine/src/config.rs > /tmp/c5314/dump/crates__engine__src__config.rs.4.txt; grep -n \\\"LAST_BOARD_CARD_COST\\\" /tmp/c5314/dump/crates__engine__\u2026\n- Read: {\"file_path\": \"/tmp/c5314/dump/crates__engine__src__config.rs.4.txt\", \"offset\": 1067, \"limit\": 480}\n- Bash: {\"command\": \"python3 -I /tmp/c5314/blocks.py apply crates/engine/src/combat.rs /tmp/c5314/edits/crates__engine__src__combat.rs.4.txt && python3 -I /tmp/c5314/census.py crates/engine/src/combat.rs; ec\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J comments diff --base origin/main --paths crates/engine/src/combat.rs\", \"description\": \"Check combat.rs changed comments onl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5314; for f in marketplace marks modifiers multipliers; do python3 -I /tmp/c5314/blocks.py dump crates/engine/src/$f.rs > /tmp/c5314/dump/crates__eng\u2026\n- Bash: {\"command\": \"cd /tmp/c5314/edits; cat > crates__engine__src__testkit__golden.rs.2.txt <<'EOF'\\n@@ 1-6\\nThe golden replay (SURFACE \\u00a713.3), its pure half: canonical texts, a recorded game's replay\u2026\n- tool error: Agent terminated early due to an API error: You've hit your 5-hour limit \u00b7 resets 10am (UTC) (error type rate_limit, HTTP 429, request id req_011ChYridk8m8iuapSRnWg2F, model sent to the API: claude-o\u2026\n- Read: {\"file_path\": \"/tmp/c5314/dump/crates__engine__src__testkit__invariants.rs.txt\", \"limit\": 260}\n- said: You've hit your 5-hour limit \u00b7 resets 10am (UTC)\n- tool error: Exit code 137"
       },
-      "hold": {
-        "ends": "2026-11-30T11:24:10Z",
-        "lifted": "2026-11-30T10:00:31Z",
-        "owner": "claude-6",
-        "since": "2026-11-30T09:24:10Z",
-        "until": "2026-11-30T10:00:00Z",
-        "why": "5-hour usage is 100%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -16971,7 +16963,7 @@
       "queued_at": "2026-11-28T16:33:09Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "46386752340",
+      "run_id": "pending:cc828de4-1796032972",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -16990,7 +16982,7 @@
         "provider": "claude-6",
         "run": "46386752340"
       },
-      "started_at": "2026-11-30T09:01:39Z",
+      "started_at": "2026-11-30T10:03:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -22483,9 +22475,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T09:44:56Z",
+    "at": "2026-11-30T10:03:27Z",
     "url": "",
-    "what": "suggestions (rules) on claude-4"
+    "what": "build #5314 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-30T09:51:38Z",
