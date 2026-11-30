@@ -136,6 +136,11 @@ describe("R1303002 the claim the server folds", () => {
     } catch {
       // Missing or unreadable: the comparison below says how to record it.
     }
+    // TEMPORARY (issue #5482): the game as the worker plays it now, printed for a session that cannot run this
+    // test itself; removed before the pull request merges.
+    if (JSON.stringify(recorded) !== JSON.stringify(fixture)) {
+      console.log(`PRACTICE_CLAIM_FIXTURE_BEGIN${JSON.stringify(fixture)}PRACTICE_CLAIM_FIXTURE_END`);
+    }
     expect(recorded, `the worker no longer plays crates/server/tests/fixtures/practice-claim.json; record it again: ${RECORD_COMMAND}`).toEqual(
       fixture,
     );
