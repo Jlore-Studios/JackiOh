@@ -20977,15 +20977,8 @@
       }
     },
     "5479": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46332283004",
-        "model": "gpt-5.6-sol",
-        "provider": "gpt",
-        "since": "2026-11-30T01:17:32Z",
-        "until": "2026-11-30T01:47:32Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -20997,10 +20990,9 @@
         "reason": "planned on gpt-5.6-sol",
         "trail": " `/bin/bash -lc \"sed -n '1,280p' spec/README.md sed -n '1,160p' SPEC.md rg -n \\\"R5035000|R5033000|R4678001|R4680000|R3184002|R3631000|R105([\"'^0-9]|$)\" spec apps\u2026` (exit 0)\n- ran `/bin/bash -lc \"wc -l spec/README.md CLAUDE.md sed -n '1,220p' spec/rulings/R5035000.md sed -n '1,220p' spec/rulings/R5033000.md sed -n '1,220p' spec/rulings/R4\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n '\"'^### 9'\"\\\\.11|Iteration|Experimental|play version' spec/09-architecture.md spec/09-architecture --glob '*.md' | sed -n '1,200p' rg -n \\\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,80p' spec/09-architecture/9.11-card-statistics.md\"` (exit 0)\n- said: The spec confirms this is a new ruling, not just a UI tweak: it must reverse R5035000\u2019s \u201cno sort key\u201d decision and update \u00a79.11 plus the older sort rulings. I\u2019m now following the actual wire construction and shared sort helpers so the plan can name the exact field shape and fallback behavior rather\u2026\n- ran `/bin/bash -lc \"sed -n '1,240p' crates/engine/README.md sed -n '1,340p' apps/web/README.md sed -n '1,330p' crates/server/README.md\"` (exit 0)\n- ran `/bin/bash -lc \"wc -l crates/engine/README.md apps/web/README.md crates/server/README.md sed -n '1,260p' apps/web/README.md sed -n '261,520p' apps/web/README.md\"` (exit 0)\n- ran `/bin/bash -lc 'rg -n \"''^## .*stat|''^### .*stat|/stats|Experimental|RunningPanel|CreatedColumn|sort\" apps/web/README.md | sed -n '\"'1,220p' rg -n \\\"PlayVersio\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,190p' crates/engine/src/wire/stats/play_versions.rs sed -n '190,470p' crates/engine/src/wire/stats/play_versions.rs sed -n '1360,1475p\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '440,670p' crates/engine/src/wire/stats/play_versions.rs sed -n '670,1030p' crates/engine/src/wire/stats/play_versions.rs sed -n '1,380p'\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,190p' apps/web/src/stats/RunningPanel.tsx sed -n '300,510p' apps/web/src/stats/RunningPanel.tsx sed -n '1,230p' apps/web/src/stats/Cre\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,110p' crates/cards/src/versions.rs rg -n \\\"LETTERS|RADIX|26|next_letters|iteration_letters\\\" crates/cards/src crates/engine/src/config\u2026` (exit 0)\n- ran `/bin/bash -lc \"ls spec/rulings/R5479*.md spec/pending/5479.md 2>/dev/null || true rg -n \\\"R5479|r5479\\\" spec crates apps/web/src e2e --glob '\"'!spec/INDEX.md'\"\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '40,140p' apps/web/src/routes/stats.tsx sed -n '1180,1280p' apps/web/src/routes/stats.tsx sed -n '1530,1610p' apps/web/src/routes/stats.t\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '230,310p' apps/web/src/routes/stats.tsx rg -n \\\"type SortColumn|defaultDirection|sortCol|sortDir\\\" apps/web/src/routes/stats.tsx | sed -\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1245,1345p' apps/web/src/routes/stats.tsx sed -n '1345,1405p' apps/web/src/routes/stats.tsx sed -n '820,875p' apps/web/src/routes/stats.\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '3760,3895p' apps/web/src/routes/stats.test.tsx sed -n '3970,4090p' apps/web/src/routes/stats.test.tsx sed -n '4090,4195p' apps/web/src/r\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,340p' apps/web/src/stats/versions.test.tsx sed -n '180,410p' apps/web/src/stats/CreatedPanel.test.tsx\"` (exit 0)\n- ran `/bin/bash -lc \"sed -n '2550,2830p' crates/server/tests/api/stats.rs rg -n \\\"versions.*route|stats_versions|r4675001|r5035000\\\" crates/server/tests/api/stats.rs\u2026` (exit 0)\n- said: The implementation shape is now clear: the smallest safe wire contract is a server-generated numeric tuple (iteration number plus spreadsheet-style letter ordinal), carried separately from the display label. That lets the client compare numbers only, keeps absent keys last in both directions, and a\u2026\n- ran `/bin/bash -lc \"git log --oneline --all --grep='#5035\\\\|#5033\\\\|Iteration column\\\\|Date sort' -20 git log --oneline -- spec/rulings/R5035000.md apps/web/src/sta\u2026` (exit 0)\n- ran `/bin/bash -lc \"git show --stat --oneline 7056a6d4cf git show --stat --oneline 5395012b31 git show --format=fuller --no-ext-diff --find-renames -- apps/web/src/\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,260p' crates/engine/src/wire/stats/hall_of_fame.rs rg -n '\\\"iteration\\\"|adjustedHigh.*adjustedLow|keys\\\\(&.*before|keys\\\\(&.*after|Hal\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '3895,3985p' apps/web/src/routes/stats.test.tsx sed -n '3985,4035p' apps/web/src/routes/stats.test.tsx rg -n \\\"const STATS|cards: \\\\[|cor\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,120p' spec/rulings/R5449000.md sed -n '1,80p' spec/pending/5453.md sed -n '1,80p' spec/pending/5460.md sed -n '1,120p' spec/rulings/R5\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n \\\"mod api|mod stats\\\" crates/server/tests -g '*.rs' | sed -n '1,120p' rg --files crates/server/tests | sed -n '1,80p' rg -n \\\"name = \\\\\\\"j\u2026` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5479/.bot-plan.md\n- ran `/bin/bash -lc \"sed -n '1,320p' .bot-plan.md rg -n \\\"PlayVersionFigures \\\\{\\\" crates --glob '*.rs' rg -n \\\"PublicPlayVersion\\\" apps/web/src --glob '*.ts' --glob\u2026` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5479/.bot-plan.md\n- ran `/bin/bash -lc \"wc -w -c .bot-plan.md git status --short rg -n \\\"R5035000\\\" apps/web/src/routes/stats.test.tsx apps/web/src/stats/versions.test.tsx | sed -n '1,\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '2740,2845p' crates/server/src/api/stats.rs rg -n \\\"hall.*keys|before.*iteration|after.*iteration|r4681001.*route|hall-of-fame\\\" crates/s\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n 'iterationSort|\\\"iteration\\\".*v1|versions\\\\?mode=all&scope' crates/server apps/web e2e --glob '*.json' --glob '*.rs' --glob '*.ts' --glob \u2026` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5479/.bot-plan.md\n- said: **Goal.** Make Iteration a first-class ascending-first sort on the Experimental tab's Major patch running, Historical and Versions tables and grid, using a server-supplied key that orders the numeric part before spreadsheet-style letters and leaves absent iterations last in either direction. Keep e\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "gpt",
       "owner_since": "2026-11-30T01:00:36Z",
       "owner_why": "it plans it",
@@ -21013,9 +21005,9 @@
       "provider": "gpt",
       "queued_at": "2026-11-30T00:53:50Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46332283004",
+      "run_id": "pending:b16bde46-1796001520",
       "runs_on": "night-vm-gpt",
-      "started_at": "2026-11-30T01:00:36Z",
+      "started_at": "2026-11-30T01:19:03Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -21100,9 +21092,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T01:09:50Z",
+    "at": "2026-11-30T01:19:03Z",
     "url": "",
-    "what": "build #5480 on claude-1"
+    "what": "build #5479 on gpt"
   },
   "last_sweep": {
     "at": "2026-11-30T01:08:10Z",
