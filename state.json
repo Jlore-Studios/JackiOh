@@ -20138,9 +20138,11 @@
         "by": "`muse` (medium)",
         "sha": "fdc14f1505f1df4fedd0f8acaa0ceac323d3d4e3"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-30T20:21:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-11-30T20:58:35Z",
         "family": "muse",
@@ -20150,6 +20152,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Progress so far: all five files changed per plan (Rust `specs` plumbing with a merge-commit test, `shard-specs.mjs` edited-spec packing and logging, six new web selection tests plus an extended CLI assertion, both docs). `cargo test -p jackioh-tools changed` is still compiling in the background; cl\u2026\n- ## What changed\n- A pull request's e2e smoke run now also plays the specs that pull request adds or code-changes, inside the existing per-shard time allowance:\n- - `crates/tools/src/changed.rs`: `Changed` gains `specs`, the sorted file names under `e2e/cypress/e2e/` whose `.cy.ts` the PR adds or code-changes. `specs_since_base()` diffs `--diff-filter=AM <base> HEAD -- e2e/cypress/e2e` (deletions already excluded) and filters through `code_changed`, so comme\u2026\n- - `e2e/scripts/shard-specs.mjs --smoke`: edited specs join ahead of card-reached ones (edits before names before deals, lightest first) under the same `SMOKE_EXTRA_BUDGET_S` budget. `NEVER_ADDED` (46, 47) still holds; an edited spec heavier than one shard's budget (today 02, 08, 36) is left to the \u2026\n- - Docs: `e2e/README.md` (paragraph after the #5099 one) and the `changed-cards` row of `crates/tools/README.md`.\n- - Tests: a temp-merge-commit test in `changed.rs` (added + code-changed named; comments-only and deleted not; one-parent names none); six new `#5562` cases plus an extended exact-once CLI assertion in `apps/web/src/net/e2e-smoke-selection.test.ts`.\n- No `.github/`, scope, spec, or component-spec changes.\n- ## How it was tested\n- - `cargo test -p jackioh-tools changed`: all 10 `changed::tests` pass, including the new merge-commit specs test.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean. `cargo fmt --check`: clean.\n- - `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts`: 17/17 pass.\n- - Live `cargo run -p jackioh-tools -- changed-cards --json` on this one-parent HEAD prints `\"specs\": []` beside `ids`/`notes`/`warning`; text prints `changed specs: none`.\n- - Script-level probes with stub binaries: `specs`-without-`ids` adds the spec on the shards (`+ 27-account-tutorial-and-email-link.cy.ts (4 s) edited`, SMOKE + it exactly once across shards); overweight stub stays SMOKE-only with the `e2e: all` line; missing-`specs` stub behaves as today.\n- ## Decisions the issue did not settle\n- - Overweight edited specs append at the end of `left`, after any packing leftovers, so the budget packing order is untouched.\n- - A present-but-malformed `specs` field reuses the existing \"no ids and notes in its output\" error rather than adding a new message.\n- ## For the reviewer\n- Worth a second look: `smokeSelection`'s signature changed to `(every, ids, edited, count, world)` with `edited ?? []` for backward compatibility \u2014 the only callers are the CLI and the test. The `Changed` struct gained a serialized field, which is the point (`--json` carries `specs`), but confirm no\u2026\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5562 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5562/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5562,
       "kind": "review",
       "live": "reviewing",
