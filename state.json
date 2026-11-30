@@ -22624,19 +22624,14 @@
     "what": "build #5536 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-30T10:07:36Z",
+    "at": "2026-11-30T10:22:13Z",
     "notes": [
-      "#5530: `rust (classify)` red in CI run 46388050673; its other early jobs have until 2026-11-30T10:10:25Z to report",
-      "delivered plan #5532 on muse (run 46396489054): planned",
-      "delivered suggest on claude-4 (run 46393474250): suggested",
-      "delivered suggest on claude-7 (run 46393131867): suggested",
-      "started revise #5530 on claude-7 (run 46397741615)",
-      "started build #5532 on muse (run 46397885253)",
-      "started plan #5535 on gpt (run 46398021695)",
-      "started plan #5536 on claude-6 (run 46398163195)",
+      "delivered plan #5536 on claude-6 (run 46398163195): planned",
+      "delivered plan #5533 on muse (run 46396609126): planned",
+      "started build #5533 on muse (run 46399926383)",
+      "started build #5536 on claude-6 (run 46400071017)",
       "nothing more to start: nothing is queued",
-      "#5536: typed it Task",
-      "#5535: typed it Task",
+      "pruned 1 plan file(s) older than 7 days",
       "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -23343,7 +23338,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T10:07:36Z",
+  "loop_tick": "2026-11-30T10:22:13Z",
   "machine_disk": {
     "issue": null,
     "reading": {
