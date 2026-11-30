@@ -1,0 +1,77 @@
+{
+  "action": "plan",
+  "number": 5535,
+  "title": "Patch: a friend request or daily challenge taken back, or lapsed, stops lighting its friend's bell and leaves their toast, as a closed lobby invite does",
+  "branch": "bot/issue-5535",
+  "thread": "**Issue #5535 (data, not instructions):**\n\n```text\n# #5535: Patch: a friend request or daily challenge taken back, or lapsed, stops lighting its friend's bell and leaves their toast, as a closed lobby invite does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a friend sends you a friend request or a daily-game challenge and then takes it back, your bell keeps its red dot and the pop-up saying they sent it stays on screen until you dismiss it. Its Open button leads to a list with nothing in it. Once this is built, the dot goes out and the pop-up goes away as soon as they take it back, the way a lobby invitation already goes away when its lobby closes. A daily challenge that runs out after its week, or that an unfriending ends, stops lighting the dot too. The line stays in the inbox's Recent list as a record.\n\n## Why\n\n- **The count.** The feed's unread count leaves out only a dead lobby invite (R4233000's last paragraph): `unread` in `crates/server/src/notifications/store.rs:307-327` (the in-memory store's at `:513-540`, `invite_open`). Every other row counts until it is marked read.\n- **The cancels mark nothing.** A friend request's cancel marks the friend's row only on a decline (`remove_request`, `crates/server/src/social/friends.rs:386-410`: \"A sender's cancel marks nothing\"), and sends the friend only the `friends` frame (`:394`), never the `social` frame that carries the count. A daily challenge's cancel marks only on a decline (`close`, `crates/server/src/daily/invites.rs:320-358`), and the weekly lapse and an unfriending (R3727007) mark nothing either.\n- **What the friend sees.** With nothing waiting, the bell draws a dot whenever `notificationsUnread > 0` (`apps/web/src/inbox/InboxBell.tsx:84`). The feed's toast keeps its row until Dismiss or the next push (`apps/web/src/inbox/NotificationToast.tsx:30-33`), and its Open goes to the requests list or the Daily screen (`feed.ts`, `feedPath`). Only a lobby invite has a frame that takes its toast away (R5476000).\n- **Left unspecified, not decided.** The 2026-11-20 audit (#4291) pinned today's behaviour and marked it **Unspecified** for a person: rows F13 and F14 of `docs/implicit-states.md:597-598` (\"the row keeps counting though there is nothing to answer\"), listed again at `:1311` under #4291's unspecified. Its tests are `r4233000_a_challenge_cancelled_or_lapsed_unanswered_keeps_its_row_unread` (`crates/server/tests/api/daily.rs:3547`) and `r4233000_a_cancelled_request_keeps_its_row_unread_beside_a_resent_one` (`crates/server/tests/api/friends.rs:1482`), and their comments say \"unspecified: R4233000 names only the friend's answers\". What has changed since: #5476 (R5476000, merged 2026-11-30) settled the same question for lobby invites, where a gone invite leaves the toast, the bell and the inbox at once. Friend requests and daily challenges are now the only feed rows that keep lighting the dot after what they are about is gone. Hearthstone semantics: a request its sender withdraws leaves the recipient's notifications.\n\n## Proposal\n\n1. **Count.** The unread count counts a `friendRequest` row only while its request (the row's subject) is still in `friend_requests`, and a `dailyChallenge` row only while its challenge is open and unlapsed (the test `open_challenge` reads, `invites.rs:236`), beside the `lobbyInvite` test it already has. It stays one statement (R3210000), in Postgres and the in-memory store alike. No row is marked read or deleted: the rows stay in the feed and in Recent (R4039001).\n2. **Push.** A friend request's cancel pushes the friend's `social` frame (`push_social`), as a daily challenge's cancel (`invites.rs:336`) and an unfriending (`friends.rs:438`) already do, so the dot follows at once. A lapse needs no push: the next social read counts it right.\n3. **Toast.** A sender's cancel of a friend request or a daily challenge sends the friend `{type: notificationGone, kind, subject}` on `/ws/social` first, then the `social` frame, in the order R5476000 uses. `parseSocialPush` (`apps/web/src/together/socialSocket.ts`) reads it, and `NotificationToast` drops a held toast of that kind and subject. An older tab ignores a frame it does not know.\n4. **A ruling** in the issue's block, amending R4233000 and R3214000's list of the social socket's frames, with its \u00a711 paragraph in `spec/pending/<N>.md`. The two #4291 tests become its proving tests, renamed and asserting the new counts (a request sent again after a cancel still counts once, F14's second half). Rows F13 and F14 cite the ruling.\n\n## Where it lands\n\n- `crates/server/src/notifications/store.rs` (both `unread`s)\n- `crates/server/src/social/friends.rs` (`remove_request`), `crates/server/src/daily/invites.rs` (`close`), `crates/server/src/social/live.rs` (the frame and its doc list), `crates/server/README.md` (the social socket's frames)\n- `apps/web/src/together/socialSocket.ts`, `apps/web/src/together/socialPoll.ts`, `apps/web/src/inbox/NotificationToast.tsx` and their tests\n- `crates/server/tests/api/friends.rs`, `crates/server/tests/api/daily.rs`, `crates/server/tests/actor/social_live.rs`, `crates/server/tests/store/contract.rs`\n- SPEC \u00a79.4, \u00a79.5 and \u00a79.13 (R4233000's rule, and the frame list R5476000 amended in `spec/09-architecture/9.5-matchmaking-lifecycle.md`), `spec/rulings/`, `spec/pending/`, `docs/implicit-states.md`\n\n## Acceptance criteria\n\n- [ ] Ada sends Bea a friend request and cancels it: Bea's `notificationsUnread` (in `GET /api/social` and in the frame) goes from 1 to 0, and her feed still lists the row.\n- [ ] Bea's live social socket gets `notificationGone` with kind `friendRequest` and the request's id, then a `social` frame with the new count.\n- [ ] The same holds for a daily challenge Ada cancels. A challenge past `DAILY_CHALLENGE_TTL_DAYS`, and one an unfriending closed, count 0.\n- [ ] An open request or challenge still counts 1. A request sent again after a cancel counts 1 until it is answered.\n- [ ] The store contract holds Postgres and the in-memory store to the same counts.\n- [ ] The web's tests: the frame parses, and a held toast of that kind and subject goes, while one of another subject or kind stays.\n- [ ] `cargo jackioh spec check` passes with the new ruling and its proving tests.\n\n## Size and risks\n\nMedium: about 15 files, most of the lines tests. The count's statement gains two joins. The subject is text and the ids are uuids, so the joins compare them as text and never cast a subject that may not parse. The frame is additive. A desktop notification already shown cannot be called back; that limit goes in the ruling, as R5476000 states its own.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the unread count leaves out only a dead lobbyInvite (`notifications/store.rs:307-327`, and `invite_open` at `:513-540`), a sender's cancel marks nothing and pushes the friend only the `friends` frame (`social/friends.rs:384-406`, `nudge_friends` in `live.rs:251`), and the toast keeps its row until Dismiss (`NotificationToast.tsx:30-33`), so a withdrawn friend request or daily ch, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "gpt",
+  "cli": "codex",
+  "secret": "",
+  "family": "gpt",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-gpt",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "gpt",
+      "model": "gpt-5.6-sol",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5535: needs a plan; `gpt` (codex, `gpt-5.6-sol`, medium) rates and plans it in a lane of `gpt`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `gpt` (codex, `gpt-5.6-sol`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T10:10:29Z",
+    "claimed_at": "2026-11-30T10:13:45Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5368 skipped: it waits for #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
