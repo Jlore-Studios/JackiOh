@@ -1608,7 +1608,7 @@ pub struct MarketLot {
     pub count: i32,
 }
 
-/// R3869004: the Weapons lot, Stinkyscape's v3–v5 Weapons (#50 to #61): its Weapon-tagged cards but the
+/// R3869004: the Weapons lot, Stinkyscape's mk3–mk5 Weapons (#50 to #61): its Weapon-tagged cards but the
 /// Launchers. Named by id through v0.6.2b.
 pub const MARKETPLACE_WEAPONS: MarketPool = MarketPool::Tagged {
     sets: &[SetName::Stinkyscape],

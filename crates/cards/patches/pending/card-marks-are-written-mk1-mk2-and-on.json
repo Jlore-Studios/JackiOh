@@ -1,7 +1,7 @@
 {
   "title": "Card marks are written mk1, mk2 and on",
   "sources": "issue #5519",
-  "notes": "R5519000: every card of a series of marks is named <Name> mk<N>, a lowercase mk and a numeral with no space, the first card of a series its mark included. Stinkyscape's Beam, Repeater, Cannon and Flak v3 to v5 are mk3 to mk5, its Miner v1 to v5 mk1 to mk5, Paragon Mk1 and Mk2 and Scanning Probe Mk1 and Mk2 mk1 and mk2; Stinkyscape+'s Drone Assembler, Fire Beam and Scourge Mortar v3 to v5 are mk3 to mk5, and Hull Repairer is Hull Repairer mk1 beside Hull Repairer mk2. The cards whose text names one are reworded to the new names: Faction: Golden Accord, Aerelret, Probe Relay and the seven Terminus Starships that come holding a weapon. The Chinese names and texts write the mark the same way. The held Infinite Assault's Heavy Lifter Mk.II is Heavy Lifter mk2, claimed by no fragment while the set is held. No number, keyword or script changes. Claims --visual because the change touches comments under apps/web/src/cards/ that name the cards (R2529000); no card's picture moves.",
+  "notes": "R5519000: every card of a series of marks is named <Name> mk<N>, a lowercase mk and a numeral with no space, the first card of a series its mark included. Stinkyscape's Beam, Repeater, Cannon and Flak v3 to v5 are mk3 to mk5, its Miner v1 to v5 mk1 to mk5, Paragon Mk1 and Mk2 and Scanning Probe Mk1 and Mk2 mk1 and mk2; Stinkyscape+'s Drone Assembler, Fire Beam and Scourge Mortar v3 to v5 are mk3 to mk5, and Hull Repairer is Hull Repairer mk1 beside Hull Repairer mk2. The cards whose text names one are reworded to the new names: Faction: Golden Accord, Aerelret, Probe Relay and the seven Terminus Starships that come holding a weapon. The Chinese names and texts write the mark the same way. The held Infinite Assault's Heavy Lifter Mk.II is Heavy Lifter mk2, claimed by no fragment while the set is held. No number, keyword or script changes.",
   "player": {
     "title": "Card marks, written one way",
     "new": [],
@@ -59,6 +59,5 @@
     "stinkyscapeplus-t-terminus-starship-farthest-shore",
     "stinkyscapeplus-t-terminus-starship-nightfall-covenant",
     "stinkyscapeplus-t-terminus-starship-vacuum-psalm"
-  ],
-  "visual": true
+  ]
 }
