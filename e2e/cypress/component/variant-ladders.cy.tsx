@@ -12,7 +12,7 @@
 //    equipped item is.
 // R3343001: a Legendary's Default draws Extended art at both its levels, its picture past its window across the face, so
 // its two levels are held to one picture inside the face, and the Default's picture is held apart from each other
-// variant's, window to window, on Beam v4, an Epic Unit offered the same art levels, whose Default draws the normal face.
+// variant's, window to window, on Beam mk4, an Epic Unit offered the same art levels, whose Default draws the normal face.
 //
 // Each face is the viewer's own copy (`worn`, below an `OwnCopy`) shown at a level by `FullArtShown`, as the Collection's
 // preview shows one, so the levels stand side by side with no pick written. No `FullArtOwned` is mounted over the faces,
@@ -61,7 +61,7 @@ type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: num
 
 /** The Mother Pancake: a Legendary Unit, one of the 21 full-art cards, offered eight variants; R3343001: its Default draws Extended art. */
 const CARD = "classicplus-012";
-/** R3343001: Beam v4, an Epic Unit offered the same art levels, below Legendary so its Default draws the normal face. */
+/** R3343001: Beam mk4, an Epic Unit offered the same art levels, below Legendary so its Default draws the normal face. */
 const WINDOWED = "stinkyscape-054";
 /** The foil the other seat's copy wears on Full art's signed level. */
 const FOIL = "foil-rainbow";

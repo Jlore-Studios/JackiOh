@@ -39,7 +39,7 @@ pub fn gain_resources(args: GainResourcesArgs) -> Effect {
     gain_resources_with(args, false)
 }
 
-/// R5382003 (Stinkyscape #64 to #66, the Miners v3 to v5, since issue #5382): `gain_resources`, each
+/// R5382003 (Stinkyscape #64 to #66, the Miners mk3 to mk5, since issue #5382): `gain_resources`, each
 /// Resource rolled with the running card's Lucky (`query::lucky_on`), keeping the rarest
 /// (`resources::roll_resource_lucky`).
 pub fn gain_lucky_resources(args: GainResourcesArgs) -> Effect {

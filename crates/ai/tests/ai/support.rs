@@ -105,7 +105,7 @@ fn two_guns_def() -> CardDef {
     }))
 }
 
-/// One of `TWO_GUNS`' Activates, as Cannon v4 declares its own: `amount` damage to a declared enemy Unit.
+/// One of `TWO_GUNS`' Activates, as Cannon mk4 declares its own: `amount` damage to a declared enemy Unit.
 fn gun(id: &str, amount: i32) -> ActivationDecl {
     ActivationDecl {
         id: id.to_string(),

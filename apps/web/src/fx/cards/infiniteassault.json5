@@ -27,7 +27,7 @@
   "infiniteassault-006": { cast: { motif: "bless" } }, // Hotfix
   "infiniteassault-007": { cast: { motif: "conjure", palette: "Tech/rocket" } }, // Bulk Order
   "infiniteassault-008": { cast: { motif: "bolt", palette: "Tech/laser" } }, // Firing Solution
-  "infiniteassault-009": { cry: { motif: "bless" } }, // Heavy Lifter Mk.II
+  "infiniteassault-009": { cry: { motif: "bless" } }, // Heavy Lifter mk2
   "infiniteassault-010": { death: { motif: "conjure", palette: "Tech/rocket" } }, // Assault Carrier
   "infiniteassault-010-1": "none: token, vanilla", // Drone Escort
   "infiniteassault-011": { trigger: { motif: "barrage", palette: "Tech/laser" } }, // Quickgen Turret

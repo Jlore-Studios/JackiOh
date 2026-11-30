@@ -1,4 +1,4 @@
-//! Stinkyscape #50 Beam v3 (SPEC §8.10 row 50). Unit 0/2 → 0/4, Weapon, cost 2, Rare.
+//! Stinkyscape #50 Beam mk3 (SPEC §8.10 row 50). Unit 0/2 → 0/4, Weapon, cost 2, Rare.
 //!   Base:    "Starship Piece
 //!            Activate: Deal {damage} damage to an enemy Unit, with Cleave and Pierce. Has an extra turn
 //!            cooldown." — damage 2 (3 until issue #4440, 4 until issue #4353, 5 until issue #4154)
@@ -131,7 +131,7 @@ pub fn script_v0_5_11() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #50 Beam v3 — SPEC §8.10 row 50, BUILD M12 row S 50 (R1841000, R78).
+// Stinkyscape #50 Beam mk3 — SPEC §8.10 row 50, BUILD M12 row S 50 (R1841000, R78).
 #[cfg(test)]
 mod tests {
     use super::*;

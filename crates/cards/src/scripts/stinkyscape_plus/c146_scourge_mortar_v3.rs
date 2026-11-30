@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #146 Scourge Mortar v3 (Unit 0/2 → 0/4, Weapon, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
+//! SPEC §8.12 S+ #146 Scourge Mortar mk3 (Unit 0/2 → 0/4, Weapon, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
 //!   Base:    "Starship Piece
 //!            Activate: Toxic {toxic} an enemy Unit" — toxic 2
 //!   Radiant: "Starship Piece
@@ -56,7 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #146 Scourge Mortar v3 — SPEC §8.12 row 146 (R3544000; R81, R384, R1086, R1751000, R3540000).
+// S+ #146 Scourge Mortar mk3 — SPEC §8.12 row 146 (R3544000; R81, R384, R1086, R1751000, R3540000).
 #[cfg(test)]
 mod tests {
     use super::*;

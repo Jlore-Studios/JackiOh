@@ -1,5 +1,5 @@
 //! S+ Nightfall Covenant, a Terminus Starship (SPEC §8.12; §6.1 Dormant, Starship; R3539001): 0/0 Unit, Starship
-//! Token, Flying, Ranged. "Dormant until it launches. It comes holding Flak v5 and Vamp Rounds, and can't be
+//! Token, Flying, Ranged. "Dormant until it launches. It comes holding Flak mk5 and Vamp Rounds, and can't be
 //! launched by hand." The Last Voyage and The Far Vagabond summon it holding its loadout; its script is the shared
 //! Terminus hull (`c080_the_last_voyage::terminus_hull`).
 
@@ -7,7 +7,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-terminus-starship-nightfall-covenant";
 
-const FLAK: &str = "stinkyscape-061"; // Flak v5
+const FLAK: &str = "stinkyscape-061"; // Flak mk5
 const VAMP: &str = "stinkyscape-122"; // Vamp Rounds
 
 /// R3539001: the fixed loadout it comes holding: 5 mana of Starship Pieces (issue #3951; its loadout

@@ -31,7 +31,7 @@ const ANCHORS: readonly BusyBoardUnit[] = [
   { defId: "stinkyscape-116", lane: 1 },
   /** Tylannt: the Mythic anchor (Tradable only, so no loop: see the loop assert below). */
   { defId: "stinkyscape-006", lane: 2 },
-  /** Paragon Mk2: the Legendary charger (Flying, Ranged, Charge while it can act). */
+  /** Paragon mk2: the Legendary charger (Flying, Ranged, Charge while it can act). */
   { defId: "stinkyscape-073", lane: 3 },
 ];
 

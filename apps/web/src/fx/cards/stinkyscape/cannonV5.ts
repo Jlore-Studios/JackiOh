@@ -1,4 +1,4 @@
-// R3395000: Stinkyscape #60 Cannon v5 (`stinkyscape-060`, entrance "breechLock", bespoke "cannonShell", a
+// R3395000: Stinkyscape #60 Cannon mk5 (`stinkyscape-060`, entrance "breechLock", bespoke "cannonShell", a
 // smoke curl on its tile), a Legendary Unit's signature. A single colossal barrel swings down into its zone
 // and locks with a clang as the breech slides a shell home. At its Activate the recoil jolts the board, and
 // one huge glowing shell arcs across to burst on its target in a crater ring and a heavy shake. It keys on

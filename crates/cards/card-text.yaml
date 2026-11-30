@@ -4943,174 +4943,174 @@ stinkyscape-049: # Spacemine
     name: 太空雷
     base: "星舰部件\n亡语：对{targets}个随机敌人造成等同于其攻击力的伤害。"
     radiant: "星舰部件\n亡语：对{targets}个随机敌人造成等同于其攻击力的伤害。"
-stinkyscape-050: # Beam v3
+stinkyscape-050: # Beam mk3
   flavour: A beam so wide it clips the neighbours. Nobody complains twice.
   voice:
     play: Beam emitter calibrated.
     attack: Sweeping fire.
     death: Emitter cracked.
   zh:
-    name: 光束炮v3
+    name: 光束炮mk3
     base: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害，具有顺劈和穿透。使用后，你的下个回合无法使用。"
     radiant: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害，具有顺劈和穿透。使用后，你的下个回合无法使用。"
-stinkyscape-051: # Repeater v3
+stinkyscape-051: # Repeater mk3
   flavour: Small rounds, short bursts, very long arguments with the quartermaster.
   voice:
     play: Repeater loaded and ready.
     attack: Rat-a-tat!
     death: Jammed again.
   zh:
-    name: 连发炮v3
+    name: 连发炮mk3
     base: "星舰部件\n激活3：对一个敌方单位造成{damage}点伤害，具有穿透。"
     radiant: "星舰部件\n激活3：对一个敌方单位造成{damage}点伤害，具有穿透。"
-stinkyscape-052: # Cannon v3
+stinkyscape-052: # Cannon mk3
   flavour: One barrel, one shell, one very loud opinion.
   voice:
     play: Cannon in position.
     attack: Fire one!
     death: Barrel split.
   zh:
-    name: 加农炮v3
+    name: 加农炮mk3
     base: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害。"
     radiant: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害。"
-stinkyscape-053: # Flak v3
+stinkyscape-053: # Flak mk3
   flavour: Fills the sky with shrapnel and the crew with confidence.
   voice:
     play: Flak battery armed.
     attack: Fill the sky!
     death: Battery silent.
   zh:
-    name: 高射炮v3
+    name: 高射炮mk3
     base: "星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害。"
     radiant: "幸运1，星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害。"
-stinkyscape-054: # Beam v4
+stinkyscape-054: # Beam mk4
   flavour: The fourth model. The first three are in a museum, and so is the museum.
   voice:
     play: Beam array online.
     attack: Wide sweep.
     death: Array offline.
   zh:
-    name: 光束炮v4
+    name: 光束炮mk4
     base: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害，具有顺劈和穿透。使用后，你的下个回合无法使用。"
     radiant: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害，具有顺劈和穿透。使用后，你的下个回合无法使用。"
-stinkyscape-055: # Repeater v4
+stinkyscape-055: # Repeater mk4
   flavour: Six bursts a turn, because the manual said five and nobody reads manuals.
   voice:
     play: Repeater spun up.
     attack: Rapid fire!
     death: Out of belts.
   zh:
-    name: 连发炮v4
+    name: 连发炮mk4
     base: "星舰部件\n激活4：对一个敌方单位造成{damage}点伤害，具有穿透。"
     radiant: "星舰部件\n激活4：对一个敌方单位造成{damage}点伤害，具有穿透。"
-stinkyscape-056: # Cannon v4
+stinkyscape-056: # Cannon mk4
   flavour: Heavier shells, longer barrel, the same very loud opinion.
   voice:
     play: Heavy cannon locked in.
     attack: Fire for effect!
     death: Breech failure.
   zh:
-    name: 加农炮v4
+    name: 加农炮mk4
     base: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害。"
     radiant: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害。"
-stinkyscape-057: # Flak v4
+stinkyscape-057: # Flak mk4
   flavour: Two volleys of everything, everywhere, all at once.
   voice:
     play: Double flak online.
     attack: Second volley!
     death: Guns cold.
   zh:
-    name: 高射炮v4
+    name: 高射炮mk4
     base: "星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复两次。"
     radiant: "幸运1，星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复两次。"
-stinkyscape-058: # Beam v5
+stinkyscape-058: # Beam mk5
   flavour: Takes a full day to cool. Takes a full fleet to survive.
   voice:
     play: Capital beam ready.
     attack: Burn them all.
     death: Core meltdown.
   zh:
-    name: 光束炮v5
+    name: 光束炮mk5
     base: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害，具有顺劈和穿透。使用后，你的下个回合无法使用。"
     radiant: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害，具有顺劈和穿透。使用后，你的下个回合无法使用。"
-stinkyscape-059: # Repeater v5
+stinkyscape-059: # Repeater mk5
   flavour: The barrels glow orange by the third burst, and that is the good part.
   voice:
     play: Heavy repeater online.
     attack: Hose them down!
     death: Barrels melted.
   zh:
-    name: 连发炮v5
+    name: 连发炮mk5
     base: "星舰部件\n激活3：对一个敌方单位造成{damage}点伤害，具有穿透。"
     radiant: "星舰部件\n激活3：对一个敌方单位造成{damage}点伤害，具有穿透。"
-stinkyscape-060: # Cannon v5
+stinkyscape-060: # Cannon mk5
   flavour: Its shells have names. Its crew does not.
   voice:
     play: Siege cannon primed.
     attack: Shell away!
     death: Recoil was too much.
   zh:
-    name: 加农炮v5
+    name: 加农炮mk5
     base: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害。"
     radiant: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害。"
-stinkyscape-061: # Flak v5
+stinkyscape-061: # Flak mk5
   flavour: Three volleys, then a moment of silence for whatever was flying.
   voice:
     play: Triple flak, all barrels.
     attack: Clear the sky!
     death: Last volley spent.
   zh:
-    name: 高射炮v5
+    name: 高射炮mk5
     base: "星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复三次。"
     radiant: "幸运1，星舰部件\n激活3：对每个敌方单位造成随机{least}到{most}点伤害，重复三次。"
-stinkyscape-062: # Miner v1
+stinkyscape-062: # Miner mk1
   flavour: Pocket-sized, solar-powered, and convinced every rock is worth something.
   voice:
     play: Tiny drill, big dreams.
     attack: Poke!
     death: Drill bit snapped.
   zh:
-    name: 采矿机v1
+    name: 采矿机mk1
     base: "星舰部件\n激活：获得一个随机臭臭星景资源。使用后，你的下个回合无法使用。"
     radiant: "星舰部件\n激活：获得一个随机光辉臭臭星景资源。使用后，你的下个回合无法使用。"
-stinkyscape-063: # Miner v2
+stinkyscape-063: # Miner mk2
   flavour: The second model added a headlamp. Productivity doubled, morale tripled.
   voice:
     play: Headlamp on. Let's dig.
     attack: Chip away!
     death: Cave-in!
   zh:
-    name: 采矿机v2
+    name: 采矿机mk2
     base: "星舰部件\n激活：获得一个随机臭臭星景资源。"
     radiant: "星舰部件\n激活：获得一个随机光辉臭臭星景资源。"
-stinkyscape-064: # Miner v3
+stinkyscape-064: # Miner mk3
   flavour: Twin drills, twin hauls, twin complaints about the union rules.
   voice:
     play: Twin drills, spinning up.
     attack: Drill through!
     death: Both drills down.
   zh:
-    name: 采矿机v3
+    name: 采矿机mk3
     base: "幸运1，星舰部件\n激活：获得一个随机臭臭星景资源。"
     radiant: "幸运1，星舰部件\n激活：获得一个随机光辉臭臭星景资源。"
-stinkyscape-065: # Miner v4
+stinkyscape-065: # Miner mk4
   flavour: Mines faster than the market can lower the price.
   voice:
     play: Strip mining, full speed.
     attack: Break it open!
     death: Claim abandoned.
   zh:
-    name: 采矿机v4
+    name: 采矿机mk4
     base: "幸运1，星舰部件\n激活2：获得一个随机臭臭星景资源。"
     radiant: "幸运1，星舰部件\n激活2：获得一个随机光辉臭臭星景资源。"
-stinkyscape-066: # Miner v5
+stinkyscape-066: # Miner mk5
   flavour: An asteroid goes in one end and a fortune comes out the other.
   voice:
     play: Industrial rig, online and hungry.
     attack: Grind it down!
     death: The rig is scrap.
   zh:
-    name: 采矿机v5
+    name: 采矿机mk5
     base: "幸运2，星舰部件\n激活3：获得一个随机臭臭星景资源。"
     radiant: "幸运2，星舰部件\n激活3：获得一个随机光辉臭臭星景资源。"
 stinkyscape-067: # Tractor Beam
@@ -5163,24 +5163,24 @@ stinkyscape-071: # A'Zoth
     name: 阿佐斯
     base: 战吼：从你的墓地中召唤每个具有战吼的单位。以随机目标触发它们各自的战吼。
     radiant: 战吼：从你的墓地中召唤每个具有战吼的单位。以随机目标触发它们各自的战吼{repeats}次。
-stinkyscape-072: # Paragon Mk1
+stinkyscape-072: # Paragon mk1
   flavour: Strikes from afar, flies away, files the paperwork from orbit.
   voice:
     play: Paragon on station.
     attack: Clean shot.
     death: Lost the Paragon!
   zh:
-    name: 典范Mk1
+    name: 典范mk1
     base: 冲锋，飞行，远程
     radiant: 冲锋，飞行，远程，穿透
-stinkyscape-073: # Paragon Mk2
-  flavour: The Mk2 came with a shield, a better engine, and a much worse attitude.
+stinkyscape-073: # Paragon mk2
+  flavour: The mk2 came with a shield, a better engine, and a much worse attitude.
   voice:
     play: Paragon Mark Two, weapons free.
     attack: Precision strike.
     death: Shield's gone. Mayday!
   zh:
-    name: 典范Mk2
+    name: 典范mk2
     base: 冲锋，飞行，远程，圣盾
     radiant: 冲锋，飞行，远程，穿透，圣盾
 stinkyscape-074: # Paragon-X
@@ -6081,8 +6081,8 @@ stinkyscape-160: # Faction: Golden Accord
     cast: Signed, sealed and golden.
   zh:
     name: 阵营：黄金协定
-    base: 将典范Mk1、典范Mk2、典范-X和猎鹰各一张置入你的手牌。
-    radiant: 将典范Mk1、典范Mk2、典范-X和猎鹰的光辉版各一张置入你的手牌。
+    base: 将典范mk1、典范mk2、典范-X和猎鹰各一张置入你的手牌。
+    radiant: 将典范mk1、典范mk2、典范-X和猎鹰的光辉版各一张置入你的手牌。
 stinkyscape-161: # Faction: Pegasus
   flavour: Wings, style and a very expensive tailor.
   voice:
@@ -6123,23 +6123,23 @@ stinkyscape-165: # The Trade Union
     name: 贸易联盟
     base: "可交易\n光环：你手牌中的牌具有可交易。你每回合最多可以交易{trades}张牌。"
     radiant: "可交易\n光环：你手牌中的牌具有可交易。你每回合最多可以交易{trades}张牌。"
-stinkyscape-166: # Scanning Probe Mk1
+stinkyscape-166: # Scanning Probe mk1
   flavour: Ping. Nothing. Ping. Nothing. Ping. Wait, what was that?
   voice:
     cast: Scanning. Something is out there.
   zh:
-    name: 扫描探测器Mk1
+    name: 扫描探测器mk1
     base: "有5%的几率将一张光辉发现异常！置入你的手牌。\n改为有20%的几率将一张发现异常！置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
     radiant: "幸运1\n有5%的几率将一张光辉发现异常！置入你的手牌。\n改为有20%的几率将一张发现异常！置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
     previews:
       "5% chance": "5%的几率"
       "20% chance": "20%的几率"
-stinkyscape-167: # Scanning Probe Mk2
+stinkyscape-167: # Scanning Probe mk2
   flavour: Twice the antenna, half the patience.
   voice:
     cast: Deep scan engaged. Listening.
   zh:
-    name: 扫描探测器Mk2
+    name: 扫描探测器mk2
     base: "幸运1\n有5%的几率将一张光辉发现异常！置入你的手牌。\n改为有20%的几率将一张发现异常！置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
     radiant: "幸运3\n有5%的几率将一张光辉发现异常！置入你的手牌。\n改为有20%的几率将一张发现异常！置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
     previews:
@@ -6221,8 +6221,8 @@ stinkyscape-174: # Aerelret
     cast: Fleet decloaking. Engage.
   zh:
     name: 艾雷尔雷特
-    base: 当一个敌方单位攻击时，有{chance}%的几率揭示：召唤一个曲速干扰器，然后召唤{paragons}个典范Mk1。该攻击照常进行。
-    radiant: 当一个敌方单位攻击时，有{chance}%的几率揭示：召唤一个光辉曲速干扰器，然后召唤{paragons}个光辉典范Mk1。该攻击照常进行。
+    base: 当一个敌方单位攻击时，有{chance}%的几率揭示：召唤一个曲速干扰器，然后召唤{paragons}个典范mk1。该攻击照常进行。
+    radiant: 当一个敌方单位攻击时，有{chance}%的几率揭示：召唤一个光辉曲速干扰器，然后召唤{paragons}个光辉典范mk1。该攻击照常进行。
 stinkyscape-175: # Frost Module
   flavour: Keeps the drinks cold and the enemy colder.
   voice:
@@ -6415,8 +6415,8 @@ stinkyscape-t-ai-06: # Probe Relay
     cast: Relaying probes. Signal is strong.
   zh:
     name: 探测器中继
-    base: 将2张扫描探测器Mk1置入你的手牌。它们的法力值消耗为(0)。
-    radiant: 将2张扫描探测器Mk2置入你的手牌。它们的法力值消耗为(0)。
+    base: 将2张扫描探测器mk1置入你的手牌。它们的法力值消耗为(0)。
+    radiant: 将2张扫描探测器mk2置入你的手牌。它们的法力值消耗为(0)。
 stinkyscape-t-ai-07: # Combat Subroutine
   flavour: if threat then fight; else fight anyway
   voice:
@@ -7105,34 +7105,34 @@ stinkyscapeplus-007: # Churnwalker
     name: 搅拌行者
     base: "献祭1，护甲4\n战吼：选择一项。\n将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位也受到相同的伤害。\n将所有友方单位锁链相连，当其中一个受到伤害时，伤害由所有友方单位平分，向下取整。"
     radiant: "献祭1，护甲8\n战吼：选择一项。\n将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位也受到相同的伤害。\n将所有友方单位锁链相连，当其中一个受到伤害时，伤害由所有友方单位平分，向下取整。"
-stinkyscapeplus-008: # Drone Assembler v3
+stinkyscapeplus-008: # Drone Assembler mk3
   flavour: Version three still smells of the factory and ships with a manual made entirely of rumours.
   voice:
     play: Assembly line, go!
     attack: Drones, deploy!
     death: Line stopped.
   zh:
-    name: 无人机组装器v3
+    name: 无人机组装器mk3
     base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。"
     radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。"
-stinkyscapeplus-009: # Drone Assembler v4
+stinkyscapeplus-009: # Drone Assembler mk4
   flavour: Version four fixed the bugs. Version five will fix the fix.
   voice:
     play: Version four, now with more drones.
     attack: Launch the swarm!
     death: Rolling back to version three.
   zh:
-    name: 无人机组装器v4
+    name: 无人机组装器mk4
     base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。\n激活：指定一个敌人，召唤一个无人截击机攻击它。"
     radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。"
-stinkyscapeplus-010: # Drone Assembler v5
+stinkyscapeplus-010: # Drone Assembler mk5
   flavour: By version five the drones had a union, a mascot and a retirement plan.
   voice:
     play: Version five. Fully loaded.
     attack: Interceptor, away!
     death: Reverting. Please wait.
   zh:
-    name: 无人机组装器v5
+    name: 无人机组装器mk5
     base: "星舰部件\n激活2：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
     radiant: "星舰部件\n激活2：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
 stinkyscapeplus-011: # Energy Booster
@@ -7165,14 +7165,14 @@ stinkyscapeplus-013: # Shield Repairer
     name: 护盾修复器
     base: "星舰部件\n回合结束时：获得圣盾。"
     radiant: "星舰部件，圣盾\n回合结束时：获得圣盾。"
-stinkyscapeplus-014: # Hull Repairer
+stinkyscapeplus-014: # Hull Repairer mk1
   flavour: Armed with duct tape and a sincere belief that duct tape is a hull.
   voice:
     play: Patching the hull, as usual.
     attack: Tape it up!
     death: Hull's on its own.
   zh:
-    name: 船体修复器
+    name: 船体修复器mk1
     base: "星舰部件\n回合结束时：为此单位恢复{health}点生命值。"
     radiant: "星舰部件\n回合结束时：为此单位恢复{health}点生命值。"
 stinkyscapeplus-015: # Hull Repairer mk2
@@ -8457,64 +8457,64 @@ stinkyscapeplus-142-2: # Swarm Golem
     name: 虫群魔像
     base: "突袭\n此单位攻击后，召唤一张已进化的虫群牌。"
     radiant: "突袭\n此单位攻击后，召唤一张已进化的光辉虫群牌。"
-stinkyscapeplus-143: # Fire Beam v3
+stinkyscapeplus-143: # Fire Beam mk3
   flavour: Version three fixed the typo in the manual and not much else.
   voice:
     play: Beam online. Please stand there.
     attack: Pew, but hotter!
     death: Beam offline.
   zh:
-    name: 火焰光束v3
+    name: 火焰光束mk3
     base: "星舰部件\n激活：对一个敌方单位施加燃烧{burn}，顺劈。"
     radiant: "星舰部件\n激活：对一个敌方单位施加燃烧{burn}，顺劈。"
-stinkyscapeplus-144: # Fire Beam v4
+stinkyscapeplus-144: # Fire Beam mk4
   flavour: Version four adds a warning label. It is aimed at the wrong end.
   voice:
     play: Now with a warning label.
     attack: Warm regards!
     death: Warranty void.
   zh:
-    name: 火焰光束v4
+    name: 火焰光束mk4
     base: "星舰部件\n激活：对一个敌方单位施加燃烧{burn}，顺劈。"
     radiant: "星舰部件\n激活：对一个敌方单位施加燃烧{burn}，顺劈。"
-stinkyscapeplus-145: # Fire Beam v5
+stinkyscapeplus-145: # Fire Beam mk5
   flavour: Version five is version four with a longer beam and a shorter temper.
   voice:
     play: Longer beam. Shorter temper.
     attack: Mind the beam!
     death: Out of fuel.
   zh:
-    name: 火焰光束v5
+    name: 火焰光束mk5
     base: "星舰部件\n激活：对一个敌方单位施加燃烧{burn}，顺劈。"
     radiant: "星舰部件\n激活2：对一个敌方单位施加燃烧{burn}，顺劈。"
-stinkyscapeplus-146: # Scourge Mortar v3
+stinkyscapeplus-146: # Scourge Mortar mk3
   flavour: It lobs a gentle suggestion over the wall. The suggestion is a swamp.
   voice:
     play: Lobbing opinions over the wall.
     attack: Incoming gloop!
     death: Jammed. Sorry.
   zh:
-    name: 灾厄迫击炮v3
+    name: 灾厄迫击炮mk3
     base: "星舰部件\n激活：对一个敌方单位施加毒素{toxic}。"
     radiant: "星舰部件\n激活2：对一个敌方单位施加毒素{toxic}。"
-stinkyscapeplus-147: # Scourge Mortar v4
+stinkyscapeplus-147: # Scourge Mortar mk4
   flavour: Lobbed with care, received with a cough.
   voice:
     play: Gentle mortar, firm sneeze.
     attack: Bless you!
     death: Cough, cough, done.
   zh:
-    name: 灾厄迫击炮v4
+    name: 灾厄迫击炮mk4
     base: "星舰部件\n激活：对一个敌方单位施加毒素{toxic}。"
     radiant: "星舰部件\n激活2：对一个敌方单位施加毒素{toxic}。"
-stinkyscapeplus-148: # Scourge Mortar v5
+stinkyscapeplus-148: # Scourge Mortar mk5
   flavour: Fifth edition, same recipe, bigger pot.
   voice:
     play: Fifth time's the sludge.
     attack: Sludge away!
     death: The pot's empty.
   zh:
-    name: 灾厄迫击炮v5
+    name: 灾厄迫击炮mk5
     base: "星舰部件\n激活：对一个敌方单位施加毒素{toxic}。"
     radiant: "星舰部件\n激活2：对一个敌方单位施加毒素{toxic}。"
 stinkyscapeplus-149: # Flaming Rounds
@@ -8776,8 +8776,8 @@ stinkyscapeplus-t-terminus-starship-entropys-wake: # Entropy's Wake
     death: Order restored. Sadly.
   zh:
     name: 熵之尾迹
-    base: "飞行，远程\n休眠直到发射。它携带着分解者和高射炮v4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉分解者和光辉高射炮v4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着分解者和高射炮mk4，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉分解者和光辉高射炮mk4，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-red-giant-requiem: # Red Giant Requiem
   flavour: A funeral for a sun, with the sun in attendance.
   voice:
@@ -8786,8 +8786,8 @@ stinkyscapeplus-t-terminus-starship-red-giant-requiem: # Red Giant Requiem
     death: Sun sets. Curtain.
   zh:
     name: 红巨星安魂曲
-    base: "飞行，远程\n休眠直到发射。它携带着加农炮v5和超级电容，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮v5和光辉超级电容，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着加农炮mk5和超级电容，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮mk5和光辉超级电容，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-cold-exodus: # Cold Exodus
   flavour: Left in a hurry and in layers.
   voice:
@@ -8796,8 +8796,8 @@ stinkyscapeplus-t-terminus-starship-cold-exodus: # Cold Exodus
     death: Frozen out.
   zh:
     name: 寒冰大迁徙
-    base: "飞行，远程\n休眠直到发射。它携带着冰霜模块、反射装甲和光束炮v4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉冰霜模块、光辉反射装甲和光辉光束炮v4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着冰霜模块、反射装甲和光束炮mk4，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉冰霜模块、光辉反射装甲和光辉光束炮mk4，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-omega-drift: # Omega Drift
   flavour: No destination, just a very firm sense of direction.
   voice:
@@ -8806,8 +8806,8 @@ stinkyscapeplus-t-terminus-starship-omega-drift: # Omega Drift
     death: Drift over.
   zh:
     name: 欧米茄漂流
-    base: "飞行，远程\n休眠直到发射。它携带着光束炮v5和曲速场增幅器，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉光束炮v5和光辉曲速场增幅器，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着光束炮mk5和曲速场增幅器，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉光束炮mk5和光辉曲速场增幅器，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-farthest-shore: # Farthest Shore
   flavour: Nobody has returned to describe it, and the reviews are glowing.
   voice:
@@ -8816,8 +8816,8 @@ stinkyscapeplus-t-terminus-starship-farthest-shore: # Farthest Shore
     death: Nobody returned. Again.
   zh:
     name: 最远之岸
-    base: "飞行，远程\n休眠直到发射。它携带着连发炮v5、超级电容和治疗舱，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉连发炮v5、光辉超级电容和光辉治疗舱，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着连发炮mk5、超级电容和治疗舱，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉连发炮mk5、光辉超级电容和光辉治疗舱，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-nightfall-covenant: # Nightfall Covenant
   flavour: Signed in the dark, so nobody read the clauses.
   voice:
@@ -8826,8 +8826,8 @@ stinkyscapeplus-t-terminus-starship-nightfall-covenant: # Nightfall Covenant
     death: Covenant void.
   zh:
     name: 夜幕盟约
-    base: "飞行，远程\n休眠直到发射。它携带着高射炮v5和吸血弹，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉高射炮v5和光辉吸血弹，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着高射炮mk5和吸血弹，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉高射炮mk5和光辉吸血弹，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-vacuum-psalm: # Vacuum Psalm
   flavour: A hymn nobody can hear, sung very loudly.
   voice:
@@ -8836,8 +8836,8 @@ stinkyscapeplus-t-terminus-starship-vacuum-psalm: # Vacuum Psalm
     death: Silence. Finally.
   zh:
     name: 真空圣咏
-    base: "飞行，远程\n休眠直到发射。它携带着加农炮v3、光束炮v3和高射炮v3，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮v3、光辉光束炮v3和光辉高射炮v3，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着加农炮mk3、光束炮mk3和高射炮mk3，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮mk3、光辉光束炮mk3和光辉高射炮mk3，且无法手动发射。"
 stinkyscapeplus-t-ai-01: # Hallucinated Kiwi
   flavour: It was definitely a kiwi. The kiwi disagrees.
   voice:
@@ -11127,14 +11127,14 @@ infiniteassault-008: # Firing Solution
     name: 射击诸元
     base: 对一个单位造成{damage}点伤害。如果它死亡，将一张随机无限突击法术牌置入你的手牌。
     radiant: 对一个单位造成{damage}点伤害。如果它死亡，将一张随机无限突击法术牌置入你的手牌。
-infiniteassault-009: # Heavy Lifter Mk.II
-  flavour: Mk.I was recalled. Mk.II skipped testing, so nothing can be proven.
+infiniteassault-009: # Heavy Lifter mk2
+  flavour: The mk1 was recalled. The mk2 skipped testing, so nothing can be proven.
   voice:
     play: Mark two, now with fewer recalls.
     attack: Lifting!
     death: Load limit exceeded.
   zh:
-    name: 重型举升机Mk.II
+    name: 重型举升机mk2
     base: "嘲讽\n战吼：使你的其他生成单位获得+{buff}/+{buff}。"
     radiant: "嘲讽\n战吼：使你的其他生成单位获得+{buff}/+{buff}。"
 infiniteassault-010: # Assault Carrier

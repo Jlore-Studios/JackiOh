@@ -1,13 +1,13 @@
 //! S #174 Aerelret (SPEC §8.10 row 174; R1849009, R1875002): (4) Trap, Epic, of the Stinkyscape set.
 //!   Base:    "{chance}% chance to reveal when an enemy Unit attacks: Summon a Warp Disruptor, then
-//!            {paragons|Paragon Mk1|Paragon Mk1s}. The attack goes on."
+//!            {paragons|Paragon mk1|Paragon mk1s}. The attack goes on."
 //!   Radiant: the same, every summon Radiant.
 //! Engine: S #22 Gatinsir's chance to reveal (`revealChance`, R1849009) on an attack an enemy Unit
 //! declares, never a forced one (R121, R1875002): a hit fires it in §4.2 step 4's trap window, before
 //! the combat. It summons an S #23 Warp Disruptor into its controller's open backrow zone, then
-//! {paragons} S #72 Paragon Mk1s (5/1 Units with Charge, Flying and Ranged) into open unit zones
+//! {paragons} S #72 Paragon mk1s (5/1 Units with Charge, Flying and Ranged) into open unit zones
 //! (R64), as many as fit, no Cry (R1); the attack then goes on as declared (ST9's AMBUSH, R1875002).
-//! Radiant: all six Radiant (Paragon Mk1 10/2 with Pierce). Tunes: chance 30 ↑ (step 10, max 100),
+//! Radiant: all six Radiant (Paragon mk1 10/2 with Pierce). Tunes: chance 30 ↑ (step 10, max 100),
 //! paragons 5 ↑.
 
 use jackioh_engine::effects::summon;
@@ -15,7 +15,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-174";
 
-/// S #23 Warp Disruptor and S #72 Paragon Mk1, what it summons.
+/// S #23 Warp Disruptor and S #72 Paragon mk1, what it summons.
 const WARP_DISRUPTOR: &str = "stinkyscape-023";
 const PARAGON_MK1: &str = "stinkyscape-072";
 

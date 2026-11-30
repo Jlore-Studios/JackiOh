@@ -3,7 +3,7 @@
 //!   Radiant: "Give an enemy Unit Toxic 2."
 //! Engine: a (1) Spell, Fruit, AI, Token (no printed rarity, R482). The enemy Unit is a declared target (R81),
 //!   never a hero; with none on the board the Spell plays and fizzles (R90). The `toxic` verb (as #146 Scourge
-//!   Mortar v3's) adds the Toxic and deals no damage (R3540000); it ticks at its controller's turn start
+//!   Mortar mk3's) adds the Toxic and deals no damage (R3540000); it ticks at its controller's turn start
 //!   (R3540001). Declares no numbers (R482: its numbers are the script's).
 
 use jackioh_engine::effects::{AfflictArgs, TargetSpec, toxic};

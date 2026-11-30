@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 167 Scanning Probe Mk2 (row S 167; §2.4, §6.1 Lucky, §6.3; R987, R1438,
+//! SPEC §8.10 Stinkyscape 167 Scanning Probe mk2 (row S 167; §2.4, §6.1 Lucky, §6.3; R987, R1438,
 //! R1855003). (2) Spell, Rare, a card of the Stinkyscape set.
 //!   Base:    "Lucky 1 / 5% chance to add a Radiant Anomaly Found! to your hand. / 20% chance to add an
 //!            Anomaly Found! to your hand instead. / Otherwise, your future Scanning Probes have +1% and
@@ -35,7 +35,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #167 Scanning Probe Mk2 — SPEC §8.10 row S 167, BUILD M12 row S 167. (R1855003).
+// S #167 Scanning Probe mk2 — SPEC §8.10 row S 167, BUILD M12 row S 167. (R1855003).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::anomaly_chances;
@@ -153,7 +153,7 @@ mod tests {
         }
     }
 
-    /// R2476000: in hand, the Mk2 previews the chances its scan rolls at as the Mk1 does: 5 and 20, and
+    /// R2476000: in hand, the mk2 previews the chances its scan rolls at as the mk1 does: 5 and 20, and
     /// 6 and 24 after a miss of either Probe's.
     #[test]
     fn r2476000_in_hand_it_previews_the_chances_its_misses_have_grown_to() {

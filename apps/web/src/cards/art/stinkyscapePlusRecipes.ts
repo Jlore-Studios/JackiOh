@@ -25,7 +25,7 @@ export const STINKY_PLUS_SCENE_CARDS: readonly (readonly [string, PlusFamily, Pl
   ["stinkyscapeplus-004", "human", "Legendary"], // Profe Yates
   ["stinkyscapeplus-005", "human", "Legendary"], // Dingleberry Droat
   ["stinkyscapeplus-007", "spell", "Legendary"], // Churnwalker
-  ["stinkyscapeplus-010", "spell", "Legendary"], // Drone Assembler v5
+  ["stinkyscapeplus-010", "spell", "Legendary"], // Drone Assembler mk5
   ["stinkyscapeplus-033", "human", "Legendary"], // True Conservative
   ["stinkyscapeplus-045", "mindustrial", "Legendary"], // Surge Alloy
   ["stinkyscapeplus-052", "mindustrial", "Legendary"], // Airblast Drill
@@ -56,8 +56,8 @@ export const STINKY_PLUS_SCENE_CARDS: readonly (readonly [string, PlusFamily, Pl
   ["stinkyscapeplus-133", "mindustrial", "Mythic"], // Great Paperclip Theory III
   ["stinkyscapeplus-139", "mindustrial", "Legendary"], // Operation Omega
   ["stinkyscapeplus-142", "spell", "Legendary"], // Call to Chaos (Mindustrial-Swarm Edition)
-  ["stinkyscapeplus-145", "spell", "Legendary"], // Fire Beam v5
-  ["stinkyscapeplus-148", "spell", "Legendary"], // Scourge Mortar v5
+  ["stinkyscapeplus-145", "spell", "Legendary"], // Fire Beam mk5
+  ["stinkyscapeplus-148", "spell", "Legendary"], // Scourge Mortar mk5
   ["stinkyscapeplus-155", "spell", "Mythic"], // The Far Vagabond
   ["stinkyscapeplus-157", "spell", "Legendary"], // Phantom Shipyard
   ["stinkyscapeplus-160", "spell", "Legendary"], // Icarus

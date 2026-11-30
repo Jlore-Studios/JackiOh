@@ -665,15 +665,15 @@ describe("R3045000: a Starship keeps its hull's name", () => {
   const hull = def(DORMANT_STARSHIP_ID);
   const MINER = "stinkyscape-062";
   const BEAM = "stinkyscape-050";
-  // The engine joins the names of a Starship's pieces onto the hull's: "Dormant Starship + Miner v1 + Beam v3".
+  // The engine joins the names of a Starship's pieces onto the hull's: "Dormant Starship + Miner mk1 + Beam mk3".
   const once = fusedDef([hull, def(MINER)], 1);
   const twice = fusedDef([once, def(BEAM)], 2);
   const pieces = [{ defId: MINER, radiant: false }, { defId: BEAM, radiant: false }];
 
   it("R3045000 the hull's name is the catalog's, and a fusion's definition keeps the engine's joined name", () => {
     expect(hull.name).toBe(DORMANT_STARSHIP_NAME);
-    expect(once.name).toBe("Dormant Starship + Miner v1");
-    expect(twice.name).toBe("Dormant Starship + Miner v1 + Beam v3");
+    expect(once.name).toBe("Dormant Starship + Miner mk1");
+    expect(twice.name).toBe("Dormant Starship + Miner mk1 + Beam mk3");
   });
 
   it("R3045000 a fused Dormant Starship in play is named Dormant Starship", () => {

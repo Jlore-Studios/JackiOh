@@ -68,11 +68,11 @@ mod tests {
         }
     }
 
-    /// R4154001: a Scourge Mortar v3's Toxic adds nothing to a Leg, on either face, while it still Toxics a
+    /// R4154001: a Scourge Mortar mk3's Toxic adds nothing to a Leg, on either face, while it still Toxics a
     /// Unit beside it.
     #[test]
     fn r4154001_a_leg_takes_no_toxic() {
-        const MORTAR: &str = "stinkyscapeplus-146"; // Scourge Mortar v3: the Toxic
+        const MORTAR: &str = "stinkyscapeplus-146"; // Scourge Mortar mk3: the Toxic
         const TOUGH: &str = "stand-in (1) 2/30";
         for radiant in [false, true] {
             let mut s = weapon_board(

@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #9 Heavy Lifter Mk.II ((3) Unit, Common, 5/7 → 10/14), a card of the held Infinite Assault set (R4577000).
+//! SPEC §8.13 IA #9 Heavy Lifter mk2 ((3) Unit, Common, 5/7 → 10/14), a card of the held Infinite Assault set (R4577000).
 //!   Base:    "Taunt\nCry: Give your other Created Units +{buff}/+{buff}." (buff 1)
 //!   Radiant: "Taunt\nCry: Give your other Created Units +{buff}/+{buff}." (buff 2)
 //!
@@ -33,7 +33,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #9 Heavy Lifter Mk.II — SPEC §8.13 row 9.
+// IA #9 Heavy Lifter mk2 — SPEC §8.13 row 9.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -87,7 +87,7 @@ export const MODULE_KINDS: Readonly<Record<ModuleKind, KindSpec>> = Object.fromE
   ...kinds("pod", "flank", "hangar", { spare: "#9aa8b8" }),
 ]) as Record<ModuleKind, KindSpec>;
 
-/** The kinds whose tiers climb a ladder (v1 to v5), drawn bigger and busier each step, their tier in chevrons. */
+/** The kinds whose tiers climb a ladder (mk1 to mk5), drawn bigger and busier each step, their tier in chevrons. */
 export const LADDERED_KINDS: ReadonlySet<ModuleKind> = new Set<ModuleKind>(["beam", "repeater", "cannon", "flak", "drill"]);
 
 export const MODULE_TIER_MAX = 5;

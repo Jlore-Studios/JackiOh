@@ -716,7 +716,7 @@ describe("R3045000 a fused Dormant Starship is named for its hull in the log", (
   });
 
   it("R3045000 the fused line names the Dormant Starship, not the pieces the engine joined onto its name", () => {
-    expect(once.name).toBe("Dormant Starship + Miner v1");
+    expect(once.name).toBe("Dormant Starship + Miner mk1");
     expect(kept(once)?.text.full).toBe("2 cards fused into Dormant Starship");
     expect(kept(twice)?.text.full).toBe("2 cards fused into Dormant Starship");
     // The face that line opens is the Starship's too.

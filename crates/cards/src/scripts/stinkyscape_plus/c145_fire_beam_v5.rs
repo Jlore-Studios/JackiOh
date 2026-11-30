@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #145 Fire Beam v5 (Unit 0/4 → 0/8, Weapon, cost 4, Legendary), a card of the Stinkyscape+ set (R1420, R3535000).
+//! SPEC §8.12 S+ #145 Fire Beam mk5 (Unit 0/4 → 0/8, Weapon, cost 4, Legendary), a card of the Stinkyscape+ set (R1420, R3535000).
 //!   Base:    "Starship Piece
 //!            Activate: Burn {burn} an enemy Unit, Cleave" — burn 6
 //!   Radiant: "Starship Piece
@@ -80,7 +80,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-// S+ #145 Fire Beam v5 — SPEC §8.12 row 145 (R3544000, R3544001; R81, R384, R767000, R1086, R1751000, R3540000).
+// S+ #145 Fire Beam mk5 — SPEC §8.12 row 145 (R3544000, R3544001; R81, R384, R767000, R1086, R1751000, R3540000).
 #[cfg(test)]
 mod tests {
     use super::*;

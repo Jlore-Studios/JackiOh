@@ -1,4 +1,4 @@
-// R3395000: Stinkyscape #59 Repeater v5 (`stinkyscape-059`, entrance "barrelSpin", bespoke "repeaterBurst",
+// R3395000: Stinkyscape #59 Repeater mk5 (`stinkyscape-059`, entrance "barrelSpin", bespoke "repeaterBurst",
 // barrel glow on its tile), a Legendary Unit's signature. A rotary cluster of barrels drops into its zone and
 // spins up once, spent casings rattling across the tile. Each Activate fires a tight burst of three bolts
 // through its target, its barrels glowing hot as they fire. It keys on its hook and its own public id, never

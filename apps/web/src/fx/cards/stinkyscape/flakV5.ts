@@ -1,4 +1,4 @@
-// R3395000: Stinkyscape #61 Flak v5 (`stinkyscape-061`, entrance "turretScan", bespoke "flakWaves", dust in
+// R3395000: Stinkyscape #61 Flak mk5 (`stinkyscape-061`, entrance "turretScan", bespoke "flakWaves", dust in
 // a searchlight on its tile), a Legendary Unit's signature. A squat turret bristling with short barrels
 // rises into its zone and swivels a searchlight across the enemy side. At its Activate the first wave of
 // shrapnel blooms over every enemy Unit it hits, a sky of bursts above each; the later waves' hits draw a

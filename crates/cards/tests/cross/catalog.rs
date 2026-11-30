@@ -5434,7 +5434,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "50",
-        "Beam v3",
+        "Beam mk3",
         c(2),
         T::Unit,
         &[G::Weapon],
@@ -5444,7 +5444,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "51",
-        "Repeater v3",
+        "Repeater mk3",
         c(2),
         T::Unit,
         &[G::Weapon],
@@ -5454,7 +5454,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "52",
-        "Cannon v3",
+        "Cannon mk3",
         c(2),
         T::Unit,
         &[G::Weapon],
@@ -5464,7 +5464,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "53",
-        "Flak v3",
+        "Flak mk3",
         c(2),
         T::Unit,
         &[G::Weapon],
@@ -5474,7 +5474,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "54",
-        "Beam v4",
+        "Beam mk4",
         c(3),
         T::Unit,
         &[G::Weapon],
@@ -5484,7 +5484,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "55",
-        "Repeater v4",
+        "Repeater mk4",
         c(3),
         T::Unit,
         &[G::Weapon],
@@ -5494,7 +5494,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "56",
-        "Cannon v4",
+        "Cannon mk4",
         c(3),
         T::Unit,
         &[G::Weapon],
@@ -5504,7 +5504,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "57",
-        "Flak v4",
+        "Flak mk4",
         c(3),
         T::Unit,
         &[G::Weapon],
@@ -5514,7 +5514,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "58",
-        "Beam v5",
+        "Beam mk5",
         c(4),
         T::Unit,
         &[G::Weapon],
@@ -5524,7 +5524,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "59",
-        "Repeater v5",
+        "Repeater mk5",
         c(4),
         T::Unit,
         &[G::Weapon],
@@ -5534,7 +5534,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "60",
-        "Cannon v5",
+        "Cannon mk5",
         c(4),
         T::Unit,
         &[G::Weapon],
@@ -5544,7 +5544,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "61",
-        "Flak v5",
+        "Flak mk5",
         c(4),
         T::Unit,
         &[G::Weapon],
@@ -5554,7 +5554,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "62",
-        "Miner v1",
+        "Miner mk1",
         c(0),
         T::Unit,
         &[],
@@ -5564,7 +5564,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "63",
-        "Miner v2",
+        "Miner mk2",
         c(1),
         T::Unit,
         &[],
@@ -5572,11 +5572,11 @@ const STINKYSCAPE: &[SpecRow] = &[
         st(0, 1),
         st(0, 2),
     ),
-    row("64", "Miner v3", c(2), T::Unit, &[], R::Rare, st(0, 2), st(0, 4)),
-    row("65", "Miner v4", c(3), T::Unit, &[], R::Epic, st(0, 3), st(0, 6)),
+    row("64", "Miner mk3", c(2), T::Unit, &[], R::Rare, st(0, 2), st(0, 4)),
+    row("65", "Miner mk4", c(3), T::Unit, &[], R::Epic, st(0, 3), st(0, 6)),
     row(
         "66",
-        "Miner v5",
+        "Miner mk5",
         c(4),
         T::Unit,
         &[],
@@ -5618,7 +5618,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "72",
-        "Paragon Mk1",
+        "Paragon mk1",
         c(3),
         T::Unit,
         &[],
@@ -5628,7 +5628,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "73",
-        "Paragon Mk2",
+        "Paragon mk2",
         c(4),
         T::Unit,
         &[],
@@ -6569,7 +6569,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "166",
-        "Scanning Probe Mk1",
+        "Scanning Probe mk1",
         c(1),
         T::Spell,
         &[],
@@ -6579,7 +6579,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "167",
-        "Scanning Probe Mk2",
+        "Scanning Probe mk2",
         c(2),
         T::Spell,
         &[],
@@ -7626,7 +7626,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "8",
-        "Drone Assembler v3",
+        "Drone Assembler mk3",
         c(2),
         T::Unit,
         &[G::Weapon],
@@ -7636,7 +7636,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "9",
-        "Drone Assembler v4",
+        "Drone Assembler mk4",
         c(3),
         T::Unit,
         &[G::Weapon],
@@ -7646,7 +7646,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "10",
-        "Drone Assembler v5",
+        "Drone Assembler mk5",
         c(4),
         T::Unit,
         &[G::Weapon],
@@ -7686,7 +7686,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "14",
-        "Hull Repairer",
+        "Hull Repairer mk1",
         c(1),
         T::Unit,
         &[],
@@ -9062,7 +9062,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "143",
-        "Fire Beam v3",
+        "Fire Beam mk3",
         c(2),
         T::Unit,
         &[G::Weapon],
@@ -9072,7 +9072,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "144",
-        "Fire Beam v4",
+        "Fire Beam mk4",
         c(3),
         T::Unit,
         &[G::Weapon],
@@ -9082,7 +9082,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "145",
-        "Fire Beam v5",
+        "Fire Beam mk5",
         c(4),
         T::Unit,
         &[G::Weapon],
@@ -9092,7 +9092,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "146",
-        "Scourge Mortar v3",
+        "Scourge Mortar mk3",
         c(2),
         T::Unit,
         &[G::Weapon],
@@ -9102,7 +9102,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "147",
-        "Scourge Mortar v4",
+        "Scourge Mortar mk4",
         c(3),
         T::Unit,
         &[G::Weapon],
@@ -9112,7 +9112,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
     row(
         "148",
-        "Scourge Mortar v5",
+        "Scourge Mortar mk5",
         c(4),
         T::Unit,
         &[G::Weapon],
@@ -9600,7 +9600,7 @@ const INFINITE_ASSAULT: &[SpecRow] = &[
     ),
     row(
         "9",
-        "Heavy Lifter Mk.II",
+        "Heavy Lifter mk2",
         c(3),
         T::Unit,
         &[G::Ai],

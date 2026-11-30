@@ -272,7 +272,7 @@ describe("R1301 a Chinese card in a match", () => {
   });
 
   it("R3045000 a fused Dormant Starship is named for the hull in Chinese, a launched one for its drawn name", () => {
-    // The engine joins the names ("Dormant Starship + Miner v1"); the hull keeps its own, whatever was fused into it.
+    // The engine joins the names ("Dormant Starship + Miner mk1"); the hull keeps its own, whatever was fused into it.
     const hull = def(DORMANT_STARSHIP_ID);
     const once = fusedDef([hull, def("stinkyscape-062")], 1);
     const twice = fusedDef([once, def("stinkyscape-050")], 2);
