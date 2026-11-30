@@ -20831,15 +20831,8 @@
       }
     },
     "5474": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46327044329",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T00:14:58Z",
-        "until": "2026-11-30T00:44:58Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T00:14:51Z",
         "difficulty": "medium",
@@ -20858,10 +20851,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "s` | change | Add `voided`, `redeal` ids |\n- | `apps/web/src/assault/fight/FightScreen.test.tsx` | change | `ending` param on `fightHost`; new `R5474000` describe block |\n- | `apps/web/src/i18n/zh-CN.json` | change | One entry for the new status sentence |\n- | `spec/rulings/R5474000.md` | new | Ruling note, first number in issue #5474's block |\n- | `spec/pending/5474.md` | new | \u00a711 paragraph for R5474000 |\n- | `docs/implicit-states.md` | change | H5 Expected/Does cells; Not-checked paragraph |\n- Must not touch: `.github/`, `.harness/`, `.squishy/`, `bot/`; `crates/` (the `VOIDED_FIGHT` refusal in `crates/run/src/assault/attempt.rs:212` already decides the rules); `apps/web/src/wire/`; the dungeon fight screen (copy-pattern only). Governing spec: \u00a716.6, \u00a72.5, R679, R4999000, R4852000, R4733\u2026\n- ## Steps\n- 1. Read `spec/16-infinite-assault.md` around its fight-result paragraph, `spec/rulings/R4999000.md`, `spec/rulings/R4852000.md`, `spec/rulings/R4733000.md`, and `apps/web/src/dungeon/fight/FightScreen.tsx:133-153` plus `:240-249` (the pattern to copy).\n- 2. In `apps/web/src/assault/fight/testids.ts`, after `reportRetry`, add `voided: \"assault-fight-voided\"` (comment: R5474000, result panel of a voided fight, `role=\"status\"`) and `redeal: \"assault-fight-redeal\"` (comment: beside `voided`, deals the same fight fresh). Copy `apps/web/src/dungeon/fight\u2026\n- 3. In `apps/web/src/assault/fight/FightScreen.test.tsx`, give the local `fightHost` an `ending: PracticeSnapshot[\"view\"][\"result\"]` parameter defaulting to `{ winner: \"p2\", reason: \"concede\" }`, used in the concede branch's snapshot (copy `apps/web/src/dungeon/fight/FightScreen.test.tsx:126-136`). \u2026\n- 4. In the same test file add `describe(\"R5474000 a fight a Glitch voided is dealt again, never reported\", \u2026)` with two tests, modelled on `apps/web/src/dungeon/fight/FightScreen.test.tsx:447-491`: (a) `it(\"R5474000 a voided fight asks for no report, offers no Continue, and Deal it again deals the s\u2026\n- 5. In `apps/web/src/assault/fight/FightScreen.tsx`, right after `const over = controllerState.phase === \"over\";` add `const voided = over && controllerState.snapshot?.view.result?.reason === \"voided\";` with an `R5474000` comment (use `controllerState.snapshot`, not `snapshot`, which is declared lat\u2026\n- 6. In the same file replace `const resultActions = (\u2026)` with `const resultActions = voided ? (\u2026voided panel\u2026) : (\u2026today's JSX unchanged\u2026)`. The voided panel copies `apps/web/src/dungeon/fight/FightScreen.tsx:240-249` with assault testids and attempt wording: status `<p>` (`reportError` styling, `da\u2026\n- 7. In `apps/web/src/i18n/zh-CN.json`, directly after the run-version line, add `\"A Glitch voided this fight, so it never happened. Your attempt stands where it was.\": \"\u4e00\u6b21\u6545\u969c\u8ba9\u8fd9\u573a\u6218\u6597\u4f5c\u5e9f\uff0c\u5b83\u4ece\u672a\u53d1\u751f\u3002\u4f60\u7684\u6311\u6218\u505c\u5728\u539f\u5904\u3002\"`. (`Deal it again` already has an entry.)\n- 8. Write `spec/rulings/R5474000.md`: front matter `id: R5474000`, title naming the Assault page's voided panel, `cards: \"\u00a716.6, \u00a72.5, R679, R4999000, R4852000, R4733000\"`, `proven_in: [apps/web/src/assault/fight/FightScreen.test.tsx]`. Body: a voided Assault fight's page asks for no `assaultReport`\u2026\n- 9. Write `spec/pending/5474.md` with one paragraph: `**[[R5474000]] <title> (issue #5474, <today's date>)**: \u2026` naming what asked for it (the screen's Retry-forever on a voided fight), that it amends [[R4999000]], takes R5474000, and edits no section.\n- 10. In `docs/implicit-states.md`, rewrite H5's Expected cell: no report call, nothing held or sent, attempt keeps level/`beaten`/`turns`; the page shows the voided status with Deal it again (primary, same setup fresh) and Main menu, no Continue/Retry/replay. Rewrite its Does cell to cite the run te\u2026\n- ## Tests\n- - `apps/web/src/assault/fight/FightScreen.test.tsx`: the two new `R5474000` tests (step 4). Must fail before step 5, pass after. Then the whole file unchanged-green: `pnpm --dir apps/web test src/assault/fight/FightScreen.test.tsx`.\n- - `apps/web/src/i18n/i18n.test.ts`: covers the new dictionary entry (untranslated `t()` keys fail at `i18n.test.ts:343`). Run `pnpm --dir apps/web test src/i18n/i18n.test.ts`.\n- - Ruling checks: `cargo jackioh spec check` (proves R5474000's note, `proven_in`, `R5474000` test names and `[[\u2026]]` links all line up).\n- - Also `pnpm --dir apps/web typecheck` and `cargo fmt --check`.\n- ## Done when\n- - [ ] A voided Assault fight makes no `assaultReport` call; no report error, Retry, Continue or replay; nothing held or sent.\n- - [ ] Its panel shows the voided status line, Deal it again (primary) and Main menu.\n- - [ ] Deal it again starts the controller again with the same setup and seed (`starts()[1]` matches, `resumes()` stays 1).\n- - [ ] Menu after a void sends nothing and takes the day-screen path.\n- - [ ] Win/loss panels and all existing tests unchanged-green; i18n tests pass.\n- - [ ] `cargo jackioh spec check` passes; H5 describes the new behaviour and names the new tests.\n- ## Risks\n- - Breaking a real result: the `voided` guard must only skip the report effect when `reason === \"voided\"`. The existing Continue, report-error Retry, hold-on-arrival and replay tests cover the non-voided path; keep them untouched and green.\n- - Hook order: the new `voided` const is plain derived state beside `over`, and the panel swap is JSX-only, so no hook-count change. Do not move hooks.\n- - Hidden information (rule 7): the panel shows only the voided fact and buttons, no game state. No new numbers, so rule 9 needs no constant.\n- ## Open questions\n- None. Every choice is settled by the dungeon precedent (R4852000), R4999000, or the task text.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5474 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5474/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T00:07:48Z",
       "owner_why": "it plans it",
@@ -20874,9 +20866,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T00:06:59Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46327044329",
+      "run_id": "pending:896f9223-1795997756",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T00:07:48Z",
+      "started_at": "2026-11-30T00:16:18Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20895,9 +20887,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T00:07:48Z",
+    "at": "2026-11-30T00:16:18Z",
     "url": "",
-    "what": "plan #5474 on muse"
+    "what": "build #5474 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T00:06:06Z",
