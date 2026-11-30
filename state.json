@@ -20841,15 +20841,8 @@
       "taken_asks": []
     },
     "5476": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46328727787",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T00:31:50Z",
-        "until": "2026-11-30T01:01:50Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T00:31:41Z",
         "difficulty": "medium",
@@ -20868,10 +20861,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": " docs: \"six frames\" becomes \"seven frames\", p\u2026\n- 3. **Helper.** In `crates/server/src/lobby/mod.rs`, add (near `tell`): `async fn tell_invite_gone(app: &App, code: &str, members: &[&str])`. It reads `one_tx!(app.db, |t| t.notifications_invitees(code).await?)`, drops ids in `members`, sends `send_lobby_invite_gone` to each rest, then `push_social(\u2026\n- 4. **Close path.** In `leave`, inside `if deleted` after `tell(app, &[&lobby], &[])`, call `tell_invite_gone(app, &lobby.code, &members(&lobby)).await;` before `Ok(no_content())`. Members are excluded so a guest the host just removed logic stays consistent: only non-member invitees hear it.\n- 5. **Start path.** In `begin_game`, on the success path only, after the `begun` write block and before `Ok((match_id, series_id))`, build `let ids: Vec<&str> = seated.iter().map(|(id, _)| id.as_str()).collect();` and call `tell_invite_gone(app, &lobby.code, &ids).await;`. The refusal branch returns\u2026\n- 6. **Server socket tests.** In `crates/server/tests/actor/social_live.rs`, add `mod r5476000_invite_gone` reusing `three_friends`, `connected`, `api`, `next_of`, `next_social`, `assert_told_nothing`, `PROMPTLY` (copy enter/pick/ready bodies from the neighboring `r3730000` lobby test; coop with `{ \"\u2026\n- 7. **Store contract test.** In `crates/server/tests/store/contract.rs`, `mod r4039000_notifications`, add `r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby` using the existing `notice()` helper: `LobbyInvite` rows about `\"LOBBAB\"` for Ana (unread) and Bo (marked read) both list\u2026\n- 8. **Client parse.** In `apps/web/src/together/socialSocket.ts`, extend `SocialPush` with `| { kind: \"lobbyInviteGone\"; code: string }` and `parseSocialPush` with `case \"lobbyInviteGone\": return typeof parsed.code === \"string\" ? { kind: \"lobbyInviteGone\", code: parsed.code } : null;`. Unknown types\u2026\n- 9. **Client dispatch.** In `apps/web/src/together/socialPoll.ts`, add `const lobbyInviteGoneListeners = new Set<(code: string) => void>();`, export `onLobbyInviteGonePush` mirroring `onLobbyInvitePush`, and dispatch in `onPush`: `case \"lobbyInviteGone\": for (const listener of [...lobbyInviteGoneLis\u2026\n- 10. **Toast subscription.** In `apps/web/src/lobby/LobbyInviteToast.tsx`, extend the mount effect to `useEffect(() => { const offInvite = onLobbyInvitePush((invite) => noteInvite(invite)); const offGone = onLobbyInviteGonePush((code) => dropInvite(code)); return () => { offInvite(); offGone(); }; }\u2026\n- 11. **Client tests.** In `socialSocket.test.ts`, add `it(\"R5476000 a lobbyInviteGone frame parses, and one without a string code is null\", \u2026)`. In `LobbyInviteToast.test.tsx`, extend the existing `vi.mock(\"../together/socialPoll.ts\")` with an `onLobbyInviteGonePush` listener registry, then add `it(\u2026\n- 12. **Ruling note.** Write `spec/rulings/R5476000.md` with front matter (`id: R5476000`, title, `cards: \"\u00a79.5, R3214000, R3730002, R3730005, R3729002, R4008000, R4233000, R4039000, issue #5476\"`, `proven_in` listing the four test files from steps 6, 7 and 11). Body: the close/start push and its ord\u2026\n- 13. **Pending paragraph and section link.** Write `spec/pending/5476.md` with one `**[[R5476000]] <title> (issue #5476, <today's date>)**: \u2026` paragraph in the style of `spec/pending/5359.md`. In `spec/09-architecture/9.5-matchmaking-lifecycle.md`, append to the Private lobbies bullet after the `/ws\u2026\n- ## Tests\n- - `cargo test -p jackioh-server --test server r5476000` \u2014 the three socket tests; each fails without the helper/frame (no `lobbyInviteGone`, stale `notificationsUnread`).\n- - `cargo test -p jackioh-server --test server_store r5476000` \u2014 the contract test on both stores.\n- - `cargo test -p jackioh-server --test server r4233000_a_dead_lobby_invite_is_not_counted` \u2014 still passes unchanged.\n- - `pnpm --dir apps/web test src/together/socialSocket.test.ts` and `pnpm --dir apps/web test src/lobby/LobbyInviteToast.test.tsx`.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check`.\n- ## Done when\n- - [ ] Host-close sends `lobbyInviteGone` then a fresh-count `social` to a live, non-member invitee; Start does the same for the unseated invitee only; seated members get no gone frame; refused Start sends none.\n- - [ ] Invitee lookup contract test passes on Postgres and the fake.\n- - [ ] `socialSocket` parses `lobbyInviteGone` and nulls a codeless one; a gone frame clears toast, inbox row and badge; unknown codes change nothing.\n- - [ ] R5476000 note names its four proving test files, `cargo jackioh spec check` passes, and the dead-invite unread test still passes.\n- - [ ] `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` are green.\n- ## Risks\n- - Frame ordering: `lobbyInviteGone` must precede `push_social`; reversed, the toast drops before the dot does. The helper sends in that order.\n- - Hidden-tab sockets (R3576000) and expired lobbies: both keep a dead invite until `INBOX_INVITE_KEEP_MS`, as today; the ruling says so explicitly rather than fixing it.\n- - Store parity: the pg query and the fake filter must agree on read rows and non-invite kinds; the contract test pins both.\n- - `spec check` coupling: every `R5476000` cite in code or comments needs the note, the `proven_in` files need the `r5476000`/`R5476000` test names, and `[[\u2026]]` links must resolve; no other ruling's `proven_in` changes.\n- ## Open questions\n- None. Every behavior is settled by the task; the only judgment call (socket tests in `social_live.rs` rather than `api/lobbies.rs`) follows the existing harness split.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5476 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5476/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T00:24:37Z",
       "owner_why": "it plans it",
@@ -20884,9 +20876,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T00:23:55Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46328727787",
+      "run_id": "pending:7fa84c45-1795998853",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T00:24:37Z",
+      "started_at": "2026-11-30T00:34:35Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20894,9 +20886,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T00:34:01Z",
+    "at": "2026-11-30T00:34:35Z",
     "url": "",
-    "what": "build #5475 on muse"
+    "what": "build #5476 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T00:23:05Z",
