@@ -5,8 +5,8 @@
 // (`cy.seedGame`'s `preview`), and played by that file's driver. A card cast as it is drawn (Meditative #37 CN in a
 // Bottle, R58) is done once it lands in a graveyard. Prestige (Meditative #53, R1851003) De-Radiants a Radiant card, so
 // its seat is dealt CN in a Bottle too, which leaves a Radiant card in hand.
-// After every play the animations and cues (SPEC §10.11) have run, the log reads as English once the play's own line is
-// in it (`englishProblems`; a card shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no
+// After every play the animations and cues (SPEC §10.11) have run, the log reads as English once it names the card
+// played (`englishProblems`; a card shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no
 // id or unfilled value (`noteProblems`). Each prompt a card opens is answered through the board, under the kind the view
 // gives it (`data-prompt-kind`). A card counts as played once those checks pass, so a game's retry deals a card that
 // failed them again (#5001).
@@ -83,8 +83,8 @@ function graveyardDefIds(handle: JackiOhDevHandle): Set<string> {
 
 /**
  * A log line naming the card, by the button that opens it: the play's own line, or, when the play logs more lines than
- * the log mounts (#4614; Occidentless Mandate's board of destroyed units), a later one, its "went to your graveyard". No
- * line names it before it is played: a draw says only "drew a card".
+ * the log mounts (#4614; Occidentless Mandate's board of destroyed units), a later one, its "went to your graveyard". A
+ * draw names no card ("drew a card"), so a line naming it before the play takes an effect that shows it.
  */
 function namingLine(defId: string): string {
   return `${ts(gameTestid.log)} ${ts(LOG_CARD)}[data-def-id="${defId}"]`;
