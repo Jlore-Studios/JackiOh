@@ -1,10 +1,10 @@
-//! What a replay shows (SPEC §9.2, §9.3, §10.8, R768, issue #508): a finished game folded once,
-//! then any seat's view at any step, a page at a time.
+//! What a replay shows (SPEC §9.2, §9.3, §10.8, R768, #508): a finished game folded once, then any seat's
+//! view at any step, a page at a time.
 //!
-//! `replay::replay_open` checks the game's log against its catalog version and its recorded final
-//! hash and answers `ReplayOpen`; `replay::replay_page` reads steps out of the `ReplayCheckpoints`
-//! it handed back. Step 0 is the state after `begin_game`, step k the state after the k-th action
-//! `reduce` accepted. A step is `view_for(state_k, seat)` and nothing else (R97).
+//! `replay::replay_open` checks the log against its catalog version and recorded final hash and answers
+//! `ReplayOpen`; `replay::replay_page` reads steps out of the `ReplayCheckpoints`. Step 0 is the state
+//! after `begin_game`, step k the state after the k-th accepted action. A step is `view_for(state_k, seat)`
+//! and nothing else (R97).
 
 use serde::{Deserialize, Serialize};
 
@@ -38,12 +38,11 @@ pub struct ReplayRecord {
     pub final_hash: String,
 }
 
-/// R768: an opened replay's folded log. `states[i]` is the state at step `i * REPLAY_CHECKPOINT_EVERY`
-/// and `accepted` the log's accepted actions, so any step is at most `REPLAY_CHECKPOINT_EVERY`
-/// `reduce` calls from a state held here.
+/// R768: an opened replay's folded log. `states[i]` is the state at step `i * REPLAY_CHECKPOINT_EVERY`, so
+/// any step is at most that many `reduce` calls from a state held here.
 ///
-/// It holds whole states, hidden cards included: only the server or the practice worker may hold
-/// one, and what leaves them is a `ReplayStep`'s `view_for` (CLAUDE.md rule 7).
+/// It holds whole states, hidden cards included: only the server or the practice worker may hold one
+/// (CLAUDE.md rule 7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -108,10 +107,8 @@ pub struct ReplayStep {
 pub struct ReplayPage {
     /// The first step asked for.
     pub from: usize,
-    /// The steps, in order: at most `REPLAY_PAGE_STEPS`, fewer at the last step or when the page
-    /// ended early at the `reduce` budget (the next page starts at `from + steps.len()`).
+    /// The steps in order: at most `REPLAY_PAGE_STEPS`, fewer at the last step or at the `reduce` budget.
     pub steps: Vec<ReplayStep>,
-    /// The `reduce` calls the page made, at most `REPLAY_CHECKPOINT_EVERY` (a pure crate keeps no
-    /// counter, so the function reports it).
+    /// The `reduce` calls the page made, at most `REPLAY_CHECKPOINT_EVERY` (a pure crate keeps no counter).
     pub reduces: usize,
 }

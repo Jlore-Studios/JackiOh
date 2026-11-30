@@ -1,11 +1,9 @@
-//! The board-wide and adjacency verbs of the effects library (BUILD M3-T1; SPEC §6.3, §3.1, §3.2,
-//! §4.4, §4.5, §10.7; R11, R12, R13, R16, R31, R46, R55, R59, R68, R78), thin walks over
-//! `cardsInScope` / `adjacentTo` for #2, #13, #16, #17, #34, #43, #76, #78, #88 and #100.
-//!
-//! These pin down the difference between a sweep and a loop of single-target verbs: `destroyAll`
-//! only marks, so §4.5 collects the whole board under ONE state check (R59), and `damageAll`
-//! snapshots its targets, so one hit never changes who else is hit.
-//! The fixture defs live here rather than in a shared fixture, per CLAUDE.md and BUILD §0.
+//! The board-wide and adjacency verbs of the effects library (BUILD M3-T1; SPEC §6.3, §3.1, §3.2, §4.4, §4.5,
+//! §10.7; R11, R12, R13, R16, R31, R46, R55, R59, R68, R78), thin walks over `cardsInScope` / `adjacentTo`
+//! for #2, #13, #16, #17, #34, #43, #76, #78, #88 and #100.
+//! @@ A sweep differs from a loop of single-target verbs: `destroyAll` only marks, so §4.5 collects the whole
+//! board under ONE state check (R59), and `damageAll` snapshots its targets, so one hit never changes who
+//! else is hit. Fixture defs live here, per CLAUDE.md and BUILD §0.
 
 use std::collections::BTreeSet;
 
@@ -19,7 +17,6 @@ use crate::rules::fixtures::catalog::token_def;
 use crate::rules::fixtures::combat::{armored, indestructible, plain, shielded};
 use crate::rules::fixtures::harness::{events_of_type, ids_of, in_hand, new_game, put, slot};
 
-// Fixture cards: one tagged body per scope filter the eight call sites use.
 
 fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
     let mut def = json!({
@@ -43,13 +40,9 @@ fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
     json_as(def)
 }
 
-/// #2 Speciesist's radiant destroys every *non-Human* enemy unit, so the scope needs both halves.
 const HUMAN: &str = "bw-human";
-/// #43 Big Felinor spares Felinors, its own token included (t-felinor).
 const FELINOR: &str = "bw-felinor";
-/// An untagged body: what `notTags` keeps and `tags` rejects.
 const BEAST: &str = "bw-beast";
-/// #88 Twisting Nether and #100 Ceaseless Void reach the backrow, which has no unit stats.
 const FIELD_SPELL: &str = "bw-field-spell";
 
 fn defs() -> Vec<CardDef> {
@@ -73,7 +66,6 @@ fn rush_token() -> String {
     token_def("rush", [Tag::Token]).id
 }
 
-/// A fresh game whose catalog also carries this file's fixtures; p1 is active and resolving.
 fn game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -93,7 +85,6 @@ struct RunOptions<'a> {
     self_: Option<&'a CardInstance>,
 }
 
-/// A sink plus `apply`, so one test can run a sweep and then the state check on the same events.
 struct Runner {
     state: GameState,
     events: Vec<GameEvent>,
@@ -118,7 +109,6 @@ impl Runner {
                 }]
             })
             .unwrap_or_default();
-        // Read the card back as it stands now, not the stale copy.
         let self_ = options.self_.map(|card| {
             find_instance(&self.state, &card.id)
                 .cloned()
@@ -146,8 +136,8 @@ impl Runner {
         self.context_apply(&[effect], target, options);
     }
 
-    // #16 Hit Job and #34 Collateral Damage pair a single-target verb with an adjacency verb in one
-    // effect list, which must resolve against one context and one state check (R59).
+    // #16 and #34 pair a single-target verb with an adjacency verb in one effect list: one context, one state
+    // check (R59).
     fn apply_all(&mut self, effects: Vec<Effect>, target: Option<&CardInstance>, options: RunOptions<'_>) {
         self.context_apply(&effects, target, options);
     }
@@ -413,8 +403,8 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
 
         run.apply(destroy_all(json_as(json!({ "side": "enemy" }))), None, defaults());
 
-        // The scope does NOT pre-filter Indestructible: without the mark, R46's Attack-Position
-        // switch and Taunt suppression below would never happen.
+        // The scope does NOT pre-filter Indestructible: without the mark, R46's Attack-Position switch and
+        // Taunt suppression would never happen.
         assert_eq!(run.marked(&warded), Some(true));
         assert_eq!(run.marked(&mortal), Some(true));
 
@@ -453,7 +443,6 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
 
         run.check();
 
-        // The top card left; the card beneath resumes acting rather than dying with it.
         assert_eq!(run.graveyard(PlayerId::P2), vec![top.id.clone()]);
         assert_eq!(run.id_at(PlayerId::P2, Row::Units, 1), Some(dormant.id.clone()));
     }
@@ -488,7 +477,6 @@ mod destroy_adjacent_to_s3_1_m3_t1 {
 
         assert_eq!(run.marked(&left), Some(true));
         assert_eq!(run.marked(&right), Some(true));
-        // Lane N itself: #16 marks it with its own `destroy`, not with this verb.
         assert_eq!(run.marked(&target), None);
         assert_eq!(run.marked(&across_side), None);
         assert_eq!(run.marked(&same_lane_other_side), None);
@@ -617,8 +605,8 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
             .collect();
         let mut run = Runner::new(state);
 
-        // Every 2-health body is at 0 by the second hit, and §4.5 never runs between the hits of one
-        // effect (R59), so all three still stand here.
+        // Every 2-health body is at 0 by the second hit, and §4.5 never runs between the hits of one effect
+        // (R59), so all three still stand.
         run.apply(
             damage_all(json_as(json!({ "side": "enemy", "amount": 2 }))),
             None,
@@ -640,8 +628,7 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
             vec![2, 2, 2]
         );
 
-        // A unit joining after the sweep read its list takes nothing from it; no verb can remove a card
-        // inside `dealDamage`, so the snapshot's other half is the each-target-hit-once assertion above.
+        // A unit joining after the sweep read its list takes nothing from it.
         let latecomer = put(
             &mut run.state,
             BEAST,
@@ -914,7 +901,6 @@ mod exile_all_s6_3_r11_r55_m3_t1 {
             with_self(&self_card),
         );
 
-        // excludeSelf: the Void is still standing after its own Cry.
         assert_eq!(run.id_at(PlayerId::P1, Row::Units, 1), Some(self_card.id.clone()));
         assert_eq!(
             run.exile(PlayerId::P1),
@@ -927,7 +913,6 @@ mod exile_all_s6_3_r11_r55_m3_t1 {
         // R11: the token ceased to exist instead of reaching a pile, so it is not counted (R55)...
         assert!(run.gone(&my_token));
         assert_eq!(run.state.counters.exiled, 4);
-        // ... while the event still reports it leaving.
         assert_eq!(
             instance_ids_of(&run.events, GameEventType::Exiled),
             vec![
@@ -996,7 +981,6 @@ mod exile_adjacent_to_s3_1_m3_t1 {
 
         assert_eq!(run.exile(PlayerId::P2), vec![left.id.clone(), right.id.clone()]);
         assert_eq!(run.state.counters.exiled, 2);
-        // Adjacency never crosses rows, so "in its row" needs no argument of its own.
         assert_eq!(run.id_at(PlayerId::P2, Row::Backrow, 3), Some(target.id.clone()));
         assert_eq!(
             run.id_at(PlayerId::P2, Row::Units, 2),
@@ -1065,8 +1049,8 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
         assert_eq!(run.rng.cursor(), before);
         assert_eq!(run.state.rng_cursor, before);
 
-        // Not a vacuous assertion: the random form of the same sweep does move the cursor, which is
-        // exactly why a whole-hand discard must not be written as `discardRandom({ count: n })`.
+        // Not vacuous: the random form of the same sweep moves the cursor, which is why a whole-hand discard
+        // must not be `discardRandom({ count: n })`.
         in_hand(&mut run.state, BEAST, PlayerId::P1, 3);
         run.apply(
             discard_random(json_as(json!({ "count": 3, "player": "self" }))),

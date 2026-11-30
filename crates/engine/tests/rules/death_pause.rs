@@ -1,10 +1,8 @@
-//! A prompt opened by a Death hook of §4.5 step 3, and by the Cry of a cast (SPEC §4.5, §9.3,
-//! §10.5, §10.6; R59, R64, R78, R83, R89, R113, R117, R122, R127).
-//!
-//! Both can open a prompt, so a sequence spanning one resumes out of `state.work` alone: no effect
-//! list, closure or units array held across it (§9.3, R113). With nothing asking, the hooks run in
-//! one call and `state.work` stays empty.
-//! Fixtures: defs prefixed `dp-`, indexed from 2600, so they cannot collide with another file (BUILD §0).
+//! A prompt opened by a Death hook of §4.5 step 3, and by the Cry of a cast (SPEC §4.5, §9.3, §10.5, §10.6;
+//! R59, R64, R78, R83, R89, R113, R117, R122, R127).
+//! @@ Both can open a prompt, so a sequence spanning one resumes out of `state.work` alone: no effect list,
+//! closure or units array held across it (§9.3, R113). With nothing asking, the hooks run in one call and
+//! `state.work` stays empty. Fixtures: defs prefixed `dp-`, indexed from 2600 (BUILD §0).
 
 use jackioh_engine::play_steps::{PLAY_WORK_KIND, run_of};
 use jackioh_engine::prompts::{OpenPromptArgs, open_prompt, resume_self};
@@ -20,7 +18,6 @@ use crate::rules::fixtures::harness::{
     act, act_result, both, events_of_type, ids, json_of, new_game, put, round_trip, slot,
 };
 
-// Fixtures.
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let face = if type_ == "Unit" {
@@ -49,11 +46,9 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(card)
 }
 
-/// The note sink: a Field Spell parked in p1's backrow lane 5, whose memory records the order.
 fn log_card() -> CardDef {
     def("log", 2601, "Field Spell", json!({}))
 }
-/// Two units whose Death hook asks their controller something before it finishes.
 fn ask_one() -> CardDef {
     def("ask-one", 2602, "Unit", json!({}))
 }
@@ -80,7 +75,6 @@ fn reborn_asker() -> CardDef {
 fn cast_asker() -> CardDef {
     def("cast-asker", 2606, "Spell", json!({}))
 }
-/// The same cast without the question.
 fn cast_quiet() -> CardDef {
     def("cast-quiet", 2607, "Spell", json!({}))
 }
@@ -140,8 +134,8 @@ fn note(entry: &str) -> Effect {
     Effect::new("dp:note", move |ctx| write(&mut *ctx.state, &entry))
 }
 
-/// R78, R89: a note of `ctx.self`'s attack buff, 3 in the snapshot a Death hook reads and 0 on the
-/// reset instance the board holds, so it tells the two apart.
+/// R78, R89: a note of `ctx.self`'s attack buff, 3 in the snapshot a Death hook reads and 0 on the reset
+/// instance on the board.
 fn note_buff(label: &str) -> Effect {
     let label = label.to_string();
     Effect::new("dp:noteBuff", move |ctx| {
@@ -186,7 +180,6 @@ fn ask_controller() -> Effect {
     })
 }
 
-/// The shape under test: note, ask, and a tail that must run once and only after the answer.
 fn asking(name: &'static str) -> CardScripts {
     both(Script {
         death: Some(hook(move |_ctx| {
@@ -233,7 +226,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-// Harness.
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -247,7 +239,6 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past the mulligans, in p1's main phase, with the note log parked in p1's backrow lane 5.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     let keep = ids(&state.players.p1.hand);
@@ -269,7 +260,6 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// The first item, owned or borrowed as `owed_work` returns it.
 fn only_work<T: std::borrow::Borrow<WorkItem>>(items: Vec<T>) -> WorkItem {
     items
         .into_iter()
@@ -300,8 +290,7 @@ fn survives_json<T: serde::Serialize + serde::de::DeserializeOwned + PartialEq +
     assert_eq!(&back, value);
 }
 
-/// A unit carrying the buff R78 strips as it leaves, marked destroyed: §4.5 step 1's other way in,
-/// so no damage arithmetic (§6.3).
+/// A unit carrying the buff R78 strips as it leaves, marked destroyed: §4.5 step 1's other way in (§6.3).
 fn doomed(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let card = put(state, def_id, slot(player, Row::Units, lane), json!({}));
     let live = find_instance_mut(state, &card.id).expect("the doomed card on the field");
@@ -317,7 +306,6 @@ fn in_graveyard(state: &GameState, card: &CardInstance) -> bool {
         .any(|held| held.id == card.id)
 }
 
-/// A sink whose rng starts at the state's cursor, as reduce's does; its events.
 fn with_sink(state: &mut GameState, run: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -442,7 +430,6 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
         assert_eq!(snapshot.buffs, AttackHealth { attack: 3, health: 0 });
 
         let done = answer(&round_trip(&state)).state;
-        // "tail:one:3", not "tail:one:0": the effects after the question still read the card as it died.
         assert_eq!(notes(&done), vec!["ask:one", "answered:one", "tail:one:3"]);
     }
 
@@ -611,15 +598,14 @@ mod a_state_check_that_begins_while_a_prompt_is_already_open_4_5_r113_r117_r156 
             state_check(sink);
         });
 
-        // Steps 1 and 2 still run: the board settling is no choice.
         assert!(in_graveyard(&state, &dying));
         assert_eq!(
             instance_ids(&events, GameEventType::Destroyed),
             vec![dying.id.clone()]
         );
 
-        // Step 3 fired nothing: without R156 the hook's question would be lost, as `openPrompt`
-        // will not overwrite a standing question.
+        // Step 3 fired nothing: without R156 the hook's question would be lost, as `openPrompt` will not
+        // overwrite a standing one.
         assert!(notes(&state).is_empty());
 
         // The whole of step 3 is owed instead, in R68's order, as plain data (§9.3).

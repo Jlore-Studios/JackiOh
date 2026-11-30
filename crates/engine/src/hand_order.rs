@@ -1,18 +1,12 @@
-//! Hand neighbours (Stinkyscape+ E8, R3558001, R3558002): a hand card's aura on the cards beside
-//! it, and the pairs that meet.
+//! Hand neighbours (Stinkyscape+ E8, R3558001, R3558002): a hand card's aura on the cards beside it, and the
+//! pairs that meet.
 //!
-//! A `handAura` entry names which neighbour takes it: the card to the lender's left takes a `Right`
-//! lend, the card to the right a `Left` one. A lent card is Radiant while the lend holds, and its
-//! price moves by the lend's cost (`mana::price_of` reads the delta). The state check syncs the
-//! lends after every settled board (`sync_hand_auras`): a card that leaves the hand keeps its
-//! Radiance, and one made Radiant on its own (`effects::radiant::make_radiant`) keeps it too — its
-//! lend is forgotten. Nothing here draws from the rng, so lends never move a game's hash.
+//! A `handAura` lend goes to the lender's left neighbour when `Right`, its right one when `Left`; the lent
+//! card is Radiant while it holds and priced by its cost. A card that leaves the hand, or was made Radiant on
+//! its own, keeps its Radiance. Nothing here draws from the rng, so lends never move a game's hash.
 //!
-//! A meeting pair (`HandMeet`) waits in `state.hand_meets` until its two cards sit side by side in
-//! the hand ("when they meet", R3558002), however they got there — added that way, or passed by
-//! every card between them leaving. Then both become Radiant at once, at the meet's price when it
-//! names one. The owner's hand view marks a card still waiting (`MEET_MARK`); the opponent's view
-//! never sees it (R97).
+//! A `HandMeet` pair waits until its two cards sit side by side in the hand (R3558002), then both become
+//! Radiant at once. Only the owner's view marks a waiting card (R97).
 
 use indexmap::IndexMap;
 
@@ -22,15 +16,12 @@ use crate::script::{EngineSink, HookArgs};
 use crate::state::{CardInstance, GameState, active_first, find_instance, find_instance_mut};
 use crate::wire::{GameEvent, PlayerId};
 
-/// R3558002: the mark a card of a waiting pair wears in its owner's hand view, drawn in the
-/// client's gold for a promised Radiance.
+/// R3558002: the mark a card of a waiting pair wears in its owner's hand view.
 pub const MEET_MARK: &str = "meet";
 /// R3558002: that mark's color.
 pub const MEET_MARK_COLOR: &str = "gold";
 
-/// R3558001: what `card`'s price moves by for sitting beside a lender — the `cost` of every
-/// `handAura` entry aimed at it: its left neighbour's entries with `to` right, its right
-/// neighbour's with `to` left. 0 for a card in no hand, or beside no lender.
+/// R3558001: what `card`'s price moves by: the `cost` of every neighbour's `handAura` entry aimed at it.
 pub fn hand_aura_cost_delta(state: &GameState, card: &CardInstance) -> i32 {
     let Some((player, at)) = crate::query::hand_index(state, &card.id) else {
         return 0;
@@ -61,10 +52,8 @@ pub fn hand_aura_cost_delta(state: &GameState, card: &CardInstance) -> i32 {
     delta
 }
 
-/// R3558001: every card lent Radiance now — each lent neighbour's id to its side and its lender —
-/// in walk order (the active player's side first, each hand left to right), the first lender kept
-/// when two lend one card. A cost-only lend (`radiant: false`) moves no Radiance and leaves no
-/// record; `mana::price_of` reads it straight from the lender (`hand_aura_cost_delta`).
+/// R3558001: every card lent Radiance now, id to its side and lender, in walk order, the first lender kept. A
+/// cost-only lend (`radiant: false`) leaves no record.
 fn wanted_lends(state: &GameState) -> IndexMap<String, (PlayerId, String)> {
     let mut wanted: IndexMap<String, (PlayerId, String)> = IndexMap::new();
     for player in active_first(state) {
@@ -98,11 +87,8 @@ fn wanted_lends(state: &GameState) -> IndexMap<String, (PlayerId, String)> {
     wanted
 }
 
-/// R3558001: bring the recorded lends up to what the hands hold now, at the settled point. A lend
-/// whose card is no longer wanted goes; a card still in its side's hand loses the Radiance it only
-/// held as a lend, while one that left keeps it. A wanted card stays lent — re-Radianted when a
-/// De-Radiant cleared it — and a card wanted but neither lent nor Radiant becomes Radiant as a
-/// lend. Absent lends stay absent: `None` comes back when nothing is lent.
+/// R3558001: bring the recorded lends up to the hands at the settled point. An unwanted lend's card loses the
+/// Radiance only if still in its side's hand; a wanted card becomes Radiant as a lend.
 pub fn sync_hand_auras(sink: &mut EngineSink<'_>) {
     let wanted = wanted_lends(sink.state);
     let mut lends: Vec<crate::state::RadianceLend> = sink.state.radiance_lends.clone().unwrap_or_default();
@@ -169,8 +155,7 @@ pub fn sync_hand_auras(sink: &mut EngineSink<'_>) {
     sink.state.radiance_lends = if lends.is_empty() { None } else { Some(lends) };
 }
 
-/// R3558001: drop `card_id`'s lend, if it has one. A card made Radiant on its own keeps the face;
-/// only the lend goes, so the sync never takes it back.
+/// R3558001: drop `card_id`'s lend; a card made Radiant on its own keeps the face.
 pub fn forget_lend(state: &mut GameState, card_id: &str) {
     if let Some(lends) = state.radiance_lends.as_mut() {
         lends.retain(|lend| lend.card != card_id);
@@ -185,8 +170,7 @@ pub fn add_meet(state: &mut GameState, meet: crate::state::HandMeet) {
     state.hand_meets.get_or_insert_with(Vec::new).push(meet);
 }
 
-/// R3558002: the other card of a waiting pair holding `id` — while both cards sit in the pair's
-/// player's hand — or `None` when no pair waits on it.
+/// R3558002: the other card of a waiting pair holding `id`, while both sit in its player's hand.
 pub fn meets_partner(state: &GameState, id: &str) -> Option<String> {
     for meet in state.hand_meets.iter().flatten() {
         let other = if meet.left == id {
@@ -206,9 +190,8 @@ pub fn meets_partner(state: &GameState, id: &str) -> Option<String> {
     None
 }
 
-/// R3558002: run every waiting pair in the order it was made. A pair with a card no longer in its
-/// player's hand is dropped. A pair sitting side by side meets at once: the meet goes, and both
-/// cards become Radiant, the leftmost first, at the meet's price when it names one.
+/// R3558002: run every waiting pair in creation order. A pair with a card out of its player's hand is
+/// dropped; one side by side meets, leftmost card first, at the meet's price.
 pub fn meet_pairs(sink: &mut EngineSink<'_>) {
     let meets: Vec<crate::state::HandMeet> = sink.state.hand_meets.clone().unwrap_or_default();
     for meet in meets {

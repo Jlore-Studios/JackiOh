@@ -1,13 +1,13 @@
 //! Echo and Twinspell (SPEC §6.3's Echo row, §10.5 step 6, §2.2's cleanup line, R30, R70).
 //!
-//! The repeats outstanding live in `state.echoQueue` and resolve one at a time in the resolution
-//! loop, so a prompt inside one repeat pauses the rest until it is answered (§10.5 step 6).
-//! R30 Twinspell lifetime: "Stays until a spell is played, then goes to the GY" (#79, §8).
+//! The repeats outstanding live in `state.echoQueue` and resolve one at a time in the resolution loop, so a
+//! prompt inside one repeat pauses the rest (§10.5 step 6). R30 Twinspell lifetime: "Stays until a spell is
+//! played, then goes to the GY" (#79, §8).
 //!
-//! R3048001: an Echo X that reads the mana left once the card is paid for. R3048002: a card that keeps
-//! its targets asks none for its Echo repeats.
+//! R3048001: an Echo X that reads the mana left once the card is paid for. R3048002: a card that keeps its
+//! targets asks none for its Echo repeats.
 //!
-//! Fixtures are prefixed `ec-` and indexed above 1500 so they cannot collide (BUILD §0).
+//! Fixtures are prefixed `ec-` and indexed above 1500 (BUILD §0).
 
 use jackioh_engine::effects::add_to_hand as add_to_hand_effect;
 use jackioh_engine::effects::{chosen_options, damage, discover_from_catalog};
@@ -18,7 +18,6 @@ use crate::rules::fixtures::harness::{
     Bench, act, act_result, both, events_of_type, in_hand, new_game, put, slot,
 };
 
-// Fixtures.
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
     let mut literal = json!({
@@ -42,22 +41,18 @@ fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
     json_as(literal)
 }
 
-/// #79 Twinspell: a Field Spell that gives the next Spell you play Echo +1, or +2 radiant.
 fn twinspell() -> CardDef {
     def("twinspell", "Field Spell", 1501, json!({ "cost": 2 }))
 }
 
-/// A Spell whose whole effect is countable, so N resolutions read as 2N damage.
 fn pinger() -> CardDef {
     def("pinger", "Spell", 1502, json!({}))
 }
 
-/// A Spell whose resolution prompts, so a prompt inside one repeat can be seen to pause the rest.
 fn ask_spell() -> CardDef {
     def("ask-spell", "Spell", 1503, json!({}))
 }
 
-/// A permanent with a Cry, so a cast can be read on something that goes to the field, not the GY.
 fn cast_unit() -> CardDef {
     def(
         "cast-unit",
@@ -83,17 +78,15 @@ fn echo_unit() -> CardDef {
     )
 }
 
-/// R802: a Spell whose Echo X is its caster's max mana (Meditative #5's shape, with a multiple of 1).
+/// R802: a Spell whose Echo X is its caster's max mana (Meditative #5's shape).
 fn echo_x() -> CardDef {
     def("echo-x", "Spell", 1530, json!({}))
 }
 
-/// The same, whose resolution also raises its caster's max mana by 2, so a later read would differ.
 fn echo_x_grow() -> CardDef {
     def("echo-x-grow", "Spell", 1531, json!({}))
 }
 
-/// The same computed Echo X beside a printed Echo 2: the larger holds.
 fn echo_x_printed() -> CardDef {
     def("echo-x-printed", "Spell", 1532, json!({}))
 }
@@ -113,7 +106,6 @@ fn asks() -> CardDef {
     def("asks", "Spell", 1535, json!({}))
 }
 
-/// A Unit to hit, with 9 health.
 fn wall() -> CardDef {
     def(
         "wall",
@@ -126,7 +118,6 @@ fn wall() -> CardDef {
     )
 }
 
-/// A Unit that dies to the second hit it takes, with 2 health.
 fn pawn() -> CardDef {
     def(
         "pawn",
@@ -180,7 +171,6 @@ fn grow_max_mana() -> Effect {
     })
 }
 
-/// #79's engine half: the pending Echo is a player modifier naming the Twinspell that granted it.
 fn grant_echo(amount: i32) -> Effect {
     Effect::new("ec:grantEcho", move |ctx| {
         let source_id = ctx.self_.as_ref().map(|card| card.id.clone());
@@ -201,7 +191,6 @@ fn mana_left_echo() -> Option<EchoXHook> {
     }))
 }
 
-/// One declared Unit on either side (Meditative #5's declaration).
 fn one_unit() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
@@ -349,7 +338,6 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-// Harness.
 
 fn four_mana() -> ManaState {
     ManaState {
@@ -360,7 +348,6 @@ fn four_mana() -> ManaState {
     }
 }
 
-/// Past the mulligans, in p1's main phase, with this file's fixtures registered and 4 mana.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|c| c.id.clone()).collect();
@@ -406,7 +393,6 @@ fn echo_queue(state: &GameState) -> Vec<EchoItem> {
     state.echo_queue.clone()
 }
 
-/// An Echo the engine owes, granted the way #79 grants one.
 fn pending_echo(state: &mut GameState, player: PlayerId, amount: i32) {
     let mut bench = Bench::new(state);
     add_modifier(
@@ -443,7 +429,6 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1", "zone": { "row": "backrow", "lane": 1 } }),
         );
 
-        // #79's Echo +1, tied to the Twinspell that granted it, and not spent by playing the Twinspell.
         let granted = only(&echo_mods(&state, PlayerId::P1));
         let ModifierKind::EchoNextSpell { amount, source_id } = &granted.kind else {
             panic!("an echoNextSpell modifier");
@@ -543,7 +528,6 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
         );
         assert_eq!(played.error, None);
 
-        // Answer the open Discover with its first option.
         let answer = |from: &GameState| -> GameState {
             let pending = from.pending.as_ref();
             assert_eq!(pending.map(|open| open.kind), Some(PromptKind::Discover));
@@ -607,9 +591,9 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
 
     #[test]
     fn r70_sends_a_cast_permanent_to_the_field_not_the_graveyard_and_fires_its_cry_there_once() {
-        // §6.3's Cast row: the card "goes where its type sends it", and §10.5 step 4 sends a permanent
-        // to the field — the leftmost free zone, as a play that names none takes (R64). This is the case
-        // step 7 could have swallowed: a card left `resolving` is graveyarded there.
+        // §6.3's Cast row: the card "goes where its type sends it", and §10.5 step 4 sends a permanent to the
+        // field, the leftmost free zone (R64). Step 7 could have swallowed it: a card left `resolving` is
+        // graveyarded there.
         let mut state = playing("r70-cast-permanent");
         let before = state.counters.played;
         let card = hand_card(&mut state, &cast_unit().id, PlayerId::P1);
@@ -637,7 +621,6 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
         assert!(!in_pile(&state.players.p1.hand, &card.id));
         assert_eq!(state.players.p1.resolving, Vec::<CardInstance>::new());
 
-        // A cast is a play: free, counted, `cardPlayed` and the `summoned` of a card entering the field.
         assert_eq!(
             pluck(&bench.events, GameEventType::CardPlayed, "costPaid"),
             vec![json!(0)]
@@ -658,8 +641,8 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
 
         let mut bench = Bench::new(&state);
         cast_card(&mut bench.sink(&mut state), &card, Default::default());
-        // A cast is §10.5's pipeline (R70), so its repeat resolves inside the cast: nothing asked, so
-        // nothing was owed to `state.work` (R117), and the cast is whole when the call returns.
+        // A cast is §10.5's pipeline (R70): its repeat resolves inside the cast, nothing was owed to
+        // `state.work` (R117).
         assert_eq!(echo_queue(&state), Vec::<EchoItem>::new());
         assert_eq!(state.work, Vec::<WorkItem>::new());
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 4);
@@ -681,8 +664,8 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
 
     #[test]
     fn r30_leaves_the_pending_echo_armed_for_a_cast_permanent_since_only_a_spell_takes_it() {
-        // R30 is "the next Spell you play"; R70 gives a cast Spell that grant, and a permanent — cast or
-        // played — neither takes it nor spends the Twinspell that is holding it.
+        // R30 is "the next Spell you play"; R70 gives a cast Spell that grant, and a permanent neither takes
+        // it nor spends the Twinspell.
         let mut state = playing("r30-cast-permanent");
         pending_echo(&mut state, PlayerId::P1, 1);
         let card = hand_card(&mut state, &cast_unit().id, PlayerId::P1);
@@ -698,9 +681,8 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
 
     #[test]
     fn s10_5_step_7_lands_a_cast_permanent_with_no_free_zone_in_the_graveyard_after_it_resolves() {
-        // A played permanent with no room is refused in step 1 ("no free zone"); a cast cannot be
-        // refused, so the card resolves and is then still in `resolving`, which step 7 empties. NOTE:
-        // §11 does not rule on this corner — it is reported with this milestone, not decided here.
+        // A played permanent with no room is refused in step 1; a cast cannot be, so the card resolves and
+        // stays in `resolving`, which step 7 empties. §11 does not rule on this corner.
         let mut state = playing("r70-cast-permanent-full");
         for lane in 1..=UNIT_ZONES {
             put(
@@ -727,7 +709,6 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
 mod r802_computed_echo_x {
     use super::*;
 
-    /// p1 at `max` max mana and 4 mana to spend, playing `def_id` from hand.
     fn play_at(seed: &str, def_id: &str, max: i32) -> (GameState, GameState) {
         let mut state = playing(seed);
         state.players.p1.mana.max = max;
@@ -741,10 +722,8 @@ mod r802_computed_echo_x {
 
     #[test]
     fn r802_repeats_x_times_from_the_casters_max_mana_as_it_is_played() {
-        // X = 1: one repeat, two resolutions of 2 damage.
         let (_, one) = play_at("r802-one", &echo_x().id, 1);
         assert_eq!(one.players.p2.hero.health, HERO_HEALTH - 4);
-        // X = 3: three repeats, four resolutions.
         let (before, three) = play_at("r802-three", &echo_x().id, 3);
         assert_eq!(three.players.p2.hero.health, HERO_HEALTH - 8);
         assert_eq!(three.counters.played, before.counters.played + 1);
@@ -753,8 +732,8 @@ mod r802_computed_echo_x {
 
     #[test]
     fn r802_max_mana_gained_while_it_resolves_changes_nothing() {
-        // X is read once, at §10.5 step 4: each resolution raises max mana by 2, and still only the
-        // two repeats X = 2 queued follow the first resolution.
+        // X is read once, at §10.5 step 4: each resolution raises max mana by 2, and still only the two
+        // repeats X = 2 queued follow.
         let (_, after) = play_at("r802-grow", &echo_x_grow().id, 2);
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 6);
         assert_eq!(after.players.p1.mana.max, 2 + 3 * 2);
@@ -762,10 +741,8 @@ mod r802_computed_echo_x {
 
     #[test]
     fn r802_the_larger_of_printed_and_computed_echo_holds() {
-        // Printed Echo 2 against X = 1: Echo 2, three resolutions.
         let (_, low) = play_at("r802-printed-low", &echo_x_printed().id, 1);
         assert_eq!(low.players.p2.hero.health, HERO_HEALTH - 6);
-        // Printed Echo 2 against X = 4: Echo 4, five resolutions; they do not add up.
         let (_, high) = play_at("r802-printed-high", &echo_x_printed().id, 4);
         assert_eq!(high.players.p2.hero.health, HERO_HEALTH - 10);
     }
@@ -780,7 +757,6 @@ mod r802_computed_echo_x {
             &state,
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
         );
-        // X = 2, plus the grant's 1: three repeats, four resolutions.
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 8);
         assert_eq!(echo_mods(&after, PlayerId::P1), Vec::<PlayerModifier>::new());
     }
@@ -794,7 +770,6 @@ mod r802_computed_echo_x {
         let mut bench = Bench::new(&state);
         cast_card(&mut bench.sink(&mut state), &card, Default::default());
         settle(&mut bench.sink(&mut state), Default::default());
-        // p1's max mana, 3: four resolutions, though p2's is 1.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 8);
     }
 }
@@ -802,7 +777,6 @@ mod r802_computed_echo_x {
 mod r3048001_echo_x_reads_the_mana_left_once_paid {
     use super::*;
 
-    /// p1 with `mana` to spend, playing the (1) Spell from hand.
     fn play_with(seed: &str, mana: i32) -> GameState {
         let mut state = playing(seed);
         state.players.p1.mana.current = mana;
@@ -815,7 +789,6 @@ mod r3048001_echo_x_reads_the_mana_left_once_paid {
 
     #[test]
     fn r3048001_x_is_the_mana_left_after_the_cards_own_price_is_paid() {
-        // 4 mana, (1) paid: X = 3, four resolutions of 2.
         let after = play_with("r3048001-four", 4);
         assert_eq!(after.players.p1.mana.current, 3);
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 8);
@@ -824,7 +797,6 @@ mod r3048001_echo_x_reads_the_mana_left_once_paid {
 
     #[test]
     fn r3048001_with_exactly_its_price_it_resolves_once() {
-        // 1 mana, (1) paid: X = 0, no repeat.
         let after = play_with("r3048001-one", 1);
         assert_eq!(after.players.p1.mana.current, 0);
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 2);
@@ -840,7 +812,6 @@ mod r3048001_echo_x_reads_the_mana_left_once_paid {
             &state,
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
         );
-        // X = 1, not 9: two resolutions.
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 4);
     }
 
@@ -852,7 +823,6 @@ mod r3048001_echo_x_reads_the_mana_left_once_paid {
         let mut bench = Bench::new(&state);
         cast_card(&mut bench.sink(&mut state), &card, Default::default());
         settle(&mut bench.sink(&mut state), Default::default());
-        // X = 3, nothing paid: four resolutions.
         assert_eq!(state.players.p1.mana.current, 3);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 8);
     }
@@ -861,7 +831,6 @@ mod r3048001_echo_x_reads_the_mana_left_once_paid {
 mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
     use super::*;
 
-    /// p1 with two Units opposite and `echo` repeats owed, `first` played at the Unit in lane 1.
     fn play_at_lane_one(
         seed: &str,
         spell: &CardDef,
@@ -923,7 +892,6 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
             .expect("the repeat asks for its target");
         assert_eq!(pending.kind, PromptKind::Target);
         assert_eq!(hit_ids(&played), vec![json!(hit.id)]);
-        // The prompt offers the other Unit too, and answering it hits that one.
         let offered: Vec<Selection> = pending
             .options
             .iter()
@@ -950,8 +918,8 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
 
     #[test]
     fn r3048002_r76_r90_a_pick_that_dies_mid_way_fizzles_the_repeats_left_and_nothing_is_asked() {
-        // The 2-health pawn takes the first resolution and the first repeat and dies at the check
-        // closing it; the other Unit stands, a legal pick the card must not fall back on.
+        // The 2-health pawn takes the first resolution and first repeat and dies at the check closing it; the
+        // other Unit stands, a legal pick the card must not fall back on.
         let (played, pawn, other) = play_at_lane_one("r3048002-dies", &keeps(), &pawn(), 3);
         assert_eq!(played.state.pending, None);
         assert_eq!(hit_ids(&played), vec![json!(pawn.id); 2]);
@@ -987,7 +955,6 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
         );
         assert_eq!(played.error, None);
         assert_eq!(played.state.pending, None);
-        // Two hits kill it; the body Reborn returns is a new arrival, which the last two repeats pass by.
         assert_eq!(hit_ids(&played), vec![json!(pawn.id); 2]);
         let body = find_instance(&played.state, &pawn.id).expect("Reborn brought it back");
         assert!(matches!(body.zone, Zone::Field { .. }), "{:?}", body.zone);
@@ -1013,7 +980,6 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
             },
         );
         settle(&mut bench.sink(&mut state), Default::default());
-        // A random cast picked once, at random, and every repeat hit that pick.
         assert_eq!(state.pending, None);
         assert_eq!(find_instance(&state, &wall.id).map(|unit| unit.damage), Some(3));
     }
@@ -1022,7 +988,6 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
 mod r3556001_spells_gain_echo {
     use super::*;
 
-    /// The aura card on `player`'s field, played from hand.
     fn aura_on(mut state: GameState, aura: &CardDef, player: PlayerId) -> GameState {
         let card = hand_card(&mut state, &aura.id, player);
         let player_id = match player {
@@ -1035,7 +1000,6 @@ mod r3556001_spells_gain_echo {
         )
     }
 
-    /// `player` plays a pinger at the enemy hero.
     fn ping(state: &GameState, player: PlayerId) -> GameState {
         let player_id = match player {
             PlayerId::P1 => "p1",
@@ -1055,10 +1019,8 @@ mod r3556001_spells_gain_echo {
     fn r3556001_a_spell_beside_an_echo_aura_resolves_once_more_for_either_player_with_both() {
         let mut state = playing("r3556001-both");
         state = aura_on(state, &echo_aura(), PlayerId::P1);
-        // p1's pinger resolves twice: 2 + 2.
         state = ping(&state, PlayerId::P1);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 4);
-        // And p2's own pinger echoes too, played on p2's turn.
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         state = ping(&state, PlayerId::P2);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH - 4);
@@ -1068,14 +1030,11 @@ mod r3556001_spells_gain_echo {
     fn r3556001_without_both_only_its_controllers_spells_and_never_a_permanent() {
         let mut state = playing("r3556001-own");
         state = aura_on(state, &echo_aura_own(), PlayerId::P1);
-        // p1's pinger resolves twice.
         state = ping(&state, PlayerId::P1);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 4);
-        // p2's resolves once, played on p2's turn.
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         state = ping(&state, PlayerId::P2);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH - 2);
-        // A permanent cast beside it resolves once: the aura never reaches one.
         state = act(&state, json!({ "type": "endTurn", "playerId": "p2" }));
         let mut owned = state.clone();
         let card = hand_card(&mut owned, &cast_unit().id, PlayerId::P1);

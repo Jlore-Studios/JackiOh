@@ -1,23 +1,17 @@
-//! Emotes and hero portraits (patch v0.2.X, SPEC §9.4 D5, §9.5, §10.10, §10.11, R641–R645; the
-//! dealt hand of patch v0.3.X's MN03, #545, R1340–R1345).
+//! Emotes and hero portraits (SPEC §9.4 D5, §9.5, §10.10, §10.11, R641–R645; the dealt hand of MN03, #545,
+//! R1340–R1345).
 //!
-//! Everything here is cosmetic, except while a card hears emotes: an emote is never an `ActionBody`,
-//! never reaches `reduce`, the action log, the replay hash or a game record, and a portrait or an
-//! emote hand is never part of `PlayerView` (R643, R1342; revised by R1127: an `Emote` action exists
-//! exactly while a card with `StaticFlags.hears_emotes` acts). This module holds only what BOTH sides
-//! of the wire must agree on — the id lists, the portrait roster the deck save checks (D5, R641), the
-//! hand each seat is dealt (R1341) and the rate limit the client and the server enforce identically
-//! (R643) — because `apps/web` and the server may not import each other
-//! (§9.2: a client and a server are separate deployables). The hand's and the limit's numbers are
-//! the engine's `config.rs`'s (CLAUDE.md rule 9), which the server reads and the web reads generated
-//! (`apps/web/src/wire/engineConfig.ts`); this module re-exports them, so `wire::EMOTE_HAND_SIZE`
-//! and the rest still name them.
+//! Everything here is cosmetic, except while a card hears emotes: an emote is never an `ActionBody`, never
+//! reaches `reduce`, the log, the replay hash or a game record, and a portrait or an emote hand is never
+//! part of `PlayerView` (R643, R1342; revised by R1127: an `Emote` action exists exactly while a card with
+//! `StaticFlags.hears_emotes` acts). This module holds what BOTH sides of the wire must agree on (the id
+//! lists, the portrait roster the deck save checks (D5, R641), the dealt hand (R1341), the rate limit
+//! (R643)), because `apps/web` and the server may not import each other (§9.2). The hand's and the limit's
+//! numbers are the engine's `config.rs`'s (CLAUDE.md rule 9), re-exported here.
 //!
-//! The AI's persona config is NOT here: it is presentation logic of the practice opponent and
-//! lives in the web client (R645), which the engine and the AI's move search never import.
+//! The AI's persona config is NOT here: it lives in the web client (R645).
 //!
-//! Port of `packages/shared/src/emotes.ts` (SURFACE §4.1, §10.4); the web keeps its TS copy as
-//! `apps/web/src/wire/emotes.ts`. Its tests are `packages/shared/test/emotes.test.ts`, below.
+//! SURFACE §4.1, §10.4: the web keeps its TS copy as `apps/web/src/wire/emotes.ts`.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -27,9 +21,8 @@ use crate::wire::catalog_types::PlayerId;
 use crate::wire::string_union;
 
 string_union! {
-    /// The pool of twenty-four emotes (R1340): the five voice lines first (each portrait has its
-    /// own text), then the nineteen shared animated emoji — the five of patch v0.2.X and the
-    /// fourteen of MN03 (#545). The wire spells them exactly like this (R643).
+    /// The pool of twenty-four emotes (R1340): the five voice lines, then the nineteen shared animated emoji.
+    /// The wire spells them exactly like this (R643).
     pub enum EmoteId {
         Greetings = "greetings",
         WellPlayed = "wellPlayed",
@@ -88,8 +81,7 @@ pub const EMOJI_EMOTE_IDS: &[EmoteId] = &[
     EmoteId::Salute,
     EmoteId::Party,
 ];
-/// `[...VOICE_EMOTE_IDS, ...EMOJI_EMOTE_IDS]`, the whole pool (R1340): `EmoteId`'s declaration
-/// order is exactly that.
+/// The whole pool (R1340): `EmoteId`'s declaration order is voice lines then emoji.
 pub const EMOTE_IDS: &[EmoteId] = EmoteId::ALL;
 
 /// TS `isEmoteId(value: unknown)`: a string that is one of the pool's ids.
@@ -104,25 +96,21 @@ pub fn is_voice_emote(emote: EmoteId) -> bool {
     VOICE_EMOTE_IDS.contains(&emote)
 }
 
-// ---------------------------------------------------------------------------------------------
 // The emote hand (R1341): eight of the pool, dealt to each seat each game from the match seed.
-// ---------------------------------------------------------------------------------------------
 
 // The hand's size and its voice lines (R1341) are the engine config's (CLAUDE.md rule 9).
 pub use crate::config::{EMOTE_HAND_SIZE, EMOTE_HAND_VOICE};
 
-/// The seed of a seat's own emote stream (R1341): the match seed and the seat, so the deal never
-/// draws from the match rng (`state.rng`) and no state, log, replay hash or golden trace moves.
+/// The seed of a seat's own emote stream (R1341): the match seed and the seat, so the deal never draws from
+/// `state.rng` and no state, log, replay hash or golden trace moves.
 pub fn emote_hand_stream(seed: &str, seat: PlayerId) -> String {
     format!("{seed}:emotes:{seat}")
 }
 
-/// R1341: the hand `seat` is dealt in the match seeded `seed` — `EMOTE_HAND_VOICE` of the voice
-/// lines and the rest of `EMOTE_HAND_SIZE` from the emoji, each a uniform draw without repeats
-/// (Fisher–Yates on the seat's own stream, `emote_hand_stream`), listed in the pool's order so a
-/// menu reads the same whatever order the draw took. A pure function of `(seed, seat)`: the server
-/// deals it at match start and again after a restart, hotseat and practice deal it from the game
-/// seed through WASM, and a reconnect or a replay sees the same eight.
+/// R1341: the hand `seat` is dealt in the match seeded `seed`: `EMOTE_HAND_VOICE` voice lines and the rest
+/// of `EMOTE_HAND_SIZE` emoji, drawn without repeats (Fisher–Yates on `emote_hand_stream`), listed in the
+/// pool's order. A pure function of `(seed, seat)`: the server deals it at match start and after a
+/// restart, hotseat and practice through WASM, so a reconnect or replay sees the same eight.
 pub fn deal_emote_hand(seed: &str, seat: PlayerId) -> Vec<EmoteId> {
     let mut rng = Rng::new(&emote_hand_stream(seed, seat), 0);
     let voices = rng.shuffle(VOICE_EMOTE_IDS);
@@ -144,13 +132,11 @@ pub fn hand_holds(hand: &[EmoteId], emote: EmoteId) -> bool {
     hand.contains(&emote)
 }
 
-// ---------------------------------------------------------------------------------------------
 // Hero portraits (R641)
-// ---------------------------------------------------------------------------------------------
 
 string_union! {
-    /// A portrait's id. `vanilla` is the default everywhere a deck does not name one: a saved deck's
-    /// `portrait` stays `null` and reads back as `vanilla` (R641).
+    /// A portrait's id. `vanilla` is the default where a deck names none: a saved `portrait` stays `null` and
+    /// reads back as `vanilla` (R641).
     pub enum PortraitId {
         Vanilla = "vanilla",
         Gary = "gary",
@@ -201,10 +187,9 @@ pub fn pick_portrait(mut rng: impl FnMut() -> f64) -> PortraitId {
 /// A tiny deterministic hash → [0,1), for server-side portrait deals keyed on the match seed.
 fn hash_unit(seed: &str) -> f64 {
     let mut h = crate::replay::fnv1a32_utf16_u32(seed);
-    // Avalanche (MurmurHash3's fmix32): FNV-1a diffuses a differing last character into a small
-    // multiple of the prime, so `${seed}:portrait:p1` and `${seed}:portrait:p2` fell in the same
-    // portrait bucket ~95% of the time instead of R642's independent ~1/6. The finalizer spreads
-    // one-character differences over all 32 bits, so the seats draw independently.
+    // Avalanche (MurmurHash3's fmix32): FNV-1a left `${seed}:portrait:p1` and `:p2` in the same bucket ~95%
+    // of
+    // the time instead of R642's ~1/6; the finalizer spreads one-character differences over all 32 bits.
     h ^= h >> 16;
     h = h.wrapping_mul(0x85eb_ca6b);
     h ^= h >> 13;
@@ -213,22 +198,20 @@ fn hash_unit(seed: &str) -> f64 {
     f64::from(h) / 4_294_967_296.0
 }
 
-/// All Random's deal (R642): uniform, independent per seat, decided at match creation. Seeded like
-/// `dealRandomDeck`'s per-seat draws (`${seed}:portrait:<seat>`) so it needs no extra entropy and a
-/// test can reproduce it exactly.
+/// All Random's deal (R642): uniform, independent per seat, at match creation. Seeded
+/// `${seed}:portrait:<seat>`
+/// so it needs no extra entropy and a test can reproduce it.
 pub fn pick_portrait_from_seed(seed: &str) -> PortraitId {
     pick_portrait(|| hash_unit(seed))
 }
 
-// ---------------------------------------------------------------------------------------------
 // The rate limit (R643): one rule, one config, enforced at both ends.
-// ---------------------------------------------------------------------------------------------
 
 // The limit's cooldown, window and cap (R643) are the engine config's (CLAUDE.md rule 9).
 pub use crate::config::{EMOTE_COOLDOWN_MS, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS};
 
-/// TS `EmoteGate = { ok: true; sentAt } | { ok: false; retryAfterMs; sentAt }`: `retry_after_ms`
-/// is `Some` exactly when `ok` is false, so the JSON is TS's either way.
+/// TS `EmoteGate = { ok: true; sentAt } | { ok: false; retryAfterMs; sentAt }`: `retry_after_ms` is `Some`
+/// exactly when `ok` is false.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -246,9 +229,8 @@ pub struct EmoteGate {
     pub sent_at: Vec<i64>,
 }
 
-/// A rate limit's three numbers (R643): the least time between two sends, the rolling window and
-/// the most sends inside it. A seat's are `SEAT_EMOTE_LIMITS`; a watcher's are the server's own,
-/// stricter ones (R2990002), which the client reads generated as the server's config.
+/// A rate limit's three numbers (R643): least time between sends, the rolling window and the most sends
+/// in it. A seat's are `SEAT_EMOTE_LIMITS`; a watcher's the server's stricter ones (R2990002).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EmoteLimits {
     pub cooldown_ms: i64,
@@ -263,17 +245,15 @@ pub const SEAT_EMOTE_LIMITS: EmoteLimits = EmoteLimits {
     window_max: EMOTE_WINDOW_MAX,
 };
 
-/// Whether `sent_at` (timestamps of this player's recent emotes, oldest first) admits one more at
-/// `now`. Pure and total: the same function answers the server's drop and the client's grey-out,
-/// so the two can never disagree (R643). `sent_at` is returned pruned to the window, so a caller
-/// can keep one rolling array per player. A seat's limit (`SEAT_EMOTE_LIMITS`); `emote_gate_within`
-/// takes any other.
+/// Whether `sent_at` (this player's recent emotes, oldest first) admits one more at `now`. Pure and total:
+/// one function answers the server's drop and the client's grey-out (R643). `sent_at` is returned pruned to
+/// the window. A seat's limit; `emote_gate_within` takes any other.
 pub fn emote_gate(sent_at: &[i64], now: i64) -> EmoteGate {
     emote_gate_within(sent_at, now, SEAT_EMOTE_LIMITS)
 }
 
-/// `emote_gate` under `limits`: R2990002 holds a watcher's emotes to the server's own numbers with the
-/// very rule a seat's are held to, so the watcher's menu and the actor's drop agree as a seat's do.
+/// `emote_gate` under `limits`: R2990002 holds a watcher's emotes to the server's numbers by the rule a
+/// seat's are held to.
 pub fn emote_gate_within(sent_at: &[i64], now: i64, limits: EmoteLimits) -> EmoteGate {
     let kept: Vec<i64> = sent_at
         .iter()
@@ -306,12 +286,9 @@ pub fn emote_gate_within(sent_at: &[i64], now: i64, limits: EmoteLimits) -> Emot
 
 // Emotes and hero portraits (SPEC §9.4 D5, §9.5, §10.10, R641–R643, R1340, R1341).
 //
-// `wire/emotes.rs` is the one place both ends of the wire read the emote ids, the portrait roster,
-// the hand's deal and the rate limit from, so what is proved here holds for the client's greyed menu
-// items and the server's drop alike (R643), for the hand the actor sends and the one hotseat and
-// practice deal over WASM (R1341), and for the deck save's D5 check, which reads the same roster
-// through the caller's `is_portrait` — proved end to end in the validator's own drafts tests
-// ("R641 …").
+// `wire/emotes.rs` is the one place both ends read the emote ids, the portrait roster, the hand's deal and
+// the rate limit from (R643, R1341), and the deck save's D5 check reads the same roster through the
+// caller's `is_portrait` (proved in the validator's drafts tests, "R641 …").
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -505,10 +482,9 @@ mod tests {
 
         #[test]
         fn r642_deals_the_two_all_random_seats_independently_p1_p2_agree_about_one_match_in_six() {
-            // Fixed strings, no RNG: a hash with no avalanche dealt the seats the same portrait ~95% of
-            // the time (the `:p1`/`:p2` suffixes differ in one character). Six hundred matches put the
-            // ~1/6 agreement at 100 ± 27 (3σ), so [50, 200] proves independence and stays far from both
-            // the old ~570 and a degenerate never-agreeing hash.
+            // Fixed strings, no RNG: a hash with no avalanche dealt the seats the same portrait ~95% of the
+            // time.
+            // Six hundred matches put the ~1/6 agreement at 100 ± 27 (3σ), so [50, 200] proves independence.
             let matches = 600;
             let mut same = 0;
             for i in 0..matches {
@@ -570,8 +546,7 @@ mod tests {
                     assert_eq!(deal_emote_hand(&seed, seat), deal_emote_hand(&seed, seat));
                 }
             }
-            // Pinned, so a reconnect, a restart and a replay see these eight for this match, and a
-            // change to the deal is a change someone meant.
+            // Pinned, so a reconnect, restart and replay see these eight, and a change to the deal is meant.
             assert_eq!(
                 ids(&deal_emote_hand("seed-actor", P1)),
                 PINNED_SEED_ACTOR_P1.to_vec()
@@ -595,7 +570,8 @@ mod tests {
             assert_eq!(emote_hand_stream("match-42", P1), "match-42:emotes:p1");
             assert_eq!(emote_hand_stream("match-42", P2), "match-42:emotes:p2");
             // The match rng is `Rng::new(seed, cursor)` on the bare seed; the hand's stream is its own
-            // string, so dealing a hand reads no state and moves no cursor (there is none to move).
+            // string, so
+            // dealing moves no cursor.
             assert_ne!(emote_hand_stream("match-42", P1), "match-42");
         }
 
@@ -610,8 +586,8 @@ mod tests {
 
         #[test]
         fn r1341_deals_every_id_and_each_at_its_share_three_in_five_voice_lines_five_in_nineteen_emoji() {
-            // 4000 hands. A voice line is in 3/5 of them (2400 ± 31 at 1σ), an emoji in 5/19
-            // (1053 ± 28): the bounds are past 12σ, so they hold a uniform deal and nothing skewed.
+            // 4000 hands. A voice line is in 3/5 (2400 ± 31), an emoji in 5/19 (1053 ± 28): the bounds are
+            // past 12σ.
             let mut counts: IndexMap<EmoteId, usize> = EMOTE_IDS.iter().map(|id| (*id, 0)).collect();
             for seed in seeds(2000) {
                 for seat in [P1, P2] {
@@ -748,8 +724,9 @@ mod tests {
                 }
             );
             assert!(emote_gate(&[10_000], 12_999).ok);
-            // Three spaced sends fill the handed window; a fourth inside it is refused until the
-            // oldest ages out, though a seat's cap of five would still admit it.
+            // Three spaced sends fill the handed window; a fourth is refused until the oldest ages out,
+            // though a
+            // seat's cap of five would admit it.
             let mut sent_at: Vec<i64> = Vec::new();
             for now in [0, 3_000, 6_000] {
                 let gate = emote_gate_within(&sent_at, now, watcher);

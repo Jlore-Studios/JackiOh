@@ -1,6 +1,6 @@
-//! The effects library's cross-cutting items and the core verbs with no test file of their own (BUILD
-//! M3-T1, SPEC §6.3): R70's cast, R78's reset, draw, addToHand, shuffleInto, loseHealth, mana, memory,
-//! position. Steal (R15), summon (R64), fuse (R77), bounce, Immutable (R23) and recruit have their own.
+//! The effects library's cross-cutting items and the core verbs with no test file of their own (BUILD M3-T1,
+//! SPEC §6.3): R70's cast, R78's reset, draw, addToHand, shuffleInto, loseHealth, mana, memory, position.
+//! Steal (R15), summon (R64), fuse (R77), bounce, Immutable (R23) and recruit have their own.
 
 use jackioh_engine::effects::{
     TargetSpec, add_random_from_graveyard, add_to_hand, damage, draw, gain_mana, lose_health, next_turn_mana,
@@ -55,7 +55,6 @@ fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     json_as(def)
 }
 
-/// A 3-cost Spell that deals 2 to the enemy hero, so a cast's cost and its script are both visible.
 fn castable() -> CardDef {
     def("castable", "Spell", 1701, json!({ "cost": 3 }))
 }
@@ -114,7 +113,6 @@ impl RunOptions {
     }
 }
 
-/// A context over a fresh sink, lent to `f`: it borrows the state, so it cannot be handed back.
 fn with_context<R>(
     state: &mut GameState,
     options: RunOptions,
@@ -212,7 +210,6 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
 
         cast_card(&mut sink.sink(&mut state), &card, Default::default());
 
-        // "A cast is free": no mana moved, and the event the whole game reads says costPaid 0.
         assert_eq!(state.players.p1.mana.current, 3);
         let played = events_of_type(&sink.events, GameEventType::CardPlayed);
         assert_eq!(played.len(), 1);
@@ -224,8 +221,8 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
             "{first} does not match {expected}"
         );
 
-        // "Counts as a play for every rule that counts or reacts to plays": the Combo counter, the
-        // played list and the game counter Ceaseless Void reads (R55).
+        // "Counts as a play for every rule that counts or reacts to plays": the Combo counter, the played
+        // list and the game counter Ceaseless Void reads (R55).
         assert_eq!(state.players.p1.turn_log.cards_played, 1);
         assert_eq!(state.players.p1.turn_log.played_ids, vec![card.id.clone()]);
         assert_eq!(state.counters.played, played_before + 1);
@@ -312,8 +309,7 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
         assert_eq!(after.divine_shield_spent, None);
         assert_eq!(after.marked_destroyed, None);
         assert_eq!(after.last_damaged_by, None);
-        // R2618000 and R78: the card was p2's to control, so it lands in p2's graveyard as p2's own, and
-        // control stays with that owner.
+        // R2618000 and R78: the card was p2's to control, so it lands in p2's graveyard as p2's own.
         assert_eq!((after.owner, after.controller), (P2, P2));
         assert_eq!(after.zone, Zone::Graveyard { player: P2 });
 
@@ -347,7 +343,6 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
     }
 }
 
-// Target and player specs: the vocabulary every other verb is written in.
 
 mod s6_3_target_and_player_specs_targets_ts_m3_t1 {
     use super::*;
@@ -402,7 +397,6 @@ mod s6_3_target_and_player_specs_targets_ts_m3_t1 {
                 target_json(resolve_target(ctx, &spec(json!({ "of": "enemyHero" })))),
                 json!({ "kind": "hero", "player": "p2" })
             );
-            // "The n-th selection the play carried, default the first."
             assert_eq!(
                 target_json(resolve_target(ctx, &spec(json!({ "of": "chosen" })))),
                 json!({ "kind": "unit", "instance": first_now })
@@ -460,7 +454,6 @@ mod s6_3_target_and_player_specs_targets_ts_m3_t1 {
     }
 }
 
-// draw, addToHand, shuffleInto.
 
 mod s6_3_draw_add_to_hand_shuffle_into_m3_t1 {
     use super::*;
@@ -667,7 +660,6 @@ mod s6_3_draw_add_to_hand_shuffle_into_m3_t1 {
     }
 }
 
-// loseHealth, mana, memory, position.
 
 mod s6_3_lose_health_r18_m3_t1 {
     use super::*;
@@ -690,7 +682,6 @@ mod s6_3_lose_health_r18_m3_t1 {
         );
         assert!(events_of_type(&events, GameEventType::Damage).is_empty());
 
-        // Your own hero when the effect names itself (#98's draw power), and 0 does nothing.
         run(
             &mut state,
             vec![lose_health(json_as(json!({ "player": "self", "amount": 2 })))],
@@ -733,7 +724,6 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
             json!([{ "type": "manaChanged", "player": "p1", "current": 3, "max": 1 }])
         );
 
-        // The enemy's mana when named, and a drain floors at 0.
         run(
             &mut state,
             vec![gain_mana(json_as(json!({ "amount": 1, "player": "enemy" })))],
@@ -758,7 +748,6 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
             perm_mod: 0,
         };
 
-        // 0 of 4: three come back.
         let events = run(
             &mut state,
             vec![refresh_effect(json_as(json!({ "amount": 3 })))],
@@ -770,7 +759,6 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
             json!([{ "type": "manaChanged", "player": "p1", "current": 3, "max": 4 }])
         );
 
-        // 3 of 4: only one is spent, so only one comes back — a Refresh never goes past max.
         run(
             &mut state,
             vec![refresh_effect(json_as(json!({ "amount": 3 })))],
@@ -778,7 +766,6 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
         );
         assert_eq!(state.players.p1.mana.current, 4);
 
-        // Temporary mana above max is kept, and a Refresh there gives nothing and announces nothing.
         state.players.p1.mana.current = 6;
         let over = run(
             &mut state,
@@ -824,8 +811,8 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
         assert_eq!(state.players.p2.mana.current, 3); // this turn is untouched
         assert_eq!(events_of_type(&events, GameEventType::ModifierChanged).len(), 1);
 
-        // §2.3: the rider lowers what the refresh gives, not max mana, which is min(turns, 4) plus the
-        // persistent modifiers only.
+        // §2.3: the rider lowers what the refresh gives, not max mana (min(turns, 4) plus the persistent
+        // modifiers only).
         state.players.p2.turns_started = 4;
         assert_eq!(max_mana_for(&state.players.p2), MAX_MANA);
         refresh_mana(&mut state.players.p2);
@@ -833,10 +820,8 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
             (state.players.p2.mana.current, state.players.p2.mana.max),
             (MAX_MANA - 1, MAX_MANA)
         );
-        // One refresh only: the modifier is spent.
         assert_eq!(state.players.p2.mana.next_turn_mod, 0);
 
-        // A big penalty floors the refresh at 0.
         run(
             &mut state,
             vec![next_turn_mana(json_as(
@@ -877,7 +862,6 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
             Some(&json!({ "attack": 3, "health": 3 }))
         );
 
-        // A second write replaces the first, and another key lives beside it.
         run(
             &mut state,
             vec![
@@ -886,8 +870,8 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
             ],
             as_self(),
         );
-        // Beside them, the keys the card's texts remembered under, which a Fuse that keeps the card
-        // moves with those texts (R102, `work.REMEMBERED_KEY`).
+        // Beside them, the keys the card's texts remembered under, which a Fuse that keeps the card moves
+        // with those texts (R102, `work.REMEMBERED_KEY`).
         assert_eq!(
             json_of(&live(&state, &self_card).memory),
             json!({ "meal": "eaten", "grade": 2, (REMEMBERED_KEY): ["meal", "grade"] })
@@ -988,7 +972,6 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
             json!([{ "type": "positionSwitched", "instanceId": unit.id, "position": "DEF" }])
         );
 
-        // A named position, not a flip; naming the one it is already in changes nothing.
         run(
             &mut state,
             vec![switch_position_of(json_as(
@@ -1080,7 +1063,6 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
     }
 }
 
-// The effects a card script may see at all.
 
 mod s6_3_the_effects_barrel_m3_t1 {
     use super::*;
@@ -1117,7 +1099,6 @@ mod s6_3_the_effects_barrel_m3_t1 {
                 .len(),
             built.len()
         );
-        // Building an effect changes nothing until it is applied (CLAUDE.md rule 5).
         assert_eq!(state.players.p2.hero.health, 30);
     }
 }

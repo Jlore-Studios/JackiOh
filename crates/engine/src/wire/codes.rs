@@ -1,36 +1,27 @@
 //! How a typed or pasted code is read (SPEC §11 R191, which extends R104).
 //!
-//! The client's code field and the server's redemption read a code through these functions and
-//! nothing else, so the two can never disagree about what a player typed. The shape of a code (its
-//! alphabet, length and grouping) is not stated here: it lives in `crates/server/src/config.rs`
+//! The client's code field and the server's redemption read a code through these functions only, so the two
+//! never disagree. The shape of a code (alphabet, length, grouping) lives in `crates/server/src/config.rs`
 //! (`INVITE_CODE_FORMAT`, `ROOM_CODE_FORMAT`, CLAUDE.md rule 9) and is passed in as a `CodeFormat`.
 //!
 //! The reading is:
-//!  1. Input longer than `max_input_length` is refused unread, so config bounds the work a caller can
-//!     make a redemption do.
+//!  1. Input longer than `max_input_length` is refused unread, so config bounds the work a caller can make.
 //!  2. Unicode compatibility normalization (NFKC), which folds fullwidth forms and ligatures.
-//!  3. Upper case one code point at a time. A code point whose upper case is more than one character
-//!     ("ß" becomes "SS") is kept as it was, so it reads as foreign instead of growing the code.
-//!  4. Every separator removed: whitespace, ASCII and Unicode dashes, the soft hyphen and the
-//!     invisible joiners that mail and chat clients insert.
-//!  5. What remains is walked against the alphabet, stopping at the first character that is not in
-//!     it. Nothing is ever dropped, mapped or guessed at: R104's alphabet leaves out both halves of
-//!     each look-alike pair (0 and O, 1 and I), so there is nothing to map to, and dropping a
-//!     character shifts every later one and turns a typo into a different code.
+//!  3. Upper case one code point at a time. One whose upper case is more than one character ("ß" becomes
+//!     "SS") is kept as it was, so it reads as foreign instead of growing the code.
+//!  4. Every separator removed: whitespace, ASCII and Unicode dashes, the soft hyphen and invisible joiners.
+//!  5. What remains is walked against the alphabet, stopping at the first character not in it. Nothing is
+//!     dropped, mapped or guessed at: R104's alphabet leaves out both halves of each look-alike pair, so
+//!     there is nothing to map to, and dropping a character turns a typo into a different code.
 //!
-//! Port of `packages/shared/src/codes.ts` (part 5); the web keeps that file as
-//! `apps/web/src/wire/codes.ts`, and both are tested against one table,
-//! `crates/engine/tests/fixtures/code-input-cases.json`, so they cannot drift. Only the reading is
-//! ported: finding a code in pasted text (R191 B4), naming the excluded characters and placing the
-//! code field's caret (B16) are the client's alone, so `codes.ts` keeps them and its tests prove
-//! them (#2160).
+//! The web keeps its copy as `apps/web/src/wire/codes.ts`, and both are tested against one table,
+//! `crates/engine/tests/fixtures/code-input-cases.json`, so they cannot drift. Finding a code in pasted text
+//! (R191 B4), naming the excluded characters and placing the caret (B16) are the client's alone (#2160).
 //!
-//! The pure crates have no Unicode-normalization crate (SURFACE §2, §3), so step 2's NFKC is written
-//! out here (`nfkc`): the full compatibility decompositions, the canonical combining classes and the
-//! primary composites of the Unicode version the TypeScript ran on (Node 22's ICU, Unicode 16.0),
-//! generated from that engine's own `String.prototype.normalize` and checked against it on every code
-//! point and three million random strings before they were written down. JS `.length` (UTF-16 code
-//! units) is `utf16_len` wherever TS measured a string.
+//! The pure crates have no Unicode-normalization crate (SURFACE §2, §3), so step 2's NFKC is written out
+//! here (`nfkc`): the Unicode 16.0 data the TypeScript ran on (Node 22's ICU), generated from that engine's
+//! `String.prototype.normalize` and checked against it on every code point and three million random strings.
+//! JS `.length` (UTF-16 code units) is `utf16_len` wherever TS measured a string.
 
 use serde::{Deserialize, Serialize};
 
@@ -89,11 +80,9 @@ pub fn utf16_len(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-/// The separator set as TS's regular-expression character class names it: `\s` (which covers NBSP,
-/// U+3000 and U+FEFF), the ASCII hyphen-minus, U+2010 to U+2015 (hyphens, figure dash, en and em dash,
-/// the horizontal bar), U+2212 minus, U+FE58 and U+FE63 (small em dash and small hyphen-minus),
-/// U+FF0D (fullwidth hyphen-minus), U+00AD (soft hyphen), U+200B to U+200D (zero-width space and
-/// joiners), U+2060 (word joiner) and U+FEFF (the zero-width no-break space).
+/// The separator set as TS's regular-expression character class names it: `\s` (NBSP, U+3000, U+FEFF), the
+/// ASCII hyphen-minus, U+2010 to U+2015, U+2212, U+FE58, U+FE63, U+FF0D, the soft hyphen U+00AD, U+200B to
+/// U+200D, U+2060 and U+FEFF.
 fn is_separator_char(character: char) -> bool {
     is_js_space(character)
         || matches!(
@@ -110,9 +99,9 @@ fn is_separator_char(character: char) -> bool {
         )
 }
 
-/// JS's `\s`: its WhiteSpace (TAB, VT, FF, SP, NBSP, ZWNBSP and every `Zs`) and LineTerminator (LF,
-/// CR, LS, PS). Not Rust's `char::is_whitespace`, which takes U+0085 and leaves out U+FEFF. The one
-/// copy: the validator, the server's environment parser and the patch tool call it.
+/// JS's `\s`: its WhiteSpace and LineTerminator. Not Rust's `char::is_whitespace`, which takes U+0085 and
+/// leaves out U+FEFF. The one copy: the validator, the server's environment parser and the patch tool call
+/// it.
 pub fn is_js_space(character: char) -> bool {
     matches!(
         character,
@@ -144,15 +133,14 @@ fn upper_or_self(character: char) -> char {
     }
 }
 
-/// NFKC, then each code point upper-cased on its own. A code point whose upper case is more than one
-/// character is kept as it was. Separators are kept here; `normalize_code_text` drops them.
+/// NFKC, then each code point upper-cased on its own (multi-character upper cases kept as they were).
+/// Separators are kept here; `normalize_code_text` drops them.
 fn upper_code_points(raw: &str) -> Vec<char> {
     nfkc::nfkc(raw).chars().map(upper_or_self).collect()
 }
 
-/// NFKC, then each code point upper-cased on its own (one that upper-cases to more than one
-/// character, such as "ß", is kept as it was so it reads as foreign), then separators removed.
-/// Knows nothing of an alphabet.
+/// NFKC, then each code point upper-cased on its own ("ß" kept so it reads as foreign), then separators
+/// removed. Knows nothing of an alphabet.
 pub fn normalize_code_text(raw: &str) -> String {
     upper_code_points(raw)
         .into_iter()
@@ -186,9 +174,8 @@ fn reading_of(
     }
 }
 
-/// Refuses `raw.length > max_input_length` without reading it. Otherwise it walks
-/// `normalize_code_text(raw)` and stops at the first excluded, foreign or tooLong character. Never
-/// drops or maps a character.
+/// Refuses `raw.length > max_input_length` unread; otherwise walks `normalize_code_text(raw)` and stops at
+/// the first excluded, foreign or tooLong character. Never drops or maps one.
 pub fn read_code_input(raw: &str, format: &CodeFormat) -> CodeInputReading {
     if utf16_len(raw) > format.max_input_length {
         return reading_of(String::new(), Some(CodeInputProblem::TooLong), format);
@@ -227,10 +214,9 @@ pub fn canonical_code(raw: &str, format: &CodeFormat) -> Option<String> {
     }
 }
 
-/// `String.prototype.normalize("NFKC")`: the full compatibility decomposition, the canonical
-/// ordering of each run of combining marks (a stable sort by combining class), then canonical
-/// composition (UAX #15), with Hangul by arithmetic. The tables below are the Unicode 16.0 data the
-/// TypeScript's engine normalized with (see the module header).
+/// `String.prototype.normalize("NFKC")`: full compatibility decomposition, canonical ordering of each run
+/// of combining marks, then canonical composition (UAX #15), Hangul by arithmetic. The tables are the
+/// Unicode 16.0 data (see the module header).
 mod nfkc {
     use std::cmp::Ordering;
 
@@ -322,8 +308,7 @@ mod nfkc {
             .map(|at| COMPOSITIONS[at].2)
     }
 
-    /// Canonical composition: a character combines with the last starter unless something between
-    /// them blocks it (a starter, or a mark of the same or a higher class).
+    /// Canonical composition: a character combines with the last starter unless something between blocks it.
     fn compose(codes: &[u32]) -> Vec<u32> {
         let mut out: Vec<u32> = Vec::with_capacity(codes.len());
         let mut starter: Option<usize> = None;
@@ -349,8 +334,7 @@ mod nfkc {
         out
     }
 
-    /// Every code point's full compatibility decomposition (NFKD) that is not itself, Hangul syllables
-    /// aside (they decompose by arithmetic), sorted by code point. 5913 entries.
+    /// Every code point's full compatibility decomposition (NFKD) that is not itself, Hangul aside, sorted.
     #[rustfmt::skip]
     const DECOMPOSITIONS: &[(u32, &[u32])] = &[
         (0xa0, &[0x20]), (0xa8, &[0x20, 0x308]), (0xaa, &[0x61]), (0xaf, &[0x20, 0x304]), (0xb2, &[0x32]),
@@ -2058,8 +2042,7 @@ mod nfkc {
         (0x1e94a, 0x1e94a, 7),
     ];
 
-    /// The primary composites as `(first, second, composite)`, sorted by the pair (composition
-    /// exclusions, singletons and non-starter decompositions left out), Hangul aside.
+    /// The primary composites as `(first, second, composite)`, sorted by the pair, Hangul aside.
     #[rustfmt::skip]
     const COMPOSITIONS: &[(u32, u32, u32)] = &[
         (0x3c, 0x338, 0x226e), (0x3d, 0x338, 0x2260), (0x3e, 0x338, 0x226f), (0x41, 0x300, 0xc0),
@@ -2316,18 +2299,14 @@ mod nfkc {
 
 #[cfg(test)]
 mod tests {
-    //! R191, https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md B1-B3: the one shared reading of a typed or pasted code (B4,
-    //! finding one in pasted text, is the client's alone: `apps/web/src/wire/codes.test.ts`).
+    //! R191,
+    //! https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md
+    //! B1-B3: the one shared reading of a typed or pasted code (B4 is the client's alone).
     //!
-    //! The client's code field and the server's redemption both read a code through
-    //! `crates/engine/src/wire/codes.rs` (the web through its own copy, `apps/web/src/wire/codes.ts`),
-    //! so what is proved here holds on both sides. The table in
-    //! `crates/engine/tests/fixtures/code-input-cases.json` is shared with the server's parity suite
-    //! and the web's field suite, so a row changed there changes what all three prove.
-    //!
-    //! Port of `packages/shared/test/codes.test.ts`. The format is the server's
-    //! (`crates/server/src/config.rs`, CLAUDE.md rule 9), which the engine cannot depend on; the
-    //! four values below are copies of it, and the server's parity suite reads its own.
+    //! The table in `crates/engine/tests/fixtures/code-input-cases.json` is shared with the server's parity
+    //! suite and the web's field suite. The format is the server's (CLAUDE.md rule 9), which the engine
+    //! cannot
+    //! depend on; the four values below are copies, and the server's parity suite reads its own.
 
     use super::*;
     use serde_json::Value;
@@ -2369,8 +2348,8 @@ mod tests {
         character: Option<String>,
     }
 
-    /// The shared table. A row's columns are read at its top level, or under `expected` when the
-    /// conversion nested them there; a `problem` is its kind, or `{ kind, character }`.
+    /// The shared table. A row's columns are read at its top level or under `expected`; a `problem` is its
+    /// kind, or `{ kind, character }`.
     fn code_input_cases() -> Vec<CodeInputCase> {
         let table: Value = serde_json::from_str(include_str!("../../tests/fixtures/code-input-cases.json"))
             .expect("code-input-cases.json is JSON");
@@ -2431,9 +2410,7 @@ mod tests {
         text.chars().take(n).collect()
     }
 
-    // -----------------------------------------------------------------------------------------
     // The table
-    // -----------------------------------------------------------------------------------------
 
     mod r191_the_shared_code_input_table_b1_b3 {
         use super::*;
@@ -2485,9 +2462,7 @@ mod tests {
         }
     }
 
-    // -----------------------------------------------------------------------------------------
     // B1: separators, normalization and the canonical reading
-    // -----------------------------------------------------------------------------------------
 
     /// Every separator `is_separator_char` names, one of each kind.
     const SEPARATORS: &[(&str, &str)] = &[
@@ -2647,9 +2622,7 @@ mod tests {
         }
     }
 
-    // -----------------------------------------------------------------------------------------
     // B2: never drop, never map; stop at the first problem and name it
-    // -----------------------------------------------------------------------------------------
 
     mod r191_b2_excluded_and_foreign_characters {
         use super::*;
@@ -2775,9 +2748,7 @@ mod tests {
         }
     }
 
-    // -----------------------------------------------------------------------------------------
     // B3: length
-    // -----------------------------------------------------------------------------------------
 
     mod r191_b3_length {
         use super::*;
@@ -2856,9 +2827,7 @@ mod tests {
         }
     }
 
-    // -----------------------------------------------------------------------------------------
-    // The NFKC this port writes out (not in the TS suite, which had the engine's own).
-    // -----------------------------------------------------------------------------------------
+    // The NFKC this port writes out (not in the TS suite).
 
     mod nfkc_as_the_typescript_engine_normalized {
         use super::*;

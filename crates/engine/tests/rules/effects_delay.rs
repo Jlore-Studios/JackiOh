@@ -1,9 +1,8 @@
-//! The two modifier verbs, `delay` and `addPlayerModifier` (SPEC §2.2, §2.3, §6.3 Cost/Mana,
-//! §10.1, §10.6; R30, R48, R62, R68, R76, R86, R126; BUILD M3-T1/M3-T5). The subsystem has its own
-//! tests; these prove that what a card file writes lands as the record the subsystem expects, and
-//! that the record comes back at the turn boundary running the card's own script. One known gap is
-//! pinned as a `#[should_panic]` test, its fix in its comment. The fixture cards are registered here
-//! on top of the shared fixture catalog, so no shared fixture has to grow for them (BUILD §0).
+//! The two modifier verbs, `delay` and `addPlayerModifier` (SPEC §2.2, §2.3, §6.3 Cost/Mana, §10.1, §10.6;
+//! R30, R48, R62, R68, R76, R86, R126; BUILD M3-T1/M3-T5). The subsystem has its own tests; these prove that
+//! what a card file writes lands as the record the subsystem expects, and comes back at the turn boundary
+//! running the card's own script. One known gap is pinned as a `#[should_panic]` test. Fixtures are
+//! registered here on top of the shared catalog (BUILD §0).
 
 use jackioh_engine::effects::delay::DELAYED_DISCARD_HAND_HOOK;
 use jackioh_engine::effects::{
@@ -32,7 +31,7 @@ fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstanc
     find_instance(state, &id).cloned().expect("the placed card")
 }
 
-// Fixture cards. Indices start above 1500 so they never collide with another test file's locals.
+// Fixture cards, indexed above 1500.
 
 fn unit_def_of(name: &str, index: u32) -> CardDef {
     json_as(json!({
@@ -53,7 +52,6 @@ fn unit_def_of(name: &str, index: u32) -> CardDef {
 /// The step every delay below names (§10.6: "script id + step + captured data").
 const BOLT_STEP: &str = "bolt";
 
-/// `data.amount` to the enemy hero, so the captured data is observable in hero health.
 fn bolt_hook() -> Hook {
     hook(|ctx| {
         let amount = ctx.data.get("amount").and_then(Value::as_i64).unwrap_or(0) as i32;
@@ -66,7 +64,6 @@ fn bolt_hook() -> Hook {
 /// R1140: the step a hand watch below names (`delay`'s `handWatch`).
 const POCKET_STEP: &str = "pocket";
 
-/// The cards the watch still holds as it comes due, out of the other hand into this player's.
 fn pocket_hook() -> Hook {
     hook(|ctx| {
         let ids: Vec<String> = ctx
@@ -79,9 +76,8 @@ fn pocket_hook() -> Hook {
     })
 }
 
-/// A body that registers the same continuation BOTH ways, as its own `delayed` hook and as an entry
-/// in its `resume` step table, so the two R126 tests differ in nothing else. Its table also holds
-/// R1140's pocket step.
+/// A body that registers the same continuation BOTH ways, as its own `delayed` hook and in its `resume` step
+/// table, so the two R126 tests differ in nothing else. Its table also holds R1140's pocket step.
 fn bolt_script() -> Script {
     Script {
         delayed: Some(bolt_hook()),
@@ -112,7 +108,6 @@ fn dl_scripts() -> IndexMap<String, CardScripts> {
     .collect()
 }
 
-// Harness.
 
 fn end_turns(state: &GameState, count: usize) -> GameState {
     let mut next = state.clone();
@@ -123,7 +118,6 @@ fn end_turns(state: &GameState, count: usize) -> GameState {
     next
 }
 
-/// Past the mulligans, in p1's main phase of turn 1, with the local defs folded in.
 fn playing(seed: &str) -> GameState {
     let fresh = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -199,10 +193,9 @@ fn as_scribe(scribe: &CardInstance) -> RunOptions {
     }
 }
 
-// discardHandAtTurnEnd
 
-/// R3134000 (Classic #37 Last Hurrah): the delayed discard of the hand takes an optional count, kept in the
-/// entry's data; with none it discards the whole hand, as R458's entries always did.
+/// R3134000 (Classic #37): the delayed discard of the hand takes an optional count, kept in the entry's data;
+/// with none it discards the whole hand, as R458's entries did.
 mod discard_hand_at_turn_end_r458_r3134000 {
     use super::*;
 
@@ -215,7 +208,6 @@ mod discard_hand_at_turn_end_r458_r3134000 {
             .collect()
     }
 
-    /// p1 holds exactly `held` cards and schedules a delayed discard with `args`, as itself.
     fn scheduled(seed: &str, held: i32, args: Value) -> GameState {
         let mut state = playing(seed);
         state.players.p1.hand.clear();
@@ -304,7 +296,6 @@ mod discard_hand_at_turn_end_r458_r3134000 {
 
         assert_eq!(events_of_type(&ended.events, GameEventType::Discarded).len(), 5);
         assert!(discards_of(&ended.events, P2).is_empty());
-        // p2 drew for its own turn, and lost nothing.
         assert!(ended.state.players.p2.hand.len() >= other);
     }
 
@@ -352,7 +343,6 @@ mod discard_hand_at_turn_end_r458_r3134000 {
     }
 }
 
-// delay
 
 mod delay_scheduling_s10_1_s10_6_r62_r68 {
     use super::*;
@@ -406,7 +396,6 @@ mod delay_scheduling_s10_1_s10_6_r62_r68 {
             as_scribe(&scribe),
         );
 
-        // The owner is still the scheduler — it is whose sequence resolves — but the boundary is p2's.
         assert_matches_object(
             only(&state.delayed),
             json!({ "owner": "p1", "at": { "phase": "start", "player": "p2" } }),
@@ -422,8 +411,8 @@ mod delay_scheduling_s10_1_s10_6_r62_r68 {
         let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
         assert_eq!(state.active, P1);
 
-        // Made by p1 on p2's turn: an end-of-turn clause of p1's own would be dropped (R241), but "the
-        // end of this turn" is p2's turn end.
+        // Made by p1 on p2's turn: an end-of-turn clause of p1's own would be dropped (R241), but "the end of
+        // this turn" is p2's.
         state.active = P2;
         run(
             &mut state,
@@ -437,7 +426,6 @@ mod delay_scheduling_s10_1_s10_6_r62_r68 {
             json!({ "owner": "p1", "at": { "phase": "end", "player": "p2" } }),
         );
 
-        // Made by p1 on its own turn, it is p1's turn end.
         state.delayed = vec![];
         state.active = P1;
         run(
@@ -529,9 +517,8 @@ mod delay_coming_due_s2_2_r62_r76_r86_r126 {
         assert!(ended.delayed.is_empty());
     }
 
-    /// R126's other spelling, on the same fixture: the continuation's `resume` step table entry, so
-    /// the two tests differ in nothing but `resume.hook`. R126: "a card must never have to register
-    /// one continuation under two keys"; one reader resolves both shapes.
+    /// R126's other spelling, on the same fixture: the continuation's `resume` step table entry. R126: "a
+    /// card must never have to register one continuation under two keys"; one reader resolves both shapes.
     #[test]
     fn r126_the_step_table_form_re_enters_too_one_reader_resolves_a_hook_or_a_resume_step() {
         let mut state = playing("delay-step-table");
@@ -615,8 +602,8 @@ mod delay_coming_due_s2_2_r62_r76_r86_r126 {
             as_scribe(&scribe),
         );
 
-        // #39 Recycling Initiative arms the delay and then exiles itself, so the continuation has to
-        // come back to a card in the exile pile.
+        // #39 arms the delay and then exiles itself, so the continuation has to come back to a card in the
+        // exile pile.
         let mut moving = find_instance(&state, &scribe.id).expect("the scribe").clone();
         move_to_zone(&mut state, &mut moving, OffFieldZone::Exile, Default::default());
         assert!(state.players.p1.exile.iter().any(|card| card.id == scribe.id));
@@ -641,8 +628,8 @@ mod delay_coming_due_s2_2_r62_r76_r86_r126 {
             },
         );
 
-        // §10.6: `resumeSelf` leaves `instanceId` out when there is no instance, which is the shape
-        // R76 needs. `defId` is empty for the same reason — a null self cannot name its own script.
+        // §10.6: `resumeSelf` leaves `instanceId` out with no instance, the shape R76 needs; `defId` is empty
+        // too, a null self cannot name its script.
         let entry = only(&state.delayed);
         assert_eq!(entry.resume.instance_id, None);
         assert_eq!(entry.resume.def_id, "");
@@ -701,7 +688,6 @@ mod delay_watching_hand_cards_r1140_r1141 {
         assert_eq!(view_for(&state, P1).opponent.hand_marked, Some(2));
         assert_eq!(view_for(&state, P2).opponent.hand_marked, None);
 
-        // One leaves the hand and comes back: a new stay, neither watched nor marked.
         let mut first = find_instance(&state, &ids[0]).cloned().expect("the first card");
         let _ = move_to_zone(
             &mut state,
@@ -744,7 +730,6 @@ mod delay_watching_hand_cards_r1140_r1141 {
     fn r1140_no_hand_card_schedules_nothing() {
         let mut state = playing("delay-hand-watch-none");
         let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
-        // A card on the field is in no hand, and an empty list names nothing.
         watching(&mut state, &scribe, std::slice::from_ref(&scribe.id));
         watching(&mut state, &scribe, &[]);
         assert!(state.delayed.is_empty());
@@ -753,7 +738,6 @@ mod delay_watching_hand_cards_r1140_r1141 {
 
     #[test]
     fn r1140_an_entry_without_a_hand_watch_runs_as_before() {
-        // D14: no `handWatch` key on an entry that watches no hand, and no key in its step's data.
         let mut state = playing("delay-hand-watch-absent");
         let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
         run(
@@ -775,9 +759,9 @@ mod delay_the_remaining_gap_in_effects_delay_ts_not_part_of_this_work {
     use super::*;
 
     /// GAP: `resume_self` names the def only through `ctx.self`, so a delay scheduled with none stores
-    /// `defId: ""` and nothing re-enters (a vanished instance resumes with a null self, R127). The fix,
-    /// in `crates/engine/src/effects/delay.rs`: a `defId` option on `delay`; no Core card needs it, as
-    /// every card that delays is on the field or in `resolving`. Delete `#[should_panic]` when it lands.
+    /// `defId: ""` and nothing re-enters (a vanished instance resumes with a null self, R127). Fix, in
+    /// `crates/engine/src/effects/delay.rs`: a `defId` option on `delay`; no Core card needs it. Delete
+    /// `#[should_panic]` when it lands.
     #[test]
     #[should_panic]
     fn gap_r76_a_delay_scheduled_with_no_ctx_self_stores_no_def_id_so_nothing_re_enters() {
@@ -798,12 +782,9 @@ mod delay_the_remaining_gap_in_effects_delay_ts_not_part_of_this_work {
     }
 }
 
-// addPlayerModifier
 
-/// The five shapes the Core cards really pass, each named by the card that passes it.
 fn five_real_shapes(turn: i32) -> Vec<Effect> {
     vec![
-        // #35 Lunar Eclipse: "the next Spell you play this turn costs 1 less".
         add_player_modifier(json_as(json!({
             "player": "self",
             "mod": {
@@ -824,7 +805,6 @@ fn five_real_shapes(turn: i32) -> Vec<Effect> {
                 "expiry": { "until": "nextTurnOf", "player": "p1", "fromTurn": turn },
             },
         }))),
-        // #78 /fullsend: "your cards cost 1 less this turn" and "gain Combo: draw 1".
         add_player_modifier(json_as(json!({
             "player": "self",
             "mod": { "kind": "costDiscount", "amount": 1, "expiry": { "until": "thisTurn", "turn": turn } },
@@ -867,11 +847,10 @@ mod add_player_modifier_s2_2_s2_3_s6_3_cost_r30_r48_r65 {
 
         let mods = state.players.p1.mods.clone();
         assert_eq!(mods.len(), 5);
-        // Nothing lands on the opponent: `playerOf` resolved "self" against the controller.
         assert!(state.players.p2.mods.is_empty());
 
-        // The engine assigns the id, so every modifier has a distinct one (§9.3: it is derived from
-        // `nextSeq`, which makes it deterministic under replay).
+        // The engine assigns the id, so every modifier has a distinct one (§9.3: derived from `nextSeq`,
+        // deterministic under replay).
         let ids: Vec<String> = mods.iter().map(|m| m.id.clone()).collect();
         assert_eq!(ids.iter().collect::<IndexSet<_>>().len(), 5);
         assert!(ids.iter().all(|id| !id.is_empty()));
@@ -886,7 +865,6 @@ mod add_player_modifier_s2_2_s2_3_s6_3_cost_r30_r48_r65 {
             Value::Array(expected)
         );
 
-        // The shapes survive as written, `id` apart, so the cost code reads back what the card meant.
         let kinds: Vec<String> = mods.iter().map(kind_of).collect();
         assert_eq!(
             kinds,
@@ -974,7 +952,6 @@ mod add_player_modifier_s2_2_s2_3_s6_3_cost_r30_r48_r65 {
         }
 
         let kinds: Vec<String> = state.players.p1.mods.iter().map(kind_of).collect();
-        // The three `thisTurn` modifiers are gone: two costDiscounts and the comboDraw.
         assert_eq!(kinds, vec!["costDiscount", "echoNextSpell"]);
         // R48: the next-turn discount survives the turn it was created on.
         let survivor = state
