@@ -122,12 +122,12 @@ type AssaultFightHost = {
 };
 
 /**
- * The worker, scripted: a conceded game is lost, an `endTurn` act ends it won;
- * `assaultReport` answers each of `reports` in turn with an error, then the action matching how the
- * game ended. `resume` answers `started` only when asked, else `failed`; the first `startFails`
- * starts fail. Every snapshot lists `modifiers` on its sides' views (R169), and `lethal` lights
- * the lethal hint on each (R2102000). With `kept`, a conceded game is kept as game 3, of two steps,
- * whose replay the worker answers (R5125000).
+ * The worker, scripted: a conceded game ends with `ending` (a loss by default), an `endTurn` act
+ * ends it won; `assaultReport` answers each of `reports` in turn with an error, then the action
+ * matching how the game ended. `resume` answers `started` only when asked, else `failed`; the
+ * first `startFails` starts fail. Every snapshot lists `modifiers` on its sides' views (R169),
+ * and `lethal` lights the lethal hint on each (R2102000). With `kept`, a conceded game is kept as
+ * game 3, of two steps, whose replay the worker answers (R5125000).
  */
 function fightHost(
   reports: ("action" | "error")[] = [],
@@ -136,6 +136,7 @@ function fightHost(
   modifiers: SideModifiers = {},
   lethal = false,
   kept = false,
+  ending: PracticeSnapshot["view"]["result"] = { winner: "p2", reason: "concede" },
 ): AssaultFightHost {
   const requests: PracticeRequestBody[] = [];
   let id = 0;
@@ -163,7 +164,7 @@ function fightHost(
       }
       if (body.type === "act" && body.action.type === "concede") {
         ended = "lost";
-        const conceded = snapshotFor({ winner: "p2", reason: "concede" }, false, modifiers, lethal);
+        const conceded = snapshotFor(ending, false, modifiers, lethal);
         response = { id: mine, type: "snapshot", snapshot: kept ? { ...conceded, replay: { game: 3, steps: 2 } } : conceded };
       }
       if (body.type === "replay") {
@@ -338,6 +339,60 @@ describe("R4582000 the fight's end goes to the attempt", () => {
     expect(dialog).toHaveAccessibleDescription("Your opponent wins, and this attempt ends here.");
     expect(dialog).not.toHaveTextContent(CONCEDE_BODY);
     expect(host.reports()).toBe(0);
+  });
+});
+
+describe("R5474000 a fight a Glitch voided is dealt again, never reported", () => {
+  it("R5474000 a voided fight asks for no report, offers no Continue, and Deal it again deals the same fight fresh from its setup", async () => {
+    const host = fightHost([], "failed", 0, {}, false, false, { winner: "draw", reason: "voided" });
+    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onHold = vi.fn<(action: AssaultAction) => void>();
+    renderFight(host, onAction, undefined, PRACTICE_PACING_FAST, onHold);
+    await screen.findByTestId(assaultFightTestid.screen);
+    concedeOnBoard();
+
+    expect(await screen.findByTestId(assaultFightTestid.voided)).toHaveTextContent(
+      "A Glitch voided this fight, so it never happened. Your attempt stands where it was.",
+    );
+    expect(screen.queryByTestId(assaultFightTestid.continue)).toBeNull();
+    expect(screen.queryByTestId(assaultFightTestid.reportError)).toBeNull();
+    expect(screen.queryByTestId(assaultFightTestid.reportRetry)).toBeNull();
+    expect(screen.queryByTestId(assaultFightTestid.watchReplay)).toBeNull();
+    expect(host.reports(), "a void has no result to report").toBe(0);
+
+    fireEvent.click(screen.getByTestId(assaultFightTestid.redeal));
+    await waitFor(() => {
+      expect(host.starts()).toHaveLength(2);
+    });
+    expect(host.starts()[1], "the same fight, from its setup").toEqual(
+      expect.objectContaining({ seed: SETUP.seed, humanSeat: "p1", assault: SETUP }),
+    );
+    expect(host.resumes(), "dealt fresh, never resumed").toHaveLength(1);
+    await waitFor(() => {
+      expect(screen.queryByTestId(assaultFightTestid.voided)).toBeNull();
+    });
+    expect(onAction).not.toHaveBeenCalled();
+    expect(onHold).not.toHaveBeenCalled();
+  });
+
+  it("R5474000 Menu after a void leaves to the day screen and sends the attempt nothing", async () => {
+    at("/assault");
+    const host = fightHost([], "failed", 0, {}, false, false, { winner: "draw", reason: "voided" });
+    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onHold = vi.fn<(action: AssaultAction) => void>();
+    const onLeave = vi.fn();
+    renderFight(host, onAction, onLeave, PRACTICE_PACING_FAST, onHold);
+    await screen.findByTestId(assaultFightTestid.screen);
+    concedeOnBoard();
+    await screen.findByTestId(assaultFightTestid.voided);
+
+    fireEvent.click(screen.getByTestId(assaultFightTestid.resultMenu));
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(onAction).not.toHaveBeenCalled();
+    expect(onHold).not.toHaveBeenCalled();
+    expect(host.reports()).toBe(0);
+    expect(window.location.pathname).toBe("/assault");
+    at("/");
   });
 });
 
