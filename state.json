@@ -22554,22 +22554,34 @@
       "taken_asks": []
     },
     "5536": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "claude-6",
+      "owner_since": "2026-11-30T10:14:39Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-11-30T10:10:39Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:4cf28645-1796033641",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-11-30T10:14:39Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T10:13:45Z",
+    "at": "2026-11-30T10:14:39Z",
     "url": "",
-    "what": "plan #5535 on gpt"
+    "what": "plan #5536 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-30T10:00:00Z",
