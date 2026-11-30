@@ -21709,6 +21709,8 @@
       "suggestion": true
     },
     "5498": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-30T03:04:38Z",
@@ -21722,8 +21724,11 @@
         "trail": "- Bash: {\"command\": \"git status --short; git diff origin/main --stat | tail -8; head -20 .bot-notes.md | cut -c1-200\"}\n- Bash: {\"command\": \"grep -c \\\"longLabelFits\\\" e2e/cypress/component/stats-header.cy.tsx; ls target/release/jackioh /home/runner/work/JackiOh/JackiOh/target/release/jackioh 2>&1 | head; (timeout 300 cargo ja\u2026\n- Bash: {\"command\": \"timeout 110 pnpm --dir apps/web test src/stats/FetchLive.test.tsx 2>&1 | grep -E \\\"Tests|Test Files\\\"; cat > .bot-notes.md <<'EOF'\\n## State\\nPlan (#5480) fully built and verified. Done:\u2026\n- Bash: {\"command\": \"timeout 280 pnpm --dir apps/web test src/stats/FetchLive.test.tsx 2>&1 | grep -E \\\"Tests|Test Files\\\"\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: make /stats' Fetch live button the same size as Show card text\"} --> Fetch live now has its own class, `stats-fetch-live`, and sits at the same height and top as Show card text at phone (390) and desktop (1280) widths. `.stats-retry-btn` and the Retry b\u2026"
       },
       "issue": 5480,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T04:08:16Z",
         "from_run": "46344761612",
         "gates": [
           {
@@ -21815,7 +21820,11 @@
         "source": "build",
         "until": "2026-11-30T04:36:32Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-11-30T04:06:32Z",
+      "run_id": "pending:70eb7578-1796011670",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -21834,6 +21843,9 @@
         "provider": "claude-1",
         "run": "46344761612"
       },
+      "started_at": "2026-11-30T04:08:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -21933,9 +21945,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T03:51:31Z",
+    "at": "2026-11-30T04:08:16Z",
     "url": "",
-    "what": "suggestions (rules) on claude-8"
+    "what": "review #5498 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-30T03:57:43Z",
