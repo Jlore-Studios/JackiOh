@@ -21675,10 +21675,10 @@
           "provider": "muse",
           "tier": "medium"
         },
-        "at": "2026-11-30T07:14:27Z",
-        "built_by": "claude-1",
+        "at": "2026-11-30T09:09:40Z",
+        "built_by": "muse",
         "by": "`muse` (medium)",
-        "sha": "38949233acf0c6b2e229edd01af40afddb06e91b"
+        "sha": "2b3a0567beeb56b1a0a14b5786a6e43984844d72"
       },
       "cross_rounds": 0,
       "died": 0,
