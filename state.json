@@ -23197,15 +23197,8 @@
       "stop_requested": false
     },
     "5562": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46503379500",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T20:19:00Z",
-        "until": "2026-11-30T20:49:00Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T20:18:49Z",
         "difficulty": "medium",
@@ -23224,10 +23217,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": " wiring; `render()` `changed specs:` line; tests |\n- | `e2e/scripts/shard-specs.mjs` | change | `smokeSelection()` edited param, rank, overweight cap; `logSelection()` edited branch; `changedCards()` validation; CLI trigger |\n- | `apps/web/src/net/e2e-smoke-selection.test.ts` | change | `Script`/`ReachedInfo` types; `select` helper; new `#5562` tests; extended CLI tests |\n- | `e2e/README.md` | change | Paragraph at line 61 gains the edited-specs sentences |\n- | `crates/tools/README.md` | change | `changed-cards` row gains `specs` |\n- Must not touch: `.github/`, `.harness/`, `.squishy/`, `bot/`, `scripts/ci-scope.sh`, component specs, anything under `spec/` (no rules decision is made, so no ruling note and no `spec check` impact). No spec section governs this; it is CI plumbing, not game rules.\n- ## Steps\n- 1. `crates/tools/src/changed.rs`, beside `SCRIPTS_DIR` (line 34): add `const SPECS_DIR: &str = \"e2e/cypress/e2e\";`.\n- 2. Same file, `Changed` struct: add `pub specs: Vec<String>` after `ids`, documented as the sorted file names under `e2e/cypress/e2e/` (e.g. `56-board-notices-overlay.cy.ts`) whose `.cy.ts` the pull request adds or code-changes. `Serialize` picks it up, so `--json` prints `specs` beside `ids`, `not\u2026\n- 3. Same file: add `fn specs_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>>`. It runs `git diff --no-renames --name-only --diff-filter=AM <base> HEAD -- e2e/cypress/e2e` (same shape as `since_base`, lines 203-216; `--diff-filter=AM` already excludes deletions), keeps paths e\u2026\n- 4. Same file, `changed_cards()`: extend the `Ok(diffed)` arm (lines 62-70) by chaining `.and_then(|diffed| specs_since_base(root, &base).map(|specs| (diffed, specs)))` onto the `since_base` call, and set `changed.specs = specs.into_iter().collect();` (`BTreeSet` iteration is sorted). Leave the note\u2026\n- 5. Same file, `render()`: after the `changed cards:` line push `changed specs: none` when empty, else `changed specs: <comma-joined>`. Fix the two struct literals in the existing tests (the `NOT_A_MERGE` assert and `plain_output_lists_the_ids_the_notes_and_the_warning`) by adding `specs: vec![...]`\u2026\n- 6. `e2e/scripts/shard-specs.mjs`, `smokeSelection(every, ids, count, world)` \u2192 `smokeSelection(every, ids, edited, count, world)` where `edited` is file names. Inside: compute `smoke` and `reached` exactly as today; then normalize `edited` (keep entries present in `every`, not in `smoke`, prefix no\u2026\n- 7. Same file, `logSelection()`: branch on `how === \"edited\"` to print `+ <spec> (<w> s) edited`. After the existing `left to the daily run:` line, if any left spec has `how === \"edited\"`, print one line naming them with the `ci.yml` `e2e: all` dispatch as the way to prove one on a branch.\n- 8. Same file, `changedCards()`: after the ids/notes check, throw on a present-but-not-array `specs` (`if (changed.specs !== undefined && !Array.isArray(changed.specs))` reuses the existing error); callers read `const specs = Array.isArray(changed?.specs) ? changed.specs : []`, so a missing field re\u2026\n- 9. `apps/web/src/net/e2e-smoke-selection.test.ts`: add `\"edited\"` to `ReachedInfo.how`; update `Script.smokeSelection` type; change helper to `select(ids, edited = [], count = 4)` and fix the one positional caller (`select(ids, count)` \u2192 `select(ids, [], count)`). Existing stub JSONs lack `specs`, \u2026\n- 10. `e2e/README.md` (line 61 paragraph) and `crates/tools/README.md` (`changed-cards` row): record that `--json` carries `specs` and text gains `changed specs:`; that `--smoke` plays added/code-changed specs, edits ranking before names before deals under the same budget; that `support/` edits add n\u2026\n- ## Tests\n- - `crates/tools/src/changed.rs`, new test on a temp merge commit using the existing `TempRepo` helpers: base commit holds `e2e/cypress/e2e/56-board-notices-overlay.cy.ts`, `/17-card-showcase-and-hovers.cy.ts`, `/02-prompts.cy.ts`; topic branch adds `e2e/cypress/e2e/99-online-smoke.cy.ts`, changes o\u2026\n- - `apps/web/src/net/e2e-smoke-selection.test.ts`, new `#5562` tests: edited light daily-only spec joins SMOKE with `how === \"edited\"` (empty ids); rank order edits-before-names-before-deals within budget (build a mini `every` of the six smoke files plus three light daily-only specs with overridden \u2026\n- - Then `cargo clippy -p jackioh-tools --all-targets -- -D warnings` and `cargo fmt --check`.\n- ## Done when\n- - [ ] `changed-cards --json` prints `specs` beside `ids`, `notes`, `warning`; text output has a `changed specs:` line; one-parent HEAD names none.\n- - [ ] Edited specs join smoke ahead of reached ones; 46/47 never join; overweight edited specs are left and logged with the `e2e: all` pointer; missing `specs` behaves as today.\n- - [ ] All-shards CLI selection holds SMOKE plus every added spec exactly once.\n- - [ ] `cargo test -p jackioh-tools changed`, clippy, `cargo fmt --check`, and the web selection test pass; docs updated; no other files touched.\n- ## Risks\n- - Stale `WEIGHTS` can lengthen a shard; the added spec's log line names it, per the issue.\n- - A flaky daily-only spec can now redden a PR's smoke, but that PR owns the spec, and Cypress retries each test once (`e2e/cypress.config.ts:60`).\n- - `changed.rs` is not among the tools modules that keep e2e on in `scripts/ci-scope.sh` (#4219); a future changed.rs-only edit would not run e2e. Out of scope here (no `.github/` or scope change proposed); this PR's own `e2e/` and `apps/web` edits do trigger e2e smoke.\n- - No ruling is needed: nothing here decides game rules, so Hearthstone semantics never come up.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5562 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5562/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T20:11:16Z",
       "owner_why": "it plans it",
@@ -23240,9 +23232,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T20:10:24Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46503379500",
+      "run_id": "pending:ef88dfc4-1796070038",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T20:11:16Z",
+      "started_at": "2026-11-30T20:21:10Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23272,9 +23264,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T20:11:16Z",
+    "at": "2026-11-30T20:21:10Z",
     "url": "",
-    "what": "plan #5562 on muse"
+    "what": "build #5562 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T20:09:29Z",
