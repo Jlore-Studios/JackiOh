@@ -617,7 +617,7 @@ fn r3045000_the_hull_and_its_name_are_the_catalogs() {
     let hull = catalog_def(HULL);
     assert_eq!(hull.name, jackioh_shared::face::fused::DORMANT_STARSHIP_NAME);
     let once = fused(1, &[&hull, &catalog_def(MINER)]);
-    assert_eq!(once.name, "Dormant Starship + Miner v1");
+    assert_eq!(once.name, "Dormant Starship + Miner mk1");
 }
 
 #[test]
@@ -1693,7 +1693,7 @@ fn r5049000_a_fusion_of_fusions_fills_each_leaf() {
 const RADI: &str = "stinkyscapeplus-060";
 const REPEATER: &str = "stinkyscape-051";
 
-/// Radi with Repeater v3 equipped, then Beam v3, as the Fuse builds it: each pick fused onto the unit again,
+/// Radi with Repeater mk3 equipped, then Beam mk3, as the Fuse builds it: each pick fused onto the unit again,
 /// `[newest, (older + host)]`.
 fn equipped_radi() -> jackioh_engine::wire::CardDef {
     let once = fused(1, &[&catalog_def(REPEATER), &catalog_def(RADI)]);
@@ -1708,7 +1708,7 @@ fn r5050000_a_unit_holding_gear_prints_its_host_and_lists_its_gear() {
     let radi = catalog_def(RADI);
     let def = equipped_radi();
     assert_eq!(
-        def.name, "Beam v3 + Repeater v3 + Radi",
+        def.name, "Beam mk3 + Repeater mk3 + Radi",
         "PREMISE: the engine joins the names"
     );
     for radiant in [false, true] {
@@ -1741,7 +1741,7 @@ fn r5050000_a_unit_holding_gear_prints_its_host_and_lists_its_gear() {
     assert_eq!(
         face.equipped.map(|gear| gear.list.len()),
         Some(1),
-        "Beam v3 equipped on Pointmaster"
+        "Beam mk3 equipped on Pointmaster"
     );
 }
 

@@ -1,7 +1,5 @@
 // An issue closed while a run works on it: the run keeps its lane until it ends, its work is not
-// delivered, and nothing queues it again.
-//
-// bot/tests/test_closed.py, ported (#467).
+// delivered, and nothing queues it again (bot/tests/test_closed.py, ported, #467).
 package tests
 
 import (
@@ -50,7 +48,6 @@ func TestClosed_ItsRunKeepsItsLane(t *testing.T) {
 	assertEqual(t, planned.Get("action"), "none")
 	assertIn(t, "`gpt` is busy", planned.Str("reason")) // its lane is still the closed #5's
 	text := status.Report(ctx)
-	// Its six runs are on the machine, whose slots are apart from GitHub's lanes.
 	assertIn(t, "0 of 16 lanes on GitHub's runners, 16 free; 6 of "+
 		fmt.Sprintf("%d on the night box", ctx.Cfg.Pool.MachineParallel), text)
 	assertIn(t, "`gpt` (codex", text)

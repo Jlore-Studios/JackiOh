@@ -671,8 +671,8 @@ describe("sorting by win rate (B34)", () => {
     );
   const OK = (): Promise<Response> => Promise.resolve(okResponse());
   const FAIL = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
-  const AT_REST: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null };
-  const LOADING: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null };
+  const AT_REST: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: null };
+  const LOADING: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
 
   /** Stubs `fetch`: the nth `/api/stats/cards` call gets the nth answer (the last from then on), and
    *  the loading probe reports no active load; nothing else ever answers. */

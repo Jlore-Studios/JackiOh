@@ -238,7 +238,7 @@ const THE_TRADE_UNION: SceneRecipe = {
   },
 };
 
-/** Scanning Probe Mk1 (Stinkyscape #166, Common): a small spindly probe drifts through empty space, a sonar ring pulsing from its antenna toward a faint shimmering distortion far off; dim teal light; the distortion is a faint rift. */
+/** Scanning Probe mk1 (Stinkyscape #166, Common): a small spindly probe drifts through empty space, a sonar ring pulsing from its antenna toward a faint shimmering distortion far off; dim teal light; the distortion is a faint rift. */
 const SCANNING_PROBE_MK1: SceneRecipe = {
   family: "stinkyscape",
   sky: ["black", "slate-900"],
@@ -262,7 +262,7 @@ const SCANNING_PROBE_MK1: SceneRecipe = {
   },
 };
 
-/** Scanning Probe Mk2 (Stinkyscape #167, Rare): a bigger twin-antenna probe hurtles through a dust nebula, two overlapping scan rings sweeping ahead toward a lucky sparkle of signal; dusty lavender light; the kit's probe carries one antenna, so its twin goes unseen. */
+/** Scanning Probe mk2 (Stinkyscape #167, Rare): a bigger twin-antenna probe hurtles through a dust nebula, two overlapping scan rings sweeping ahead toward a lucky sparkle of signal; dusty lavender light; the kit's probe carries one antenna, so its twin goes unseen. */
 const SCANNING_PROBE_MK2: SceneRecipe = {
   family: "stinkyscape",
   sky: ["slate-900", "violet-700"],

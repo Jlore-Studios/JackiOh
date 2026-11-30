@@ -11,13 +11,11 @@ import (
 
 // LanesByCap is `lanes_by_cap` in providers.json (#2748, `{"cli": "claude", "line": 0.5, "low":
 // 1, "high": 2}`): how many lanes a subscription on its CLI may hold, decided when a run starts
-// from the 5-hour cap in force at that moment (`Provider.CapsAt`: its own, or its `off_hours`
-// one outside its window, raised by its late week, and lifted in a session's last hour): above
-// `Line` up to `High`, at `Line` or under `Low`, and `High` with no 5-hour cap. It replaces the
-// `lanes` of the subscriptions it matches (one that names its own is refused), whose `lanes`
-// reads as `High`, the most they may hold; every other subscription keeps its own. A run already
-// going is never stopped when the count drops: it holds its lane until it ends, and the
-// subscription starts nothing more while its runs fill the lanes in force.
+// from the 5-hour cap in force then (`Provider.CapsAt`): above `Line` up to `High`, at `Line` or
+// under `Low`, and `High` with no 5-hour cap. It replaces the `lanes` of the subscriptions it
+// matches (one that names its own is refused), whose `lanes` reads as `High`; every other keeps
+// its own. A run already going is never stopped when the count drops: it holds its lane until it
+// ends, and the subscription starts nothing more while its runs fill the lanes in force.
 type LanesByCap struct {
 	CLI  string
 	Line float64
@@ -25,15 +23,13 @@ type LanesByCap struct {
 	High int
 }
 
-// Matches is: the rule decides `provider`'s lanes.
 func (x *LanesByCap) Matches(provider *Provider) bool {
 	return x != nil && provider.CLI == x.CLI
 }
 
 // LanesAt is how many lanes `provider` may hold for a run that starts at `at`: for one
-// `lanes_by_cap` matches, the rule's by the 5-hour cap in force then, read with its stored
-// reading as the planner reads its caps (its last hour and its late week show only on a
-// reading); for any other, its own `lanes`.
+// `lanes_by_cap` matches, the rule's by the 5-hour cap in force then, read with its stored reading
+// as the planner reads its caps; for any other, its own `lanes`.
 func (x *Pool) LanesAt(provider *Provider, state *pyjson.Object, at time.Time, zoneName string) int {
 	rule := x.LanesByCap
 	if !rule.Matches(provider) {
@@ -47,10 +43,8 @@ func (x *Pool) LanesAt(provider *Provider, state *pyjson.Object, at time.Time, z
 	return rule.Low
 }
 
-// lanesByCapKeys are `lanes_by_cap`'s keys.
 var lanesByCapKeys = []string{"cli", "line", "low", "high", "note"}
 
-// lanesByCap reads `lanes_by_cap`: nil when providers.json has none.
 func lanesByCap(raw any, where string) *LanesByCap {
 	if raw == nil {
 		return nil

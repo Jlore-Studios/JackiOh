@@ -42,7 +42,6 @@ func TestTheFileIsPythonsByteForByte(t *testing.T) {
 	}
 }
 
-// fakeGitHub is the files and branches part of tests/fakes.py's FakeGitHub.
 type fakeGitHub struct {
 	gh.Client
 	files     map[[2]string][2]string

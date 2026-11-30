@@ -2,11 +2,10 @@
 //
 // The harness keeps Python's control flow: an error is raised with Raise (a panic carrying an
 // error value) and caught where the Python caught it, with Catch for one type (`except
-// GitHubError as e:`) or Try for any (`except Exception:`). The command line turns whatever is
-// left into the message and exit code the Python printed. So each `try`/`except` of the Python
-// is one Catch or Try here, and a function's signature is the Python's, without an error result
-// threaded through every caller. Go's own errors (a file that will not open, a number that will
-// not parse) are checked where they arise, as the Python's narrow excepts did.
+// GitHubError as e:`) or Try for any (`except Exception:`). The command line turns whatever is left
+// into the message and exit code the Python printed. So each `try`/`except` of the Python is one
+// Catch or Try here, and a function's signature is the Python's, without an error result threaded
+// through every caller. Go's own errors are checked where they arise.
 package herr
 
 import (
@@ -68,8 +67,7 @@ func Raise(err error) { panic(err) }
 // Raisef raises a HarnessError with a formatted message.
 func Raisef(format string, args ...any) { panic(&HarnessError{Msg: fmt.Sprintf(format, args...)}) }
 
-// Panic is a panic that was not an error value (Python's exceptions are all errors here), kept
-// with the stack where it happened.
+// Panic is a panic that was not an error value, kept with the stack where it happened.
 type Panic struct {
 	Value any
 	Stack []byte
@@ -77,8 +75,8 @@ type Panic struct {
 
 func (p *Panic) Error() string { return fmt.Sprint(p.Value) }
 
-// Try runs fn and returns what it raised, as `try: fn() except Exception as e:` does: any panic
-// comes back as an error (Go's runtime errors, Python's AttributeError and KeyError alike).
+// Try runs fn and returns what it raised, as `except Exception:` does: any panic comes back as an
+// error.
 func Try(fn func()) (err error) {
 	defer func() {
 		if r := recover(); r != nil {

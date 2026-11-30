@@ -27,8 +27,6 @@ func DecodeReplace(b []byte) string {
 	return out.String()
 }
 
-// invalidLen is the length of the maximal subpart of an ill-formed UTF-8 sequence at b[0]: its
-// lead byte and the continuation bytes that were valid for it.
 func invalidLen(b []byte) int {
 	need, lo, hi := 0, byte(0x80), byte(0xbf)
 	switch c := b[0]; {

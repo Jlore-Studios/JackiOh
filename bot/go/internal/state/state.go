@@ -19,14 +19,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// MaxAttempts is MAX_ATTEMPTS.
 var MaxAttempts int = 6
 
-// ServerErrorSeconds is how long a write GitHub answered with a server error (5xx) waits before it
-// reads the file again and tries once more, within MaxAttempts.
+// ServerErrorSeconds is how long a write GitHub answered with a 5xx waits before it re-reads.
 var ServerErrorSeconds = 2.0
 
-// DefaultState is state.default_state.
 func DefaultState() *pyjson.Object {
 	return pyjson.New(
 		"version", 1,
@@ -72,7 +69,6 @@ type StateStore struct {
 	Sleep  func(float64)
 }
 
-// NewStateStore is StateStore(...). A nil sleep is time.sleep.
 func NewStateStore(gh gh.Client, branch string /* = STATE_BRANCH */, path string /* = STATE_FILE */, sleep func(float64) /* = time.sleep */) *StateStore {
 	if sleep == nil {
 		sleep = pySleep
@@ -80,14 +76,10 @@ func NewStateStore(gh gh.Client, branch string /* = STATE_BRANCH */, path string
 	return &StateStore{GH: gh, Branch: branch, Path: path, Sleep: sleep}
 }
 
-// pySleep is time.sleep(seconds).
 func pySleep(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.Second))) }
 
-// missing is `text is None` for what get_file returned: the Go client gives ("", "") for
-// (None, None), and a file that is there always has a blob sha.
 func missing(text, sha string) bool { return text == "" && sha == "" }
 
-// Load is state.StateStore.load.
 func (x *StateStore) Load() *pyjson.Object {
 	text, sha := x.GH.GetFile(x.Path, x.Branch)
 	if missing(text, sha) {
@@ -129,14 +121,12 @@ func (x *StateStore) Update(change func(*pyjson.Object) any, message string /* =
 			written = true
 		}); ok {
 			if exc.Status == 409 || exc.Status == 422 {
-				// Two writers raced; back off a little, differently each time, and re-read.
 				x.Sleep(uniform(0.05, 0.3))
 				continue
 			}
 			if exc.Status >= 500 {
-				// GitHub's own error (a 500 on 2026-11-04 lost a delivered run's record, and the
-				// loop delivered the run again): wait and re-read. A write GitHub made before it
-				// erred reads back as made, and this change then changes nothing.
+				// GitHub's own error (a 500 on 2026-11-04 lost a delivered run's record, and the loop delivered the
+				// run again): wait and re-read. A write GitHub made before it erred reads back as made.
 				x.Sleep(ServerErrorSeconds)
 				continue
 			}
@@ -151,11 +141,8 @@ func (x *StateStore) Update(change func(*pyjson.Object) any, message string /* =
 	return nil
 }
 
-// uniform is random.uniform(a, b).
 func uniform(a, b float64) float64 { return a + (b-a)*rand.Float64() }
 
-// loads is the file's JSON. A file that is there but not JSON stops the caller: taken for an
-// empty state, the next write put one over the whole of it (2026-10-25).
 func (x *StateStore) loads(text string) any {
 	v, err := pyjson.LoadsString(text)
 	if err != nil {
@@ -168,8 +155,6 @@ func (x *StateStore) loads(text string) any {
 func dump(state *pyjson.Object) string {
 	return pyjson.DumpsWith(state, pyjson.Options{Indent: 2, Indented: true, SortKeys: true}) + "\n"
 }
-
-// ---------------------------------------------------------------------- helpers on a state dict
 
 // Item is the record for one issue or PR, created empty when missing.
 func Item(state *pyjson.Object, number int) *pyjson.Object {

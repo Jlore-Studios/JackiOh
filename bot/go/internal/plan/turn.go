@@ -1,11 +1,10 @@
 package plan
 
-// A pull request's turn (#2948, section 2; `queue/turn.go` has the rules). Its own review run
-// approved it, and deliver kept it waiting behind a pull request ahead of it (`waiting_turn`,
-// `bot:waiting-turn`). `SyncTurns`, in every plan's housekeeping, in the sweep and when a pull
-// request closes (`events.OnPullClosed`), takes it up again once each it waits behind has closed, or
-// once its wait has run out (`hold_minutes`): `TakeTurn` queues its conflict revision for the
-// subscription that approved it, on the same model, with its lane kept for it.
+// A pull request's turn (#2948, section 2; `queue/turn.go` has the rules). Its own review run approved it, and
+// deliver kept it waiting behind a pull request ahead of it (`waiting_turn`, `bot:waiting-turn`). `SyncTurns`,
+// in every plan's housekeeping, in the sweep and when a pull request closes (`events.OnPullClosed`), takes it
+// up again once each it waits behind has closed, or its wait has run out (`hold_minutes`): `TakeTurn` queues
+// its conflict revision for the subscription that approved it, on the same model, with its lane kept.
 
 import (
 	"fmt"
@@ -24,12 +23,10 @@ import (
 	hstate "github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
 )
 
-// MergeOwner is the lane that owns bot pull request `record`'s head `sha` until it merges (#2948):
-// the subscription whose approval shipped it (`merge_owner`, the last approver), while the reviews'
-// clearance is of that head; "" when none does (not cleared at it, or its merge owner gave it up
-// once it waited for a person with its CI green, `sweep.PersonMerges`). Its fixes go to it first,
-// ahead of its new work: a conflict's resolution (`Housekeeping`, `bot:resolving`) and a CI fix
-// (`events.fixCI`, `bot:fixing-ci`), each made its owner's with `Own`.
+// MergeOwner is the lane that owns bot pull request `record`'s head `sha` until it merges (#2948): the
+// subscription whose approval shipped it (`merge_owner`), while the reviews' clearance is of that head; ""
+// when none does (not cleared at it, or its owner gave it up once it waited for a person with its CI green,
+// `sweep.PersonMerges`).
 func MergeOwner(record *pyjson.Object, sha string) string {
 	owner := py.OrStr(record.Get("merge_owner"), "")
 	if owner == "" || sha == "" || !pyjson.Equal(queue.Cleared(record).Get("sha"), sha) {
@@ -38,11 +35,10 @@ func MergeOwner(record *pyjson.Object, sha string) string {
 	return owner
 }
 
-// SyncTurns takes up every pull request waiting its turn whose turn came: each it waits behind has
-// closed, or its wait ran out. One closed meanwhile, or no longer labelled `bot:waiting-turn` (a
-// revision, a stop or a person took it out of that state), waits no more. `closed` is a pull request
-// that has just closed (`events.OnPullClosed`), read as closed whatever GitHub lists yet; 0 for none.
-// Returns what it did.
+// SyncTurns takes up every pull request waiting its turn whose turn came: each it waits behind has closed, or
+// its wait ran out. One closed meanwhile, or no longer labelled `bot:waiting-turn`, waits no more. `closed` is
+// a pull request that has just closed (`events.OnPullClosed`), read as closed whatever GitHub lists yet; 0 for
+// none.
 func SyncTurns(ctx *hctx.Context, closed int) []string {
 	notes := []string{}
 	state := ctx.Store.Load()
@@ -59,7 +55,6 @@ func SyncTurns(ctx *hctx.Context, closed int) []string {
 	return notes
 }
 
-// syncTurn is SyncTurns for one pull request.
 func syncTurn(ctx *hctx.Context, number int, waiting *pyjson.Object, closed int) string {
 	pull := ctx.GH.GetPull(number)
 	names := queue.LabelNames(pull)
@@ -93,12 +88,11 @@ func syncTurn(ctx *hctx.Context, number int, waiting *pyjson.Object, closed int)
 	return ""
 }
 
-// TakeTurn takes pull request `number`, waiting its turn, up again (`why`): a conflict revision
-// (`source: conflict`, `bot:revise`, then `bot:resolving`) that merges `main` and resolves it, owned by
-// the subscription that approved it, on the same model, its lane kept for it from now
-// (`own_review_reserve_minutes`, `queue.TurnKey`). Its clearance carries across a resolution that
-// changes only the conflicted files (`deliver.Carry`). A pull request handed off meanwhile (its owner
-// is another, or none) is queued for whoever takes it, with no lane kept. Returns what it did.
+// TakeTurn takes pull request `number`, waiting its turn, up again (`why`): a conflict revision (`source:
+// conflict`, `bot:revise`, then `bot:resolving`) that merges `main` and resolves it, owned by the subscription
+// that approved it, on the same model, its lane kept from now (`own_review_reserve_minutes`, `queue.TurnKey`).
+// Its clearance carries across a resolution that changes only the conflicted files (`deliver.Carry`). A pull
+// request handed off meanwhile is queued for whoever takes it, with no lane kept.
 func TakeTurn(ctx *hctx.Context, number int, why string) string {
 	state := ctx.Store.Load()
 	waiting := queue.WaitingTurnOf(recordOf(state, strconv.Itoa(number)))

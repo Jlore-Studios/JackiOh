@@ -81,7 +81,7 @@ mod tests {
     const MENACE: &str = "core-019"; // Midrange Menace: no tag
     const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis: a Starship Piece
     const STRATOS: &str = "stinkyscape-068"; // Stratos: Flying, Ranged: no piece since #2521
-    const PARAGON_MK1: &str = "stinkyscape-072"; // Paragon Mk1: Charge, Flying, Ranged: no piece since #2521
+    const PARAGON_MK1: &str = "stinkyscape-072"; // Paragon mk1: Charge, Flying, Ranged: no piece since #2521
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: no Unit
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer"; // Drone Battleship (Meltdown Layer): a layer, no Starship
     const FILLER: &str = "core-005";

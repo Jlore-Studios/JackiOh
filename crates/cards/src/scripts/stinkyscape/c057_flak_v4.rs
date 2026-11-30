@@ -1,4 +1,4 @@
-//! Stinkyscape #57 Flak v4 (SPEC §8.10 row 57; R2521001, R4665004). Unit 0/3 → 0/6, Weapon, cost 3, Epic.
+//! Stinkyscape #57 Flak mk4 (SPEC §8.10 row 57; R2521001, R4665004). Unit 0/3 → 0/6, Weapon, cost 3, Epic.
 //!   Base:    "Starship Piece
 //!            Activate: Deal a random {least} to {most} damage to each enemy Unit, twice." — 1 to 3
 //!   Radiant: "Starship Piece, Lucky 1
@@ -149,7 +149,7 @@ pub fn script_v0_5_11() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #57 Flak v4 — SPEC §8.10 row 57, BUILD M12 row S 57 (#2657, R2521001).
+// Stinkyscape #57 Flak mk4 — SPEC §8.10 row 57, BUILD M12 row S 57 (#2657, R2521001).
 #[cfg(test)]
 mod tests {
     use super::*;

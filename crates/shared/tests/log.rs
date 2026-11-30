@@ -725,7 +725,7 @@ fn fused_event(def: &Value) -> Value {
 fn r3045000_the_fused_line_names_the_dormant_starship_not_the_pieces_the_engine_joined_onto_its_name() {
     let once = fused_def(&[catalog_def(HULL), catalog_def("stinkyscape-062")], 1);
     let twice = fused_def(&[once.clone(), catalog_def("stinkyscape-050")], 2);
-    assert_eq!(once["name"], "Dormant Starship + Miner v1");
+    assert_eq!(once["name"], "Dormant Starship + Miner mk1");
     // The view carries the outer fusion alone; the inner one is read from the id it spells (R179).
     let view = with_defs(&[&twice], json!([fused_event(&once), fused_event(&twice)]));
     let view_once = with_defs(&[&once], json!([fused_event(&once)]));
@@ -752,7 +752,7 @@ fn r3045000_a_card_named_by_its_definition_alone_is_the_hull_too() {
     let lines = english(&view);
     assert_eq!(lines[0], "Opponent played Dormant Starship for 0");
     assert_eq!(lines[1], "Dormant Starship was destroyed");
-    assert!(!lines.join("\n").contains("Miner v1"));
+    assert!(!lines.join("\n").contains("Miner mk1"));
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! Stinkyscape #55 Repeater v4 (SPEC §8.10 row 55). Unit 0/3 → 0/6, Weapon, cost 3, Epic.
+//! Stinkyscape #55 Repeater mk4 (SPEC §8.10 row 55). Unit 0/3 → 0/6, Weapon, cost 3, Epic.
 //!   Base:    "Starship Piece
 //!            Activate 4: Deal {damage} damage to an enemy Unit, with Pierce." — damage 1 (2 until issue
 //!            #5482)
@@ -118,7 +118,7 @@ pub fn script_v0_5_11() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #55 Repeater v4 — SPEC §8.10 row 55, BUILD M12 row S 55.
+// Stinkyscape #55 Repeater mk4 — SPEC §8.10 row 55, BUILD M12 row S 55.
 #[cfg(test)]
 mod tests {
     use super::*;

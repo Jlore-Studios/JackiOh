@@ -10,7 +10,7 @@
 //!   Base:    "Reborn\nCry: Give your other Units Reborn."
 //!   Radiant: "Reborn\nCry: Give your other Units Reborn and Divine Shield."
 //!
-//! IA #9 Heavy Lifter Mk.II's shape over its own side's Units but itself (`cards_in_scope` with
+//! IA #9 Heavy Lifter mk2's shape over its own side's Units but itself (`cards_in_scope` with
 //! `excludeSelf`): a granted Reborn on each, lasting while it stays in every zone (R78). The
 //! Radiant face grants Divine Shield too. Its own Reborn is the catalog's.
 

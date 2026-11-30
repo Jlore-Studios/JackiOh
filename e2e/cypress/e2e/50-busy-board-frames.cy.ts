@@ -98,7 +98,7 @@ describe("Spec 50 — busy-board frame probe (issue #3605)", () => {
     });
     // The only legal attack target is the lane-5 Taunt wall (Right-house defender):
     // the lane-1 Megabase cannot be attacked (Can't Defend) and cannot be spell-targeted
-    // (Immune to Spells). Paragon Mk2 (lane 3) pops the wall's Divine Shield and Tylannt
+    // (Immune to Spells). Paragon mk2 (lane 3) pops the wall's Divine Shield and Tylannt
     // (lane 2, 4 HP) survives the strike back; the wall then dies and Reborns while Pocket
     // Peptides answers on its own, so no prompt ever opens mid-window. Neither side set
     // Traitorous Blood, My Pawn wants a lethal hero attack and Explosive Runes a hero

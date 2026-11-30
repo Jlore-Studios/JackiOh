@@ -78,10 +78,10 @@ function looks(host: CardDef, fused: CardDef, defs: CardDefs, over: Partial<Card
 }
 
 describe("R3045000: a fused Weapon keeps its host's art", () => {
-  it("R3045000 Beam v3 equipped on a Unit draws the Unit's picture and theme, not a beam's", () => {
+  it("R3045000 Beam mk3 equipped on a Unit draws the Unit's picture and theme, not a beam's", () => {
     for (const host of [POINTMASTER, STRATOS]) {
       const equipped = fusedDef([def(BEAM_V3), def(host)]);
-      expect(equipped.name).toBe(`Beam v3 + ${def(host).name}`);
+      expect(equipped.name).toBe(`Beam mk3 + ${def(host).name}`);
       expect(equipped.tags).toContain("Weapon");
       const seen = looks(def(host), equipped, defsWith(equipped));
       expect(seen.fusion, host).toEqual(seen.host);
@@ -155,7 +155,7 @@ describe("R3045000: on the board", () => {
 });
 
 describe("R3045000: a fused Miner keeps its host's art", () => {
-  it("R3045000 Miner v2 equipped on a Unit draws the Unit's picture and theme, not a drill's", () => {
+  it("R3045000 Miner mk2 equipped on a Unit draws the Unit's picture and theme, not a drill's", () => {
     const equipped = fusedDef([def(MINER_V2), def(POINTMASTER)]);
     expect(equipped.tags).not.toContain("Weapon");
     const seen = looks(def(POINTMASTER), equipped, defsWith(equipped));
@@ -163,9 +163,9 @@ describe("R3045000: a fused Miner keeps its host's art", () => {
     expect(seen.bare.painting).not.toBe(seen.host.painting);
   });
 
-  it("R3045000 the Miners are the catalog's Miner v1 to v5", () => {
+  it("R3045000 the Miners are the catalog's Miner mk1 to mk5", () => {
     const named = Object.values(CATALOG)
-      .filter((card) => /^Miner v\d$/.test(card.name))
+      .filter((card) => /^Miner mk\d$/.test(card.name))
       .map((card) => card.id)
       .sort();
     expect([...MINER_IDS].sort()).toEqual(named);

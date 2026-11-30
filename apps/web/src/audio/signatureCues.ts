@@ -187,21 +187,21 @@ export const SIGNATURE_SFX: Readonly<Record<string, SignatureSound>> = {
   "stinkyscape-039": { sfx: "geigerHum", on: "summoned", row: "backrow" },
   // Great Paperclip Theory: a soft metallic twang, then a rising, endless ratchet.
   "stinkyscape-044": { sfx: "wireRatchet", on: "cardPlayed" },
-  // Beam v5: a rising whine, a deep beam hum, a cooling tick.
+  // Beam mk5: a rising whine, a deep beam hum, a cooling tick.
   "stinkyscape-058": { sfx: "beamWhine", on: "summoned", row: "units" },
-  // Repeater v5: rapid rattling bursts rising in pitch, a steam hiss.
+  // Repeater mk5: rapid rattling bursts rising in pitch, a steam hiss.
   "stinkyscape-059": { sfx: "rattleSteam", on: "summoned", row: "units" },
-  // Cannon v5: a breech clank and one thunderous boom.
+  // Cannon mk5: a breech clank and one thunderous boom.
   "stinkyscape-060": { sfx: "breechBoom", on: "summoned", row: "units" },
-  // Flak v5: three rolls of flak, then silence and a thin wind.
+  // Flak mk5: three rolls of flak, then silence and a thin wind.
   "stinkyscape-061": { sfx: "flakWind", on: "summoned", row: "units" },
-  // Miner v5: a grinding crunch, then a bright jackpot chime.
+  // Miner mk5: a grinding crunch, then a bright jackpot chime.
   "stinkyscape-066": { sfx: "crunchJackpot", on: "summoned", row: "units" },
   // Z'Zoth: a low choir hum and creaking hulls.
   "stinkyscape-070": { sfx: "choirHulls", on: "summoned", row: "units" },
   // A'Zoth: a brassy horn blast echoing back in layers.
   "stinkyscape-071": { sfx: "hornEcho", on: "summoned", row: "units" },
-  // Paragon Mk2: a jet scream and a shield's glassy snap.
+  // Paragon mk2: a jet scream and a shield's glassy snap.
   "stinkyscape-073": { sfx: "jetSnap", on: "summoned", row: "units" },
   // Paragon-X: a white-noise roar, then a clean high ring.
   "stinkyscape-074": { sfx: "whiteRing", on: "summoned", row: "units" },

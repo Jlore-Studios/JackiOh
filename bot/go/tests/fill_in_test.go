@@ -1,6 +1,6 @@
 // Muse fills gpt's and agy's lanes on the night box while they cannot start work (`fill_in` in
-// providers.json): Muse's own four lanes are one on the night box and three on the Muse box, and
-// each box runs three jobs at most, so Muse runs six at most. (bot/tests/test_fill_in.py)
+// providers.json): Muse's own four lanes are one on the night box and three on the Muse box,
+// and each box runs three jobs at most, so Muse runs six at most (bot/tests/test_fill_in.py).
 package tests
 
 import (
@@ -25,7 +25,6 @@ import (
 
 var fillInFill = "night-vm-muse-fill"
 
-// fillInCtxFor is ctx_for(gh, machine=MACHINE): by day, every secret set.
 func fillInCtxFor(gh *fakes.FakeGitHub, machine ...string) *hctx.Context {
 	if machine == nil {
 		machine = testsupport.Machine
@@ -44,15 +43,14 @@ func fillInRefused(ctx *hctx.Context, providerID string) {
 	}, "state")
 }
 
-// fillInTaken is one claim take_all made: (number, provider, runs_on).
 type fillInTaken struct {
 	Number   int
 	Provider string
 	RunsOn   string
 }
 
-// fillInTakeAll plans until nothing more starts; each claim's run stays alive. (number, provider,
-// runs_on) for each, and the last plan's reason.
+// fillInTakeAll plans until nothing more starts; each claim's run stays alive. Returns (number,
+// provider, runs_on) for each, and the last plan's reason.
 func fillInTakeAll(gh *fakes.FakeGitHub, ctx *hctx.Context) ([]fillInTaken, string) {
 	taken, planned := []fillInTaken{}, pyjson.New()
 	for range 10 {
@@ -71,7 +69,6 @@ func fillInTakeAll(gh *fakes.FakeGitHub, ctx *hctx.Context) ([]fillInTaken, stri
 	return taken, pyjson.Str(planned.GetOr("reason", ""))
 }
 
-// fillInSetUp is FillInTests.setUp: nine queued items.
 func fillInSetUp() *fakes.FakeGitHub {
 	gh := fakes.NewFakeGitHub()
 	for n := 3; n < 12; n++ {
@@ -79,8 +76,6 @@ func fillInSetUp() *fakes.FakeGitHub {
 	}
 	return gh
 }
-
-// ---------------------------------------------------------------------------- FillInTests
 
 func TestFillIn_WithGptAndAgyFreeEachKeepsItsLane(t *testing.T) {
 	gh := fillInSetUp()
@@ -94,14 +89,14 @@ func TestFillIn_WithGptAndAgyFreeEachKeepsItsLane(t *testing.T) {
 
 func TestFillIn_MuseFillsTheLaneOfOneThatCannotStart(t *testing.T) {
 	gh := fillInSetUp()
-	// Room for every lane on the machine (`machine_parallel`, six, is its own test's), so what
-	// holds gpt back is its lane.
+	// Room for every lane on the machine (`machine_parallel`, six, is its own test's), so what holds
+	// gpt back is its lane.
 	ctx := fillInCtxFor(gh)
 	ctx = testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day, Cfg: testsupport.WithLanes(ctx.Cfg, 8, 20)})
 	fillInRefused(ctx, "gpt")
 	taken, _ := fillInTakeAll(gh, ctx)
-	// Muse, first in the tier order, takes its own four lanes, then gpt's lane before agy takes
-	// its own.
+	// Muse, first in the tier order, takes its own four lanes, then gpt's lane before agy takes its
+	// own.
 	assertEqual(t, taken, []fillInTaken{{3, "muse", "night-vm-muse"}, {4, "muse", "night-vm-muse"},
 		{5, "muse", "night-vm-muse"}, {6, "muse", "night-vm-muse"},
 		{7, "muse", fillInFill}, {8, "agy", "night-vm-agy"}})
@@ -111,7 +106,7 @@ func TestFillIn_MuseFillsTheLaneOfOneThatCannotStart(t *testing.T) {
 	assertEqual(t, []any{lanes.Filling, lanes.Count("muse")}, []any{map[int]bool{7: true}, 5})
 	assertTrue(t, lanes.Full(ctx.Cfg.Pool.Get("muse")))
 	// gpt's reset comes while Muse holds its lane: gpt waits for it, so the night box never runs
-	// more than three jobs (Muse's own runner there, and the two lanes).
+	// more than three jobs.
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		s.Obj("providers").Obj("gpt").Pop("refused_until")
 		return nil
@@ -128,7 +123,6 @@ func TestFillIn_MuseFillsTheLaneOfOneThatCannotStart(t *testing.T) {
 	gpt := explained.Now.Get("gpt").(*waiting.Now)
 	assertEqual(t, gpt.Kind, "full")
 	assertIn(t, "`muse` fills it", gpt.Text)
-	// Once Muse's run there ends, the lane is gpt's again.
 	gh.Runs.Set("7", pyjson.New("status", "completed"))
 	planned := plan.Make(ctx, false, nil, "auto", nil)
 	assertEqual(t, []any{planned.Get("provider"), planned.Get("runs_on")}, []any{"gpt", "night-vm-gpt"})
@@ -157,7 +151,6 @@ func TestFillIn_APlanningRunOfGptOrAgyHoldsASharedLane(t *testing.T) {
 	assertTrue(t, plan.FillInFull(pool, pool.Get("agy"), lanes))
 	assertFalse(t, plan.FillInFull(pool, pool.Get("muse"), lanes))
 	assertEqual(t, []int{lanes.FillingBy("muse"), lanes.AllBy("gpt")}, []int{1, 1})
-	// Muse's fill-in takes none of its own lanes.
 	assertFalse(t, lanes.Full(pool.Get("muse")))
 }
 
@@ -171,8 +164,6 @@ func TestFillIn_TheSurveyNeverFillsALane(t *testing.T) {
 	assertEqual(t, plan.RunnerFor(ctx, s, muse, lanes, "build"), fillInFill)
 	assertEqual(t, plan.RunnerFor(ctx, s, muse, lanes, "suggest"), "")
 }
-
-// ---------------------------------------------------------------------------- CheckTests
 
 func TestFillIn_ADispatchMayNameTheFillInRunnersOfItsOwnSubscriptionOnly(t *testing.T) {
 	ctx := fillInCtxFor(fakes.NewFakeGitHub())
@@ -189,8 +180,6 @@ func TestFillIn_ADispatchMayNameTheFillInRunnersOfItsOwnSubscriptionOnly(t *test
 	gpt := pyjson.New("provider", "gpt", "runs_on", fillInFill, "cli", "codex")
 	assertTrue(t, len(controller.Check(ctx, gpt, given(map[string]string{"cli": "codex", "runs_on": fillInFill}))) > 0)
 }
-
-// ---------------------------------------------------------------------------- ParseTests
 
 func fillInRaw(fill *pyjson.Object) *pyjson.Object {
 	raw := testsupport.RawProviders()
@@ -233,8 +222,6 @@ func TestFillIn_OneMovedToGithubsRunnersHasNoLaneToLend(t *testing.T) {
 	assertEqual(t, pool.FilledBy(pool.Get("muse")), []string{"agy"})
 	assertTrue(t, pool.FillerOf("gpt") == nil)
 }
-
-// ---------------------------------------------------------------------------- BoxTests
 
 func TestFillIn_AFillInRunnerIsOnTheNightBox(t *testing.T) {
 	assertEqual(t, memory.BoxOf("night-vm-muse-fill-2", fillInFill), "")

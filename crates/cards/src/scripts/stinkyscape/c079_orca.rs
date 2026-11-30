@@ -5,7 +5,7 @@
 //!            Embiggened (+1): The Miners offered are Radiant."
 //!   Radiant: "… Cry: Choose one of 2 Miners and Equip it into this, twice. …"
 //!
-//! Miner v1 to S #66 Miner v5, named by id so that the pool reaches them whether or not the set ships (R1420):
+//! Miner mk1 to S #66 Miner mk5, named by id so that the pool reaches them whether or not the set ships (R1420):
 //! the pick is a fresh copy fused straight into this (R1086, R77), its Activate with it (R1751000). The
 //! Radiant face asks twice, the second offer once the first pick is in and without it. Embiggened
 //! (R1175000), the offer is Radiant (R469), the Cry reading the play's stamp (R81); its (5) is past
@@ -54,7 +54,7 @@ mod tests {
     use jackioh_engine::effects::EQUIP_PICK_STEP;
     use jackioh_engine::testkit::*;
 
-    /// R3869002: the Miner pool today, S #62 Miner v1 to S #66 Miner v5, pinned so a change to it is
+    /// R3869002: the Miner pool today, S #62 Miner mk1 to S #66 Miner mk5, pinned so a change to it is
     /// deliberate: the five this card named by id through v0.6.2b, in its order.
     const MINERS: [&str; 5] = [
         "stinkyscape-062",

@@ -10,11 +10,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
 
-// A fullsend reconcile may send a part it finds largely wrong back to the subscription that built
-// it (#2748, section 2): the plan names the parts it may (`send_backs`, `plan.SendBackable`), its
-// first pass answers `send_back` with each one's findings, and the run then ends `sent_back` with
-// nothing of its own kept (`sendBack`); deliver reopens and queues each part (`deliver.SendBack`).
-// A part past the cap, `fullsend_send_backs`, is the reconcile's to fix.
+// A fullsend reconcile may send a part it finds largely wrong back to the subscription that built it (#2748,
+// section 2): the plan names the parts it may (`send_backs`, `plan.SendBackable`), its first pass answers
+// `send_back` with each one's findings, and the run then ends `sent_back` with nothing of its own kept
+// (`sendBack`); deliver reopens and queues each part (`deliver.SendBack`). A part past the cap,
+// `fullsend_send_backs`, is the reconcile's to fix.
 
 // SentBackNote is what a part sent back reads first, before the reconcile's findings. `{parent}`
 // and `{onto}` are filled with str.format.
@@ -24,14 +24,10 @@ var SentBackNote string = "#{parent}'s reconcile read every part of the tree and
 	"it so that it does what this issue asks and answers every finding below, rather than writing a " +
 	"second copy beside it."
 
-// reconciles is: this run is a fullsend tree's reconcile (its plan has the tree's `children`).
 func (x *Worker) reconciles() bool {
 	return x.Plan.Get("mode") == "fullsend" && x.Plan.Truthy("children") && x.planItem("action") == "build"
 }
 
-// sendBackText is what a reconcile is told of the parts it may send back: each with the
-// subscription that built it, or that none may go back now, so it fixes every part itself
-// (`reconcile.md`'s `$send_back`).
 func (x *Worker) sendBackText() string {
 	open := pyjson.Objs(x.Plan.Get("send_backs"))
 	limit := py.MustInt(py.Or(x.Plan.Get("send_back_cap"), 0))
@@ -56,11 +52,10 @@ func (x *Worker) sendBackText() string {
 	return strings.Join(lines, "\n")
 }
 
-// sendBack ends a reconcile whose first pass sent parts back (`report.SendBack`): those the plan
-// lets go back, each with its builder and findings, go into the result as `send_back`, its status
-// `sent_back`, and the worktree goes back to where the run started, so nothing of it ships; a later
-// reconcile merges and fixes once the parts have landed again. False when it named none that may
-// go back (`send_back_refused` keeps them): the run goes on, and the reconcile fixes them itself.
+// sendBack ends a reconcile whose first pass sent parts back (`report.SendBack`): those the plan lets go back,
+// each with its builder and findings, go into the result as `send_back`, its status `sent_back`, and the
+// worktree goes back to where the run started, so nothing of it ships. False when it named none that may go
+// back (`send_back_refused` keeps them): the reconcile fixes them itself.
 func (x *Worker) sendBack(report *verdicts.BuildReport) bool {
 	allowed := map[string]*pyjson.Object{}
 	for _, entry := range pyjson.Objs(x.Plan.Get("send_backs")) {
@@ -99,7 +94,6 @@ func (x *Worker) sendBack(report *verdicts.BuildReport) bool {
 	return true
 }
 
-// refusedFinding is what the reconcile's next pass is told when no part it named may go back.
 func (x *Worker) refusedFinding(report *verdicts.BuildReport) *verdicts.Finding {
 	named := make([]string, len(report.SendBack))
 	for i, s := range report.SendBack {

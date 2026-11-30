@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ the subscriptions
-
 import (
 	"math"
 	"slices"
@@ -20,7 +18,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
 )
 
-// nowCell is _now_cell.
 func nowCell(state *pyjson.Object, now *waiting.Now, runs []int) string {
 	if len(runs) > 0 {
 		var parts []string
@@ -47,7 +44,6 @@ func nowCell(state *pyjson.Object, now *waiting.Now, runs []int) string {
 	return now.Text
 }
 
-// SubscriptionTable is subscription_table.
 func SubscriptionTable(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	now *pyjson.Object /* = None */) []string {
 	cfg := ctx.Cfg
@@ -79,10 +75,9 @@ func SubscriptionTable(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Obj
 	return lines
 }
 
-// usageCell is _usage_cell: a usage window's bar, and under it its cap now (and in or outside its
-// hours), the line a build or a plan must start under, and when it resets (`status.window_notes`).
-// A window that reset since its reading says so and what the reading was, so 0% is never a guess
-// left unsaid; one with no reading says that.
+// usageCell is a usage window's bar, and under it its cap now (and in or outside its hours), the
+// line a build or a plan must start under, and when it resets (`status.window_notes`). A window
+// that reset since its reading says so, so 0% is never a guess; one with no reading says that.
 func usageCell(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.Object,
 	window string) string {
 	notes := status.WindowNotes(ctx, provider, entry, window,
@@ -116,8 +111,6 @@ func usageCell(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.Ob
 	return cell
 }
 
-// readAgo is _read_ago: how old a subscription's usage reading is: the bars are only as fresh as
-// that.
 func readAgo(ctx *hctx.Context, entry *pyjson.Object) string {
 	usage, _ := entry.Get("usage").(*pyjson.Object)
 	observed := clock.ParseISOValue(usage.Get("observed_at"))
@@ -132,13 +125,12 @@ func readAgo(ctx *hctx.Context, entry *pyjson.Object) string {
 	return hover(text, "read at "+clockText(ctx, observed), "")
 }
 
-// UsageChart is USAGE_CHART: the usage charts' colours: the cap behind in grey, the reading over
-// it in green, so a bar that reaches the grey one's top is at its cap.
+// UsageChart is the usage charts' colours: the cap behind in grey, the reading over it in green.
 var UsageChart = `%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": ` +
 	`"#d0d7de, #1f883d"}}}}%%`
 
-// UsageCharts is usage_charts: each subscription's 5-hour and 7-day usage as bars over its cap
-// now, for every one with a reading; the ones with none are named under the chart.
+// UsageCharts is each subscription's 5-hour and 7-day usage as bars over its cap, for every one
+// with a reading; the others are named under the chart.
 func UsageCharts(ctx *hctx.Context, state *pyjson.Object) []string {
 	pool := ctx.Cfg.Pool
 	var lines []string

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #8 Drone Assembler v3 (Unit 0/2 → 0/4, Weapon, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
+//! SPEC §8.12 S+ #8 Drone Assembler mk3 (Unit 0/2 → 0/4, Weapon, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
 //!   Base:    "Starship Piece
 //!            Activate 1: Target an enemy, summon a Drone Interceptor to attack it"
 //!   Radiant: "Starship Piece
@@ -77,7 +77,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #8 Drone Assembler v3 — SPEC §8.12 row 8 (R3537000, R3537001; R53, R64, R81, R384, R1086, R1751000, R2248000).
+// S+ #8 Drone Assembler mk3 — SPEC §8.12 row 8 (R3537000, R3537001; R53, R64, R81, R384, R1086, R1751000, R2248000).
 #[cfg(test)]
 mod tests {
     use super::*;

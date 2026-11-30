@@ -18,12 +18,9 @@ import (
 	ts "github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// tokensCounts is {"input": i, "output": o, "cache_read": r, "cache_write": w}.
 func tokensCounts(input, output, cacheRead, cacheWrite int) *pyjson.Object {
 	return pyjson.New("input", input, "output", output, "cache_read", cacheRead, "cache_write", cacheWrite)
 }
-
-// ---------------------------------------------------------------------------- MappingTests
 
 func TestTokens_AClaudeResultBlockMapsAllFourCounts(t *testing.T) {
 	assertEqual(t, runner.TokensFromBlock(pyjson.New("input_tokens", 100, "output_tokens", 20,
@@ -51,7 +48,6 @@ func TestTokens_CostComesFromTotalCostUSD(t *testing.T) {
 	assertTrue(t, runner.CostFromResult(nil) == nil)
 }
 
-// tokensFakeClaude is FAKE_CLAUDE_TOKENS, played by this test binary (backends_test.go's init).
 func tokensFakeClaude() int {
 	backendsStdin()
 	backendsEmit(pyjson.New("type", "system", "subtype", "init"))
@@ -64,8 +60,6 @@ func tokensFakeClaude() int {
 	return 0
 }
 
-// ---------------------------------------------------------------------------- ClaudeTokenTests
-
 func TestTokens_AClaudeCallReportsItsTokensAndCost(t *testing.T) {
 	w := newBackendsWorld(t, "claude-tokens", "claude")
 	result := w.runFake(runner.NewClaudeCli(w.bin, nil, nil), "ok", false)
@@ -74,8 +68,6 @@ func TestTokens_AClaudeCallReportsItsTokensAndCost(t *testing.T) {
 	assertTrue(t, result.CostUSD != nil)
 	assertAlmostEqual(t, *result.CostUSD, 0.042)
 }
-
-// ---------------------------------------------------------------------------- CodexTokenTests
 
 func TestTokens_ACodexCallReportsItsTurnTokens(t *testing.T) {
 	w := newBackendsWorld(t, "codex", "codex")
@@ -87,8 +79,6 @@ func TestTokens_ACodexCallReportsItsTurnTokens(t *testing.T) {
 	assertTrue(t, result.CostUSD == nil)
 }
 
-// ---------------------------------------------------------------------------- AgyTokenTests
-
 func TestTokens_AnAgyCallReportsItsResultTokens(t *testing.T) {
 	w := newBackendsWorld(t, "agy", "agy")
 	result := w.runFake(runner.NewAgyCli(w.bin, logins.Prepare(w.pool.Get("agy"), "", "",
@@ -96,8 +86,6 @@ func TestTokens_AnAgyCallReportsItsResultTokens(t *testing.T) {
 	backendsOK(t, result)
 	assertEqual(t, result.Tokens, tokensCounts(10, 0, 0, 0))
 }
-
-// ---------------------------------------------------------------------------- RecordingTests
 
 func TestTokens_NoteUsageKeepsTokensBesideMinutes(t *testing.T) {
 	st := pyjson.New()
@@ -116,7 +104,6 @@ func TestTokens_NoteUsageWithoutTokensWritesNoTokenRecord(t *testing.T) {
 	assertNotIn(t, "tokens_spent", st.Obj("providers").Obj("claude-1"))
 }
 
-// tokensSpentLite is RecordingTests' world: lite's hour of model time, its tokens and its cost.
 func tokensSpentLite() *hctx.Context {
 	ctx := ts.MakeCtx(fakes.NewFakeGitHub(), ts.Ctx{At: ts.Day})
 	ctx.Store.Update(func(s *pyjson.Object) any {

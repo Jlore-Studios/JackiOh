@@ -4,10 +4,10 @@ package tests
 // executable.
 //
 // The Python fakes are Python scripts. Here each is this test binary run again as a helper
-// process: the fake's file is a POSIX sh script that names the fake in BACKENDS_FAKE_CLI and execs
-// the binary, whose init (below) plays that fake and exits before any test runs. It first goes back
-// to the directory the tests run from, since the packages it imports read the repository from the
-// working directory when they load, and a fake is started in a scratch directory.
+// process: the fake's file is a POSIX sh script that names the fake in BACKENDS_FAKE_CLI and
+// execs the binary, whose init (below) plays that fake and exits before any test runs. It first
+// goes back to the directory the tests run from, since the packages it imports read the
+// repository from the working directory when they load.
 
 import (
 	"bytes"
@@ -29,7 +29,6 @@ import (
 	ts "github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// backendsFakeEnv names the fake a helper process plays.
 const backendsFakeEnv = "BACKENDS_FAKE_CLI"
 
 func init() {
@@ -50,8 +49,8 @@ func init() {
 	os.Exit(fake())
 }
 
-// backendsOtherSecrets is OTHER_SECRETS: every provider secret is in this process's environment;
-// a child must see only its own login.
+// backendsOtherSecrets is OTHER_SECRETS: every provider secret is in this process's
+// environment; a child must see only its own login.
 var backendsOtherSecrets = map[string]string{
 	"CLAUDE_CODE_OAUTH_TOKEN": "claude-token-value", "CODEX_AUTH_JSON": `{"x": 1}`,
 	"MUSE_AUTH":        "muse-secret-value",
@@ -59,9 +58,6 @@ var backendsOtherSecrets = map[string]string{
 	"HARNESS_PROVIDER_SECRET": "the-one-secret-value",
 }
 
-// ---------------------------------------------------------------------------- the fakes
-
-// PRELUDE's mode.
 func backendsMode() string {
 	if mode, ok := os.LookupEnv("FAKE_MODE"); ok {
 		return mode
@@ -69,7 +65,6 @@ func backendsMode() string {
 	return "ok"
 }
 
-// PRELUDE's dump: the fake's argv, environment and prompt, for the test to read.
 func backendsDump(prompt string) {
 	env := pyjson.New()
 	for _, kv := range os.Environ() {
@@ -82,12 +77,10 @@ func backendsDump(prompt string) {
 	}
 }
 
-// PRELUDE's emit: one JSON line on stdout.
 func backendsEmit(obj *pyjson.Object) {
 	os.Stdout.WriteString(pyjson.Dumps(obj) + "\n")
 }
 
-// backendsStdin is sys.stdin.read().
 func backendsStdin() string {
 	data, err := io.ReadAll(os.Stdin)
 	if err != nil {
@@ -96,12 +89,10 @@ func backendsStdin() string {
 	return string(data)
 }
 
-// backendsAfter is argv[argv.index(flag) + 1].
 func backendsAfter(argv []string, flag string) string {
 	return argv[slices.Index(argv, flag)+1]
 }
 
-// backendsFakeCodex is FAKE_CODEX.
 func backendsFakeCodex() int {
 	mode := backendsMode()
 	prompt := backendsStdin()
@@ -154,7 +145,6 @@ func backendsFakeCodex() int {
 	return 0
 }
 
-// backendsFakeAgy is FAKE_AGY.
 func backendsFakeAgy() int {
 	mode := backendsMode()
 	if slices.Equal(os.Args[1:], []string{"-p", "/usage"}) { // its quota table: pool, limit, share left, reset
@@ -209,8 +199,7 @@ func backendsFakeAgy() int {
 	return 0
 }
 
-// backendsSetRaw is tty.setraw(0): no echo, no line editing, no signals, eight-bit bytes as they
-// come, one at a time.
+// backendsSetRaw is tty.setraw(0): no echo, no line editing, no signals, bytes as they come.
 func backendsSetRaw(fd int) {
 	var mode syscall.Termios
 	if _, _, errno := syscall.Syscall(syscall.SYS_IOCTL, uintptr(fd), syscall.TCGETS,
@@ -230,7 +219,6 @@ func backendsSetRaw(fd int) {
 	}
 }
 
-// backendsReadByte is os.read(0, 1).
 func backendsReadByte() byte {
 	b := make([]byte, 1)
 	for {
@@ -245,7 +233,6 @@ func backendsReadByte() byte {
 	}
 }
 
-// backendsFakeMuse is FAKE_MUSE.
 func backendsFakeMuse() int {
 	mode := backendsMode()
 	argv := os.Args[1:]
@@ -325,14 +312,10 @@ func backendsFakeMuse() int {
 	return 0
 }
 
-// ---------------------------------------------------------------------------- Base
-
-// backendsShQuote quotes a word for sh.
 func backendsShQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// backendsWorld is Base: a scratch directory, a fake CLI in it, and the committed subscriptions.
 type backendsWorld struct {
 	t    *testing.T
 	tmp  string
@@ -341,7 +324,6 @@ type backendsWorld struct {
 	pool *providers.Pool
 }
 
-// newBackendsWorld is Base.setUp with the fake `fake` written as `name`.
 func newBackendsWorld(t *testing.T, fake, name string) *backendsWorld {
 	tmp := t.TempDir()
 	w := &backendsWorld{t: t, tmp: tmp, bin: filepath.Join(tmp, name), dump: filepath.Join(tmp, "dump.json")}
@@ -362,7 +344,6 @@ func newBackendsWorld(t *testing.T, fake, name string) *backendsWorld {
 	return w
 }
 
-// request is Base.request(read_only, max_turns=42).
 func (w *backendsWorld) request(readOnly bool) *runner.RunRequest {
 	role := "build"
 	if readOnly {
@@ -375,7 +356,7 @@ func (w *backendsWorld) request(readOnly bool) *runner.RunRequest {
 }
 
 // backendsPatchEnv is mock.patch.dict(os.environ, values): the values set until the returned
-// func puts the environment back as it was.
+// func restores the environment.
 func backendsPatchEnv(t *testing.T, values map[string]string) func() {
 	type was struct {
 		value string
@@ -405,7 +386,6 @@ func backendsPatchEnv(t *testing.T, values map[string]string) func() {
 	return restore
 }
 
-// fakeEnv is {**OTHER_SECRETS, "FAKE_MODE": mode, "FAKE_DUMP": str(self.dump)}.
 func (w *backendsWorld) fakeEnv(mode string) map[string]string {
 	env := map[string]string{"FAKE_MODE": mode, "FAKE_DUMP": w.dump}
 	for k, v := range backendsOtherSecrets {
@@ -414,24 +394,20 @@ func (w *backendsWorld) fakeEnv(mode string) map[string]string {
 	return env
 }
 
-// runFake is Base.run_fake(backend, mode, read_only).
 func (w *backendsWorld) runFake(backend runner.Runner, mode string, readOnly bool) *runner.RunResult {
 	restore := backendsPatchEnv(w.t, w.fakeEnv(mode))
 	defer restore()
 	return backend.Run(w.request(readOnly))
 }
 
-// seen is Base.seen(): what the fake dumped.
 func (w *backendsWorld) seen() *pyjson.Object {
 	return loadsObject(w.t, readText(w.t, w.dump))
 }
 
-// seenArgv is seen()["argv"].
 func (w *backendsWorld) seenArgv() []string {
 	return pyjson.Strings(w.seen().Get("argv"))
 }
 
-// assertOnlyItsOwnLogin is Base.assert_only_its_own_login(keep).
 func (w *backendsWorld) assertOnlyItsOwnLogin(keep ...string) {
 	w.t.Helper()
 	env := w.seen().Obj("env")
@@ -442,20 +418,15 @@ func (w *backendsWorld) assertOnlyItsOwnLogin(keep ...string) {
 	}
 }
 
-// backendsOK is assertTrue(result.ok, result.error).
 func backendsOK(t *testing.T, result *runner.RunResult) {
 	t.Helper()
 	assertTrue(t, result.OK, result.Error)
 }
 
-// backendsUtilization is usage[window]["utilization"].
 func backendsUtilization(usage *pyjson.Object, window string) any {
 	return usage.Obj(window).Get("utilization")
 }
 
-// ---------------------------------------------------------------------------- CodexTests
-
-// backendsCodex is CodexTests.backend().
 func (w *backendsWorld) backendsCodex() *runner.CodexCli {
 	login := logins.Prepare(ts.SecretLogin(w.pool.Get("gpt"), "CODEX_AUTH_JSON"),
 		pyjson.Dumps(loginsCodexAuth()), "", filepath.Join(w.tmp, "home"))
@@ -518,14 +489,10 @@ func TestBackends_AUsedRefreshTokenIsInfrastructure(t *testing.T) {
 	assertFalse(t, result.RateLimited())
 }
 
-// ---------------------------------------------------------------------------- AgyTests
-
-// backendsAgy is AgyTests.backend().
 func (w *backendsWorld) backendsAgy() *runner.AgyCli {
 	return runner.NewAgyCli(w.bin, logins.Prepare(w.pool.Get("agy"), "", "", filepath.Join(w.tmp, "x")), nil)
 }
 
-// gemini is AgyTests.gemini(mode, usage_stop).
 func (w *backendsWorld) gemini(mode string, usageStop func(*pyjson.Object) string) *runner.RunResult {
 	request := w.request(false)
 	request.Model, request.UsageStop = "gemini-3.8-flash-high", usageStop
@@ -609,7 +576,7 @@ func TestBackends_ASpentQuotaParksIt(t *testing.T) {
 }
 
 // agy's answer once the plan's allowance is spent. Unread, every run went on to the checks and a
-// review that failed the same way, and the next run started minutes later.
+// review that failed the same way.
 func TestBackends_ItsPlansIndividualQuotaParksItUntilTheResetItNames(t *testing.T) {
 	w := newBackendsWorld(t, "agy", "agy")
 	result := w.runFake(w.backendsAgy(), "individual", false)
@@ -634,7 +601,6 @@ func TestBackends_ANamedResetIsHowLongItStaysParked(t *testing.T) {
 	providers.NoteUsage(st, "muse", nil, "2026-10-05T00:00:00Z", at, 0, nil, nil)
 	assertEqual(t, st.Obj("providers").Obj("muse").Get("refused_until"), "2026-10-05T00:00:00Z")
 	assertEqual(t, providers.Duration("+PT2H"), 2*time.Hour)
-	// Codex names days: gpt's weekly limit holds it until the week resets, not an hour.
 	assertEqual(t, runner.ParkFor("You've hit your usage limit. Upgrade to Pro or try again in "+
 		"5 days 2 hours 22 minutes."), "+PT7343M")
 }
@@ -652,7 +618,6 @@ func TestBackends_ARefusalThatNamesNoResetWaitsForTheNearlyFullWindow(t *testing
 	st := gpt(week())
 	providers.NoteUsage(st, "gpt", nil, providers.DefaultPark, at, 0, nil, nil)
 	assertEqual(t, st.Obj("providers").Obj("gpt").Get("refused_until"), "2026-10-09T23:47:06Z")
-	// A window with room left, or a reset the refusal named, keeps the shorter park.
 	st = gpt(week().Set("utilization", 0.4))
 	providers.NoteUsage(st, "gpt", nil, providers.DefaultPark, at, 0, nil, nil)
 	assertEqual(t, st.Obj("providers").Obj("gpt").Get("refused_until"), "2026-10-04T00:47:00Z")
@@ -661,9 +626,6 @@ func TestBackends_ARefusalThatNamesNoResetWaitsForTheNearlyFullWindow(t *testing
 	assertEqual(t, st.Obj("providers").Obj("gpt").Get("refused_until"), "2026-10-04T01:17:00Z")
 }
 
-// ---------------------------------------------------------------------------- MuseTests
-
-// backendsMuse is MuseTests.backend(secret): secret "" is None.
 func (w *backendsWorld) backendsMuse(secret string) *runner.MuseCli {
 	if secret == "" {
 		secret = pyjson.Dumps(loginsMuseAuth())
@@ -699,7 +661,7 @@ func TestBackends_AUsageLimitIsARateLimit(t *testing.T) {
 }
 
 // Muse's own words once its week is spent (2026-10-25). Unread, they ended six runs as infra,
-// each of which took an item and handed it on, until the week reset.
+// each of which took an item and handed it on.
 func TestBackends_ItsSpentWeekParksItUntilTheResetItNames(t *testing.T) {
 	w := newBackendsWorld(t, "muse", "muse")
 	result := w.runFake(w.backendsMuse(""), "quota", false)
@@ -716,7 +678,7 @@ func TestBackends_AnAPIKeySecretIsHandedOverAsOne(t *testing.T) {
 
 // `muse exec` runs no slash commands, so the TUI is started in a pseudo-terminal of its own: the
 // cursor query answered, the workspace trusted the one time it asks, `/usage` typed, the panel
-// read. Nothing else is ever typed, so no model is called.
+// read. Nothing else is typed, so no model is called.
 func TestBackends_EachCallEndsWithAReadingOfItsUsagePanel(t *testing.T) {
 	w := newBackendsWorld(t, "muse", "muse")
 	backend := w.backendsMuse("")
@@ -767,18 +729,15 @@ func TestBackends_NoPanelIsNoReading(t *testing.T) {
 	assertTrue(t, missing.ReadUsage("the-model") == nil)
 }
 
-// ---------------------------------------------------------------------------- UsageTextTests
-//
-// agy's `/usage` table and Muse's `/usage` panel as the bot reads them, from what each one printed
+// agy's `/usage` table and Muse's `/usage` panel as the bot reads them, from what each printed
 // on the machine on 2026-10-04.
 
-// backendsAgyTable is UsageTextTests.AGY.
 const backendsAgyTable = "Gemini Models\tWeekly Limit Remaining\t2%\t2026-10-09T17:47:52Z\n" +
 	"Gemini Models\tFive Hour Limit Remaining\t33%\t2026-10-04T16:18:35Z\n" +
 	"Claude and GPT models\tWeekly Limit Remaining\t100%\t2026-10-11T15:04:01Z\n" +
 	"Claude and GPT models\tFive Hour Limit Remaining\t100%\t2026-10-04T20:04:01Z\n"
 
-// backendsMusePanel is UsageTextTests.MUSE: the panel as the TUI drew it, its control sequences
+// backendsMusePanel is UsageTextTests.MUSE: the panel as the TUI drew it, control sequences
 // gone: one line, boxes and all.
 const backendsMusePanel = "│ Turns 3 │ │ Subagents none │ │ │ │ Subscription " +
 	"· Muse Code High Usage │ │ Current 5% used · Resets at 6:42 PM " +
@@ -792,7 +751,6 @@ func TestBackends_AgyReadsThePoolItsModelDrawsOn(t *testing.T) {
 	assertEqual(t, []any{backendsUtilization(claude, "seven_day"), backendsUtilization(claude, "five_hour")},
 		[]any{0.0, 0.0})
 	assertTrue(t, runner.ParseAgyUsage("Fetching usage...\nerror: offline\n", "gemini-3.8") == nil)
-	// Gemini 4 Argon (#2748) draws on the Gemini pool too: its name says nothing the reading needs.
 	assertEqual(t, runner.ParseAgyUsage(backendsAgyTable, "gemini-4-argon-high"), gemini)
 }
 

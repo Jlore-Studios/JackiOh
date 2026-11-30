@@ -119,7 +119,7 @@ describe("R3395000 Stinkyscape 001 to 090's signatures in a real browser", () =>
     const entry = FX_CARD_TABLE.get(defId);
     const play = entry === undefined ? null : galleryPlayOf(defId, entry);
     if (play === null) throw new Error(`${name} has no gallery play`);
-    // Its own recipe, or (Paragon Mk2's, Paragon-X's) its entrance alone.
+    // Its own recipe, or (Paragon mk2's, Paragon-X's) its entrance alone.
     expect(["recipe", "entrance"]).to.include(play.kind);
     const board = galleryBoardOf(defId, fullBoardView());
     plays += 1;

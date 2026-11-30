@@ -31,7 +31,7 @@ export const INFINITE_ASSAULT_SCENE_CARDS: readonly (readonly [string, AssaultTe
   ["infiniteassault-006", "swarm"], // Hotfix
   ["infiniteassault-007", "swarm"], // Bulk Order
   ["infiniteassault-008", "swarm"], // Firing Solution
-  ["infiniteassault-009", "unit"], // Heavy Lifter Mk.II
+  ["infiniteassault-009", "unit"], // Heavy Lifter mk2
   ["infiniteassault-010", "unit"], // Assault Carrier
   ["infiniteassault-010-1", "unit"], // Drone Escort
   ["infiniteassault-011", "unit"], // Quickgen Turret

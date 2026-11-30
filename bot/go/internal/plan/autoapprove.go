@@ -1,28 +1,22 @@
 package plan
 
-// Suggestions that approve themselves (`suggestions.auto_approve`). After a survey, a second model
-// call, the judge (`prompts/judge.md`, `work.Worker.judge`), argues against each suggestion, reading
-// it against the latest decisions people made on suggestions (`declined.DecidedLines`, its rolling
-// window) and the open issues and pull requests, and says whether it would approve it. Delivery says
-// so in the issue's footer and, for one it would approve, keeps a record (`suggest.auto`,
-// `MarkAutoApprove`). `AutoApprove`, in the sweep, then queues each such suggestion that has waited
-// `wait_hours` and that no person took up. With `wait_hours` 0, delivery calls it as the suggestions
-// open (#5104), so one the judge would approve is queued at once:
+// Suggestions that approve themselves (`suggestions.auto_approve`). After a survey, a second model call, the
+// judge (`prompts/judge.md`, `work.Worker.judge`), argues against each suggestion, reading it against the
+// latest decisions people made on suggestions (`declined.DecidedLines`) and the open issues and pull requests,
+// and says whether it would approve it. Delivery says so in the issue's footer and keeps a record
+// (`suggest.auto`, `MarkAutoApprove`). `AutoApprove`, in the sweep, queues each such suggestion that has
+// waited `wait_hours` and that no person took up. With `wait_hours` 0, delivery calls it as the suggestions
+// open (#5104):
 //
-//   - one that is closed, or lost `bot:suggestion` (a person voted, or queued it), is decided
-//     already, and its record goes;
-//   - one with a comment that is not the bot's, or a 👎 on the issue, is left to a person: someone
-//     is looking at it, so the record goes and it waits for their vote as any suggestion does;
-//   - the rest go ahead, oldest first, at most `per_day` in any 24 hours (`suggest.auto_approved`,
-//     the times they did), each at `priority:low` whatever its class opened it with, so it waits
-//     behind everything a person asked for. One past the cap waits for the next tick with room.
-//     `per_day` 0, as committed, caps none: a survey runs only while lanes are spare, so approved
-//     work that fills the queue stops new surveys by itself (#5104).
+//   - one that is closed, or lost `bot:suggestion`, is decided already, and its record goes;
+//   - one with a comment that is not the bot's, or a 👎 on the issue, is left to a person: its record goes;
+//   - the rest go ahead, oldest first, at most `per_day` in any 24 hours (`suggest.auto_approved`), each at
+//     `priority:low`. `per_day` 0, as committed, caps none: a survey runs only while lanes are spare, so
+//     approved work that fills the queue stops new surveys by itself (#5104).
 //
-// Approving one is queueing it, as a person's `approve` does (`queue.QueueBuild`), so its build is
-// planned, built, reviewed and merged under every gate a person's approval would meet, and `stop`
-// takes it back out. It joins the log of decisions as `auto-approved`, no person's verdict, so the
-// judge never counts its own approvals as people's.
+// Approving one is queueing it, as a person's `approve` does (`queue.QueueBuild`), and `stop` takes it back
+// out. It joins the log of decisions as `auto-approved`, no person's verdict, so the judge never counts its
+// own approvals as people's.
 
 import (
 	"fmt"
@@ -44,15 +38,13 @@ import (
 // AutoApproveDay is the span `per_day` counts over.
 var AutoApproveDay = 24 * time.Hour
 
-// MarkAutoApprove keeps suggestion `number`, opened `at`, as one the judge would approve, for
-// `AutoApprove`.
+// MarkAutoApprove keeps suggestion `number`, opened `at`, as one the judge would approve, for `AutoApprove`.
 func MarkAutoApprove(state *pyjson.Object, number int, at string, why string) {
 	suggest := pyjson.Obj(state.SetDefault("suggest", pyjson.New()))
 	auto := pyjson.Obj(suggest.SetDefault("auto", pyjson.New()))
 	auto.Set(strconv.Itoa(number), pyjson.New("at", at, "why", py.SliceTo(why, 400)))
 }
 
-// autoApprovedSince is how many suggestions approved themselves since `since`.
 func autoApprovedSince(state *pyjson.Object, since time.Time) int {
 	n := 0
 	for _, at := range state.Obj("suggest").List("auto_approved") {
@@ -63,13 +55,10 @@ func autoApprovedSince(state *pyjson.Object, since time.Time) int {
 	return n
 }
 
-// heldBy is who took suggestion `issue` up, so it waits for a person: a 👎 on it, or a comment that
-// is not the bot's own. "" when no one did.
 func heldBy(ctx *hctx.Context, number int, issue *pyjson.Object) string {
 	return heldIn(ctx, issue, ctx.GH.ListComments(number, 100))
 }
 
-// heldIn is `heldBy` over `comments`, the issue's comments already read.
 func heldIn(ctx *hctx.Context, issue *pyjson.Object, comments []*pyjson.Object) string {
 	if !ctx.Cfg.AutoApprove.Votes {
 		return "" // #5483: the judge's word is final, and no one holds a suggestion back
@@ -88,8 +77,8 @@ func heldIn(ctx *hctx.Context, issue *pyjson.Object, comments []*pyjson.Object) 
 	return ""
 }
 
-// AutoApprove queues the suggestions the judge would approve that waited with no one taking them
-// up (the package's rules above). Returns what it did.
+// AutoApprove queues the suggestions the judge would approve that waited with no one taking them up. Returns
+// what it did.
 func AutoApprove(ctx *hctx.Context) []string {
 	auto := ctx.Cfg.AutoApprove
 	if !config.Identity.Suggestions || !auto.Enabled {
@@ -147,7 +136,6 @@ func AutoApprove(ctx *hctx.Context) []string {
 		answer := queue.QueueBuild(ctx, number, strings.TrimLeft(ctx.Cfg.BotLogin, "@"), false, false, nil, nil)
 		gone = append(gone, number)
 		if queue.LabelNames(ctx.GH.GetIssue(number))[config.LabelSuggestion] {
-			// Not queued (a `human` label, another bot's): it stays a suggestion for a person.
 			notes = append(notes, fmt.Sprintf("#%d could not approve itself: %s", number, py.SliceTo(answer, 200)))
 			continue
 		}
