@@ -1,15 +1,12 @@
 // Package waiting is bot/harness/waiting.py.
 //
 // What the queue waits for, and what each subscription can do now: the status issue's Queue and
-// its Subscriptions (#148).
-//
-// Worked out with the planner's own rules, never a copy of them: the queue is `queue.candidates`,
-// and who takes what is `plan.pairs` run on the lanes held now, one item at a time as the night
-// runs claim them (`plan.fill_lanes`). So an item starts next only when the planner would start
-// it, and a subscription is idle only when it may start work and nothing queued is for it. An item
-// no run can take says the tier its difficulty needs, which subscriptions have such a seat, and
-// when the first of them can start one. An item held for its owner (#2748, `plan.Holds`) says for
-// whom, until when and why.
+// its Subscriptions (#148). Worked out with the planner's own rules, never a copy of them: the
+// queue is `queue.candidates`, and who takes what is `plan.pairs` run on the lanes held now (`plan.
+// fill_lanes`). So an item starts next only when the planner would start it, and a subscription is
+// idle only when it may start work and nothing queued is for it. An item no run can take says the
+// tier its difficulty needs, which subscriptions have such a seat, and when the first of them can
+// start one. An item held for its owner (#2748, `plan.Holds`) says for whom, until when and why.
 package waiting
 
 import (
@@ -32,12 +29,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/spotcheck"
 )
 
-// TIER_WORDS: what each tier may take; the router tries the weakest that may.
 var TierWords = map[string]string{"weak": "any model", "medium": "a medium or strong model", "strong": "a strong model"}
 
 var DifficultyMark = map[string]string{"medium": "🟡", "hard": "🔴", "unrated": "⚪"}
 
-// tierRank is providers.TIER_RANK: the rank, and whether `tier` has one.
 func tierRank(tier string) (int, bool) {
 	rank := slices.Index(providers.Tiers, tier)
 	return rank, rank >= 0
@@ -82,10 +77,9 @@ func unique(xs []string) []string {
 }
 
 // One subscription now: `kind` is busy, next (the planner gives it an item at the next run), idle
-// (it may start work, and nothing queued is for it), reviews (capped for long runs, but under the
-// cap a review goes up to), full (no lane free where it runs), capped, closed (outside its hours),
-// broken (backing off after a run that could not work) or off. `until` is when it can start a
-// build or a plan again, when known.
+// (may start work, nothing queued is for it), reviews (capped for long runs; a review goes up to
+// the cap), full (no lane free), capped, closed (outside its hours), broken (backing off) or off.
+// `until` is when it can start a build or a plan again, when known.
 type Now struct {
 	Kind  string
 	Text  string
@@ -94,37 +88,30 @@ type Now struct {
 }
 
 type Row struct {
-	Number int
-	Title  string
-	// What the next run does to it: plan, build, revise or review.
-	Step string
-	// Its difficulty, or `unrated` (routed as medium until its planner rates it).
+	Number     int
+	Title      string
+	Step       string
 	Difficulty string
-	// The weakest tier that may take that step, and why it is not the difficulty's own.
-	Tier     string
-	TierWhy  string
-	Priority string
-	// Who takes it at the next run (`plan.Assignment`), or None (nil).
-	Starts *plan.Assignment
-	// Why nothing takes it now, in a line.
-	Waiting string
-	// True for an item the planner leaves out of the queue (`human`, a blocker, open parts).
-	Held   bool
-	Forced bool
-	// Able is the subscriptions with a seat that may take its next step, whatever holds them now;
-	// HeldFor the one it is held for (`bot:waiting`, #2748); QueuedAt when it was queued (#2749).
+	Tier       string
+	TierWhy    string
+	Priority   string
+	Starts     *plan.Assignment
+	Waiting    string
+	Held       bool
+	Forced     bool
+	// Able is the subscriptions with a seat that may take its next step; HeldFor the one it is held for
+	// (`bot:waiting`, #2748); QueuedAt when it was queued (#2749).
 	Able     []string
 	HeldFor  string
 	QueuedAt string
 }
 
 type Explained struct {
-	Rows []*Row
-	// Each subscription now, by id: a *Now for each, in the pool's order.
+	Rows   []*Row
 	Now    *pyjson.Object
 	Halted string
-	// After is the lanes once the planner has handed out every queued item it can start: what is left
-	// free is the excess compute (`plan.Spare`, #3659). nil: not worked out.
+	// After is the lanes once the planner has handed out every queued item it can start (the excess
+	// compute, `plan.Spare`, #3659); nil: not worked out.
 	After *plan.Lanes
 }
 
@@ -156,9 +143,8 @@ func TierNames(pool *providers.Pool, tier string) string {
 	return "none"
 }
 
-// LanesOf is `plan.read_lanes` from the lanes the issue has read already (`status.lanes_now`), with
-// the lanes in force now (`plan.lanes_in_force`: a Claude account's by its 5-hour cap, #2748).
-// `live` is item number -> provider id.
+// LanesOf is `plan.read_lanes` from the lanes the issue has read already, with the lanes in force
+// now (`plan.lanes_in_force`, #2748). `live` is item number -> provider id.
 func LanesOf(ctx *hctx.Context, s *pyjson.Object, live *pyjson.Object) *plan.Lanes {
 	pool := ctx.Cfg.Pool
 	planning := map[int]bool{}
@@ -188,21 +174,19 @@ func LanesOf(ctx *hctx.Context, s *pyjson.Object, live *pyjson.Object) *plan.Lan
 		Filling: filling, InForce: plan.LanesInForce(ctx, s)}
 }
 
-// Need is (step, tier, why): what the next run does to `c`, the weakest tier that may do it
-// (`plan.assign`, `plan.review_seat`), and why that tier is not its difficulty's own.
+// Need is (step, tier, why): what the next run does to `c`, the weakest tier that may do it, and
+// why that tier is not its difficulty's own.
 func Need(c *queue.Candidate) (string, string, string) {
 	difficulty := config.AsDifficulty(c.Difficulty)
 	if c.SpotCheck {
 		return "review", spotcheck.Tier, "an after-merge spot-check" // #2748, section 5
 	}
 	if c.OwnReview {
-		// Its own review run (#2748): on the subscription whose run built it, at the item's tier.
 		return "review", config.MinTier[difficulty], fmt.Sprintf("its own review run, on `%s`", c.Owner)
 	}
 	if c.Kind == "review" {
-		// The weakest tier whose approval ships it (#2748), on any subscription, its builder's included:
-		// medium for a medium item; strong for a hard one, or for votes cast before #2748
-		// (`review_rule.tiers`).
+		// The weakest tier whose approval ships it (#2748), on any subscription: medium for a medium item;
+		// strong for a hard one, or for votes cast before #2748 (`review_rule.tiers`).
 		tiers := c.ReviewTiers
 		if len(tiers) == 0 {
 			tiers = reviewrule.Shipping(difficulty)
@@ -228,8 +212,8 @@ func Need(c *queue.Candidate) (string, string, string) {
 		tier, why = config.PartFloor, "a fullsend part, built from its plan"
 	}
 	if c.Kind == "revise" {
-		// A revision that answers a final audit is the auditor's own fix (#2748, section 4): its
-		// subscription owns it and fixes it at the audit's tier, but handed off it goes to the item's tier.
+		// A revision that answers a final audit is the auditor's own fix (#2748, section 4): it goes at the
+		// audit's tier, but handed off at the item's.
 		if (!c.BotPR || c.Conflict) && rank(tier) < rank("medium") {
 			tier = "medium"
 			if c.Conflict {
@@ -246,8 +230,7 @@ func Clock(ctx *hctx.Context, at time.Time) string {
 	return plan.Clock(ctx, at)
 }
 
-// HeldBy is why `provider` may not start a run now, as a `Now`, or nil when it may (its lanes
-// aside), in the order `providers.availability` checks.
+// HeldBy is why `provider` may not start a run now, as a `Now`, or nil when it may.
 func HeldBy(ctx *hctx.Context, s *pyjson.Object, provider *providers.Provider, forced bool /* = False */, starting bool /* = True */) *Now {
 	cfg, now := ctx.Cfg, ctx.Now()
 	reason := providers.Availability(provider, s, now, cfg.Timezone, cfg.Secrets, forced, starting)
@@ -282,7 +265,6 @@ func HeldBy(ctx *hctx.Context, s *pyjson.Object, provider *providers.Provider, f
 			Until: back}
 	}
 	frees := providers.FreesAt(provider, entry, now, cfg.Timezone)
-	// Under its cap but too close for a long run: a review may still start (`plan._usable`).
 	reviews := starting && slices.Contains(provider.Roles, "review") &&
 		providers.Availability(provider, s, now, cfg.Timezone, cfg.Secrets, forced, false) == ""
 	kind := "capped"
@@ -384,12 +366,10 @@ func Explain(ctx *hctx.Context, s *pyjson.Object, live *pyjson.Object, issues []
 		}
 	}
 	now := Subscriptions(ctx, s, lanes, after, starts, halted)
-	// Items held for their owners (#2748): what they wait for is that owner.
 	holds := map[int]*plan.Hold{}
 	if halted == "" {
 		holds = plan.Holds(ctx, s, q, lanes, false, plan.AnyQuiet)
 	}
-	// The planner's own order (`plan.pairs`), the items that start at the next run first.
 	order := slices.Clone(q)
 	sort.SliceStable(order, func(i, j int) bool {
 		return lessByPlanner(order[i], order[j], starts)
@@ -428,8 +408,7 @@ func Explain(ctx *hctx.Context, s *pyjson.Object, live *pyjson.Object, issues []
 	return &Explained{Rows: rows, Now: now, Halted: halted, After: after}
 }
 
-// lessByPlanner is the planner's order (`plan.pairs`): the items that start first, then forced,
-// non-review, spot-check, priority, kind, difficulty, queued_at and number.
+// lessByPlanner is the planner's order (`plan.pairs`).
 func lessByPlanner(a, b *queue.Candidate, starts *pyjson.Object) bool {
 	aStarts, bStarts := starts.Has(strconv.Itoa(a.Number)), starts.Has(strconv.Itoa(b.Number))
 	if aStarts != bStarts {
@@ -483,10 +462,8 @@ func HeldRows(heldBack map[int]string, issues []*pyjson.Object) []*Row {
 	return rows
 }
 
-// Subscriptions is each subscription now: busy is a run going; next is an item the planner gives it
-// at the next run; idle is free to start and nothing queued is for it; one that may start but has
-// no lane where it runs is full. `starts` is item number -> *plan.Assignment; the result is
-// provider id -> *Now.
+// Subscriptions is each subscription now (busy, next, idle, full, as `Now` says). `starts` is item
+// number -> *plan.Assignment; the result is provider id -> *Now.
 func Subscriptions(ctx *hctx.Context, s *pyjson.Object, lanes *plan.Lanes, after *plan.Lanes, starts *pyjson.Object, halted string /* = "" */) *pyjson.Object {
 	pool := ctx.Cfg.Pool
 	nexts := map[string][]int{}
@@ -538,9 +515,8 @@ func Subscriptions(ctx *hctx.Context, s *pyjson.Object, lanes *plan.Lanes, after
 	return found
 }
 
-// Able is the subscriptions with a seat at `tier` or above that may take `step` of `c`, in the
-// usage order: a spot-check never goes to its builder's subscription, nor an own review run to any
-// but its owner's.
+// Able is the subscriptions with a seat at `tier` or above that may take `step` of `c`: a
+// spot-check never goes to its builder's subscription, nor an own review run to any but its owner's.
 func Able(pool *providers.Pool, c *queue.Candidate, step string, tier string) []*providers.Provider {
 	role, ok := plan.RoleOf[step]
 	if !ok {

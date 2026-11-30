@@ -18,9 +18,9 @@
 // | 😕 `confused` | it ended without an answer: blocked, stopped or given up on | deliver, stop |
 //
 // An ask waits in `asks` until a run claims the thread, which moves it to `taken_asks`. When the
-// run ends, each taken ask gets 🎉 or 😕, or goes back to waiting if the item is queued again. An
-// ask that arrives while a run holds the thread waits for the next pass. The helpers that change a
-// record are pure, for use inside `StateStore.update`; `react` is called once the write is done.
+// run ends, each taken ask gets 🎉 or 😕, or goes back to waiting if the item is queued again. The
+// helpers that change a record are pure, for use inside `StateStore.update`; `react` is called once
+// the write is done.
 package asks
 
 import (
@@ -32,22 +32,16 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// Seen = "eyes"
 var Seen string = "eyes"
 
-// Queued = "+1"
 var Queued string = "+1"
 
-// Answered = "rocket"
 var Answered string = "rocket"
 
-// Working = "heart"
 var Working string = "heart"
 
-// Done = "hooray"
 var Done string = "hooray"
 
-// NoAnswer = "confused"
 var NoAnswer string = "confused"
 
 // MaxAsks is the most asks one record keeps; the oldest go first.
@@ -66,7 +60,6 @@ func Key(commentID int, reviewComment bool /* = False */) string {
 	return "c:" + py.Str(commentID)
 }
 
-// merge is _merge: the entries of every group in order, each once, the newest MaxAsks.
 func merge(groups ...[]any) []any {
 	merged := []any{}
 	for _, group := range groups {
@@ -91,8 +84,6 @@ func containsValue(list []any, v any) bool {
 	return false
 }
 
-// list is `holder.get(key) or []` iterated: a list's items (a string's characters and an
-// object's keys, as Python iterates them).
 func list(holder *pyjson.Object, key string) []any { return py.Each(holder.Get(key)) }
 
 func strs(xs []any) []string {
@@ -116,8 +107,7 @@ func Add(holder *pyjson.Object, keys []string) {
 	holder.Set("asks", merge(list(holder, "asks"), pyjson.ListOf(keys)))
 }
 
-// Take is a run having claimed the holder: its waiting asks become taken. Returns those that
-// moved.
+// Take: a run has claimed the holder, so its waiting asks become taken; returns those that moved.
 func Take(holder *pyjson.Object) []string {
 	moved := append([]any(nil), list(holder, "asks")...)
 	holder.Set("taken_asks", merge(list(holder, "taken_asks"), moved))
@@ -125,8 +115,8 @@ func Take(holder *pyjson.Object) []string {
 	return strs(moved)
 }
 
-// GiveBack is the run having ended without an answer and the item queued again: its asks wait
-// once more.
+// GiveBack: the run ended without an answer and the item is queued again, so its asks wait once
+// more.
 func GiveBack(holder *pyjson.Object) {
 	holder.Set("asks", merge(list(holder, "taken_asks"), list(holder, "asks")))
 	holder.Set("taken_asks", []any{})
@@ -144,8 +134,8 @@ func PopWaiting(holder *pyjson.Object) []string {
 	return strs(waiting)
 }
 
-// React leaves `content` on every ask in `keys`. A reaction is a courtesy: `gh.react` swallows
-// its own failures.
+// React leaves `content` on every ask in `keys`. A reaction is a courtesy: `gh.react` swallows its
+// own failures.
 func React(gh gh.Client, keys []string, content string) {
 	for _, entry := range keys {
 		kind, raw, _ := strings.Cut(entry, ":")
@@ -159,8 +149,6 @@ func React(gh gh.Client, keys []string, content string) {
 }
 
 // digits is `raw.isdigit()` and then int(raw): Unicode decimal digits read as Python reads them.
-// (A digit isdigit takes that int() refuses, such as `²`, would raise in Python; none is ever in
-// a key this module wrote.)
 func digits(raw string) (int, bool) {
 	if raw == "" {
 		return 0, false
@@ -176,8 +164,7 @@ func digits(raw string) (int, bool) {
 	return n, true
 }
 
-// decimalValue is the digit a Unicode decimal digit (category Nd) stands for: every Nd range
-// runs in whole sets of ten from a zero.
+// decimalValue is the digit a Unicode decimal digit (category Nd) stands for.
 func decimalValue(r rune) (int, bool) {
 	if !unicode.IsDigit(r) {
 		return 0, false

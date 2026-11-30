@@ -25,19 +25,16 @@ import (
 // sealed login and the transcripts.
 var WorkArtifact = "work"
 
-// CloneTimeout is how long the clone of the default branch one delivery works in may take, in
-// seconds.
+// CloneTimeout is how long the clone of the default branch one delivery works in may take, seconds.
 var CloneTimeout = 600
 
 // KeepDeliveries is how many of the loop's deliveries the state file remembers.
 var KeepDeliveries = 100
 
-// Deliver is controller.deliver; a variable so the tests can replace it.
 var Deliver = deliverRuns
 
 // deliverRuns delivers every night run the loop started that has ended and still waits for it
-// (`plan.awaiting_delivery`). Each line says what happened; nothing here raises. An empty
-// `workspace` is None: the runner's scratch directory.
+// (`plan.awaiting_delivery`). Each line says what happened; nothing here raises.
 func deliverRuns(ctx *hctx.Context, workspace string /* = None */) []string {
 	var runs []*pyjson.Object
 	if exc, failed := herr.Catch[*herr.GitHubError](func() {
@@ -70,8 +67,8 @@ func deliverRuns(ctx *hctx.Context, workspace string /* = None */) []string {
 }
 
 // deliverRun delivers one run as its own `deliver` job did: its plan, its model job's output and a
-// fresh clone of the default branch, with the run's id on the config, so every link and record
-// names the night run. A failure is a note, and the run is tried again on the next tick.
+// fresh clone of the default branch, with the run's id on the config. A failure is a note, and the
+// run is tried again on the next tick.
 func deliverRun(ctx *hctx.Context, run *pyjson.Object, scratch string) string {
 	runID := py.Str(run.Get("id"))
 	what := "run " + runID
@@ -83,7 +80,6 @@ func deliverRun(ctx *hctx.Context, run *pyjson.Object, scratch string) string {
 	}
 	var outcome *pyjson.Object
 	var found bool
-	// One delivery failing never stops the tick: anything it raises is a note.
 	if exc := herr.Try(func() {
 		planned, err := Fetch(ctx, plan.LoopRef(run))
 		if err != nil {
@@ -125,7 +121,7 @@ func deliverRun(ctx *hctx.Context, run *pyjson.Object, scratch string) string {
 }
 
 // countTry records one more try at delivering `run_id` before it starts, so a try that ends the
-// loop's process counts too. Returns which try this is.
+// loop's process counts too.
 func countTry(ctx *hctx.Context, runID string, ref string) int {
 	tries := 0
 
@@ -152,7 +148,6 @@ func countTry(ctx *hctx.Context, runID string, ref string) int {
 	return tries
 }
 
-// Record is controller._record: `fields` set on the run's delivery record, if it has one.
 func Record(ctx *hctx.Context, runID string, fields *pyjson.Object) {
 	change := func(state *pyjson.Object) any {
 		book, ok := state.Get(plan.Deliveries).(*pyjson.Object)
@@ -168,9 +163,7 @@ func Record(ctx *hctx.Context, runID string, fields *pyjson.Object) {
 	ctx.Store.Update(change, "delivered run "+runID)
 }
 
-// downloadWork unzips the run's `work` upload into `out`. False when its model job left none (it
-// failed before the model started, or was cancelled): the deliverer says so then, as deliver did
-// after its download, which was allowed to fail.
+// downloadWork unzips the run's `work` upload into `out`; false when its model job left none.
 func downloadWork(ctx *hctx.Context, runID string, out string) bool {
 	herr.Must(os.MkdirAll(out, 0o777))
 	var found []*pyjson.Object
@@ -200,7 +193,6 @@ func downloadWork(ctx *hctx.Context, runID string, out string) bool {
 	return true
 }
 
-// inside is (root / name).resolve().is_relative_to(root), for a root that holds nothing yet.
 func inside(root, name string) bool {
 	path := name
 	if !filepath.IsAbs(path) {
@@ -210,8 +202,7 @@ func inside(root, name string) bool {
 	return path == root || strings.HasPrefix(path, root+string(filepath.Separator))
 }
 
-// extractAll is ZipFile.extractall(root): each member's name with its empty, `.` and `..` parts
-// dropped, its folders made, its bytes written (no file modes, as Python's zipfile keeps none).
+// extractAll is ZipFile.extractall(root): member names with empty, `.` and `..` parts dropped.
 func extractAll(archive *zip.Reader, root string) {
 	for _, member := range archive.File {
 		var parts []string
@@ -257,7 +248,6 @@ func extractAll(archive *zip.Reader, root string) {
 	}
 }
 
-// zipError is what zipfile raised where archive/zip fails.
 func zipError(err error, name string) error {
 	switch {
 	case errors.Is(err, zip.ErrFormat):
@@ -268,8 +258,8 @@ func zipError(err error, name string) error {
 	return err
 }
 
-// clone is a fresh clone of the default branch, history and all but blobs fetched as needed, for
-// one delivery: the deliverer fetches the bundle into it and checks what it descends from.
+// clone is a fresh clone of the default branch for one delivery: the deliverer fetches the bundle
+// into it and checks what it descends from.
 func clone(ctx *hctx.Context, into string) string {
 	url := fmt.Sprintf("%s/%s.git", ctx.Cfg.ServerURL, ctx.Cfg.Repo)
 	git.NewGit(filepath.Dir(into), nil).Run(true, CloneTimeout, nil, "clone", "--quiet", "--filter=blob:none",
