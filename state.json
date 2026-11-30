@@ -21601,24 +21601,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse",
-            "run": "46348222405",
-            "tier": "medium"
-          }
-        ],
-        "sha": "097506f6a4d34fec62859fddc90524c1902260ef",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "843f24c95790ea564d1a1a819e7946fad53c3954",
+        "tiers": {}
       }
     },
     "5497": {
