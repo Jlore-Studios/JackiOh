@@ -1,7 +1,10 @@
 //! SPEC §8.10 Stinkyscape 89 Spice, a card of the Stinkyscape set.
-//!   Base:    "Gives Credits like a Resource when played or discarded.\nDiscover a Stinkyscape card."
-//!   Radiant: "Gives Credits like a Resource when played or discarded.\nDiscover a Radiant Stinkyscape
+//!   Base:    "When you play or discard this: Gain Credits, as a Resource does.\nDiscover a Stinkyscape
 //!            card."
+//!   Radiant: "When you play or discard this: Gain Credits, as a Resource does.\nDiscover a Radiant
+//!            Stinkyscape card."
+//!   Its face prints its range under its text as a Resource's does, `Credits: 7–21`, Radiant
+//!   `Credits: 13–41` (R5524000; reworded from "Gives Credits like a Resource when played or discarded.").
 //!
 //! It is no Resource (`paysCredits`, R4410000): played or discarded from its owner's hand, it pays its
 //! quote in Credits as a Resource does (R2250001), the Marketplace's this turn while it is open (quoted
