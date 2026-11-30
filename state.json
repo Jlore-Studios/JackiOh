@@ -22296,16 +22296,9 @@
     "what": "build #5500 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-11-30T06:02:38Z",
+    "at": "2026-11-30T06:14:31Z",
     "notes": [
-      "#5498: `claude-1` can start again, so its hold is lifted",
-      "#5500: `claude-1` can start again, so its hold is lifted",
-      "delivered review #5504 on claude-8 (run 46361971990): approved",
-      "delivered build #5366 on claude-4 (run 46351443003): built",
-      "started review #5506 on claude-4 (run 46363982717)",
-      "started review #5498 on claude-1 (run 46364064847)",
-      "started build #5500 on claude-1 (run 46364147142)",
-      "nothing more to start: nothing is queued"
+      "delivered build #5470 on claude-7 (run 46352573164): interrupted"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23011,7 +23004,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T06:02:38Z",
+  "loop_tick": "2026-11-30T06:14:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
