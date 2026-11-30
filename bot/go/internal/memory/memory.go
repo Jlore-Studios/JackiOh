@@ -204,7 +204,6 @@ func gib(value int) string {
 	return fmt.Sprintf("%.1f GB", float64(value)/float64(Gib))
 }
 
-// verdict is one box's runs: the run count, whether it ran short, the least available, the stalls.
 func verdict(runs []*pyjson.Object) string {
 	total, low := py.MustInt(py.Or(runs[0].Get("total"), 0)), py.MustInt(py.Or(runs[0].Get("low_available"), 0))
 	worst := py.MustFloat(py.Or(runs[0].Get("stall_full"), 0))

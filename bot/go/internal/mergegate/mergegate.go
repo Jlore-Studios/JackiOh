@@ -1,19 +1,19 @@
 // Package mergegate is what a bot pull request's diff must not hold to merge itself (#2986,
-// section 1): the paths that merge themselves only on a condition, read from the files
-// themselves, with no model.
+// section 1): the paths that merge themselves only on a condition, read from the files themselves,
+// with no model.
 //
-//   - A migration (`migration_paths`): it merges itself unless it loses data (an added line that
-//     drops a table, schema or column, runs `TRUNCATE` or `DELETE FROM`, or rewrites every row of a
-//     table, an `UPDATE … SET` with no `WHERE`, #3009) or changes who may read or write what (a
-//     policy, row-level security, a grant or a revoke, a `SECURITY DEFINER` function, the `auth` or
+//   - A migration (`migration_paths`) merges itself unless it loses data (an added line that drops
+//     a table, schema or column, runs `TRUNCATE` or `DELETE FROM`, or rewrites every row, an
+//     `UPDATE … SET` with no `WHERE`, #3009) or changes who may read or write what (a policy,
+//     row-level security, a grant or a revoke, a `SECURITY DEFINER` function, the `auth` or
 //     `storage` schemas), or edits or deletes a migration `main` already has (`Migration`).
-//   - A lock (`lock_files`): it merges itself unless it gains a package name `main`'s lock lacks
+//   - A lock (`lock_files`) merges itself unless it gains a package name `main`'s lock lacks
 //     (`LockPackages`). A Cargo manifest it changes must name only packages its lock holds
 //     (`CargoDependencies`): CI builds with no `--locked`, so a dependency added to a manifest and
 //     not to the lock would never meet the lock's check.
 //
-// Every rule errs toward a person: what it cannot read, or a statement it does not know to be
-// safe, goes to one.
+// Every rule errs toward a person: what it cannot read, or a statement it does not know to be safe,
+// goes to one.
 package mergegate
 
 import (
@@ -89,8 +89,6 @@ var SafeDrops = []string{"FUNCTION", "TRIGGER", "INDEX", "VIEW", "POLICY"}
 // column's default or `NOT NULL`. Anything else it drops is a column.
 var SafeAlterDrops = []string{"CONSTRAINT", "DEFAULT", "NOT"}
 
-// losesData is: the upper-cased statement drops a table, schema or column, deletes or truncates
-// rows, or rewrites every row of a table.
 func losesData(upper string) bool {
 	if truncateRe.MatchString(upper) || deleteFromRe.MatchString(upper) || dropColumnRe.MatchString(upper) ||
 		updatesEveryRow(upper) {
@@ -138,7 +136,6 @@ func updatesEveryRow(upper string) bool {
 	return false
 }
 
-// sqlStep is the parenthesis depth and the open quote (0 for none) after `c`.
 func sqlStep(c rune, depth int, quote rune) (int, rune) {
 	switch {
 	case quote != 0:
@@ -155,8 +152,6 @@ func sqlStep(c rune, depth int, quote rune) (int, rune) {
 	return depth, quote
 }
 
-// hasWhere is: `rest`, what follows an `UPDATE`'s `SET` at parenthesis depth `depth`, holds a
-// `WHERE` word at that depth outside a quote before the statement ends.
 func hasWhere(rest []rune, depth int, quote rune) bool {
 	level := depth
 	for i, c := range rest {
@@ -190,15 +185,11 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// statement is one statement of a migration: comments out, whitespace collapsed, each
-// dollar-quoted string in it written `$$`, and those strings' contents (`bodies`).
 type statement struct {
 	text   string
 	bodies []string
 }
 
-// statements is `sql` without its comments, split at each `;` outside a string, a quoted name or a
-// dollar quote.
 func statements(sql string) []statement {
 	var out []statement
 	var current strings.Builder
@@ -273,8 +264,6 @@ func statements(sql string) []statement {
 	return out
 }
 
-// dollarTag is the index of the closing `$` of a dollar quote's delimiter that opens at `at`, or
-// `at` when none does (`$1` is a parameter).
 func dollarTag(runes []rune, at int) int {
 	for j := at + 1; j < len(runes); j++ {
 		r := runes[j]
@@ -339,8 +328,6 @@ func pnpmPackages(text string) []string {
 	return out
 }
 
-// pnpmName is a `packages:` key's package name: `name@1.2.3`, `@scope/name@1.2.3` (lockfile 9),
-// `/name@1.2.3(peer@2)` (6) or `/name/1.2.3` (5), without the version or the peers.
 func pnpmName(key string) string {
 	key = strings.TrimPrefix(key, "/")
 	if i := strings.Index(key, "("); i > 0 {

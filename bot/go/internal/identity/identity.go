@@ -1,17 +1,15 @@
 // Package identity is bot/harness/identity.py.
 //
-// Which bot this process is (#60): the night bot, or Squishy, from the one harness.
-//
-// Each workflow names its bot's home directory in `HARNESS_HOME`: `.harness` (the default) for the
-// night bot, `.squishy` for Squishy. The home holds that bot's `config.json` and `providers.json`,
-// and the config's `identity` section says what sets the bot apart: its labels' prefix, its slash
-// command, its branches, its state and journal branches, its workflow, the marker on everything it
-// writes, and the modes it has beyond building. A config without the section is the night bot's.
+// Which bot this process is (#60): the night bot, or Squishy, from the one harness. Each workflow
+// names its bot's home directory in `HARNESS_HOME`: `.harness` (the default) for the night bot,
+// `.squishy` for Squishy. The home holds that bot's `config.json` and `providers.json`, and the
+// config's `identity` section says what sets the bot apart: its labels' prefix, slash command,
+// branches, state and journal branches, workflow, marker, and the modes it has beyond building. A
+// config without the section is the night bot's.
 //
 // The rest of the harness reads these through `config.py`'s constants, fixed when the process
 // starts: one process is one bot. Code that needs the other bot (the night bot's status issue
 // carries Squishy's section) starts a second process with the other home (`__main__._companion`).
-//
 // This module and `config.py` are the only ones that read `os.environ`.
 package identity
 

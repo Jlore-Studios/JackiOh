@@ -393,7 +393,6 @@ func Draw(ctx *hctx.Context, patches []*Patch, minSample int, oldest string) str
 	return draw(when(ctx), patches, minSample, oldest)
 }
 
-// draw is Draw with its time written, so the tests can draw without a clock.
 func draw(when string, patches []*Patch, minSample int, oldest string) string {
 	lines := []string{Start, Heading, ""}
 	if len(patches) == 0 {

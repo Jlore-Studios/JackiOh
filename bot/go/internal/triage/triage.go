@@ -203,9 +203,6 @@ func FormLabels(body string) []string {
 	return labels
 }
 
-// formAnswers is each (label, answer) of `^### (.+?)[ \t]*\n+(.*?)\s*(?=^### |\Z)` (MULTILINE,
-// DOTALL) in the body GitHub writes for an issue form. RE2 has no lookahead, so this is its match
-// by hand.
 func formAnswers(body string) [][2]string {
 	text := []rune(body)
 	n := len(text)
@@ -574,8 +571,6 @@ func catchValueError(fn func()) (err error) {
 	return nil
 }
 
-// setType sets the issue's type. GitHub drops a type it will not take without an error, so read the
-// answer back.
 func setType(gh gh.Client, number int, name string) {
 	answer := gh.UpdateIssue(number, pyjson.New("type", name))
 	got := answer.Get("type")

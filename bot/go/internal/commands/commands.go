@@ -1,18 +1,18 @@
 // Package commands is bot/harness/commands.py.
 //
-// Comment commands: `/harness <verb> [args]`, `/harness-<verb>` and `@<bot> <verb or request>`.
-// The slash is the running bot's (`config.SLASH`): `/harness` for the night bot, `/squishy` for
-// Squishy (#60), whose modes add `oneshot` and `split`. Both have `fullsend` (#505).
+// Comment commands: `/harness <verb> [args]`, `/harness-<verb>` and `@<bot> <verb or request>`. The
+// slash is the running bot's (`config.SLASH`): `/harness` for the night bot, `/squishy` for Squishy
+// (#60), whose modes add `oneshot` and `split`. Both have `fullsend` (#505).
 //
 // A command is a line of its own. Lines inside fenced code blocks and quoted lines (`> ...`) are
 // never commands, so quoting the bot back at it cannot re-run anything. At most `MAX_COMMANDS` are
-// read from one comment, top to bottom.
+// read from one comment.
 //
 // Both prefixes read the rest of the line the same way: a verb (or an alias) runs; a single word
 // that is a near miss of a verb runs nothing and gets a "did you mean"; anything else is a request:
-// on an issue it asks for a build, on a pull request for a revision, with those words as the notes.
-// After `@<bot>`, a control verb followed by words that do not fit it is a request ("@bot start
-// with option A"), unless a colon marks the words as the verb's own ("@bot halt: away this week").
+// on an issue it asks for a build, on a pull request for a revision. After `@<bot>`, a control verb
+// followed by words that do not fit it is a request ("@bot start with option A"), unless a colon
+// marks the words as the verb's own ("@bot halt: away this week").
 package commands
 
 import (
@@ -81,7 +81,6 @@ func isFence(line string) bool {
 	return strings.HasPrefix(text, "```") || strings.HasPrefix(text, "~~~")
 }
 
-// matchSlash is `_SLASH.match(line)` and its group 1.
 func matchSlash(line string) (string, bool) {
 	rs := []rune(line)
 	i := 0
@@ -349,7 +348,6 @@ func listMark(line string) string {
 	return string(rs[j:])
 }
 
-// unmark is a line without the markdown a person may wrap a command in.
 func unmark(line string) string {
 	text := py.Strip(listMark(line))
 	for text != "" {
@@ -691,7 +689,6 @@ var VoteHelp string = "**`approve`** or **`reject`** (level 2, maintainer), alon
 
 var Pointer string = "`{slash} help` (or `@{bot} help`) lists the commands."
 
-// format is str.format(**values) for templates whose fields are plain names.
 func format(template string, values map[string]string) string {
 	var b strings.Builder
 	for i := 0; i < len(template); i++ {

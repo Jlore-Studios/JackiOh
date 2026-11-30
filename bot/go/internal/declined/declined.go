@@ -146,8 +146,6 @@ func Approved(state *pyjson.Object, number int, title string, by string, auto bo
 	decide(state, number, title, verdict, why, at)
 }
 
-// decide appends one decision, the latest for its suggestion: an earlier one for the same number
-// goes, so each suggestion counts once, as it ended.
 func decide(state *pyjson.Object, number int, title string, verdict string, why string, at string) {
 	suggest := pyjson.Obj(state.SetDefault("suggest", pyjson.New()))
 	kept := []*pyjson.Object{}

@@ -147,7 +147,6 @@ func hex4(s string) (rune, bool) {
 	return r, true
 }
 
-// str is scanstring_unicode with strict=False; `i` is just past the opening quote.
 func (d *scanner) str(i int) (string, int, bool) {
 	s := d.s
 	var b strings.Builder
@@ -215,7 +214,6 @@ func (d *scanner) str(i int) (string, int, bool) {
 	}
 }
 
-// object is _parse_object_unicode; `i` is just past the `{`.
 func (d *scanner) object(i int) (any, int, bool) {
 	s := d.s
 	o := pyjson.New()
@@ -255,7 +253,6 @@ func (d *scanner) object(i int) (any, int, bool) {
 	}
 }
 
-// array is _parse_array_unicode; `i` is just past the `[`.
 func (d *scanner) array(i int) (any, int, bool) {
 	s := d.s
 	list := []any{}

@@ -167,7 +167,6 @@ func download(url string, limit time.Duration) ([]byte, string) {
 	return body, ""
 }
 
-// untar unpacks a gzipped tarball into `dir`, refusing any entry that would land outside it.
 func untar(data []byte, dir string) error {
 	zipped, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
@@ -211,8 +210,6 @@ func untar(data []byte, dir string) error {
 	}
 }
 
-// command runs `name args...` in `cwd` with exactly `env`, for at most `limit`: its output, and an
-// error when it could not start, failed or ran out of time.
 func command(name string, args []string, cwd string, env map[string]string, limit time.Duration) (string, error) {
 	if limit <= 0 {
 		return "", errors.New("no time left")

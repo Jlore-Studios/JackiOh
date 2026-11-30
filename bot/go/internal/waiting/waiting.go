@@ -408,7 +408,6 @@ func Explain(ctx *hctx.Context, s *pyjson.Object, live *pyjson.Object, issues []
 	return &Explained{Rows: rows, Now: now, Halted: halted, After: after}
 }
 
-// lessByPlanner is the planner's order (`plan.pairs`).
 func lessByPlanner(a, b *queue.Candidate, starts *pyjson.Object) bool {
 	aStarts, bStarts := starts.Has(strconv.Itoa(a.Number)), starts.Has(strconv.Itoa(b.Number))
 	if aStarts != bStarts {

@@ -183,8 +183,6 @@ func Pulls(repo *git.Git, client gh.Client, number int, head string, branch stri
 	return found, ""
 }
 
-// fetchAll fetches every one of `pulls`' heads into `refs/settle/pull/<n>` in one fetch: true when
-// git fetched them all.
 func fetchAll(repo *git.Git, pulls []*pyjson.Object) bool {
 	if len(pulls) == 0 {
 		return false
@@ -197,8 +195,6 @@ func fetchAll(repo *git.Git, pulls []*pyjson.Object) bool {
 	return repo.Run(false, 600, nil, args...).Returncode == 0
 }
 
-// fetchPull fetches pull request `number`'s head into `refs/settle/pull/<n>`: GitHub's
-// `refs/pull/<n>/head`, else its branch (`ref`). The commit, or "".
 func fetchPull(repo *git.Git, number int, ref string) string {
 	local := fmt.Sprintf("%s%d", PullRef, number)
 	refspecs := []string{fmt.Sprintf("+refs/pull/%d/head:%s", number, local)}

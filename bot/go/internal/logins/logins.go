@@ -69,7 +69,6 @@ func newLogin(provider, cli, home string, env map[string]string, secret string) 
 		Initial: map[string]string{}, Secret: secret}
 }
 
-// jsonText is the secret as JSON text: as pasted, or base64-decoded; false when it is neither.
 func jsonText(secret string) (string, bool) {
 	text := strings.TrimSpace(secret)
 	candidates := []string{text}
@@ -86,8 +85,6 @@ func jsonText(secret string) (string, bool) {
 	return "", false
 }
 
-// b64decode is base64.b64decode(text, validate=True).decode("utf-8"): the standard alphabet with its
-// padding and nothing else (Go's decoder would skip a line break), and valid UTF-8.
 func b64decode(text string) (string, bool) {
 	if strings.ContainsAny(text, "\r\n") {
 		return "", false
@@ -130,8 +127,6 @@ func write(path string, text string) {
 	herr.Must(os.Chmod(path, 0o600))
 }
 
-// mkdir is Path.mkdir(parents=True, exist_ok=True, mode=mode): parents with the default
-// permissions, only the directory itself with `mode`.
 func mkdir(dir string, mode os.FileMode) {
 	herr.Must(os.MkdirAll(filepath.Dir(dir), 0o777))
 	if err := os.Mkdir(dir, mode); err != nil {

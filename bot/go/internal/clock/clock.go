@@ -155,8 +155,6 @@ func (x *UsCentral) Fromutc(dt time.Time) time.Time {
 	return dt.In(time.FixedZone("CST", -6*3600))
 }
 
-// usCentralLocation is _UsCentral as a Location: one transition long ago into CST, then the 2007
-// rules (`CST6CDT,M3.2.0,M11.1.0`) for every year after, as TZif data.
 func usCentralLocation() *time.Location {
 	var b []byte
 	be32 := func(v uint32) { b = append(b, byte(v>>24), byte(v>>16), byte(v>>8), byte(v)) }
@@ -255,15 +253,11 @@ func (x *Window) IsOpen(at time.Time) bool {
 	return local.Compare(x.Start) >= 0 || local.Compare(x.End) < 0
 }
 
-// localInstant is the wall clock read as zoneinfo reads it (fold=0): a time a transition skips or
-// repeats takes the offset in force before it.
 func (x *Window) localInstant(day time.Time, at TimeOfDay) time.Time {
 	tz := Zone(x.ZoneName)
 	return fold0(day.Year(), day.Month(), day.Day(), at.Hour, at.Minute, tz)
 }
 
-// fold0 is a wall clock in `loc` as zoneinfo reads fold=0: past a transition only once the wall
-// clock is past it under both offsets, else with the offset before it.
 func fold0(year int, month time.Month, day, hour, minute int, loc *time.Location) time.Time {
 	wall := time.Date(year, month, day, hour, minute, 0, 0, time.UTC).Unix()
 	guess := time.Date(year, month, day, hour, minute, 0, 0, loc)
@@ -284,7 +278,6 @@ func fold0(year int, month time.Month, day, hour, minute int, loc *time.Location
 	return time.Unix(wall-int64(offset), 0).In(loc)
 }
 
-// calendarDay is the date `offset` days after `local`'s (wall-clock arithmetic).
 func calendarDay(local time.Time, offset int) time.Time {
 	y, m, d := local.Date()
 	return time.Date(y, m, d+offset, 0, 0, 0, 0, time.UTC)

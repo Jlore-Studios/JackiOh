@@ -124,8 +124,6 @@ func Sweep(ctx *hctx.Context) []string {
 	return notes
 }
 
-// queueEvac looks at the merge queue's builds (`events.EvacQueue`): a pull request whose build
-// failed a required job of its own leaves the queue at once.
 func queueEvac(ctx *hctx.Context, since time.Time) []string {
 	out := []string{}
 	for _, note := range events.EvacQueue(ctx) {
@@ -134,8 +132,6 @@ func queueEvac(ctx *hctx.Context, since time.Time) []string {
 	return out
 }
 
-// runnerGate is a tick of the runner gate (`cigate.Tick`), so CI waiting in `ci-runners` keeps
-// starting while the status loop is down.
 func runnerGate(ctx *hctx.Context, since time.Time) []string {
 	if note := cigate.Tick(ctx); note != "" {
 		return []string{"runner gate: " + note}
@@ -234,8 +230,6 @@ func relabel(ctx *hctx.Context, name string, state string, replacementOf func(*p
 	return notes, failed
 }
 
-// liveLabelOf is the live label of the run that holds `thread`: the one its claim kept (`live`),
-// or what its kind, action, source and tree say (`config.LiveRun`) for an older claim.
 func liveLabelOf(st *pyjson.Object, thread *pyjson.Object) string {
 	record := st.Obj("items").Obj(py.Str(py.Item(thread, "number")))
 	run := py.OrStr(record.Get("live"), "")
@@ -307,8 +301,6 @@ func turns(ctx *hctx.Context, since time.Time) []string {
 	return plan.SyncTurns(ctx, 0)
 }
 
-// autoApprove queues the suggestions the judge would approve that waited with no vote, comment or
-// 👎 (`plan.AutoApprove`).
 func autoApprove(ctx *hctx.Context, since time.Time) []string {
 	return plan.AutoApprove(ctx)
 }
@@ -464,7 +456,6 @@ func difficultyLabels(ctx *hctx.Context, since time.Time) []string {
 	return notes
 }
 
-// each runs `act` on every item; a failure is noted and the next item still runs.
 func each(items []*pyjson.Object, act func(*pyjson.Object) string, notes *[]string) {
 	for _, entry := range items {
 		var note string
@@ -814,9 +805,6 @@ func Deliveries(ctx *hctx.Context, since time.Time) []string {
 
 var NightRun = nightRun
 
-// nightRun starts a night run when a lane and a subscription are free for work and no run is on
-// its way to take it. A run that holds no lane yet (in its gate or plan, or delivering) is on its
-// way, so the sweep waits for it.
 func nightRun(ctx *hctx.Context, since time.Time) []string {
 	look := plan.Peek_(ctx, false, nil, "auto")
 	plan.NoteIdle(ctx, look.Idle)

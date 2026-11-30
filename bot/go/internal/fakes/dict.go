@@ -125,7 +125,6 @@ type PyError struct {
 
 func (e *PyError) Error() string { return e.Msg }
 
-// keyError is KeyError(k): its str is repr(k).
 func keyError(k any) *PyError {
 	var msg string
 	switch key := k.(type) {

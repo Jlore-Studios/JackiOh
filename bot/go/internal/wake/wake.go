@@ -92,8 +92,6 @@ func runningUntil(entry *pyjson.Object, now time.Time) time.Time {
 	return time.Time{}
 }
 
-// refusedUntil is until when the subscription's limit would refuse a ping: the state file says it
-// refused a call, or has a window full, that has not reset by `now`.
 func refusedUntil(entry *pyjson.Object, now time.Time) time.Time {
 	usage := entry.Obj("usage")
 	times := []time.Time{clock.ParseISOValue(entry.Get("refused_until"))}

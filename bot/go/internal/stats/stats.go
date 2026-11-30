@@ -5,30 +5,26 @@
 // `bot-status` loop (`dashboard --stats`), on a goroutine of its own (#3675), and kept in the issue
 // between counts (`kept`).
 //
-// The block opens with one table that sets the four windows side by side and charts of the last
-// two weeks, then folds each window into a section of its own (what each subscription did in it,
-// with bar charts of runs and lines by subscription), then every pull request merged, newest first,
-// with who planned, built, revised and approved it. The charts are bars and lines, never pies.
-// Everything is read from GitHub and the state file each count, so it holds nothing of its own but
-// when it last counted:
+// The block opens with a table of the four windows side by side and charts of the last two weeks,
+// then folds each window into a section (what each subscription did in it, with bar charts), then
+// every pull request merged, newest first, with who planned, built, revised and approved it.
+// Everything is read from GitHub and the state file each count:
 //
-//   - **Runs and outcomes** come from the bot's own comments. A run's starting comment ("Starting
-//     work on this now …, on `claude-1` (claude, `opus`, strong)") names its subscription and
-//     model, and every later comment carrying the same run link is joined to it.
-//   - **Who did what to a pull request**: its builder from the "Opened #n, built on …" comment on
-//     its issue (for an older one, the last build started before it was opened); its planner from
-//     "Planned on …"; its revisers from "Revision pushed … on …"; its approvers from the seats a
-//     comment says approved it.
-//   - **Pull requests, merges, commits and lines** come from the bot's pull requests; the closed
-//     issues from their `Closes #n` lines; commits on the default branch from the commit list.
-//   - **Model minutes** come from each subscription's `spent` record in the state file, every entry
-//     dated, so a window sums the entries in it; all time is its last `providers.SPENT_KEEP` runs.
-//   - **Model tokens and cost** come from each subscription's `tokens_spent` record beside it
-//     (#695): per run its input, output and cached tokens and its USD cost.
+//   - **Runs and outcomes** come from the bot's own comments: a run's starting comment ("Starting
+//     work on this now …, on `claude-1` (claude, `opus`, strong)") names its subscription and model,
+//     and every later comment carrying the same run link is joined to it.
+//   - **Who did what to a pull request**: its builder from "Opened #n, built on …" on its issue (for
+//     an older one, the last build started before it was opened); its planner from "Planned on …";
+//     its revisers from "Revision pushed … on …"; its approvers from the seats a comment says
+//     approved it.
+//   - **Pull requests, merges, commits and lines** come from the bot's pull requests; closed issues
+//     from their `Closes #n` lines; commits from the default branch.
+//   - **Model minutes** and **tokens and cost** (#695) come from each subscription's `spent` and
+//     `tokens_spent` records in the state file, every entry dated, so a window sums the entries in
+//     it; all time is its last `providers.SPENT_KEEP` runs.
 //
-// Squishy (#60) has a folded section of its own at the end: the same four windows from its own
-// comments, pull requests, runs and state, and its modes. Squishy's own process draws it
-// (`bot_section`), and the night bot's loop runs that process at each count (`block`'s `extra`).
+// Squishy (#60) has a folded section of its own at the end, drawn by its own process
+// (`bot_section`), which the night bot's loop runs at each count (`block`'s `extra`).
 package stats
 
 import (
@@ -317,8 +313,6 @@ func (c *PullCache) get(number int, pull *pyjson.Object) *pyjson.Object {
 	return kept[1].(*pyjson.Object)
 }
 
-// put keeps `detail` when the pull request is closed and its list item says when it last changed:
-// an open one changes with every push, review and label.
 func (c *PullCache) put(number int, pull *pyjson.Object, detail *pyjson.Object) {
 	if c == nil || detail == nil || !pyjson.Equal(detail.Get("state"), "closed") ||
 		!pyjson.Truthy(pull.Get("updated_at")) {
@@ -606,7 +600,6 @@ func Window_(name string, span *time.Duration, now time.Time, facts *Facts) *Win
 	return w
 }
 
-// head is xs[:n], with Python's slicing of a negative or too large n.
 func head[T any](xs []T, n int) []T {
 	if n < 0 {
 		n += len(xs)

@@ -210,8 +210,6 @@ func IntText(s string) (n int, big bool, err error) {
 	return int(u), false, nil
 }
 
-// floatSyntax is what float() reads, once stripped: a decimal number whose digits may be any
-// script's, with `_` between two of them, or inf, infinity or nan in any case.
 var floatSyntax = regexp.MustCompile(`^[+-]?(?:(?i:inf|infinity|nan)|(?:\p{Nd}(?:_?\p{Nd})*(?:\.(?:\p{Nd}(?:_?\p{Nd})*)?)?|\.\p{Nd}(?:_?\p{Nd})*)(?:[eE][+-]?\p{Nd}(?:_?\p{Nd})*)?)$`)
 
 // Float is float(v): a number, a bool, or a str Python's float() reads (any script's digits,

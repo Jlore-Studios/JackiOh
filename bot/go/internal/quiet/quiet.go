@@ -108,7 +108,6 @@ func isoText(v any) string {
 	return py.Str(v)
 }
 
-// overlaps is whether a step ran at some point in [t1, t2].
 func overlaps(step *pyjson.Object, t1, t2 time.Time) bool {
 	if pyjson.Equal(step.Get("conclusion"), "skipped") {
 		return false // GitHub skipped it, so it spent nothing

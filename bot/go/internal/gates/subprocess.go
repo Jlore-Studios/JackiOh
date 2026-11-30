@@ -11,16 +11,12 @@ import (
 	"time"
 )
 
-// completed is what subprocess.run(..., capture_output=True, timeout=...) gives back: the output
-// as bytes, the return code (minus the signal's number when one ended the process), and whether
-// the timeout struck first.
 type completed struct {
 	stdout, stderr []byte
 	code           int
 	timedOut       bool
 }
 
-// lockedBuffer is a pipe's output so far, read while the process runs.
 type lockedBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
@@ -114,7 +110,6 @@ func run(args []string, cwd string, env map[string]string, timeout time.Duration
 	return completed{stdout: stdout.bytes(), stderr: stderr.bytes(), code: returnCode(cmd, waitErr)}
 }
 
-// returnCode is Popen.returncode: the exit status, or minus the signal that ended the process.
 func returnCode(cmd *exec.Cmd, waitErr error) int {
 	state := cmd.ProcessState
 	if state == nil {
@@ -129,7 +124,6 @@ func returnCode(cmd *exec.Cmd, waitErr error) int {
 	return state.ExitCode()
 }
 
-// envList is env=dict(env): exactly these variables, none inherited.
 func envList(env map[string]string) []string {
 	out := make([]string, 0, len(env))
 	for k, v := range env {

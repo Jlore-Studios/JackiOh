@@ -7,13 +7,12 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// This file is what parse_iso leans on from Python itself: datetime.fromisoformat as Python 3.13's
-// C module reads a string (Lib/_pydatetime.py's algorithm, which it follows but for one case
-// noted below), int() of a string, and str.strip().
+// This file is what parse_iso leans on from Python itself: datetime.fromisoformat as Python 3.13's C
+// module reads a string, int() of a string, and str.strip().
 
-// fromISOFormat is `datetime.fromisoformat(s).astimezone(timezone.utc)` (a naive result read
-// as UTC), and false where Python raises ValueError. A result outside years 1 to 9999 raises
-// (panics with) Python's OverflowError, as astimezone does; parse_iso does not catch it.
+// fromISOFormat is `datetime.fromisoformat(s).astimezone(timezone.utc)` (a naive result read as
+// UTC), false where Python raises ValueError. A result outside years 1 to 9999 panics with
+// Python's OverflowError, as astimezone does.
 func fromISOFormat(s string) (time.Time, bool) {
 	rs := []rune(s)
 	if len(rs) < 7 {
@@ -30,8 +29,8 @@ func fromISOFormat(s string) (time.Time, bool) {
 	tstr := subRunes(rs, sep+1, len(rs))
 	var clock [4]int
 	var offset time.Duration
-	// The C module reads a time whenever a separator is there, so a separator with nothing
-	// after it is refused (_pydatetime would take the date alone).
+	// The C module reads a time whenever a separator is there, so a separator with nothing after it
+	// is refused.
 	if len(rs) > sep {
 		if clock, offset, ok = isoTime(tstr); !ok {
 			return time.Time{}, false
@@ -119,7 +118,6 @@ func isoSeparator(s []rune) (int, bool) {
 	return 8, true // YYYYMMDD (8)
 }
 
-// isoComponent is _read_isoformat_component: exactly n ASCII digits.
 func isoComponent(s []rune, n int) (int, bool) {
 	if len(s) != n {
 		return 0, false
@@ -207,7 +205,6 @@ func isoWeekToGregorian(year, week, day int) ([3]int, bool) {
 	if day < 1 || day > 7 {
 		return none, false
 	}
-	// _isoweek1monday
 	firstWeekday := pyWeekday(jan1)
 	monday := jan1.AddDate(0, 0, -firstWeekday)
 	if firstWeekday > 3 {
@@ -219,7 +216,6 @@ func isoWeekToGregorian(year, week, day int) ([3]int, bool) {
 
 var fractionCorrection = []int{100000, 10000, 1000, 100, 10}
 
-// isoHHMMSSFF is _parse_hh_mm_ss_ff: HH[:?MM[:?SS[{.,}fff[fff]]]].
 func isoHHMMSSFF(t []rune) ([4]int, bool) {
 	var comps [4]int
 	n := len(t)
@@ -270,7 +266,6 @@ func isoHHMMSSFF(t []rune) ([4]int, bool) {
 	return comps, true
 }
 
-// isoTime is _parse_isoformat_time: the time's fields and its UTC offset (0 when naive).
 func isoTime(t []rune) ([4]int, time.Duration, bool) {
 	var none [4]int
 	n := len(t)

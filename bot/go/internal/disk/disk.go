@@ -134,7 +134,6 @@ func clean(root string, env map[string]string) string {
 	return py.SliceFrom(py.Strip(stdout+stderr), -2000)
 }
 
-// valid is a reading from a model job's result, checked: that job's files are not trusted.
 func valid(found any) *pyjson.Object {
 	obj, ok := found.(*pyjson.Object)
 	if !ok || obj == nil {
@@ -190,7 +189,6 @@ func Note(state *pyjson.Object, found *pyjson.Object, runner string, runURL stri
 	state.Set("machine_disk", entry)
 }
 
-// findOpen is the open disk issue: the one the state names, or one with the title and marker.
 func findOpen(ctx *hctx.Context, number any) *pyjson.Object {
 	if pyjson.Truthy(number) {
 		var issue *pyjson.Object

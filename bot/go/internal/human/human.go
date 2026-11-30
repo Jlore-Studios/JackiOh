@@ -54,8 +54,6 @@ func letsGo() map[string]bool {
 	return out
 }
 
-// said is `(?im)^[\s>*_]*human required[*_]*\s*:[*_]*\s*(.*)$`: a planner's own word that only a
-// person can do the task: `**Human required:** <what>`.
 var said = regexp.MustCompile(`(?im)^[` + py.SpaceClass + `>*_]*human required[*_]*` + py.ReS + `*:[*_]*` +
 	py.ReS + `*(.*)$`)
 
@@ -65,7 +63,6 @@ var said = regexp.MustCompile(`(?im)^[` + py.SpaceClass + `>*_]*human required[*
 var goal = regexp.MustCompile(`(?im)^` + py.ReS + `*(?:#+` + py.ReS + `*)?(?:\p{Nd}+\.` + py.ReS +
 	`*)?\**` + py.ReS + `*goal(?:$|` + py.ReNotW + `)`)
 
-// headLines is how many lines open a plan with no **Goal** heading, where the line may stand.
 const headLines = 5
 
 var nobody = map[string]bool{"no": true, "none": true, "n/a": true, "na": true, "nothing": true,

@@ -93,8 +93,6 @@ func ClosedBy(body string) []int {
 	return seen
 }
 
-// findAllAtWordStart is `re.findall(r"\b<pattern>", text)` for a pattern that starts with a letter
-// and has one group: a match that does not start a word is tried again one character on.
 func findAllAtWordStart(re *regexp.Regexp, text string) []string {
 	var found []string
 	for at := 0; at <= len(text); {
@@ -144,8 +142,6 @@ func Shipped(before []*pyjson.Object, after []*pyjson.Object) []*pyjson.Object {
 	return append([]*pyjson.Object{}, after[len(before):]...)
 }
 
-// runGit is `git` as a subprocess, raising CalledProcessError on a non-zero exit; a variable so the
-// tests can replace it.
 var runGit = gitOutput
 
 func patchesAt(rev string) []*pyjson.Object {
@@ -225,8 +221,6 @@ func RetitleShipped(gh gh.Client, entries []*pyjson.Object, subjectOf func(sha s
 	return done
 }
 
-// comment comments on a thread, unlocking a locked one for the comment and locking it again: the
-// workflow's token cannot comment on a locked thread (`lock-conversations.yml`).
 func comment(gh gh.Client, number int, locked bool, body string) {
 	if !locked {
 		gh.CreateComment(number, body)

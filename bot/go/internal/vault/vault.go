@@ -92,8 +92,6 @@ func opensslRun(args []string, data []byte, password string) ([]byte, error) {
 	return stdout.Bytes(), nil
 }
 
-// lookPath finds `openssl` as subprocess does with an `env`: each directory of that PATH in turn
-// (an empty one is the working directory), the first file it may execute.
 func lookPath(path string) (string, error) {
 	denied := false
 	for _, dir := range strings.Split(path, ":") {
@@ -203,8 +201,6 @@ func LooksSealed(text string) bool {
 	return ok
 }
 
-// b64decode is base64.b64decode(s, validate=True): standard base64, padded, nothing outside the
-// alphabet (Go's decoder would skip newlines).
 func b64decode(s string) ([]byte, bool) {
 	for i := 0; i < len(s); i++ {
 		if s[i] >= 0x80 || s[i] == '\r' || s[i] == '\n' {
@@ -215,8 +211,6 @@ func b64decode(s string) ([]byte, bool) {
 	return body, err == nil
 }
 
-// hexInt is whether int(s, 16) reads `s`: Unicode whitespace around it, a sign, a `0x` prefix, hex
-// digits (a Unicode decimal digit counts) with single underscores between them.
 func hexInt(s string) bool {
 	var b strings.Builder
 	for _, r := range s {

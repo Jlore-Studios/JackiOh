@@ -52,7 +52,6 @@ func FetchJSON(url string) any {
 	return value
 }
 
-// timeoutConn is a socket with Python's timeout: each read and write may take TIMEOUT_SECONDS.
 type timeoutConn struct {
 	net.Conn
 	timeout time.Duration

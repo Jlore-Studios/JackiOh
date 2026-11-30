@@ -74,8 +74,6 @@ func WithPlan(body string, plan string, who string, link string /* = "" */) stri
 	return strings.TrimLeft(fmt.Sprintf("%s%s\n%s\n", head, text, End), "\n")
 }
 
-// tableHeading is `(?im)^\s*(?:#+\s*)?(?:\d+\.\s*)?\**\s*files to touch\b` without its `\b`, which
-// tableHeadingEnd checks.
 var tableHeading = regexp.MustCompile(`(?im)^` + py.ReS + `*(?:#+` + py.ReS + `*)?(?:` + py.DigitClass + `+\.` +
 	py.ReS + `*)?\**` + py.ReS + `*files to touch`)
 
@@ -83,8 +81,6 @@ var pathCell = regexp.MustCompile("`([^`]+)`")
 
 var wordChar = regexp.MustCompile(`^` + py.ReW)
 
-// tableHeadingEnd is the end of the first `files to touch` heading, or -1. A match starts at a
-// line, so the first that a word character does not follow is Python's.
 func tableHeadingEnd(text string) int {
 	for _, m := range tableHeading.FindAllStringIndex(text, -1) {
 		if !wordChar.MatchString(text[m[1]:]) {

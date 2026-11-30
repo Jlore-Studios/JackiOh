@@ -395,7 +395,6 @@ func decimal(s string) int {
 	return n
 }
 
-// decimalValue is the digit a Unicode decimal digit (category Nd) stands for.
 func decimalValue(r rune) int {
 	for _, rg := range unicode.Nd.R16 {
 		if lo, hi := rune(rg.Lo), rune(rg.Hi); r >= lo && r <= hi {

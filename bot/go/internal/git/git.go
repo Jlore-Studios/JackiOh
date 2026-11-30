@@ -504,7 +504,6 @@ func WorktreeAdd(repo *Git, path string, branch string, start string) *Git {
 	return NewGit(path, repo.Env)
 }
 
-// purePath is a path as pathlib compares it: repeated slashes and `.` parts gone, no trailing slash.
 func purePath(p string) string {
 	if p == "" {
 		return "."

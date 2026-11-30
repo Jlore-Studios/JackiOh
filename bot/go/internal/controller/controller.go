@@ -2,15 +2,14 @@
 //
 // The status loop's planner (#1455): with `controller` on, `bot-status`'s loop plans the night
 // bot's work and starts each run with its plan made, so a run no longer waits in GitHub's queue for
-// a runner for its gate and its plan before its model job (6 to 25 minutes each, for jobs that ran
-// under a minute).
+// a runner for its gate and its plan (6 to 25 minutes each, for jobs that ran under a minute).
 //
 // When there is work, the loop plans itself, under the planning lock (`plan.take_planning_lock`)
 // that the plan job takes too, and for each run:
 //
 //   - claims the item as a plan job does (`plan.make`), with `pending:<ref>` for the run id, since
-//     the run it starts has no id yet; `plan.run_status` reads such a claim by the run whose title
-//     names the reference, and gives it `plan.PENDING_GRACE` to show up;
+//     the run it starts has no id yet (`plan.run_status` reads such a claim by the run whose title
+//     names the reference, and gives it `plan.PENDING_GRACE` to show up);
 //   - writes the plan to the state branch, `plans/<ref>.json`, where only the bots' tokens write, so
 //     the model job reads it and cannot change it (bot-night.yml's `plan_ref`);
 //   - starts bot-night with `plan_ref` and the plan's runner, CLI, secret name and shared flag,
@@ -19,19 +18,17 @@
 //   - finds the run by its title (`bot-night <ref> on <runner>`) and puts its id on the claim.
 //
 // It plans again until nothing more can start, and prunes plan files older than `KEEP_PLANS`.
-// bot-night's own gate and plan still run for a run started any other way (its schedule, a
-// command, a person), and plan only while no loop is going (`plan.loop_alive`): rule 13 keeps the
-// schedule.
+// bot-night's own gate and plan still run for a run started any other way, and plan only while no
+// loop is going (`plan.loop_alive`): rule 13 keeps the schedule.
 //
 // The loop also delivers the runs it started (#1537), so they have no `deliver` job either. Each
 // tick, before it plans, `deliver` takes every such run that has ended (`plan.awaiting_delivery`):
 // it reads the run's plan from the state branch, downloads the model job's `work` upload, clones
-// the default branch afresh into the runner's scratch directory (the deliverer checks that the
-// bundle descends from the commit the work started at), and runs the same `Deliverer` deliver ran.
-// Each try is recorded in the state file first (`plan.DELIVERIES`), so one that fails is tried
-// again on the next tick, at most `plan.DELIVER_TRIES` times. Until then housekeeping leaves the
-// item alone; after them, or `plan.DELIVER_WITHIN` after the run ended, it is housekeeping's, as a
-// dead run's item is. A delivery that fails never stops the tick.
+// the default branch afresh (the deliverer checks that the bundle descends from the commit the work
+// started at), and runs the same `Deliverer` deliver ran. Each try is recorded in the state file
+// first (`plan.DELIVERIES`), so one that fails is tried again on the next tick, at most
+// `plan.DELIVER_TRIES` times; then, or `plan.DELIVER_WITHIN` after the run ended, the item is
+// housekeeping's, as a dead run's is. A delivery that fails never stops the tick.
 package controller
 
 import (
@@ -202,7 +199,6 @@ func Find(ctx *hctx.Context, ref string, sleep func(float64)) string {
 	return ""
 }
 
-// setRun puts `run_id` on the claim `planned` made, if the claim still carries `pending`.
 func setRun(ctx *hctx.Context, planned *pyjson.Object, pending string, runID string) {
 	change := func(state *pyjson.Object) any {
 		var entry any

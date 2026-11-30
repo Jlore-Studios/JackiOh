@@ -78,7 +78,6 @@ func NewStateStore(gh gh.Client, branch string /* = STATE_BRANCH */, path string
 
 func pySleep(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.Second))) }
 
-// missing is `text is None`: the Go client gives ("", "") for (None, None).
 func missing(text, sha string) bool { return text == "" && sha == "" }
 
 func (x *StateStore) Load() *pyjson.Object {
@@ -144,8 +143,6 @@ func (x *StateStore) Update(change func(*pyjson.Object) any, message string /* =
 
 func uniform(a, b float64) float64 { return a + (b-a)*rand.Float64() }
 
-// loads is the file's JSON. A file that is there but not JSON stops the caller: taken for an empty
-// state, the next write put one over the whole of it (2026-10-25).
 func (x *StateStore) loads(text string) any {
 	v, err := pyjson.LoadsString(text)
 	if err != nil {

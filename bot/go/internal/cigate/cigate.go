@@ -1,29 +1,26 @@
 // Package cigate is the runner gate (bot/README.md "The runner gate"): GitHub runs a fixed number of
-// hosted jobs at once for the whole organization (the Team plan's 60, #3740), gives no job a
-// priority over another, and every CI run asks for all of its jobs as soon as it can, so when many
-// runs go at once none finishes soon. So only `Slots` CI and CD runs go at once, counted in runs (a
-// pull request's CI is one), in the owner's order (2026-11-13). A run waits for its slot in the
-// `ci-runners` environment, whose one required reviewer is the night bot's account; a job waiting
-// for a reviewer holds no runner. This package is that reviewer.
+// hosted jobs at once for the whole organization (the Team plan's 60, #3740) and every CI run asks
+// for all of its jobs as soon as it can, so when many runs go at once none finishes soon. So only
+// `Slots` CI and CD runs go at once, in the owner's order (2026-11-13). A run waits for its slot in
+// the `ci-runners` environment, whose one required reviewer is the night bot's account; a job
+// waiting for a reviewer holds no runner. This package is that reviewer.
 //
 // The order: the merge queue's builds never wait and take their slots first (the queue builds
 // `max_entries_to_build`, 3, at once, infra/github.tf); staging's and production's deploys and
 // promotions (`Deploys`) never wait either; then their checks (super.yml, and CI on a promotion's
-// pull request into `_production`), at most `ReleaseRuns` at once, so a long super run never takes
-// the whole pool; then `main`'s CI; then pull requests': a ready one's, then a draft's, each the
-// oldest first, with always `PullMin` slot(s), so pull requests, which feed the merge queue, never
-// stop.
+// pull request into `_production`), at most `ReleaseRuns` at once; then `main`'s CI; then pull
+// requests': a ready one's, then a draft's, each the oldest first, with always `PullMin` slot(s), so
+// pull requests, which feed the merge queue, never stop.
 //
 // A run that has waited `MaxWaitRelease` or `MaxWaitPull` goes first of its rung, so a draft never
-// starves; every run it waits on ends, so the gate orders and delays CI and never stops it. When the
-// runs going cannot be read, every waiting run starts.
+// starves; the gate orders and delays CI and never stops it. When the runs going cannot be read,
+// every waiting run starts.
 //
-// ci.yml's `changes` job, which every other job of the run needs, names the environment (through
-// the repository variable CI_GATE_ENVIRONMENT, which infra/github.tf sets) for a pull request's run
-// and a push to `main`; super.yml's first jobs name it for every run but its schedule's. A person's
-// dispatch of ci.yml never waits. The status loop runs a tick every `--gate-every` seconds, and
-// every sweep runs one too, so a stopped loop slows the gate to the sweep's pace rather than
-// stopping CI.
+// ci.yml's `changes` job names the environment (through the repository variable
+// CI_GATE_ENVIRONMENT, set in infra/github.tf) for a pull request's run and a push to `main`;
+// super.yml's first jobs name it for every run but its schedule's. A person's dispatch of ci.yml
+// never waits. The status loop runs a tick every `--gate-every` seconds, and every sweep runs one
+// too, so a stopped loop slows the gate to the sweep's pace rather than stopping CI.
 package cigate
 
 import (
@@ -260,7 +257,6 @@ func rung(run *pyjson.Object) int {
 	return rungPulls
 }
 
-// isWorkflow is whether a run is one of `workflow`'s: the API names its file in `path`.
 func isWorkflow(run *pyjson.Object, workflow string) bool {
 	return strings.HasSuffix(py.OrStr(run.Get("path"), ""), "/"+workflow) ||
 		pyjson.Equal(run.Get("workflow"), workflow)
@@ -275,8 +271,6 @@ func gated(run *pyjson.Object) bool {
 	return false
 }
 
-// release is whether a run is staging's or production's: super.yml's, or CI on a pull request into
-// `Production` (its branch is `promote/…`, scripts/promote-production.sh).
 func release(run *pyjson.Object) bool {
 	if isWorkflow(run, Super) || strings.HasPrefix(py.OrStr(run.Get("head_branch"), ""), "promote/") {
 		return true

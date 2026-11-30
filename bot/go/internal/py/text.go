@@ -107,7 +107,6 @@ func Capitalize(s string) string {
 	return b.String()
 }
 
-// titleFull is the titlecase of the characters whose full mapping is more than one character.
 var titleFull = map[rune]string{0x00df: "Ss", 0x0149: "ʼN",
 	0x01f0: "J̌", 0x0390: "Ϊ́", 0x03b0: "Ϋ́",
 	0x0587: "Եւ", 0x1e96: "H̱", 0x1e97: "T̈", 0x1e98: "W̊",
@@ -125,7 +124,6 @@ var titleFull = map[rune]string{0x00df: "Ss", 0x0149: "ʼN",
 	0xfb06: "St", 0xfb13: "Մն", 0xfb14: "Մե", 0xfb15: "Մի",
 	0xfb16: "Վն", 0xfb17: "Մխ"}
 
-// finalSigma is CPython's Final_Sigma test for the capital sigma at rs[i].
 func finalSigma(rs []rune, i int) bool {
 	j := i - 1
 	for j >= 0 && caseIgnorable(rs[j]) {
@@ -146,7 +144,6 @@ func cased(r rune) bool {
 		unicode.Other_Uppercase)
 }
 
-// midLetters are the characters whose Word_Break is MidLetter, MidNumLet or Single_Quote.
 var midLetters = map[rune]bool{0x27: true, 0x2e: true, 0x3a: true, 0xb7: true, 0x387: true,
 	0x55f: true, 0x5f4: true, 0x2018: true, 0x2019: true, 0x2024: true, 0x2027: true, 0xfe13: true,
 	0xfe52: true, 0xfe55: true, 0xff07: true, 0xff0e: true, 0xff1a: true}
@@ -155,8 +152,6 @@ func caseIgnorable(r rune) bool {
 	return unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf, unicode.Lm, unicode.Sk) || midLetters[r]
 }
 
-// extraCases is re._casefix._EXTRA_CASES: the lowercase characters re.IGNORECASE also takes for
-// each (`i` matches `ı`, `s` matches `ſ`).
 var extraCases = map[rune][]rune{0x0069: {0x0131}, 0x0073: {0x017f}, 0x00b5: {0x03bc},
 	0x0131: {0x0069}, 0x017f: {0x0073}, 0x0345: {0x03b9, 0x1fbe}, 0x0390: {0x1fd3},
 	0x03b0: {0x1fe3}, 0x03b2: {0x03d0}, 0x03b5: {0x03f5}, 0x03b8: {0x03d1}, 0x03b9: {0x0345, 0x1fbe},

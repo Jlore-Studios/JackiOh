@@ -63,7 +63,6 @@ func (x *Template) matches() []match {
 	return found
 }
 
-// invalidAt is Template._invalid: the ValueError, with the line and column Python counts.
 func (x *Template) invalidAt(i int) error {
 	lines := splitlinesKeepends(x.Template[:i])
 	lineno, colno := 1, 1

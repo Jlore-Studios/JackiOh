@@ -79,8 +79,6 @@ func existsAt(wt *git.Git, ref string, path string) bool {
 	return wt.Run(false, 600, nil, "cat-file", "-e", ref+":"+path).Returncode == 0
 }
 
-// takeMain is `base`'s side of `path` (the branch merged in, `main` but for a fullsend part): its
-// version, or its deletion.
 func takeMain(wt *git.Git, path string, base string) *Resolution {
 	if existsAt(wt, "MERGE_HEAD", path) {
 		wt.Run(true, 600, nil, "checkout", "--theirs", "--", path)
@@ -211,7 +209,6 @@ func runResolver(wt *git.Git, resolver *config.Resolver, env map[string]string, 
 	return &Resolution{Path: path, How: how, OK: false, WhyNot: why}
 }
 
-// sameAs is `path.read_bytes() == original`; an original of None (had false) equals no bytes read.
 func sameAs(path string, original []byte, had bool) bool {
 	data, err := os.ReadFile(path)
 	if err != nil {

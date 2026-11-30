@@ -15,8 +15,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// bar is one of a bar chart's bars: its name and its value, an int or a float64 (a float stays one
-// through `round(value, 1)`, so it is written "2.0").
 type bar struct {
 	name  string
 	value any
@@ -288,7 +286,6 @@ func BySubscription(w *Window, who *Credits) *pyjson.Object {
 	return counts
 }
 
-// order is the subscriptions with anything in the window: the busiest first, the unrecorded last.
 func order(w *Window, counts *pyjson.Object) []string {
 	seen := map[string]bool{}
 	var pids []string

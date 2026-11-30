@@ -65,8 +65,6 @@ var MaxAttempts int = 6
 // Cut is what `compact` leaves where it cut the log.
 var Cut string = "(earlier lines of the log were cut here)\n"
 
-// logHeading is `^##\s+Log\b.*$` (multiline). RE2's `\b` is ASCII only, so Python's Unicode
-// boundary after "Log" is written out.
 var logHeading = regexp.MustCompile(`(?m)^##` + py.ReS + `+Log(?:[^` + py.WordClass + `\n].*)?$`)
 
 var details = regexp.MustCompile(`(?s)\n<details><summary>The (?:builder's notes|planner's draft).*?</details>\n`)

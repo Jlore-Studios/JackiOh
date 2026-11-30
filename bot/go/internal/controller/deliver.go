@@ -66,9 +66,6 @@ func deliverRuns(ctx *hctx.Context, workspace string /* = None */) []string {
 	return notes
 }
 
-// deliverRun delivers one run as its own `deliver` job did: its plan, its model job's output and a
-// fresh clone of the default branch, with the run's id on the config. A failure is a note, and the
-// run is tried again on the next tick.
 func deliverRun(ctx *hctx.Context, run *pyjson.Object, scratch string) string {
 	runID := py.Str(run.Get("id"))
 	what := "run " + runID
@@ -120,8 +117,6 @@ func deliverRun(ctx *hctx.Context, run *pyjson.Object, scratch string) string {
 	return text
 }
 
-// countTry records one more try at delivering `run_id` before it starts, so a try that ends the
-// loop's process counts too.
 func countTry(ctx *hctx.Context, runID string, ref string) int {
 	tries := 0
 
@@ -163,7 +158,6 @@ func Record(ctx *hctx.Context, runID string, fields *pyjson.Object) {
 	ctx.Store.Update(change, "delivered run "+runID)
 }
 
-// downloadWork unzips the run's `work` upload into `out`; false when its model job left none.
 func downloadWork(ctx *hctx.Context, runID string, out string) bool {
 	herr.Must(os.MkdirAll(out, 0o777))
 	var found []*pyjson.Object
@@ -202,7 +196,6 @@ func inside(root, name string) bool {
 	return path == root || strings.HasPrefix(path, root+string(filepath.Separator))
 }
 
-// extractAll is ZipFile.extractall(root): member names with empty, `.` and `..` parts dropped.
 func extractAll(archive *zip.Reader, root string) {
 	for _, member := range archive.File {
 		var parts []string
@@ -258,8 +251,6 @@ func zipError(err error, name string) error {
 	return err
 }
 
-// clone is a fresh clone of the default branch for one delivery: the deliverer fetches the bundle
-// into it and checks what it descends from.
 func clone(ctx *hctx.Context, into string) string {
 	url := fmt.Sprintf("%s/%s.git", ctx.Cfg.ServerURL, ctx.Cfg.Repo)
 	git.NewGit(filepath.Dir(into), nil).Run(true, CloneTimeout, nil, "clone", "--quiet", "--filter=blob:none",

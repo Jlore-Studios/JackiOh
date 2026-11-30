@@ -1,23 +1,21 @@
 // Package spotcheck is the after-merge spot-check (#2748, section 5).
 //
 // An item ships on one approval at its tier, its builder's own lane's included (`reviewrule`). This
-// check is the independent measure of that self-review: a strong model (Opus) on another
-// subscription reviews a share of those changes once they have merged, every `spot_check_every`th
-// medium or hard bot pull request merged into the default branch (5 for the night bot; 0, off, for
-// Squishy). The share is a counter in the state file (`Key`'s `count`), never a draw. A fullsend
-// tree's reconcile is never counted, nor is a follow-up issue's own pull request, so a follow-up
-// never samples itself. The check's record keeps who built the head and whose approval shipped it,
-// for the usage history.
+// check measures that self-review independently: a strong model (Opus) on another subscription
+// reviews every `spot_check_every`th medium or hard bot pull request merged into the default branch
+// (5 for the night bot; 0, off, for Squishy), counted in the state file (`Key`'s `count`), never
+// drawn. A fullsend tree's reconcile and a follow-up issue's own pull request are never counted, so
+// a follow-up never samples itself. The record keeps who built the head and whose approval shipped
+// it, for the usage history.
 //
-// The check is a review run of the change as it merged: the commit that merged the pull request,
-// against its first parent (`work.Worker.SecondReview`), with its own prompt
-// (`bot/prompts/spotcheck.md`). It goes to a strong seat on a subscription other than the one that
-// built the head, and other than the one whose approval shipped it when another is free
-// (`plan.ReviewSeat`), after every other review run and before builds (`plan.Pairs`). It blocks and
-// reverts nothing. Its verdict (`deliver.SpotCheck`): an approval records `clean`; blocking findings
-// open one follow-up issue (`Title`, `Marker`), queued to build at the merged change's difficulty
-// and linked from a comment on the pull request, and record `findings`. Every check stays in the
-// state file (`Kept` of them) for the usage history (#2749).
+// The check is a review run of the change as it merged: the merge commit against its first parent
+// (`work.Worker.SecondReview`), with its own prompt (`bot/prompts/spotcheck.md`), on a strong seat
+// of a subscription other than the head's builder's, and other than the approver's when another is
+// free (`plan.ReviewSeat`), after every other review run and before builds (`plan.Pairs`). It blocks
+// and reverts nothing. Its verdict (`deliver.SpotCheck`): an approval records `clean`; blocking
+// findings open one follow-up issue (`Title`, `Marker`), queued to build at the merged change's
+// difficulty and linked from a comment on the pull request, and record `findings`. The last `Kept`
+// checks stay in the state file for the usage history (#2749).
 package spotcheck
 
 import (
@@ -129,7 +127,6 @@ type Merge struct {
 	Record *pyjson.Object
 }
 
-// builderOf is who built the head that merged, from its votes: `{"provider", "family"}`, or {}.
 func builderOf(m Merge) *pyjson.Object {
 	votes := m.Record.Obj("votes")
 	if votes == nil || (m.Head != "" && votes.Str("sha") != m.Head) {
@@ -138,8 +135,6 @@ func builderOf(m Merge) *pyjson.Object {
 	return pyjson.New("provider", votes.Str("built_by"), "family", votes.Str("builder"))
 }
 
-// approverOf is whose approval shipped the head that merged (its clearance's `approver`):
-// `{"provider", "family", "model", "tier"}`, or {}.
 func approverOf(m Merge) *pyjson.Object {
 	cleared := m.Record.Obj("cleared")
 	if cleared == nil || (m.Head != "" && cleared.Str("sha") != m.Head) {

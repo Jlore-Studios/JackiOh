@@ -148,7 +148,6 @@ func React(gh gh.Client, keys []string, content string) {
 	}
 }
 
-// digits is `raw.isdigit()` and then int(raw): Unicode decimal digits read as Python reads them.
 func digits(raw string) (int, bool) {
 	if raw == "" {
 		return 0, false
@@ -164,7 +163,6 @@ func digits(raw string) (int, bool) {
 	return n, true
 }
 
-// decimalValue is the digit a Unicode decimal digit (category Nd) stands for.
 func decimalValue(r rune) (int, bool) {
 	if !unicode.IsDigit(r) {
 		return 0, false
