@@ -21942,14 +21942,6 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": "crates/engine/src/testkit/seams.rs; grep -n \\\"pub fn run_effect\\\" -A25 crates/engine/tests/rules/fixtures/harness.rs\",\u2026\n- Bash: {\"command\": \"grep -n \\\"fn i19\\\\|fn r4604013\\\\|fn r4524\\\\|slumber\\\\|I19\\\" crates/cards/tests/cross/invariants.rs | head -40\", \"description\": \"Find I19 tests in cards cross suite\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/cards/tests/cross/invariants.rs\", \"offset\": 3395, \"limit\": 200}\n- said: Starting the edits in `crates/engine/src/testkit/invariants.rs`: a shared `BoardMove`, then the shared classifiers.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/testkit/invariants.rs\", \"old_string\": \"/// I19: a board move the step is inside, from its event to the ne\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/testkit/invariants.rs\", \"old_string\": \"/// I19: the Dormant field cards a step begins with, by instance i\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/testkit/invariants.rs\", \"old_string\": \" let resume = state.pending.as_ref().map(|pending| &pending.resume\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/testkit/invariants.rs\", \"old_string\": \" // FvH #82 The Last Meow: its caster's hand and board (`exile_boa\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/testkit/invariants.rs\", \"old_string\": \"/// I21: whether `def_id`'s run takes a lane (`LANE_TAKERS`), or a\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/testkit/invariants.rs\", \"old_string\": \"/// I21: a board move a card's effect list made, which carries wha\u2026\n- said: Now I21's use of the shared types (behavior unchanged).\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/testkit/invariants.rs\", \"old_string\": \" let mut windows: IndexMap<usize, ImmuneWindow> = IndexMap::new();\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/testkit/invariants.rs\", \"old_string\": \" let window = span.and_then(|span| windows.get(&span)).copied();\\n\u2026\n- Bash: {\"command\": \"grep -n \\\"ImmuneWindow\\\" crates/engine/src/testkit/invariants.rs\", \"description\": \"Find remaining ImmuneWindow uses\"}\n- Bash: {\"command\": \"sed -i '1732s/ImmuneWindow::Restore/BoardMove::Restore/; 1736s/ImmuneWindow::Restore | ImmuneWindow::Replace/BoardMove::Restore | BoardMove::Replace/' crates/engine/src/testkit/invariant\u2026\n- Bash: {\"command\": \"grep -n \\\"^fn slumber_reach_findings\\\\|^/// I19 (\\u00a76.1 Dormant, \\u00a73.2, R1839000)\\\" crates/engine/src/testkit/invariants.rs\", \"description\": \"Locate I19 function and its doc\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5500/crates/engine/src/testkit/invariants.rs\", \"offset\": 1286, \"limit\": 162}\n- Bash: {\"command\": \"cat > /tmp/i19_new.rs <<'EOF'\\n/// I19 (\\u00a76.1 Dormant, \\u00a73.2, R1839000): nothing reaches a card Dormant as the step began (`step`) until\\n/// it wakes. The step's events are walk\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"/// A board replacement carries nothing (R4599014 is I21's). With no record (an `after` with n\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\" // I21: the branch's own run record (R5432000), taken whatever the branch did.\\n\\\"\\\"\\\",\\\u2026\n- said: Engine builds. Now the doc lines in this file (module entry, `before`/`after` comments).\n- Bash: {\"command\": \"grep -n \\\"I21: and so is the run\\\\|I21 reads the run record\\\\|I21 reads the share\\\\|I21: the action's run record\\\" crates/engine/src/testkit/invariants.rs; sed -n 5740,5760p crates/engin\u2026\n- Bash: {\"command\": \"sed -n 4799,4803p crates/engine/src/testkit/invariants.rs; sed -n 4934,4946p crates/engine/src/testkit/invariants.rs\", \"description\": \"Show the before/after comment lines\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\" // I22: the random target draws from here to `after` are the step's (#4540); I21: and so\u2026\n- Bash: {\"command\": \"sed -n 6015,6070p crates/engine/src/testkit/invariants.rs\", \"description\": \"Read the in-crate Duos I19 test\"}\n- said: Now the test module. Helpers first.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" use jackioh_engine::subsystems::rotation::{RotationArgs, RotationDirection, rotate_rings};\\n\\\u2026\n- Bash: {\"command\": \"echo \\\"- Engine side done (shared BoardMove/board_move, listed_or_fused/copies_listed/runs_listed, I19 reads RunLog, both call sites, docs). Test helpers i19_in/i19/i19_of/by_card added.\u2026\n- said: Exactly the four the plan predicted. Updating them.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\nreps=[\\n# r4454000 swap\\n(\\\"\\\"\\\" #[test]\\n fn r4454000_a_board_swap_and_a_rotation_carry_a_dormant_card_\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\" /// R4604013 (handicapped fuzz seed 12125): a sweep whose Cry first plays another Spell \u2026\n- said: Now the three new R5500000 tests (plus a copier case through the record, which I'll keep only if the fixture board takes it).\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\nanchor=\\\"\\\"\\\" #[test]\\n fn i19_a_stack_card_laid_onto_a_dormant_card_is_clean() {\\n\\\"\\\"\\\"\\nnew=''' /// p\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" // R4524002: a field Unit running a copied sweep's text as the step began sweeps in the list \u2026\n- said: You've hit your 5-hour limit \u00b7 resets 6am (UTC)"
       },
-      "hold": {
-        "ends": "2026-11-30T07:46:51Z",
-        "lifted": "2026-11-30T06:03:10Z",
-        "owner": "claude-1",
-        "since": "2026-11-30T05:46:51Z",
-        "until": "2026-11-30T06:00:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -21972,7 +21964,7 @@
       "queued_at": "2026-11-30T04:19:01Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "46358326014",
+      "run_id": "pending:a2f32441-1796018815",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -21991,7 +21983,7 @@
         "provider": "claude-1",
         "run": "46358326014"
       },
-      "started_at": "2026-11-30T05:15:08Z",
+      "started_at": "2026-11-30T06:07:26Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -22270,9 +22262,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T06:06:43Z",
+    "at": "2026-11-30T06:07:26Z",
     "url": "",
-    "what": "review #5498 on claude-1"
+    "what": "build #5500 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-30T05:54:31Z",
