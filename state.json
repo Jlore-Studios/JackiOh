@@ -21764,13 +21764,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse",
+            "run": "46370953949",
+            "tier": "medium"
+          }
+        ],
         "sha": "38949233acf0c6b2e229edd01af40afddb06e91b",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       },
       "waiting_comment": 7269839174
     },
