@@ -21297,15 +21297,8 @@
       }
     },
     "5489": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46340762093",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T02:32:31Z",
-        "until": "2026-11-30T03:02:31Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T02:32:24Z",
         "difficulty": "medium",
@@ -21324,10 +21317,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "y.tsx`: re-read ranks on announcement.** Import `onWalletAnnounced` from `../economy/wallet.ts`. Beside the ranks `useState(NO_RANKS)` state add `const [paidRound, setPaidRound] = useState(0)`. Add a mount effect `useEffect(() => onWalletAnnounced(() => { setPaidRound((\u2026\n- 5. **Ruling `spec/rulings/R5489000.md`.** Front matter: `id: R5489000`; title: `The menus read the wallet, the ranks and the proficiency again once a live game leaves the account read (issue #5489; amends R5381000 and R4977000)`; `cards: \"\u00a79.5, \u00a714.14, R765, R3206000, R4977000, R5231000, R5381000, \u2026\n- 6. **`spec/pending/5489.md` + section links.** New file with one paragraph: `**[[R5489000]] The menus \u2026 (issue #5489, 2026-11-30)**: \u2026` in the style of `spec/pending/5455.md` (what asked for it, which sections, which number). In `9.5-matchmaking-lifecycle.md`, append to the banner sentence (the one\u2026\n- ## Tests\n- - `apps/web/src/net/liveGame.test.tsx`, describe `R5489000 the menus announce a game that paid`. Follow the file's existing `me()`/`ready()` helpers and fake-timer poll pattern. Mount the shared proficiency sync with a stub api (as `match.test.tsx`'s R4977000 test does with `useProficiencyAccountSy\u2026\n- - `it(\"R5489000 a match that leaves the account read announces the wallet and the proficiency once\")`: hook on `ready(me(\"m1\"))`, rerender on `ready(me(null))` \u2192 one wallet event, one extra proficiency load; rerender again on `ready(me(null))` \u2192 nothing more.\n- - `it(\"R5489000 a match giving way to its series screen announces once; a series giving way to none announces nothing\")`: `me(\"m1\")` \u2192 `me(null, \"s1\")` announces; then \u2192 `me(null, null)` announces nothing.\n- - `it(\"R5489000 a co-op game that leaves announces; a sign-out or account change announces nothing\")`: duos id \u2192 null announces; `ready` with another token, or `{ kind: \"anonymous\" }`, after a live game announces nothing.\n- - `it(\"R5489000 two mounted menus announce one game once\")`: two `renderHook(() => useLiveGame(...))` instances transitioned together \u2192 one wallet event.\n- - `it(\"R5489000 the hook's own poll catches a game the next account read still named\")`: `ready(me(\"m1\"))` with a `read` stub answering `me(null)`; advance `LIVE_GAME_POLL_SECONDS * 1000` \u2192 announcement, pill event fired.\n- - `apps/web/src/routes/GameBanner.test.tsx`, in a new `describe(\"R5489000 Abandon pays onto the menus\")`. Harness component holding `me` state, rendering `useLiveGame({ kind: \"ready\", token, me })` into `LiveGameBanner` plus `JlorePill` (no props), with `stubServer` + `signIn` per `JlorePill.test.t\u2026\n- - `it(\"R5489000 confirmed Abandon whose next account read names no game shows the new pill balance with no navigation\")`: confirm (resolving stub), rerender harness with match-less `me`, await pill showing the new balance; assert no navigation call.\n- - `it(\"R5489000 a failed Abandon announces nothing\")`: rejecting stub, `me` still naming the match \u2192 zero `jackioh:wallet-changed` events, banner stays with Rejoin.\n- - `apps/web/src/routes/play.test.tsx`, `it(\"R5489000 reads both ladders' ranks again after the wallet announcement\")`: follow the existing R661 rank test's server stub; render, note one read per ladder, `act(() => { announceWallet(); })`, expect one more read per ladder.\n- - Commands: `pnpm --dir apps/web test src/net/liveGame.test.tsx`, `pnpm --dir apps/web test src/routes/GameBanner.test.tsx`, `pnpm --dir apps/web test src/routes/play.test.tsx`, then `pnpm --dir apps/web typecheck`, eslint on the touched files with no new suppression, and `cargo jackioh spec check`\u2026\n- ## Done when\n- - [ ] Match-read \u2192 empty-read transition drops the kept wallet, re-reads it once, and reloads proficiency once; repeats and series/account-change cases announce nothing.\n- - [ ] Match \u2192 series screen announces once; co-op leaving announces; sign-out/switch announces nothing.\n- - [ ] Confirmed Abandon with a match-less next read shows the new pill balance with no navigation; failed Abandon announces nothing.\n- - [ ] Play re-reads both ladders' ranks after the announcement; two mounted banners and board-then-menu give one announcement per game.\n- - [ ] Ruling note named `R5489000`, proving tests titled `it(\"R5489000 \u2026\")` listed in its `proven_in`, `cargo jackioh spec check` passes.\n- - [ ] The three touched web test files pass, typecheck passes, eslint passes with no new suppression.\n- ## Risks\n- - The pay write can commit after the first post-Abandon account read (the concede resolves on the result view; the economy lands on a later view). Then the pill re-reads the old balance and the poll catches the game gone within 10 s \u2014 one extra wallet/proficiency/rank round, still no reload. No pol\u2026\n- - `announceGamePaid` dedupes per page lifetime, so a rematch with a reused id in one page would announce once; match ids are unique per game, and tests reset the set.\n- - Deliberately unchanged: an open quest panel refreshes on its next mount (the kept read is dropped); only pill, ranks and proficiency refresh in place, matching what the board already does. The client decides nothing (rule 7): it only re-reads server-written state.\n- - Rejected: passing `kind` into `announceGamePaid` (the board call stays one argument; kind filtering lives in `useLiveGame`); announcing from `GameBanner` directly (races the pay write); touching `DailyBoard`/`DuosBoard` (their boards already announce).\n- ## Open questions\n- None. Every behavior above is settled by the issue's proposal and verified against the code cited; no person-only step (no dashboard, secret, or forbidden-path file) is involved.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5489 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5489/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T02:25:13Z",
       "owner_why": "it plans it",
@@ -21340,9 +21332,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T02:23:10Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46340762093",
+      "run_id": "pending:9c0c50f6-1796005977",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T02:25:13Z",
+      "started_at": "2026-11-30T02:33:21Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -21448,9 +21440,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T02:25:13Z",
+    "at": "2026-11-30T02:33:21Z",
     "url": "",
-    "what": "plan #5489 on muse"
+    "what": "build #5489 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T02:21:38Z",
