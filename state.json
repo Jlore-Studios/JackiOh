@@ -23027,6 +23027,14 @@
         "sha": "ae6b2a055c2cff3ac42b0fea86dea00c8a79039f",
         "tiers": {}
       }
+    },
+    "5544": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-11-30T10:12:53Z",
+      "issue": 5532,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
