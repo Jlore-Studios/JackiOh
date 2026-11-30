@@ -22423,6 +22423,7 @@
       "run_id": "46390208231",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check_n": 700,
       "started_at": "2026-11-30T09:24:22Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -45682,9 +45683,33 @@
         "title": "Patch: archive finished reports and audits out of the tree",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "36ee7ca12b68d0b50960dfd4036fa70ab08988c4",
+        "issue": 5497,
+        "merged_at": "2026-11-30T10:55:21Z",
+        "n": 700,
+        "pr": 5531,
+        "queued_at": "2026-11-30T10:55:21Z",
+        "sha": "50d85c361930a9b4166f6559bf7179d36633b8a2",
+        "status": "queued",
+        "title": "Patch: no deck holds the Dormant Starship: the save and queue checks refuse a card only a rule makes, as its ruling says",
+        "tries": 0
       }
     ],
-    "count": 699
+    "count": 700
   },
   "statistics": {
     "at": "2026-11-30T10:49:28Z"
