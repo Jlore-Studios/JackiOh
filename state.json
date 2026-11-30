@@ -22687,7 +22687,16 @@
       "feedback_since": "2026-11-30T10:40:13Z",
       "issue": 5536,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse",
+        "rejections": [],
+        "reviews": [],
+        "sha": "787a1d3d6153d86bd04008c63c743ac0195fca01",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
