@@ -2,30 +2,26 @@
 // hosted jobs at once for the whole organization (the Team plan's 60, #3740), gives no job a
 // priority over another, and every CI run asks for all of its jobs as soon as it can, so when many
 // runs go at once none finishes soon. So only `Slots` CI and CD runs go at once, counted in runs (a
-// pull request's CI is one), and the slots go in the owner's order (2026-11-13). A run waits for
-// its slot before it starts, in the `ci-runners` environment, whose one required reviewer is the
-// night bot's account; a job waiting for a reviewer holds no runner. This package is that reviewer.
+// pull request's CI is one), in the owner's order (2026-11-13). A run waits for its slot in the
+// `ci-runners` environment, whose one required reviewer is the night bot's account; a job waiting
+// for a reviewer holds no runner. This package is that reviewer.
 //
-// The order:
-//   - the merge queue's builds never wait, and take their slots first (the queue builds
-//     `max_entries_to_build`, 3, at once, infra/github.tf);
-//   - staging's and production's deploys and promotions (`Deploys`) never wait either;
-//   - then staging's and production's checks: super.yml (production's gate) and CI on a
-//     promotion's pull request into `_production`, at most `ReleaseRuns` of them at once, so a long
-//     super run never takes the whole pool;
-//   - then `main`'s CI (the promotions wait on it);
-//   - then pull requests': a ready one's (its CI is all that keeps it out of the merge queue), then
-//     a draft's, each the oldest first. They always have `PullMin` slot(s), the pool full or not, so
-//     pull requests, which feed the merge queue, never stop.
+// The order: the merge queue's builds never wait and take their slots first (the queue builds
+// `max_entries_to_build`, 3, at once, infra/github.tf); staging's and production's deploys and
+// promotions (`Deploys`) never wait either; then their checks (super.yml, and CI on a promotion's
+// pull request into `_production`), at most `ReleaseRuns` at once, so a long super run never takes
+// the whole pool; then `main`'s CI; then pull requests': a ready one's, then a draft's, each the
+// oldest first, with always `PullMin` slot(s), so pull requests, which feed the merge queue, never
+// stop.
 //
 // A run that has waited `MaxWaitRelease` or `MaxWaitPull` goes first of its rung, so a draft never
-// starves behind a stream of ready pull requests; every run it waits on ends, so the gate orders and
-// delays CI and never stops it. When the runs going cannot be read, every waiting run starts.
+// starves; every run it waits on ends, so the gate orders and delays CI and never stops it. When the
+// runs going cannot be read, every waiting run starts.
 //
 // ci.yml's `changes` job, which every other job of the run needs, names the environment (through
 // the repository variable CI_GATE_ENVIRONMENT, which infra/github.tf sets) for a pull request's run
-// and a push to `main`; super.yml's first jobs name it for every run but its schedule's. A dispatch
-// of ci.yml, a person's, never waits. The status loop runs a tick every `--gate-every` seconds, and
+// and a push to `main`; super.yml's first jobs name it for every run but its schedule's. A person's
+// dispatch of ci.yml never waits. The status loop runs a tick every `--gate-every` seconds, and
 // every sweep runs one too, so a stopped loop slows the gate to the sweep's pace rather than
 // stopping CI.
 package cigate

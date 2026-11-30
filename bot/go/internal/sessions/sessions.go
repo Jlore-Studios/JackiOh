@@ -2,18 +2,17 @@
 // the same subscription (#2748, section 9).
 //
 // Claude Code files every session of a `claude --print` call under its config directory, as
-// `projects/<the working directory, every character but a letter or digit made ->/<id>.jsonl`
-// (with whatever it keeps beside it in `<id>/`), and resumes one headless with `--resume <id>`.
-// A runner is thrown away after its job, so the model job packs the last builder's (or a cut-off
-// planner's) session, redacted, gzipped and sealed under the subscription's own vault key
-// (`vault.SealBlob`), into `session.enc` in its output: it holds every tool output of the run, so
-// it never leaves the job readable. The job's `work` artifact carries it (14 days in
-// bot-night.yml), and that artifact is the store: nothing session-sized is ever committed.
-// `deliver`, which holds the bot's token but no key, checks its shape and records only a pointer
-// in the item's state (`session`), and clears it when the item closes or a run of it on another
-// subscription delivers. The next run on the same subscription downloads that artifact
-// (`actions: read`), takes `session.enc` alone out of it, restores the session to the same path
-// and resumes it; if anything fails it goes on in a fresh session that reads the handoff.
+// `projects/<the working directory, every character but a letter or digit made ->/<id>.jsonl`, and
+// resumes one headless with `--resume <id>`. A runner is thrown away after its job, so the model
+// job packs the last builder's (or a cut-off planner's) session, redacted, gzipped and sealed under
+// the subscription's own vault key (`vault.SealBlob`), into `session.enc` in its output: it holds
+// every tool output of the run, so it never leaves the job readable. The job's `work` artifact
+// carries it (14 days in bot-night.yml), and that artifact is the store: nothing session-sized is
+// ever committed. `deliver`, which holds the bot's token but no key, checks its shape and records
+// only a pointer in the item's state (`session`), and clears it when the item closes or a run of it
+// on another subscription delivers. The next run on the same subscription downloads that artifact,
+// takes `session.enc` alone out of it, restores the session to the same path and resumes it; if
+// anything fails it goes on in a fresh session that reads the handoff.
 //
 // Only Claude resumes for now: `work.NewSessions` and each backend's `Argv` are where Codex, Muse
 // and agy would go.

@@ -1,14 +1,13 @@
 // Package spotcheck is the after-merge spot-check (#2748, section 5).
 //
-// An item ships on one approval at its tier, its builder's own lane's included (`reviewrule`):
-// most often the adversarial reviewer in the very run that built it. This check is the independent
-// measure of that self-review: a strong model (Opus) on another subscription reviews a share of
-// those changes once they have merged, every `spot_check_every`th medium or hard bot pull request
-// merged into the default branch (5 for the night bot; 0, off, for Squishy). The share is a counter
-// in the state file (`Key`'s `count`), never a draw. A fullsend tree's reconcile is never counted,
-// and nor is a follow-up issue's own pull request, so a follow-up never samples itself. The check's
-// record keeps who built the head and whose approval shipped it, so the usage history can tell a
-// self-approved head from a cross-approved one.
+// An item ships on one approval at its tier, its builder's own lane's included (`reviewrule`). This
+// check is the independent measure of that self-review: a strong model (Opus) on another
+// subscription reviews a share of those changes once they have merged, every `spot_check_every`th
+// medium or hard bot pull request merged into the default branch (5 for the night bot; 0, off, for
+// Squishy). The share is a counter in the state file (`Key`'s `count`), never a draw. A fullsend
+// tree's reconcile is never counted, nor is a follow-up issue's own pull request, so a follow-up
+// never samples itself. The check's record keeps who built the head and whose approval shipped it,
+// for the usage history.
 //
 // The check is a review run of the change as it merged: the commit that merged the pull request,
 // against its first parent (`work.Worker.SecondReview`), with its own prompt
@@ -18,7 +17,7 @@
 // reverts nothing. Its verdict (`deliver.SpotCheck`): an approval records `clean`; blocking findings
 // open one follow-up issue (`Title`, `Marker`), queued to build at the merged change's difficulty
 // and linked from a comment on the pull request, and record `findings`. Every check stays in the
-// state file (`Kept` of them) for the usage history (#2749) to chart the miss rate per family.
+// state file (`Kept` of them) for the usage history (#2749).
 package spotcheck
 
 import (

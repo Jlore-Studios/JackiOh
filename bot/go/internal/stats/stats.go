@@ -6,32 +6,29 @@
 // between counts (`kept`).
 //
 // The block opens with one table that sets the four windows side by side and charts of the last
-// two weeks, then folds each window into a section of its own: what each subscription did in it
-// (plans, builds, revisions, reviews, pull requests opened and merged, lines merged, pauses,
-// failures, model time, tokens and cost) with bar charts of runs and lines by subscription; then
-// every pull request merged, newest first, with who planned, built, revised and approved it. The
-// charts are bars and lines, never pies. Everything is read from GitHub and the state file each
-// count, so it holds nothing of its own but when it last counted:
+// two weeks, then folds each window into a section of its own (what each subscription did in it,
+// with bar charts of runs and lines by subscription), then every pull request merged, newest first,
+// with who planned, built, revised and approved it. The charts are bars and lines, never pies.
+// Everything is read from GitHub and the state file each count, so it holds nothing of its own but
+// when it last counted:
 //
 //   - **Runs and outcomes** come from the bot's own comments. A run's starting comment ("Starting
 //     work on this now …, on `claude-1` (claude, `opus`, strong)") names its subscription and
 //     model, and every later comment carrying the same run link is joined to it.
 //   - **Who did what to a pull request**: its builder from the "Opened #n, built on …" comment on
-//     its issue (for one opened before that comment named a builder, the last build started on its
-//     issue before it was opened); its planner from "Planned on …"; its revisers from "Revision
-//     pushed … on …"; its approvers from the seats a comment says approved it.
+//     its issue (for an older one, the last build started before it was opened); its planner from
+//     "Planned on …"; its revisers from "Revision pushed … on …"; its approvers from the seats a
+//     comment says approved it.
 //   - **Pull requests, merges, commits and lines** come from the bot's pull requests; the closed
 //     issues from their `Closes #n` lines; commits on the default branch from the commit list.
-//   - **Model minutes** come from each subscription's `spent` record in the state file. Every entry
-//     is dated, so a window sums the entries in it; all time is its last `providers.SPENT_KEEP`
-//     runs.
+//   - **Model minutes** come from each subscription's `spent` record in the state file, every entry
+//     dated, so a window sums the entries in it; all time is its last `providers.SPENT_KEEP` runs.
 //   - **Model tokens and cost** come from each subscription's `tokens_spent` record beside it
-//     (#695): per run its input, output and cached tokens and its USD cost, summed the same way.
+//     (#695): per run its input, output and cached tokens and its USD cost.
 //
 // Squishy (#60) has a folded section of its own at the end: the same four windows from its own
-// comments, pull requests, runs and state, and its modes (one-shot builds, splits, the sub-issues
-// they opened, the trees closed). Squishy's own process draws it (`bot_section`), and the night
-// bot's loop runs that process at each count and puts it in (`block`'s `extra`).
+// comments, pull requests, runs and state, and its modes. Squishy's own process draws it
+// (`bot_section`), and the night bot's loop runs that process at each count (`block`'s `extra`).
 package stats
 
 import (

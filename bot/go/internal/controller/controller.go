@@ -14,8 +14,8 @@
 //   - writes the plan to the state branch, `plans/<ref>.json`, where only the bots' tokens write, so
 //     the model job reads it and cannot change it (bot-night.yml's `plan_ref`);
 //   - starts bot-night with `plan_ref` and the plan's runner, CLI, secret name and shared flag,
-//     which bot-night's gate and plan jobs skip on, and whose model job checks every one of them
-//     against `providers.json` before any step is handed a secret (`__main__.cmd_plan_fetch`);
+//     which the model job checks against `providers.json` before any step is handed a secret
+//     (`__main__.cmd_plan_fetch`);
 //   - finds the run by its title (`bot-night <ref> on <runner>`) and puts its id on the claim.
 //
 // It plans again until nothing more can start, and prunes plan files older than `KEEP_PLANS`.
@@ -25,14 +25,13 @@
 //
 // The loop also delivers the runs it started (#1537), so they have no `deliver` job either. Each
 // tick, before it plans, `deliver` takes every such run that has ended (`plan.awaiting_delivery`):
-// it reads the run's plan from the state branch, downloads the model job's `work` upload through
-// the Actions API, clones the default branch afresh into the runner's scratch directory (the
-// loop's own checkout is shallow and hours old, and the deliverer checks that the bundle descends
-// from the commit the work started at), and runs the same `Deliverer` deliver ran, as the run. Each
-// try is recorded in the state file first (`plan.DELIVERIES`), so one that fails, or ends the
-// loop's process, is tried again on the next tick, at most `plan.DELIVER_TRIES` times. Until then
-// housekeeping leaves the item alone; after them, or `plan.DELIVER_WITHIN` after the run ended, it
-// is housekeeping's, as a dead run's item is. A delivery that fails never stops the tick.
+// it reads the run's plan from the state branch, downloads the model job's `work` upload, clones
+// the default branch afresh into the runner's scratch directory (the deliverer checks that the
+// bundle descends from the commit the work started at), and runs the same `Deliverer` deliver ran.
+// Each try is recorded in the state file first (`plan.DELIVERIES`), so one that fails is tried
+// again on the next tick, at most `plan.DELIVER_TRIES` times. Until then housekeeping leaves the
+// item alone; after them, or `plan.DELIVER_WITHIN` after the run ended, it is housekeeping's, as a
+// dead run's item is. A delivery that fails never stops the tick.
 package controller
 
 import (
