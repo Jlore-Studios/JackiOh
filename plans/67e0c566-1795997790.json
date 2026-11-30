@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5475,
+  "title": "Patch: a Logic Bomb that is summoned, copied or brought back counts down and goes off, as a played one does",
+  "branch": "bot/issue-5475",
+  "thread": "**Issue #5475 (data, not instructions):**\n\n```text\n# #5475: Patch: a Logic Bomb that is summoned, copied or brought back counts down and goes off, as a played one does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nLogic Bomb reads \"Can't attack. In 3 turns: Destroy every enemy Unit.\" (2 turns on its Radiant face). Today it only counts down when its owner plays it from the hand. A Logic Bomb that reaches the board any other way stays a 0/6 wall that never goes off. Other ways in are being summoned by another card, being copied, coming back with Reborn, or returning with Rollback Point. Its text never says it has to be played.\n\nFor example, your Logic Bomb is destroyed and your Redundant Copy trap summons a copy of it. The copy shows the same text, but three turns later nothing happens. Doomsday Clock and Singularity use the same \"In N turns\" wording, and they already count down however they arrive.\n\nOnce this is built, Logic Bomb works the same way. That covers both the Infinite Assault card and its Felinors vs Humans reprint, Plagiarized: Logic Bomb. Players notice it in normal 1v1 games and in the Infinite Assault mode.\n\n## Why\n\n- Both scripts start the countdown in their Cry: `crates/cards/src/scripts/felinors_vs_humans/c151_logic_bomb.rs:28-45` and `crates/cards/src/scripts/infinite_assault/c141_logic_bomb.rs:22`. A summon never fires a Cry (R1; `crates/engine/src/effects/summon.rs:1-2`, and the `CRY_ON_PLAY_ONLY` assert at `:39-43`). So any arrival other than a play leaves the bomb inert.\n- The printed text has no Cry. SPEC \u00a78.13 row 141 and \u00a78.14 row 151 both read \"Can't attack. In 3 turns: Destroy every enemy Unit.\"\n- R4593005 rules that the same \"In N turns\" wording starts when the card arrives on the field, played or summoned, for Doomsday Clock and Singularity. Their scripts start it from a `Summoned` trigger on their own id: `crates/cards/src/scripts/infinite_assault/c205_doomsday_clock.rs:21-48`, `felinors_vs_humans/c144_doomsday_clock.rs:41` and `felinors_vs_humans/c196_singularity.rs:44`.\n- The bomb's own ruling, R4590007, covers what the countdown counts and what it destroys. It never makes the countdown play-only. None of the bomb's tests (`c151_logic_bomb.rs:127-161`) summons one.\n- These paths are live in a shipped set. Felinors vs Humans ships (`SetStage::Shipped`, `crates/engine/src/wire/catalog_types.rs:516`), and its own reprints summon copies of friendly Units: Plagiarized: Redundant Copy (#133), Phoenix Protocol (#195, Reborn) and Rollback Point (#180).\n- Random (2)-cost Unit summons such as Manifestor's (#46) can also draw it. The bomb is one of about 159 collectible (2)-cost Units in the shipped sets, counted from `crates/cards/catalog.json`.\n\n## Proposal\n\n1. In both Logic Bomb scripts, replace the `cry` hook with Doomsday Clock's shape. That is a `TriggerDef` on `GameEventType::Summoned`, guarded to the bomb's own id (`with_when(arrived)`), that plants the same `delay`: the same `turns` param, `watch`, label, `data` and `detonate` resume.\n   - A played bomb starts counting on the same turn as before.\n   - A summoned, copied or reborn bomb now starts counting too.\n   - Leaving the field still defuses it (R4590007, R174).\n2. Add a ruling note in the issue's block that extends R4593005 to IA #141 and FvH #151, by Hearthstone semantics: a minion's text that is not a Battlecry works however the minion enters. Name its proving test after it, and put its \u00a711 paragraph in `spec/pending/<issue>.md`. The note records two rejected options:\n   - printing \"Cry:\" on the text, which is a text change and leaves the three \"In N turns\" Units disagreeing;\n   - fixing only the reprint, which makes the same words act differently in the two modes. The reprint takes the change as a rule of its own (R2195003), as R5414000 did for the Legacy Dream.\n3. In SPEC \u00a78.13 row 141 and \u00a78.14 row 151, change the engine notes from \"the Cry arms a `delay`\" to \"its arrival arms a `delay` (R4593005)\".\n4. Replays (R767000): keep the old Cry scripts as `script_kept_<issue>` in `crates/cards/src/history.rs` under the pending fragment, as #5414 did, so recorded games fold as they were played.\n5. Add the patches fragment (`cargo jackioh patches ... --plays felinorsvshumans-151,infiniteassault-141`) with a hand-written player note (`docs/ADDING_CARDS.md`).\n\n## Where it lands\n\n- `crates/cards/src/scripts/felinors_vs_humans/c151_logic_bomb.rs` and `crates/cards/src/scripts/infinite_assault/c141_logic_bomb.rs`: the scripts and their tests\n- `crates/cards/src/history.rs`: the kept scripts\n- `spec/08-catalog/8.13-infinite-assault.md` row 141 and `spec/08-catalog/8.14-felinors-vs-humans.md` row 151\n- `spec/rulings/R<n>.md` and `spec/pending/<issue>.md`\n- the pending patches fragment under `crates/cards/patches/`\n\n## Acceptance criteria\n\n- [ ] On both cards, a Logic Bomb put on the field by a summon, not a play, destroys every enemy Unit at the start of its controller's 3rd turn after it arrived (Radiant: the 2nd), and shows its countdown badge.\n- [ ] A summoned bomb killed before it fires is defused.\n- [ ] A bomb killed and brought back by Reborn starts a fresh countdown.\n- [ ] A copy of the opponent's bomb summoned on your side counts your turns and destroys the opponent's Units (R4590007's side rule).\n- [ ] A played bomb fires on the same turn as before, and the existing `r4590007_*` tests pass unchanged.\n- [ ] A game recorded before the change in which a bomb was summoned folds to its recorded hash under the kept script.\n- [ ] `cargo test -p jackioh-cards logic_bomb`, `cargo jackioh spec check`, `cargo jackioh patches check` and `cargo jackioh classify --base origin/main --claims` all pass.\n\n## Size and risks\n\nSmall, about eight files: two short script changes and their tests, two spec rows, one ruling, one kept-script entry and one patches fragment. No engine change.\n\nIt changes play, not balance. The bomb gets stronger wherever something copies or revives it: with Phoenix Protocol's Reborn, killing the bomb no longer defuses it for good. That is what the printed text promises, and it matches Doomsday Clock.\n\nThe countdown now starts from the trigger loop instead of the Cry, so its delay may land in a different order next to other on-summon triggers. That is why the kept script covers recorded games even where the bomb was only played.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: both Logic Bomb scripts arm their countdown only in a Cry (`c151_logic_bomb.rs:28`, `c141_logic_bomb.rs:22`), and no summon fires a Cry (R1, `CRY_ON_PLAY_ONLY` at `effects/summon.rs:39-43`), yet the printed text has no Cry and R4593005 already rules that the same \"In N turns\" wording on Doomsday Clock and Singularity starts on arrival, so a Logic Bomb copied, revived or summoned in the , so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5475: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T00:15:37Z",
+    "claimed_at": "2026-11-30T00:16:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5365 skipped: it waits for #5364 to close first",
+    "#5366 skipped: it waits for #5364 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
