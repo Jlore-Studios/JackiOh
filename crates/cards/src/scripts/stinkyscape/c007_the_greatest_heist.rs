@@ -604,10 +604,10 @@ mod tests {
         });
     }
 
-    /// The Heist at Stage 3 after a round, so each side holds crystals (R1854003: no maximum mana,
-    /// nothing to steal), then an enemy Unit stolen: the game, and each side's maximum mana before it.
-    fn vaults_stolen() -> (Scenario, i32, i32) {
-        let mut s = at_the_vaults(false, "heist-vaults", &[MIND_CONTROL]);
+    /// The Heist at Stage 3 on `seed`, then a round, so each side holds crystals (R1854003: no maximum
+    /// mana, nothing to steal).
+    fn vaults_a_round_later(seed: &str) -> Scenario {
+        let mut s = at_the_vaults(false, seed, &[MIND_CONTROL]);
         // Stage 1's Unit may be a Wardrum, whose end of turn casts a copy of the Heist, asking its
         // Discover again.
         for _ in 0..2 {
@@ -618,6 +618,16 @@ mod tests {
                 s.answer(json!(first));
             }
         }
+        s
+    }
+
+    /// The Heist at Stage 3 after a round, then an enemy Unit stolen: the game, and each side's maximum
+    /// mana before it.
+    fn vaults_stolen() -> (Scenario, i32, i32) {
+        // Stage 1's Unit is random, and one may kill p2's Vanilla during the round: which seed leaves it
+        // standing moves with every card joining the pool (#848), so the seed is searched.
+        let seed = seed_where("heist-vaults", |seed| vaults_a_round_later(seed).unit(P2, 1).is_some());
+        let mut s = vaults_a_round_later(&seed);
         // Both at the cap, so the crystals p1 steals can only stand past it.
         let players = &mut s.state_mut().players;
         for side in [&mut players.p1, &mut players.p2] {
