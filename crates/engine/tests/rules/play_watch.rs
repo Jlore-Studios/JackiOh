@@ -1,7 +1,6 @@
-// The rest-of-game play watcher (issue #1863, R1863000): "for the rest of the game, the first time you
-// play each …" is a `never` player modifier on the caster (`watch_first_plays`) that answers its owner's
-// first resolved play of each card it names, a cast included (R70), once each. Each through a fixture
-// script (`fixtures/play_watch.rs`) before a card uses it: Stinkyscape #44 Great Paperclip Theory.
+// The rest-of-game play watcher (#1863, R1863000): "for the rest of the game, the first time you play each …"
+// is a `never` modifier on the caster (`watch_first_plays`) answering its owner's first resolved play of each
+// named card, casts included (R70). Via `fixtures/play_watch.rs`, for Stinkyscape #44 Great Paperclip Theory.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -11,8 +10,7 @@ use crate::rules::fixtures::play_watch::{
     ALPHA, BETA, CASTER, GAMMA, LABEL, WATCH, register_play_watch_fixtures,
 };
 
-/// `p1`'s main phase; each side's setup as given, with plain cards to draw so no turn ends by itself
-/// (§2.5).
+/// `p1`'s main phase, with plain cards to draw so no turn ends itself (§2.5).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_play_watch_fixtures();
     let mut p1 = p1;
@@ -25,7 +23,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
 }
 
-/// The cards of `player`'s hand of `def_id`, as their faces (`true` for Radiant).
+/// `player`'s hand cards of `def_id`, as faces (`true` for Radiant).
 fn held(s: &Scenario, player: PlayerId, def_id: &str) -> Vec<bool> {
     s.hand(player)
         .into_iter()
@@ -34,7 +32,7 @@ fn held(s: &Scenario, player: PlayerId, def_id: &str) -> Vec<bool> {
         .collect()
 }
 
-/// The definitions each of `player`'s play watches still names, in the order they were made.
+/// The defs each of `player`'s watches still names, in creation order.
 fn watched(s: &Scenario, player: PlayerId) -> Vec<Vec<String>> {
     s.state().players[player]
         .mods
@@ -83,17 +81,17 @@ fn r1863000_a_cast_counts_and_unwatched_or_enemy_plays_do_not() {
     );
     s.play(WATCH.id.as_str(), json!({}));
 
-    // A card the watch does not name answers nothing.
+    // An unnamed card answers nothing.
     s.play(GAMMA.id.as_str(), json!({}));
     assert!(held(&s, P1, &GAMMA.id).is_empty());
     assert_eq!(watched(&s, P1), vec![vec![ALPHA.id.clone(), BETA.id.clone()]]);
 
-    // A cast is a play (R70): the beta the caster casts answers.
+    // A cast is a play (R70): the cast beta answers.
     s.play(CASTER.id.as_str(), json!({}));
     assert_eq!(held(&s, P1, &BETA.id), vec![false], "the cast beta adds one");
     assert_eq!(watched(&s, P1), vec![vec![ALPHA.id.clone()]]);
 
-    // The opponent's alpha is no play of the watcher's: neither side gains a card and alpha stays.
+    // The opponent's alpha is not the watcher's play: no card gained; alpha stays.
     s.end_turn();
     let before = s.hand(P1).len();
     s.play(ALPHA.id.as_str(), json!({}));
@@ -137,7 +135,7 @@ fn r1863000_the_watch_is_badged_in_both_views() {
     assert_eq!(labels(&s.view(P1).you.modifiers), vec![LABEL.to_string()]);
     assert_eq!(labels(&s.view(P2).opponent.modifiers), vec![LABEL.to_string()]);
 
-    // Every card it names answered, the watch and its badge stay for the rest of the game.
+    // All its cards answered, the watch and badge stay all game.
     s.play(ALPHA.id.as_str(), json!({}));
     s.play(BETA.id.as_str(), json!({}));
     assert_eq!(watched(&s, P1), vec![Vec::<String>::new()]);

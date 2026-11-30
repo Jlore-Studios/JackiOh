@@ -1,13 +1,10 @@
-//! B5 E34, the perfect-hand scorer (SPEC §8.7 C+ #27, §10.7, R29, R364, R387, R416, R1446), through a
-//! fixture card of Classic+ #27's shape: "replace your hand with the perfect hand, then replenish your
-//! mana".
+//! B5 E34, the perfect-hand scorer (SPEC §8.7 C+ #27, §10.7, R29, R364, R387, R416, R1446), via a fixture of
+//! Classic+ #27's shape: "replace your hand with the perfect hand, then replenish your mana".
 //!
-//! The pool is pinned: this file registers its cards on top of the vanilla Core units and nothing
-//! else (no scripted fixture), so each ranking is a statement about a fixed state and pool, never
-//! about the scorer's weights. The pool is every set that ships (R1446): seven cards of Core, Classic
-//! and Classic+, one radiant-only body of each set that ships (read off `SHIPPED_SETS`), and a giant of
-//! a set that does not ship, which stays out. Core #97's scorer is reused unchanged. Defs are `ph-`,
-//! indexed from 4901.
+//! The pool is pinned to this file's cards and the vanilla Core units, so each ranking states a fixed state
+//! and pool, not the scorer's weights. It spans every shipping set (R1446): seven Core, Classic and Classic+
+//! cards, a radiant-only body per `SHIPPED_SETS` entry, and an unshipped set's giant, kept out. Core #97's
+//! scorer is reused. Defs are `ph-`, from 4901.
 
 use std::cmp::Ordering;
 
@@ -24,7 +21,7 @@ fn face(text: &str, extra: Value) -> Value {
     spread(json!({ "keywords": [], "text": text }), extra)
 }
 
-/// `index` is the def's running index (from 4900).
+/// `index` runs from 4900.
 fn def(name: &str, type_: &str, set: &str, index: u32, extra: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -69,12 +66,12 @@ fn unit(
     )
 }
 
-/// C+ #27's shape. Classic+, so it would be in its own pool but for R387.
+/// C+ #27's shape: Classic+, so in its own pool but for R387.
 fn zealot() -> CardDef {
     def("zealot", "Spell", "Classic+", 4901, json!({ "cost": 4 }))
 }
 
-/// A 4/4 Charge for 1: the one card that enables lethal. Core, which the pool reaches (R1446).
+/// A 4/4 Charge for 1, the one lethal enabler; Core, in the pool (R1446).
 fn charger() -> CardDef {
     unit(
         "charger",
@@ -87,12 +84,12 @@ fn charger() -> CardDef {
     )
 }
 
-/// The best stats per mana in the pool, 9/9 for 2.
+/// The pool's best stats per mana: 9/9 for 2.
 fn big_body() -> CardDef {
     unit("big-body", "Classic", 4903, 9, 9, json!([]), json!({ "cost": 2 }))
 }
 
-/// Always tied; "ph-tie-a" sorts first by id but sits at a later index than "ph-tie-b" (index 1).
+/// Always tied; "ph-tie-a" sorts first by id but is indexed after "ph-tie-b".
 fn tie_a() -> CardDef {
     unit(
         "tie-a",
@@ -109,7 +106,7 @@ fn tie_b() -> CardDef {
     unit("tie-b", "Classic", 4905, 3, 3, json!([]), json!({ "index": "1" }))
 }
 
-/// A 0/1 whose Radiant face is a 30/30: low on the base face, first on the Radiant face.
+/// A 0/1 with a 30/30 Radiant face: last on base, first on Radiant.
 fn sleeper() -> CardDef {
     def(
         "sleeper",
@@ -131,8 +128,7 @@ fn quiet_trap() -> CardDef {
     def("quiet-trap", "Trap", "Classic+", 4908, json!({}))
 }
 
-/// Never in the pool: a card of a set that does not ship (R1420) and a Classic+ token, each better
-/// than anything above.
+/// Never in the pool, though better than all above: an unshipped set's card (R1420), a Classic+ token.
 fn unshipped_giant() -> CardDef {
     unit(
         "unshipped-giant",
@@ -157,9 +153,8 @@ fn plus_token() -> CardDef {
     )
 }
 
-/// R1446: one body of each set that ships, a 0/1 whose Radiant face is a 25/25, so a perfect Radiant
-/// hand one card longer than `SHIPPED_SETS` (the sleeper's 30/30 ranks first) holds a card of every
-/// set and a base one none of them.
+/// R1446: per shipping set a 0/1 with a 25/25 Radiant face, so a perfect Radiant hand one longer than
+/// `SHIPPED_SETS` (the sleeper first) holds every set and no base card.
 fn one_of_each_shipped_set() -> Vec<CardDef> {
     SHIPPED_SETS
         .iter()
@@ -201,8 +196,8 @@ fn defs() -> Vec<CardDef> {
     all
 }
 
-/// As much mana as any refresh could give back. An `i32` holds no infinity and the effect adds it to
-/// the current mana, so it is half of `i32::MAX`: past any pool, short of overflowing the sum.
+/// All the mana a refresh could return: the effect adds it to current mana, so half of `i32::MAX`, past any
+/// pool, short of overflow.
 const ALL_MANA: i32 = i32::MAX / 2;
 
 fn zealot_scripts() -> CardScripts {
@@ -228,8 +223,7 @@ fn zealot_scripts() -> CardScripts {
     }
 }
 
-/// p1's main phase, both hands empty, 4 of 4 mana, the vanilla units and this file's cards the whole
-/// catalog.
+/// p1's main phase, empty hands, 4 of 4 mana, the catalog the vanilla units and this file's cards.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     for player in [P1, P2] {
@@ -269,7 +263,7 @@ struct Holding {
     held: Vec<CardInstance>,
 }
 
-/// p1 holds the zealot and `others`; returns the state and the zealot's id.
+/// p1 holds the zealot and `others`; returns the zealot's id too.
 fn holding(seed: &str, others: &[String], radiant: bool, mana: Option<i32>) -> Holding {
     let mut state = playing(seed);
     let card = in_hand(&mut state, &zealot().id, P1, 1)
@@ -376,7 +370,7 @@ mod e34_the_perfect_hand_ranking_r29_r387_r416 {
         }
         assert!(!ranked.contains(&unshipped_giant().id));
         assert!(!ranked.contains(&plus_token().id));
-        // Asked by nobody in particular, the zealot is a Classic+ card like any other.
+        // Asked by nobody, the zealot is a Classic+ card like any.
         assert!(
             rank_perfect_hand(&state, P1, json_as(json!({})))
                 .iter()
@@ -625,7 +619,7 @@ mod r1446_the_perfect_pool_is_every_set_that_ships {
         assert!(!rank_ids(&state, false).contains(&unshipped_giant().id));
         {
             let _preview = preview_sets(&[SetName::Boss]);
-            // A 20/20 for 1 is the best card in the pool, so it ranks first once it is in.
+            // A 20/20 for 1 is the pool's best, so first once in.
             assert_eq!(rank_ids(&state, false).first(), Some(&unshipped_giant().id));
         }
         assert!(!rank_ids(&state, false).contains(&unshipped_giant().id));
@@ -655,7 +649,7 @@ mod r1446_the_perfect_pool_is_every_set_that_ships {
 
     #[test]
     fn r1446_the_radiant_face_hands_over_radiant_faces_from_every_set() {
-        // The sleeper first, then a body of every set that ships.
+        // The sleeper first, then a body of every shipping set.
         let held = vec![quiet_spell().id; SHIPPED_SETS.len() + 1];
         let Holding { state, zealot_id, .. } = holding("ph-radiant-sets", &held, true, None);
         let expected: Vec<String> = rank_ids(&state, true).into_iter().take(held.len()).collect();
@@ -672,7 +666,7 @@ mod r1446_the_perfect_pool_is_every_set_that_ships {
         for set in SHIPPED_SETS {
             assert!(sets.contains(&set), "the perfect Radiant hand holds a {set} card");
         }
-        // On the base face the same bodies are 0/1s, and none of them is in the top hand.
+        // On the base face those bodies are 0/1s, none in the top hand.
         let base: Vec<String> = rank_ids(&state, false).into_iter().take(held.len()).collect();
         let shipped: Vec<String> = one_of_each_shipped_set()
             .into_iter()

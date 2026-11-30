@@ -1,7 +1,7 @@
-// Layered summons (issue #1842): several Units summoned into one unit zone as a §3.2 Stack pile, bottom
-// first (`summon_pile`, R1842000), and R1204's lethal guard standing in such a pile, where it guards only
-// while it is the top (R1842001). Each through a fixture script (`fixtures/layered_summons.rs`) before
-// a card uses it: the Stinkyscape Drone Battleship (S07), Meltdown at the bottom and the Shield on top.
+// Layered summons (#1842): Units summoned into one unit zone as a §3.2 Stack pile, bottom first
+// (`summon_pile`, R1842000), and R1204's lethal guard in such a pile, guarding only on top (R1842001), on
+// `fixtures/layered_summons.rs` ahead of a card: Stinkyscape Drone Battleship (S07), Meltdown below and
+// the Shield on top.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -12,8 +12,7 @@ use crate::rules::fixtures::layered_summons::{
     register_layered_fixtures, smite, trap, watcher, wipe,
 };
 
-/// `p1`'s turn 9, its main phase; each side's setup as given, with plain cards to draw so no turn ends
-/// by itself (§2.5).
+/// `p1`'s turn 9 main phase, setups as given, plain cards to draw so no turn ends by itself (§2.5).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_layered_fixtures();
     let mut p1 = p1;
@@ -26,7 +25,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
 }
 
-/// The cards of a unit zone's pile, top first; none when the zone is empty.
+/// A unit zone's pile, top first; empty if it is.
 fn pile_cards(s: &Scenario, player: PlayerId, lane: i32) -> Vec<CardInstance> {
     pile_at(
         s.state(),
@@ -40,7 +39,7 @@ fn pile_cards(s: &Scenario, player: PlayerId, lane: i32) -> Vec<CardInstance> {
     .unwrap_or_default()
 }
 
-/// The definitions of a unit zone's pile, top first.
+/// `pile_cards`' definitions.
 fn pile_defs(s: &Scenario, player: PlayerId, lane: i32) -> Vec<String> {
     pile_cards(s, player, lane)
         .into_iter()
@@ -48,7 +47,7 @@ fn pile_defs(s: &Scenario, player: PlayerId, lane: i32) -> Vec<String> {
         .collect()
 }
 
-/// The instances of a unit zone's pile, top first.
+/// `pile_cards`' instance ids.
 fn pile_ids(s: &Scenario, player: PlayerId, lane: i32) -> Vec<String> {
     pile_cards(s, player, lane)
         .into_iter()
@@ -56,12 +55,12 @@ fn pile_ids(s: &Scenario, player: PlayerId, lane: i32) -> Vec<String> {
         .collect()
 }
 
-/// `ls-pile`'s three as they stand, top first.
+/// `ls-pile`'s three, top first.
 fn the_pile() -> Vec<String> {
     vec![guard.id.clone(), middle.id.clone(), bottom.id.clone()]
 }
 
-/// The `summoned` events of the last step, as (definition, lane).
+/// The step's `summoned` events as (definition, lane).
 fn summoned(events: &[GameEvent]) -> Vec<(String, i32)> {
     events
         .iter()
@@ -72,7 +71,7 @@ fn summoned(events: &[GameEvent]) -> Vec<(String, i32)> {
         .collect()
 }
 
-/// The `redirected` events of the last step, as (from, to).
+/// The step's `redirected` events as (from, to).
 fn redirected(events: &[GameEvent]) -> Vec<(String, String)> {
     events
         .iter()
@@ -107,7 +106,7 @@ mod r1842000_a_layered_summon_stacks_its_units_in_one_zone_bottom_first {
         );
         let top = s.unit(P1, 1).expect("the pile's top");
         assert_eq!(top.def_id, guard.id);
-        // Rule 7: both seats see the top and how many lie beneath, never what they are.
+        // Rule 7: both seats see the top and how many are buried, never which.
         for unit in [
             s.view(P1).you.units[0].clone(),
             s.view(P2).opponent.units[0].clone(),

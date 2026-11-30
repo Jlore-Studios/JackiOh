@@ -1,8 +1,7 @@
-//! Instance data end to end (docs/classic-sets.md B5 E38, B3.4, R386, R440): buffs and keywords given in a
-//! hand or deck ride the card onto the field; E38's scope verbs report only what both players read; KY's
-//! Constant and a Degrade after a target prompt pause, survive a JSON round trip and resume identically; and
-//! whole games on the instance-data fixtures fold back from their logs to the same state (§9.3),
-//! JSON-round-tripped before every action.
+//! Instance data end to end (docs/classic-sets.md B5 E38, B3.4, R386, R440): buffs and keywords given in hand
+//! or deck ride onto the field; E38's scope verbs report only what both seats read; KY's Constant and a
+//! Degrade pause at a target prompt, round-trip as JSON and resume identically; fixture games, round-tripped
+//! before every action, fold back from their logs (§9.3).
 
 use jackioh_engine::testkit::*;
 
@@ -22,7 +21,7 @@ fn player_input(player: PlayerId, action: ActionBody) -> ActionInput {
     }
 }
 
-/// p1's turn 1 main phase, past the mulligans, with mana to spend.
+/// p1's turn 1 main phase, mulligans done, with mana.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&instance_game(seed, None)).state;
     let keep = ids(&state.players.p1.hand);
@@ -37,7 +36,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// One effect applied by p1 in its own context; the rng cursor is written back.
+/// One effect by p1 in its own context, the rng cursor written back.
 fn run(state: &mut GameState, effect: &Effect) -> Vec<GameEvent> {
     run_effect(state, effect.clone(), PlayerId::P1)
 }
@@ -82,7 +81,7 @@ fn first(cards: Vec<CardInstance>) -> CardInstance {
     cards.into_iter().next().expect("no card")
 }
 
-/// Every event of the actions applied since `before`.
+/// Events of the actions applied since `before`.
 fn applied_since(state: &GameState, before: usize) -> Vec<GameEvent> {
     state
         .applied
@@ -123,7 +122,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         let HandView::Cards(hand) = view_for(&state, PlayerId::P1).you.hand else {
             panic!("own hand is a list")
         };
-        // R243: its owner sees what it is made of now.
+        // R243: its owner sees it as it now is.
         let seen = hand
             .iter()
             .find(|c| c.instance_id == card.id)
@@ -224,9 +223,8 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         }
     }
 
-    /// R1438: a `lucky` rider gives the card Lucky X in the hand, a granted keyword adding to its printed
-    /// Lucky (1 + 1 = 2), shown to its owner alone, with no event; it rides onto the field (E38). A full hand
-    /// burns the card, given nothing.
+    /// R1438: a `lucky` rider gives the card Lucky X in hand, added to its printed Lucky (1 + 1 = 2), shown
+    /// to its owner alone, no event; it rides onto the field (E38). A full hand burns it ungiven.
     #[test]
     fn r1438_a_lucky_rider_lands_in_hand_adds_to_printed_lucky_and_rides_onto_the_field() {
         let mut state = playing("r1438-lucky");
@@ -287,8 +285,8 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         assert_eq!(query::lucky_on(&state, &burned), 1);
     }
 
-    /// R1438: `given_lucky_on` counts only given Lucky, never printed, so a shipped card rolling with a fixed
-    /// printed Lucky (#23, #42) adds only the given part.
+    /// R1438: `given_lucky_on` counts only given Lucky, so a shipped card with printed Lucky (#23, #42) adds
+    /// only the given part.
     #[test]
     fn r1438_given_lucky_counts_the_granted_lucky_alone() {
         let mut state = playing("r1438-given");
@@ -400,7 +398,7 @@ mod classic_plus_41_and_a_degrade_after_a_prompt_pauses_and_replays_r113_s9_3_r3
         assert_eq!(pending.kind, PromptKind::Discover);
         assert_eq!(pending.options.len(), 3);
         assert_eq!(pending.resume.step, CONSTANT_STEP);
-        // Labels are words and numbers, never a raw `{key}` placeholder.
+        // Labels are words and numbers, never a raw `{key}`.
         for option in &pending.options {
             assert!(
                 !option.label.contains('{') && !option.label.contains('}'),
@@ -492,9 +490,9 @@ struct PlayedOut {
     tuned: usize,
 }
 
-/// §10.7's random policy over the instance-data decks, the state JSON-round-tripped before every action, so
-/// every pause the fixtures open (Discovers, target prompts, asking Deaths) is crossed as plain data. Returns
-/// the log and final state.
+/// §10.7's random policy over the instance-data decks, round-tripping the state before each action so each
+/// fixture pause (Discovers, target prompts, asking Deaths) is crossed as plain data; the log and final
+/// state.
 fn play_out(seed: &str) -> PlayedOut {
     register_instance_fixtures();
     let decks = (instance_deck(PlayerId::P1), instance_deck(PlayerId::P2));

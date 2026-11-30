@@ -1,7 +1,6 @@
-// R849000 (issue #849): the view marks a summoning-sick unit (`UnitView.sick`, §4.1, §6.1) on both
-// seats, and says why the viewer's own unit that may act cannot declare an attack now
-// (`UnitView.attackReason`, §4.2 step 1, as `ActivationView.reason` does for an ability, R384). The
-// web draws the zzz and the reason from these two fields and works neither out (CLAUDE.md rule 7).
+// R849000 (issue #849): the view marks a sick unit (`UnitView.sick`, §4.1, §6.1) for both seats, and says why
+// the viewer's own unit cannot attack now (`UnitView.attackReason`, §4.2 step 1, like
+// `ActivationView.reason`, R384). The web draws both, deriving neither (CLAUDE.md rule 7).
 
 mod r849000_the_view_marks_sleeping_units_and_says_why_a_unit_cannot_attack {
     use jackioh_engine::effects::steal::steal;
@@ -14,7 +13,7 @@ mod r849000_the_view_marks_sleeping_units_and_says_why_a_unit_cannot_attack {
     const SLEEPING: &str = "that unit is summoning sick";
     const NOT_ATTACK_POSITION: &str = "only Attack-Position units may attack";
 
-    /// p1 holds `p1_hand` and has `p1_field`; p2 has one plain unit in lane 5. It is p1's main phase.
+    /// p1 holds `p1_hand`, fields `p1_field`; p2 has a plain unit in lane 5; p1's main phase.
     fn board(seed: &str, p1_hand: Value, p1_field: Value) -> Scenario {
         setup_catalog();
         scenario(json!({
@@ -32,7 +31,7 @@ mod r849000_the_view_marks_sleeping_units_and_says_why_a_unit_cannot_attack {
         json!([{ "def": plain.id, "lane": 5 }])
     }
 
-    /// What `viewer` reads on the unit: its `sick` flag and its `attackReason`.
+    /// What `viewer` reads on the unit: `sick` and `attackReason`.
     fn marks_of(s: &Scenario, viewer: PlayerId, id: &str) -> (Option<bool>, Option<String>) {
         let view = s.view(viewer);
         let unit = view
@@ -96,7 +95,7 @@ mod r849000_the_view_marks_sleeping_units_and_says_why_a_unit_cannot_attack {
         let mut s = board("r849000-stolen", json!([plain.id]), one_plain_on_lane_5());
         let victim = id_at(&s, P2, 5);
 
-        // The effect as a card's script would run it (`rules/view_for.rs`'s `run`), p1 the taker.
+        // Run as a script would (`rules/view_for.rs`'s `run`), p1 taking.
         let state = s.state_mut();
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         let mut events: Vec<GameEvent> = Vec::new();
@@ -143,12 +142,12 @@ mod r849000_the_view_marks_sleeping_units_and_says_why_a_unit_cannot_attack {
         let theirs = id_at(&s, P2, 5);
         s.card_mut(theirs.as_str()).position = Some(Position::Def);
 
-        // p1's turn: p2's unit would refuse (Defense Position), and p1 is told nothing of it.
+        // p1's turn: p2's unit would refuse (Defense Position); p1 is told nothing.
         assert_eq!(marks_of(&s, P1, &theirs), (None, None));
         assert_eq!(marks_of(&s, P2, &theirs), (None, None));
         assert_eq!(marks_of(&s, P2, &mine), (Some(true), None));
 
-        // p2's turn: p2 reads the reason on its own unit and still none on p1's.
+        // p2's turn: p2 reads its own unit's reason, none on p1's.
         s.state_mut().active = P2;
         assert_eq!(
             marks_of(&s, P2, &theirs),

@@ -1,9 +1,8 @@
-//! R2271000 (issue #2271): a trigger's printed condition (`TriggerDef.when`, R99) holds when its card is
-//! no trap. The traps' dispatch reads a trap's; every other trigger is queued (§10.3, R68), and its
-//! condition is read as it resolves, so a Unit or a Field Spell that answers "your opponent" never
-//! answers its own controller. A fusion that is no trap reads each ingredient's in its place (R102).
+//! R2271000 (issue #2271): a non-trap's trigger keeps its printed condition (`TriggerDef.when`, R99).
+//! Traps' dispatch reads a trap's; other triggers queue (§10.3, R68) and read it on resolving, so a Unit
+//! answering "your opponent" never answers its controller. A fusion reads each ingredient's (R102).
 //!
-//! Fixtures are this file's own: `fx-` defs indexed from 22710 (BUILD §0).
+//! Fixtures: this file's `fx-` defs from 22710 (BUILD §0).
 
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -12,16 +11,16 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::catalog::unit_def;
 use crate::rules::fixtures::harness::{both, setup_catalog};
 
-/// Damage the warden deals its controller's enemy hero when it answers.
+/// Damage the warden deals when it answers.
 const STING: i32 = 1;
 
-/// "After your opponent plays a Unit: deal 1 damage to the enemy hero", its condition only in `when`,
-/// as Meditative #97.8 Prison's is.
+/// "After your opponent plays a Unit: deal 1 damage to the enemy hero", its condition only in `when`
+/// (as Meditative #97.8 Prison's).
 fn warden() -> CardDef {
     unit_def(22710, json!({ "attack": 0, "health": 5 }))
 }
 
-/// A vanilla Unit to play, and to fuse the warden's text onto.
+/// A vanilla Unit to play and fuse onto.
 fn body() -> CardDef {
     unit_def(22711, json!({}))
 }
@@ -60,7 +59,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// Fuses a warden from p's hand onto p's body in unit lane 1, which stays a Unit (R102's type).
+/// Fuses p's warden from hand onto p's body in unit lane 1, which stays a Unit (R102).
 fn fuse_warden_onto_body(s: &mut Scenario, player: PlayerId) {
     let state = s.state_mut();
     let hand = &mut state.players[player].hand;
@@ -100,7 +99,7 @@ mod r2271000_a_queued_trigger_reads_its_condition {
             "p2": { "field": [warden().id] },
         }));
         s.play(body().id.as_str(), json!({ "zone": 2 }));
-        // p2's warden answers its opponent's play; p1's own warden lets its controller's play pass.
+        // p2's warden answers its opponent's play; p1's lets its controller's pass.
         s.expect_health(P1, HERO_HEALTH - STING);
         s.expect_health(P2, HERO_HEALTH);
     }

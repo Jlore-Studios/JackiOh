@@ -1,10 +1,7 @@
-//! Random cards are unique within one effect until their pool runs out (R3563000, issue #3563,
-//! Stinkyscape+ E9): every effect that generates random cards draws unique within its run, repeating
-//! only after the whole pool has come once. The rule ships behind `UNIQUE_RANDOM_DRAWS`, on since the
-//! Stinkyscape+ release (#3573); the tests switch it explicitly through the testkit's override, and the
-//! last runs one call with it off.
-//!
-//! Fixtures: the vanilla catalog plus `ud-` Units and Spells at cost 9, drawn through each verb.
+//! Random cards are unique within an effect until their pool runs out (R3563000, #3563, Stinkyscape+ E9),
+//! each verb repeating only once the whole pool has come. `UNIQUE_RANDOM_DRAWS` gates it, on since
+//! Stinkyscape+ (#3573); tests set it via the testkit's override, the last one off. Fixtures: the vanilla
+//! catalog plus cost-9 `ud-` Units and Spells.
 
 use jackioh_engine::catalog::{pick_generated, query, unique_draws};
 use jackioh_engine::config::{MarketLot, MarketPool, UNIQUE_RANDOM_DRAWS};
@@ -23,12 +20,12 @@ use crate::rules::fixtures::harness::{act, both, in_hand, new_game, past_the_mul
 const P1: PlayerId = PlayerId::P1;
 const SEEDS: usize = 60;
 
-/// A `ud-<n>` Unit at cost 9, off every other fixture pool's cost.
+/// A `ud-<n>` Unit at cost 9, outside every other fixture pool.
 fn unit(n: usize) -> CardDef {
     unit_def(35630 + n as i32, json!({ "id": format!("ud-{n}"), "cost": 9 }))
 }
 
-/// A `ud-spell-<n>` Spell at cost 9 that does nothing.
+/// A do-nothing cost-9 Spell `ud-spell-<n>`.
 fn spell(n: usize) -> CardDef {
     json_as(json!({
         "id": format!("ud-spell-{n}"),
@@ -45,7 +42,7 @@ fn spell(n: usize) -> CardDef {
     }))
 }
 
-/// A cost-0 Spell `ud-trio` that does nothing on its own face.
+/// Cost-0 Spell `ud-trio`, inert on its own face.
 fn trio_def() -> CardDef {
     json_as(json!({
         "id": "ud-trio",
@@ -62,7 +59,7 @@ fn trio_def() -> CardDef {
     }))
 }
 
-/// A cost-0 Spell `ud-trio` whose Cry is three separate `summon_random` over `pool(3)`.
+/// `ud-trio`'s Cry: three separate `summon_random` over `pool(3)`.
 fn trio_script() -> Script {
     Script {
         cry: Some(hook(|_| {
@@ -76,8 +73,8 @@ fn trio_script() -> Script {
     }
 }
 
-/// A setup game whose catalog holds `size` `ud-` Units and the three `ud-spell-` Spells, p1's hand
-/// empty. Spells carry default scripts, so casts of them resolve.
+/// A setup game, its catalog plus `size` `ud-` Units and three `ud-spell-` Spells (default scripts, so casts
+/// resolve), p1's hand empty.
 fn game(seed: &str, size: usize) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -99,12 +96,12 @@ fn game(seed: &str, size: usize) -> GameState {
     state
 }
 
-/// A pool naming the first `size` `ud-` Units by id.
+/// The first `size` `ud-` Units by id.
 fn pool(size: usize) -> Value {
     json!({ "defId": (1..=size).map(|n| format!("ud-{n}")).collect::<Vec<_>>() })
 }
 
-/// A pool naming the three `ud-spell-` Spells by id.
+/// The three `ud-spell-` Spells by id.
 fn spell_pool() -> Value {
     json!({ "defId": (1..=3).map(|n| format!("ud-spell-{n}")).collect::<Vec<_>>() })
 }
@@ -120,7 +117,7 @@ fn added(events: &[GameEvent]) -> Vec<String> {
         .collect()
 }
 
-/// The def ids on p1's unit zones, in slot order.
+/// p1's unit zones' def ids, in slot order.
 fn field_units(state: &GameState) -> Vec<String> {
     slots_of(P1, Row::Units)
         .iter()
@@ -158,7 +155,7 @@ fn r3563000_an_add_of_n_from_a_pool_of_at_least_n_gives_n_different_cards() {
         assert!(distinct(&four), "{seed}: {four:?}");
         assert_eq!(six.len(), 6, "{seed}");
         assert!(distinct(&six), "{seed}: {six:?}");
-        // The same seed draws the same cards again.
+        // The same seed draws the same cards.
         assert_eq!((four, six), with_unique_draws(true, run), "{seed}");
     }
 }
@@ -231,7 +228,7 @@ fn r3563000_fill_shuffle_transform_and_cast_draw_unique() {
     for n in 0..SEEDS {
         let seed = format!("r3563000-verbs-{n}");
         with_unique_draws(true, || {
-            // `fill_board_random` from six: every filled zone holds a different id.
+            // `fill_board_random` from six: each filled zone a different id.
             let mut state = game(&seed, 6);
             run_as_p1(
                 &mut state,
@@ -241,7 +238,7 @@ fn r3563000_fill_shuffle_transform_and_cast_draw_unique() {
             assert!(!filled.is_empty(), "{seed}: the board fills");
             assert!(distinct(&filled), "{seed}: {filled:?}");
 
-            // `shuffle_random_from_catalog` of four from six: the new library cards differ.
+            // `shuffle_random_from_catalog`, four from six: new library cards differ.
             let mut state = game(&seed, 6);
             run_as_p1(
                 &mut state,
@@ -273,7 +270,7 @@ fn r3563000_fill_shuffle_transform_and_cast_draw_unique() {
             assert_eq!(hand.len(), 4, "{seed}");
             assert!(distinct(&hand), "{seed}: {hand:?}");
 
-            // `cast_random` of three from three: the graveyard holds each spell once.
+            // `cast_random`, three from three: each spell once in the graveyard.
             let mut state = past_the_mulligans(&seed);
             let mut catalog = registered_catalog().clone();
             for n in 1..=3 {
@@ -309,7 +306,7 @@ fn r3563000_fill_shuffle_transform_and_cast_draw_unique() {
     }
 }
 
-/// Two overlapping lots of the `ud-` ids: no roll offers a card twice.
+/// Two overlapping `ud-` lots: no roll offers a card twice.
 const LOTS: &[MarketLot] = &[
     MarketLot {
         pool: MarketPool::Ids(&["ud-1", "ud-2", "ud-3", "ud-4"]),
@@ -340,7 +337,7 @@ fn r3563000_a_marketplace_roll_offers_no_card_twice() {
 fn r3563000_on_since_the_release_and_off_draws_as_before() {
     const { assert!(UNIQUE_RANDOM_DRAWS) };
     assert!(unique_draws());
-    // The switch off plays one call under R60's repeating draws, as every game did before the release.
+    // Off, one call plays under R60's repeating draws, as every game did before.
     with_unique_draws(false, || {
         assert!(!unique_draws());
         for n in 0..SEEDS {

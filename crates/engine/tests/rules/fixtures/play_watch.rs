@@ -1,6 +1,5 @@
-//! Test-only cards for the rest-of-game play watcher (issue #1863, R1863000): "for the rest of the
-//! game, the first time you play each …" (`watch_first_plays`), which Stinkyscape #44 Great
-//! Paperclip Theory uses. Ids `pw-…` from 18630, no other fixture file's.
+//! Cards for the rest-of-game play watcher `watch_first_plays` (#1863, R1863000), which
+//! Stinkyscape #44 Great Paperclip Theory uses. Ids `pw-…` from 18630, unique.
 
 use std::sync::LazyLock;
 
@@ -30,21 +29,21 @@ fn card(index: u32, name: &str) -> CardDef {
 }
 
 /// "For the rest of the game, the first time you play each of alpha and beta, add a copy of it to
-/// your hand." Radiant: the copies are Radiant.
+/// your hand." Radiant: copies are Radiant.
 pub static WATCH: LazyLock<CardDef> = LazyLock::new(|| card(18630, "watch"));
-/// Watched, with no script.
+/// Watched, scriptless.
 pub static ALPHA: LazyLock<CardDef> = LazyLock::new(|| card(18631, "alpha"));
-/// Watched, with no script.
+/// Watched, scriptless.
 pub static BETA: LazyLock<CardDef> = LazyLock::new(|| card(18632, "beta"));
-/// Never watched, with no script.
+/// Unwatched, scriptless.
 pub static GAMMA: LazyLock<CardDef> = LazyLock::new(|| card(18633, "gamma"));
 /// "Cast a beta" (R70).
 pub static CASTER: LazyLock<CardDef> = LazyLock::new(|| card(18634, "caster"));
 
-/// The step the watch re-enters for each watched card's first resolved play.
+/// The watch's re-entry step per watched card's first resolved play.
 const ANSWERED: &str = "answered";
 
-/// Its Cry sets the watcher; its step adds the card the watcher answered.
+/// Cry sets the watcher; the step adds the answered card.
 fn watch_script(radiant: bool) -> Script {
     Script {
         cry: Some(hook(|_ctx| {

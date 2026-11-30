@@ -1,6 +1,6 @@
-//! Fixture cards for play pipeline A (docs/classic-sets.md B5 E1, E2, E4, E5, E9; Classic #4, #10, #17,
-//! #23, #33, #72, #87, #89; Classic+ #37, #64, #68; AI Refusal, Autocomplete, Scaling Law), each system
-//! proved on a card of its shape. Ids `pa-*` from 5000, on the shared fixture catalog by `with_play_a`.
+//! Fixtures for play pipeline A (docs/classic-sets.md B5 E1, E2, E4, E5, E9; Classic #4, #10, #17, #23,
+//! #33, #72, #87, #89; Classic+ #37, #64, #68; AI Refusal, Autocomplete, Scaling Law). Ids `pa-*` from
+//! 5000, via `with_play_a`.
 
 use std::sync::LazyLock;
 
@@ -54,41 +54,41 @@ fn any_target() -> Vec<TargetDecl> {
 }
 
 pub struct Pa {
-    /// Deals 2 to a declared target (unit or hero); Radiant deals 4.
+    /// 2 to a declared unit or hero; Radiant 4.
     pub bolt: CardDef,
-    /// No choices, deals 1 to the enemy hero, so its resolution shows.
+    /// No choices; 1 to the enemy hero shows it resolved.
     pub ping: CardDef,
-    /// Its Cry deals 3 to the enemy hero.
+    /// Its Cry: 3 to the enemy hero.
     pub crier: CardDef,
-    /// Its Cry declares a target (not a Spell: Immune to Spells does not stop it).
+    /// Its Cry targets; Immune to Spells does not stop it.
     pub zapper: CardDef,
-    /// Counters the opponent's play, whatever it is (Classic #72's shape).
+    /// Counters any opponent play (Classic #72).
     pub counter_trap: CardDef,
-    /// A second one, to prove the rest find no card and stay set.
+    /// A second: the rest find no card and stay set.
     pub counter_trap2: CardDef,
-    /// Counters the opponent's Spell into exile when it cost 1 or less (Classic #10).
+    /// Exile-counters an opponent's Spell costing 1 or less (Classic #10).
     pub exile_trap: CardDef,
-    /// Steals the opponent's play (Classic #72 Radiant).
+    /// Steals an opponent play (Classic #72 Radiant).
     pub steal_trap: CardDef,
-    /// Counters a Spell targeting one of your units (AI Refusal).
+    /// Counters a Spell targeting your unit (AI Refusal).
     pub refusal: CardDef,
-    /// Its aura counters any play that paid 1 (Classic #87's shape, count fixed at 1).
+    /// Its aura counters plays that paid 1 (Classic #87, count 1).
     pub chalice: CardDef,
-    /// Asks, on the opponent's Spell, whether to Tribute itself to steal it (Classic #4).
+    /// May Tribute itself to steal an opponent's Spell (Classic #4).
     pub palantir: CardDef,
-    /// Makes its controller discard their hand when the opponent announces anything.
+    /// Discards its controller's hand on any opponent announce.
     pub shredder: CardDef,
-    /// A Trap the opponent sets face-down, and a Field Trap.
+    /// A Trap for the opponent to set, and a Field Trap.
     pub hidden_trap: CardDef,
     pub hidden_field_trap: CardDef,
-    /// Classic #33 Joro: intercepts the opponent's targeting of your units from your hand.
+    /// Classic #33 Joro: from hand, intercepts targeting of your units.
     pub joro: CardDef,
     /// Classic #89 Paul Allen's Ghost: 2 more cards to target it.
     pub ghost: CardDef,
     pub immune: CardDef,
-    /// Its Cry asks for a unit target (a card continuation's prompt), then deals 2 to it.
+    /// Its Cry prompts for a unit (a card continuation), then deals 2 to it.
     pub chooser: CardDef,
-    /// Echo 1, deals 1 to a declared unit target: its repeat asks the pipeline's own prompt.
+    /// Echo 1, 1 to a declared unit: the repeat uses the pipeline's prompt.
     pub echo_bolt: CardDef,
     /// Declarations with the filter fields.
     pub grave_raiser: CardDef,
@@ -96,24 +96,24 @@ pub struct Pa {
     pub medic: CardDef,
     pub plague_hunter: CardDef,
     pub lane_hunter: CardDef,
-    /// Classic #23 Devil's Pact's modifier, installed by a Spell: plays become Book of Flame.
+    /// Classic #23 Devil's Pact: a Spell's modifier making plays Book of Flame.
     pub pact: CardDef,
     pub book: CardDef,
     /// Classic+ #68 Organic Produce: Fruits you play are Radiant.
     pub produce: CardDef,
     pub apple: CardDef,
     pub pear: CardDef,
-    /// Classic #57 Echo's record: it records the last Spell played, never itself (R451).
+    /// Classic #57 Echo: records the last Spell played, not itself (R451).
     pub echo_copy: CardDef,
-    /// An AI generated card (B8): the last face-up record passes it over.
+    /// An AI generated card (B8): the face-up record skips it.
     pub ai_card: CardDef,
-    /// A Field Spell, for plays by type.
+    /// A Field Spell for plays by type.
     pub field: CardDef,
-    /// Deals 1 to each of two declared units.
+    /// 1 to each of two declared units.
     pub twin: CardDef,
-    /// Asks its controller a question whenever the opponent announces a play.
+    /// Asks its controller something on each opponent announce.
     pub watcher: CardDef,
-    /// Quickdraw copies (§6.2: they start in the opening hand), for games folded from a log.
+    /// Quickdraw copies (§6.2) for log-folded games.
     pub q_bolt: CardDef,
     pub q_palantir: CardDef,
 }
@@ -172,7 +172,7 @@ pub static PA: LazyLock<Pa> = LazyLock::new(|| Pa {
     q_palantir: def(5036, "q-palantir", "Field Spell", json!({})),
 });
 
-/// The definitions, in `Pa`'s field order.
+/// The defs in `Pa`'s field order.
 pub static PA_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     let pa = &*PA;
     vec![
@@ -221,7 +221,7 @@ fn counter_instance(instance_id: &str) -> Effect {
     ))
 }
 
-/// The trigger every counter Trap here shares: an opponent's `cardAnnounced`, with `when` (R99).
+/// Counter Traps' trigger: an opponent's `cardAnnounced`, with `when` (R99).
 fn announced_by_the_opponent(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::CardAnnounced { player, .. } if *player != ctx.controller)
 }
@@ -487,7 +487,7 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // Its Cry would hit the enemy hero for 5: an interception summons it, so the Cry never fires.
+    // Its Cry would deal the enemy hero 5; an interception summon skips it.
     table.insert(
         pa.joro.id.clone(),
         both(Script {
@@ -684,7 +684,7 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R214: its Radiant face declares a target its base face does not, so the face step 1 reads shows.
+    // R214: only its Radiant face targets, showing which face step 1 reads.
     table.insert(
         pa.apple.id.clone(),
         CardScripts {
@@ -794,7 +794,7 @@ pub fn register_play_a() {
     register_scripts(all_scripts);
 }
 
-/// `register_play_a` for a game just made (its catalog is registered by then).
+/// `register_play_a` for a new game (catalog already registered).
 pub fn with_play_a(state: GameState) -> GameState {
     register_play_a();
     state
