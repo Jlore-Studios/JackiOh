@@ -293,13 +293,21 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
 
     // R745: the log retains early turns. #4614: the log mounts only the rows near the
     // viewport, so scroll to the top before reading the early turns (as the almanac's
-    // pool scrolls through, spec 33); the assertions themselves are unchanged.
+    // pool scrolls through, spec 33); the assertions themselves are unchanged. #5491: the
+    // scroll and the read retry together, so a view the log draws a render late (#3633)
+    // cannot leave the read on the log's end.
     reachHumanTurn();
-    cy.then(() => {
-      cy.get(ts(gameTestid.log)).scrollTo("top");
-      cy.get(`${ts(gameTestid.log)} .log-line[data-event="turnEnded"]`).should("contain.text", `You ended turn ${firstEnded} with`);
+    cy.get(ts(gameTestid.log)).should(($log) => {
+      $log.scrollTop(0);
+      const lines = (event: string): string =>
+        $log
+          .find(`.log-line[data-event="${event}"]`)
+          .toArray()
+          .map((line) => line.textContent ?? "")
+          .join("\n");
+      expect(lines("turnEnded"), "the log keeps the human's first turn end").to.contain(`You ended turn ${firstEnded} with`);
+      expect(lines("turnStarted"), "the log keeps the AI's first turn").to.contain("Turn 1: Opponent");
     });
-    cy.get(`${ts(gameTestid.log)} .log-line[data-event="turnStarted"]`).should("contain.text", "Turn 1: Opponent");
 
     // §10.8 makes the concede overlay viewer-relative.
     reachHumanTurn();

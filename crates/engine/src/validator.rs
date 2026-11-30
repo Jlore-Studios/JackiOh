@@ -34,7 +34,7 @@
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::set_is_open;
+use crate::catalog::{made_by_a_rule, set_is_open};
 use crate::config::{DECK_SIZE, MAX_COPIES};
 use crate::wire::{CardDefs, is_js_space, string_union};
 
@@ -371,6 +371,20 @@ fn check(
                     card_id: Some(card_id.clone()),
                 });
             } else if let Some(def) = def
+                && made_by_a_rule(def)
+            {
+                // L3 (R1857001, R5497000): a card only a rule makes is in no deck.
+                errors.push(LoadoutError {
+                    rule: LoadoutRule::L3,
+                    message: format!(
+                        "{} cannot contain {}: only a rule makes it, and no deck holds it.",
+                        label_at(index),
+                        label(card_id)
+                    ),
+                    deck: Some(deck_number),
+                    card_id: Some(card_id.clone()),
+                });
+            } else if let Some(def) = def
                 && !set_is_open(def.set)
             {
                 // L3 (R1420): a card of a set that has not shipped is in the catalog and in no deck.
@@ -548,7 +562,7 @@ string_union! {
     ///
     ///  D1 — a name of 1 to `name_max_length` characters once trimmed, with no control characters;
     ///  D2 — at most `DECK_SIZE` cards;
-    ///  D3 — every card a deckable card of the catalog (it exists and is not a Token);
+    ///  D3 — every card a deckable card of the catalog (it exists, is not a Token and is not a card only a rule makes, R5497000);
     ///  D4 — at most `MAX_COPIES` copies of a card;
     ///  D5 — `portrait` is `null` or a known portrait id (R641).
     pub enum DraftRule {

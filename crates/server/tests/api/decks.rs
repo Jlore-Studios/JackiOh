@@ -9,7 +9,8 @@ use std::time::Duration;
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
-use jackioh_engine::config::DECK_SIZE;
+use jackioh_engine::config::{DECK_SIZE, DORMANT_STARSHIP_DEF_ID};
+use jackioh_engine::made_by_a_rule;
 use jackioh_engine::validator::{
     DeckDraftInput, DeckInput, LoadoutDeck, LoadoutInput, LoadoutResult, check_deck_draft, check_import_room,
     check_trio_draft, normalize_name, validate_deck, validate_loadout,
@@ -90,9 +91,12 @@ fn a_token() -> String {
         .expect("the catalog has a Token")
 }
 
-/// R250 D3, R251: a deckable card is one the current catalog has and that is not a Token.
+/// R250 D3, R251, R5497000: a deckable card is one the current catalog has that is neither a Token nor
+/// a card only a rule makes.
 fn is_deckable(card_id: &str) -> bool {
-    jackioh_cards::CATALOG.contains_key(card_id) && !is_token(card_id)
+    jackioh_cards::CATALOG
+        .get(card_id)
+        .is_some_and(|def| !is_token(card_id) && !made_by_a_rule(def))
 }
 
 /// The shared module's verdict for a deck draft, exactly as the route must pass it on.
@@ -641,6 +645,14 @@ mod r250_refuses_a_draft_that_breaks_d1_d4_with_the_shared_module_s_own_issues {
         for (rule, name, deck) in cases {
             refuses(rule, &name, deck).await;
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5497000_refuses_a_deck_holding_the_dormant_starship_with_a_d3_issue() {
+        let hull = DORMANT_STARSHIP_DEF_ID.to_string();
+        // PREMISE: the hull is in the catalog and no Token: only R5497000 makes it undeckable.
+        assert!(jackioh_cards::CATALOG.contains_key(&hull) && !is_token(&hull));
+        refuses("D3", "Hull", with(cards(2, 0), &[hull])).await;
     }
 }
 
