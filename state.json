@@ -23062,11 +23062,14 @@
     "what": "plan #5548 on muse"
   },
   "last_sweep": {
-    "at": "2026-11-30T14:55:30Z",
+    "at": "2026-11-30T15:04:46Z",
     "notes": [
-      "delivered review #5530 on claude-8 (run 46443110635): reviewed",
-      "started build #5314 on claude-8 (run 46444806153)",
-      "nothing more to start: nothing is queued"
+      "#5530: approved and green, so its strikes are cleared",
+      "#5530: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
+      "delivered suggest on claude-3 (run 46440697602): suggested",
+      "started plan #5548 on muse (run 46446637503)",
+      "nothing more to start: nothing is queued",
+      "#5548: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23772,7 +23775,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T14:55:30Z",
+  "loop_tick": "2026-11-30T15:04:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
