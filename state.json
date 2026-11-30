@@ -22464,6 +22464,7 @@
     "5535": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "difficulty_by": {
         "at": "2026-11-30T10:55:29Z",
         "difficulty": "hard",
@@ -22496,7 +22497,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-3",
-      "queued_at": "2026-11-30T10:10:29Z",
+      "queued_at": "2026-11-30T18:18:16Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "46469261444",
