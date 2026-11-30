@@ -24,12 +24,20 @@ export const MINER_IDS: ReadonlySet<string> = new Set(
   ["062", "063", "064", "065", "066"].map((suffix) => `${STINKYSCAPE_PREFIX}${suffix}`),
 );
 
+/**
+ * R5482006: Felinors vs Humans #112 Jilliax Deluxe's thirteen Modules, which its Cry Equips into it: gear that
+ * prints no Weapon tag. `fusedArt.test.tsx` holds the list to the cards the catalog's Jilliax Deluxe refers to.
+ */
+export const JILLIAX_MODULE_IDS: ReadonlySet<string> = new Set(
+  Array.from({ length: 13 }, (_, index) => `felinorsvshumans-112-${String(index + 1)}`),
+);
+
 /** The tag the Stinkyscape set's weapons carry. */
 const WEAPON_TAG: Tag = "Weapon";
 
 /**
- * R3045000: the card whose art `subject` draws. A fused definition (through `defOf`) holding a Miner or a
- * Weapon draws the card it was fused onto, the last ingredient that is neither (an Equip's host is the last
+ * R3045000: the card whose art `subject` draws. A fused definition (through `defOf`) holding a Miner, a
+ * Weapon or a Module (R5482006) draws the card it was fused onto, the last ingredient that is neither (an Equip's host is the last
  * ingredient, play_steps.rs `fuse_equip`): that card's id, name and tags, so its picture, seed and theme.
  * Anything else, and a fusion a digest id (R468) hides, draws as it is given.
  */
@@ -38,7 +46,8 @@ export function artSubjectOf(subject: ArtSubject, defOf: DefOf | null): ArtSubje
   const ids = fusedParts(subject.defId, defOf);
   if (ids === null || ids.length < 2) return subject;
   const parts = ids.map((id) => ({ id, def: defOf(id) }));
-  const gear = (part: (typeof parts)[number]): boolean => MINER_IDS.has(part.id) || part.def?.tags.includes(WEAPON_TAG) === true;
+  const gear = (part: (typeof parts)[number]): boolean =>
+    MINER_IDS.has(part.id) || JILLIAX_MODULE_IDS.has(part.id) || part.def?.tags.includes(WEAPON_TAG) === true;
   if (!parts.some(gear)) return subject;
   const host = parts.findLast((part) => !gear(part));
   return host?.def === undefined ? subject : { defId: host.id, name: host.def.name, tags: host.def.tags };

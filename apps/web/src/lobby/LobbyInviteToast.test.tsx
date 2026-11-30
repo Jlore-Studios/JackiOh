@@ -11,12 +11,19 @@ import { LobbyInviteToast } from "./LobbyInviteToast.tsx";
 import { lobbyTestid } from "./testids.ts";
 
 const listeners: ((invite: { code: string; format: "duel" | "coop" | "2v2"; from: { profileId: string; username: string } }) => void)[] = [];
+const goneListeners: ((code: string) => void)[] = [];
 
 vi.mock("../together/socialPoll.ts", () => ({
   onLobbyInvitePush: (listener: (typeof listeners)[number]) => {
     listeners.push(listener);
     return () => {
       listeners.splice(listeners.indexOf(listener), 1);
+    };
+  },
+  onLobbyInviteGonePush: (listener: (code: string) => void) => {
+    goneListeners.push(listener);
+    return () => {
+      goneListeners.splice(goneListeners.indexOf(listener), 1);
     };
   },
 }));
@@ -102,5 +109,29 @@ describe("the lobby invite toast", () => {
     render(<LobbyInviteToast />);
     invite("TWOVTW", "2v2");
     expect(screen.getByTestId(lobbyTestid.inviteToast)).toHaveTextContent("Ana#1 invites you to a 2v2 lobby");
+  });
+
+  it("R5476000 a lobbyInviteGone for a held invite removes its toast and its inbox row, and one for an unknown code changes nothing", () => {
+    render(
+      <>
+        <LobbyInviteToast />
+        <Held />
+      </>,
+    );
+    invite("K7Q2XM", "duel");
+    invite("COOPCD", "coop");
+    expect(screen.getAllByTestId("held-invite")).toHaveLength(2);
+
+    act(() => {
+      for (const listener of [...goneListeners]) listener("K7Q2XM");
+    });
+    expect(screen.getAllByTestId(lobbyTestid.inviteToast)).toHaveLength(1);
+    expect(screen.getAllByTestId("held-invite").map((held) => held.getAttribute("data-code"))).toEqual(["COOPCD"]);
+
+    act(() => {
+      for (const listener of [...goneListeners]) listener("NOPE00");
+    });
+    expect(screen.getAllByTestId(lobbyTestid.inviteToast)).toHaveLength(1);
+    expect(screen.getAllByTestId("held-invite").map((held) => held.getAttribute("data-code"))).toEqual(["COOPCD"]);
   });
 });

@@ -4035,6 +4035,7 @@
   "The fight stopped": "战斗中断了",
   "The fight's result could not be read: {reason}": "没能读取战斗结果：{reason}",
   "A Glitch voided this fight, so it never happened. Your run stands where it was.": "一次故障让这场战斗作废，它从未发生。你的探险停在原处。",
+  "A Glitch voided this fight, so it never happened. Your attempt stands where it was.": "一次故障让这场战斗作废，它从未发生。你的挑战停在原处。",
   "Deal it again": "重新发牌",
   "Fight against {enemy}": "与{enemy}的战斗",
   "Run time": "探险用时",

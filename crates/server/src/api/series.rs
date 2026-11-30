@@ -38,7 +38,7 @@ use crate::seats::Seat;
 use jackioh_shared::bots::pick::{bot_pick, pick_is_due};
 use jackioh_shared::series::{
     RatingMove, SeriesRefusal, SeriesRefusalReason, abandon_unstarted, already_picked, forfeit_series,
-    game_ended, game_seats, new_series, pick_deck, project_series, rate_series, seat_of, series_score,
+    game_ended, game_seats, new_series, pick_deck, project_series_when, rate_series, seat_of, series_score,
     timeout_picks,
 };
 
@@ -151,7 +151,31 @@ pub async fn ensure_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<()
 /// the one that started the match. Safe to call from several places at once (the pick request, the
 /// result whose automatic picks began the game (R332), the sweeper): a start that loses finds the row
 /// the winner wrote and stops.
+///
+/// R5417000: the start runs on a task of its own (`app::spawn_start`, R5296000's) that this call awaits,
+/// so a pick cut off midway still ends with the game started and both seats flagged, or undone for the
+/// sweeper to retry, and the shutdown drain waits for it. Once the game can be opened, the sockets of the
+/// series' earlier games are told its id.
 async fn start_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, SeriesError> {
+    if !matches!(series.status, SeriesStatus::Playing) {
+        return Ok(false);
+    }
+    let (task_app, task_series) = (Arc::clone(app), series.clone());
+    crate::app::spawn_start(app, async move {
+        let started = run_series_game(&task_app, &task_series).await;
+        if matches!(started, Ok(true)) {
+            tell_series(&task_app, &task_series).await;
+        }
+        started
+    })
+    .await
+    .map_err(|error| other(format!("the game's start stopped: {error}")))?
+}
+
+/// `start_series_game`'s body. R5417000: the win-rate snapshot (R5351000) is taken before any seat is
+/// reserved, so a server whose statistics are still loading holds no seat and names no game until the load
+/// ends, and the game keeps that one snapshot.
+async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, SeriesError> {
     if !matches!(series.status, SeriesStatus::Playing) {
         return Ok(false);
     }
@@ -159,6 +183,7 @@ async fn start_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, S
     if app.matches.has(&match_id) {
         return Ok(false);
     }
+    let win_rates = crate::api::stats::win_rate_snapshot(app).await;
 
     let seated = game_seats(series)?;
     let (seats, seed) = (seated.seats, seated.seed);
@@ -222,7 +247,7 @@ async fn start_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, S
                 seats: seats.clone(),
                 mode: None,
                 stake: None,
-                win_rates: None,
+                win_rates: Some(win_rates),
             },
         )
         .await;
@@ -311,12 +336,37 @@ pub async fn resume_series(app: &Arc<App>, series: Option<&SeriesRow>) {
     }
 }
 
+/// R5417000: the series' players whose in-match flag already names the game the series names, the
+/// condition the socket checks. Empty for a series not `playing`, and when the read fails: the next poll or
+/// push names the game then.
+pub(crate) async fn joinable(app: &App, series: &SeriesRow) -> Vec<String> {
+    if !matches!(series.status, SeriesStatus::Playing) {
+        return Vec::new();
+    }
+    let ids = vec![
+        series.sides.0.profile_id.clone(),
+        series.sides.1.profile_id.clone(),
+    ];
+    match one_tx!(app.db, |t| t.profiles_get_many(&ids).await?) {
+        Ok(profiles) => profiles
+            .into_iter()
+            .filter(|profile| profile.in_match_id.as_deref() == Some(series.next_match_id.as_str()))
+            .map(|profile| profile.id)
+            .collect(),
+        Err(error) => {
+            tracing::warn!(event = "series.joinable_failed", seriesId = %series.id, message = %error);
+            Vec::new()
+        }
+    }
+}
+
 /// R3213000: the series moved on: the live actor of each of its games tells each of its open seats its
-/// own view of it.
-pub(crate) fn tell_series(app: &App, series: &SeriesRow) {
+/// own view of it. R5417000: the game it names only to a seat that can open it.
+pub(crate) async fn tell_series(app: &App, series: &SeriesRow) {
+    let open = joinable(app, series).await;
     for game in &series.games {
         if let Some(actor) = app.matches.get(&game.match_id) {
-            actor.push_series(series, &PLAYER_IDS);
+            actor.push_series(series, &PLAYER_IDS, &open);
         }
     }
 }
@@ -469,7 +519,7 @@ async fn write_transition(
             resume_series(app, Some(&written.after)).await;
         }
         // R3213000: every game's open sockets are told the series as it now stands.
-        tell_series(app, &written.after);
+        tell_series(app, &written.after).await;
         return Ok(written);
     }
     tracing::warn!(event = "series.write_contended", seriesId = %series_id, attempts = attempts);
@@ -776,15 +826,17 @@ async fn player_transition(
     }
 }
 
-fn view(series: &SeriesRow, profile_id: &str) -> Value {
-    serde_json::to_value(project_series(series, profile_id, now_ms())).unwrap_or(Value::Null)
+/// R5417000: the caller's view, naming the game only once their in-match flag names it.
+async fn view(app: &App, series: &SeriesRow, profile_id: &str) -> Value {
+    let open = joinable(app, series).await.iter().any(|id| id == profile_id);
+    serde_json::to_value(project_series_when(series, profile_id, now_ms(), open)).unwrap_or(Value::Null)
 }
 
 /// `GET /api/series/:id` (active): the caller's view of the series (R336). 404 when it does not
 /// exist or they are not in it.
 pub async fn get_series(app: &Arc<App>, req: Req) -> ApiResult {
     let (series, _seat, profile_id) = callers_series(&req, app).await?;
-    Ok(ok(view(&series, &profile_id)))
+    Ok(ok(view(app, &series, &profile_id).await))
 }
 
 /// `POST /api/series/:id/pick` (active), R331: `{ slot, gameNo? }`. The pick is sealed and shown to the
@@ -800,7 +852,7 @@ pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
     match write_transition(app, &series.id, |row| pick_deck(row, seat, slot, now, game_no)).await {
         Ok(Written { after, .. }) => {
             tracing::info!(event = "series.picked", seriesId = %series.id, seat = %seat, status = ?after.status);
-            Ok(ok(view(&after, &profile_id)))
+            Ok(ok(view(app, &after, &profile_id).await))
         }
         Err(SeriesError::Refusal(refusal)) => {
             if matches!(
@@ -814,7 +866,7 @@ pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
                 if let Some(current) = current
                     && already_picked(&current, seat, slot, game_no)
                 {
-                    return Ok(ok(view(&current, &profile_id)));
+                    return Ok(ok(view(app, &current, &profile_id).await));
                 }
             }
             Err(refusal_to_api(&refusal))
@@ -829,7 +881,7 @@ pub async fn forfeit(app: &Arc<App>, req: Req) -> ApiResult {
     let (series, seat, profile_id) = callers_series(&req, app).await?;
     let now = now_ms();
     let after = player_transition(app, &series.id, |row| forfeit_series(row, seat, now)).await?;
-    Ok(ok(view(&after, &profile_id)))
+    Ok(ok(view(app, &after, &profile_id).await))
 }
 
 /// `GET /api/matches/:matchId/series` (active): the series a match was a game of, for the board's
@@ -840,6 +892,12 @@ pub async fn match_series(app: &Arc<App>, req: Req) -> ApiResult {
     let match_id = param(&req, "matchId").to_string();
     let series =
         one_tx!(app.db, |t| t.series_with_game(&match_id).await?).map_err(|error| to_api(error.into()))?;
-    let projected = series.and_then(|series| project_series(&series, &profile.id, now_ms()));
+    let projected = match series {
+        Some(series) => {
+            let open = joinable(app, &series).await.contains(&profile.id);
+            project_series_when(&series, &profile.id, now_ms(), open)
+        }
+        None => None,
+    };
     Ok(ok(json!({ "series": projected })))
 }

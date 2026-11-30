@@ -235,6 +235,12 @@ blackHole?: BlackHole,
  */
 slashedLane?: number, 
 /**
+ * R5482004: the players a Radiant S+ #78 marked, in the order it marked them: each Spell of theirs
+ * that a slashed board would cast on one half is cast on both, the Left first. Absent until one is
+ * marked (D14).
+ */
+bothHalves?: Array<PlayerId>, 
+/**
  * R3554007: how many damage chains have been made (S+ #7 Churnwalker), so the next stamps a
  * fresh id. Absent until the first is made (D14).
  */

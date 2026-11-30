@@ -4764,6 +4764,38 @@ mod tickets {
         assert!(ticket_a["matchId"].is_null());
     }
 
+    /// R890000: a pair's start undone discards the `open` row its claim reserved, and what pointed at it goes
+    /// with it, as Postgres's `on delete set null` (0004) lets go of it: both tickets stay matched with no
+    /// match, and both players' seats are free.
+    async fn r890000_discarding_a_claimed_pairs_open_row_unlinks_both_tickets(harness: &StoreHarness) {
+        let a = active_profile(harness, None).await;
+        let b = active_profile(harness, None).await;
+        let ta = ticket(harness, &a.id, json!({}));
+        let tb = ticket(harness, &b.id, json!({}));
+        q!(harness, t => t.tickets_insert(&ta));
+        q!(harness, t => t.tickets_insert(&tb));
+
+        let reserved = id();
+        assert!(q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &reserved, harness.now())));
+        q!(harness, t => t.profiles_set_in_match(&a.id, Some(&reserved)));
+        q!(harness, t => t.profiles_set_in_match(&b.id, Some(&reserved)));
+        q!(harness, t => t.matches_discard_open(&reserved));
+
+        for (ticket_id, profile_id, who) in [(&ta.id, &a.id, "a"), (&tb.id, &b.id, "b")] {
+            let row = j(&must(q!(harness, t => t.tickets_get(ticket_id)), who));
+            assert_eq!(row["status"], "matched", "{who}'s ticket");
+            assert!(
+                row["matchId"].is_null(),
+                "{who}'s ticket still names the discarded match: {row}"
+            );
+            let profile = j(&must(q!(harness, t => t.profiles_get_by_id(profile_id)), who));
+            assert!(
+                profile["inMatchId"].is_null(),
+                "{who} is still seated in the discarded match: {profile}"
+            );
+        }
+    }
+
     /// R640002: the waits the queue readout reads, enqueue to claim, of every ticket claimed at or
     /// after the cut, oldest claim first and a pair's two by id; an open or canceled ticket has none.
     async fn r640002_lists_the_waits_of_tickets_claimed_since_and_no_others(harness: &StoreHarness) {
@@ -4930,6 +4962,7 @@ mod tickets {
         refuses_to_pair_a_ticket_with_itself,
         becomes_a_live_match_once_the_pair_is_claimed_and_the_match_created,
         r1450_reaps_a_pair_s_reservation_claimed_before_the_cutoff_and_lets_both_players_go,
+        r890000_discarding_a_claimed_pairs_open_row_unlinks_both_tickets,
         r640002_lists_the_waits_of_tickets_claimed_since_and_no_others,
         r4446000_purges_only_the_cancelled_tickets_enqueued_before_the_cutoff,
     );
@@ -16367,6 +16400,41 @@ mod r4039000_notifications {
         );
     }
 
+    /// R5476000: `notifications_invitees` lists every profile whose feed holds a `lobbyInvite`
+    /// about one lobby code, read or not, and none holding another kind or another code about.
+    async fn r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby(harness: &StoreHarness) {
+        let ana = active_profile(harness, None).await;
+        let bo = active_profile(harness, None).await;
+        let cy = active_profile(harness, None).await;
+        let at = harness.now();
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at), 100));
+        q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at), 100));
+        // Bo reads the feed, Ana does not: both still hold the tab invite.
+        q!(harness, t => t.notifications_mark_read(&bo.id, None, at + 1));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&cy.id), "LOBBAB", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "OTHER", at + 3), 100));
+        let mut holding = vec![ana.id.clone(), bo.id.clone()];
+        holding.sort();
+        assert_eq!(
+            q!(harness, t => t.notifications_invitees("LOBBAB")),
+            holding,
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.notifications_invitees("OTHER")),
+            vec![ana.id.clone()],
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.notifications_invitees("MISSING")),
+            Vec::<String>::new(),
+            "{}",
+            harness.name
+        );
+    }
+
     both_stores!(
         r4039000_add_replaces_an_unread_row_and_keeps_the_newest,
         r4039000_page_reads_newest_first_before_an_id,
@@ -16376,5 +16444,6 @@ mod r4039000_notifications {
         r4233000_mark_subject_marks_only_matching_kind_subject_and_actor,
         r4233000_unread_leaves_out_a_dead_lobby_invite,
         r4348000_delete_between_removes_only_the_pairs_rows_either_way,
+        r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby,
     );
 }

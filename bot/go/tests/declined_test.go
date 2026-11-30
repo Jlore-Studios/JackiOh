@@ -96,6 +96,7 @@ func TestDeclined_AnUnfinishedSurveyGivesTheClockBack(t *testing.T) {
 
 func TestDeclined_ARejectVoteIsLogged(t *testing.T) {
 	h := newFlowHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(21, fakes.Issue{Title: "Patch v0.3.Y: shinier coins", Labels: []string{config.LabelSuggestion}})
 	flowAsk(h, 21, "reject", 61)
 	entries := declined.Entries(h.ctx.Store.Load())
@@ -107,6 +108,7 @@ func TestDeclined_ARejectVoteIsLogged(t *testing.T) {
 
 func TestDeclined_TheSurveyReadsEveryOneAndARepeatIsNotOpened(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll}) // every account's lanes spare
+	h.ctx.Cfg.AutoApprove.Votes = true                     // a test of people's votes, which #5483 turned off
 	// Closed by hand long ago (#777's way), and rejected by a vote.
 	h.gh.AddIssue(30, fakes.Issue{Title: "Architecture: a fuzz monitor for piles", State: "closed",
 		Labels: []string{config.LabelSuggestion}})
@@ -138,6 +140,7 @@ func TestDeclined_TheSurveyReadsEveryOneAndARepeatIsNotOpened(t *testing.T) {
 
 func TestDeclined_AnApprovedSuggestionTheBotCannotBuildIsLogged(t *testing.T) {
 	h := ratingDayHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(12, fakes.Issue{Title: "Night bot: tune the sweep", Labels: []string{config.LabelSuggestion}})
 	flowAsk(h, 12, "approve", 63)
 	h.night(declinedPlanRunner(ratingRatedPlan("medium", []string{"bot/harness/sweep.py"}, "")))

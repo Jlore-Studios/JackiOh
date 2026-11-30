@@ -2509,8 +2509,8 @@ classicplus-054: # Book of Books
     cast: A book about books. Riveting.
   zh:
     name: 众书之书
-    base: 将{books}张随机书牌置入你的手牌。每张牌的法力值消耗为({setCost})，并具有临时。
-    radiant: 将{books}张随机光辉书牌置入你的手牌。每张牌的法力值消耗为({setCost})，并具有临时。
+    base: 将1-2张随机书牌置入你的手牌。每张牌的法力值消耗为({setCost})，并具有临时。
+    radiant: "幸运1\n将1-2张随机光辉书牌置入你的手牌。每张牌的法力值消耗为({setCost})，并具有临时。"
 classicplus-055: # Book of Greed
   flavour: The rarest chapters, bound in gold.
   voice:
@@ -5001,8 +5001,8 @@ stinkyscape-055: # Repeater v4
     death: Out of belts.
   zh:
     name: 连发炮v4
-    base: "星舰部件\n激活3：对一个敌方单位造成{damage}点伤害，具有穿透。"
-    radiant: "星舰部件\n激活3：对一个敌方单位造成{damage}点伤害，具有穿透。"
+    base: "星舰部件\n激活4：对一个敌方单位造成{damage}点伤害，具有穿透。"
+    radiant: "星舰部件\n激活4：对一个敌方单位造成{damage}点伤害，具有穿透。"
 stinkyscape-056: # Cannon v4
   flavour: Heavier shells, longer barrel, the same very loud opinion.
   voice:
@@ -5041,8 +5041,8 @@ stinkyscape-059: # Repeater v5
     death: Barrels melted.
   zh:
     name: 连发炮v5
-    base: "星舰部件\n激活4：对一个敌方单位造成{damage}点伤害，具有穿透。"
-    radiant: "星舰部件\n激活4：对一个敌方单位造成{damage}点伤害，具有穿透。"
+    base: "星舰部件\n激活3：对一个敌方单位造成{damage}点伤害，具有穿透。"
+    radiant: "星舰部件\n激活3：对一个敌方单位造成{damage}点伤害，具有穿透。"
 stinkyscape-060: # Cannon v5
   flavour: Its shells have names. Its crew does not.
   voice:
@@ -7790,7 +7790,7 @@ stinkyscapeplus-078: # Slashed Dream Cries in Red
   zh:
     name: 斩断之梦血泪红
     base: 将场面一分为二。
-    radiant: 将场面一分为二。由你决定在哪里斩断：2号、3号或4号纵列。
+    radiant: 将场面一分为二。由你决定在哪里斩断：2号、3号或4号纵列。你的牌会复制到两侧。
 stinkyscapeplus-079: # A Glimpse into the Endless Sea
   flavour: A quiet shore, a long tide, and a clock no one can stop.
   voice:
@@ -7805,7 +7805,7 @@ stinkyscapeplus-080: # The Last Voyage
     cast: All ships, last voyage. Sail!
   zh:
     name: 最后的航行
-    base: 放逐你的手牌、牌库和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在此后你的每个回合结束时再发射一艘。
+    base: 放逐你的手牌、牌库和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合开始时再发射一艘。
     radiant: 放逐你的手牌、牌库、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合结束时再发射一艘。
 stinkyscapeplus-081: # Doomsayer
   flavour: He predicts the end every morning. Technically he keeps being early.
@@ -9815,8 +9815,8 @@ felinorsvshumans-082: # The Last Meow
     cast: One last meow. Make it count.
   zh:
     name: 最后一声喵
-    base: 放逐你的手牌和场上的牌。用缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。
-    radiant: 放逐你的手牌和场上的牌。用光辉缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。
+    base: "放逐你的手牌和场上的牌。用缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的手牌和牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
+    radiant: "放逐你的手牌和场上的牌。用光辉缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
 felinorsvshumans-083: # Maomao
   flavour: The apothecary's apprentice. Her tea is wonderful, and you should never ask what is in it.
   voice:
@@ -10145,8 +10145,8 @@ felinorsvshumans-112: # Jilliax Deluxe
     death: Disassembled.
   zh:
     name: 豪华吉利亚克斯
-    base: "战吼：从法力值消耗为(X)或更低的模块中最昂贵的四个里发现一个，然后再发现一个。将两者融合进此单位。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
-    radiant: "战吼：从法力值消耗为(X)或更低的光辉模块中最昂贵的四个里发现一个，然后再发现一个。将两者融合进此单位。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
+    base: "X可以为0。\n战吼：从法力值消耗为(X)或更低的模块中发现一个，然后再发现一个，每次都从最昂贵的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
+    radiant: "X可以为0。\n战吼：从法力值消耗为(X)或更低的光辉模块中发现一个，然后再发现一个，每次都从最昂贵的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
 felinorsvshumans-112-1: # Recursion Module
   flavour: It calls itself, and then it calls itself again, until somebody hangs up.
   voice:
