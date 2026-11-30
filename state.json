@@ -20039,15 +20039,8 @@
       }
     },
     "5568": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46512387973",
-        "model": "gpt-5.6-sol",
-        "provider": "gpt",
-        "since": "2026-11-30T21:21:36Z",
-        "until": "2026-11-30T21:51:36Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -20059,10 +20052,9 @@
         "reason": "planned on gpt-5.6-sol",
         "trail": " its \u201cswipe\u201d only compares pointer-down/up coordinates. The change therefore needs one coordinated client-side interaction state machine: tracked pre-commit progress, autonomous post-commit completion, an open-at-100%\u2026\n- ran `/bin/bash -lc \"ls spec/rulings/R5568*.md spec/pending/5568.md 2>/dev/null || true && rg -n -w 'pack|tear|drag|shiver|haptic' spec/INDEX.md | sed -n '1,140p' &&\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n '\\\\bSFX_IDS\\\\b|Record<SfxId|SfxId\\\\[\\\\]|SfxId>' apps/web/src/audio apps/web/src -g '*.{ts,tsx}' | sed -n '1,260p' && rg -n 'SFX\\\\.|sfxGrap\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,130p' apps/web/src/audio/sfxGraphs.test.ts && sed -n '1,180p' apps/web/src/audio/sfxSize.test.ts && rg -n 'SFX|sfx' apps/web/src/audio\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '220,280p' apps/web/src/audio/constants.ts && sed -n '520,610p' apps/web/src/audio/engine.ts && sed -n '620,720p' apps/web/src/audio/engi\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n 'function reducedMotionNow|export function reducedMotionNow|const reducedMotionNow' apps/web/src/game/animations.ts apps/web/src/economy/F\u2026` (exit 1)\n- ran `/bin/bash -lc \"rg -n 'reducedMotionNow' apps/web/src/game/animations.ts apps/web/src/economy/FillBar.tsx apps/web/src/settings/store.ts apps/web/src/fx/setting\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,95p' apps/web/src/economy/FillBar.tsx; sed -n '1,160p' apps/web/src/settings/motion.ts; sed -n '1,250p' e2e/cypress/component/pack-ope\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n 'pack-object\\\\.css|packs\\\\.css' apps/web/src/motion.test.ts apps/web/src/surfaces.test.ts apps/web/src/spacing.test.ts apps/web/src -g '*t\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '1,230p' apps/web/src/motion.test.ts\"` (exit 0)\n- ran `/bin/bash -lc \"rg -n 'export type FakeAudioEngine|function fakeAudioEngine|export function fakeAudioEngine' apps/web/src/audio/test/fakeAudio.ts && sed -n '138\u2026` (exit 0)\n- ran `/bin/bash -lc \"sed -n '800,850p' apps/web/src/audio/test/fakeAudio.ts; rg -n 'engine\\\\.playSfx|playSfx' apps/web/src/packs/PackOpening.test.tsx | head -30\"` (exit 0)\n- ran `/bin/bash -lc \"sed -n '140,235p' apps/web/src/packs/PackOpening.test.tsx; sed -n '255,315p' apps/web/src/packs/PackOpening.test.tsx; sed -n '635,710p' apps/web\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n '<PackObject|state=' apps/web/src -g '*.tsx' | rg 'PackObject|state=' | sed -n '1,200p' && rg -n 'PackObjectState' . -g '*.{ts,tsx}'\"` (exit 0)\n- ran `/bin/bash -lc \"sed -n '130,270p' apps/web/src/dungeon/map/RewardScreens.tsx; rg -n 'PACK_TEAR_MS' apps/web/src/dungeon apps/web/src -g '*.{ts,tsx}' | sed -n '1\u2026` (exit 0)\n- ran `/bin/bash -lc \"wc -l e2e/README.md docs/issues-and-patches.md CONTRIBUTING.md; rg -n '\"'^##|component|Cypress|ruling|Ruling'\"' e2e/README.md docs/issues-and-pa\u2026` (exit 0)\n- ran `/bin/bash -lc \"node -e \\\"const p=require('./e2e/package.json'); console.log(JSON.stringify(p.scripts,null,2))\\\"; node -e \\\"const p=require('./apps/web/package.\u2026` (exit 0)\n- said: The governing spec leaves the interaction\u2019s numerical feel open, so the plan will add R5568000 in this issue\u2019s ruling block. It will record a 60% commit threshold, normalized horizontal travel in either direction, 10% feedback grains/ticks, a short spring-back, and the waiting shiver; it will also \u2026\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- ran `/bin/bash -lc \"wc -w .bot-plan.md; sed -n '1,320p' .bot-plan.md; git status --short --ignored .bot-plan.md\"` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- ran `/bin/bash -lc \"rg -n 'const tapParchment|function tapParchment|tapParchment:' apps/web/src/audio/sfx.ts; sed -n '1660,1805p' apps/web/src/audio/sfx.ts; sed -n \u2026` (exit 1)\n- ran `/bin/bash -lc \"sed -n '850,915p' apps/web/src/audio/sfx.ts; rg -n 'SFX_CHUNK_GZIP_CAP_BYTES|the recipes gzip' -g '*.md' -g '*.ts' . | sed -n '1,80p'\"` (exit 0)\n- ran `/bin/bash -lc \"rg -n 'function tapFeel|const tapFeel' apps/web/src/audio/sfx.ts; sed -n '800,852p' apps/web/src/audio/sfx.ts\"` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- ran `/bin/bash -lc \"rg -n 'userEvent' apps/web/src -g '*test.ts*' | head -20; rg -n '\\\"@testing-library/user-event\\\"' apps/web/package.json pnpm-lock.yaml | head -2\u2026` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- said: The implementation surface is now narrowed to the pack scene/object, shared haptics, one component spec, the web contract, and R5568000. The sound requirement can use a bounded chain of the existing rapid `tapParchment` procedural grain with progress passed as `variation`, so the builder does not n\u2026\n- ran `/bin/bash -lc \"rg -n 'audio|SFX|R5568000|PACK_SWIPE|packs\\\\.css|motion' .bot-plan.md; wc -w -c .bot-plan.md; git status --short; git diff -- . ':\"'!/.bot-plan.\u2026` (exit 0)\n- ran `/bin/bash -lc \"rg -n 'intensity: \\\"off\\\"|bigMoments' apps/web/src/packs/PackOpening.test.tsx | sed -n '1,100p'; rg -n 'reduce motion|reduced motion' apps/web/s\u2026` (exit 0)\n- changed /home/agent-gpt/actions-runner/_work/_temp/work/item-5568/.bot-plan.md\n- said: **Goal.** Make the sealed card-pack scene track a drag along its top crimp, spend exactly once at a named commit fraction, finish independently of the request, wait visibly at full tear for a late answer, and reseal on a short drag or refusal. Preserve click, Enter, Space, Reveal all/Open all, all \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "gpt",
       "owner_since": "2026-11-30T21:01:58Z",
       "owner_why": "it plans it",
@@ -20075,9 +20067,9 @@
       "provider": "gpt",
       "queued_at": "2026-11-30T20:59:12Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46512387973",
+      "run_id": "pending:03eacaf2-1796073783",
       "runs_on": "night-vm-gpt",
-      "started_at": "2026-11-30T21:01:58Z",
+      "started_at": "2026-11-30T21:27:23Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -20232,9 +20224,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T21:10:49Z",
+    "at": "2026-11-30T21:27:23Z",
     "url": "",
-    "what": "build #5368 on claude-4"
+    "what": "build #5568 on gpt"
   },
   "last_sweep": {
     "at": "2026-11-30T21:13:28Z",
