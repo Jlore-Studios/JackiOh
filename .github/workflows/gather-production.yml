@@ -16,7 +16,7 @@
 # production alone (R5335000, training/file-production.sh); a run whose own gather.yml filed into
 # production (PRODUCTION_STATS_IMPORT_DATABASE_URL in it) is skipped, since production has its games.
 #
-# A dispatch (Actions -> gather production -> Run workflow) files the same runs now.
+# A dispatch (Actions -> gather filing -> Run workflow) files the same days and runs now.
 name: gather filing
 
 on:
