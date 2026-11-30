@@ -2,8 +2,8 @@
 // control and its own tag chips; without those two props the bar is the deck builder's.
 //
 // Controlled and dumb: the filter and the sort live in `Deckbuilder`, and what they mean lives in
-// filters.ts. Chips are real toggle buttons (`aria-pressed`), so a keyboard and a screen reader
-// get the same control a pointer does.
+// filters.ts. Chips are real toggle buttons (`aria-pressed`, `mixed` while excluding, R5528000),
+// so a keyboard and a screen reader get the same control a pointer does.
 //
 // The cost chips are always on show. The set, type, tag and rarity rows fold behind a "Filters"
 // toggle wherever they would crowd the pool: a phone, and any screen under about 860 px tall
@@ -25,7 +25,9 @@ import {
   FILTER_TYPES,
   OWNERSHIPS,
   SORT_KEYS,
-  toggled,
+  chipStateOf,
+  cycledChip,
+  type ChipState,
   type CostBucket,
   type Ownership,
   type PoolFilter,
@@ -99,7 +101,8 @@ const OWNERSHIP_LABELS: Readonly<Record<Ownership, string>> = { all: "All", owne
 
 type ChipProps = {
   testId: string;
-  pressed: boolean;
+  /** R5528000: off, include or exclude; excluded chips read as excluded without relying on colour alone. */
+  state: ChipState;
   label: string;
   title?: string;
   className: string;
@@ -108,18 +111,28 @@ type ChipProps = {
   rarity?: Rarity;
 };
 
-function Chip({ testId, pressed, label, title, className, onToggle, rarity }: ChipProps): ReactElement {
+function Chip({ testId, state, label, title, className, onToggle, rarity }: ChipProps): ReactElement {
+  const excluded = state === "exclude";
+  const excluding = t("Excluding {name}", { name: label });
   return (
     <button
       type="button"
-      className={`db-chip button-secondary ${className}`}
+      className={`db-chip button-secondary ${className}${excluded ? " db-chip--exclude" : ""}`}
       data-testid={testId}
-      aria-pressed={pressed}
-      title={title}
+      aria-pressed={state === "include" ? "true" : state === "exclude" ? "mixed" : "false"}
+      aria-label={excluded ? excluding : undefined}
+      title={excluded ? excluding : title}
       onClick={onToggle}
       data-rarity={rarity}
     >
-      {label}
+      {excluded ? (
+        <>
+          <span aria-hidden="true">✕ </span>
+          <s>{label}</s>
+        </>
+      ) : (
+        label
+      )}
     </button>
   );
 }
@@ -146,22 +159,28 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
   const terms = readerTerms();
 
   const setSets = (set: SetName) => {
-    onFilter({ ...filter, sets: toggled(filter.sets, set) });
+    const next = cycledChip(filter.sets, filter.excludedSets, set);
+    onFilter({ ...filter, sets: next.include, excludedSets: next.exclude });
   };
   const setCosts = (bucket: CostBucket) => {
-    onFilter({ ...filter, costs: toggled(filter.costs, bucket) });
+    const next = cycledChip(filter.costs, filter.excludedCosts, bucket);
+    onFilter({ ...filter, costs: next.include, excludedCosts: next.exclude });
   };
   const setTypes = (type: CardType) => {
-    onFilter({ ...filter, types: toggled(filter.types, type) });
+    const next = cycledChip(filter.types, filter.excludedTypes, type);
+    onFilter({ ...filter, types: next.include, excludedTypes: next.exclude });
   };
   const setTags = (tag: Tag) => {
-    onFilter({ ...filter, tags: toggled(filter.tags, tag) });
+    const next = cycledChip(filter.tags, filter.excludedTags, tag);
+    onFilter({ ...filter, tags: next.include, excludedTags: next.exclude });
   };
   const setRarities = (rarity: Rarity) => {
-    onFilter({ ...filter, rarities: toggled(filter.rarities, rarity) });
+    const next = cycledChip(filter.rarities, filter.excludedRarities, rarity);
+    onFilter({ ...filter, rarities: next.include, excludedRarities: next.exclude });
   };
   const setKeywords = (kind: KeywordKind) => {
-    onFilter({ ...filter, keywords: toggled(filter.keywords, kind) });
+    const next = cycledChip(filter.keywords, filter.excludedKeywords, kind);
+    onFilter({ ...filter, keywords: next.include, excludedKeywords: next.exclude });
   };
 
   const nextDir = sort.dir === "asc" ? "desc" : "asc";
@@ -178,7 +197,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
             key={view}
             testId={filterOwnershipId(view)}
             className="db-chip--ownership"
-            pressed={ownership === view}
+            state={ownership === view ? "include" : "off"}
             label={t(OWNERSHIP_LABELS[view])}
             onToggle={() => {
               onOwnership?.(view);
@@ -187,7 +206,17 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
         ))}
       </div>
     );
-  const active = filter.sets.size + filter.types.size + filter.tags.size + filter.keywords.size + filter.rarities.size;
+  const active =
+    filter.sets.size +
+    filter.types.size +
+    filter.tags.size +
+    filter.keywords.size +
+    filter.rarities.size +
+    filter.excludedSets.size +
+    filter.excludedTypes.size +
+    filter.excludedTags.size +
+    filter.excludedKeywords.size +
+    filter.excludedRarities.size;
 
   return (
     <div
@@ -318,7 +347,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
                 key={bucket}
                 testId={filterCostId(bucket)}
                 className="db-chip--cost"
-                pressed={filter.costs.has(bucket)}
+                state={chipStateOf(filter.costs, filter.excludedCosts, bucket)}
                 label={bucket}
                 title={t("({cost}) Cost", { cost: bucket })}
                 onToggle={() => {
@@ -340,7 +369,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
                   key={set}
                   testId={filterSetId(set)}
                   className="db-chip--set"
-                  pressed={filter.sets.has(set)}
+                  state={chipStateOf(filter.sets, filter.excludedSets, set)}
                   label={t(set)}
                   onToggle={() => {
                     setSets(set);
@@ -357,7 +386,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
                   key={type}
                   testId={filterTypeId(type)}
                   className="db-chip--type"
-                  pressed={filter.types.has(type)}
+                  state={chipStateOf(filter.types, filter.excludedTypes, type)}
                   label={terms?.types[type] ?? type}
                   onToggle={() => {
                     setTypes(type);
@@ -377,7 +406,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
                   key={tag}
                   testId={filterTagId(tag)}
                   className="db-chip--tag"
-                  pressed={filter.tags.has(tag)}
+                  state={chipStateOf(filter.tags, filter.excludedTags, tag)}
                   label={terms?.tags[tag] ?? tag}
                   onToggle={() => {
                     setTags(tag);
@@ -394,7 +423,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
                   key={rarity}
                   testId={filterRarityId(rarity)}
                   className="db-chip--rarity"
-                  pressed={filter.rarities.has(rarity)}
+                  state={chipStateOf(filter.rarities, filter.excludedRarities, rarity)}
                   label={terms?.rarities[rarity] ?? rarity}
                   onToggle={() => {
                     setRarities(rarity);
@@ -416,7 +445,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
                     key={kind}
                     testId={filterKeywordId(kind)}
                     className="db-chip--keyword"
-                    pressed={filter.keywords.has(kind)}
+                    state={chipStateOf(filter.keywords, filter.excludedKeywords, kind)}
                     label={terms?.keywords[kind] ?? kind}
                     onToggle={() => {
                       setKeywords(kind);
