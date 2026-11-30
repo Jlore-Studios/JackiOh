@@ -16808,7 +16808,7 @@ mod r4039000_notifications {
         q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::FriendRequest, Some(&bo.id), "not-a-request", at), 100));
         q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), "not-a-challenge", at), 100));
         q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 100));
-        // Cy's rows name Ana's request and challenge, which were never sent to Cy.
+        // Cy's rows name the request and challenge Bo sent Ana, never Cy.
         q!(harness, t => t.notifications_add(&notice(&cy.id, NotificationKind::FriendRequest, Some(&bo.id), &request.id, at), 100));
         q!(harness, t => t.notifications_add(&notice(&cy.id, NotificationKind::DailyChallenge, Some(&bo.id), &challenge.id, at), 100));
 
