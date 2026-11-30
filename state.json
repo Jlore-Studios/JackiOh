@@ -21502,6 +21502,8 @@
       }
     },
     "5495": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-30T01:44:02Z",
@@ -21515,8 +21517,11 @@
         "trail": "ING_CARDS.md:19,29`, bare directory cites in `spec/11-rulings.md:7`, `docs/ADDING_CARDS.md:314` an\u2026\n- Decisions the issue did not settle: SHAs taken at the current base `80f6f68fc1` rather than the plan's `11de3b6` (`main` moved; the plan's staleness note accepts this); `grep -rlI` instead of `grep -rl` (identical scope \u2014 no binary matched \u2014 with no binary-corruption risk); bare-directory cites poi\u2026\n- How I tested it: `cargo fmt --check` clean; `git diff` review (284 modified + 20 deleted, all under `apps/web/ crates/ spec/ docs/ e2e/ training/` plus `BUILD.md`; every changed line carries a permalink except removed originals); `cargo jackioh spec check`, `cargo test -p jackioh-tools shadow_ban`,\u2026\n- ci-scope test still running (web pretest builds the WASM module first). Waiting for its result, then the audio/fx parse tests.Web test dependencies still building (high compile load). Waiting for the terminal result.Still compiling the WASM module the web tests load; waiting for the run to finish.T\u2026\n- Archived the finished reports and audits out of the tree: deleted the 11 `docs/polish/` briefs, 5 non-record `training/history/` reports and `training/history/assault-sweep-4595/`, and replaced the done-milestone bodies (M1\u2013M13) in `BUILD.md` with one archived-stub line each.\n- What changed and why: every surviving reference to a deleted file now points at its permalink `https://github.com/Jlore-Studios/JackiOh/blob/<sha>/<path>` (per-file SHA of the last commit holding it, taken at the branch base `80f6f68fc1`). Everything a test or tool reads stays: all 15 `training/his\u2026\n- | File | Size (B) | Permalink |\n- |---|---|---|\n- | `docs/polish/1-animations.md` | 102779 | `https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md` |\n- | `docs/polish/2-sound.md` | 106173 | `https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md` |\n- | `docs/polish/3-ai.md` | 169033 | `https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md` |\n- | `docs/polish/4-edge-cases.md` | 158265 | `https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md` |\n- | `docs/polish/5-sign-in.md` | 107701 | `https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md` |\n- | `docs/polish/6-cards.md` | 99234 | `https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md` |\n- | `docs/polish/7-mobile-ux.md` | 74122 | `https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md` |\n- | `docs/polish/8-flavor.md` | 4928 | `https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md` |\n- | `docs/polish/9-card-animations.md` | 77212 | `https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md` |\n- | `docs/polish/10-menus.md` | 20698 | `https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md` |\n- | `docs/polish/reference.md` | 24357 | `https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md` |\n- | `training/history/assault-sweep-2026-11-26.md` | 289892 | `https://github.com/Jlore-Studios/JackiOh/blob/4b412e1f339bfcf31ec823db2a2573ffbf9c502d/training/history/assault-sweep-2026-11-26.md` |\n- | `training/history/sweep-infiniteassault-123.md` | 58489 | `https://github.com/Jlore-Studios/JackiOh/blob/b190a5bbc65487ee10544c764ea84d5b9966671c/training/history/sweep-infiniteassault-123.md` |\n- | `training/history/drills-sweep-5309.md` | 5691 | `https://github.com/Jlore-Studios/JackiOh/blob/d290cf836ef7d8d2defd84d687e1f83555bdd5d6/training/history/drills-sweep-5309.md` |\n- | `training/history/reactor-sweep-5413.md` | 4805 | `https://github.com/Jlore-Studios/JackiOh/blob/6343bdedf7f94891bd540aa9d4fe14f7b1f2d9a6/training/history/reactor-sweep-5413.md` |\n- | `training/history/improve-cycle-2026-10-16.md` | 10095 | `https://github.com/Jlore-Studios/JackiOh/blob/a1482b7ece3b8489c5fafd0835e58f5fa32ed1f3/training/history/improve-cycle-2026-10-16.md` |\n- | `training/history/assault-sweep-4595/` (4 files) | 3842 | `https://github.com/Jlore-Studios/JackiOh/blob/4b412e1f339bfcf31ec823db2a2573ffbf9c502d/training/history/assault-sweep-4595/` |\n- | `BUILD.md` M1\u2013M13 bodies | 442791 | `https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md` |\n- References repointed: 284 files' `docs/polish/<file>` cites (one `sed` pass per file so each link carries its own SHA; text files only, binaries verified clean), relative `](polish/\u2026)` targets in `docs/ADDING_CARDS.md:19,29`, bare directory cites in `spec/11-rulings.md:7`, `docs/ADDING_CARDS.md:314\u2026\n- Decisions the issue did not settle: SHAs taken at the current base `80f6f68fc1` rather than the plan's `11de3b6` (`main` moved; the plan's staleness note accepts this); `grep -rlI` instead of `grep -rl` (identical scope \u2014 no binary matched \u2014 with no binary-corruption risk); bare-directory cites poi\u2026\n- How I tested it (commands I ran, output I saw): `cargo jackioh spec check` \u2192 `spec check: 2924 rulings, 6956 proofs, 85415 citations in 5382 files, 40347 links: ok`; `cargo test -p jackioh-tools shadow_ban` \u2192 4 passed including `shadow_ban_rs_is_what_its_reports_of_record_dictate`; `cargo test -p j\u2026\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5313 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5313/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5313,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T03:28:51Z",
         "from_run": "46336624461",
         "gates": [
           {
@@ -21575,8 +21580,15 @@
         "source": "build",
         "until": "2026-11-30T03:58:02Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-11-30T03:28:02Z",
+      "run_id": "pending:615d0a3b-1796009310",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-11-30T03:28:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -21590,9 +21602,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T03:13:14Z",
+    "at": "2026-11-30T03:28:51Z",
     "url": "",
-    "what": "revise #5423 on muse"
+    "what": "review #5495 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T03:19:37Z",
