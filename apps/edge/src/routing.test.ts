@@ -15,6 +15,7 @@ import {
   forServer,
   isModulePath,
   isServerPath,
+  nextDueOf,
   precompressedModule,
   settingsFingerprint,
   type ServerSettings,
@@ -298,12 +299,25 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
     }
   });
 
+  it("R4691002 keeps no failed answer, even one marked public", async () => {
+    const cache = mapCache();
+    await edgeCachedRead(
+      new Request(SNAPSHOT),
+      cache,
+      () => Promise.resolve(new Response("nope", { status: 404, headers: { "Cache-Control": KEPT } })),
+      () => undefined,
+    );
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
   it("R4691002 a cache that fails is passed by", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
+      const unreadable = new Error("match down");
+      const unwritten = new Error("put down");
       const cache = {
-        match: vi.fn(() => Promise.reject(new Error("down"))),
-        put: vi.fn(() => Promise.reject(new Error("down"))),
+        match: vi.fn(() => Promise.reject(unreadable)),
+        put: vi.fn(() => Promise.reject(unwritten)),
       };
       const pending: Promise<unknown>[] = [];
       const answer = await edgeCachedRead(
@@ -316,8 +330,35 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       );
       await Promise.all(pending);
       expect(answer.status).toBe(200);
+      // Each failure is logged under its own name, with what failed.
+      expect(warn.mock.calls).toEqual([
+        ["edge.cache_unreadable", unreadable],
+        ["edge.cache_unwritten", unwritten],
+      ]);
     } finally {
       warn.mockRestore();
+    }
+  });
+});
+
+describe("R4691000 nextDueOf", () => {
+  it("R4691000 reads a finite time or null, and anything else as no answer", () => {
+    expect(nextDueOf({ nextDueAt: 1_700_000_000_000 })).toBe(1_700_000_000_000);
+    expect(nextDueOf({ nextDueAt: null })).toBeNull();
+    const bodies: unknown[] = [
+      null,
+      "soon",
+      5,
+      {},
+      [],
+      { nextDueAt: "soon" },
+      { nextDueAt: "5" },
+      { nextDueAt: Number.NaN },
+      { nextDueAt: Number.POSITIVE_INFINITY },
+      JSON.parse('{"nextDueAt":1e999}'),
+    ];
+    for (const [at, body] of bodies.entries()) {
+      expect(nextDueOf(body), `body ${at}: ${String(body)}`).toBeUndefined();
     }
   });
 });

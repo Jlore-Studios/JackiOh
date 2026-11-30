@@ -59,8 +59,21 @@ fn cross_over(radiant: bool, with_equip: bool) -> Script {
                 let mut args = AddRandomFromCatalogArgs {
                     query: Some(json_as(json!({ "defId": [picked] }))),
                     count: Some(1),
+                    player: None,
+                    radiant: None,
+                    cost_override: None,
+                    embiggen_cost_override: None,
+                    no_embiggen_premium: None,
+                    cost_mod: None,
+                    cost_mod_up_to: None,
+                    temporary: None,
+                    temporary_count: None,
+                    chinese: None,
+                    lucky: None,
                     keywords: Some(granted(with_equip)),
-                    ..AddRandomFromCatalogArgs::default()
+                    tribute: None,
+                    no_overload: None,
+                    enters_evolved: None,
                 };
                 if radiant {
                     args.radiant = Some(true);

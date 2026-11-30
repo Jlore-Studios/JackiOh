@@ -378,10 +378,14 @@ pub fn next_seats(
             DECK_SIZE,
             &AiDeckOptions {
                 banned: Some(vec![]),
+                include: None,
+                theme: None,
+                mana_cap: None,
+                boost: None,
                 lean_set: lean.map(LeanPick::resolve),
                 gated_sets: Some(vec![]),
                 strength: Some(0.0),
-                ..AiDeckOptions::default()
+                win_rates: None,
             },
         )
     };
