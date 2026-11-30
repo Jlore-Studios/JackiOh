@@ -18721,6 +18721,7 @@
       "run_id": "46442800053",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check_n": 710,
       "started_at": "2026-11-30T14:46:54Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -46082,9 +46083,25 @@
         "title": "Patch: a Logic Bomb that is summoned, copied or brought back counts down and goes off, as a played one does",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {},
+        "builder": {},
+        "difficulty": "hard",
+        "every": 5,
+        "head": "fcc00fb28110812350bf0f40f46f8e101ce7586c",
+        "issue": 5344,
+        "merged_at": "2026-11-30T18:08:51Z",
+        "n": 710,
+        "pr": 5405,
+        "queued_at": "2026-11-30T18:08:51Z",
+        "sha": "b01b4fed870219d8f8fd4c388f5c2a55155cb10f",
+        "status": "queued",
+        "title": "Patch: super run's report-only jobs failed",
+        "tries": 0
       }
     ],
-    "count": 709
+    "count": 710
   },
   "statistics": {
     "at": "2026-11-30T18:03:32Z"
