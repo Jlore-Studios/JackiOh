@@ -15,6 +15,8 @@
 //!
 //! Damage also Burns N is the rider (R3540002): the script's `burnsOnDamage` flag, N declared as `burns` per face
 //! (R386). Issue #4292 took the Radiant face's Rush, catalog data (R767000).
+//! Since issue #5382 (R5382004) it prints Ranged and, on the Radiant face, Rush, with its Burns: no Immutable,
+//! Immune to Spells or Pierce, card data (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -96,14 +98,14 @@ mod tests {
         }
     }
 
+    /// Issue #5382 took its Pierce: Armor takes its hit.
     #[test]
-    fn pierces_armor_and_burns() {
+    fn r5382004_armor_takes_its_hit() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
-            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
+            assert_eq!(s.stats(wall.as_str()).health, 60, "radiant {radiant}: Armor 5 takes the whole hit");
         }
     }
 
@@ -127,18 +129,8 @@ mod tests {
     }
 
     #[test]
-    fn immune_to_spells_no_spell_reaches_it() {
-        for radiant in [false, true] {
-            let s = crate::weapon_board(
-                "s111",
-                json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": ["stand-in (0) Spell"] }),
-                json!({}),
-            );
-            let card = s.unit_at(P1, 1);
-            let spell = s.card("stand-in (0) Spell").clone();
-            assert!(immune_to_spells(s.state(), &card), "radiant {radiant}");
-            assert!(spell_cannot_reach(s.state(), Some(&spell), &card), "radiant {radiant}");
-        }
+    fn r5382004_a_spell_reaches_it_since_issue_5382() {
+        crate::automa::checks::r5382004_a_spell_reaches_it(ID);
     }
 
     mod base {
@@ -156,14 +148,16 @@ mod tests {
     mod radiant {
         use super::*;
 
+        /// Issue #5382 gave the Radiant face back the Rush issue #4292 took.
         #[test]
-        fn cannot_attack_on_its_summon_turn_with_no_rush_since_issue_4292() {
+        fn r5382004_rush_attacks_a_unit_the_turn_it_is_played() {
             let mut s = in_hand(true, 0);
             play(&mut s, 0);
-            // The Radiant face prints no Rush since issue #4292, so it waits a turn as the base face does.
-            assert!(!keywords_of(s.state(), s.card(ID)).contains(&Keyword::Rush));
+            s.expect_refused(|s| s.attack(ID, "hero"));
             let wall = s.unit_at(P2, 1).id;
-            s.expect_refused(|s| s.attack(ID, wall.as_str()));
+            s.attack(ID, wall.as_str());
+            assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[1]);
+            assert_eq!(burn_of(&s, wall.as_str()), burns(true));
         }
     }
 }

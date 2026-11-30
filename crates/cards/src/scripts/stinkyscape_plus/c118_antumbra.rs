@@ -1,52 +1,36 @@
 //! SPEC §8.12 S+ #118 Antumbra, a card of the Stinkyscape+ set (R1420, R3535000). Built by S12 (#3545).
-//! 6/13  
-//! **Tribute 2**  
-//! **Flying**  
-//! **Ranged**  
-//! **Pierce**  
-//! Damage also **Burns 4**  
-//! **Can’t Defend**  
-//! \~\~\~  
-//! 12/26  
-//! **Tribute 2**  
-//! **Flying**  
-//! **Ranged**  
-//! **Pierce**  
-//! Damage also **Burns 8**  
-//! **Can’t Defend**
+//!   Base:    "Tribute 1, Rush, Flying, Ranged. Damage also Burns {burns}." (burns 4)
+//!   Radiant: "Tribute 1, Rush, Flying, Ranged, Pierce. Damage also Burns {burns}." (burns 8)
 //!
-//! Tribute 2 is the script's `tribute` (R101, R366); "Damage also Burns N" is the rider (R3540002), N declared as
-//! `burns` (R386). Issue #4292 took the Radiant face's Rush, catalog data (R767000).
+//! Since issue #5382 (R5382004): Tribute 1 is the script's `tribute` (R101, R366) and the Burns the rider
+//! (R3540002), N declared as `burns` (R386), both through `crate::automa`; the keywords are catalog data.
+//! Through v0.7.0 it printed Tribute 2, Can't Defend and Pierce on both faces and no Rush
+//! (`script_before_5382`, R767000); issue #4292 took the Radiant face's Rush, which issue #5382 gave both.
 
 use jackioh_engine::prelude::*;
 
+use crate::automa::{automa, before_5382};
+
 pub const ID: &str = "stinkyscapeplus-118";
 
-/// "Tribute 2" (R101).
-const TRIBUTE: i32 = 2;
-
-/// The printed Burns of each face, which the catalog declares as `burns` (R386); the engine reads the flag
-/// through `declared_or`, which moves it only by what a tune moved the declared number.
+/// "Tribute 1" (R101).
+const TRIBUTE: i32 = 1;
+/// "Tribute 2", through v0.7.0.
+const TRIBUTE_BEFORE_5382: i32 = 2;
+/// The printed Burns of each face, which the catalog declares as `burns` (R386).
 const BASE_BURNS: i32 = 4;
 const RADIANT_BURNS: i32 = 8;
 
-/// R3540002: "Damage also Burns N" as the `burnsOnDamage` flag.
-fn rides(burns: i32) -> Script {
-    Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
-            burns_on_damage: Some(burns),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: automa(Some(TRIBUTE), Some(BASE_BURNS), false),
+        radiant: automa(Some(TRIBUTE), Some(RADIANT_BURNS), false),
     }
 }
 
-pub fn script() -> CardScripts {
-    CardScripts {
-        base: rides(BASE_BURNS),
-        radiant: rides(RADIANT_BURNS),
-    }
+/// R767000: the scripts through v0.7.0, Tribute 2 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
 
 // S+ #118 Antumbra — SPEC §8.12 row 118.
@@ -104,7 +88,7 @@ mod tests {
     }
 
     #[test]
-    fn tribute_2_is_paid_in_units() {
+    fn r5382004_tribute_1_is_paid_in_units() {
         for radiant in [false, true] {
             let mut s = in_hand(radiant, TRIBUTE as usize);
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
@@ -122,13 +106,16 @@ mod tests {
         }
     }
 
+    /// Issue #5382 left Pierce on the Radiant face alone: the base face's hit meets the Armor; both burn.
     #[test]
-    fn pierces_armor_and_burns() {
+    fn r5382004_only_the_radiant_face_pierces_and_both_burn() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
+            let hit = ATTACK[usize::from(radiant)];
+            let dealt = if radiant { hit } else { hit - 5 };
+            assert_eq!(s.stats(wall.as_str()).health, 60 - dealt, "radiant {radiant}");
             assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
         }
     }
@@ -168,36 +155,29 @@ mod tests {
     }
 
     #[test]
-    fn cant_defend() {
+    fn r5382004_it_may_defend_since_issue_5382() {
+        crate::automa::checks::r5382004_it_may_defend(ID);
+    }
+
+    /// R767000: the kept scripts ask the Tribute v0.7.0 asked.
+    #[test]
+    fn r767000_the_kept_script_asks_the_old_tribute() {
+        let kept = script_before_5382();
+        for face in [&kept.base, &kept.radiant] {
+            assert_eq!(face.flags().tribute, Some(TRIBUTE_BEFORE_5382));
+        }
+    }
+
+    /// Issue #5382 gave both faces Rush: it attacks a Unit, never the hero, the turn it is played.
+    #[test]
+    fn r5382004_both_faces_rush_a_unit_the_turn_it_is_played() {
         for radiant in [false, true] {
-            let mut s = on_field(radiant, json!([WALL]));
-            s.expect_refused(|s| s.switch_position(ID));
-        }
-    }
-
-    mod base {
-        use super::*;
-
-        #[test]
-        fn cannot_attack_on_its_summon_turn() {
-            let mut s = in_hand(false, 2);
-            play(&mut s, 2);
+            let mut s = in_hand(radiant, TRIBUTE as usize);
+            play(&mut s, TRIBUTE);
+            s.expect_refused(|s| s.attack(ID, "hero"));
             let wall = s.unit_at(P2, 1).id;
-            s.expect_refused(|s| s.attack(ID, wall.as_str()));
-        }
-    }
-
-    mod radiant {
-        use super::*;
-
-        #[test]
-        fn cannot_attack_on_its_summon_turn_with_no_rush_since_issue_4292() {
-            let mut s = in_hand(true, 2);
-            play(&mut s, 2);
-            // The Radiant face prints no Rush since issue #4292, so it waits a turn as the base face does.
-            assert!(!keywords_of(s.state(), s.card(ID)).contains(&Keyword::Rush));
-            let wall = s.unit_at(P2, 1).id;
-            s.expect_refused(|s| s.attack(ID, wall.as_str()));
+            s.attack(ID, wall.as_str());
+            assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
         }
     }
 }

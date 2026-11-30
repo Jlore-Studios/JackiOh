@@ -9,7 +9,8 @@
 // R4680000: the same table and grid draw the Versions view, one row per play version of each card the Cards tab lists,
 // its Card as that version printed it and its span in Since; a row near the screen asks for its version's catalog.
 // R5035000: both views show each row's Iteration right of Since, the server's label for its play version ("v1", "v1b",
-// "v2"), "—" from a server deployed before it, with a tooltip and no sort.
+// "v2"), "—" from a server deployed before it, with a tooltip. R5479000: its header and the select sort by the
+// server's separate number-and-spreadsheet-letters key, ascending first, without parsing the label.
 // R5036000: each view shows its play versions' Decisiveness after Adjusted, as the Cards tab does, and sorts by it.
 
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
@@ -30,7 +31,8 @@ const PERCENT = 100;
 
 /**
  * R4678001: the columns Running sorts by, in the deck table's order: its sort select. R5036000: Decisiveness among them.
- * R5037000: it has the Cards tab's Win rate and Play rate. R5033000 adds Date, which the Since header also sets.
+ * R5037000: it has the Cards tab's Win rate and Play rate. R5033000 adds Date, which the Since header also sets;
+ * R5479000 adds Iteration.
  */
 export const RUNNING_SORT_COLUMNS: readonly CreatedColumn[] = [
   "name",
@@ -41,9 +43,10 @@ export const RUNNING_SORT_COLUMNS: readonly CreatedColumn[] = [
   "winRate",
   "playRate",
   "date",
+  "iteration",
 ];
 
-/** R4678001: the page's one sort as Running reads it: a column it lacks (Decisiveness) reads as Adjusted, keeping its direction. */
+/** R4678001: the page's one sort as Running reads it; an unavailable column reads as Adjusted, keeping its direction. */
 export function runningSortOf(col: string, dir: "asc" | "desc"): CreatedSort {
   return { col: RUNNING_SORT_COLUMNS.find((known) => known === col) ?? "adjustedWinRate", dir };
 }
@@ -69,6 +72,8 @@ export type RunningRow = SortedRow & {
   playRate: number | null | undefined;
   /** R5035000: its play version's iteration; none from a server deployed before it. */
   iteration: string | undefined;
+  /** R5479000: its play version's server-built iteration sort key; none from an older server. */
+  iterationSort: PublicPlayVersion["iterationSort"];
   /** R4680000: the shipped version whose catalog holds an old version's definition, until that catalog has loaded. */
   needs?: string;
 };
@@ -105,6 +110,7 @@ export function runningRows(
         winRate: version.winRate,
         playRate: version.playRate,
         iteration: version.iteration,
+        iterationSort: version.iterationSort,
         firstShipped: version.firstShipped,
       },
     ];
@@ -155,6 +161,7 @@ export function versionRows(
         winRate: version.winRate,
         playRate: version.playRate,
         iteration: version.iteration,
+        iterationSort: version.iterationSort,
         firstShipped: version.firstShipped,
         needs: version.live || def ? undefined : version.last,
       };
@@ -400,9 +407,7 @@ export function RunningPanel({
             <SortHeader col="winRate" label={t("Win rate")} {...header} />
             {visiblePlayRate && <SortHeader col="playRate" label={t("Play rate")} {...header} />}
             <SortHeader col="date" label={t("Since")} {...header} />
-            <th scope="col" className="stats-th" title={iterationTitle()}>
-              {t("Iteration")}
-            </th>
+            <SortHeader col="iteration" label={t("Iteration")} title={iterationTitle()} {...header} />
           </tr>
         </thead>
         <tbody>

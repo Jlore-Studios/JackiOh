@@ -1,4 +1,4 @@
-//! C+ #7 The House (SPEC §8.7 row 7, R406, R1704002). (3) Field Spell, Plague, Rare.
+//! C+ #7 The House (SPEC §8.7 row 7, R406, R1704002, R5380002). (3) Field Spell, Plague, Rare.
 //!   Base:    "Cry: Place {tokens|Plague Counter|Plague Counters} on this.
 //!             Activate: Spend a Plague Counter from this to summon a Right-house defender or a
 //!             Wrong-House Attacker."
@@ -8,7 +8,8 @@
 //! Activate is once per turn (§6.2, R384), its twin the controller's choice, a mode declared in the
 //! `activate` action (R81): "defender" summons a Right-house defender (Core #3, R406), "attacker" a
 //! Wrong-House Attacker (C+ #6), fresh cards, yours, no Cry (R1), R64's placement, on their Radiant faces
-//! on the Radiant face. With no counter on it, or no unit zone free, it cannot be activated (R1704002).
+//! on the Radiant face. With no counter on it, or no unit zone free, it cannot be activated (R1704002);
+//! an empty Locked zone is free, as the summon enters it (R688, R5380002; until issue #5380 it was not).
 
 use jackioh_engine::prelude::*;
 
@@ -24,8 +25,8 @@ const DEFENDER: &str = "defender";
 const ATTACKER: &str = "attacker";
 
 /// R1704002: "Activate: Spend a Plague Counter from this to summon a Right-house defender or a
-/// Wrong-House Attacker", the twin named by the mode the action declares.
-fn house(radiant: bool) -> ActivationDecl {
+/// Wrong-House Attacker", the twin named by the mode the action declares; `room` finds the twin's zone.
+fn house(radiant: bool, room: Room) -> ActivationDecl {
     ActivationDecl {
         id: "house".to_string(),
         label: "Spend a Plague Counter: summon a Right-house defender or a Wrong-House Attacker".to_string(),
@@ -36,8 +37,8 @@ fn house(radiant: bool) -> ActivationDecl {
             kind: PromptKind::Mode,
             options: vec![DEFENDER.to_string(), ATTACKER.to_string()],
         }],
-        can_activate: Some(condition_hook(|c| {
-            plague_on(c.self_) >= 1 && first_free_zone(c.state, c.controller, Row::Units).is_some()
+        can_activate: Some(condition_hook(move |c| {
+            plague_on(c.self_) >= 1 && room(c.state, c.controller, Row::Units).is_some()
         })),
         has: None,
         run: hook(move |ctx| {
@@ -55,20 +56,32 @@ fn house(radiant: bool) -> ActivationDecl {
     }
 }
 
-fn the_house(radiant: bool) -> Script {
+/// Where the twin would go: `first_entry_zone` (R5380002), or the kept script's `first_free_zone`.
+type Room = fn(&GameState, PlayerId, Row) -> Option<ZoneSlot>;
+
+fn the_house(radiant: bool, room: Room) -> Script {
     Script {
         cry: Some(hook(|ctx| {
             vec![place_plague(json_as(json!({ "amount": param(&*ctx, "tokens") })))]
         })),
-        activations: vec![house(radiant)],
+        activations: vec![house(radiant, room)],
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: the_house(false),
-        radiant: the_house(true),
+        base: the_house(false, first_entry_zone),
+        radiant: the_house(true, first_entry_zone),
+    }
+}
+
+/// R767000: the scripts before issue #5380, the Activate refused while only a Locked unit zone stood
+/// empty; `KEPT_SCRIPTS` folds those versions' replays under them.
+pub fn script_kept_5380() -> CardScripts {
+    CardScripts {
+        base: the_house(false, first_free_zone),
+        radiant: the_house(true, first_free_zone),
     }
 }
 
@@ -253,6 +266,17 @@ mod tests {
 
             s.expect_in_zone(&made, "graveyard");
             assert!(s.pile(P1, "graveyard").iter().any(|card| card.def_id == WRONG));
+        }
+
+        #[test]
+        fn r5380002_its_activate_is_offered_with_only_a_locked_zone_empty_and_the_twin_stands_there() {
+            let mut s = setup(json!({ "field": [VANILLA, VANILLA, VANILLA, VANILLA] }), false, None);
+            s.play(HOUSE, json!({ "zone": 1 }));
+            let locked = ZoneSlot { player: P1, row: Row::Units, lane: 5 };
+            lock_zone(s.state_mut(), locked);
+            s.activate(HOUSE, json!({ "modes": ["defender"] }));
+            assert_eq!(s.unit(P1, 5).map(|unit| unit.def_id), Some(RIGHT.to_string()));
+            assert!(is_locked(s.state(), locked), "the Lock outlasts the summon");
         }
 
         #[test]

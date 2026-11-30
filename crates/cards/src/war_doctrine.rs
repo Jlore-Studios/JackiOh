@@ -9,12 +9,17 @@
 //! (`Read::EachBuild`, each card's `script_before_launch_read_once`, R767000) the read was made again each
 //! time the list was built, and the rebuild after that answer found the Starship launched, so the
 //! Discover was lost. The text lives here, outside both card files, so neither card's script crosses the
-//! complicated line count (R1846000, R2173001).
+//! complicated line count (R1846000, R2173001). R5382011: since issue #5382 the Discover offers all four War
+//! Doctrines (`WAR_DOCTRINES`), where through v0.7.0 it offered three of them (each card's
+//! `script_before_5382`, R767000).
 
 use jackioh_engine::prelude::*;
 
 /// The resume step the Discover's answer comes back to (§10.6).
 pub(crate) const PICKED: &str = "picked";
+
+/// R5382011: the War Doctrines a Discover offers since issue #5382, all four of the pool.
+pub(crate) const WAR_DOCTRINES: i32 = 4;
 
 /// When the text reads its Dormant Starship (R5106000).
 #[derive(Clone, Copy)]
@@ -34,9 +39,15 @@ pub(crate) fn doctrine_text(radiant: bool) -> &'static str {
     }
 }
 
-/// The text, the Discover asking `prompt` and answering at `PICKED` (R1852006, R1859006). With no
-/// Dormant Starship, nothing: no launch and no Discover.
-pub(crate) fn launch_then_discover(ctx: &EffectContext<'_>, prompt: String, read: Read) -> Vec<Effect> {
+/// The text, the Discover asking `prompt` and answering at `PICKED` (R1852006, R1859006); `every` offers
+/// all four War Doctrines (R5382011), else three. With no Dormant Starship, nothing: no launch and no
+/// Discover.
+pub(crate) fn launch_then_discover(
+    ctx: &EffectContext<'_>,
+    prompt: String,
+    read: Read,
+    every: bool,
+) -> Vec<Effect> {
     match read {
         Read::Once => vec![for_each_card(ForEachCardArgs {
             cards: Arc::new(|at: &mut EffectContext<'_>| -> Vec<String> {
@@ -49,30 +60,35 @@ pub(crate) fn launch_then_discover(ctx: &EffectContext<'_>, prompt: String, read
                 let ship = ship.to_string();
                 let prompt = prompt.clone();
                 jackioh_engine::lazy_part("launchThenDiscover", move |_ctx, _memo| EffectPart {
-                    effects: launch_and_discover(&ship, &prompt),
+                    effects: launch_and_discover(&ship, &prompt, every),
                     memo: None,
                 })
             }),
         })],
         Read::EachBuild => match dormant_starship_of(&*ctx.state, ctx.controller) {
-            Some(ship) => launch_and_discover(&ship.id, &prompt),
+            Some(ship) => launch_and_discover(&ship.id, &prompt, every),
             None => vec![],
         },
     }
 }
 
 /// `awaken` the Starship `ship`, which launches it for nothing, spending no launch price (R1839002,
-/// R1852003, R1852006), then the Discover of three of the War Doctrine pool (R1857002, R3869001).
-fn launch_and_discover(ship: &str, prompt: &str) -> Vec<Effect> {
+/// R1852003, R1852006), then the Discover of the War Doctrine pool (R1857002, R3869001): all four with
+/// `every` (R5382011), else three.
+fn launch_and_discover(ship: &str, prompt: &str, every: bool) -> Vec<Effect> {
+    let mut discover = json!({
+        "step": PICKED,
+        "query": crate::query::war_doctrines(),
+        "prompt": prompt,
+    });
+    if every {
+        discover["count"] = json!(WAR_DOCTRINES);
+    }
     vec![
         awaken(json_as(
             json!({ "target": { "of": "instance", "instanceId": ship } }),
         )),
-        discover_from_catalog(json_as(json!({
-            "step": PICKED,
-            "query": crate::query::war_doctrines(),
-            "prompt": prompt,
-        }))),
+        discover_from_catalog(json_as(discover)),
     ]
 }
 

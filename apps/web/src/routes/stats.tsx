@@ -266,16 +266,16 @@ type ViewKey = "table" | "grid";
  */
 type ExperimentalView = "running" | "historical" | "versions" | "hall";
 const EXPERIMENTAL_VIEWS: readonly ExperimentalView[] = ["running", "historical", "versions", "hall"];
-type SortColumn = "name" | "games" | "tier" | "adjustedWinRate" | "decisiveness" | "winRate" | "playRate" | "date";
+type SortColumn = "name" | "games" | "tier" | "adjustedWinRate" | "decisiveness" | "winRate" | "playRate" | "date" | "iteration";
 type SortDirection = "asc" | "desc";
 
 const SORT_COLUMNS: readonly SortColumn[] = ["name", "games", "tier", "adjustedWinRate", "decisiveness", "winRate", "playRate"] as const;
 
 /**
- * R5033000: the columns an address may sort by: the Cards tab's and Date, which only Running and Versions offer.
- * The Cards and Tokens tabs read Date as Adjusted, so `?sort=date` survives a switch of tab (R4083000).
+ * R5033000, R5479000: the columns an address may sort by: the Cards tab's, Date and Iteration, the latter two only
+ * offered by Running and Versions. Cards and Tokens read either as Adjusted, so the address survives a tab switch.
  */
-const ADDRESS_SORT_COLUMNS: readonly SortColumn[] = [...SORT_COLUMNS, "date"];
+const ADDRESS_SORT_COLUMNS: readonly SortColumn[] = [...SORT_COLUMNS, "date", "iteration"];
 
 const SORT_LABELS: Record<SortColumn, string> = {
   name: "Name",
@@ -286,10 +286,11 @@ const SORT_LABELS: Record<SortColumn, string> = {
   winRate: "Win rate",
   playRate: "Play rate",
   date: "Date",
+  iteration: "Iteration",
 };
 
 function defaultDirection(col: SortColumn): SortDirection {
-  return col === "name" ? "asc" : "desc";
+  return col === "name" || col === "iteration" ? "asc" : "desc";
 }
 
 /** R2777000: the table's default order, the adjusted win rate descending. */
@@ -997,8 +998,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       : shownPatchName;
 
   // R1966000: the Sets tab reads the patch's every card, whatever the Cards tab filters, then the previous
-  // patch's for each set's change; a previous patch that fails to load only leaves the change out. R4673001:
-  // both on the page's face.
+  // patch's for each set's change; a previous patch that ultimately fails to load only leaves the change out.
+  // R4673001: both on the page's face.
   useEffect(() => {
     // R3324000: a patch still collecting its data has no sets to read.
     if (tab !== "sets" || collecting) return;
@@ -1019,11 +1020,21 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         // R1973002: the patch before, not the version before, which may be a micro of the same patch.
         const before = previousPatchOf(res);
         if (!before) return;
-        getCardStats({ patch: before.target, mode: mode ? mode : undefined, face: askedFace(face), token, signal: controller.signal })
-          .then((previous) => {
-            if (!controller.signal.aborted) setSetsPrevious(previous);
-          })
-          .catch(() => undefined);
+        const readPrevious = (): void => {
+          getCardStats({ patch: before.target, mode: mode ? mode : undefined, face: askedFace(face), token, signal: controller.signal })
+            .then((previous) => {
+              if (!controller.signal.aborted) setSetsPrevious(previous);
+            })
+            .catch((cause: unknown) => {
+              if (controller.signal.aborted) return;
+              // R5449000: the optional previous-patch read also asks again while the kept snapshot loads. A
+              // terminal failure still leaves its delta out, as R5348000 specifies.
+              void askAgain(cause).then((again) => {
+                if (!controller.signal.aborted && again) readPrevious();
+              });
+            });
+        };
+        readPrevious();
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -1053,8 +1064,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (!controller.signal.aborted) setVersionsData(res);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setVersionsError(true);
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setVersionsAttempt((n) => n + 1);
+          else setVersionsError(true);
+        });
       });
     return () => controller.abort();
   }, [wantVersions, mode, versionsAttempt]);
@@ -1069,8 +1086,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (!controller.signal.aborted) setMajor({ key, data: res, error: false });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setMajor({ key, data: null, error: true });
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setVersionsAttempt((n) => n + 1);
+          else setMajor({ key, data: null, error: true });
+        });
       });
     return () => controller.abort();
   }, [majorRunning, mode, versionsAttempt]);
@@ -1086,8 +1109,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (!controller.signal.aborted) setHall({ key, data: res, error: false });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setHall({ key, data: null, error: true });
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) setHallAttempt((n) => n + 1);
+          else setHall({ key, data: null, error: true });
+        });
       });
     return () => controller.abort();
   }, [wantHall, mode, hallAttempt]);
@@ -1117,10 +1146,18 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         setDrillDownData(data);
         setDrillDownLoading(false);
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
-        setDrillDownError(true);
-        setDrillDownLoading(false);
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (controller.signal.aborted) return;
+          if (again) {
+            setDrillDownAttempt((n) => n + 1);
+            return;
+          }
+          setDrillDownError(true);
+          setDrillDownLoading(false);
+        });
       });
 
     return () => controller.abort();
@@ -1188,9 +1225,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     return KEYWORD_KINDS.filter((kind) => present.has(kind));
   }, []);
 
-  // R5033000: the Cards tab offers no Date, so it reads one as Adjusted in its direction, as Tokens does; the state
-  // keeps `date` for the address and the other tabs.
-  const cardsCol: Exclude<SortColumn, "date"> = sortCol === "date" ? DEFAULT_SORT : sortCol;
+  // R5033000, R5479000: Cards offers neither Date nor Iteration, so it reads either as Adjusted in the retained
+  // direction, as Tokens does; the state keeps the unavailable key for the address and Experimental.
+  const cardsCol: Exclude<SortColumn, "date" | "iteration"> = sortCol === "date" || sortCol === "iteration" ? DEFAULT_SORT : sortCol;
   const handleSort = (col: SortColumn) => {
     if (cardsCol === col) {
       setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
@@ -1203,7 +1240,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R4083000: the Tokens tab sorts by the Cards tab's one sort, kept in the address, a column its tables lack read as
   // Adjusted; a Created header sets it as a deck header does.
   const createdSort = createdSortOf(sortCol, sortDir);
-  // R4678001: Running sorts by it too; R5036000: Decisiveness among its columns, and R5033000 Date.
+  // R4678001: Running sorts by it too; R5036000 adds Decisiveness, R5033000 Date and R5479000 Iteration.
   const runningSort = runningSortOf(sortCol, sortDir);
   const sortCreatedBy = (next: CreatedSort): void => {
     setSortCol(next.col);
@@ -1226,7 +1263,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   }, [cardStatsData, search, keywordFilter]);
 
   const sortCards = useCallback(
-    (cards: readonly (typeof unsortedCards)[number][], cardsCol: Exclude<SortColumn, "date">, sortDir: SortDirection) => {
+    (cards: readonly (typeof unsortedCards)[number][], cardsCol: Exclude<SortColumn, "date" | "iteration">, sortDir: SortDirection) => {
       const list = [...cards];
       const flip = sortDir === "desc" ? -1 : 1;
       const language = locale === "en" ? undefined : locale;
@@ -1285,10 +1322,15 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     [locale, tiers],
   );
   const filteredCards = useMemo(() => sortCards(unsortedCards, cardsCol, sortDir), [sortCards, unsortedCards, cardsCol, sortDir]);
-  // R5033000: Running and Versions take the Cards tab's order as the order their ties keep. Under a Date sort that is
-  // Adjusted in its default direction whatever the sort's own, so a row tied on Date keeps one place both ways.
+  // R5033000: Date ties take Adjusted's default order whatever Date's direction. R5479000: Iteration ties keep the
+  // server's order, so that sort takes the filtered cards before any Cards-tab sort.
   const rowsInput = useMemo(
-    () => (sortCol === "date" ? sortCards(unsortedCards, DEFAULT_SORT, defaultDirection(DEFAULT_SORT)) : filteredCards),
+    () =>
+      sortCol === "iteration"
+        ? unsortedCards
+        : sortCol === "date"
+          ? sortCards(unsortedCards, DEFAULT_SORT, defaultDirection(DEFAULT_SORT))
+          : filteredCards,
     [sortCol, sortCards, unsortedCards, filteredCards],
   );
 
@@ -2463,7 +2505,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
             {/* R4681001: the Hall of Fame's four lists, which read no filter and open the before version. */}
             {experimentalView === "hall" ? (
-              hallError || cardStatsError ? (
+              hallError || versionsError || cardStatsError ? (
                 <div className="stats-error">
                   <p>{t("The card statistics didn't load.")}</p>
                   <button
@@ -2471,6 +2513,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     className="stats-retry-btn"
                     onClick={() => {
                       if (hallError) setHallAttempt((n) => n + 1);
+                      if (versionsError) setVersionsAttempt((n) => n + 1);
                       if (cardStatsError) setCardStatsAttempt((n) => n + 1);
                     }}
                   >
@@ -2478,7 +2521,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   </button>
                 </div>
               ) : hallData === null || versionsData === null || cardStatsLoading ? (
-                <Skeleton variant="table" label={t("Loading card statistics…")} />
+                <>
+                  <StatsLoadProgress />
+                  <Skeleton variant="table" label={t("Loading card statistics…")} />
+                </>
               ) : hallEmpty ? (
                 <EmptyState text={t("No cards match the selected filters.")} />
               ) : (
@@ -2507,7 +2553,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 </button>
               </div>
             ) : experimentalData === null || cardStatsLoading ? (
-              <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
+              <>
+                <StatsLoadProgress />
+                <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
+              </>
             ) : (experimentalView === "versions" ? versionsShown : running).length === 0 ? (
               <EmptyState text={t("No cards match the selected filters.")} />
             ) : experimentalView === "versions" ? (
@@ -2584,7 +2633,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               {versionsData === null && !versionsError ? (
                 <Skeleton variant="rows" label={t("Loading this card's details…")} />
               ) : (
-                <p className="stats-empty-sub">{t("Details unavailable.")}</p>
+                <div className="stats-error">
+                  <p>{t("Details unavailable.")}</p>
+                  <button type="button" className="stats-retry-btn" onClick={() => setVersionsAttempt((n) => n + 1)}>
+                    {t("Retry")}
+                  </button>
+                </div>
               )}
             </div>
           </Dialog>

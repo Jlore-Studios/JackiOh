@@ -204,6 +204,7 @@ fn r4586005_pile_top_offers_the_top_n_in_order_and_bottom_moves_the_picks() {
         },
     ];
     apply_effects(&[put_on_library_bottom(json_as(json!({})))], &mut ctx);
+    drop(ctx);
     let order: Vec<String> = ids(&sink.state.players[P2].library);
     assert_eq!(
         order,

@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use crate::animated::animate_on_entry;
 use crate::announce::{begin_announce, end_announce, is_announce_live};
 use crate::catalog::def_of;
-use crate::config::{FENG_SHUI_BRITTLE, MANA_CEILING, MIN_CHOSEN_X, QUICKSTRIKER_COMBO_MULTIPLE};
+use crate::config::{FENG_SHUI_BRITTLE, MANA_CEILING, QUICKSTRIKER_COMBO_MULTIPLE};
 use crate::cost_rules::why_play_banned;
 use crate::damage::{DamageArgs, DamageTarget, deal_damage};
 use crate::draw::{add_to_hand, draw};
@@ -389,6 +389,11 @@ pub struct PlayRun {
     /// until it is stamped on the card. Absent on an unslashed board (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub half: Option<Half>,
+    /// R5482004: the half a Spell cast on both halves of a slashed board (its caster's
+    /// `GameState.both_halves` mark) runs on once its run on the first is done, until it does. Absent
+    /// otherwise (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub other_half: Option<Half>,
     // play pipeline A (E1, E5, Devil's Pact)
     /// B5 E1, R448: the announce has gone out and the card waits in the resolving zone; the step is
     /// re-entered at its window, which a response's question can pause.
@@ -493,6 +498,7 @@ fn blank_run(instance_id: String, def_id: String, player: PlayerId) -> PlayRun {
         mana_before: None,
         cast_x: None,
         half: None,
+        other_half: None,
         announced: None,
         countered: None,
         replaced: None,
@@ -2209,6 +2215,30 @@ fn resolve_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         }
     }
     resolve_extra_cries(sink, run);
+    if paused(sink) {
+        return;
+    }
+    resolve_other_half(sink, run);
+}
+
+/// R5482004: a Spell cast on both halves of a slashed board runs again on the other half once its run on
+/// the first is done, with the play's choices and after a state check, as an extra Cry runs
+/// (`resolve_extra_cries`). A Spell no longer resolving runs nothing more.
+fn resolve_other_half(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
+    let Some(half) = run.other_half else {
+        return;
+    };
+    state_check(sink);
+    if paused(sink) {
+        return;
+    }
+    run.other_half = None;
+    let Some(card) = still_resolving(sink.state, run) else {
+        return;
+    };
+    set_half(sink.state, &card.id, half);
+    let face = text_face_of(sink.state, &card);
+    run_script_cry(sink, run, &face);
 }
 
 /// R5239006: whether step 5 runs no Cry for this play: it spent the card's Flashback (`PlayRun.flashback`,
@@ -2230,13 +2260,54 @@ fn run_script_cry(sink: &mut EngineSink<'_>, run: &PlayRun, face: &CardInstance)
         "cry",
         HookResumableOptions {
             controller: Some(run.player),
-            targets: Some(standing_targets(run)),
+            targets: Some(cry_targets(sink, run)),
             modes: Some(run.modes.clone()),
             data: Some(cry_data(run)),
             // R174: the choices are aimed at the stays step 1 checked them on (a cast's, once made).
             exits_from: run.exits_from,
         },
     );
+}
+
+/// R5382016: the play's standing targets less every pick off the field that something put into a
+/// graveyard or an exile pile after the play was announced: a trap answering the play (§10.5 step 4),
+/// as Felinors vs Humans #129's discard took Stinkyscape+ #23 GIGA-ify's hand pick, leaves the Cry
+/// nothing to give it, as R3806001 has it for a pick the run's own earlier effect put away. A pick on
+/// the field that left it is R174's already, and one chosen where it lay is untouched; no cost of the
+/// play's own puts a pick away (a targeting discard keeps the picks, R450; a Tribute's slot is
+/// `standing_targets`'). A play resumed in a later action, whose announcement this action's events no
+/// longer hold, keeps its picks as before.
+fn cry_targets(sink: &EngineSink<'_>, run: &PlayRun) -> Vec<Selection> {
+    let mut targets = standing_targets(run);
+    let Some(announced) = sink.events.iter().position(|event| {
+        matches!(event, GameEvent::CardAnnounced { instance_id, .. } if *instance_id == run.instance_id)
+    }) else {
+        return targets;
+    };
+    let put_away: Vec<&str> = sink.events[announced..]
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::EnteredGraveyard { instance_id, .. } | GameEvent::Exiled { instance_id, .. } => {
+                Some(instance_id.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    for selection in &mut targets {
+        let Selection::Instance { instance_id } = selection else {
+            continue;
+        };
+        let gone = put_away.contains(&instance_id.as_str())
+            && find_instance(sink.state, instance_id)
+                .is_some_and(|card| matches!(card.zone, Zone::Graveyard { .. } | Zone::Exile { .. }))
+            && run
+                .exits_from
+                .is_none_or(|from| !left_field_after(sink.state, from, instance_id));
+        if gone {
+            *selection = Selection::None;
+        }
+    }
+    targets
 }
 
 /// R822, R823: a permanent's extra Cry runs on the play's choices (R174), each closed by the check
@@ -2326,16 +2397,18 @@ fn cast_x_chosen(
     if !chooses_x(sink.state, card) || card.x.is_some() {
         return true;
     }
-    let most = MIN_CHOSEN_X.max(sink.state.players[run.player].mana.current.min(MANA_CEILING));
+    // R5482005: from the card's least X, `MIN_CHOSEN_X` unless its X can be 0.
+    let least = crate::play_choices::least_x(sink.state, card);
+    let most = least.max(sink.state.players[run.player].mana.current.min(MANA_CEILING));
     if let Some(cast_x) = run.cast_x {
-        set_x(sink.state, &card.id, MIN_CHOSEN_X.max(most.min(cast_x)));
+        set_x(sink.state, &card.id, least.max(most.min(cast_x)));
         return true;
     }
     if run.random == Some(true) || random_cast_of(sink.state, run.player).is_some() {
         set_x(sink.state, &card.id, most);
         return true;
     }
-    let values: Vec<String> = (MIN_CHOSEN_X..=most).map(|value| value.to_string()).collect();
+    let values: Vec<String> = (least..=most).map(|value| value.to_string()).collect();
     let name = def_of(Some(&*sink.state), &card.def_id).name.clone();
     let prompt = format!("{}: choose X", ask_label(step, &name, None));
     if ask_mode_options(
@@ -2355,7 +2428,8 @@ fn cast_x_chosen(
 
 /// R3554004: the half of a slashed board a Spell is cast on, the caster's choice at resolution
 /// (`cast_x_chosen` for X): the run's answer first, then the half of an on-field `Instance` among
-/// its targets, then a random cast's draw — else a `mode` prompt. False while the prompt waits.
+/// its targets, then both halves for a caster a Radiant slash marked (R5482004), then a random cast's
+/// draw — else a `mode` prompt. False while the prompt waits.
 fn cast_half_chosen(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     if sink.state.slashed_lane.is_none() {
         return true;
@@ -2388,6 +2462,13 @@ fn cast_half_chosen(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             set_half(sink.state, &card.id, half);
             return true;
         }
+    }
+    // R5482004: a caster a Radiant slash marked casts on both halves, unasked: the Left now, the Right once
+    // its run there is done (`resolve_other_half`).
+    if crate::geometry::casts_on_both_halves(sink.state, run.player) {
+        set_half(sink.state, &card.id, Half::Left);
+        run.other_half = Some(Half::Right);
+        return true;
     }
     if run.random == Some(true) || random_cast_of(sink.state, run.player).is_some() {
         let halves = [Half::Left, Half::Right];
@@ -3270,7 +3351,8 @@ pub fn cast_through_pipeline(sink: &mut EngineSink<'_>, instance: &CardInstance,
     // R452, R453: a random cast's X is the caster's current mana, at least MIN_CHOSEN_X (R348); any
     // other cast's caster chooses it as the cast's first choice (`cast_x_chosen`).
     if random && chooses_x(sink.state, &card) && card.x.is_none() {
-        let x = MIN_CHOSEN_X.max(sink.state.players[player].mana.current.min(MANA_CEILING));
+        let least = crate::play_choices::least_x(sink.state, &card);
+        let x = least.max(sink.state.players[player].mana.current.min(MANA_CEILING));
         set_x(sink.state, &card.id, x);
         card.x = Some(x);
     }

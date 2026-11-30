@@ -169,7 +169,14 @@ diedAs?: CardType,
  * client's cue; the engine sets it where the keyword applies, never a card (CLAUDE.md rule 5). No
  * rule reads it (`as_rules_read`), and a view that hides the card hides it too (R97).
  */
-via?: KeywordKind, } | { "type": "enteredGraveyard", instanceId: string, defId: string, owner: PlayerId, } | { "type": "exiled", instanceId: string, defId: string, owner: PlayerId, } | { "type": "bounced", instanceId: string, defId: string, owner: PlayerId, } | { "type": "burned", instanceId: string, defId: string, owner: PlayerId, } | { "type": "fatigue", player: PlayerId, count: number, amount: number, } | { "type": "libraryOverflow", player: PlayerId, instanceId: string, defId: string, outcome: LibraryOverflowOutcome, 
+via?: KeywordKind, } | { "type": "enteredGraveyard", instanceId: string, defId: string, owner: PlayerId, } | { "type": "exiled", instanceId: string, defId: string, owner: PlayerId, } | { "type": "bounced", instanceId: string, defId: string, owner: PlayerId, } | { "type": "burned", instanceId: string, defId: string, owner: PlayerId, 
+/**
+ * R5355000: set when the burned card is Radiant (S #159 Faction: ETHICS's Radiant face adds six
+ * Radiant cards), so the board's "Hand full" notice shows the face it burned with, as R316's
+ * `libraryOverflow` does. It is the card's, so a view that hides the card hides this too (R97).
+ * Only ever `Some(true)`.
+ */
+radiant?: true, } | { "type": "fatigue", player: PlayerId, count: number, amount: number, } | { "type": "libraryOverflow", player: PlayerId, instanceId: string, defId: string, outcome: LibraryOverflowOutcome, 
 /**
  * R316: set when the refused card is Radiant (#33's Radiant face makes every copy Radiant, a
  * Radiant Super-Virus copies Radiant), so the board shows the face it would have had. It is the

@@ -1065,6 +1065,19 @@ pub struct BatchFolded {
     pub left_out: usize,
 }
 
+/// R5364000 (migration 0105's `public.stats_answers`): one public answer of the card statistics as kept: the
+/// route and query it answers (`key`), the totals' generation read before the load that built it, the catalog
+/// version and build of the server that built it, when (epoch ms), and the bytes the route sends.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StatsAnswerRow {
+    pub key: String,
+    pub generation: i64,
+    pub catalog_version: String,
+    pub build: Option<String>,
+    pub built_at: i64,
+    pub body: Vec<u8>,
+}
+
 // The Conquest series (SPEC §9.5, R330–R338, R262–R264). One row per series, persisted so a series
 // survives a server restart. The row types and every transition over them are `jackioh_shared::series`'s
 // (#3098); `series_update` writes each next row back.
@@ -2672,6 +2685,34 @@ impl Tx<'_> {
         dispatch!(self, stats_decklists(patch))
     }
 
+    // statsAnswers (R5364000, migration 0105)
+
+    /// R5364000: the totals' generation, which every fold into them bumps by one in its own transaction; 0
+    /// before the first.
+    pub async fn stats_totals_generation(&mut self) -> StoreResult<i64> {
+        dispatch!(self, stats_totals_generation())
+    }
+
+    /// R5364000: the kept answer at `key` built under `catalog_version`; none when no row is held, or the
+    /// one held was built under another catalog version.
+    pub async fn stats_answers_get(
+        &mut self,
+        key: &str,
+        catalog_version: &str,
+    ) -> StoreResult<Option<StatsAnswerRow>> {
+        dispatch!(self, stats_answers_get(key, catalog_version))
+    }
+
+    /// R5364000: each of `answers` written over the row at its key, in this transaction.
+    pub async fn stats_answers_put(&mut self, answers: &[StatsAnswerRow]) -> StoreResult<()> {
+        dispatch!(self, stats_answers_put(answers))
+    }
+
+    /// R5364000: every kept answer dropped (a dev account's Fetch live, R5274000).
+    pub async fn stats_answers_clear(&mut self) -> StoreResult<()> {
+        dispatch!(self, stats_answers_clear())
+    }
+
     // playerStats (R654: each profile's player statistics and privacy setting)
 
     pub async fn player_stats_get(&mut self, profile_id: &str) -> StoreResult<Option<PlayerStatsRow>> {
@@ -3436,19 +3477,37 @@ impl Tx<'_> {
         dispatch!(self, daily_invites_close_between(x, y, state))
     }
 
-    /// §9.13: `me` takes the oldest open seek of `mode` and `per_move_days`, not lapsed by `now`,
-    /// that another profile sent and that no block stands between (either way): it is moved to
-    /// `paired`, naming `match_id`, and answered as it now stands. `None` when there is none. Two
-    /// claims at once take two different seeks (Postgres: `for update skip locked`).
+    /// R5440000, §9.13: the oldest open seek of `mode` and `per_move_days`, not lapsed by `now`, that
+    /// another profile sent, that no block stands between (either way) and whose seeker is active;
+    /// `None` when there is none. Claims nothing and locks nothing.
+    pub async fn daily_seek_peek(
+        &mut self,
+        mode: QueueMode,
+        per_move_days: i32,
+        me: &str,
+        now: i64,
+    ) -> StoreResult<Option<DailyInviteRow>> {
+        dispatch!(self, daily_seek_peek(mode, per_move_days, me, now))
+    }
+
+    /// R5440000, §9.13: `me` takes the seek `seek_id`, moving it to `paired`, naming `match_id`, and
+    /// answers it as it now stands, only if it still fits what `daily_seek_peek` reads (open, not
+    /// lapsed by `now`, of `mode` and `per_move_days`, another profile's, no block either way, an
+    /// active seeker); `None` when it no longer does. Of two claims of one seek the second is refused
+    /// (Postgres: it waits on the first's row, then finds the seek no longer open).
     pub async fn daily_seek_claim(
         &mut self,
+        seek_id: &str,
         mode: QueueMode,
         per_move_days: i32,
         me: &str,
         match_id: &str,
         now: i64,
     ) -> StoreResult<Option<DailyInviteRow>> {
-        dispatch!(self, daily_seek_claim(mode, per_move_days, me, match_id, now))
+        dispatch!(
+            self,
+            daily_seek_claim(seek_id, mode, per_move_days, me, match_id, now)
+        )
     }
 
     /// §9.13, the sweep: every open invite lapsed by `now` (`expires_at <= now`) moved to `expired`;

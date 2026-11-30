@@ -559,6 +559,13 @@ pub enum GameEvent {
         instance_id: String,
         def_id: String,
         owner: PlayerId,
+        /// R5355000: set when the burned card is Radiant (S #159 Faction: ETHICS's Radiant face adds six
+        /// Radiant cards), so the board's "Hand full" notice shows the face it burned with, as R316's
+        /// `libraryOverflow` does. It is the card's, so a view that hides the card hides this too (R97).
+        /// Only ever `Some(true)`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        radiant: Option<bool>,
     },
     /// §2.4, R3, R315: a draw from an empty library that fatigues. `count` is the owner's fatigue count
     /// after this draw (the Nth) and `amount` is the hit it deals before Armor (`FATIGUE_DAMAGE(count)`).
@@ -1571,7 +1578,7 @@ impl GameEvent {
     /// `via`, the client's cue (the `hookResolving` marker never reaches the loop at all, R2783000).
     /// R4395001: a `destroyed` without its `animated`, which only a script reading the action's own
     /// `events` consults, so no state hash moves for it either. R4423000: a `destroyed` keeps its
-    /// `diedAs`, which the rules read.
+    /// `diedAs`, which the rules read. R5355000: a `burned` without its `radiant`, the board's.
     /// Every other event is itself.
     pub fn as_rules_read(&self) -> GameEvent {
         match self {
@@ -1767,6 +1774,18 @@ impl GameEvent {
                 effects: effects.clone(),
                 indices: None,
                 table_size: None,
+            },
+            // R5355000: a burned card's `radiant` is the board's "Hand full" notice's, which no rule reads.
+            GameEvent::Burned {
+                instance_id,
+                def_id,
+                owner,
+                radiant: _,
+            } => GameEvent::Burned {
+                instance_id: instance_id.clone(),
+                def_id: def_id.clone(),
+                owner: *owner,
+                radiant: None,
             },
             other => other.clone(),
         }

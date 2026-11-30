@@ -405,7 +405,7 @@ type Judgement struct {
 }
 
 // Judgements reads the judge's `<!-- judgements: [...] -->` header: each entry's `n` and a
-// `verdict` of "approve"; any other verdict, or none, leaves that suggestion to a person. An entry
+// `verdict` of "approve"; any other verdict ("reject", #5483) rejects it. An entry
 // whose `n` is not a whole number from 1 to `count` is skipped, and the first word on a number
 // stands.
 func Judgements(text string, count int) map[int]*Judgement {

@@ -557,13 +557,14 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
     }
 
     #[test]
-    fn r102_r77_r3044000_a_twinspell_fused_onto_a_twinspell_has_two_activates_but_the_first_sends_it_to_the_graveyard_8_79()
-     {
+    fn r102_r77_r3044000_r5359002_a_twinspell_fused_onto_a_twinspell_has_two_activates_and_durability_2_8_79()
+    {
         let library: Vec<&str> = vec![MR_VANILLA; 10];
         // p2 plays a Twinspell; p1's Unlicensed Experimentation fuses it onto p1's own Twinspell (R61,
-        // R77). The fused Field Spell prints "Activate: The next Spell you play this turn gains Echo +1.
-        // Then this goes to the graveyard." twice, two abilities (R102), and the first one used sends the
-        // card away before the second can be.
+        // R77). The fused Field Spell prints "Durability 1" and "Activate: The next Spell you play this turn
+        // gains Echo +1." twice, two abilities (R102), and its Durability sums to 2 (R5359002, amending
+        // R5236006): the first use leaves it on the field, and the second, which spends the last of it,
+        // sends it to the graveyard.
         let mut s = scenario(json!({
             "seed": "r7-card-twin-twin",
             "active": "p2",
@@ -593,16 +594,20 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
         assert_eq!(offered(&s), vec!["echo".to_string(), "echo#2".to_string()]);
 
         s.activate(&twin, json!({ "ability": "echo" }));
+        s.expect_in_zone(&twin, "field");
+        assert_eq!(offered(&s), vec!["echo#2".to_string()]);
+        s.activate(&twin, json!({ "ability": "echo#2" }));
         s.expect_in_zone(&twin, "graveyard");
         assert!(offered(&s).is_empty());
 
+        // Both uses granted the next Spell Echo +1, so it resolves three times (R124).
         let from = s.events().len();
         s.play(STOCKPILE, json!({}));
         let draws = s.events()[from..]
             .iter()
             .filter(|event| matches!(event, GameEvent::Drawn { .. }))
             .count();
-        assert_eq!(draws, 4);
+        assert_eq!(draws, 6);
     }
 }
 

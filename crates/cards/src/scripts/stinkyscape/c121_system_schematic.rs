@@ -2,8 +2,8 @@
 //! Tradable, Flashback.
 //!   Base:    "Tradable, Flashback / Add your choice of a Core System, a Secure System, an Unsecure System or
 //!            a Wild System to your hand."
-//!   Radiant: "Tradable, Flashback / Add your choice of a Radiant Core System, Secure System, Unsecure System
-//!            or Wild System to your hand."
+//!   Radiant: "Tradable, Flashback / Add your choice of a Radiant Core System, Radiant Secure System, Radiant
+//!            Unsecure System or Radiant Wild System to your hand." (R5355001: Radiant before each, #5355)
 //!
 //! Tradable (R1838000) and Flashback (R783012) are catalog keywords the engine plays, on both faces since
 //! #3142: one Trade a turn from the hand, and from its owner's graveyard it is offered once as a play at

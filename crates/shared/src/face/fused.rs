@@ -9,6 +9,7 @@
 
 use std::str::FromStr;
 
+use indexmap::IndexMap;
 use jackioh_engine::wire::{CardDef, KeywordKind, Tag};
 
 use crate::config::keyword_line_rank;
@@ -187,6 +188,24 @@ pub const MINER_IDS: [&str; 5] = [
     "stinkyscape-066",
 ];
 
+/// R5482006: FvH #112 Jilliax Deluxe's thirteen Modules, #112.1 to #112.13, gear that prints no Weapon tag: its
+/// Cry Equips two into it. `tests/face.rs` holds the list to the cards the catalog's Jilliax Deluxe refers to.
+pub const JILLIAX_MODULE_IDS: [&str; 13] = [
+    "felinorsvshumans-112-1",
+    "felinorsvshumans-112-2",
+    "felinorsvshumans-112-3",
+    "felinorsvshumans-112-4",
+    "felinorsvshumans-112-5",
+    "felinorsvshumans-112-6",
+    "felinorsvshumans-112-7",
+    "felinorsvshumans-112-8",
+    "felinorsvshumans-112-9",
+    "felinorsvshumans-112-10",
+    "felinorsvshumans-112-11",
+    "felinorsvshumans-112-12",
+    "felinorsvshumans-112-13",
+];
+
 /// R5050000: a unit holding gear, a Miner or a Weapon, Equipped into it (§6.1 Equip, R1841002): the card it was
 /// equipped into, and the gear, oldest first, each with R469's mark.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -195,9 +214,12 @@ pub struct Equipped {
     pub gear: Vec<FusedLeaf>,
 }
 
-/// R3045000, R5050000: whether the catalog card `id` (its definition `def`, where found) is gear.
+/// R3045000, R5050000, R5482006: whether the catalog card `id` (its definition `def`, where found) is gear: a
+/// Miner, a Weapon, or one of Jilliax Deluxe's Modules.
 pub fn is_gear(id: &str, def: Option<&CardDef>) -> bool {
-    MINER_IDS.contains(&id) || def.is_some_and(|def| def.tags.contains(&Tag::Weapon))
+    MINER_IDS.contains(&id)
+        || JILLIAX_MODULE_IDS.contains(&id)
+        || def.is_some_and(|def| def.tags.contains(&Tag::Weapon))
 }
 
 /// R5050000: `def` as a unit holding gear: a fusion whose leaves are gear but one, its host, the card the gear
@@ -279,24 +301,52 @@ fn merged_item_rank(item: &str) -> (u8, usize) {
     }
 }
 
+/// R5359005: the items whose counts a fused keyword line adds up, as the fusion sums them (R5359002: Armor, Lucky,
+/// Unlucky and Durability; R5359003: Tribute X).
+const SUMMED_ITEMS: [&str; 5] = ["Tribute", "Armor", "Lucky", "Unlucky", "Durability"];
+
+/// R5359005: an item's name and its plain count, when the item is one of `SUMMED_ITEMS` with a written number
+/// ("Armor 7"; never "Armor X" or "Spell Damage +1").
+fn summed_item(item: &str) -> Option<(&str, i32)> {
+    let (name, n) = item.rsplit_once(' ')?;
+    if !SUMMED_ITEMS.contains(&name) || n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some((name, n.parse().ok()?))
+}
+
 /// R3941002 (issue #3941): a fused text with its ingredients' keyword lines as one, at its head. Each ingredient's
 /// text opens with its own keyword line (R366) and a fusion joins the texts (R77, R102), so an Equipped Unit
 /// printed `Equip` and `Starship Piece` again on a line of their own, and a keyword its host has twice. The items
-/// print once each, in the line order (R4747000), and every other line keeps its place after them. A text
-/// with fewer than two keyword lines is unchanged. The fusion's keywords are their union already (R77): only the
-/// words change.
+/// print once each, in the line order (R4747000), and every other line keeps its place after them; a counted
+/// Tribute, Armor, Lucky, Unlucky or Durability prints once with the counts added up, as the fusion has it
+/// (R5359005). A text with fewer than two keyword lines is unchanged. The fusion's keywords are their union
+/// already (R77): only the words change.
 pub fn merged_keyword_lines(text: &str) -> String {
     let lines: Vec<&str> = text.split('\n').collect();
     if lines.iter().filter(|line| is_keyword_line(line)).count() < 2 {
         return text.to_string();
     }
-    let mut items: Vec<&str> = Vec::new();
+    let mut items: Vec<String> = Vec::new();
+    // R5359005: each summed name's place among the items and its running count.
+    let mut sums: IndexMap<&str, (usize, i32)> = IndexMap::new();
     for line in lines.iter().filter(|line| is_keyword_line(line)) {
         for item in line.split(", ") {
-            if !items.contains(&item) {
-                items.push(item);
+            if let Some((name, n)) = summed_item(item) {
+                match sums.get_mut(name) {
+                    Some((_, sum)) => *sum += n,
+                    None => {
+                        sums.insert(name, (items.len(), n));
+                        items.push(item.to_string());
+                    }
+                }
+            } else if !items.iter().any(|held| held == item) {
+                items.push(item.to_string());
             }
         }
+    }
+    for (name, (at, sum)) in &sums {
+        items[*at] = format!("{name} {sum}");
     }
     // R4747000: a stable sort, so repeats of a numbered keyword stay together in arrival order.
     items.sort_by_key(|item| merged_item_rank(item));
@@ -363,6 +413,29 @@ mod tests {
         );
         assert!(is_fused("t-1:core-001+core-002"));
         assert!(!is_fused("core-001"));
+    }
+
+    /// R5359005: a fused keyword line prints each counted Tribute, Armor, Lucky, Unlucky and Durability once, its
+    /// counts added up as the fusion sums them (R5359002, R5359003), at the first one's place in the line order.
+    #[test]
+    fn r5359005_a_fused_keyword_line_sums_tribute_armor_lucky_and_durability() {
+        assert_eq!(
+            merged_keyword_lines("Tribute 1, Lucky 1\nA\nTribute 1, Lucky 1\nB"),
+            "Tribute 2, Lucky 2\nA\nB"
+        );
+        assert_eq!(merged_keyword_lines("Armor 7\nArmor 7"), "Armor 14");
+        assert_eq!(merged_keyword_lines("Durability 2\nDurability 1"), "Durability 3");
+        assert_eq!(merged_keyword_lines("Unlucky 1\nUnlucky 2"), "Unlucky 3");
+        assert_eq!(
+            merged_keyword_lines("Tribute 2, Taunt\nTribute 1, Taunt"),
+            "Tribute 3, Taunt"
+        );
+        // An X is no count to add, nor is a signed Spell Damage, which keeps R3941002's once-each.
+        assert_eq!(merged_keyword_lines("Armor 3\nArmor X"), "Armor 3, Armor X");
+        assert_eq!(
+            merged_keyword_lines("Spell Damage +1\nSpell Damage +1"),
+            "Spell Damage +1"
+        );
     }
 
     #[test]

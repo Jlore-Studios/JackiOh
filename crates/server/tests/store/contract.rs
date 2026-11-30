@@ -31,8 +31,8 @@ use jackioh_server::db::store::{
     PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions, Profile,
     ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RedeemInviteCodeInput, ReplayListRow,
     ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeriesRow,
-    StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput, TutorialProgressRow,
-    Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals,
+    StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput,
+    TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals,
 };
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
@@ -478,7 +478,7 @@ fn unreadable_game_record_detail(id: &str) -> Value {
 /// leaves nothing behind.
 pub const TRUNCATE: &str = "truncate
   public.game_records, public.game_record_batches, public.record_totals, public.card_totals,
-  public.decklist_totals, public.game_totals,
+  public.decklist_totals, public.game_totals, public.stats_answers, public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
@@ -5992,6 +5992,93 @@ mod game_records {
             .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
     }
 
+    /// R5364000 (migration 0105): a kept answer reads back as written, under its catalog version alone; a second
+    /// write over its key replaces it; the clear drops every one. Every call that folds a record into the totals
+    /// moves their generation by one, and one that folds none leaves it.
+    async fn r5364000_stored_answers_round_trip_and_every_fold_moves_the_generation(harness: &StoreHarness) {
+        let answer = |key: &str, generation: i64, build: Option<&str>, body: &[u8]| StatsAnswerRow {
+            key: key.to_string(),
+            generation,
+            catalog_version: "v0.7.0".to_string(),
+            build: build.map(str::to_string),
+            built_at: 1_700_000_000_000 + generation,
+            body: body.to_vec(),
+        };
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 0);
+        let cards = answer("cards?mode=all&face=all", 0, None, b"{\"cards\":[]}");
+        let games = answer(
+            "games?mode=all",
+            0,
+            Some(&"c".repeat(40)),
+            &[0, 159, 146, 150, 255],
+        );
+        q!(harness, t => t.stats_answers_put(&[cards.clone(), games.clone()]));
+        assert_eq!(
+            q!(harness, t => t.stats_answers_get(&cards.key, "v0.7.0")),
+            Some(cards.clone())
+        );
+        assert_eq!(
+            q!(harness, t => t.stats_answers_get(&games.key, "v0.7.0")),
+            Some(games.clone())
+        );
+        assert_eq!(q!(harness, t => t.stats_answers_get(&cards.key, "v0.6.9")), None);
+        assert_eq!(
+            q!(harness, t => t.stats_answers_get("play-rates", "v0.7.0")),
+            None
+        );
+        let again = answer(&cards.key, 3, Some("abc1234"), b"{\"cards\":[1]}");
+        q!(harness, t => t.stats_answers_put(std::slice::from_ref(&again)));
+        assert_eq!(
+            q!(harness, t => t.stats_answers_get(&cards.key, "v0.7.0")),
+            Some(again)
+        );
+
+        let records = mixed_records();
+        assert_eq!(
+            q!(harness, t => t.game_records_insert_batch(&records[..2])),
+            vec![true, true]
+        );
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 1);
+        assert_eq!(
+            q!(harness, t => t.game_records_insert_batch(&records[..2])),
+            vec![false, false]
+        );
+        assert_eq!(
+            q!(harness, t => t.stats_totals_generation()),
+            1,
+            "a write of no record moved the generation"
+        );
+        let batch = "b".repeat(64);
+        assert!(q!(harness, t => t.game_record_batch_fold(&batch, &records[2..])).is_some());
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 2);
+        assert_eq!(
+            q!(harness, t => t.game_record_batch_fold(&batch, &records[2..])),
+            None
+        );
+        let held = "d".repeat(64);
+        assert_eq!(
+            q!(harness, t => t.game_record_batch_fold(&held, &records[..2])),
+            Some(BatchFolded {
+                folded: 0,
+                left_out: 2,
+            })
+        );
+        assert_eq!(
+            q!(harness, t => t.stats_totals_generation()),
+            2,
+            "a batch that folded nothing moved the generation"
+        );
+        harness.forget_game_record_folds().await;
+        assert_eq!(q!(harness, t => t.game_records_fold_pending(100)).folded, 2);
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 3);
+        assert_eq!(q!(harness, t => t.game_records_fold_pending(100)).folded, 0);
+        assert_eq!(q!(harness, t => t.stats_totals_generation()), 3);
+
+        q!(harness, t => t.stats_answers_clear());
+        assert_eq!(q!(harness, t => t.stats_answers_get(&cards.key, "v0.7.0")), None);
+        assert_eq!(q!(harness, t => t.stats_answers_get(&games.key, "v0.7.0")), None);
+    }
+
     both_stores!(
         r376_reads_a_match_s_mode_off_its_room_its_queue_tickets_or_its_series,
         r376_writes_one_record_per_game_and_refuses_a_second_with_the_same_id,
@@ -6011,6 +6098,7 @@ mod game_records {
         r4965000_a_filed_read_keeps_what_filing_the_whole_read_keeps,
         r5174000_a_read_of_the_kept_run_keeps_what_filing_the_whole_read_keeps,
         the_every_patch_read_goes_over_the_card_totals_once,
+        r5364000_stored_answers_round_trip_and_every_fold_moves_the_generation,
     );
 }
 
@@ -14405,6 +14493,20 @@ mod daily {
         must(row, "the invite").state
     }
 
+    /// R5440000: what `seek` does, in two statements: the oldest fitting seek is read, then claimed by
+    /// its id. `None` when none fits or the claim is refused.
+    async fn take(
+        harness: &StoreHarness,
+        mode: QueueMode,
+        days: i32,
+        me: &str,
+        match_id: &str,
+        now: i64,
+    ) -> Option<DailyInviteRow> {
+        let waiting = q!(harness, t => t.daily_seek_peek(mode, days, me, now))?;
+        q!(harness, t => t.daily_seek_claim(&waiting.id, mode, days, me, match_id, now))
+    }
+
     fn push_sub(profile_id: &str, endpoint: &str, at: i64) -> PushSubRow {
         PushSubRow {
             id: id(),
@@ -14992,7 +15094,7 @@ mod daily {
 
         let match_one = id();
         let paired = must(
-            q!(harness, t => t.daily_seek_claim(QueueMode::Bo1, DAYS, &me.id, &match_one, now)),
+            take(harness, QueueMode::Bo1, DAYS, &me.id, &match_one, now).await,
             "the seek that fits",
         );
         assert_eq!(paired.id, third.id, "{}", harness.name);
@@ -15002,7 +15104,7 @@ mod daily {
         );
         assert_eq!(q!(harness, t => t.daily_invites_get(&third.id)), Some(paired));
         assert_eq!(
-            q!(harness, t => t.daily_seek_claim(QueueMode::Bo1, DAYS, &me.id, &id(), now)),
+            take(harness, QueueMode::Bo1, DAYS, &me.id, &id(), now).await,
             None,
             "{}: only blocked, lapsed and own seeks are left",
             harness.name
@@ -15016,22 +15118,22 @@ mod daily {
         assert!(q!(harness, t => t.blocks_remove(&me.id, &blocked_by_me.id)));
         let match_two = id();
         let next = must(
-            q!(harness, t => t.daily_seek_claim(QueueMode::Bo1, DAYS, &me.id, &match_two, now)),
+            take(harness, QueueMode::Bo1, DAYS, &me.id, &match_two, now).await,
             "the unblocked seek",
         );
         assert_eq!((next.id, next.match_id), (first.id.clone(), Some(match_two)));
         assert_eq!(
-            q!(harness, t => t.daily_seek_claim(QueueMode::Bo1, DAYS, &me.id, &id(), now)),
+            take(harness, QueueMode::Bo1, DAYS, &me.id, &id(), now).await,
             None
         );
         let took = must(
-            q!(harness, t => t.daily_seek_claim(QueueMode::Random, DAYS, &me.id, &id(), now)),
+            take(harness, QueueMode::Random, DAYS, &me.id, &id(), now).await,
             "the All Random seek",
         );
         assert_eq!(took.id, random.id);
         assert_eq!(
             must(
-                q!(harness, t => t.daily_seek_claim(QueueMode::Bo1, 7, &me.id, &id(), now)),
+                take(harness, QueueMode::Bo1, 7, &me.id, &id(), now).await,
                 "the week's seek"
             )
             .id,
@@ -15044,6 +15146,129 @@ mod daily {
         assert_eq!(
             state_of(q!(harness, t => t.daily_invites_get(&to_me.id))),
             DailyInviteState::Open
+        );
+    }
+
+    /// R5440000, §9.13: the read claims nothing; the claim by id moves that seek to paired once, and
+    /// the second claim of it is refused with the first's match id kept; a seek that no longer fits
+    /// (canceled, blocked either way, lapsed, banned seeker, own, another mode or days) is refused and
+    /// left open.
+    async fn r5440000_a_seek_claim_by_id_is_refused_the_second_time_and_when_the_seek_no_longer_fits(
+        harness: &StoreHarness,
+    ) {
+        let me = active_profile(harness, None).await;
+        let seekers: Vec<_> = {
+            let mut v = Vec::new();
+            for _ in 0..7 {
+                v.push(active_profile(harness, None).await);
+            }
+            v
+        };
+        let now = harness.now();
+        let first = seek(&seekers[0].id, QueueMode::Bo1, DAYS, now - 9_000, now + 60_000);
+        let later = seek(&seekers[1].id, QueueMode::Bo1, DAYS, now - 8_000, now + 60_000);
+        let canceled = seek(&seekers[2].id, QueueMode::Bo1, DAYS, now - 7_000, now + 60_000);
+        let blocked_by_me = seek(&seekers[3].id, QueueMode::Bo1, DAYS, now - 6_000, now + 60_000);
+        let blocking_me = seek(&seekers[4].id, QueueMode::Bo1, DAYS, now - 5_000, now + 60_000);
+        let lapsed = seek(&seekers[5].id, QueueMode::Bo1, DAYS, now - 4_000, now + 1_000);
+        let banned = seek(&seekers[6].id, QueueMode::Bo1, DAYS, now - 3_000, now + 60_000);
+        let mine = seek(&me.id, QueueMode::Bo1, DAYS, now - 2_000, now + 60_000);
+        let all = [
+            &first,
+            &later,
+            &canceled,
+            &blocked_by_me,
+            &blocking_me,
+            &lapsed,
+            &banned,
+            &mine,
+        ];
+        for row in all {
+            assert!(
+                q!(harness, t => t.daily_invites_create(row, now - 10_000)),
+                "{}",
+                harness.name
+            );
+        }
+
+        // The read answers the oldest fitting seek and leaves it open.
+        let peeked = must(
+            q!(harness, t => t.daily_seek_peek(QueueMode::Bo1, DAYS, &me.id, now)),
+            "the oldest fitting seek",
+        );
+        assert_eq!(peeked.id, first.id, "{}", harness.name);
+        assert_eq!(peeked.state, DailyInviteState::Open);
+        assert_eq!(
+            state_of(q!(harness, t => t.daily_invites_get(&first.id))),
+            DailyInviteState::Open
+        );
+
+        // The first claim pairs it; the second is refused and the stored match id stays the first's.
+        let match_one = id();
+        let paired = must(
+            q!(harness, t => t.daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &match_one, now)),
+            "the first claim",
+        );
+        assert_eq!(
+            (paired.id.clone(), paired.state, paired.match_id.clone()),
+            (
+                first.id.clone(),
+                DailyInviteState::Paired,
+                Some(match_one.clone())
+            )
+        );
+        assert_eq!(
+            q!(harness, t => t.daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &id(), now)),
+            None,
+            "{}: the second claim of one seek",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.daily_invites_get(&first.id)).and_then(|row| row.match_id),
+            Some(match_one)
+        );
+
+        // A seek that no longer fits is refused and left open.
+        q!(harness, t => t.daily_invites_close(&canceled.id, DailyInviteState::Cancelled, None));
+        q!(harness, t => t.blocks_add(&me.id, &seekers[3].id, now));
+        q!(harness, t => t.blocks_add(&seekers[4].id, &me.id, now));
+        q!(harness, t => t.profiles_set_status(&seekers[6].id, status("banned")));
+        let refused = |row: &DailyInviteRow, mode: QueueMode, days: i32, at: i64| {
+            let (row_id, claimer) = (row.id.clone(), me.id.clone());
+            async move { q!(harness, t => t.daily_seek_claim(&row_id, mode, days, &claimer, &id(), at)) }
+        };
+        assert_eq!(refused(&canceled, QueueMode::Bo1, DAYS, now).await, None);
+        assert_eq!(refused(&blocked_by_me, QueueMode::Bo1, DAYS, now).await, None);
+        assert_eq!(refused(&blocking_me, QueueMode::Bo1, DAYS, now).await, None);
+        assert_eq!(refused(&lapsed, QueueMode::Bo1, DAYS, now + 1_000).await, None);
+        assert_eq!(refused(&banned, QueueMode::Bo1, DAYS, now).await, None);
+        assert_eq!(refused(&mine, QueueMode::Bo1, DAYS, now).await, None);
+        assert_eq!(refused(&later, QueueMode::Random, DAYS, now).await, None);
+        assert_eq!(refused(&later, QueueMode::Bo1, 7, now).await, None);
+        for (row, open) in [
+            (&canceled, false),
+            (&blocked_by_me, true),
+            (&blocking_me, true),
+            (&lapsed, true),
+            (&banned, true),
+            (&mine, true),
+            (&later, true),
+        ] {
+            let state = state_of(q!(harness, t => t.daily_invites_get(&row.id)));
+            assert_eq!(
+                state == DailyInviteState::Open,
+                open,
+                "{}: {:?} stays as it was",
+                harness.name,
+                row.id
+            );
+        }
+        // The one that still fits is claimable by its id.
+        assert!(
+            q!(harness, t => t.daily_seek_claim(&later.id, QueueMode::Bo1, DAYS, &me.id, &id(), now))
+                .is_some(),
+            "{}",
+            harness.name
         );
     }
 
@@ -15069,7 +15294,7 @@ mod daily {
         // The banned seek is passed over for the active one, and the banned challenge is hidden.
         let match_one = id();
         let paired = must(
-            q!(harness, t => t.daily_seek_claim(QueueMode::Bo1, DAYS, &me.id, &match_one, now)),
+            take(harness, QueueMode::Bo1, DAYS, &me.id, &match_one, now).await,
             "the active seek",
         );
         assert_eq!(paired.id, other_seek.id, "{}", harness.name);
@@ -15082,7 +15307,7 @@ mod daily {
         // With the other seeker banned too, nothing is left to claim.
         q!(harness, t => t.profiles_set_status(&other.id, status("banned")));
         assert_eq!(
-            q!(harness, t => t.daily_seek_claim(QueueMode::Bo1, DAYS, &me.id, &id(), now)),
+            take(harness, QueueMode::Bo1, DAYS, &me.id, &id(), now).await,
             None,
             "{}: only banned seeks are left",
             harness.name
@@ -15093,7 +15318,7 @@ mod daily {
         q!(harness, t => t.profiles_set_status(&other.id, status("active")));
         let match_two = id();
         let next = must(
-            q!(harness, t => t.daily_seek_claim(QueueMode::Bo1, DAYS, &me.id, &match_two, now)),
+            take(harness, QueueMode::Bo1, DAYS, &me.id, &match_two, now).await,
             "the unbanned seek",
         );
         assert_eq!(next.id, banned_seek.id, "{}", harness.name);
@@ -15578,6 +15803,7 @@ mod daily {
         r3727004_two_sends_racing_for_the_last_daily_place_write_one,
         s913_daily_invites_one_open_per_key_close_and_expire,
         s913_daily_seek_claim_takes_the_oldest_fitting_unblocked_seek,
+        r5440000_a_seek_claim_by_id_is_refused_the_second_time_and_when_the_seek_no_longer_fits,
         r4019000_banned_seeks_and_challenges_wait_out_the_ban,
         s913_daily_notify_defaults_settings_and_unsubscribe,
         s913_push_subscriptions_are_one_per_endpoint,
@@ -16141,6 +16367,41 @@ mod r4039000_notifications {
         );
     }
 
+    /// R5476000: `notifications_invitees` lists every profile whose feed holds a `lobbyInvite`
+    /// about one lobby code, read or not, and none holding another kind or another code about.
+    async fn r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby(harness: &StoreHarness) {
+        let ana = active_profile(harness, None).await;
+        let bo = active_profile(harness, None).await;
+        let cy = active_profile(harness, None).await;
+        let at = harness.now();
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at), 100));
+        q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at), 100));
+        // Bo reads the feed, Ana does not: both still hold the tab invite.
+        q!(harness, t => t.notifications_mark_read(&bo.id, None, at + 1));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&cy.id), "LOBBAB", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "OTHER", at + 3), 100));
+        let mut holding = vec![ana.id.clone(), bo.id.clone()];
+        holding.sort();
+        assert_eq!(
+            q!(harness, t => t.notifications_invitees("LOBBAB")),
+            holding,
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.notifications_invitees("OTHER")),
+            vec![ana.id.clone()],
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.notifications_invitees("MISSING")),
+            Vec::<String>::new(),
+            "{}",
+            harness.name
+        );
+    }
+
     both_stores!(
         r4039000_add_replaces_an_unread_row_and_keeps_the_newest,
         r4039000_page_reads_newest_first_before_an_id,
@@ -16150,5 +16411,6 @@ mod r4039000_notifications {
         r4233000_mark_subject_marks_only_matching_kind_subject_and_actor,
         r4233000_unread_leaves_out_a_dead_lobby_invite,
         r4348000_delete_between_removes_only_the_pairs_rows_either_way,
+        r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby,
     );
 }

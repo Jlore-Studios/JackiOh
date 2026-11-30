@@ -34,7 +34,7 @@ import { cardStatsPath, type StatsLoading } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
 import { clearReadCache, expireRead, rememberRead } from "../net/readCache.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
-import { PLAYER_SEARCH_DEBOUNCE_MS } from "../stats/config.ts";
+import { PLAYER_SEARCH_DEBOUNCE_MS, STATS_LOADING_AFTER_MS } from "../stats/config.ts";
 import { EMPTY_LOG } from "../stats/model.ts";
 import { PLAIN_TEXT_KEY } from "../stats/PlainText.tsx";
 import { recordGame, resetPlayerStats } from "../stats/store.ts";
@@ -1873,6 +1873,47 @@ describe("R1966000 the Sets tab", () => {
     expect(await screen.findByTestId(statsTestid.setsTable, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText("The set statistics didn't load.")).toBeNull();
     expect(unanswered).toBe(0);
+  });
+
+  it("R5449000 the Sets previous-patch read asks again while the server loads the statistics", async () => {
+    let previousReads = 0;
+    let loadingReads = 0;
+    let finish: (() => void) | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/loading") {
+          loadingReads += 1;
+          const load: StatsLoading = { loading: true, step: 3, steps: 3, elapsedMs: 50_000, expectedMs: null };
+          return Promise.resolve(new Response(JSON.stringify(load), { status: 200 }));
+        }
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        if (url.searchParams.get("patch") !== "0.1.0") {
+          return Promise.resolve(new Response(JSON.stringify(NOW), { status: 200 }));
+        }
+        previousReads += 1;
+        if (previousReads === 1) return Promise.reject(new TypeError("Failed to fetch"));
+        return new Promise<Response>((resolve) => {
+          finish = () => resolve(new Response(JSON.stringify(BEFORE), { status: 200 }));
+        });
+      }),
+    );
+    at("/stats?tab=sets");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(previousReads).toBe(2), SLOW);
+    const table = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
+    expect(within(table).queryByText("+2.3%")).toBeNull();
+    expect(screen.queryByText("The set statistics didn't load.")).toBeNull();
+    expect(loadingReads).toBe(1);
+
+    await act(async () => {
+      if (finish === undefined) throw new Error("The repeated previous-patch read has not started");
+      finish();
+    });
+    expect(await within(table).findByText("+2.3%", undefined, SLOW)).toBeInTheDocument();
+    expect(previousReads).toBe(2);
   });
 
   it("R1966000 says so when the patch has no games, and when no card is far from 50%", async () => {
@@ -3765,6 +3806,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
       patches: 1,
       firstShipped: SHIPPED.indexOf(first),
       iteration: "v1",
+      iterationSort: [1, 0, ""],
       games: 0,
       adjustedWinRate: null,
       adjustedLow: null,
@@ -3797,6 +3839,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
       playVersion("core-001", "Spark Pup", "v0.1.5", true, {
         patches: 3,
         iteration: "v1b",
+        iterationSort: [1, 1, "b"],
         games: 140,
         adjustedWinRate: 0.512,
         adjustedLow: 0.49,
@@ -3808,6 +3851,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
       playVersion("core-002", "Lava Hound", "v0.0.1", true, { patches: 7, games: 12, adjustedWinRate: 0.55 }),
       playVersion("core-003", "Aqua Warden", "v0.2.0", true, {
         iteration: "v2",
+        iterationSort: [2, 0, ""],
         games: 60,
         adjustedWinRate: 0.455,
         adjustedLow: 0.43,
@@ -3991,13 +4035,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(headers(table).slice(-2)).toEqual(["Since", "Iteration"]);
     const header = within(table).getByRole("columnheader", { name: "Iteration" });
     expect(header).toHaveAttribute("title", ITERATION_TIP);
-    // No sort key: the header is no button and pressing it moves no row.
-    expect(header).not.toHaveAttribute("aria-sort");
-    expect(header).not.toHaveAttribute("tabindex");
     expect(iterations(table)).toEqual(["v1b", "v2", "v1"]);
-    fireEvent.click(header);
-    expect(rowsOf(table).ids).toEqual(["core-001", "core-003", "core-002"]);
-    expect(address().has("sort")).toBe(false);
 
     // The Grid: each card's figures end with it, under the same tooltip.
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
@@ -4017,6 +4055,88 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(iterations(older)).toEqual(["—", "—", "—"]);
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
     expect(iterations(await screen.findByTestId(statsTestid.runningGrid, undefined, SLOW))).toEqual(["—", "—", "—"]);
+  });
+
+  it("R5479000 Iteration sorts the running views and grid ascending first, keeps missing rows last and falls back on Cards and Tokens", async () => {
+    at("/stats?tab=experimental");
+    serveRunning();
+    render(<StatsRoute />);
+    let table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    const order = (root: HTMLElement, attribute: "data-card-id" | "data-version-id" = "data-card-id"): (string | null)[] =>
+      [...root.querySelectorAll(`tbody tr[${attribute}], li[${attribute}]`)].map((row) => row.getAttribute(attribute));
+    const select = screen.getByTestId(statsTestid.sortSelect);
+    const iterationHeader = (): HTMLElement => within(table).getByRole("columnheader", { name: /^Iteration/ });
+
+    expect(within(select).getAllByRole("option").map((option) => option.getAttribute("value"))).toContain("iteration");
+    fireEvent.click(iterationHeader());
+    expect(select).toHaveValue("iteration");
+    expect(iterationHeader()).toHaveAttribute("aria-sort", "ascending");
+    expect(order(table)).toEqual(["core-002", "core-001", "core-003"]);
+    await waitFor(() => {
+      expect(address().get("sort")).toBe("iteration");
+      expect(address().get("dir")).toBe("asc");
+    }, SLOW);
+
+    fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.runningGrid, undefined, SLOW);
+    expect(order(grid)).toEqual(["core-002", "core-001", "core-003"]);
+    fireEvent.click(screen.getByTestId(statsTestid.viewTable));
+    table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    fireEvent.click(iterationHeader());
+    expect(iterationHeader()).toHaveAttribute("aria-sort", "descending");
+    expect(order(table)).toEqual(["core-003", "core-001", "core-002"]);
+
+    // Historical offers and restores the same sort as Major patch running.
+    fireEvent.click(screen.getByTestId(statsTestid.experimentalHistorical));
+    table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("iteration");
+    expect(iterationHeader()).toHaveAttribute("aria-sort", "descending");
+    expect(order(table)).toEqual(["core-003", "core-001", "core-002"]);
+
+    // Cards and Tokens omit Iteration and show Adjusted in the retained direction without replacing the address.
+    fireEvent.click(screen.getByTestId(statsTestid.tabCards));
+    const cards = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
+    expect(within(screen.getByTestId(statsTestid.sortSelect)).getAllByRole("option").map((option) => option.getAttribute("value"))).not.toContain(
+      "iteration",
+    );
+    expect(within(cards).getByRole("columnheader", { name: /^Adjusted/ })).toHaveAttribute("aria-sort", "descending");
+    expect(address().get("sort")).toBe("iteration");
+
+    fireEvent.click(screen.getByTestId(statsTestid.tabTokens));
+    await waitFor(() => expect(screen.getByTestId(statsTestid.tabTokens)).toHaveAttribute("aria-selected", "true"), SLOW);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
+    expect(address().get("sort")).toBe("iteration");
+
+    fireEvent.click(screen.getByTestId(statsTestid.tabExperimental));
+    table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("iteration");
+    expect(iterationHeader()).toHaveAttribute("aria-sort", "descending");
+    expect(order(table)).toEqual(["core-003", "core-001", "core-002"]);
+
+    cleanup();
+    clearReadCache();
+    at("/stats?tab=experimental&sort=iteration&dir=asc");
+    const tied = VERSIONS.versions.map((row) => {
+      if (row.id === "core-001~v0.1.5" || row.id === "core-003~v0.2.0") {
+        return { ...row, iteration: "v1", iterationSort: [1, 0, ""] };
+      }
+      if (row.id === "core-002~v0.0.1") return { ...row, iteration: undefined, iterationSort: undefined };
+      return row;
+    });
+    serveRunning(() => json({ ...VERSIONS, versions: tied }));
+    render(<StatsRoute />);
+    const older = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    const iterations = (): (string | null)[] =>
+      within(older)
+        .getAllByTestId(statsTestid.runningIteration)
+        .map((cell) => cell.textContent);
+    // Equal keys keep the server's card order; the absent label and key stay last in both directions.
+    expect(order(older)).toEqual(["core-001", "core-003", "core-002"]);
+    expect(iterations()).toEqual(["v1", "v1", "—"]);
+    fireEvent.click(screen.getByTestId(statsTestid.sortDir));
+    expect(order(older)).toEqual(["core-001", "core-003", "core-002"]);
+    expect(iterations()).toEqual(["v1", "v1", "—"]);
   });
 
   it("R4678001 Running shares the Cards tab's filters: the search and the server's cost, and the match type, which it asks the route for", async () => {
@@ -4053,7 +4173,17 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
     const select = screen.getByTestId(statsTestid.sortSelect);
-    expect(within(select).getAllByRole("option").map((option) => option.getAttribute("value"))).toEqual(["name", "games", "tier", "adjustedWinRate", "decisiveness", "winRate", "playRate", "date"]);
+    expect(within(select).getAllByRole("option").map((option) => option.getAttribute("value"))).toEqual([
+      "name",
+      "games",
+      "tier",
+      "adjustedWinRate",
+      "decisiveness",
+      "winRate",
+      "playRate",
+      "date",
+      "iteration",
+    ]);
     expect(select).toHaveValue("adjustedWinRate");
 
     fireEvent.change(select, { target: { value: "name" } });
@@ -4402,6 +4532,210 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
   const MAJOR_TIP =
     "Each card's current version, over the patches since the newest major or since it last changed, whichever is later. Every row starts again at each major, so it has too few games for a tier until games accrue.";
   const HISTORICAL_TIP = "Each card's current version, over every patch since it last changed, across majors.";
+
+  /** One Hall of Fame entry and answer, enough to prove its view replaces the skeleton after a repeated read. */
+  const hallEntry = (before: unknown, after: unknown) => ({
+    before,
+    after,
+    beforeDate: "2026-09-18",
+    afterDate: "2026-11-25",
+    balance: null,
+    changesBetween: null,
+  });
+  const HALL = {
+    pilot: "merged",
+    mode: "all",
+    minSample: 20,
+    bandLow: 0.47,
+    bandHigh: 0.53,
+    broken: [hallEntry(VERSIONS.versions[0], VERSIONS.versions[1])],
+    nerfed: [],
+    buffed: [],
+    changed: [],
+  };
+
+  /**
+   * Makes the selected statistics read unreachable once, answers its loading probe, then holds its repeated read.
+   * The other statistics routes answer normally so the selected surface is the only one still waiting.
+   */
+  function serveRepeated(
+    target: (url: URL) => boolean,
+    answer: unknown,
+    loading: boolean,
+  ): { targetCalls: () => number; loadingCalls: () => number; finish: () => void } {
+    let targets = 0;
+    let probes = 0;
+    let finish: (() => void) | undefined;
+    const cards = {
+      ...MOCK_CARD_STATS_PROVISIONAL,
+      tiers: { center: 0, spread: 0.05, cards: 3, bandLow: 0.45, bandHigh: 0.55 },
+      patches: PATCHES,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (target(url)) {
+          targets += 1;
+          if (targets === 1) return Promise.reject(new TypeError("Failed to fetch"));
+          return new Promise<Response>((resolve) => {
+            finish = () => resolve(json(answer));
+          });
+        }
+        if (url.pathname === "/api/stats/loading") {
+          probes += 1;
+          const body: StatsLoading = {
+            loading,
+            step: loading ? 2 : 0,
+            steps: 3,
+            elapsedMs: loading ? 40_000 : 0,
+            expectedMs: null,
+          };
+          return Promise.resolve(json(body));
+        }
+        if (url.pathname === "/api/stats/versions") return Promise.resolve(json(VERSIONS));
+        if (url.pathname === "/api/stats/hall-of-fame") return Promise.resolve(json(HALL));
+        if (url.pathname.startsWith("/api/stats/cards/")) return Promise.resolve(json(MOCK_DRILL_DOWN));
+        if (url.pathname === "/api/stats/cards") return Promise.resolve(json(cards));
+        return Promise.resolve(json({}));
+      }),
+    );
+    return {
+      targetCalls: () => targets,
+      loadingCalls: () => probes,
+      finish: () => {
+        if (finish === undefined) throw new Error("The repeated statistics read has not started");
+        finish();
+      },
+    };
+  }
+
+  async function showProgress(): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STATS_LOADING_AFTER_MS);
+    });
+  }
+
+  it("R5449000 Major patch running asks again behind its progress bar while the server loads the statistics", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && url.searchParams.get("scope") === "major", MAJOR, true);
+    at("/stats?tab=experimental");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    expectSkeleton(screen.getByText("Loading card statistics…"), "table");
+    expect(screen.queryByText("The card statistics didn't load.")).toBeNull();
+    await showProgress();
+    expect(screen.getByRole("progressbar", { name: "Loading card statistics…" })).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBeGreaterThanOrEqual(1);
+
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.runningTable, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R5449000 Versions asks again behind its progress bar while the server loads the statistics", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && !url.searchParams.has("scope"), VERSIONS, true);
+    at("/stats?tab=experimental&experimental=versions");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    expectSkeleton(screen.getByText("Loading card statistics…"), "table");
+    expect(screen.queryByText("The card statistics didn't load.")).toBeNull();
+    await showProgress();
+    expect(screen.getByRole("progressbar", { name: "Loading card statistics…" })).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBeGreaterThanOrEqual(1);
+
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R5449000 Hall of Fame asks again behind its progress bar while the server loads the statistics", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/hall-of-fame", HALL, true);
+    at("/stats?tab=experimental&experimental=hall");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    expectSkeleton(screen.getByText("Loading card statistics…"), "table");
+    expect(screen.queryByText("The card statistics didn't load.")).toBeNull();
+    await showProgress();
+    expect(screen.getByRole("progressbar", { name: "Loading card statistics…" })).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBeGreaterThanOrEqual(1);
+
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.hallSection, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R5449000 the card drill-down asks again behind its skeleton while the server loads the statistics", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/cards/core-001", MOCK_DRILL_DOWN, true);
+    at("/stats?card=core-001");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    const modal = screen.getByTestId(statsTestid.drillDownModal);
+    expectSkeleton(within(modal).getByText("Loading this card's details…"), "rows");
+    expect(within(modal).queryByText("Details unavailable.")).toBeNull();
+    expect(within(modal).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(repeated.loadingCalls()).toBe(1);
+
+    await act(async () => repeated.finish());
+    expect(await within(modal).findByText("Win rate by patch", undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R5449000 Versions keeps its error and Retry when the server is not loading the statistics", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && !url.searchParams.has("scope"), VERSIONS, false);
+    at("/stats?tab=experimental&experimental=versions");
+    render(<StatsRoute />);
+
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBe(1);
+  });
+
+  it("R5449000 Hall of Fame keeps its error and Retry when the server is not loading the statistics", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/hall-of-fame", HALL, false);
+    at("/stats?tab=experimental&experimental=hall");
+    render(<StatsRoute />);
+
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.hallSection, undefined, SLOW)).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBe(1);
+  });
+
+  it("R5449000 Hall of Fame shows and retries an ordinary versions error", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && !url.searchParams.has("scope"), VERSIONS, false);
+    at("/stats?tab=experimental&experimental=hall");
+    render(<StatsRoute />);
+
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.hallSection, undefined, SLOW)).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBe(1);
+  });
+
+  it("R5449000 the unavailable play-version dialog offers Retry and reads the versions again", async () => {
+    const repeated = serveRepeated((url) => url.pathname === "/api/stats/versions" && !url.searchParams.has("scope"), VERSIONS, false);
+    at("/stats?card=core-001&version=v0.1.5");
+    render(<StatsRoute />);
+
+    const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
+    expect(await within(modal).findByText("Details unavailable.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(within(modal).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
+    await act(async () => repeated.finish());
+    expect(await screen.findByTestId(statsTestid.versionDrillDown, undefined, SLOW)).toBeInTheDocument();
+    expect(repeated.loadingCalls()).toBe(1);
+  });
 
   it("R5040000 the Segmented reads Major patch running, Historical and Versions, the first pressed, and each running view's tooltip says what it pools", async () => {
     at("/stats?tab=experimental");

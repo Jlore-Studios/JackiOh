@@ -1115,6 +1115,7 @@
     inset 0 0 0 2px color-mix(in srgb, var(--radiant, var(--pal-gold-300)) 95%, var(--pal-white)),
     inset 0 0 16px 4px color-mix(in srgb, var(--radiant, var(--pal-gold-300)) 60%, transparent);
   animation: fx-shield-pulse 2.6s ease-in-out infinite alternate;
+  animation-play-state: var(--loop-play, running);
 }
 
 /* The pop: during its own divineShieldLost entry the cocoon flashes and bursts outward. */
@@ -1295,6 +1296,8 @@
   background: radial-gradient(circle, rgb(190 238 255 / 55%), transparent 70%);
   pointer-events: none;
   animation: fx-hindered-glint 1.6s ease-in-out infinite alternate;
+  /* R5389000: still until its tray holds a loop slot (Board.tsx's ManaTray), even before the view reaches the tray. */
+  animation-play-state: var(--loop-play, paused);
 }
 
 /* ------------------------------------------------------------ brand: a mark lands (R437) --- */

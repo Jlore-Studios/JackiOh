@@ -1082,6 +1082,8 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "classicplus-016",
             "classicplus-025",
             "classicplus-053",
+            // R5482001: C+ #54 Book of Books, Lucky 1 on its Radiant face since issue #5482.
+            "classicplus-054",
             "classicplus-065",
             "classicplus-066",
             "meditative-036",
@@ -1092,11 +1094,15 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
         pool.extend(landed(&[CATBOY_MAID]));
         // R1857000: and since its release, the Stinkyscape set's #77 Yuma, #112 Job Application, #145
         // Fortify Flesh, #153 Stimmycheck and its two Scanning Probes, #166 and #167; and since #2521
-        // its three Flaks, #53, #57 and #61, whose Radiant faces print Lucky 1 (R2521001).
+        // its three Flaks, #53, #57 and #61, whose Radiant faces print Lucky 1 (R2521001); and since #5382 its
+        // Miners v3 to v5, #64 to #66, which print Lucky (R5382003).
         pool.extend(landed(&[
             "stinkyscape-053",
             "stinkyscape-057",
             "stinkyscape-061",
+            "stinkyscape-064",
+            "stinkyscape-065",
+            "stinkyscape-066",
             "stinkyscape-077",
             "stinkyscape-112",
             "stinkyscape-145",
@@ -1212,13 +1218,12 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "stinkyscapeplus-115",
     ];
     /// The Felinors vs Humans release (#5222): its printed 1/1 Units, #112.1 Recursion Module among them
-    /// after its card, in the catalog order.
+    /// after its card, in the catalog order; #84 𓃠 left them as a 3/1 in issue #5482 (R5482008).
     const FELINORS_VS_HUMANS_ONE_ONES: &[&str] = &[
         "felinorsvshumans-011",
         "felinorsvshumans-035",
         "felinorsvshumans-047",
         "felinorsvshumans-076",
-        "felinorsvshumans-084",
         "felinorsvshumans-097",
         "felinorsvshumans-101",
         "felinorsvshumans-112-1",

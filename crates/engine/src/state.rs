@@ -564,7 +564,8 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub enters_evolved: Option<bool>,
-    /// R3546000: fills four zones; stamped as it enters the field, fixed there, taken off by R78's reset.
+    /// R3546000: fills four zones; stamped as it enters the field, or as a Fuse that keeps it makes it GIGA
+    /// (R5359000); fixed there otherwise; taken off by R78's reset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub giga: Option<bool>,
@@ -2124,6 +2125,12 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub slashed_lane: Option<i32>,
+    /// R5482004: the players a Radiant S+ #78 marked, in the order it marked them: each Spell of theirs
+    /// that a slashed board would cast on one half is cast on both, the Left first. Absent until one is
+    /// marked (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub both_halves: Option<Vec<PlayerId>>,
     /// R3554007: how many damage chains have been made (S+ #7 Churnwalker), so the next stamps a
     /// fresh id. Absent until the first is made (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2526,6 +2533,12 @@ pub struct HeldCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub exile_on_release: Option<bool>,
+    /// R5347000: a card only its holder's Death brings back (`effects::hold::summon_held_beneath`, S #135.1
+    /// Sack's "Death: Summon the Unit stuffed into this"): a holder gone any other way leaves it exiled.
+    /// Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub at_death: Option<bool>,
 }
 
 /// B5 E4: a card as a play record names it — the definition and the face it was played with.
@@ -3374,6 +3387,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         warhero_worth: None,
         black_hole: None,
         slashed_lane: None,
+        both_halves: None,
         chains_made: None,
         hand_meets: None,
         radiance_lends: None,

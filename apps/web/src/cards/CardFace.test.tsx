@@ -1169,6 +1169,39 @@ describe("R503: the set mark and a token's printed rarity", () => {
 
 /* R1382 */
 
+describe("R5375000: a tags line of two chips or more prints each tag short", () => {
+  const withTags = (tags: readonly Tag[], chinese = false): HTMLElement => {
+    const card: CardDef = { ...def("core-002"), tags: [...tags] };
+    return renderFace({ defId: card.id, def: card, radiant: false, chinese });
+  };
+  const chips = (cf: HTMLElement): HTMLElement[] => [...cf.querySelectorAll<HTMLElement>(".cf-tags > .cf-tag")];
+
+  it("R5375000 Profe Yates' four tags print short, each its whole word as the tooltip, and its tags are unchanged", () => {
+    const tags: Tag[] = ["Human", "Felinor", "Catalyst", "Acclaimed"];
+    const printed = chips(withTags(tags));
+    expect(printed.map((chip) => chip.textContent)).toEqual(["Hmn", "Feli", "Cata", "Accl"]);
+    expect(printed.map((chip) => chip.getAttribute("title"))).toEqual(tags);
+    expect(printed.map((chip) => chip.getAttribute("data-tag"))).toEqual(tags);
+    const model = faceModel({ defId: "core-002", def: { ...def("core-002"), tags }, radiant: false });
+    expect(model.tags).toEqual(tags);
+    expect(model.tagChips.map((chip) => chip.full)).toEqual(tags);
+  });
+
+  it("R5375000 the Automa families drop Automa", () => {
+    expect(chips(withTags(["Mindustrial", "Automa-α", "Automa-δ"])).map((chip) => chip.textContent)).toEqual(["Mind", "α", "δ"]);
+  });
+
+  it("R5375000 one tag prints whole with no tooltip, and a Chinese face keeps its words", () => {
+    const [human] = chips(withTags(["Human"]));
+    expect(human?.textContent).toBe("Human");
+    expect(human).not.toHaveAttribute("title");
+    cleanup();
+    const zh = chips(withTags(["Human", "AI"], true));
+    expect(zh.map((chip) => chip.textContent)).toEqual([CHINESE_TERMS.tags.Human, CHINESE_TERMS.tags.AI]);
+    expect(zh.map((chip) => chip.getAttribute("title"))).toEqual([null, null]);
+  });
+});
+
 describe("R1382: a card with every tribal tag prints All Tribes", () => {
   const withTags = (tags: readonly Tag[], chinese = false): HTMLElement => {
     const card: CardDef = { ...def("core-002"), tags: [...tags] };
@@ -1182,9 +1215,10 @@ describe("R1382: a card with every tribal tag prints All Tribes", () => {
     expect(printed(all)).toEqual(["All Tribes"]);
     expect(one(all, ".cf-tag").getAttribute("data-tag")).toBe("All Tribes");
     cleanup();
-    expect(printed(withTags(["Wincon", ...TRIBAL_TAGS]))).toEqual(["All Tribes", "Wincon"]);
+    // R5375000: two chips or more print each tag short; All Tribes keeps its words.
+    expect(printed(withTags(["Wincon", ...TRIBAL_TAGS]))).toEqual(["All Tribes", "Win"]);
     cleanup();
-    expect(printed(withTags(TRIBAL_TAGS.slice(1)))).toEqual(["Felinor", "KY", "CN", "Jlockeed"]);
+    expect(printed(withTags(TRIBAL_TAGS.slice(1)))).toEqual(["Feli", "KY", "CN", "Jlck"]);
     cleanup();
     expect(printed(withTags(["Human"]))).toEqual(["Human"]);
   });

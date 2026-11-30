@@ -2,6 +2,8 @@
 // Cues measure anchors when firing (a frame's due effect cues read before any of them mounts, #3633) and expire from scheduled due time; frames loop only while active work remains.
 // R4493001: on a phone (or a device with little memory) a due takeover takes the fullest form that keeps the layers its
 // mounted and coming DOM cues hold within FX_PHONE_LAYER_BUDGET_MB (layers.ts), never dropping a main beat (R3351000).
+// R5390000: given `timers`, a quiet board is sampled too: a timer opens one short window of frames every
+// FX_STEADY_INTERVAL_MS, judged as a busy window is, and no frame is requested between windows.
 
 import { createCanvasFx } from "./canvasFx.ts";
 import {
@@ -22,6 +24,7 @@ import {
   FX_PARTICLE_CAP_MOBILE,
   FX_PHONE_FRAME_BUDGET_MS,
   FX_STARSHIP_RAM_TURN_DEG,
+  FX_STEADY_INTERVAL_MS,
 } from "./constants.ts";
 import { dropPointOfTestid } from "../game/drag/landing.ts";
 import { landingBox, mountDomEffect, mountHold, type DomEffect } from "./dom.ts";
@@ -41,6 +44,7 @@ import type {
   FxFrameSource,
   FxShakeSink,
   FxStageCue,
+  FxTimers,
   FxVisibility,
 } from "./types.ts";
 
@@ -64,6 +68,8 @@ export type FxDirectorOptions = {
   viewport?: FxViewportEvents;
   /** R4493001: the device the layer budget reads, at each frame that fires a takeover; absent, no budget (the board's layer passes `readDevice`). */
   device?: () => FxDevice;
+  /** R5390000: the timer that opens a steady-state window on a quiet board (the board's layer passes `defaultTimers()`); absent, no steady sampling. */
+  timers?: FxTimers;
 };
 
 export type FxViewportEvents = { subscribe(listener: () => void): () => void };
@@ -91,9 +97,10 @@ export type FxDirector = {
   particles(): number;
   capacity(): number;
   /**
-   * R3351000: the shed stage the adaptive cap has reached: 0 full, 1 motes, 2 far auras, 3 the
-   * moving faces past the pointer's own. The effects layer reads it through `shed.ts`. Every
-   * viewport's director publishes stages past full on slow windows (R3606000).
+   * R5390000: the shed stage the adaptive cap has reached: 0 full, 1 loops capped, 2 loops still,
+   * 3 motes, 4 far auras, 5 the moving faces past the pointer's own. The effects layer reads it
+   * through `shed.ts`. Every viewport's director publishes stages past full on slow windows
+   * (R3606000), a quiet board's steady-state windows included.
    */
   shedLevel(): number;
   dispose(): void;
@@ -120,6 +127,14 @@ function defaultViewport(): FxViewportEvents {
         window.removeEventListener("resize", listener, options);
       };
     },
+  };
+}
+
+/** R5390000: the window's `setTimeout`/`clearTimeout`, for the board's layer to pass the director. */
+export function defaultTimers(): FxTimers {
+  return {
+    set: (callback, ms) => window.setTimeout(callback, ms),
+    clear: (handle) => window.clearTimeout(handle),
   };
 }
 
@@ -212,12 +227,19 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
   // R3674000: a moment's run, FX_ADAPT_MOMENT_WINDOW frames at a time from the start of each window.
   let momentCount = 0;
   let momentSum = 0;
+  // R5390000: the steady-state sampling's timer (null while none is armed: test a handle against null, never by
+  // truthiness, as 0 is a handle) and whether a window it opened is still running.
+  const timers = options.timers;
+  let steadyTimer: number | null = null;
+  let steadyOpen = false;
 
   const resetWindow = (): void => {
     windowCount = 0;
     windowSum = 0;
     momentCount = 0;
     momentSum = 0;
+    // A window ends when it completes or trips, so a steady window's loop stops with it.
+    steadyOpen = false;
   };
 
   const setCap = (next: number): void => {
@@ -253,10 +275,10 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
     }
     if (windowSum > FX_ADAPT_WINDOW * slowMs) {
       setCap(Math.max(FX_PARTICLE_CAP_MIN, Math.floor(cap / 2)));
-      // R3606000: a slow window sheds one stage deeper — motes, then far auras, then
-      // faces — on the same trip that lowers the cap, and a set piece's beats never shed (they
-      // are DOM cues with no particle counts, so emission scaling cannot touch them). R3674000:
-      // one stage a frame, so not again when a moment's run shed on this one.
+      // R3606000: a slow window sheds one stage deeper — R5390000: the looping decorations capped, then
+      // still, then motes, far auras and faces — on the same trip that lowers the cap, and a set piece's
+      // beats never shed (they are DOM cues with no particle counts, so emission scaling cannot touch
+      // them). R3674000: one stage a frame, so not again when a moment's run shed on this one.
       if (!momentShed) setShedLevel(shedStage() + 1);
       healthyWindows = 0;
       resetWindow();
@@ -649,8 +671,10 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
     return out;
   };
 
-  // R3351000: a shed stage keeps the loop alive, so healthy windows drain a stranded level back
-  // to full on an idle board instead of freezing faces for the rest of the session.
+  // R3351000: a shed stage keeps the loop alive, so healthy windows drain a stranded level back to full on
+  // an idle board instead of freezing faces for the rest of the session. R5390000: only for a director with
+  // no steady timers (the pack opening's, the stat showcase's, the dev page's); a board's steady windows drain
+  // it one window of frames at a time, so its loop stops between windows.
   const hasWork = (): boolean =>
     pending.length > 0 ||
     mounted.length > 0 ||
@@ -658,10 +682,14 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
     particles.alive() > 0 ||
     canvasFx.alive() > 0 ||
     shake.active() ||
-    shedStage() > 0;
+    (timers === undefined && shedStage() > 0);
 
   const onFrame = (frame: FxFrame): boolean => {
-    if (pausedAt !== null) return false;
+    if (pausedAt !== null) {
+      // A paused director judges no frame, so a steady window it had open is over.
+      steadyOpen = false;
+      return false;
+    }
     const at = frame.now;
 
     if (pending.length > 0) {
@@ -711,7 +739,7 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
 
     adapt(frame);
 
-    return hasWork();
+    return hasWork() || steadyOpen;
   };
 
   /** Drops every effect but the stage's: the pending cues, the mounted ones, the canvas and the shake. */
@@ -738,9 +766,43 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
     visibility,
     now,
     onFrame,
-    // Drop stale hidden-tab cues rather than replay a visual backlog.
-    onResume: clear,
+    // Drop stale hidden-tab cues rather than replay a visual backlog. R5390000: a window a hidden page cut short is over,
+    // and the quiet board is sampled again from now.
+    onResume: () => {
+      steadyOpen = false;
+      clear();
+      armSteady();
+    },
   });
+
+  // R5390000: one timer at a time opens a steady window of frames on a quiet board and re-arms itself, so
+  // between windows nothing is requested. The loop already samples while it runs, and a paused director's
+  // frames judge nothing, so those windows are not opened. A timer that fires while the page is hidden opens
+  // nothing and does not re-arm: the loop's resume does, so the director holds the one visibility subscription.
+  function armSteady(): void {
+    if (timers === undefined || disposed || steadyTimer !== null || visibility.hidden()) return;
+    steadyTimer = timers.set(sampleSteady, FX_STEADY_INTERVAL_MS);
+  }
+  function sampleSteady(): void {
+    steadyTimer = null;
+    if (disposed) return;
+    if (visibility.hidden()) {
+      steadyOpen = false;
+      return;
+    }
+    if (!loop.running() && pausedAt === null && !steadyOpen) {
+      resetWindow();
+      steadyOpen = true;
+      loop.wake();
+    }
+    armSteady();
+  }
+  const cancelSteady = (): void => {
+    steadyOpen = false;
+    if (timers !== undefined && steadyTimer !== null) timers.clear(steadyTimer);
+    steadyTimer = null;
+  };
+  armSteady();
 
   const unsubscribeViewport = (options.viewport ?? defaultViewport()).subscribe(() => {
     if (disposed || staged.length === 0) return;
@@ -813,9 +875,10 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
       if (disposed) return;
       clear();
       // R3351000: the shed level is one module-wide shared stage, so a disposed director leaves it
-      // full — otherwise every face past stage 3 stays still for the rest of the session.
+      // full — otherwise every decoration and face stays held for the rest of the session (R5390000).
       setShedLevel(SHED_FULL);
       disposed = true;
+      cancelSteady();
       unsubscribeViewport();
       loop.dispose();
     },

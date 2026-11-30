@@ -30,6 +30,16 @@ pub const SERIES_PICK_SECONDS: i64 = 60;
 /// turn. A plain Temporary is Temporary 1; the face model's Temporary badge counts above it (`face/state.rs`).
 pub const TEMPORARY_LAST_COUNT: i32 = 1;
 
+/// #5375, R5375000: a frame that prints at least this many tag chips prints each in its short form
+/// (`face/model.rs` `tag_short`), "Hmn" for Human; one chip prints its tag whole.
+pub const TAG_SHORT_FROM_CHIPS: usize = 2;
+/// #5375, R5375000: the most characters a tag's short form runs to, so [`TAG_ROW_MOST_CHIPS`] short chips fit
+/// the tag row.
+pub const TAG_SHORT_MAX_CHARS: usize = 4;
+/// #5375, R5375000: the most tag chips the row holds in short form, the most a catalog card prints (Stinkyscape+
+/// #4 Profe Yates' four); a card printing more needs its face checked first.
+pub const TAG_ROW_MOST_CHIPS: usize = 4;
+
 /// Glitch (issue #170, SPEC §7) prints corrupted words (`face/glitch.rs`): the fixed seed every host jumbles with,
 /// so every client prints the same jumble.
 pub const GLITCH_SEED: u32 = 170;

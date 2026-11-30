@@ -602,6 +602,8 @@ export type FxPlanEnv = {
 };
 
 export type FxFrameSource = { request(callback: (timestampMs: number) => void): number; cancel(handle: number): void };
+/** R5390000: the timer the director's steady-state sampling uses (the layer's `setTimeout`/`clearTimeout`); a test's fake fires it by hand. */
+export type FxTimers = { set(callback: () => void, ms: number): number; clear(handle: number): void };
 export type FxVisibility = { hidden(): boolean; subscribe(listener: () => void): () => void };
 export type FxShakeOffset = { x: number; y: number; angle: number };
 /** Where the shake goes. The default writes CSS `translate`/`rotate` on the board (S8). */

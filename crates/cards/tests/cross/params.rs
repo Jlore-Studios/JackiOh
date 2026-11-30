@@ -34,12 +34,13 @@ fn is_word(byte: u8) -> bool {
 
 /// `\b<number> <noun>\b` for a number `accept` takes and a noun of `nouns`: a run of digits that starts at a
 /// word boundary, one space, the noun, and a word boundary after it (the hand-written form of the two regular
-/// expressions R482's last check uses; there is no regex crate).
+/// expressions R482's last check uses; there is no regex crate). A number after a slash is a stat pair's
+/// health ("random 1/1 Units", M #51 Devin Bot's since issue #5347 declared its Overload), never a count.
 fn number_then_noun(text: &str, accept: impl Fn(&str) -> bool, nouns: &[&str]) -> bool {
     let bytes = text.as_bytes();
     let mut at = 0;
     while at < bytes.len() {
-        if !bytes[at].is_ascii_digit() || (at > 0 && is_word(bytes[at - 1])) {
+        if !bytes[at].is_ascii_digit() || (at > 0 && (is_word(bytes[at - 1]) || bytes[at - 1] == b'/')) {
             at += 1;
             continue;
         }
@@ -397,7 +398,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         // R1748003), C #37's `flashback`, the base face's alone since issue #4440 (R4154202), and the
         // Meditative set's own, which §8.8 tunes "on the base face only": M #14's draws, M #37's surcharge
         // (R1748003), M #49.1's picks (#529) and M #76's marks (and M #10's price from issue #4154,
-        // R4154211, until issue #4440 took it away). The held sets join batch by batch (Meditative+, R1178000; Stinkyscape, R1857000;
+        // R4154211, until issue #4440 took it away), and M #6's bonus since issue #5347 (R5347005). The held sets join batch by batch (Meditative+, R1178000; Stinkyscape, R1857000;
         // Training Grounds, R2194000, its snapshots' among them, R2195003): each number is held to the rule
         // above; the pinned lists are the shipped.
         base_only.retain(|entry| {
@@ -417,6 +418,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         assert_eq!(
             meditative,
             vec![
+                "meditative-006 bonus".to_string(),
                 "meditative-014 draws".to_string(),
                 "meditative-037 surcharge".to_string(),
                 "meditative-049-1 picks".to_string(),
@@ -578,6 +580,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("core-023", KEYWORD),
         // R5236006: Core #79 Twinspell's base face prints Durability 1 since issue #5236.
         ("core-079", KEYWORD),
+        // R5347003: S+ #61.1 Shawarma Law's Brittle 4, both faces' since issue #5347.
+        ("stinkyscapeplus-061-1", KEYWORD),
         // R2195003: the snapshot of Core #23, TG #49 (TG #50's numbers are declared since issue #4665).
         ("traininggrounds-049", KEYWORD),
         ("classic-023", KEYWORD),
@@ -630,7 +634,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("classicplus-043", PRICE),
         ("meditative-004", PRICE),
         ("meditative-021", PRICE),
-        ("meditative-037", PRICE),
         ("meditative-046", PRICE),
         ("meditative-081", PRICE),
         ("meditativeplus-003", PRICE),
@@ -650,7 +653,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         // R3535001: the held Stinkyscape+ set's costs, thresholds and launch prices, which no
         // Buff or Nerf moves (S+ #24's and #138's and #139's embiggen lines; #39's, #52's, #53's,
         // #57's, #59's, #68's, #69.1's, #75.1's, #82's, #97's, #98's, #103's, #104's, #128's,
-        // #129's, #130's and #131's Tribute counts, #142's, #155's and #166's).
+        // #129's Tribute counts, #142's, #155's and #166's; #130 and #131 print no Tribute since issue #5382).
         ("stinkyscapeplus-024", PRICE),
         ("stinkyscapeplus-039", PRICE),
         ("stinkyscapeplus-052", PRICE),
@@ -674,8 +677,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("infiniteassault-103", PRICE),
         ("stinkyscapeplus-128", PRICE),
         ("stinkyscapeplus-129", PRICE),
-        ("stinkyscapeplus-130", PRICE),
-        ("stinkyscapeplus-131", PRICE),
         ("stinkyscapeplus-138", PRICE),
         ("stinkyscapeplus-139", PRICE),
         ("stinkyscapeplus-142", PRICE),
@@ -724,6 +725,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("core-031", FORMULA),
         ("core-070", FORMULA),
         ("classicplus-053", FORMULA),
+        // R5482001: C+ #54 Book of Books' "1-2", one roll of the count, and its Radiant face's Lucky 1.
+        ("classicplus-054", FORMULA),
         // R3535001: S+ #87's 3X stats, a term of a formula (#162's Combo X gains are on a
         // Unit, which R1748003 does not hold to this).
         ("stinkyscapeplus-087", FORMULA),

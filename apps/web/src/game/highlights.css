@@ -78,11 +78,13 @@
 .card[data-glow="ready"]:not([data-selected="true"]):not([data-animating]):not([data-condition-active="true"])::before {
   box-shadow: inset 0 0 12px 2px color-mix(in srgb, var(--glow-ready) 60%, transparent);
   animation: glow-breathe-ready calc(1.8s * var(--anim-scale, 1)) var(--ease-in-out) infinite alternate;
+  animation-play-state: var(--loop-play, running);
 }
 
 .card[data-glow="ready"][data-condition-active="true"]:not([data-selected="true"]):not([data-animating])::before {
   box-shadow: inset 0 0 14px 3px color-mix(in srgb, var(--glow-condition) 65%, transparent);
   animation: glow-breathe-condition calc(1.4s * var(--anim-scale, 1)) var(--ease-in-out) infinite alternate;
+  animation-play-state: var(--loop-play, running);
 }
 
 @keyframes glow-breathe-ready {

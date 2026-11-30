@@ -57,7 +57,7 @@ begin
   raise notice 'OK (CHECK 1): all % public tables have RLS enabled', total;
 end $$;
 
-\echo '=== CHECK 2: the 84 tables of migrations 0001-0097 ==='
+\echo '=== CHECK 2: the 86 tables of migrations 0001-0105 ==='
 select count(*) as public_tables from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public' and c.relkind = 'r';
@@ -92,12 +92,13 @@ declare
   -- daily_invites, daily_notify and push_subscriptions (0089, SPEC §9.13, #3727), and a private
   -- lobby's lobbies (0090, R3730000), and the player mail's daily_email_days (0092, #3843), and the
   -- in-game notification feed's notifications (0093, R4039000), and the live co-op matches'
-  -- duos_match_checkpoints (0097, #4169).
+  -- duos_match_checkpoints (0097, #4169), and the card statistics' kept answers, stats_answers, and
+  -- the totals' generation, stats_totals_generation (0105, R5364000).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
   -- 0076 and 0079 add no table, 0082 drops custom_cards, which 0037 had added, and 0083, 0084, 0085, 0087, 0088 and
-  -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101 and 0102.
+  -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102, 0103 and 0104.
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[
@@ -115,7 +116,8 @@ declare
     'news_claims', 'news_posts', 'notifications', 'player_settings',
     'player_stats', 'practice_claim_counts', 'practice_seeds', 'presence', 'profiles', 'push_subscriptions', 'quest_grants', 'quest_schedules', 'rated_games', 'rating_grants', 'record_totals',
     'replay_shares', 'results',
-    'season_ranks', 'seasons', 'series', 'set_track_grants', 'set_tracks', 'terms_acceptances', 'tickets',
+    'season_ranks', 'seasons', 'series', 'set_track_grants', 'set_tracks', 'stats_answers', 'stats_totals_generation',
+    'terms_acceptances', 'tickets',
     'trios', 'tutorial_progress', 'wallets'];
   actual  text[];
   missing text[];
@@ -938,61 +940,23 @@ begin
     array_length(expected, 1);
 end $$;
 
-\echo '=== CHECK 18 (R278): the cards tag check admits every catalog tag, Jlockeed, Book, Pancake, AI, Plague, Catalyst, Prime, Acclaimed, Wincon, Potion, Terminus, Quest, Otherworldly, Other-Origins, Jelly Bean, Drone Core, Weapon, War Doctrine, Swarm and Legacy included, and refuses any other ==='
-\echo '### R1411: cards_tags_check admits Wincon and a Meditative row as seed-catalog writes it ###'
-\echo '### R1178000: cards_tags_check admits Potion and a Meditative+ row as seed-catalog writes it ###'
-\echo '### R1837000: cards_tags_check admits the five tags #1837 puts on shipped cards, rows as seed-catalog writes them ###'
-\echo '### R1857000: cards_tags_check admits the four Stinkyscape tags and rows of the set as seed-catalog writes them ###'
-\echo '### R2511000: cards_tags_check admits Legacy and a Training Grounds Legacy card as seed-catalog writes it ###'
--- 0002's cards_tags_check had no 'Jlockeed', so `db:seed-catalog` failed on #13 and #14; 0010
--- re-adds the check with it, 0015 with patch v0.2.0's Book, Pancake and AI (B2.4), 0020 with the
--- mechanics patch's Plague, 0026 with patch v0.2.Y's Catalyst, Prime and Acclaimed, 0030 with
--- the Meditative set's Wincon (R1411), 0043 with the Meditative+ set's Potion (R1178000), 0058
--- with #1837's Terminus, Quest, Otherworldly, Other-Origins and Jelly Bean (R1837000), and 0065
--- with the Stinkyscape set's Drone Core, Weapon, War Doctrine and Swarm (R1857000), and 0069 with
--- the Training Grounds Legacy cards' Legacy (R2511000), and 0070 with #2521's Resource and
--- Faction, and 0083 with #3038's Starship (R3038000), and 0087 with #3535's Mindustrial, Mineral,
--- Automa-α, Automa-β, Automa-γ, Automa-δ, Automa-Ω, Automa-ζ and Paperclip (R3535002), and 0099
--- with #4577's nine (R4577001), Hallucination, Overclock, Batch, Recursion, Jailbreak, Firewall,
--- Scraper, Singularity and Commander, and 0102 with #5235's three (R5235002), Plagiarized,
--- Roblox-Tool and Golem. Each probe row is removed before the next, and each probe
--- runs in a block of its own, so later checks see only the cards CHECK 10 seeded.
+\echo '=== CHECK 18 (R278): the cards table keeps no tag list; rows as seed-catalog writes them and a tag no migration names are accepted ==='
+\echo '### R1411: a Wincon row and a Meditative token as seed-catalog writes them are accepted ###'
+\echo '### R1178000: a Potion row and a Meditative+ token as seed-catalog writes them are accepted ###'
+\echo '### R1837000: rows carrying the five tags #1837 puts on shipped cards are accepted ###'
+\echo '### R1857000: rows carrying the four Stinkyscape tags are accepted ###'
+\echo '### R2511000: a Training Grounds Legacy card as seed-catalog writes it is accepted ###'
+\echo '### R5382000: a Losecon token as seed-catalog writes Last Word is accepted ###'
+\echo '### R5435000: no cards_tags_check is left, and a tag no migration names is accepted ###'
+-- 0104 drops cards_tags_check (R5435000), and `seed-catalog` checks tags against the engine's Tag::ALL.
+-- Each probe row is removed before the next, and each probe runs in a block of its own,
+-- so later checks see only the cards CHECK 10 seeded.
 do $$
-declare
-  -- The `Tag` union in crates/engine/src/wire/catalog_types.rs, in its order.
-  catalog_tags constant text[] := array[
-    'Human', 'Felinor', 'KY', 'CN', 'Fruit', 'Call to Chaos', 'Quickdraw', 'Jlockeed', 'Book', 'Pancake',
-    'AI', 'Plague', 'Catalyst', 'Prime', 'Acclaimed', 'Wincon', 'Potion', 'Terminus', 'Quest',
-    'Otherworldly', 'Other-Origins', 'Jelly Bean', 'Drone Core', 'Weapon', 'War Doctrine', 'Swarm',
-    'Legacy', 'Resource', 'Faction', 'Starship', 'Mindustrial', 'Mineral', 'Automa-α', 'Automa-β',
-    'Automa-γ', 'Automa-δ', 'Automa-Ω', 'Automa-ζ', 'Paperclip', 'Hallucination', 'Overclock',
-    'Batch', 'Recursion', 'Jailbreak', 'Firewall', 'Scraper', 'Singularity', 'Commander',
-    'Plagiarized', 'Roblox-Tool', 'Golem', 'Token'];
-  tag      text;
-  refused  boolean;
 begin
-  foreach tag in array catalog_tags loop
-    begin
-      insert into public.cards (id, card_index, name, set_id, type, tags, rarity, token, cost,
-                                catalog_version)
-      values ('check18-probe', '18', 'Check 18 probe', 'Core', 'Unit', array[tag], 'Common', false,
-              '1'::jsonb, 'core-1');
-    exception when check_violation then
-      raise exception 'FAIL (CHECK 18): cards_tags_check refuses the catalog tag %', tag;
-    end;
-    delete from public.cards where id = 'check18-probe';
-  end loop;
-
-  -- All fifty-two on one card: `<@` holds for the whole list, not only one tag at a time.
-  begin
-    insert into public.cards (id, card_index, name, set_id, type, tags, rarity, token, cost,
-                              catalog_version)
-    values ('check18-probe', '18', 'Check 18 probe', 'Core', 'Unit', catalog_tags, 'Common', false,
-            '1'::jsonb, 'core-1');
-  exception when check_violation then
-    raise exception 'FAIL (CHECK 18): cards_tags_check refuses a card carrying all fifty-two tags';
-  end;
-  delete from public.cards where id = 'check18-probe';
+  if exists (select 1 from pg_constraint
+              where conrelid = 'public.cards'::regclass and conname = 'cards_tags_check') then
+    raise exception 'FAIL (CHECK 18): cards_tags_check is still on public.cards (R5435000)';
+  end if;
 
   -- A row as `seed-catalog` writes Meditative #8 Reach the Summit, a Wincon Spell of the
   -- Meditative set, and a token of the set's (#39.1, a Field Spell) are admitted: no check names a
@@ -1073,27 +1037,35 @@ begin
   end;
   delete from public.cards where id = 'check18-probe';
 
-  -- A near miss is still refused: the check was widened by one name, not dropped.
-  refused := false;
+  -- A row as `seed-catalog` writes Stinkyscape #4.4 Last Word, a Terminus and Losecon token Trap, is
+  -- accepted (R5382000).
   begin
     insert into public.cards (id, card_index, name, set_id, type, tags, rarity, token, cost,
                               catalog_version)
-    values ('check18-probe', '18', 'Check 18 probe', 'Core', 'Unit', array['Jlocked'], 'Common',
-            false, '1'::jsonb, 'core-1');
+    values ('check18-probe-token', '4.4', 'Check 18 probe token', 'Stinkyscape', 'Trap',
+            array['Terminus', 'Losecon', 'Token'], 'Token', true, '4'::jsonb, 'core-1');
   exception when check_violation then
-    refused := true;
+    raise exception 'FAIL (CHECK 18): a row carrying the Losecon tag was refused (R5382000)';
   end;
-  if not refused then
-    delete from public.cards where id = 'check18-probe';
-    raise exception 'FAIL (CHECK 18): cards_tags_check admitted the unknown tag Jlocked';
-  end if;
+  delete from public.cards where id = 'check18-probe-token';
 
-  if exists (select 1 from public.cards where id in ('check18-probe', 'check18-probe-token')) then
+  -- A tag no migration names is accepted: the next tag the engine adds seeds with no migration
+  -- (R5435000).
+  begin
+    insert into public.cards (id, card_index, name, set_id, type, tags, rarity, token, cost,
+                              catalog_version)
+    values ('check18-probe', '18', 'Check 18 probe', 'Core', 'Unit', array['Tag-No-Migration-Names'],
+            'Common', false, '1'::jsonb, 'core-1');
+  exception when check_violation then
+    raise exception 'FAIL (CHECK 18): a tag no migration names was refused (R5435000)';
+  end;
+  delete from public.cards where id = 'check18-probe';
+
+  if exists (select 1 from public.cards where id like 'check18-probe%') then
     raise exception 'FAIL (CHECK 18): the probe row was left behind';
   end if;
 
-  raise notice 'OK (CHECK 18): all % catalog tags admitted, alone and together; an unknown tag refused',
-    array_length(catalog_tags, 1);
+  raise notice 'OK (CHECK 18): no tag check on public.cards; every probe row and a tag no migration names accepted';
 end $$;
 
 \echo '=== CHECK 19: every foreign key in public, but those into the catalog, has an index that leads with its columns ==='

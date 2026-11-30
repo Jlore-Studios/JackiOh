@@ -47,6 +47,11 @@
         "en": "Cry: Place {tokens|Plague Counter|Plague Counters} on this.\nActivate: Spend one to summon a Radiant Right-house defender or Wrong-House Attacker."
       }
     },
+    "classicplus-019": {
+      "radiant": {
+        "en": "Summon the five Radiant Losers in zones 1 to 5, skipping full or Locked ones. Trigger Mid Loser's Cry."
+      }
+    },
     "classicplus-019-2": {
       "radiant": {
         "en": "Can't attack\nEnd of turn: Attack a random enemy Unit. A kill across from your Bot Loser is its kill."
@@ -54,7 +59,7 @@
     },
     "classicplus-042-1": {
       "radiant": {
-        "en": "Activate: Gain {mana} mana. Heal your hero {heal}. Your opponent discards {discards}. Add a Radiant Book, KY, Legendary and (4) Cost card at ({setCost})."
+        "en": "Activate: Gain {mana} mana. Heal your hero {heal}. Your opponent discards {discards}. Add a Radiant Book, Radiant KY, Radiant Legendary and Radiant (4) Cost card at ({setCost})."
       }
     },
     "classicplus-037": {
@@ -438,12 +443,20 @@
         "en": "Lucky 1\nStart of turn: Gain {mana} mana, draw {card|card|cards}.\nEnd of turn: {chance}% to blow up, {damage} to your hero. Activate: Discard a Thorium: skip it."
       }
     },
-    "stinkyscapeplus-061-1": {
+    "stinkyscapeplus-009": {
       "base": {
-        "en": "End of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more."
+        "en": "Starship Piece\nActivate: A Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
       },
       "radiant": {
-        "en": "End of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more. Yours eat one."
+        "en": "Starship Piece\nActivate: A Radiant Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
+      }
+    },
+    "stinkyscapeplus-061-1": {
+      "base": {
+        "en": "Brittle 4\nEnd of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more."
+      },
+      "radiant": {
+        "en": "Brittle 4\nEnd of turn: Shawarmas: +{health} Health; Can't attack; Can't Defend, Brittle {brittle2}; no more. Yours eat one.\nActivate: Tribute this."
       }
     },
     "stinkyscapeplus-072": {
@@ -456,7 +469,7 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each later turn end."
+        "en": "Exile your hand, deck and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and at the start of each turn."
       },
       "radiant": {
         "en": "Exile your hand, deck and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each turn end."
@@ -505,11 +518,6 @@
     "stinkyscapeplus-132": {
       "radiant": {
         "en": "Choose one: α or β.\nAdd a Radiant Dagger/Flare. The first play of each cost of Automa-α/β adds the next cost's, Radiant."
-      }
-    },
-    "stinkyscapeplus-133": {
-      "radiant": {
-        "en": "Add a Radiant Dagger and Flare. The first play of each cost of Radiant Automa-ζ adds the next cost's, Radiant."
       }
     },
     "stinkyscapeplus-142": {
@@ -571,13 +579,27 @@
         "zh": "战吼：放逐你场上、手牌、牌库和墓地中的非人类单位。在本局对战的剩余时间内，你的人类拥有+{stats}/+{stats}。将{humans}张随机光辉人类单位牌洗入牌库。"
       }
     },
+    "felinorsvshumans-074": {
+      "radiant": {
+        "en": "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile Prime into your deck.",
+        "zh": "战吼：将一张光辉后人类美学家置入你的手牌。\n亡语：将一张光辉至尊伊乐洗入你的牌库。"
+      }
+    },
+    "felinorsvshumans-082": {
+      "base": {
+        "en": "Exile your hand and board. Fill it with Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your hand or deck."
+      },
+      "radiant": {
+        "en": "Exile your hand and board. Fill it with Radiant Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your deck."
+      }
+    },
     "felinorsvshumans-100": {
       "base": "colon",
       "radiant": "colon"
     },
     "felinorsvshumans-112": {
-      "base": 1,
-      "radiant": 1
+      "base": 2,
+      "radiant": 2
     },
     "infiniteassault-235": {
       "base": {

@@ -17,8 +17,9 @@ import {
   PORTRAIT_MOTE_EDGE_PCT,
   PORTRAIT_MOTE_MAX_PCT,
   PORTRAIT_MOTE_MIN_PCT,
+  PORTRAIT_MOTE_PHASES,
 } from "./config.ts";
-import { PORTRAIT_LOOKS, PORTRAIT_MOTES, portraitMotes } from "./portraitLook.ts";
+import { PORTRAIT_LOOKS, PORTRAIT_MOTES, portraitMotes, portraitPhaseDelayMs } from "./portraitLook.ts";
 import { PortraitArt } from "./PortraitArt.tsx";
 import { PortraitPicker } from "./PortraitPicker.tsx";
 
@@ -47,7 +48,10 @@ describe("R1332 the six looks", () => {
     for (const id of PORTRAIT_IDS) {
       const motes = portraitMotes(id);
       expect(motes).toHaveLength(PORTRAIT_MOTE_COUNT);
-      for (const mote of motes) {
+      for (const [index, mote] of motes.entries()) {
+        // R5391000: a mote's phase is its index's group, and its delay is its group's.
+        expect(mote.phase).toBe(index % PORTRAIT_MOTE_PHASES);
+        expect(mote.delayMs).toBe(portraitPhaseDelayMs(mote.phase));
         for (const at of [mote.x, mote.y]) {
           expect(at).toBeGreaterThanOrEqual(PORTRAIT_MOTE_EDGE_PCT);
           expect(at).toBeLessThanOrEqual(100 - PORTRAIT_MOTE_EDGE_PCT);
@@ -97,7 +101,11 @@ describe("R1332 PortraitArt", () => {
       const firstMote = PORTRAIT_MOTES[id][0];
       const mote = motes[0] as HTMLElement;
       expect(mote.style.getPropertyValue("--mote-x")).toBe(`${firstMote?.x}%`);
-      expect(mote.style.getPropertyValue("--mote-delay")).toBe(`-${firstMote?.delayMs}ms`);
+      // R5391000: the delay is on the mote's group (the one animated element), not on the mote.
+      const group = mote.parentElement as HTMLElement;
+      expect(group).toHaveClass("portrait-art-mote-group");
+      expect(group.style.getPropertyValue("--mote-delay")).toBe(`-${portraitPhaseDelayMs(firstMote?.phase ?? 0)}ms`);
+      expect(mote.style.getPropertyValue("--mote-delay")).toBe("");
 
       const html = first.container.innerHTML;
       first.unmount();
@@ -122,12 +130,13 @@ describe("R1332 PortraitArt", () => {
     // The picture is more saturated, over a ground lit from the upper left.
     expect(css).toMatch(/\.portrait-art > \.cf-art\.cf-art--oval\s*\{[^}]*filter:\s*saturate\(1\.\d+\)/);
     expect(css).toMatch(/\.portrait-art\s*\{[^}]*radial-gradient\(circle at 32% 26%/);
-    // The idle: the breath and the motes animate on the timings the component sets.
+    // The idle: the breath and the motes' groups animate on the timings the component sets (R5391000: the
+    // group, not each mote, carries the animation).
     expect(css).toMatch(/\.portrait-art-breath\s*\{[^}]*animation:\s*portrait-breathe var\(--portrait-breath\)/);
-    expect(css).toMatch(/\.portrait-art-mote\s*\{[^}]*animation:\s*portrait-mote var\(--portrait-drift\)/);
+    expect(css).toMatch(/\.portrait-art-mote-group\s*\{[^}]*animation:\s*portrait-mote var\(--portrait-drift\)/);
     // Reduce motion — the media query and the app's root flag — stops both, and the reaction too.
     const media = /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
-    for (const selector of [".portrait-art-breath", ".portrait-art-mote", ".hero-inspect"]) {
+    for (const selector of [".portrait-art-breath", ".portrait-art-mote-group", ".hero-inspect"]) {
       expect(media, `${selector} under the media query`).toContain(selector);
     }
     expect(media).toContain('.hero-portrait[data-reacting="true"] > .portrait-art');
@@ -135,7 +144,7 @@ describe("R1332 PortraitArt", () => {
     expect(media).toMatch(/\.hero-portrait-glint\s*\{\s*display:\s*none/);
     for (const selector of [
       ".portrait-art-breath",
-      ".portrait-art-mote",
+      ".portrait-art-mote-group",
       '.hero-portrait[data-reacting="true"] > .portrait-art',
       ".hero-inspect",
     ]) {

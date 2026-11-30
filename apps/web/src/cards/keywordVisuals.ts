@@ -51,7 +51,7 @@ export const KEYWORD_VISUALS: Readonly<Record<KeywordKind, KeywordVisual>> = {
   Taunt: {
     layer: "frame",
     priority: 1,
-    shape: "a steel heater shield standing behind the portrait, and a steel ring",
+    shape: "a steel heater-shield ring over the portrait's edge",
     motion: null,
     numbered: false,
     onField: true,

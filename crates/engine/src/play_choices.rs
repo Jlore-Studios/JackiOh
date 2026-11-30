@@ -17,7 +17,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::config::{MANA_CEILING, MAX_CHOICE_COMBINATIONS, MIN_CHOSEN_X};
+use crate::config::{LEAST_X_CAN_BE_ZERO, MANA_CEILING, MAX_CHOICE_COMBINATIONS, MIN_CHOSEN_X};
 use crate::graveyard_play::PlayPayment;
 use crate::rng::Rng;
 use crate::script::TargetCheckArgs;
@@ -812,7 +812,17 @@ pub fn chooses_x(state: &GameState, instance: &CardInstance) -> bool {
         && crate::scripts::script_of(state, instance).cost.is_none()
 }
 
-/// §2.3, R348, R1223, R5148000: why this X is not one the player may choose for this card, or `Ok` when
+/// R348, R5482005: the least X the player may choose for `card`: `MIN_CHOSEN_X`, or `LEAST_X_CAN_BE_ZERO` for a
+/// card whose face says its X can be 0 (`StaticFlags.x_can_be_zero`, FvH #112 Jilliax Deluxe).
+pub fn least_x(state: &GameState, card: &CardInstance) -> i32 {
+    if crate::scripts::flags_of(state, card).x_can_be_zero == Some(true) {
+        LEAST_X_CAN_BE_ZERO
+    } else {
+        MIN_CHOSEN_X
+    }
+}
+
+/// §2.3, R348, R1223, R5148000: why this X is not one the player may choose for an X-cost card, or `Ok` when
 /// it is: 1 ≤ X ≤ the mana the player can spend (`MIN_CHOSEN_X`), their current mana plus what a credit
 /// line still lends them (`credit::spendable_mana`), and never above `MANA_CEILING`. `legal_x_values` offers exactly the values this passes
 /// and `refuse_x` refuses exactly the ones it names, so the picker and the reducer cannot disagree.
@@ -822,14 +832,25 @@ pub fn why_x_refused(
     value: i32,
     most: Option<i32>,
 ) -> Result<(), EngineError> {
+    why_x_refused_from(state, player, value, most, MIN_CHOSEN_X)
+}
+
+/// `why_x_refused` for a card whose least X is `least` (`least_x`, R5482005).
+pub fn why_x_refused_from(
+    state: &GameState,
+    player: PlayerId,
+    value: i32,
+    most: Option<i32>,
+    least: i32,
+) -> Result<(), EngineError> {
     // R1223: an X may be chosen out of borrowed mana too.
     let mana = crate::credit::spendable_mana(state, player);
     let most = most.unwrap_or(mana);
     if value < 0 {
         return Err(EngineError::new("X cannot be negative"));
     }
-    if value < MIN_CHOSEN_X {
-        return Err(EngineError::new(format!("X must be at least {MIN_CHOSEN_X}")));
+    if value < least {
+        return Err(EngineError::new(format!("X must be at least {least}")));
     }
     if value > most {
         return Err(EngineError::new(if most < mana {
@@ -863,8 +884,9 @@ pub fn legal_x_values(state: &GameState, player: PlayerId, card: &CardInstance) 
         return Vec::new();
     }
     let most = most_x(state, player, card);
+    let least = least_x(state, card);
     (0..=most.max(0))
-        .filter(|x| why_x_refused(state, player, *x, Some(most)).is_ok())
+        .filter(|x| why_x_refused_from(state, player, *x, Some(most), least).is_ok())
         .collect()
 }
 
@@ -901,6 +923,17 @@ pub fn legal_embiggen_choices(state: &GameState, card: &CardInstance) -> Vec<boo
 /// R3565000: the `memory` key an effect that adds a card to a hand sets its Tribute X in (Stinkyscape
 /// #129's "it has no Tribute condition", #138's "they have Tribute 1"), in place of the printed one.
 pub const TRIBUTE_SET_KEY: &str = "tributeSet";
+
+/// R5382004: the `memory` key an effect that adds a card to a hand sets when the card has no Overload
+/// (Stinkyscape+ #129's "It has no Overload", since issue #5382).
+pub const NO_OVERLOAD_KEY: &str = "noOverload";
+
+/// R5382004: whether an effect added the card with no Overload: its own "Overload (X)" pays nothing.
+/// Kept on its `memory` in hand and deck and on the field it enters, until a graveyard, an exile or the
+/// field's reset takes it (R78, R215), as `TRIBUTE_SET_KEY` is.
+pub fn overload_waived_on(card: &CardInstance) -> bool {
+    card.memory.get(NO_OVERLOAD_KEY).and_then(Value::as_bool) == Some(true)
+}
 
 /// R3565000: the Tribute X an effect set on the card as it added it to a hand, or `None` when none did.
 /// Kept on its `memory` in hand and deck until a graveyard, an exile or the field's reset takes it
@@ -2294,8 +2327,11 @@ fn why_unplayable(
         if chooses_x(state, card) && legal_x_values(state, player, card).is_empty() {
             // R2975000: an X the mana allows is then asked against the most X the play may choose, as
             // step 1's refuse_x asks it: a copier's is what its own price leaves (B5 E14, R545).
-            return why_x_refused(state, player, MIN_CHOSEN_X, None)
-                .and_then(|()| why_x_refused(state, player, MIN_CHOSEN_X, Some(most_x(state, player, card))))
+            let least = least_x(state, card);
+            return why_x_refused_from(state, player, least, None, least)
+                .and_then(|()| {
+                    why_x_refused_from(state, player, least, Some(most_x(state, player, card)), least)
+                })
                 .err()
                 .map(|error| error.message);
         }
@@ -2859,8 +2895,9 @@ pub(crate) fn refuse_x(
     if !chooses_x(state, card) {
         return Ok(());
     }
-    // R348: an X the play leaves out reads as 0, which is not one to choose.
-    why_x_refused(state, player, x.unwrap_or(0), None)
+    // R348: an X the play leaves out reads as 0, which is not one to choose, unless the card's X can be 0
+    // (R5482005).
+    why_x_refused_from(state, player, x.unwrap_or(0), None, least_x(state, card))
 }
 
 pub(crate) fn refuse_embiggen(

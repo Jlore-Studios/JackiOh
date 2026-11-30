@@ -439,7 +439,8 @@ span.cf[data-layout="full"][data-card-type][data-rarity?][data-name-tier][data-t
     span.card-text[data-clamped?]            inline style --cf-fit only
       span.cf-text-base                      RulesText(text.base)
       span.cf-text-radiant                   RulesText(text.radiant), only when non-null
-    span.cf-tags > span.cf-tag[data-tag]     one per tag but Token, which the type line carries (R1177001)
+    span.cf-tags > span.cf-tag[data-tag]     one per tag but Token, which the type line carries (R1177001);
+                                             short with its whole word as [title] on a row of 2+ (R5375000)
     span.cf-stats                            Units with stats only
       span.cf-atk[data-face-attack][data-tone]   sword icon + number
       span.cf-hp[data-face-health][data-tone]    drop icon + number

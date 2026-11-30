@@ -8,7 +8,7 @@ use jackioh_server::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, PLAYER_STATS_BYTES_MAX,
     PLAYER_STATS_CACHE_TTL_SECONDS, PUBLIC_STATS_MIN_LIVE_GAMES, USERNAME_CHANGE_COOLDOWN_MS,
 };
-use jackioh_server::db::store::{UsernameClaim, UsernameClaimOutcome};
+use jackioh_server::db::store::{StatsAnswerRow, UsernameClaim, UsernameClaimOutcome};
 use jackioh_server::username::username_key;
 use serde_json::{Map, Value, json};
 
@@ -174,6 +174,17 @@ async fn insert_records(app: &App, records: Vec<Value>) {
             .expect("gameRecords.insert");
     }
     tx.commit().await.expect("commit");
+}
+
+/// R5364000: the answer the store keeps at `key` under the current catalog version.
+async fn kept_answer(app: &App, key: &str) -> Option<StatsAnswerRow> {
+    let mut tx = app.db.begin(None).await.expect("a store transaction");
+    let row = tx
+        .stats_answers_get(key, &current_patch())
+        .await
+        .expect("statsAnswers.get");
+    tx.commit().await.expect("commit");
+    row
 }
 
 /// New active profile picking username at time 0; answers id.
@@ -1226,6 +1237,40 @@ mod r5274000_fetch_live {
         assert_eq!(status, 200);
         assert_eq!(live["totalGames"], json!(2));
     }
+
+    /// R5364000: Fetch live drops the answers kept in the database too, so neither this server nor the next to
+    /// boot answers them again; the load the next read waits for keeps its own.
+    #[tokio::test(start_paused = true)]
+    async fn r5364000_fetch_live_drops_the_stored_answers() {
+        const KEY: &str = "cards?mode=all&face=all";
+        let (app, dev) = app_with_an_active_dev().await;
+        insert_records(&app, vec![live_game("live-1")]).await;
+        let (status, _, _) = get_public(&app, "/api/stats/cards?mode=all").await;
+        assert_eq!(status, 200);
+        assert!(
+            kept_answer(&app, KEY).await.is_some(),
+            "PREMISE: the load kept its answer"
+        );
+
+        insert_records(&app, vec![live_game("live-2")]).await;
+        let (status, _, loading) = request(&app, "POST", "/api/dev/stats-refresh", Some(&dev), None).await;
+        assert_eq!(status, 200, "{loading}");
+        assert_eq!(
+            kept_answer(&app, KEY).await,
+            None,
+            "Fetch live left the kept answer"
+        );
+        assert!(fake(&app).lock().await.tables.stats_answers.is_empty());
+
+        let (status, _, live) = get_public(&app, "/api/stats/cards?mode=all").await;
+        assert_eq!(status, 200);
+        assert_eq!(live["totalGames"], json!(2));
+        let kept = kept_answer(&app, KEY)
+            .await
+            .expect("the next load kept its answer");
+        let kept: Value = serde_json::from_slice(&kept.body).expect("the kept answer is JSON");
+        assert_eq!(kept, live);
+    }
 }
 
 mod r978000_kept_card_stats {
@@ -2266,9 +2311,10 @@ mod r4677000_patches_by_reader {
     }
 
     #[tokio::test]
-    async fn r4677000_anyone_reads_the_newest_line_and_two_of_the_line_before_when_that_run_is_longer() {
+    async fn r4677000_with_a_game_on_every_patch_of_the_two_newest_lines_anyone_reads_the_longer_run() {
+        // Holds for any history `patches ship` ships (#5339): while the newest line is long, all of it and
+        // two of the line before are the longer run; just after a major (v0.7.0) the five newest are.
         let (current, before) = the_two_newest_lines();
-        assert!(current.len() + PUBLIC_STATS_PATCHES_LINE_BEFORE > PUBLIC_STATS_PATCHES_NEWEST);
         let app = test_app().await;
         // A game on each patch of the two lines opens its window (R1973001).
         let records: Vec<Value> = current
@@ -2279,18 +2325,23 @@ mod r4677000_patches_by_reader {
             .collect();
         insert_records(&app, records).await;
 
-        let mut expected = current.clone();
-        expected.extend(before.iter().take(PUBLIC_STATS_PATCHES_LINE_BEFORE).cloned());
+        let (_, _, all) = get_as(&app, "/api/stats/cards", Some(DEV_TOKEN)).await;
+        let every = names(&all);
+        let two_lines: Vec<String> = current.iter().chain(&before).cloned().collect();
+        assert_eq!(every[..two_lines.len()], two_lines[..]);
+        let readable = (current.len() + before.len().min(PUBLIC_STATS_PATCHES_LINE_BEFORE))
+            .max(PUBLIC_STATS_PATCHES_NEWEST);
+        assert!(every.len() > readable, "{every:?}");
         // Signed out, and signed in as an account that is no dev account, alike.
         for token in [None, Some(USER_TOKEN)] {
             let (status, _, data) = get_as(&app, "/api/stats/cards", token).await;
             assert_eq!(status, 200);
-            assert_eq!(names(&data), expected, "{token:?}");
+            assert_eq!(names(&data), every[..readable].to_vec(), "{token:?}");
             assert_eq!(data["olderPatchesForDevs"], json!(true));
         }
-        // The line before's third patch is past it.
-        let third = &before[PUBLIC_STATS_PATCHES_LINE_BEFORE];
-        let (status, _, refused) = get_public(&app, &format!("/api/stats/cards?patch={third}")).await;
+        // The first patch past them is a dev account's alone.
+        let next = &every[readable];
+        let (status, _, refused) = get_public(&app, &format!("/api/stats/cards?patch={next}")).await;
         assert_eq!(
             (status, refused["error"]["code"].clone()),
             (403, json!("patch_dev_only"))
@@ -2299,8 +2350,15 @@ mod r4677000_patches_by_reader {
 
     #[tokio::test]
     async fn r4677000_anyone_reads_the_five_newest_patches_when_that_run_is_longer() {
-        // No game anywhere: the newest line is its major and its newest patch, and each line before is its
-        // major alone, so the newest line and one of the line before are three, short of five.
+        // No game anywhere: the newest line is its major, and its newest patch when that is no major
+        // (R1973001 folds every other patch into it), and each line before is its major alone, so the
+        // newest line and one of the line before are at most three, short of five, whatever history
+        // ships (#5339).
+        let newest = jackioh_cards::patch_history()
+            .into_iter()
+            .rfind(|step| step.tier != PatchTier::Micro)
+            .expect("a major has shipped");
+        let newest_line_windows = if newest.tier == PatchTier::Major { 1 } else { 2 };
         let app = test_app().await;
         let (_, _, all) = get_as(&app, "/api/stats/cards", Some(DEV_TOKEN)).await;
         let every = names(&all);
@@ -2308,7 +2366,7 @@ mod r4677000_patches_by_reader {
             .iter()
             .take_while(|name| line(name) == line(&every[0]))
             .count();
-        assert_eq!(newest_line, 2);
+        assert_eq!(newest_line, newest_line_windows);
         assert!(newest_line + 1 < PUBLIC_STATS_PATCHES_NEWEST);
         assert!(every.len() > PUBLIC_STATS_PATCHES_NEWEST);
         let (status, _, data) = get_public(&app, "/api/stats/cards").await;
@@ -2580,6 +2638,7 @@ mod r4675001_play_versions {
                 "hasEnoughGames",
                 "id",
                 "iteration",
+                "iterationSort",
                 "last",
                 "live",
                 "name",
@@ -2593,6 +2652,8 @@ mod r4675001_play_versions {
             assert_eq!(row["id"], json!(version.id));
             // R5035000: its play version's iteration, as a label.
             assert_eq!(row["iteration"], json!(version.iteration_label()));
+            // R5479000: its separate sortable key; the client parses no label.
+            assert_eq!(row["iterationSort"], json!(version.iteration_sort_key()));
         }
 
         let core: Vec<&Value> = rows
@@ -2625,6 +2686,14 @@ mod r4675001_play_versions {
         assert_eq!(oldest["firstShipped"], json!(0));
         // R5035000: counted though it began before the records.
         assert_eq!(oldest["iteration"], json!("v1"));
+        let oldest_version = versions
+            .iter()
+            .find(|version| oldest["id"] == json!(version.id))
+            .expect("the oldest core-001 play version");
+        assert_eq!(
+            oldest["iterationSort"],
+            json!(oldest_version.iteration_sort_key())
+        );
         assert_eq!(oldest["live"], json!(false));
         assert_eq!(oldest["games"], json!(0));
         assert_eq!(oldest["hasEnoughGames"], json!(false));
@@ -2651,6 +2720,7 @@ mod r4675001_play_versions {
         assert_eq!(row["games"], json!(0));
         // R5035000: a match type moves no number.
         assert_eq!(row["iteration"], live["iteration"]);
+        assert_eq!(row["iterationSort"], live["iterationSort"]);
     }
 
     // R5040000: `?scope=major` sends the live play versions alone, each cut to the newest major's line,
@@ -2731,6 +2801,8 @@ mod r4675001_play_versions {
         assert_eq!(cut_row["first"], json!(history[major].version));
         // R5035000: a cut row keeps its play version's iteration.
         assert_eq!(cut_row["iteration"], json!(spanning.iteration_label()));
+        // R5479000: and the same sortable key as its whole play version.
+        assert_eq!(cut_row["iterationSort"], json!(spanning.iteration_sort_key()));
         assert_eq!(cut_row["games"], json!(floor));
 
         // No scope: every play version over its whole span.
@@ -5983,5 +6055,307 @@ mod r5245000_kept_while_they_refresh {
             .expect("core-001's row");
         assert_eq!(row.games, 2);
         assert_eq!(loads.load(Ordering::SeqCst), 1);
+    }
+}
+
+// R5364000: the card statistics' first public answers are kept in the database with the totals' generation, so a
+// server that boots holding no figures answers them at once, and beside them starts one refresh when the totals
+// moved or the build changed since they were built. Every other answer is read as before.
+mod r5364000_stored_answers {
+    use super::*;
+    use crate::support::deps::{TestAppOptions, add_user, json_request, test_app_with};
+    use crate::support::store::{fake, record_calls};
+    use tower::ServiceExt;
+
+    const CARDS: &str = "/api/stats/cards?mode=all";
+    const GAMES: &str = "/api/stats/games?mode=all";
+    const CARDS_KEY: &str = "cards?mode=all&face=all";
+    const GAMES_KEY: &str = "games?mode=all";
+
+    /// A dev account (`DEV_PROFILE_IDS`) every booted server lists.
+    const DEV_ID: &str = "d0000000-0000-4000-8000-000000005364";
+
+    /// The calls of the store that load the totals: the records alone, or with card totals.
+    const LOADS: [&str; 2] = ["statsTotals.loadRecords", "statsTotals.load"];
+
+    fn live_game(id: &str) -> Value {
+        make_game_record(
+            id,
+            RecordOptions {
+                source: Some("live"),
+                ..RecordOptions::default()
+            },
+        )
+    }
+
+    /// `GET <path>`: its status, its headers and the bytes of its body.
+    async fn get_bytes(app: &Arc<App>, path: &str, token: Option<&str>) -> (u16, HeaderMap, Vec<u8>) {
+        let response = jackioh_server::app::router(Arc::clone(app))
+            .oneshot(json_request("GET", path, &Value::Null, token, None))
+            .await
+            .unwrap_or_else(|error: std::convert::Infallible| match error {});
+        let status = response.status().as_u16();
+        let headers = response.headers().clone();
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("a response body");
+        (status, headers, body.to_vec())
+    }
+
+    /// The headers a cache keys on: `Cache-Control` and every `Vary`.
+    fn cache_headers(headers: &HeaderMap) -> (Option<String>, Vec<String>) {
+        (
+            cache_control(headers).map(str::to_string),
+            headers
+                .get_all("vary")
+                .iter()
+                .filter_map(|value| value.to_str().ok().map(str::to_string))
+                .collect(),
+        )
+    }
+
+    /// The first server, with one live game filed, its dev account seeded.
+    async fn first_server() -> Arc<App> {
+        let app = test_app().await;
+        fake(&app).lock().await.seed_profile(json!({
+            "id": DEV_ID,
+            "userId": "user-5364",
+            "status": "active",
+            "username": "Dev5364",
+            "usernamePrompted": true,
+        }));
+        insert_records(&app, vec![live_game("kept-1")]).await;
+        app
+    }
+
+    /// A server booted over `app`'s store with `env` beside its dev account, holding no figures, as a deploy or a
+    /// wake from sleep boots one.
+    async fn boot(app: &Arc<App>, env: &[(&str, &str)]) -> Arc<App> {
+        let mut env: Vec<(String, String)> = env
+            .iter()
+            .map(|(name, value)| ((*name).to_string(), (*value).to_string()))
+            .collect();
+        env.push(("DEV_PROFILE_IDS".to_string(), DEV_ID.to_string()));
+        test_app_with(TestAppOptions {
+            db: Some(app.db.clone()),
+            env,
+            ..TestAppOptions::default()
+        })
+        .await
+    }
+
+    /// How many of `calls` are one of `names`.
+    fn calls_of(calls: &std::sync::Mutex<Vec<String>>, names: &[&str]) -> usize {
+        calls
+            .lock()
+            .expect("the call log")
+            .iter()
+            .filter(|call| names.contains(&call.as_str()))
+            .count()
+    }
+
+    async fn generation(app: &App) -> i64 {
+        fake(app).lock().await.tables.stats_totals_generation
+    }
+
+    /// The first two reads `/stats` makes are kept with the generation the store holds, as the bytes they were
+    /// sent as, and a server that boots on them answers each at once, byte for byte with the same headers,
+    /// without loading the totals.
+    #[tokio::test(start_paused = true)]
+    async fn r5364000_a_server_that_boots_on_an_answer_at_the_current_generation_answers_it_without_loading()
+    {
+        let first = first_server().await;
+        let mut sent = Vec::new();
+        for (path, key) in [(CARDS, CARDS_KEY), (GAMES, GAMES_KEY)] {
+            let (status, headers, body) = get_bytes(&first, path, None).await;
+            assert_eq!(status, 200, "{path}");
+            sent.push((path, key, headers, body));
+        }
+        let at = generation(&first).await;
+        assert!(at > 0, "PREMISE: the filed game moved the generation");
+        for (_, key, _, body) in &sent {
+            let kept = kept_answer(&first, key).await.expect("the load kept the answer");
+            assert_eq!(&kept.body, body, "{key}");
+            assert_eq!(kept.generation, at, "{key}");
+            assert_eq!(kept.catalog_version, current_patch());
+        }
+
+        let booted = boot(&first, &[]).await;
+        let calls = record_calls(&booted).await;
+        for (path, _, headers, body) in &sent {
+            let (status, again_headers, again) = get_bytes(&booted, path, None).await;
+            assert_eq!(status, 200, "{path}");
+            assert_eq!(
+                &again, body,
+                "{path}: the kept answer is not what the load answered"
+            );
+            assert_eq!(cache_headers(&again_headers), cache_headers(headers), "{path}");
+            assert_eq!(
+                cache_control(&again_headers),
+                Some(format!("public, max-age={CARD_STATS_MAX_AGE_SECONDS}").as_str())
+            );
+        }
+        settle().await;
+        assert_eq!(calls_of(&calls, &LOADS), 0, "the booted server loaded the totals");
+        assert_eq!(calls_of(&calls, &["statsTotals.loadAllPatches"]), 0);
+    }
+
+    /// An answer kept before the totals moved is answered at once all the same, and one refresh beside it loads
+    /// the totals and keeps the new generation's answer, which is what the server then answers.
+    #[tokio::test(start_paused = true)]
+    async fn r5364000_an_answer_at_an_older_generation_answers_at_once_and_one_refresh_writes_the_new_one() {
+        let first = first_server().await;
+        let (_, _, cards) = get_bytes(&first, CARDS, None).await;
+        insert_records(&first, vec![live_game("kept-2")]).await;
+        let moved = generation(&first).await;
+        let kept = kept_answer(&first, CARDS_KEY)
+            .await
+            .expect("the load kept the answer");
+        assert!(kept.generation < moved, "PREMISE: the totals moved since");
+
+        let booted = boot(&first, &[]).await;
+        let calls = record_calls(&booted).await;
+        let (status, _, at_once) = get_bytes(&booted, CARDS, None).await;
+        assert_eq!(status, 200);
+        assert_eq!(at_once, cards, "the read waited for the next figures");
+        settle().await;
+        assert_eq!(calls_of(&calls, &["statsTotals.loadRecords"]), 1);
+
+        let kept = kept_answer(&first, CARDS_KEY)
+            .await
+            .expect("the refresh kept its answer");
+        assert_eq!(kept.generation, moved);
+        let (status, _, fresh) = get_bytes(&booted, CARDS, None).await;
+        assert_eq!(status, 200);
+        assert_eq!(kept.body, fresh, "the kept answer is not what the server answers");
+        let fresh: Value = serde_json::from_slice(&fresh).expect("JSON");
+        assert_eq!(fresh["totalGames"], json!(2));
+        assert_eq!(
+            calls_of(&calls, &["statsTotals.loadRecords"]),
+            1,
+            "the read after the refresh loaded again"
+        );
+        let kept_games = kept_answer(&first, GAMES_KEY)
+            .await
+            .expect("the refresh kept the game figures");
+        assert_eq!(kept_games.generation, moved);
+    }
+
+    /// A dev account's read, every query but the first read's, and a server of another catalog version read the
+    /// figures as before: each loads the totals. The load then keeps its answers under its own catalog version.
+    #[tokio::test(start_paused = true)]
+    async fn r5364000_a_dev_account_the_other_queries_and_another_catalog_version_load_as_before() {
+        let first = first_server().await;
+        for path in [CARDS, GAMES] {
+            assert_eq!(get_bytes(&first, path, None).await.0, 200, "{path}");
+        }
+        for (path, dev) in [
+            (CARDS, true),
+            (GAMES, true),
+            ("/api/stats/cards?mode=all&face=normal", false),
+            ("/api/stats/cards?pilot=ai", false),
+            ("/api/stats/cards?mode=bo1", false),
+            ("/api/stats/cards?set=core", false),
+            ("/api/stats/games?mode=bo1", false),
+            ("/api/stats/versions?mode=bo1", false),
+        ] {
+            let booted = boot(&first, &[]).await;
+            let token = dev.then(|| add_user(&booted, "user-5364", "user-5364@example.test", true));
+            let calls = record_calls(&booted).await;
+            let (status, _, _) = get_bytes(&booted, path, token.as_deref()).await;
+            assert_eq!(status, 200, "{path} dev={dev}");
+            assert_eq!(
+                calls_of(&calls, &["statsTotals.loadRecords"]),
+                1,
+                "{path} dev={dev}: no load"
+            );
+        }
+
+        let mut kept = kept_answer(&first, CARDS_KEY)
+            .await
+            .expect("PREMISE: an answer is kept");
+        kept.catalog_version = "v0.0.1-another".to_string();
+        fake(&first)
+            .lock()
+            .await
+            .tables
+            .stats_answers
+            .insert(CARDS_KEY.to_string(), kept);
+        let booted = boot(&first, &[]).await;
+        let calls = record_calls(&booted).await;
+        let (status, _, body) = get_bytes(&booted, CARDS, None).await;
+        assert_eq!(status, 200);
+        assert_eq!(
+            calls_of(&calls, &["statsTotals.loadRecords"]),
+            1,
+            "another catalog's answer was read"
+        );
+        let kept = kept_answer(&first, CARDS_KEY)
+            .await
+            .expect("the load kept its answer again");
+        assert_eq!(kept.catalog_version, current_patch());
+        assert_eq!(kept.body, body);
+    }
+
+    /// An answer another build kept is answered at once, and one refresh keeps this build's.
+    #[tokio::test(start_paused = true)]
+    async fn r5364000_an_answer_another_build_kept_answers_at_once_and_refreshes() {
+        let first = first_server().await;
+        let (_, _, cards) = get_bytes(&first, CARDS, None).await;
+        let commit = "a".repeat(40);
+        let booted = boot(&first, &[("DEPLOYED_COMMIT", commit.as_str())]).await;
+        assert_eq!(booted.catalog.commit.as_deref(), Some(commit.as_str()), "PREMISE");
+        assert_ne!(
+            kept_answer(&first, CARDS_KEY).await.expect("kept").build,
+            booted.catalog.commit,
+            "PREMISE: another build kept the answer"
+        );
+
+        let calls = record_calls(&booted).await;
+        let (status, _, at_once) = get_bytes(&booted, CARDS, None).await;
+        assert_eq!(status, 200);
+        assert_eq!(at_once, cards);
+        settle().await;
+        assert_eq!(calls_of(&calls, &["statsTotals.loadRecords"]), 1);
+        let kept = kept_answer(&first, CARDS_KEY)
+            .await
+            .expect("the refresh kept its answer");
+        assert_eq!(kept.build, Some(commit));
+    }
+
+    /// The Versions tab's two tables and the play rates are kept too, and a server that boots answers each byte
+    /// for byte, with the same headers, without reading every version's card totals or the live totals.
+    #[tokio::test(start_paused = true)]
+    async fn r5364000_the_play_versions_tables_and_the_play_rates_are_stored() {
+        let first = first_server().await;
+        let mut sent = Vec::new();
+        for path in [
+            "/api/stats/versions?mode=all&scope=major",
+            "/api/stats/versions?mode=all",
+            "/api/stats/play-rates",
+        ] {
+            let (status, headers, body) = get_bytes(&first, path, None).await;
+            assert_eq!(status, 200, "{path}");
+            sent.push((path, headers, body));
+        }
+        for key in [
+            "versions?mode=all&scope=major",
+            "versions?mode=all&scope=all",
+            "play-rates",
+        ] {
+            assert!(kept_answer(&first, key).await.is_some(), "{key} was not kept");
+        }
+
+        let booted = boot(&first, &[]).await;
+        let calls = record_calls(&booted).await;
+        for (path, headers, body) in &sent {
+            let (status, again_headers, again) = get_bytes(&booted, path, None).await;
+            assert_eq!(status, 200, "{path}");
+            assert_eq!(&again, body, "{path}");
+            assert_eq!(cache_headers(&again_headers), cache_headers(headers), "{path}");
+        }
+        settle().await;
+        assert_eq!(calls_of(&calls, &LOADS), 0, "the booted server loaded the totals");
+        assert_eq!(calls_of(&calls, &["statsTotals.loadWholeTable"]), 0);
     }
 }
