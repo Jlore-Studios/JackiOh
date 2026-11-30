@@ -5,11 +5,14 @@
 // so comments and trailing commas are safe. A mistake fails the load and the tests, naming its path.
 //
 // Four sections, in this order:
-//   voices   the voices a line can be spoken in, by name in alphabetical order. A macOS `say` voice
-//            gives say, rate (90-360), pbas and pmod (0-127); backend: "sapi" is a Windows SAPI one
-//            instead, with voice, rate (-50-100), semitones (-12-12) and an ffmpeg filter chain. web
-//            is the browser's fallback pitch (0-2) and rate (0.1-10), gain a trim on the rendered
-//            files (0-2).
+//   voices   the voices a line can be spoken in, by name in alphabetical order. Every one is
+//            backend: "kokoro" (R5526000), a Kokoro-82M recipe: a blend of at least two of its English
+//            voice packs by whole weights summing to 100 (never one pack alone, never af_sky), an
+//            accent ("us" or "uk"), a speed (0.5-2), semitones (-12-12) and an ffmpeg filter chain
+//            ("" for none). The renderer's older backends remain: a macOS `say` voice (no backend)
+//            gives say, rate (90-360), pbas and pmod (0-127), and backend: "sapi" a Windows SAPI one,
+//            voice, rate (-50-100), semitones and filter. web is the browser's fallback pitch (0-2)
+//            and rate (0.1-10), gain a trim on the rendered files (0-2).
 //   effects  the sound effects a card can play. sfx names one of the procedural recipes in sfx.ts
 //            (SFX_IDS); pitch shifts it (1 as written, 0.5 an octave down, 2 an octave up, 0.25-4),
 //            gain trims it (0-2), and params passes the recipe its own options (amount, timbre, element,
@@ -51,9 +54,10 @@
 // To add a card: copy a neighbour's entry to where the catalog puts the card, change the id, and give
 // a Unit a play, an attack and a death voice (R1448), anything else a cast voice, writing the lines in
 // the card's card-text.yaml entry; `cargo jackioh names` then writes the name comment. A new or
-// changed line, or a line's new voice, has to be rendered: `pnpm --filter @jackioh/web gen:voice` on
-// macOS, or on Windows (or WSL) for a SAPI voice, or a push whose commit message holds `[gen:voice]`,
-// which renders both on GitHub's runners (.github/workflows/voice.yml). Effects render nothing.
+// changed line, or a line's new voice, has to be rendered: `pnpm --filter @jackioh/web gen:voice`
+// with ffmpeg and a Python that has apps/web/scripts/kokoro-requirements.txt, on any OS, or a push
+// whose commit message holds `[gen:voice]`, which renders it on GitHub's runners
+// (.github/workflows/voice.yml). Effects render nothing.
 //
 // The spell verbs' effects (#5190), for the card parts (#5187) to pick a Spell, Field Spell, Trap or
 // Field Trap's wind-up, release and tail from. Each is named for what it sounds like; the cards per

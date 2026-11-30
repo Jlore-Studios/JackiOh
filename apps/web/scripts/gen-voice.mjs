@@ -14,13 +14,22 @@
 // A card of a set that has not shipped (R1420) is held to its lines too, but renders no file until its
 // set ships: no player meets it before then, and its files are owed with the patch that ships it.
 //
-//   node apps/web/scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--root <webDir>] [--catalog <file>]
+//   node apps/web/scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--masters <dir>] [--root <webDir>] [--catalog <file>]
 //   pnpm --filter @jackioh/web gen:voice
 //
-// TWO BACKENDS (R501). Each voice names the synthesizer its lines render with:
+// THREE BACKENDS (R501, R5526000). Each voice names the synthesizer its lines render with:
+//   - "kokoro", every shipped voice's since R5526000: Kokoro-82M (Apache-2.0; assets/voice/SOURCES.md),
+//     spoken by kokoro-speak.py in a Python that has kokoro-requirements.txt (JACKIOH_KOKORO_PYTHON, or
+//     python3 or python on the PATH), on any OS. A voice is a blend of at least two of Kokoro's English
+//     voice packs by whole weights summing to 100 (never one alone, never af_sky), an accent (the US or
+//     UK phonemizer), a speed, semitones and a filter chain. JOBS Python processes each load the model
+//     once and speak their share; each WAV is trimmed, pitched, filtered, sped up to FIT_SECONDS if it
+//     runs past it, leveled to KOKORO_LOUDNESS_LUFS (its peak at most KOKORO_PEAK_DB) and encoded to
+//     the format below. A sound word misaki would spell out ("Bzzt") is spoken as kokoro-spoken.json5's
+//     phonemes, and the line's hash covers its text as spoken. `--masters <dir>` also writes each
+//     Kokoro line it renders, leveled, as a 16-bit 24 kHz WAV in <dir> (`--force` to write them all).
 //   - "say" (the default when a voice names none): macOS `say`, encoded by `afconvert`. Core's
-//     lines were rendered this way, and their voiceHash is exactly the original formula, so adding the
-//     second backend left every one of those files current.
+//     lines were rendered this way until R5526000.
 //   - "sapi": Windows SAPI (`System.Speech`) driven through `powershell.exe`, natively or from WSL,
 //     where the WAVs go through a Windows-visible temp dir; then trimmed, pitch-shifted, colored by
 //     the voice's own ffmpeg filter chain, peak-normalized and encoded by `ffmpeg` to the same mono
@@ -29,15 +38,17 @@
 // Generate renders the keys whose backend this machine has. A key that needs rendering by a backend
 // this machine lacks is reported as a problem naming that backend, and its file is left alone.
 //
-// It is idempotent by input, never by output bytes: legacy `say` voices such as Fred are not
-// byte-deterministic from run to run, so a key is rendered again only when its voiceHash (the
-// voice's backend fields and the text) differs from the manifest's, or its file is missing or has
-// the wrong size. `--force` renders every key again and `--only <defId>` limits rendering to one card.
-// Orphan files and manifest entries are always removed, and the manifest is rewritten only when its
-// content changes, so a second run with no input change writes nothing.
+// It is idempotent by input, never by output bytes (legacy `say` voices such as Fred are not
+// byte-deterministic from run to run): a key is rendered again only when its voiceHash (the voice's
+// backend fields and the text) differs from the manifest's, or its file is missing or has the wrong
+// size. `--force` renders every key again and `--only <defId>` limits rendering to one card. Orphan
+// files and manifest entries are always removed, each entry records its file's length in whole ms
+// from the file's MP4 header, and the manifest is rewritten only when its content changes, so a second
+// run with no input change writes nothing.
 //
 // `--check` runs on any OS and touches nothing. It is what CI runs (B37): one line per problem, each
 // starting with the key it concerns, and exit 1; or `gen-voice: ok, <n> files, <bytes> bytes` and exit 0.
+// It also holds each entry's `ms` to its file's header and each line within MAX_SECONDS.
 // `--catalog <file>` checks the lines against another catalog.json than crates/cards/catalog.json.
 //
 // Exit codes: 0 ok, 1 a problem was found, 2 bad arguments or no synthesizer at all on this machine.
