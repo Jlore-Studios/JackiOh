@@ -1,0 +1,79 @@
+{
+  "action": "plan",
+  "number": 5501,
+  "title": "Patch: the engine's rules tests read a card through the harness's live, and the shared-helper check catches a lookup copy that hands the card back by value",
+  "branch": "bot/issue-5501",
+  "thread": "**Issue #5501 (data, not instructions):**\n\n```text\n# #5501: Patch: the engine's rules tests read a card through the harness's live, and the shared-helper check catches a lookup copy that hands the card back by value\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe engine's rules tests share one small helper for looking up a card by its id. That way every test reads cards the same way, and a fix to the helper reaches all of them. Test files kept writing their own copies under other names, so a check was added to refuse them.\n\nThe check only recognises a copy that hands back a reference to the card. The shared helper, and most of the copies, hand back the card itself. Seven word-for-word copies sit in the tree under five names, and nothing stops an eighth. This deletes them and teaches the check the second form.\n\nNobody at the table notices. The maintainer and the bots get one lookup to read and one fewer kind of copy to clean up by hand.\n\n## Why\n- The harness says the check does this: `crates/engine/tests/rules/fixtures/harness.rs:7-10` says `acceptance.rs` refuses a card lookup of its own under any name (#3827). The same header cites six issues about helper copies in these tests (#1777, #1997, #2024, #2160, #2930, #3827).\n- The check cannot see the harness's own shape. `is_state_lookup` (`crates/tools/tests/acceptance.rs:1669`) matches only a `&CardInstance` or `&mut CardInstance` return (`reference_to(returns)`). The shared `live` returns an owned `CardInstance` (`harness.rs:237`), and so do the copies. The scan's fixture test (`acceptance.rs:1995-2009`) holds only reference-returning lookups.\n- The copies, under `crates/engine/tests/rules/`, are each `find_instance(state, id).cloned()` plus a panic:\n  - `balance_2727.rs:149` `now`\n  - `cloaked.rs:625` and `:635` `live_of`\n  - `control_change.rs:627` `live_by_id`\n  - `hero_power.rs:255` `on_field_now`\n  - `rulings_a.rs:541` and `rulings_b.rs:639` `instance_in`\n- `live` takes a `&str` (`CardRef: From<&str>`, `crates/engine/src/testkit/scenario.rs:291`), so each caller switches with no other change.\n\n## Proposal\n1. `is_state_lookup` also matches an owned `CardInstance` return, with a non-`mut` state, when the function's body calls `find_instance`: that is a copy of `live`. Lookups that read one pile on purpose and panic when the card is not there are left alone, because that panic is the test's check of where the card lies. Today's examples: `core_patches.rs:215` (p1's graveyard), `instance_data.rs:69` (p1's units), `modifiers.rs:235` (p1's hand) and `trigger_zones.rs:610` (p1's graveyard).\n2. The seven copies go, and their callers call `live` from `fixtures::harness`.\n3. The scan's fixture test gains an owned-return copy that must be found and a one-pile reader that must not.\n\nRejected: flagging every `(&GameState, &str) -> CardInstance` whatever its body. That would force the four pile readers onto `live` plus a zone assertion, for no gain.\n\n## Where it lands\n- `crates/tools/tests/acceptance.rs` (`is_state_lookup`, `state_lookup_definitions` and the scan's fixture test)\n- `crates/engine/tests/rules/` files `balance_2727.rs`, `cloaked.rs`, `control_change.rs`, `hero_power.rs`, `rulings_a.rs` and `rulings_b.rs`\n- `crates/engine/tests/rules/fixtures/harness.rs` (its header line, if the wording changes)\n\n## Acceptance criteria\n- [ ] The scan's fixture test holds an owned `-> CardInstance` lookup that calls `find_instance` (reported) and a one-pile reader (not reported). `cargo test -p jackioh-tools --test acceptance helpers_each_test` passes.\n- [ ] No function under `crates/engine/tests/rules/` outside `fixtures/` takes a `&GameState` and a `&str`, returns a `CardInstance` and calls `find_instance`.\n- [ ] Putting back any one of the seven copies fails the scan.\n- [ ] `cargo test -p jackioh-engine --features testkit --test 'rules*'` passes, with no test removed and no assertion changed. `cargo fmt --check` and clippy pass.\n\n## Size and risks\nSmall to medium: seven functions removed, about 130 name matches renamed across six files, and a few dozen lines in the scan. It changes no behaviour except the panic messages.\n\nRisk: a body check has to find where the function ends, and today's scan reads only the signature. It can read down to the first closing line at the signature's indentation, tested against a multi-line signature as the fixture's `wrapped` case already is.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. Comment `approve` to have it built (the `bot:build` label works too), and the bot rates its difficulty when it plans it. Comment `reject` to close it without building it.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: `is_state_lookup` (`crates/tools/tests/acceptance.rs:1669-1690`) only catches lookups that return a reference, while the shared `live` (`crates/engine/tests/rules/fixtures/harness.rs:237`) and all seven named copies return the card itself; the check has already let one through (`cloaked.rs:635`, added 2026-11-19 by #4254, six days after #3866 brought the check in), and `control_change.r, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5501: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T04:19:07Z",
+    "claimed_at": "2026-11-30T04:22:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5314 skipped: it waits for #5313 to close first",
+    "#5315 skipped: it waits for #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
