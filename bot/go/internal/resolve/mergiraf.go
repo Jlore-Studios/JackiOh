@@ -4,25 +4,22 @@ package resolve
 //
 // The repository's root `.gitattributes` gives TypeScript, TSX, JavaScript, JSON and YAML files
 // `merge=mergiraf`, lockfiles and generated files excepted. Git runs a driver of that name only
-// where one is configured: a clone with none (a person's) merges those files with git's own text
-// merge, as before. The bot's work job registers it in a worktree it is about to merge `main` into,
-// once a test-merge shows a conflict in a file the driver takes (`Takes`), so a run with no such
-// conflict spends nothing on it:
+// where one is configured: a clone with none merges those files with git's own text merge. The
+// bot's work job registers it in a worktree it is about to merge `main` into, once a test-merge
+// shows a conflict in a file the driver takes (`Takes`), so a run with no such conflict spends
+// nothing on it:
 //
-//   - the binary is the pinned release (`MergirafVersion`): the one on the job's PATH when it is that
-//     version, else the one an earlier job built in the machine user's cache (`CacheDir`), else built
-//     now from that release's source on crates.io, its checksum held to `MergirafSHA256` (cargo then
-//     holds every dependency to the release's `Cargo.lock`). GitHub's runners and the bot's machine
-//     get it the same way, since both run the harness's work job; the machine keeps the build in each
-//     user's cache for its later jobs.
-//   - `Register` puts it in that worktree's own config (`git config --worktree`, which goes with the
-//     worktree), never the checkout's, so no later job on the machine finds a driver it did not set.
-//   - anything that fails (no download, a checksum that does not match, a build that fails or runs out
-//     of time, a config git refuses) is logged in the run's steps, and the merge goes on with git's
-//     own, whose conflicts the resolvers and then a model settle as before.
+//   - the binary is the pinned release (`MergirafVersion`): the one on the job's PATH when it is
+//     that version, else the one an earlier job built in the machine user's cache (`CacheDir`),
+//     else built now from that release's source on crates.io, its checksum held to
+//     `MergirafSHA256` (cargo then holds every dependency to the release's `Cargo.lock`).
+//   - `Register` puts it in that worktree's own config (`git config --worktree`), never the
+//     checkout's, so no later job on the machine finds a driver it did not set.
+//   - anything that fails is logged in the run's steps, and the merge goes on with git's own, whose
+//     conflicts the resolvers and then a model settle as before.
 //
-// Mergiraf exits non-zero on a conflict it cannot settle and leaves conflict markers then, which git
-// counts as a conflict like its own: the rest of the run treats them alike.
+// Mergiraf exits non-zero on a conflict it cannot settle and leaves conflict markers then, which
+// git counts as a conflict like its own.
 
 import (
 	"archive/tar"
@@ -46,21 +43,19 @@ import (
 )
 
 // MergirafVersion is the release the work job uses, and MergirafSHA256 the SHA-256 of its source
-// (`MergirafSource`, the `.crate` crates.io serves, whose checksum its index records as `cksum`).
+// (`MergirafSource`, the `.crate` crates.io serves, whose index records it as `cksum`).
 var (
 	MergirafVersion = "0.20.0"
 	MergirafSource  = "https://static.crates.io/crates/mergiraf/mergiraf-" + MergirafVersion + ".crate"
 	MergirafSHA256  = "4a7be1108bbb7d636476c790bb512f80351433fabbc481fefe78a2e36eaacb0e"
 )
 
-// MergirafName is the driver's name in `.gitattributes` (`merge=mergiraf`).
 var MergirafName = "mergiraf"
 
-// MergirafArgs is the driver's command line after the binary, as Mergiraf documents it for git.
 var MergirafArgs = "merge --git %O %A %B -s %S -x %X -y %Y -p %P -l %L"
 
-// MergirafInstallMinutes is the most a build of the pinned release may take; MergirafSourceBytes the
-// most of its source the job downloads; MergirafCheckSeconds how long `mergiraf --version` may take.
+// MergirafInstallMinutes is the most a build may take; MergirafSourceBytes the most source the job
+// downloads; MergirafCheckSeconds how long `mergiraf --version` may take.
 var (
 	MergirafInstallMinutes = 20
 	MergirafSourceBytes    = 64 << 20
@@ -68,7 +63,7 @@ var (
 )
 
 // CacheDir is where the pinned release is built for the machine user `env` runs as (its HOME), or
-// the job's scratch directory (`fallback`) when it has none.
+// `fallback` when it has none.
 func CacheDir(env map[string]string, fallback string) string {
 	home := env["HOME"]
 	if home == "" {
@@ -77,9 +72,9 @@ func CacheDir(env map[string]string, fallback string) string {
 	return filepath.Join(home, ".cache", "jackioh-harness", "mergiraf-"+MergirafVersion)
 }
 
-// FindMergiraf is the pinned Mergiraf's binary for `env`: on its PATH when that one is the pinned
-// version, else the one built in `cache` (`CacheDir`), or "" and why there is none. A variable so the
-// tests can stand a fake driver in.
+// FindMergiraf is the pinned Mergiraf's binary for `env`: on its PATH when that is the pinned
+// version, else the one built in `cache`, or "" and why there is none. A variable so the tests can
+// stand a fake driver in.
 var FindMergiraf = findMergiraf
 
 func findMergiraf(env map[string]string, cache string) (string, string) {
@@ -97,7 +92,6 @@ func findMergiraf(env map[string]string, cache string) (string, string) {
 	return "", fmt.Sprintf("Mergiraf %s is not on PATH nor built in %s", MergirafVersion, cache)
 }
 
-// isPinned is: `bin` runs and says it is the pinned version (`mergiraf --version`).
 func isPinned(bin string, env map[string]string) bool {
 	if info, err := os.Stat(bin); err != nil || info.IsDir() {
 		return false
@@ -106,8 +100,8 @@ func isPinned(bin string, env map[string]string) bool {
 	return err == nil && strings.Contains(out, " "+MergirafVersion)
 }
 
-// InstallMergiraf builds the pinned release into `cache` and returns its binary, or "" and why not.
-// It gives up past `seconds`. A variable so the tests never download or build.
+// InstallMergiraf builds the pinned release into `cache` and returns its binary, or "" and why
+// not; it gives up past `seconds`. A variable so the tests never download or build.
 var InstallMergiraf = installMergiraf
 
 func installMergiraf(env map[string]string, cache string, seconds int) (string, string) {
@@ -150,7 +144,6 @@ func installMergiraf(env map[string]string, cache string, seconds int) (string, 
 	return bin, ""
 }
 
-// download is the body at `url`, read within `limit`, or why not.
 func download(url string, limit time.Duration) ([]byte, string) {
 	if limit <= 0 {
 		return nil, "no time left to download it"
@@ -174,8 +167,6 @@ func download(url string, limit time.Duration) ([]byte, string) {
 	return body, ""
 }
 
-// untar unpacks a gzipped tarball's files and directories into `dir`, refusing any entry that would
-// land outside it.
 func untar(data []byte, dir string) error {
 	zipped, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
@@ -219,8 +210,6 @@ func untar(data []byte, dir string) error {
 	}
 }
 
-// command runs `name args...` in `cwd` with exactly `env`, for at most `limit`: its output, and an
-// error when it could not start, failed or ran out of time.
 func command(name string, args []string, cwd string, env map[string]string, limit time.Duration) (string, error) {
 	if limit <= 0 {
 		return "", errors.New("no time left")
@@ -250,14 +239,12 @@ func command(name string, args []string, cwd string, env map[string]string, limi
 	return string(out), err
 }
 
-// isExecutable is: `path` is a file someone may run.
 func isExecutable(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir() && info.Mode()&0o111 != 0
 }
 
-// Takes is the `paths` whose merge driver in `wt` is Mergiraf (`git check-attr merge`, the root
-// `.gitattributes`), in their order.
+// Takes is the `paths` whose merge driver in `wt` is Mergiraf (`git check-attr merge`), in order.
 func Takes(wt *git.Git, paths []string) []string {
 	found := []string{}
 	if len(paths) == 0 {
@@ -276,14 +263,13 @@ func Takes(wt *git.Git, paths []string) []string {
 	return found
 }
 
-// DriverCommand is the `merge.mergiraf.driver` line for `bin`, as Mergiraf documents it.
 func DriverCommand(bin string) string {
 	return "'" + strings.ReplaceAll(bin, "'", `'\''`) + "' " + MergirafArgs
 }
 
 // Register makes `bin` the Mergiraf merge driver of worktree `wt` alone, in that worktree's own
-// config (`extensions.worktreeConfig` on `repo`, the checkout it was added to). "" when git took it,
-// else why not; then nothing of it is left, and the merge is git's own.
+// config (`extensions.worktreeConfig` on `repo`). "" when git took it, else why not; then nothing
+// of it is left.
 func Register(repo, wt *git.Git, bin string) string {
 	steps := [][]string{
 		{"config", "extensions.worktreeConfig", "true"},
@@ -308,14 +294,13 @@ func Register(repo, wt *git.Git, bin string) string {
 	return ""
 }
 
-// Unregister takes the driver out of worktree `wt`'s own config.
 func Unregister(wt *git.Git) {
 	wt.Run(false, 600, nil, "config", "--worktree", "--remove-section", "merge."+MergirafName)
 }
 
-// Mergiraf registers the pinned Mergiraf as worktree `wt`'s merge driver, finding it or building it
+// Mergiraf registers the pinned Mergiraf as worktree `wt`'s merge driver, finding or building it
 // first (`FindMergiraf`, `InstallMergiraf`, within `seconds`). Returns what it did, for the run's
-// steps, and whether the driver is in place; on false the merge is git's own.
+// steps, and whether the driver is in place.
 func Mergiraf(repo, wt *git.Git, env map[string]string, scratch string, seconds int) (string, bool) {
 	cache := CacheDir(env, scratch)
 	bin, missing := FindMergiraf(env, cache)

@@ -172,7 +172,7 @@ export const TERMINUS_KINDS: Readonly<Record<string, string>> = {
 const ROMAN: Readonly<Record<string, number>> = { I: 1, V: 5, X: 10 };
 const TIER_MAX = 10;
 
-/** A name's mark: v3, Mk2, X1 or a Roman numeral at its end; 1 without one. */
+/** A name's mark: mk3, X1 or a Roman numeral at its end (v3 and Mk2 in a catalog older than R5519000's); 1 without one. */
 export function tierOf(name: string): number {
   const digits = /(?:\bv|\bmk|-x)(\d+)\b/i.exec(name);
   if (digits !== null) return Math.min(TIER_MAX, Number(digits[1]));

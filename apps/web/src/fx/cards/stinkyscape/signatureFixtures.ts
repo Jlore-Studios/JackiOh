@@ -5,9 +5,9 @@
 // completes; Rod of Ages gains a keyword at its End of turn and turns Radiant; ZolarKeth's Cry summons a
 // University; Drone Core VIII stamps three Interceptors and Drone Core IX launches three Corvettes; Kwzka
 // Allures the first enemy Unit; The Narcor Project's Activate feeds a Narcor back and lowers its Brittle;
-// Great Paperclip Theory adds Drone Core I and sets its rule; Beam v5 hits the middle enemy Unit and Cleaves
-// its neighbours, Repeater v5 and Cannon v5 hit it, Flak v5's first wave hits every enemy Unit and
-// Miner v5 gains a Narcor; Z'Zoth raises two Units from its graveyard; A'Zoth calls one back and replays its
+// Great Paperclip Theory adds Drone Core I and sets its rule; Beam mk5 hits the middle enemy Unit and Cleaves
+// its neighbours, Repeater mk5 and Cannon mk5 hit it, Flak mk5's first wave hits every enemy Unit and
+// Miner mk5 gains a Narcor; Z'Zoth raises two Units from its graveyard; A'Zoth calls one back and replays its
 // Cry on the first enemy Unit; Galaxy and Prototype-X1 Equip two picks, Prototype-X2 three; Siva 1 Allures the
 // first enemy Unit; Siva 2's Radiant Cry adds three Speciesists.
 

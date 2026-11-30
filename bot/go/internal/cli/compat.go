@@ -1,8 +1,8 @@
 package cli
 
-// Private helpers the command line needs from Python itself that py and herr do not hold: the
-// exceptions its except clauses name (ValueError), the last line of a traceback, `str(timedelta)`,
-// subprocess.run, and pathlib's and json's reads and writes.
+// Python helpers the command line needs that py and herr do not hold: the exceptions its except
+// clauses name, a traceback's last line, `str(timedelta)`, subprocess.run, and pathlib's and
+// json's reads and writes.
 
 import (
 	"bytes"
@@ -24,7 +24,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// lower is `str(b).lower()` for a bool.
 func lower(b bool) string {
 	if b {
 		return "true"
@@ -40,7 +39,6 @@ func readJSON(path string) any {
 	return loads(string(data))
 }
 
-// loads is json.loads, raising JSONDecodeError (a ValueError).
 func loads(text string) any {
 	v, err := pyjson.LoadsString(text)
 	if err != nil {
@@ -49,7 +47,6 @@ func loads(text string) any {
 	return v
 }
 
-// object is a JSON value the Python reads with `.get`: an AttributeError when it is not a dict.
 func object(v any) *pyjson.Object {
 	if o, ok := v.(*pyjson.Object); ok && o != nil {
 		return o
@@ -57,22 +54,16 @@ func object(v any) *pyjson.Object {
 	panic(&py.Error{Type: "AttributeError", Msg: fmt.Sprintf("'%s' object has no attribute 'get'", py.TypeName(v))})
 }
 
-// mkdirParent is `Path(path).parent.mkdir(parents=True, exist_ok=True)`; an OSError goes up.
 func mkdirParent(path string) { herr.Must(os.MkdirAll(filepath.Dir(path), 0o777)) }
 
-// mkdirAll is `Path(dir).mkdir(parents=True, exist_ok=True)`; an OSError goes up.
 func mkdirAll(dir string) { herr.Must(os.MkdirAll(dir, 0o777)) }
 
-// writeText is `Path(path).write_text(text, encoding="utf-8")`; an OSError goes up.
 func writeText(path, text string) {
 	herr.Must(os.WriteFile(path, []byte(text), 0o666))
 }
 
-// ---------------------------------------------------------------------------- exceptions
-
 // isValueError is `isinstance(exc, ValueError)`: one this package raised, or a Go error another
-// package raised for Python's (not one of the harness's own, an OSError, or a Go runtime error,
-// which stands for a bug).
+// package raised for Python's (not an harness error, an OSError, or a runtime error, which is a bug).
 func isValueError(err error) bool {
 	var pe *py.Error
 	if errors.As(err, &pe) {
@@ -99,7 +90,6 @@ func catchIf(fn func(), match func(error) bool) (caught error, ok bool) {
 	return nil, false
 }
 
-// lastLine is a traceback's last line: `<module.>Class: message`.
 func lastLine(r any) string {
 	err, ok := r.(error)
 	if !ok {
@@ -124,17 +114,14 @@ func lastLine(r any) string {
 	return name
 }
 
-// ---------------------------------------------------------------------------- subprocess
-
-// RunOptions are subprocess.run's keyword arguments as this module passes them; every call
-// captures the output as text and never checks the exit code.
+// RunOptions are subprocess.run's keyword arguments; every call captures text and never checks
+// the exit code.
 type RunOptions struct {
 	Dir     string            // cwd; "" is this process's
 	Env     map[string]string // env; nil is this process's
 	Timeout time.Duration     // timeout; 0 waits for ever
 }
 
-// Completed is subprocess.CompletedProcess[str].
 type Completed struct {
 	Args       []string
 	Returncode int
@@ -142,7 +129,6 @@ type Completed struct {
 	Stderr     string
 }
 
-// timeoutExpired is subprocess.TimeoutExpired.
 type timeoutExpired struct {
 	cmd     []string
 	timeout time.Duration
@@ -157,9 +143,8 @@ func (e *timeoutExpired) Error() string {
 	return fmt.Sprintf("Command '%s' timed out after %s seconds", py.Repr(e.cmd), amount)
 }
 
-// subprocessRun is subprocess.run(argv, capture_output=True, text=True, check=False, cwd=…,
-// env=…, timeout=…): the finished process, or the OSError (it could not start) or TimeoutExpired
-// Python raised. Text mode reads `\r\n` and `\r` as `\n`.
+// subprocessRun is subprocess.run(...): the finished process, or the OSError (could not start) or
+// TimeoutExpired Python raised. Text mode reads `\r\n` and `\r` as `\n`.
 func subprocessRun(argv []string, opts RunOptions) (*Completed, error) {
 	ctx := context.Background()
 	if opts.Timeout > 0 {
@@ -197,9 +182,6 @@ func subprocessRun(argv []string, opts RunOptions) (*Completed, error) {
 		Stderr: py.Universal(stderr.String())}, nil
 }
 
-// ---------------------------------------------------------------------------- values
-
-// timedelta is str(timedelta): `4:00:00`, `0:41:12.345678`, `1 day, 2:00:00`.
 func timedelta(d time.Duration) string {
 	us := d.Microseconds()
 	const day = int64(86400 * 1e6)
@@ -223,7 +205,6 @@ func timedelta(d time.Duration) string {
 	return out
 }
 
-// hhmm is `f"{t:%H:%M}"` for a datetime or a datetime.time.
 func hhmm(v any) string {
 	switch t := v.(type) {
 	case time.Time:

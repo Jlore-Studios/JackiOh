@@ -1,9 +1,9 @@
-// R3395000: Stinkyscape #58 Beam v5 (`stinkyscape-058`, entrance "emitterBloom", bespoke "beamCharge", heat
+// R3395000: Stinkyscape #58 Beam mk5 (`stinkyscape-058`, entrance "emitterBloom", bespoke "beamCharge", heat
 // shimmer on its tile), a Legendary Unit's signature. Its emitter unfolds like a flower of white mirrors in
 // its zone, a pilot light igniting at its core in sparks. At its Activate a long charge glows on it, then a
 // violet-white beam spears the target, and its mirrors glow red as they cool; each further hit of the same
 // Activate (Cleave's neighbours, Pierce's) flares where it lands. It keys on its hook and its own public id,
-// never on a card's definition (R202). Moved: a Beam v5 equipped into another Unit activates as that Unit,
+// never on a card's definition (R202). Moved: a Beam mk5 equipped into another Unit activates as that Unit,
 // whose definition keys nothing here; Cleave and Pierce flare in place of a split beam, inside the
 // Legendary's ceiling; the heat shimmer on its tile is rising embers.
 

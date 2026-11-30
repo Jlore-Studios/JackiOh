@@ -1,9 +1,8 @@
 // The difficulty system: every model a tier, every item a difficulty, and the difficulty deciding
 // who may plan, build and review it, in the owner's usage order; and a self-checking builder's
-// loop. (bot/tests/test_difficulty.py)
-//
-// Its EASY, MEDIUM and HARD, queue, busy and seats are difficultyEasy, difficultyMedium,
-// difficultyHard, difficultyQueue, difficultyBusy and difficultySeats, which other files import.
+// loop (bot/tests/test_difficulty.py). Its EASY, MEDIUM, HARD, queue, busy and seats are
+// difficultyEasy, difficultyMedium, difficultyHard, difficultyQueue, difficultyBusy and
+// difficultySeats, which other files import.
 package tests
 
 import (
@@ -35,9 +34,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// ---------------------------------------------------------------------------- this file's helpers
-
-// difficultyOne is a role's single handler, as FakeRunner takes it.
 func difficultyOne(h runner.Handler) []runner.Handler { return []runner.Handler{h} }
 
 var (
@@ -52,11 +48,9 @@ var difficultyClaudeSecrets = map[string]string{"claude-1": "CLAUDE_CODE_OAUTH_T
 	"claude-6": "CLAUDE_CODE_OAUTH_TOKEN_6", "claude-7": "CLAUDE_CODE_OAUTH_TOKEN_7",
 	"claude-8": "CLAUDE_CODE_OAUTH_TOKEN_8"}
 
-// difficultyCtxOpts is ctx_for's keyword arguments; a zero field is the default.
 type difficultyCtxOpts struct {
-	At  time.Time         // at = NIGHT
-	Env map[string]string // env = None: every secret
-	// Machine is machine = MACHINE when nil; an empty slice is ().
+	At             time.Time         // at = NIGHT
+	Env            map[string]string // env = None: every secret
 	Machine        []string
 	CommittedHours bool
 }
@@ -78,7 +72,6 @@ func difficultyCtxFor(gh *fakes.FakeGitHub, opts ...difficultyCtxOpts) *hctx.Con
 		testsupport.Config{Env: env, Machine: machine, CommittedHours: o.CommittedHours})})
 }
 
-// difficultyQueue is queue(gh, ctx, number, *labels, planned=...).
 func difficultyQueue(gh *fakes.FakeGitHub, ctx *hctx.Context, number int, planned bool, labels ...string) {
 	gh.AddIssue(number, fakes.Issue{Labels: append([]string{config.LabelBuild}, labels...)})
 	if planned {
@@ -103,7 +96,6 @@ func difficultyBusy(gh *fakes.FakeGitHub, ctx *hctx.Context, pairs ...any) {
 	}
 }
 
-// difficultyEach is [(provider, n) for n in range(from, to)], as busy's pairs.
 func difficultyEach(provider string, from, to int) []any {
 	out := []any{}
 	for n := from; n < to; n++ {
@@ -112,11 +104,9 @@ func difficultyEach(provider string, from, to int) []any {
 	return out
 }
 
-// difficultySeat is a seat as seats() gives it: (provider, model, tier).
 type difficultySeat [3]string
 
-// difficultySeats is seats(planned): each role's (provider, model, tier), or nil, but the self
-// check.
+// difficultySeats is seats(planned): each role's (provider, model, tier), or nil.
 func difficultySeats(planned *pyjson.Object) map[string]any {
 	out := map[string]any{}
 	planned.Obj("seats").Items(func(role string, v any) bool {
@@ -134,8 +124,7 @@ func difficultySeats(planned *pyjson.Object) map[string]any {
 	return out
 }
 
-// difficultySeatAt is seats(planned)[role]: the role's seat, or nil for None; a role the plan has
-// no seat for is a KeyError.
+// difficultySeatAt is seats(planned)[role]: the role's seat, or nil for None.
 func difficultySeatAt(t *testing.T, planned *pyjson.Object, role string) any {
 	t.Helper()
 	seat, ok := difficultySeats(planned)[role]
@@ -145,7 +134,6 @@ func difficultySeatAt(t *testing.T, planned *pyjson.Object, role string) any {
 	return seat
 }
 
-// difficultySeatOf is seats(planned)[role], which must be a seat.
 func difficultySeatOf(t *testing.T, planned *pyjson.Object, role string) difficultySeat {
 	t.Helper()
 	seat, ok := difficultySeatAt(t, planned, role).(difficultySeat)
@@ -155,8 +143,7 @@ func difficultySeatOf(t *testing.T, planned *pyjson.Object, role string) difficu
 	return seat
 }
 
-// difficultyWithPool is make_ctx(gh, at=at, cfg=dataclasses.replace(cfg, pool=...)) with
-// `change` applied to a copy of the pool.
+// difficultyWithPool is make_ctx with `change` applied to a copy of the pool.
 func difficultyWithPool(gh *fakes.FakeGitHub, at time.Time, cfg *config.Config, change func(*providers.Pool)) *hctx.Context {
 	pool := *cfg.Pool
 	change(&pool)
@@ -165,7 +152,6 @@ func difficultyWithPool(gh *fakes.FakeGitHub, at time.Time, cfg *config.Config, 
 	return testsupport.MakeCtx(gh, testsupport.Ctx{At: at, Cfg: &replaced})
 }
 
-// difficultyReplaceProvider is {**pool.providers, id: dataclasses.replace(pool.get(id), ...)}.
 func difficultyReplaceProvider(pool *providers.Pool, id string, change func(*providers.Provider)) {
 	provider := *pool.Get(id)
 	change(&provider)
@@ -175,8 +161,6 @@ func difficultyReplaceProvider(pool *providers.Pool, id string, change func(*pro
 }
 
 func difficultyStr(planned *pyjson.Object, key string) string { return pyjson.Str(planned.Get(key)) }
-
-// ---------------------------------------------------------------------------- DifficultyLabelTests
 
 func TestDifficulty_NoLabelIsMediumAndTheHardestCounts(t *testing.T) {
 	of := func(names ...string) map[string]bool {
@@ -193,7 +177,6 @@ func TestDifficulty_NoLabelIsMediumAndTheHardestCounts(t *testing.T) {
 	assertEqual(t, queue.DifficultyOf(of(difficultyEasy, difficultyHard), ""), "hard")
 	assertEqual(t, queue.DifficultyOf(of(difficultyEasy, difficultyMedium), ""), "medium")
 	assertEqual(t, queue.DifficultyOf(of("difficulty:trivial", "bot:build"), ""), "medium")
-	// A bot PR keeps its issue's difficulty on its record.
 	assertEqual(t, queue.DifficultyOf(of(config.LabelPR), "hard"), "hard")
 	assertEqual(t, queue.DifficultyOf(of(difficultyEasy), "medium"), "medium")
 	assertEqual(t, queue.DifficultyOf(of(config.LabelPR), "easy"), "medium") // an old record's
@@ -209,13 +192,11 @@ func TestDifficulty_PriorityNeverDecidesWhoMayTakeIt(t *testing.T) {
 	assertEqual(t, planned.Get("action"), "none") // no strong model is open by day
 }
 
-// ---------------------------------------------------------------------------- BuilderTests
-
 // The builder: the first free subscription in the usage order with a seat that meets the item's
 // tier, on its weakest such seat.
 
-// With the medium models off, an item still labelled `difficulty:easy` (retired in #2748) is built
-// as a medium one: on claude-3's Sonnet, medium since #317 part 5, with no step up to say.
+// With the medium models off, an item still labelled `difficulty:easy` (retired in #2748) is
+// built as a medium one, on claude-3's Sonnet (medium since #317 part 5).
 func TestDifficulty_AnItemStillLabelledEasyIsBuiltAsMediumWithSonnet(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN_3"),
@@ -231,8 +212,8 @@ func TestDifficulty_AnItemStillLabelledEasyIsBuiltAsMediumWithSonnet(t *testing.
 	assertEqual(t, planned.Get("routing"), []any{})
 }
 
-// Sonnet at xhigh is medium (#317 part 5), so claude-3 builds a medium item with it and keeps
-// Opus for planning, reviews and hard items.
+// Sonnet at xhigh is medium (#317 part 5): claude-3 builds a medium item with it and keeps Opus
+// for planning, reviews and hard items.
 func TestDifficulty_AMediumItemOnAClaudeAccountIsBuiltWithSonnet(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN_3"),
@@ -246,8 +227,8 @@ func TestDifficulty_AMediumItemOnAClaudeAccountIsBuiltWithSonnet(t *testing.T) {
 func TestDifficulty_AHardItemTakesAStrongModelOnly(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh)
-	// Room past the Claude accounts' fifteen runs, each account's lanes in force at night (two,
-	// claude-5's one, `lanes_by_cap`), so the medium models are free to refuse it.
+	// Room past the Claude accounts' fifteen runs (two lanes each at night, claude-5's one,
+	// `lanes_by_cap`), so the medium models are free to refuse it.
 	ctx = difficultyWithPool(gh, testsupport.Night, ctx.Cfg, func(p *providers.Pool) { p.MaxParallel = 20 })
 	difficultyBusy(gh, ctx, "claude-3", 50, "claude-3", 54, "claude-7", 72, "claude-7", 73,
 		"claude-8", 74, "claude-8", 75, "claude-1", 51,
@@ -259,15 +240,13 @@ func TestDifficulty_AHardItemTakesAStrongModelOnly(t *testing.T) {
 	assertIn(t, "no subscription can take the queue now", difficultyStr(planned, "reason"))
 }
 
-// For medium items the lanes fill in tier order (#695): the medium models first, Muse on its four
-// lanes (#1273), agy on its one and Codex on its one; then the Sonnet seats in usage order,
-// claude-3, claude-7, claude-8, claude-1, claude-4, claude-6 and claude-5 once each, and only then
-// the second lanes, in usage order again: at night each account has two in force by its 5-hour cap
-// (`lanes_by_cap`, #2748: claude-3 has none, the others' are over 50% in the tests' night hours)
-// but claude-5, whose 40% gives it one; with every account's room level, the load balancer gives
-// the next run to one holding the fewest (`plan.balance`); and claude-2 builds only after all of
-// them (`build_last`), on both its lanes. The weak one takes none (#2748). Past that every lane is
-// held, and the rest wait.
+// For medium items the lanes fill in tier order (#695): the medium models first (Muse on its four
+// lanes, #1273, agy and Codex on one each); then the Sonnet seats in usage order, once each, and
+// only then their second lanes: at night each account has two in force by its 5-hour cap
+// (`lanes_by_cap`, #2748) but claude-5, whose 40% gives it one; with every account's room level,
+// the load balancer gives the next run to one holding the fewest (`plan.balance`); claude-2
+// builds only after all of them (`build_last`). The weak one takes none (#2748). Past that every
+// lane is held, and the rest wait.
 func TestDifficulty_TheUsageOrder(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine})
@@ -310,8 +289,8 @@ func TestDifficulty_TheUsageOrder(t *testing.T) {
 	assertEqual(t, order, want)
 }
 
-// Each Claude account runs Opus and Sonnet both: the router puts a medium item on its weakest
-// seat that meets the tier, Sonnet, and keeps Opus for the strong roles.
+// Each Claude account runs Opus and Sonnet both: a medium item goes to its weakest seat that
+// meets the tier, Sonnet, and Opus stays for the strong roles.
 func TestDifficulty_EveryClaudeAccountBuildsAMediumItemOnSonnet(t *testing.T) {
 	for _, account := range []string{"claude-1", "claude-2", "claude-3", "claude-4", "claude-5",
 		"claude-6", "claude-7", "claude-8"} {
@@ -331,16 +310,16 @@ func TestDifficulty_EveryClaudeAccountBuildsAMediumItemOnSonnet(t *testing.T) {
 }
 
 func TestDifficulty_SonnetOnlyWhileClaude1OrClaude3IsOpen(t *testing.T) {
-	// claude-3, claude-7 and claude-8 full (two lanes each at night, `lanes_by_cap`), claude-1
-	// open and the medium models off: claude-1 builds the medium item with Sonnet.
+	// claude-3, claude-7 and claude-8 full (two lanes each at night), claude-1 open and the medium
+	// models off: claude-1 builds the medium item with Sonnet.
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{Machine: []string{"lite"}})
 	difficultyBusy(gh, ctx, "claude-3", 50, "claude-3", 59, "claude-7", 72, "claude-7", 73,
 		"claude-8", 74, "claude-8", 75)
 	difficultyQueue(gh, ctx, 3, true)
 	assertEqual(t, difficultySeats(flowMake(ctx))["build"], difficultySeat{"claude-1", "sonnet", "medium"})
-	// Neither open and the medium models busy: claude-2 (build_last, kept for planning and review)
-	// builds it, on its Sonnet seat, while the weak one, which builds nothing (#2748), stays idle.
+	// Neither open and the medium models busy: claude-2 (build_last) builds it on its Sonnet seat;
+	// the weak one, which builds nothing (#2748), stays idle.
 	gh = fakes.NewFakeGitHub()
 	ctx = difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine})
 	difficultyBusy(gh, ctx, "claude-3", 50, "claude-3", 63, "claude-7", 72, "claude-7", 73,
@@ -356,8 +335,7 @@ func TestDifficulty_SonnetOnlyWhileClaude1OrClaude3IsOpen(t *testing.T) {
 	assertEqual(t, difficultySeats(flowMake(ctx))["build"], difficultySeat{"claude-2", "sonnet", "medium"})
 }
 
-// The weak one is weak, so a medium item passes it by: with only claude-2 and the weak one free,
-// claude-2 builds it, on Sonnet.
+// The weak one is weak, so a medium item passes it by: claude-2 builds it, on Sonnet.
 func TestDifficulty_Claude2BuildsAMediumItemTheWeakOneMayNot(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine})
@@ -373,7 +351,6 @@ func TestDifficulty_Claude2BuildsAMediumItemTheWeakOneMayNot(t *testing.T) {
 }
 
 func TestDifficulty_WithNoModelOfItsTierFreeItStepsUpAndSaysWhy(t *testing.T) {
-	// A model of the item's own tier free: no step up, and nothing to say.
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day, Machine: []string{"agy"}}) // by day: no Claude
 	difficultyQueue(gh, ctx, 3, true, difficultyEasy)
@@ -381,7 +358,7 @@ func TestDifficulty_WithNoModelOfItsTierFreeItStepsUpAndSaysWhy(t *testing.T) {
 	assertEqual(t, difficultySeats(planned)["build"], difficultySeat{"agy", "gemini-3.8-flash-high", "medium"})
 	assertEqual(t, planned.Get("routing"), []any{})
 	// Medium with only a strong model free steps up to strong: claude-2 by day, whose Sonnet is
-	// switched off for the test, so only its Opus is left.
+	// switched off for the test.
 	gh = fakes.NewFakeGitHub()
 	ctx = difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day,
 		Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN_2"), Machine: []string{}, CommittedHours: true})
@@ -395,7 +372,6 @@ func TestDifficulty_WithNoModelOfItsTierFreeItStepsUpAndSaysWhy(t *testing.T) {
 }
 
 func TestDifficulty_APersonsPullRequestIsRevisedOnlyWithAReviewerInTheRun(t *testing.T) {
-	// agy may not review here, so it has no reviewer in its run.
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day, Env: providersSecrets(),
 		Machine: []string{"agy"}})
@@ -405,13 +381,10 @@ func TestDifficulty_APersonsPullRequestIsRevisedOnlyWithAReviewerInTheRun(t *tes
 		})
 	})
 	gh.AddPull(9, "feature/someone", fakes.Pull{Labels: []string{"bot:revise"}})
-	// A person's PR gets no review run, so it waits for a builder with a reviewer in its run.
 	assertEqual(t, flowMake(ctx).Get("action"), "none")
-	// The bot's own pull request does get a review run, so agy may revise it.
 	gh.AddPull(10, "bot/issue-1", fakes.Pull{Labels: []string{config.LabelPR, "bot:revise"}})
 	planned := flowMake(ctx)
 	assertEqual(t, []any{planned.Get("number"), planned.Get("provider")}, []any{10, "agy"})
-	// The weak one builds nothing (#2748), its own PR or a person's.
 	gh = fakes.NewFakeGitHub()
 	ctx = difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day, Env: providersSecrets(),
 		Machine: []string{"lite"}})
@@ -420,8 +393,8 @@ func TestDifficulty_APersonsPullRequestIsRevisedOnlyWithAReviewerInTheRun(t *tes
 }
 
 func TestDifficulty_RevisionsFollowTheBuildingRule(t *testing.T) {
-	// The lane's weakest medium seat revises a pull request, Muse (#695), one still labelled
-	// `difficulty:easy` too, which is medium; the weak one never does (#2748).
+	// The lane's weakest medium seat revises a pull request, Muse (#695), also one still labelled
+	// `difficulty:easy`; the weak one never does (#2748).
 	for _, machine := range [][]string{{"lite", "muse"}, testsupport.Machine} {
 		gh := fakes.NewFakeGitHub()
 		ctx := difficultyCtxFor(gh, difficultyCtxOpts{Machine: machine})
@@ -433,10 +406,8 @@ func TestDifficulty_RevisionsFollowTheBuildingRule(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------- PlannerTests
-
-// The lane's weakest planner meeting the floor plans it (#695): Muse plans an unrated item, while
-// a hard one still takes a strong planner (claude-2, kept for planning).
+// The lane's weakest planner meeting the floor plans it (#695): Muse plans an unrated item; a
+// hard one still takes a strong planner (claude-2).
 func TestDifficulty_AStrongPlannerPlansOnThePlanningLane(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day, Cfg: testsupport.MakeConfig(
@@ -458,7 +429,7 @@ func TestDifficulty_AStrongPlannerPlansOnThePlanningLane(t *testing.T) {
 }
 
 // An item nobody has rated or planned may be rated and planned by a medium model (#317 part 8):
-// Muse, first of them, plans it in its own run.
+// Muse plans it in its own run.
 func TestDifficulty_WithNoStrongModelFreeAMediumOnePlansInTheSameRun(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day})
@@ -468,8 +439,8 @@ func TestDifficulty_WithNoStrongModelFreeAMediumOnePlansInTheSameRun(t *testing.
 		[]any{"build", difficultySeat{"muse", "muse-spark-1.3-contributor", "medium"}})
 }
 
-// A rated medium item is planned by a medium model (#695): with none free on the lane, a medium
-// builder plans it in its own run, as it plans one still labelled `difficulty:easy` (medium).
+// A rated medium item is planned by a medium model (#695); with none free on the lane, a medium
+// builder plans it in its own run.
 func TestDifficulty_AMediumModelPlansARatedMediumItemInItsRun(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day})
@@ -513,7 +484,6 @@ func TestDifficulty_APlanningRunHandsItsPlanToTheBuilder(t *testing.T) {
 	assertTrue(t, record.Truthy("planned_at"))
 	assertEqual(t, record.Get("planned_tier"), "medium")
 	assertEqual(t, record.Get("planned_by_id"), "muse")
-	// Out of the Needs plan stage; no rating line in the plan, so it is labelled medium (#735).
 	assertEqual(t, h.gh.LabelNames(12), map[string]bool{config.LabelBuild: true, "bot:planned": true,
 		"difficulty:medium": true})
 	said := h.gh.BotComments(12)
@@ -524,9 +494,7 @@ func TestDifficulty_APlanningRunHandsItsPlanToTheBuilder(t *testing.T) {
 	assertIn(t, "## Plan", body)
 	assertIn(t, "Edit src/game.txt", body)
 	assertEqual(t, h.originSHA("bot/issue-12"), "") // nothing built yet
-	// A person corrects the plan in the description: the builder follows their version.
 	h.gh.Threads.Item(12).Set("body", strings.ReplaceAll(body, "Edit src/game.txt", "Edit src/game.txt only"))
-	// The next run builds from it, on the cheapest model its difficulty allows.
 	seen := map[string]string{}
 	building := func(request *runner.RunRequest) *runner.RunResult {
 		notes, err := os.ReadFile(filepath.Join(request.Cwd, work.NotesFile))
@@ -539,9 +507,9 @@ func TestDifficulty_APlanningRunHandsItsPlanToTheBuilder(t *testing.T) {
 	r := workFake(map[string][]runner.Handler{"build": difficultyOne(building),
 		"review": difficultyOne(workReviewer(workApprove))})
 	planned, result = h.night(r)
-	// One lane, one owner (#725): Muse keeps the medium item it planned. Its own review approves,
-	// and its own lane's approval ships it (2026-11-02, #2748): auto-merge turns on, with no review
-	// run (`bot:merging`, not `bot:cross-review`).
+	// One lane, one owner (#725): Muse keeps the medium item it planned. Its own review approves and
+	// its own lane's approval ships it (#2748): auto-merge turns on, with no review run
+	// (`bot:merging`, not `bot:cross-review`).
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider"), result.Get("status")},
 		[]any{"build", "muse", "approved"})
 	roles := []string{}
@@ -559,11 +527,8 @@ func TestDifficulty_APlanningRunHandsItsPlanToTheBuilder(t *testing.T) {
 	assertIn(t, "Edit src/game.txt only", seen["notes"])
 }
 
-// ---------------------------------------------------------------------------- ReviewRunTests
-
-// difficultyPull is ReviewRunTests.pull: a bot pull request waiting for a review run. By default
-// gpt built its head and its own reviewer's approval is on record (a person asked for a review
-// run, say: since 2026-11-02 that approval alone would ship it).
+// difficultyPull is a bot pull request waiting for a review run. By default gpt built its head
+// and its own reviewer's approval is on record.
 func difficultyPull(gh *fakes.FakeGitHub, ctx *hctx.Context, labels []string, votes *pyjson.Object) {
 	gh.AddPull(9, "bot/issue-5", fakes.Pull{Labels: append([]string{config.LabelPR, config.LabelCross}, labels...),
 		SHA: "h1"})
@@ -585,13 +550,12 @@ func difficultyVotes(builtBy, family, tier string) *pyjson.Object {
 }
 
 // A medium item's review run takes a medium seat first (#2748), Muse first in the tier order, and
-// the subscription that built it only after every other (2026-11-02); a hard item's takes a strong
-// one, in the usage order.
+// the subscription that built it only after every other; a hard item's takes a strong one, in the
+// usage order.
 func TestDifficulty_StrongFirstInTheUsageOrder(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh)
-	// Room past the cap on GitHub's runners (`max_parallel`, #1455): the usage order is this
-	// test's, the cap its own.
+	// Room past the cap on GitHub's runners (`max_parallel`, #1455), which has its own test.
 	ctx = difficultyWithPool(gh, testsupport.Night, ctx.Cfg, func(p *providers.Pool) { p.MaxParallel = 20 })
 	difficultyPull(gh, ctx, nil, nil)
 	planned := flowMake(ctx)
@@ -602,8 +566,7 @@ func TestDifficulty_StrongFirstInTheUsageOrder(t *testing.T) {
 	difficultyPull(gh, ctx, []string{difficultyHard}, pyjson.New("sha", "h1", "builder", "claude",
 		"built_by", "claude-3", "approvals", []any{}, "rejections", []any{}, "tiers", pyjson.New(), "reviews", []any{}))
 	planned = flowMake(ctx)
-	// claude-3 built it, so the other accounts' Opus go before its own: the next in the usage
-	// order, claude-7.
+	// claude-3 built it, so the other accounts' Opus go before its own: claude-7.
 	assertEqual(t, []any{planned.Get("action"), difficultySeats(planned)["review"]},
 		[]any{"review", difficultySeat{"claude-7", "opus", "strong"}})
 	difficultyBusy(gh, ctx, "claude-7", 72, "claude-8", 74, "claude-8", 75, "claude-1", 51)
@@ -612,10 +575,10 @@ func TestDifficulty_StrongFirstInTheUsageOrder(t *testing.T) {
 	assertEqual(t, difficultySeatOf(t, flowMake(ctx), "review")[0], "claude-4")
 }
 
-// A medium item's final audit is a medium seat on another subscription first (#2748): Muse built it
-// and its own run's reviewer did not approve it, so agy, the next medium model, audits it; with only
-// Muse on the machine by day, Muse's own lane does (2026-11-02). Votes from before #2748 name no
-// builder subscription and keep the rule they were cast under: they wait for a strong seat, as then.
+// A medium item's final audit is a medium seat on another subscription first (#2748): Muse built
+// it and its own reviewer did not approve it, so agy audits it; with only Muse on the machine by
+// day, Muse's own lane does. Votes from before #2748 name no builder subscription and keep the
+// rule they were cast under: they wait for a strong seat.
 func TestDifficulty_AMediumItemsFinalAuditIsAMediumSeatOnAnotherSubscriptionFirst(t *testing.T) {
 	votes := pyjson.New("sha", "h1", "builder", "muse", "built_by", "muse", "approvals", []any{},
 		"rejections", []any{}, "tiers", pyjson.New(), "reviews", []any{})
@@ -657,7 +620,6 @@ func TestDifficulty_AHardPullRequestWaitsForStrong(t *testing.T) {
 	assertEqual(t, flowMake(ctx).Get("action"), "none")
 }
 
-// No weak review runs go out at any difficulty (#725): a weak approval never ships.
 func TestDifficulty_NoWeakReviewRunsGoOut(t *testing.T) {
 	reviewWithTheWeakOneOnly := func(labels []string, votes *pyjson.Object) *pyjson.Object {
 		gh := fakes.NewFakeGitHub()
@@ -669,7 +631,6 @@ func TestDifficulty_NoWeakReviewRunsGoOut(t *testing.T) {
 	assertEqual(t, reviewWithTheWeakOneOnly([]string{difficultyEasy}, nil).Get("action"), "none")
 	assertEqual(t, reviewWithTheWeakOneOnly(nil, nil).Get("action"), "none")
 	assertEqual(t, reviewWithTheWeakOneOnly([]string{difficultyHard}, nil).Get("action"), "none")
-	// One still labelled `difficulty:easy` is medium: the weakest seat that ships it is medium.
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day, Env: providersSecrets(),
 		Machine: []string{"lite", "agy"}})
@@ -681,7 +642,7 @@ func TestDifficulty_NoWeakReviewRunsGoOut(t *testing.T) {
 
 func TestDifficulty_WhetherTheReviewersSetUpCouldStillShipIt(t *testing.T) {
 	// A strong reviewer ships anything; a medium one a medium item (#2748). Anything weaker never
-	// ships, whatever is set up.
+	// ships.
 	assertTrue(t, reviewrule.Reachable([]string{}, []string{"strong"}, "hard"))
 	assertTrue(t, reviewrule.Reachable([]string{}, []string{"strong"}, "medium"))
 	assertFalse(t, reviewrule.Reachable([]string{}, []string{"medium"}, "hard"))
@@ -705,7 +666,6 @@ func TestDifficulty_TheRule(t *testing.T) {
 	rule := d.RuleMet
 
 	type vote struct{ family, tier, provider string }
-	// reviews is votes of a head `builtBy` built ("" for none recorded, as before #2748).
 	reviews := func(builtBy string, votes ...vote) *pyjson.Object {
 		approvals := []any{}
 		list := []any{}
@@ -725,9 +685,8 @@ func TestDifficulty_TheRule(t *testing.T) {
 	sonnet2 := vote{"claude", "medium", "claude-2"}
 	gemini, muse, lite := vote{"gemini", "medium", "agy"}, vote{"muse", "medium", "muse"},
 		vote{"lite", "weak", "lite"}
-	// #2748: one medium or strong approval ships a medium item, one strong approval a hard one,
-	// from any subscription, the builder's own lane's included (2026-11-02); a weak approval never
-	// ships.
+	// #2748: one medium or strong approval ships a medium item, one strong approval a hard one, from
+	// any subscription, the builder's own lane's included; a weak approval never ships.
 	assertTrue(t, rule(reviews("muse", gemini), "medium"))
 	assertTrue(t, rule(reviews("claude-3", sonnet2), "medium"))
 	assertTrue(t, rule(reviews("muse", opus2), "medium"))
@@ -739,37 +698,31 @@ func TestDifficulty_TheRule(t *testing.T) {
 	assertTrue(t, rule(reviews("claude-3", opus3), "hard")) // Opus on the same account
 	assertFalse(t, rule(reviews("claude-3", gemini, muse, sonnet2), "hard"))
 	assertFalse(t, rule(reviews("muse", muse), "hard"))
-	// A head no run of the bot's built (a person pushed it): any approval at its tier.
 	none := reviews("muse", muse)
 	none.Set("built_by", "")
 	assertTrue(t, rule(none, "medium"))
 	assertFalse(t, rule(none, "hard"))
 	// Votes from before #2748, which name no builder subscription, keep the rule they were cast
-	// under: one strong approval, from any subscription, for a medium or a hard item.
+	// under: one strong approval, from any subscription.
 	for _, difficulty := range []string{"medium", "hard"} {
 		assertTrue(t, rule(reviews("", opus3), difficulty))
 		assertFalse(t, rule(reviews("", gemini, muse), difficulty))
 		assertFalse(t, rule(reviews("", muse, muse), difficulty))
 		assertFalse(t, rule(reviews("", lite, gemini), difficulty))
 	}
-	// Votes kept before reviews were counted one by one: one per family.
 	assertFalse(t, rule(pyjson.New("approvals", []any{"gemini", "muse"},
 		"tiers", pyjson.New("gemini", "medium", "muse", "medium")), "hard"))
 	assertFalse(t, rule(pyjson.New("approvals", []any{"gemini", "lite"},
 		"tiers", pyjson.New("gemini", "medium", "lite", "weak")), "medium"))
-	// A rejection stands until its model approves.
 	assertFalse(t, rule(pyjson.New("approvals", []any{"claude"}, "rejections", []any{"gemini"},
 		"tiers", pyjson.New("claude", "strong")), "medium"))
 	assertFalse(t, rule(reviews("muse", gemini).Set("rejections", []any{"claude"}), "medium"))
-	// A vote kept before tiers counts at its family's strongest tier.
 	assertTrue(t, rule(pyjson.New("approvals", []any{"claude"}), "medium"))
 	assertFalse(t, rule(pyjson.New("approvals", []any{"gpt"}), "medium"))
 }
 
-// ---------------------------------------------------------------------------- SelfCheckTests
-
-// A builder whose seat has `self_check` (the tests' weak one; no committed seat sets it) checks its
-// own change before any review.
+// A builder whose seat has `self_check` (the tests' weak one; no committed seat sets it) checks
+// its own change before any review.
 
 type difficultySelfCheck struct {
 	t      *testing.T
@@ -786,7 +739,6 @@ func newDifficultySelfCheck(t *testing.T) *difficultySelfCheck {
 	return s
 }
 
-// difficultyWorkerOpts is SelfCheckTests.worker's keyword arguments; a zero field is the default.
 type difficultyWorkerOpts struct {
 	Provider string // provider = "lite"
 	Review   bool   // review = None
@@ -846,7 +798,6 @@ func TestDifficulty_ACleanFirstSelfCheck(t *testing.T) {
 	}
 	assertEqual(t, calls, []any{[]any{"build", "lite-1"}, []any{"self_check", "lite-1"}})
 	assertIn(t, "This is a self check, not a review", r.Calls[1].Prompt)
-	// The weak one has no seat that may review: the change goes to a review run, never approved.
 	assertEqual(t, result.Get("status"), "built")
 	assertEqual(t, len(pyjson.Obj(result.List("cycles")[0]).List("self_check")), 1)
 	assertEqual(t, result.Get("self_check_findings"), []any{})
@@ -899,7 +850,6 @@ func TestDifficulty_ACleanSelfCheckIsNotAnApproval(t *testing.T) {
 		"review": {workReviewer(workChanges("The Coin is wrong.")),
 			workReviewer(workApprove)}})
 	result := s.worker(r, difficultyWorkerOpts{Provider: "agy", Review: true}).Run()
-	// The reviewer's findings go to a fix, which goes through the self check again.
 	assertEqual(t, workRoles(r), []string{"build", "self_check", "review", "fix", "self_check", "review"})
 	assertEqual(t, result.Get("status"), "approved")
 	assertEqual(t, len(result.List("cycles")), 2)
@@ -915,8 +865,6 @@ func TestDifficulty_ARevisionChecksItselfToo(t *testing.T) {
 	assertEqual(t, result.Get("status"), "built")
 }
 
-// ---------------------------------------------------------------------------- ConfigTests
-
 func TestDifficulty_MaxSelfCheckRounds(t *testing.T) {
 	assertEqual(t, testsupport.MakeConfig().MaxSelfCheckRounds, 3)
 	assertEqual(t, testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("max_self_check_rounds", 5)}).MaxSelfCheckRounds, 5)
@@ -930,7 +878,6 @@ func TestDifficulty_StatusAndProvidersShowTiersAndSelfCheck(t *testing.T) {
 	text := status.Report(difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine}))
 	assertIn(t, "`lite` (codex: `lite-1` weak, self-check;", text)
 	assertIn(t, "`claude-3` (claude: `opus` strong, `sonnet` medium;", text)
-	// `harness providers` (and `window`, the same command), as bot selftest runs it.
 	out, restore := capture(t, &cli.Stdout)
 	assertEqual(t, cli.CmdProviders(testsupport.MakeConfig(testsupport.Config{
 		Env: providersSecrets(providers.SecretNames...), Machine: testsupport.AllMachine}),

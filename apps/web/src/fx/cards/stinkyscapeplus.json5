@@ -27,13 +27,13 @@
   "stinkyscapeplus-006-1": "none: token; its own play is its Woozy, and its fusing a hand trigger no hookResolving marks", // Fine Fermented Grape
   "stinkyscapeplus-006-2": { cast: { motif: "conjure", palette: "Beast/swarm" }, aura: { look: "toxic", palette: "Beast/swarm", scope: "zone" } }, // Stinky Cheese
   "stinkyscapeplus-007": "none: its chain is standing state, which no event reports", // Churnwalker
-  "stinkyscapeplus-008": { activate: { motif: "conjure", palette: "Tech/rocket" } }, // Drone Assembler v3
-  "stinkyscapeplus-009": { activate: { motif: "conjure", palette: "Tech/rocket" } }, // Drone Assembler v4
-  "stinkyscapeplus-010": { activate: { motif: "conjure", palette: "Tech/rocket" } }, // Drone Assembler v5
+  "stinkyscapeplus-008": { activate: { motif: "conjure", palette: "Tech/rocket" } }, // Drone Assembler mk3
+  "stinkyscapeplus-009": { activate: { motif: "conjure", palette: "Tech/rocket" } }, // Drone Assembler mk4
+  "stinkyscapeplus-010": { activate: { motif: "conjure", palette: "Tech/rocket" } }, // Drone Assembler mk5
   "stinkyscapeplus-011": "none: its Refresh gives back Activate uses, which no event reports", // Energy Booster
   "stinkyscapeplus-012": "none: vanilla", // Shield Booster
   "stinkyscapeplus-013": { trigger: { motif: "bless", palette: "Physical/steel" } }, // Shield Repairer
-  "stinkyscapeplus-014": { trigger: { motif: "mend" } }, // Hull Repairer
+  "stinkyscapeplus-014": { trigger: { motif: "mend" } }, // Hull Repairer mk1
   "stinkyscapeplus-015": { trigger: { motif: "mend" } }, // Hull Repairer mk2
   "stinkyscapeplus-016": "none: vanilla", // Servo Surge
   "stinkyscapeplus-017": { cast: { motif: "bolt" } }, // Smoothie
@@ -176,12 +176,12 @@
   "stinkyscapeplus-142": { cast: { motif: "deal" } }, // Call to Chaos (Mindustrial-Swarm Edition)
   "stinkyscapeplus-142-1": "none: its summon runs after its attack, which no hookResolving marks", // Mindustrial Golem
   "stinkyscapeplus-142-2": "none: its summon runs after its attack, which no hookResolving marks", // Swarm Golem
-  "stinkyscapeplus-143": { activate: { motif: "tally", palette: "Fire" } }, // Fire Beam v3
-  "stinkyscapeplus-144": { activate: { motif: "tally", palette: "Fire" } }, // Fire Beam v4
-  "stinkyscapeplus-145": { activate: { motif: "tally", palette: "Fire" } }, // Fire Beam v5
-  "stinkyscapeplus-146": { activate: { motif: "tally", palette: "Toxic" } }, // Scourge Mortar v3
-  "stinkyscapeplus-147": { activate: { motif: "tally", palette: "Toxic" } }, // Scourge Mortar v4
-  "stinkyscapeplus-148": { activate: { motif: "tally", palette: "Toxic" } }, // Scourge Mortar v5
+  "stinkyscapeplus-143": { activate: { motif: "tally", palette: "Fire" } }, // Fire Beam mk3
+  "stinkyscapeplus-144": { activate: { motif: "tally", palette: "Fire" } }, // Fire Beam mk4
+  "stinkyscapeplus-145": { activate: { motif: "tally", palette: "Fire" } }, // Fire Beam mk5
+  "stinkyscapeplus-146": { activate: { motif: "tally", palette: "Toxic" } }, // Scourge Mortar mk3
+  "stinkyscapeplus-147": { activate: { motif: "tally", palette: "Toxic" } }, // Scourge Mortar mk4
+  "stinkyscapeplus-148": { activate: { motif: "tally", palette: "Toxic" } }, // Scourge Mortar mk5
   "stinkyscapeplus-149": "none: its Burn rides each hit, which the damage rows draw", // Flaming Rounds
   "stinkyscapeplus-150": "none: its Burn rides each hit, which the damage rows draw", // Scorching Rounds
   "stinkyscapeplus-151": "none: its Burn rides each hit, which the damage rows draw", // Volcanic Rounds

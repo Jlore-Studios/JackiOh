@@ -1,5 +1,5 @@
-// test_pickup_labels.py: labels that steer pickup: the priority tiers (#90), `human` (#96) and the
-// difficulty labels.
+// test_pickup_labels.py: labels that steer pickup: the priority tiers (#90), `human` (#96) and
+// the difficulty labels.
 package tests
 
 import (
@@ -23,10 +23,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// pickupLabelsAll is ALL: every provider secret set.
 var pickupLabelsAll = map[string]string{"HARNESS_SECRETS_SET": strings.Join(providers.SecretNames, " ")}
 
-// HIGH, MEDIUM, LOW.
 const (
 	pickupLabelsHigh   = "priority:high"
 	pickupLabelsMedium = "priority:medium"
@@ -48,7 +46,6 @@ func pickupLabelsCtx(gh *fakes.FakeGitHub, only *providers.Provider) *hctx.Conte
 	return testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Night, Cfg: cfg})
 }
 
-// pickupLabelsQueued is queued(ctx, number, at, **fields).
 func pickupLabelsQueued(ctx *hctx.Context, number int, at string, fields ...any) {
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		state.Item(s, number).Set("queued_at", at).Update(pyjson.New(fields...))
@@ -73,8 +70,8 @@ func pickupLabelsPicks(gh *fakes.FakeGitHub, ctx *hctx.Context) []int {
 	}
 }
 
-// pickupLabelsEveryModel is every_model(): each committed subscription.
-// The weak one is left out: it takes no work at all since #2748.
+// pickupLabelsEveryModel is every_model(): each committed subscription but the weak one, which
+// takes no work since #2748.
 func pickupLabelsEveryModel() []*providers.Provider {
 	out := []*providers.Provider{}
 	for _, p := range testsupport.MakeConfig(testsupport.Config{Env: pickupLabelsAll, Machine: testsupport.AllMachine}).Pool.Ordered() {
@@ -85,12 +82,10 @@ func pickupLabelsEveryModel() []*providers.Provider {
 	return out
 }
 
-// pickupLabelsIssue is gh.add_issue(number, labels=labels).
 func pickupLabelsIssue(gh *fakes.FakeGitHub, number int, labels ...string) *pyjson.Object {
 	return gh.AddIssue(number, fakes.Issue{Labels: labels})
 }
 
-// pickupLabelsSkipped is `planned["skipped"][0]`.
 func pickupLabelsSkipped(t *testing.T, planned *pyjson.Object) string {
 	t.Helper()
 	skipped := planned.List("skipped")
@@ -100,8 +95,6 @@ func pickupLabelsSkipped(t *testing.T, planned *pyjson.Object) string {
 	return py.Str(skipped[0])
 }
 
-// ---------------------------------------------------------------------------- PriorityTests
-//
 // #90: `priority:high`, `priority:medium`, none, then `priority:low`.
 
 func TestPickupLabels_TheTierOfASetOfLabels(t *testing.T) {
@@ -122,7 +115,6 @@ func TestPickupLabels_TheTierOfASetOfLabels(t *testing.T) {
 func TestPickupLabels_AMixOfTiersIsPickedHighMediumNoneLow(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh)
-	// Oldest first, so without the labels they would go the other way round.
 	for _, c := range []struct {
 		number int
 		label  string
@@ -137,9 +129,9 @@ func TestPickupLabels_AMixOfTiersIsPickedHighMediumNoneLow(t *testing.T) {
 	assertEqual(t, pickupLabelsPicks(gh, ctx), []int{6, 5, 4, 3})
 }
 
-// #3275: the issue a red super run on `_staging` (or on a promotion) opens goes before every tier,
-// `priority:high` included, whatever its labels: production waits on its fix. So does the one a
-// failed promotion or deploy opens: production waits on that too.
+// #3275: the issue a red super run on `_staging` (or on a promotion) opens goes before every
+// tier, `priority:high` included, whatever its labels: production waits on its fix. So does the
+// one a failed promotion or deploy opens.
 func TestPickupLabels_ARedSuperRunGoesBeforeEveryTier(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh)
@@ -186,8 +178,8 @@ func TestPickupLabels_WithinATierTheOrderIsTheOneBefore(t *testing.T) {
 	}{{3, "2026-09-22"}, {4, "2026-09-21"}, {5, "2026-09-23"}, {9, "2026-09-25"}, {6, "2026-09-20"}} {
 		pickupLabelsQueued(ctx, c.number, c.at+"T00:00:00Z")
 	}
-	// Revisions before builds, then the oldest build first, as before; the unlabelled one, oldest
-	// of all, after every `priority:high` one.
+	// Revisions before builds, then the oldest build first; the unlabelled one, oldest of all, after
+	// every `priority:high` one.
 	assertEqual(t, pickupLabelsPicks(gh, ctx), []int{9, 4, 3, 5, 6})
 }
 
@@ -247,13 +239,11 @@ func TestPickupLabels_WithNoPriorityLabelsTheOrderIsForcedReviewsRevisionsHarder
 	for _, pair := range plan.Pairs(ctx, st, q, &plan.Lanes{Limit: 3}, false, plan.AnyQuiet, nil) {
 		order = append(order, pair.Candidate.Number)
 	}
-	// Forced first, then the review and the revision (work already begun), then the builds: the
-	// hard one first (only the strongest can take it), the rest oldest first.
+	// Forced first, then the review and the revision (work already begun), then the builds: the hard
+	// one first (only the strongest can take it), the rest oldest first.
 	assertEqual(t, order, []int{6, 10, 9, 7, 8, 4, 5, 3})
 }
 
-// ---------------------------------------------------------------------------- HumanTests
-//
 // #96: no model takes `human`, whatever its tier.
 
 func TestPickupLabels_HumanIsNeverSelectedWhateverTheModel(t *testing.T) {
@@ -323,10 +313,10 @@ func TestPickupLabels_TheReplySaysWhatTheLabelChanges(t *testing.T) {
 	assertNotIn(t, "labelled", build(8))
 }
 
-// `tracking` (#2748): a tracker or status issue. Every queue path treats it as `human`: a request
-// to build it, to split it as fullsend or to revise one gets a reply saying so and nothing else,
-// it is never a candidate however it is labelled, and adopting a tree keeps a tracking sub-issue
-// out of its parts. The bot may still comment on it.
+// `tracking` (#2748): a tracker or status issue. Every queue path treats it as `human`: a
+// request to build it, to split it as fullsend or to revise one gets a reply saying so and
+// nothing else, it is never a candidate, and adopting a tree keeps a tracking sub-issue out of
+// its parts. The bot may still comment on it.
 func TestPickupLabels_TrackingIsNeverQueuedPlannedOrBuilt(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Night, Cfg: testsupport.MakeConfig(
@@ -346,7 +336,6 @@ func TestPickupLabels_TrackingIsNeverQueuedPlannedOrBuilt(t *testing.T) {
 	assertEqual(t, gh.LabelNames(5), setOf(config.LabelBuild, "Tracking", pickupLabelsHigh)) // no bot:needs-plan
 	gh.AddPull(9, "bot/issue-1", fakes.Pull{Labels: []string{config.LabelPR, config.LabelTracking}})
 	assertIn(t, "labelled `tracking`", queue.QueueRevise(ctx, 9, "MaxGoetzmann", false, "request", false, nil, nil))
-	// A tree adopted as fullsend keeps its tracking sub-issue out of its parts.
 	gh.AddIssue(20, fakes.Issue{Labels: []string{"bot:fullsend"}})
 	pickupLabelsIssue(gh, 21)
 	pickupLabelsIssue(gh, 22, config.LabelTracking)
@@ -359,10 +348,10 @@ func TestPickupLabels_TrackingIsNeverQueuedPlannedOrBuilt(t *testing.T) {
 	assertTrue(t, gh.LabelNames(21)[config.LabelBuild])
 }
 
-// Each kind of run puts its own live label on the item it holds (#2748), and only one: a planning
-// run, a split, a build, a revision, a CI fix (red CI or the merge queue), a resolution of a merge
-// conflict (#2948), a review run and a fullsend parent's reconcile. A revision's CI fix is claimed
-// with `bot:fixing-ci`, which the item's record keeps as `live`.
+// Each kind of run puts its own live label on the item it holds (#2748), and only one: a
+// planning run, a split, a build, a revision, a CI fix (red CI or the merge queue), a resolution
+// of a merge conflict (#2948), a review run and a fullsend parent's reconcile. A revision's CI
+// fix is claimed with `bot:fixing-ci`, which the item's record keeps as `live`.
 func TestPickupLabels_EachKindOfRunHasItsLiveLabel(t *testing.T) {
 	for _, c := range []struct {
 		kind, action, mode, source string
@@ -396,8 +385,8 @@ func TestPickupLabels_EachKindOfRunHasItsLiveLabel(t *testing.T) {
 	assertEqual(t, ctx.Store.Load().Obj("items").Obj("9").Get("live"), "fixing-ci")
 }
 
-// `bot:working`, from a claim made before the live labels (#2748), still holds its thread: no run
-// takes it, and a request waits for the run that holds it.
+// `bot:working`, from a claim made before the live labels (#2748), still holds its thread: no
+// run takes it, and a request waits for the run that holds it.
 func TestPickupLabels_AnOldWorkingLabelStillHoldsItsThread(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := pickupLabelsCtx(gh, nil)
@@ -405,7 +394,6 @@ func TestPickupLabels_AnOldWorkingLabelStillHoldsItsThread(t *testing.T) {
 	assertTrue(t, config.IsLive(gh.LabelNames(5)))
 	assertEqual(t, len(queue.Candidates(ctx, ctx.Store.Load(), nil, nil)), 0)
 	assertIn(t, "I am working on #5 right now", queue.QueueBuild(ctx, 5, "MaxGoetzmann", false, false, nil, nil))
-	// The next state label takes it off, as it does a live label.
 	queue.SetStateLabel(ctx, 5, gh.LabelNames(5), config.LabelBlocked)
 	assertEqual(t, gh.LabelNames(5), setOf(config.LabelBlocked))
 }
@@ -429,10 +417,8 @@ func TestPickupLabels_MergingComesOffWhenAutoMergeGoesOff(t *testing.T) {
 	assertEqual(t, gh.LabelNames(11), setOf(config.LabelPR))
 }
 
-// ---------------------------------------------------------------------------- SuggestionTests
-//
-// A suggestion the bot opened is built once a person queues it (#664): `bot:build`, an assignment
-// or `/harness build` is their yes, and `bot:suggestion` comes off.
+// A suggestion the bot opened is built once a person queues it (#664): `bot:build`, an
+// assignment or `/harness build` is their yes, and `bot:suggestion` comes off.
 
 func TestPickupLabels_ASuggestionAPersonLabelledIsACandidate(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
@@ -455,8 +441,6 @@ func TestPickupLabels_QueueingASuggestionApprovesIt(t *testing.T) {
 	assertIn(t, "Queued #5", queue.QueueBuild(ctx, 5, "MaxGoetzmann", false, false, nil, nil))
 	assertEqual(t, gh.LabelNames(5), setOf(config.LabelBuild))
 }
-
-// ---------------------------------------------------------------------------- LabelsTests
 
 func TestPickupLabels_SetupCreatesTheNewLabels(t *testing.T) {
 	_, humanText := repoMetaLabel(t, "human")
@@ -501,12 +485,12 @@ func TestPickupLabels_ThePullRequestKeepsTheIssuesDifficultyAndTier(t *testing.T
 	assertEqual(t, []any{planned.Get("provider"), planned.Get("priority"), planned.Get("difficulty"), result.Get("status")},
 		[]any{"muse", "high", "medium", "approved"})
 	pr, _ := pyjson.AsInt(wastePull(t, h.gh, "bot/issue-12").Get("number"))
-	// Muse planned, built and reviewed it in the run, and its own approval ships it (2026-11-02,
-	// #2748): it auto-merges, with the issue's labels.
+	// Muse planned, built and reviewed it in the run, and its own approval ships it (#2748): it
+	// auto-merges, with the issue's labels.
 	assertEqual(t, h.gh.LabelNames(pr), setOf(config.LabelPR, config.LabelMerging, "difficulty:medium", "Priority:High"))
 	assertEqual(t, h.ctx.Store.Load().Obj("items").Obj(fmt.Sprint(pr)).Get("difficulty"), "medium")
-	// A label still saying `difficulty:easy` is not carried: it is retired, and the sweep labels
-	// the pull request from its issue (medium).
+	// A label still saying `difficulty:easy` is not carried: it is retired, and the sweep labels the
+	// pull request from its issue (medium).
 	d := deliver.NewDeliverer(h.ctx, pyjson.New("action", "build", "provider", "muse"), filepath.Join(h.root, "x"),
 		h.deliverRepo, "", nil, "")
 	pickupLabelsIssue(h.gh, 13, "difficulty:easy", "priority:low")

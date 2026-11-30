@@ -102,7 +102,7 @@ crates/
   tools/                   package jackioh-tools (bin "jackioh") ← packages/*/scripts, ladder/, scripts/catalog-version.mjs
     src/main.rs            clap dispatch (§12), written by part 1
     src/<command>.rs       one per subcommand
-training/                  the AI's training (§14): README.md, improve.md, gather.md, file-records.sh, history/
+training/                  the AI's training (§14): README.md, improve.md, gather.md, file-day.sh, file-production.sh, history/
 spec/                      SPEC.md split into notes (§15)
 apps/web/src/wasm/         the TS wrapper over the WASM module (§10); pkg/ is generated and gitignored
 apps/web/src/wire/         the client's wire layer (§10.4): generated types and constants, hand-kept helpers

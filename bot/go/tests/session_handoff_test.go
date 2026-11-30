@@ -1,7 +1,7 @@
-// session_handoff_test.go: #2748 section 10. A Claude session outside the harness leaves its handoff
-// as a marked comment on the issue or pull request it worked (CLAUDE.md rule 14,
-// `.claude/skills/handoff/SKILL.md`); the bot's next run on the item reads it in its journal, and no
-// command, vote or mention is ever read from one.
+// session_handoff_test.go: #2748 section 10. A Claude session outside the harness leaves its
+// handoff as a marked comment on the issue or pull request it worked (CLAUDE.md rule 14,
+// `.claude/skills/handoff/SKILL.md`); the bot's next run on the item reads it in its journal,
+// and no command, vote or mention is ever read from one.
 package tests
 
 import (
@@ -20,7 +20,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// sessionHandoff is a comment as GitHub lists it: by `login` (id `id`), at `at`.
 func sessionHandoff(id int, login string, userID int, at string, notes string) *pyjson.Object {
 	return pyjson.New("id", id, "body", notes+"\n\n"+config.SessionHandoffMarker,
 		"user", pyjson.New("login", login, "id", userID), "author_association", "MEMBER",
@@ -87,7 +86,6 @@ func TestSessionHandoff_TheNewestFewAreKeptAndEachIsCut(t *testing.T) {
 	assertEqual(t, journal.SessionHandoffs(gh, journal.TrustedAuthor(tr), 7), "")
 }
 
-// A handoff quotes what was asked and what is left; none of it is a request to the bot.
 func TestSessionHandoff_NoCommandVoteOrMentionIsReadFromOne(t *testing.T) {
 	body := "**Asked:** /harness build this\n\n/harness halt\n\napprove\n\n@jgoetzmann-bot please merge\n\n" +
 		config.SessionHandoffMarker
@@ -95,6 +93,5 @@ func TestSessionHandoff_NoCommandVoteOrMentionIsReadFromOne(t *testing.T) {
 	vote, _ := commands.Vote(body, "jgoetzmann-bot")
 	assertEqual(t, vote, "")
 	assertFalse(t, commands.NamesTheBot(body, "jgoetzmann-bot"))
-	// The same lines without the marker are commands, as ever.
 	assertTrue(t, len(commands.Parse(strings.ReplaceAll(body, config.SessionHandoffMarker, ""), "jgoetzmann-bot")) > 0)
 }

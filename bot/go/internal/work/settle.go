@@ -2,24 +2,22 @@ package work
 
 // Run 2's final check before it goes ready (#2948, section 2; `own_review_run`).
 //
-// Once its own review run's reviewer approves the draft, and before deliver marks it ready, three
-// things are looked at once each, in this order (`finalCheck`):
+// Once its own review run's reviewer approves the draft, and before deliver marks it ready, three things are
+// looked at once each, in this order (`finalCheck`):
 //
-//  1. Its CI again (`ciEnd`). Round one read the draft's CI on the head its build pushed; when that
-//     reading was not CI's last word (still running, or not run yet), it is read again now. A
-//     required job red now is a finding this run's builder fixes in the same run, which counts
-//     toward `max_failures` as a CI fix does (deliver adds it to the record's `ci_fixes`; none is
-//     made once those are used up); a job still running blocks nothing: the draft goes ready, and a
-//     red one later comes back to this lane (`events.fixCI`).
-//  2. `main` (`settleMain`), test-merged with `git merge-tree`. Clean, it is not merged: the merge
-//     queue tests `main` with the pull request anyway, and a merge would only start CI again.
-//     Conflicted, `main` is merged into it, once: Mergiraf (`resolve.Mergiraf`) and the resolvers
-//     settle what they can, a fix pass of this run's builder resolves what is left, the checks run
-//     again, and the reviewer reviews only the merge (`final.note`).
-//  3. Every other open pull request whose changed files overlap it (`settle.Pulls`): it is
-//     test-merged after each has landed. Deliver, which holds the approval times, keeps it waiting
-//     its turn (`bot:waiting-turn`) behind one that is ahead (approved earlier, conflict-free) that it
-//     conflicts with; when the job cannot read them, deliver test-merges them itself.
+//  1. Its CI again (`ciEnd`). Round one read the draft's CI on the head its build pushed; when that reading
+//     was not CI's last word, it is read again now. A required job red now is a finding this run's builder
+//     fixes in the same run, which counts toward `max_failures` as a CI fix does (deliver adds it to the
+//     record's `ci_fixes`); a job still running blocks nothing: the draft goes ready, and a red one later
+//     comes back to this lane (`events.fixCI`).
+//  2. `main` (`settleMain`), test-merged with `git merge-tree`. Clean, it is not merged: the merge queue
+//     tests `main` with the pull request anyway. Conflicted, `main` is merged into it, once: Mergiraf
+//     (`resolve.Mergiraf`) and the resolvers settle what they can, a fix pass of this run's builder resolves
+//     the rest, the checks run again, and the reviewer reviews only the merge (`final.note`).
+//  3. Every other open pull request whose changed files overlap it (`settle.Pulls`): it is test-merged after
+//     each has landed. Deliver, which holds the approval times, keeps it waiting its turn
+//     (`bot:waiting-turn`) behind one ahead of it that it conflicts with; when the job cannot read them,
+//     deliver test-merges them itself.
 //
 // What it found goes in the result's `settle`.
 
@@ -35,25 +33,18 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
 
-// finalState is what the final check has done so far in this run.
 type finalState struct {
-	// ciDone and mainDone: each step runs once a run.
 	ciDone, mainDone bool
-	// ciComplete: CI on that head was over when it was read (or a job had failed already), so its
-	// verdict was judged then; ciSeen: the red jobs already judged.
-	ciComplete map[string]bool
-	ciSeen     map[string]bool
-	// note is what the reviewer of the merge of `main` is told: review that merge only.
-	note string
-	// driver: Mergiraf is this worktree's merge driver already.
-	driver bool
-	// record is the result's `settle`.
-	record *pyjson.Object
+	ciComplete       map[string]bool
+	ciSeen           map[string]bool
+	note             string
+	driver           bool
+	record           *pyjson.Object
 }
 
-// finalStep is what the final check asks of the review loop's next round: a fix pass of the builder
-// for `findings` (and `failures`), or, with `harness`, the merge of `main` the harness settled
-// committed with no builder session; then the checks and a fresh review.
+// finalStep is what the final check asks of the review loop's next round: a fix pass of the builder for
+// `findings` (and `failures`), or, with `harness`, the merge of `main` the harness settled, committed with no
+// builder session; then the checks and a fresh review.
 type finalStep struct {
 	findings []*verdicts.Finding
 	failures string
@@ -61,7 +52,6 @@ type finalStep struct {
 	what     string
 }
 
-// settleRecord is the result's `settle`, made on first use.
 func (x *Worker) settleRecord() *pyjson.Object {
 	if x.final.record == nil {
 		x.final.record = pyjson.New()
@@ -70,8 +60,6 @@ func (x *Worker) settleRecord() *pyjson.Object {
 	return x.final.record
 }
 
-// finalCheckOf is the final check of an own review run (`handed`) that the night bot's chain runs
-// (`own_review_run`), nil for any other run.
 func (x *Worker) finalCheckOf(handed bool, approved string) *finalStep {
 	if !handed || !x.Cfg.OwnReviewRun || x.Wt == nil {
 		return nil
@@ -79,8 +67,6 @@ func (x *Worker) finalCheckOf(handed bool, approved string) *finalStep {
 	return x.finalCheck(approved)
 }
 
-// finalCheck is the final check once the reviewer approved `approved` (the package's rules above):
-// nil when the draft may go to deliver as it is, else what the next round does.
 func (x *Worker) finalCheck(approved string) *finalStep {
 	if !x.final.ciDone {
 		x.final.ciDone = true
@@ -98,9 +84,9 @@ func (x *Worker) finalCheck(approved string) *finalStep {
 	return nil
 }
 
-// ciEnd reads the draft's CI again, on the head its build pushed (`StartSHA`), when round one's
-// reading was not CI's last word: the required jobs red now that round one had not judged, and their
-// log tails, unless this item's CI fixes are used up (`max_failures`).
+// ciEnd reads the draft's CI again, on the head its build pushed (`StartSHA`), when round one's reading was
+// not CI's last word: the required jobs red now that round one had not judged, and their log tails, unless
+// this item's CI fixes are used up (`max_failures`).
 func (x *Worker) ciEnd() ([]*verdicts.Finding, string) {
 	sha := x.StartSHA
 	record := x.settleRecord()
@@ -133,10 +119,9 @@ func (x *Worker) ciEnd() ([]*verdicts.Finding, string) {
 	return fresh, logs
 }
 
-// settleMain test-merges the approved head with `main`: nil when it merges cleanly (it is not merged)
-// or git cannot tell; else `main` is merged into it, Mergiraf and the resolvers settle what they
-// can, and the step is the next round: the harness's commit of the merge, or a fix pass for the
-// conflicts left.
+// settleMain test-merges the approved head with `main`: nil when it merges cleanly (it is not merged) or git
+// cannot tell; else `main` is merged into it, Mergiraf and the resolvers settle what they can, and the step is
+// the next round: the harness's commit of the merge, or a fix pass for the conflicts left.
 func (x *Worker) settleMain(approved string) *finalStep {
 	record := x.settleRecord()
 	fetchRef(x.Repo, x.Cfg.DefaultBranch, false)
@@ -194,8 +179,6 @@ func (x *Worker) settleMain(approved string) *finalStep {
 		what: "`main` conflicted; the builder resolves what the harness left"}
 }
 
-// mergeNote is what the reviewer of the final check's merge of `main` is told: review the merge
-// only.
 func (x *Worker) mergeNote(approved, main string, conflicted, left []string) string {
 	settled := "the harness settled every conflict (Mergiraf, git, or a resolver of its config)"
 	if len(left) > 0 {
@@ -210,9 +193,6 @@ func (x *Worker) mergeNote(approved, main string, conflicted, left []string) str
 		backticked(conflicted), settled)
 }
 
-// settledPass is the round after the final check's merge of `main` when the harness settled every
-// conflict: its merge committed (git committed it already when it merged cleanly), with no builder
-// session. The report stays the one the reviewer approved.
 func (x *Worker) settledPass(cycle int, report *verdicts.BuildReport) (*verdicts.BuildReport, *pyjson.Object) {
 	before := x.Wt.Head()
 	if x.Wt.MergeInProgress() {
@@ -236,8 +216,6 @@ func (x *Worker) settledPass(cycle int, report *verdicts.BuildReport) (*verdicts
 	return report, entry
 }
 
-// settlePulls test-merges the head after each open pull request whose changed files overlap it
-// (`settle.Pulls`), for deliver to keep it waiting its turn behind one ahead of it.
 func (x *Worker) settlePulls() {
 	record := x.settleRecord()
 	fetchRef(x.Repo, x.Cfg.DefaultBranch, false)
@@ -262,11 +240,10 @@ func (x *Worker) settlePulls() {
 	x.Step("final check", "test-merges after the open pull requests that overlap it", pyjson.New("outcome", outcome))
 }
 
-// mergeDriver makes Mergiraf this worktree's merge driver before a merge of `ref` whose test-merge
-// conflicts in a file the root `.gitattributes` gives it (#2948, section 3; `resolve.Mergiraf`). It
-// keeps a model call's time for the rest of the run. Whatever it did is a step of the run; on any
-// failure the merge is git's own. Returns the files git alone would leave conflicted that the driver
-// merges, none when it is not in place.
+// mergeDriver makes Mergiraf this worktree's merge driver before a merge of `ref` whose test-merge conflicts
+// in a file the root `.gitattributes` gives it (#2948, section 3; `resolve.Mergiraf`). It keeps a model call's
+// time for the rest of the run. On any failure the merge is git's own. Returns the files git alone would leave
+// conflicted that the driver merges.
 func (x *Worker) mergeDriver(ref string) []string {
 	if x.Wt == nil {
 		return nil
@@ -288,10 +265,9 @@ func (x *Worker) mergeDriver(ref string) []string {
 	return takes
 }
 
-// mergirafSettled records the files Mergiraf merged that git alone would have left conflicted
-// (`takes`, less those still conflicted, `left`) as the harness's resolutions (`Resolved`): the
-// builder and the reviewer are told so, and a conflict revision with nothing else left spends no
-// builder session (`MergeOnly`).
+// mergirafSettled records the files Mergiraf merged that git alone would have left conflicted (`takes`, less
+// those still `left`) as the harness's resolutions (`Resolved`): the builder and reviewer are told so, and a
+// conflict revision with nothing else left spends no builder session (`MergeOnly`).
 func (x *Worker) mergirafSettled(takes, left []string) {
 	for _, p := range takes {
 		if contains(left, p) {
@@ -304,9 +280,6 @@ func (x *Worker) mergirafSettled(takes, left []string) {
 	}
 }
 
-// commitMerge commits the merge in progress as the harness settled it. When the merged tree is the
-// branch's own (`main` brought nothing else), the commit still records `main`, or the pull request
-// would stay in conflict.
 func (x *Worker) commitMerge(message string) {
 	if !x.commit(message) && x.Wt.MergeInProgress() {
 		x.Wt.Run(true, 600, map[string]string{

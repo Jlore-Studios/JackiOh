@@ -470,6 +470,28 @@ describe("filtering (B31)", () => {
     fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "mixed");
+    fireEvent.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "false");
+    expect(poolOrder()).toEqual(DEFAULT_ORDER);
+  });
+
+  it("R5528000 clicking a chip three times cycles off, include, exclude, off", () => {
+    mount();
+    const chip = screen.getByTestId(filterTagId("Human"));
+    expect(chip).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    expect(poolOrder()).toEqual(["x-01", "x-07"]);
+
+    fireEvent.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "mixed");
+    expect(chip.getAttribute("title")).toContain("Excluding");
+    expect(chip.getAttribute("aria-label")).toContain("Excluding");
+    expect(poolOrder()).toEqual(DEFAULT_ORDER.filter((id) => id !== "x-01" && id !== "x-07"));
+
+    fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "false");
     expect(poolOrder()).toEqual(DEFAULT_ORDER);
   });
@@ -671,8 +693,8 @@ describe("sorting by win rate (B34)", () => {
     );
   const OK = (): Promise<Response> => Promise.resolve(okResponse());
   const FAIL = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
-  const AT_REST: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null };
-  const LOADING: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null };
+  const AT_REST: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: null };
+  const LOADING: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
 
   /** Stubs `fetch`: the nth `/api/stats/cards` call gets the nth answer (the last from then on), and
    *  the loading probe reports no active load; nothing else ever answers. */

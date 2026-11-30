@@ -16,14 +16,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// TopFindings are the findings shown in the summary, and CellChars the longest claim or error
-// quoted in a table cell.
+// TopFindings are the findings shown in the summary, CellChars the longest claim or error quoted.
 var TopFindings int = 5
 
-// CellChars = 140
 var CellChars int = 140
 
-// Cell is failures._cell: `text` on one line, its pipes escaped, cut to `limit` characters.
 func Cell(text any, limit int /* = CELL_CHARS */) string {
 	s := ""
 	if pyjson.Truthy(text) {
@@ -36,7 +33,6 @@ func Cell(text any, limit int /* = CELL_CHARS */) string {
 	return strings.TrimRightFunc(py.SliceTo(flat, limit-1), py.IsSpace) + "…"
 }
 
-// red is _red: the checks this change turned red (not the ones red on main too, nor skipped).
 func red(gates []any) []*pyjson.Object {
 	var found []*pyjson.Object
 	for _, g := range pyjson.Objs(gates) {
@@ -270,7 +266,6 @@ func Why(cycles []*pyjson.Object, limit int, reason string /* = "" */) string {
 	return strings.Join(lines, "\n")
 }
 
-// counter is a py.Counter over keys, each shown as the text it was first counted with.
 type counter struct {
 	counts *py.Counter
 	shown  map[string]string
@@ -291,7 +286,6 @@ func (c *counter) add(key, shown string) {
 	c.counts.Add(key, 1)
 }
 
-// mostCommon is Counter.most_common(): by count, the first counted first among equals.
 func (c *counter) mostCommon() []counted {
 	var out []counted
 	if c.counts != nil {

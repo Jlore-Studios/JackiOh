@@ -2787,6 +2787,79 @@ describe("Surface: the setup is remembered, and the pacing follows ?pace and red
     expect((screen.getByTestId(T.deck) as HTMLSelectElement).value).toBe("preset:humans");
   });
 
+  it("the setup after New game and Leave reads the game just played, without a reload", async () => {
+    renderRoute(routeHost());
+    await settle({ ticks: 10 });
+    fireEvent.click(screen.getByTestId(T.hard));
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:humans" } });
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+
+    fireEvent.click(screen.getByTestId(T.newGame));
+    fireEvent.click(await screen.findByTestId(T.leaveConfirm));
+    await screen.findByTestId(T.setup);
+    expect(screen.getByTestId(T.hard)).toBeChecked();
+    expect((screen.getByTestId(T.deck) as HTMLSelectElement).value).toBe("preset:humans");
+    expect(screen.getByTestId(practiceTestid.sandbox)).not.toBeChecked();
+  });
+
+  it("the setup after a finished game's Change setup reads the game just played", async () => {
+    renderRoute(routeHost());
+    await settle({ ticks: 10 });
+    fireEvent.click(screen.getByTestId(T.hard));
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:humans" } });
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+
+    concedeOnBoard();
+    await screen.findByTestId(T.result);
+    fireEvent.click(screen.getByTestId(T.changeSetup));
+    await screen.findByTestId(T.setup);
+    expect(screen.getByTestId(T.hard)).toBeChecked();
+    expect((screen.getByTestId(T.deck) as HTMLSelectElement).value).toBe("preset:humans");
+    expect(screen.getByTestId(practiceTestid.sandbox)).not.toBeChecked();
+  });
+
+  it("the More cards from pick of the game just played comes back after leaving it", async () => {
+    renderRoute(routeHost());
+    await settle({ ticks: 10 });
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "random" } });
+    fireEvent.change(screen.getByTestId(practiceTestid.leanNewest), { target: { value: "Classic+" } });
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+
+    fireEvent.click(screen.getByTestId(T.newGame));
+    fireEvent.click(await screen.findByTestId(T.leaveConfirm));
+    await screen.findByTestId(T.setup);
+    expect((screen.getByTestId(T.deck) as HTMLSelectElement).value).toBe("random");
+    expect((screen.getByTestId(practiceTestid.leanNewest) as HTMLSelectElement).value).toBe("Classic+");
+    expect(screen.getByTestId(practiceTestid.sandbox)).not.toBeChecked();
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).toEqual({
+      difficulty: "easy",
+      deck: "random",
+      leanSet: "Classic+",
+    });
+  });
+
+  it("a ?difficulty= in the URL seeds the first setup, and the stored setup wins after a Start", async () => {
+    visit("?difficulty=hard");
+    renderRoute(routeHost());
+    await settle({ ticks: 10 });
+    expect(screen.getByTestId(T.hard)).toBeChecked();
+
+    fireEvent.click(screen.getByTestId(T.medium));
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:humans" } });
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+
+    fireEvent.click(screen.getByTestId(T.newGame));
+    fireEvent.click(await screen.findByTestId(T.leaveConfirm));
+    await screen.findByTestId(T.setup);
+    expect(screen.getByTestId(T.medium)).toBeChecked();
+    expect((screen.getByTestId(T.deck) as HTMLSelectElement).value).toBe("preset:humans");
+    expect(screen.getByTestId(practiceTestid.sandbox)).not.toBeChecked();
+  });
+
   it("a localStorage that refuses the write still starts the game", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("storage is full");

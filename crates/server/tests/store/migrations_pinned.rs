@@ -119,6 +119,7 @@ const PINNED: &[(&str, &str)] = &[
     ("0103_losecon_tag.sql", "6ce666bc"),
     ("0104_cards_tags_open.sql", "c574c34e"),
     ("0105_stats_answers.sql", "a1dc10e8"),
+    ("0106_card_tallies.sql", "167c2211"),
 ];
 
 /// `PINNED[name]`.

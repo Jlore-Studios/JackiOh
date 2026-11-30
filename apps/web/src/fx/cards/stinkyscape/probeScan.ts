@@ -1,4 +1,4 @@
-// R3337002: Stinkyscape #166 and #167 Scanning Probe Mk1 and Mk2 (`stinkyscape-166`, `-167`, bespoke
+// R3337002: Stinkyscape #166 and #167 Scanning Probe mk1 and mk2 (`stinkyscape-166`, `-167`, bespoke
 // "probeScan"), whose scan may find an Anomaly Found! (R1855003). At the probe's own `cardPlayed` a radar
 // sweep crosses the board from its caster's hand, on both seats (the play is public). When the scan adds
 // an Anomaly Found! its owner's seat reads it (`addedToHand` names it): a ping on the board, the card

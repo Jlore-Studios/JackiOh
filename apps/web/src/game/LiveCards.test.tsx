@@ -205,11 +205,11 @@ describe("R3045000 a fused Dormant Starship is named for its hull, and a launche
     });
 
   it("R3045000 the engine joins the pieces' names onto the hull's, and the board prints the hull's", () => {
-    expect(fused.name).toBe("Dormant Starship + Miner v1 + Beam v3");
+    expect(fused.name).toBe("Dormant Starship + Miner mk1 + Beam mk3");
     renderBoard(starshipView());
     const root = screen.getByTestId(testid.card("ship"));
     expect(text(root, ".card-name")).toBe("Dormant Starship");
-    expect(root.textContent).not.toContain("Miner v1");
+    expect(root.textContent).not.toContain("Miner mk1");
   });
 
   it("R3045000 its hover preview prints the hull's name too", () => {
@@ -230,7 +230,7 @@ describe("R3045000 a fused Dormant Starship is named for its hull, and a launche
     const view = baseView({ defs: { [fused.id]: fused } });
     render(withCatalog(<Log view={withEvents(view, [fusedEvent])} />));
     expect(screen.getByTestId(testid.log).textContent).toContain("2 cards fused into Dormant Starship");
-    expect(screen.getByTestId(testid.log).textContent).not.toContain("Miner v1");
+    expect(screen.getByTestId(testid.log).textContent).not.toContain("Miner mk1");
     cleanup();
 
     const before = withEvents(baseView(), [{ type: "turnStarted", player: "p2", turn: 4 }]);

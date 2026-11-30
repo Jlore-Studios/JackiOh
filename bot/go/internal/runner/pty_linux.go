@@ -31,10 +31,8 @@ func openPTY() (master, slave *os.File, err error) {
 	return master, slave, nil
 }
 
-// winsize is struct winsize (`struct.pack("HHHH", rows, cols, 0, 0)`).
 type winsize struct{ rows, cols, xpixel, ypixel uint16 }
 
-// setWinsize is fcntl.ioctl(f, termios.TIOCSWINSZ, ...).
 func setWinsize(f *os.File, rows, cols uint16) error {
 	ws := winsize{rows: rows, cols: cols}
 	return ioctl(f, syscall.TIOCSWINSZ, unsafe.Pointer(&ws))

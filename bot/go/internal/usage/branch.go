@@ -10,33 +10,30 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// GitTimeout is how long one git command on the usage branch (or the journal's fetch) may take, in
-// seconds: a shallow fetch of a branch of a few MB, or a push of a flush's rows. It bounds how long
-// a flush can hold up the loop's tick.
+// GitTimeout is how long one git command on the usage branch (or the journal's fetch) may take, in seconds: it
+// bounds how long a flush can hold up the loop's tick.
 var GitTimeout = 120
 
-// Branch is a local clone of the usage branch, kept for the status loop's lifetime (the files
-// grow to a few MB a month, past what the Contents API reads comfortably): rows are appended to
-// its files, committed, and pushed at the loop's flushes.
+// Branch is a local clone of the usage branch, kept for the status loop's lifetime (the files grow to a few MB
+// a month, past what the Contents API reads comfortably): rows are appended to its files, committed, and
+// pushed at the loop's flushes.
 type Branch struct {
-	// Dir is the clone's root: the files are under `Dir/usage/`.
 	Dir    string
 	Name   string
 	Remote string
 	Token  string
 	Who    *git.Identity
 	Git    *git.Git
-	// New: the remote had no such branch; this clone started it, and its first push makes it.
-	New bool
+	New    bool
 }
 
-// ErrRejected is a push the remote refused because the branch moved under it: fetch it again
-// (`Sync`), write the rows again on top and push again.
+// ErrRejected is a push the remote refused because the branch moved under it: `Sync`, write the rows again on
+// top and push again.
 var ErrRejected = errors.New("the usage branch moved: the push was rejected")
 
-// OpenBranch clones `name` from `remote` (shallow: its tip alone) into a new directory under
-// `parent`, or, when the remote has no such branch yet, starts it there as an orphan with an empty
-// first commit, whose first push creates it. `token` ("" for none) is handed to git for GitHub.
+// OpenBranch clones `name` from `remote` (shallow: its tip alone) into a new directory under `parent`, or,
+// when the remote has no such branch yet, starts it there as an orphan with an empty first commit, whose first
+// push creates it. `token` ("" for none) is handed to git for GitHub.
 func OpenBranch(parent, remote, name, token string, who *git.Identity) (*Branch, error) {
 	if err := os.MkdirAll(parent, 0o777); err != nil {
 		return nil, err
@@ -66,7 +63,6 @@ func OpenBranch(parent, remote, name, token string, who *git.Identity) (*Branch,
 	return b, nil
 }
 
-// env is the environment that hands git the token, nil for none.
 func (b *Branch) env() map[string]string {
 	if b.Token == "" {
 		return nil
@@ -74,12 +70,10 @@ func (b *Branch) env() map[string]string {
 	return git.AuthEnv(b.Token)
 }
 
-// run is one git command in the clone, which raises when it fails; its stdout.
 func (b *Branch) run(args ...string) string {
 	return b.Git.Run(true, GitTimeout, b.env(), args...).Stdout
 }
 
-// fetch is the branch's tip, shallow, into `origin/<name>`.
 func (b *Branch) fetch() {
 	b.run("fetch", "--quiet", "--no-tags", "--depth=1", "origin",
 		"+refs/heads/"+b.Name+":refs/remotes/origin/"+b.Name)
@@ -101,8 +95,8 @@ func (b *Branch) Ahead() bool {
 	return proc.Returncode != 0 || py.Strip(proc.Stdout) != "0"
 }
 
-// Push pushes the clone's branch. ErrRejected when the remote's branch moved under it (or was
-// made since, for a new one); any other failure is git's.
+// Push pushes the clone's branch. ErrRejected when the remote's branch moved under it; any other failure is
+// git's.
 func (b *Branch) Push() error {
 	var proc *git.CompletedProcess
 	err := herr.Try(func() {
@@ -126,8 +120,8 @@ func (b *Branch) Push() error {
 	return nil
 }
 
-// Sync puts the clone at the remote branch's tip, dropping its own commits and files (the rows
-// they held are written again on top: `Recorder`).
+// Sync puts the clone at the remote branch's tip, dropping its own commits and files (`Recorder` writes the
+// rows again on top).
 func (b *Branch) Sync() error {
 	return herr.Try(func() {
 		b.fetch()

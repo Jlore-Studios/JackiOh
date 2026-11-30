@@ -3,10 +3,10 @@
 // `@jackioh/validator`'s alone (SPEC §9.4, R253), called from workshop.ts; this module only turns
 // `GET /api/collection` into the validator's `Collection` and lists the cards a deck could hold.
 
+import { RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 import { setShips } from "@jackioh/shared";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
-import { isGlitch } from "../../cards/glitch.ts";
 import { isSafeKey } from "../../wire/json.ts";
 
 /** `GET /api/collection`'s entries, as the validator wants them. */
@@ -25,16 +25,17 @@ export function collectionFrom(
 /**
  * The cards offered in the pool: everything the profile owns that the catalog knows about, in
  * catalog order (every non-token card when `collection` is null). Tokens are left out because
- * R251 and L3 keep them out of every deck: the pool is a shelf of cards a deck can hold, and the
- * validator still has the last word on anything that reaches a deck by another route (an import).
+ * R251 and L3 keep them out of every deck, and so do the cards only a rule makes (R5497000): the
+ * pool is a shelf of cards a deck can hold, and the validator still has the last word on anything
+ * that reaches a deck by another route (an import).
  */
 export function poolFrom(catalog: CatalogSnapshot, collection: Collection | null): readonly string[] {
   const ids = Object.keys(catalog.cards).filter((id) => {
     const def = catalog.cards[id];
     if (def === undefined) return false;
     if (def.token || def.tags.includes("Token")) return false;
-    // R674: Glitch is never in a pool, a token or not.
-    if (isGlitch(id)) return false;
+    // R674, R1857001, R5497000: nor is a card only a rule makes (Glitch, the Dormant Starship), owned or not.
+    if (RULE_MADE_DEF_IDS.includes(id)) return false;
     // R1420: nor is a card of a set that has not shipped yet.
     if (!setShips(def.set)) return false;
     if (collection === null) return true;

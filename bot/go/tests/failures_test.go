@@ -1,6 +1,6 @@
-// Why a run's rounds failed (bot/harness/failures.py), and the labels that go with it: `bot:stuck`
-// on a run that used every round, `bot:planned` on an item whose plan is in its description.
-// (bot/tests/test_failures.py)
+// Why a run's rounds failed (bot/harness/failures.py), and the labels that go with it:
+// `bot:stuck` on a run that used every round, `bot:planned` on an item whose plan is in its
+// description (bot/tests/test_failures.py).
 package tests
 
 import (
@@ -17,7 +17,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// failuresCycleOpts is cycle's keyword arguments; a zero field is the default.
 type failuresCycleOpts struct {
 	Failed bool     // ok = True
 	Error  any      // error = None
@@ -74,8 +73,6 @@ func failuresCycle(n int, opts ...failuresCycleOpts) *pyjson.Object {
 	return entry
 }
 
-// ---------------------------------------------------------------------------- CallErrorTests
-
 // #314: a failed review or self-check call shows its error in the round-by-round table.
 func TestFailures_TheReviewersAndTheSelfChecksErrorsArePrinted(t *testing.T) {
 	failed := pyjson.New("verdict", "unreadable", "readable", false, "findings", []any{},
@@ -91,8 +88,6 @@ func TestFailures_TheReviewersAndTheSelfChecksErrorsArePrinted(t *testing.T) {
 	assertIn(t, "**review unreadable**: Your daily allowance is spent", text)
 	assertIn(t, "**self-check call failed**: model unavailable", text)
 }
-
-// ---------------------------------------------------------------------------- WhyTests
 
 func TestFailures_EveryRoundUsedSaysWhyRoundByRound(t *testing.T) {
 	cycles := []*pyjson.Object{failuresCycle(1, failuresCycleOpts{Red: []string{"typecheck"}}), failuresCycle(2),
@@ -125,8 +120,6 @@ func TestFailures_NothingRecordedStillReads(t *testing.T) {
 	assertFalse(t, failures.Stuck([]*pyjson.Object{}, 0))
 }
 
-// ---------------------------------------------------------------------------- PlannedLabelTests
-
 func TestFailures_APlannedItemCarriesBotPlannedAndLosesItIfItNeedsAPlanAgain(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := needsPlanLaneCtx(gh)
@@ -145,7 +138,6 @@ func TestFailures_APlannedItemCarriesBotPlannedAndLosesItIfItNeedsAPlanAgain(t *
 	plan.Make(ctx, false, nil, "auto", nil)
 	assertIn(t, config.LabelPlanned, gh.LabelNames(3))
 	assertNotIn(t, config.LabelNeedsPlan, gh.LabelNames(3))
-	// A medium plan meets a medium item's floor (#695): it keeps its plan, no new one.
 	assertIn(t, config.LabelPlanned, gh.LabelNames(4))
 	assertNotIn(t, config.LabelNeedsPlan, gh.LabelNames(4))
 }

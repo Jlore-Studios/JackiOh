@@ -267,10 +267,13 @@ fn assert_current_catalog(app: &App, catalog_version: &str) -> Result<(), ApiErr
     Ok(())
 }
 
-/// R250 D3, R251: a deckable card is one the current catalog has and that is not a Token.
+/// R250 D3, R251, R5497000: a deckable card is one the current catalog has that is neither a Token nor
+/// a card only a rule makes.
 fn deckable_in(app: &App) -> impl Fn(&str) -> bool + '_ {
     let known: IndexSet<&str> = app.catalog.card_ids.iter().map(String::as_str).collect();
-    move |card_id: &str| known.contains(card_id) && !app.catalog.is_token(card_id)
+    move |card_id: &str| {
+        known.contains(card_id) && !app.catalog.is_token(card_id) && !app.catalog.is_rule_made(card_id)
+    }
 }
 
 /// R250's D1–D4 (and R641's D5 when `with_portrait`): the shared module's `check_deck_draft`.

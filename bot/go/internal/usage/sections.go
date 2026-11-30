@@ -16,42 +16,35 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// The usage issue's sections (#2749, section 2), 1 to 16 in the issue's order, each folded under
-// its heading (`dashboard.Fold`). A section whose data cannot exist yet (no week closed, no tick
-// recorded) says so in a line rather than drawing an empty chart. Hours are the bot's time zone's.
+// The usage issue's sections (#2749, section 2), 1 to 16 in the issue's order, each folded under its heading
+// (`dashboard.Fold`). A section whose data cannot exist yet says so in a line rather than drawing an empty
+// chart. Hours are the bot's time zone's.
 
 // How far back each section looks.
 var (
-	// HeadlineDays is section 1's span, and LanesDays sections 8 and 9's: a week.
 	HeadlineDays = 7
 	LanesDays    = 7
 	// RecentHours is section 2's span: two days.
 	RecentHours = 48
 	// WeeksShown is how many weeks sections 3 and 13 show.
 	WeeksShown = 4
-	// DaysShown is the span of the day-by-day sections (4, 5, 6, 7, 10, 11, 12 and 14): two weeks,
-	// as the statistics' last two weeks (`stats.DaysShown`).
-	DaysShown = 14
+	DaysShown  = 14
 	// OvershootShare is section 11's percentile: the 90th.
 	OvershootShare = 0.9
 )
 
-// SharedAccounts is the Claude accounts someone besides the bot spends (section 12): claude-1,
-// which its owner and bright-bots-harness use too (its note in providers.json). A subscription the
-// pool does not hold is left out.
+// SharedAccounts is the Claude accounts someone besides the bot spends (section 12): claude-1 (its note in
+// providers.json). A subscription the pool does not hold is left out.
 var SharedAccounts = []string{"claude-1"}
 
 // CutReasons are the stop reasons a cut-off is (section 4's second table): the usage stopped it.
 var CutReasons = []string{"5-hour cap", "weekly cap", "refusal"}
 
-// IdleReasons are section 7's reasons a subscription with room under its caps ran nothing (a tick
-// of it that is neither capped nor outside its hours, with no run held), from the tick's state,
-// in the order they stack from the top: nothing queued it may take (`idle`), no lane or runner slot
+// IdleReasons are section 7's reasons a subscription with room under its caps ran nothing, from the tick's
+// state, in the order they stack from the top: nothing queued it may take (`idle`), no lane or runner slot
 // free where it runs (`no-runner`), backing off, and suspended.
 var IdleReasons = []string{"nothing queued for it", "no lane or runner slot free", "backing off", "suspended"}
 
-// idleReason is the index in `IdleReasons` of why `t` ran nothing with room, -1 when it is not
-// idle with room.
 func idleReason(t *Tick) int {
 	if t.RunsHeld.V > 0 || t.State == States["capped"] || t.State == States["closed"] {
 		return -1
@@ -69,9 +62,9 @@ func idleReason(t *Tick) int {
 	return -1
 }
 
-// Detail is how much the issue draws (`Fit`): the points of its hourly charts (sections 2, 8 and
-// 9) are `HourStep` hours wide, those of its daily ones (3, 5, 6, 7, 10 and 12) `DayStep` days,
-// and with `ClaudeHours` section 4 holds the Claude accounts alone.
+// Detail is how much the issue draws (`Fit`): the points of its hourly charts (sections 2, 8 and 9) are
+// `HourStep` hours wide, those of its daily ones (3, 5, 6, 7, 10 and 12) `DayStep` days, and with
+// `ClaudeHours` section 4 holds the Claude accounts alone.
 type Detail struct {
 	Name        string
 	HourStep    int
@@ -80,9 +73,8 @@ type Detail struct {
 }
 
 // Shrinks is the order the issue shrinks in while it would pass GitHub's limit on an issue's body
-// (`dashboard.MaxBody`), each a named step: full detail, then fewer points in each hourly chart,
-// then in each daily one, then section 4 for the Claude accounts alone. Past the last, whole
-// sections are cut from the bottom (`Cuts`).
+// (`dashboard.MaxBody`): full detail, then fewer points in each hourly chart, then in each daily one, then
+// section 4 for the Claude accounts alone.
 var Shrinks = []Detail{
 	{Name: "full detail", HourStep: 1, DayStep: 1},
 	{Name: "hourly charts at 2-hour points", HourStep: 2, DayStep: 1},
@@ -92,8 +84,7 @@ var Shrinks = []Detail{
 	{Name: "section 4 for the Claude accounts alone", HourStep: 6, DayStep: 2, ClaudeHours: true},
 }
 
-// section is one of the issue's sections: its number, heading, the summary it folds under and what
-// draws it.
+// section is one of the issue's sections: its number, heading, the summary it folds under and what draws it.
 type section struct {
 	n       int
 	heading string
@@ -101,7 +92,6 @@ type section struct {
 	draw    func(d *drawing) []string
 }
 
-// sections is the issue's sections, in order.
 var sections = []section{
 	{1, "Headline", "Each subscription over the last 7 days", (*drawing).headline},
 	{2, "5-hour usage, last 48 hours", "Each Claude account's readings and the cap in force, with its resets", (*drawing).fiveHour},
@@ -124,8 +114,8 @@ var sections = []section{
 // Kept are the sections never cut for room: the suggestions and the raw data.
 var Kept = []int{15, 16}
 
-// Cuts is the order whole sections are cut in when the last shrink is not enough: from the bottom,
-// `Kept` aside.
+// Cuts is the order whole sections are cut in when the last shrink is not enough: from the bottom, `Kept`
+// aside.
 func Cuts() []int {
 	var out []int
 	for i := len(sections) - 1; i >= 0; i-- {
@@ -136,7 +126,6 @@ func Cuts() []int {
 	return out
 }
 
-// drawing is one drawing of the issue: the facts, the detail, and what it reads them with.
 type drawing struct {
 	ctx    *hctx.Context
 	f      *Facts
@@ -152,9 +141,6 @@ func newDrawing(ctx *hctx.Context, f *Facts, detail Detail) *drawing {
 		subs: subscriptionsOf(ctx, f)}
 }
 
-// subscriptionsOf is the subscriptions the issue shows, as the status issue's lanes table orders
-// them: the Claude accounts by number, then `dashboard.LaneOrder`, then any other by id; each one
-// switched on, or with rows in the facts.
 func subscriptionsOf(ctx *hctx.Context, f *Facts) []*providers.Provider {
 	x := f.of()
 	var out []*providers.Provider
@@ -186,7 +172,6 @@ func subscriptionsOf(ctx *hctx.Context, f *Facts) []*providers.Provider {
 	return out
 }
 
-// claude is the subscriptions on the Claude CLI.
 func (d *drawing) claude() []*providers.Provider {
 	var out []*providers.Provider
 	for _, p := range d.subs {
@@ -197,18 +182,14 @@ func (d *drawing) claude() []*providers.Provider {
 	return out
 }
 
-// ---------------------------------------------------------------------- text
-
 const dash = "—"
 
-// localText is `at` in the bot's time zone: `Mon 11-02 15:04`.
 func localText(ctx *hctx.Context, at time.Time) string {
 	return at.In(clock.Zone(ctx.Cfg.Timezone)).Format("Mon 01-02 15:04")
 }
 
 func (d *drawing) when(at time.Time) string { return localText(d.ctx, at) }
 
-// clockOf is `at`'s local time of day: `15:04`, with its weekday when it is not today's.
 func (d *drawing) clockOf(at time.Time) string {
 	local, today := at.In(d.zone), d.now.In(d.zone)
 	if local.YearDay() == today.YearDay() && local.Year() == today.Year() {
@@ -217,10 +198,8 @@ func (d *drawing) clockOf(at time.Time) string {
 	return local.Format("Mon 15:04")
 }
 
-// numText is a number with at most one decimal.
 func numText(v float64) string { return N(round1(v)).String() }
 
-// pointsText is `1 point`, `2.5 points`.
 func pointsText(v float64) string {
 	if round1(v) == 1 {
 		return "1 point"
@@ -228,7 +207,6 @@ func pointsText(v float64) string {
 	return numText(v) + " points"
 }
 
-// tokensText is a token count, short: `850`, `12k`, `3.4M`.
 func tokensText(v float64) string {
 	switch {
 	case v >= 1e6:
@@ -239,7 +217,6 @@ func tokensText(v float64) string {
 	return N(math.Round(v)).String()
 }
 
-// usdText is reported USD: `$970`, `$12.34`.
 func usdText(v float64) string {
 	if v >= 100 {
 		return "$" + py.Thousands(int(math.Round(v)))
@@ -247,10 +224,8 @@ func usdText(v float64) string {
 	return "$" + strconv.FormatFloat(py.RoundN(v, 2), 'f', 2, 64)
 }
 
-// code is `id` in backticks.
 func code(id string) string { return "`" + id + "`" }
 
-// codes is each id in backticks, joined.
 func codes(ids []string) string {
 	out := make([]string, len(ids))
 	for i, id := range ids {
@@ -259,18 +234,14 @@ func codes(ids []string) string {
 	return strings.Join(out, ", ")
 }
 
-// note is a line in small print.
 func note(text string) string { return "<sub>" + text + "</sub>" }
 
-// anchor is a subscription's first row in section 15, which section 1 links.
 func anchor(id string) string {
 	if id == "" {
 		id = "pool"
 	}
 	return "usage-suggestion-" + id
 }
-
-// ---------------------------------------------------------------------- 1. headline
 
 func (d *drawing) headline() []string {
 	from := d.now.Add(-days(HeadlineDays))
@@ -380,9 +351,6 @@ func tickAt(t *Tick) time.Time       { return t.At }
 func poolAt(p *PoolTick) time.Time   { return p.At }
 func runAt(r *Run) time.Time         { return r.EndedAt }
 
-// ---------------------------------------------------------------------- 2. 5-hour usage
-
-// resetsIn is the resets `readings` (one subscription's) name that fall in [from, to).
 func resetsIn(readings []*Reading, resets func(*Reading) time.Time, span, slack time.Duration, from, to time.Time) []time.Time {
 	var out []time.Time
 	for _, w := range windows(readings, resets, span, slack) {
@@ -394,8 +362,6 @@ func resetsIn(readings []*Reading, resets func(*Reading) time.Time, span, slack 
 	return out
 }
 
-// capLine is, for each point of `b`, the cap in force: a tick's (`cap_5h_now` or `cap_7d_now`) in
-// it or at its start, else a reading's (`cap_*_in_force`), else 100 (no cap).
 func (d *drawing) capLine(id string, b Bounds, tickCap func(*Tick) Num, readingCap func(*Reading) Num) []float64 {
 	fromTicks, known := atPoints(d.x.ticks[id], tickAt, func(t *Tick) (float64, bool) {
 		if c := tickCap(t); c.OK {
@@ -455,8 +421,6 @@ func (d *drawing) fiveHour() []string {
 	return lines
 }
 
-// ---------------------------------------------------------------------- 3. weekly usage
-
 func (d *drawing) weekly() []string {
 	b := Daily(d.now, d.zone, WeeksShown*7, d.detail.DayStep)
 	labels := b.Labels(d.zone, "01-02")
@@ -488,8 +452,6 @@ func (d *drawing) weekly() []string {
 	}
 	return lines
 }
-
-// ---------------------------------------------------------------------- 4. hour of day
 
 func (d *drawing) hourOfDay() []string {
 	b := Hourly(d.now, d.zone, days(DaysShown), 1)
@@ -590,10 +552,7 @@ func (d *drawing) hourOfDay() []string {
 	return lines
 }
 
-// ---------------------------------------------------------------------- 5. left on the table
-
-// LeftPalette: the unused share at reset in grey bars, the points risen outside the bot's runs as
-// a red line.
+// LeftPalette: the unused share at reset in grey bars, the points risen outside the bot's runs as a red line.
 var LeftPalette = "#8c959f, #cf222e"
 
 func (d *drawing) leftOver() []string {
@@ -645,8 +604,6 @@ func (d *drawing) leftOver() []string {
 		"uses does not."))
 }
 
-// ---------------------------------------------------------------------- 6. time capped
-
 func (d *drawing) timeCapped() []string {
 	b := Daily(d.now, d.zone, DaysShown, d.detail.DayStep)
 	labels := b.Labels(d.zone, "01-02")
@@ -679,8 +636,6 @@ func (d *drawing) timeCapped() []string {
 		"of one, refused) while `queued_for_it` was above 0, each tick standing until the next."))
 }
 
-// ---------------------------------------------------------------------- 7. idle with room
-
 func (d *drawing) idle() []string {
 	b := Daily(d.now, d.zone, DaysShown, d.detail.DayStep)
 	labels := b.Labels(d.zone, "01-02")
@@ -702,7 +657,6 @@ func (d *drawing) idle() []string {
 			busy = append(busy, p.ID)
 			continue
 		}
-		// Stacked: each bar is the sum of the reasons from it down, drawn over the ones above.
 		var series []Series
 		for i := range by {
 			stack := make([]float64, b.Points())
@@ -728,8 +682,6 @@ func (d *drawing) idle() []string {
 		"tick's state (`idle`, `no-runner`, `backing-off`) or `suspended`.", IdleReasons[0], IdleReasons[1],
 		IdleReasons[2], IdleReasons[3])))
 }
-
-// ---------------------------------------------------------------------- 8. lanes and runners
 
 func (d *drawing) lanes() []string {
 	b := Hourly(d.now, d.zone, days(LanesDays), d.detail.HourStep)
@@ -779,9 +731,6 @@ func (d *drawing) lanes() []string {
 		"point is the most it reached."))
 }
 
-// ---------------------------------------------------------------------- 9. the queue
-
-// QueueKinds are the queue's kinds, what an item's next run does.
 var QueueKinds = []string{"plan", "build", "revise", "review"}
 
 func (d *drawing) queue() []string {
@@ -864,8 +813,6 @@ func (d *drawing) queue() []string {
 		"most it reached), `ticks-*.csv` (`held_for_it`) and `runs-*.csv`."))
 }
 
-// ---------------------------------------------------------------------- 10. cost
-
 func (d *drawing) cost() []string {
 	b := Daily(d.now, d.zone, DaysShown, d.detail.DayStep)
 	labels := b.Labels(d.zone, "01-02")
@@ -930,9 +877,9 @@ func (d *drawing) cost() []string {
 	return append(lines, note("From `runs-*.csv`. Reported USD is the Claude CLI's API-price figure, not a bill."))
 }
 
-// perItem is the cost of each item approved since `from`, by the subscription that built it: the
-// model minutes and reported USD of every run on the item in that time. The files do not see a
-// merge, so an approval (an `approved` run, which turns auto-merge on) stands for it.
+// perItem is the cost of each item approved since `from`, by the subscription that built it: the model minutes
+// and reported USD of every run on the item in that time. The files do not see a merge, so an approval (an
+// `approved` run, which turns auto-merge on) stands for it.
 func (d *drawing) perItem(from time.Time) []string {
 	var all []*Run
 	for _, p := range d.subs {
@@ -981,8 +928,6 @@ func (d *drawing) perItem(from time.Time) []string {
 	}
 	return append(rows, "")
 }
-
-// ---------------------------------------------------------------------- 11. overshoot
 
 func (d *drawing) overshoot() []string {
 	from := d.now.Add(-days(DaysShown))
@@ -1040,8 +985,6 @@ func (d *drawing) overshoot() []string {
 		pointsText(share(providers.HardCapMargin)))))
 }
 
-// ---------------------------------------------------------------------- 12. the shared account
-
 func (d *drawing) shared() []string {
 	b := Daily(d.now, d.zone, DaysShown, d.detail.DayStep)
 	labels := b.Labels(d.zone, "01-02")
@@ -1083,8 +1026,6 @@ func (d *drawing) shared() []string {
 		"at its next run's first reading."))
 }
 
-// ---------------------------------------------------------------------- 13. weekly walls
-
 func (d *drawing) walls() []string {
 	rows := []string{"| Subscription | Week | Peak | Reached its cap | Days refused |", "|---|---|--:|---|--:|"}
 	from := d.now.Add(-time.Duration(WeeksShown) * WeekSpan)
@@ -1116,8 +1057,8 @@ func (d *drawing) walls() []string {
 		"cap in force, 100% for these; `days_refused`), this week's from `readings-*.csv` so far."))
 }
 
-// thisWeek is the row of `p`'s week going now, from its readings: its peak, when it reached its
-// cap, and the days refused so far; "" when no reading names it.
+// thisWeek is the row of `p`'s week going now, from its readings: its peak, when it reached its cap, and the
+// days refused so far; "" when no reading names it.
 func (d *drawing) thisWeek(p *providers.Provider) string {
 	readings := d.x.readings[p.ID]
 	var reset time.Time
@@ -1165,10 +1106,7 @@ func (d *drawing) thisWeek(p *providers.Provider) string {
 		numText(covered(refused, start, d.now).Hours()/24))
 }
 
-// ---------------------------------------------------------------------- 14. holds and handoffs
-
-// HandoffReasons are the reasons an item changed hands (`HandoffReason`), in the order section 14
-// lists them.
+// HandoffReasons are the reasons an item changed hands (`HandoffReason`), in section 14's order.
 var HandoffReasons = []string{"cap", "time budget", "person", "other"}
 
 func (d *drawing) holds() []string {
@@ -1263,8 +1201,6 @@ func (d *drawing) holds() []string {
 		"sessions from `runs-*.csv`."))
 }
 
-// ---------------------------------------------------------------------- 15. suggestions
-
 func (d *drawing) suggestions() []string {
 	var lines []string
 	all := Suggestions(d.ctx, d.f)
@@ -1303,10 +1239,7 @@ func (d *drawing) suggestions() []string {
 		pctText(100*HoldRanOutShare), PlanLoadDay, PlanLoadWeeks)))
 }
 
-// ---------------------------------------------------------------------- 16. the raw data
-
-// RawHost is where a public repository's raw files are read from, for a spreadsheet's
-// `IMPORTDATA`.
+// RawHost is where a public repository's raw files are read from, for a spreadsheet's `IMPORTDATA`.
 var RawHost = "https://raw.githubusercontent.com"
 
 // KindWords is what each kind's file holds, for section 16.
@@ -1352,8 +1285,6 @@ func (d *drawing) raw() []string {
 		"- Otherwise download the file (its raw link) and use File → Import.")
 }
 
-// readme is the bot's manual's link to the usage issue's section, less its last word: `…-issue`
-// and `…-history` complete it.
 func (d *drawing) readme() string {
 	cfg := d.ctx.Cfg
 	return cfg.ServerURL + "/" + cfg.Repo + "/blob/" + cfg.DefaultBranch + "/bot/README.md#the-usage"

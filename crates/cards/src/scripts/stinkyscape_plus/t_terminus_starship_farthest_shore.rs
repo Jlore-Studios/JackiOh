@@ -1,5 +1,5 @@
 //! S+ Farthest Shore, a Terminus Starship (SPEC §8.12; §6.1 Dormant, Starship; R3539001): 0/0 Unit, Starship Token,
-//! Flying, Ranged. "Dormant until it launches. It comes holding Repeater v5, Ultra Capacitor and Healing Capsule,
+//! Flying, Ranged. "Dormant until it launches. It comes holding Repeater mk5, Ultra Capacitor and Healing Capsule,
 //! and can't be launched by hand." The Last Voyage and The Far Vagabond summon it holding its loadout; its script
 //! is the shared Terminus hull (`c080_the_last_voyage::terminus_hull`).
 
@@ -7,7 +7,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-terminus-starship-farthest-shore";
 
-const REPEATER: &str = "stinkyscape-059"; // Repeater v5
+const REPEATER: &str = "stinkyscape-059"; // Repeater mk5
 const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor
 const CAPSULE: &str = "stinkyscape-043"; // Healing Capsule
 

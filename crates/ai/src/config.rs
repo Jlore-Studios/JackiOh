@@ -1387,7 +1387,7 @@ pub struct AiReply {
     pub max_steps: i32,
     /// R4810000: the most of `max_steps` that known plays (reply.rs `known_play`) and visible
     /// Activates (`visible_activation`) take together. Past it a step tries neither, so a card with
-    /// many uses, or one whose every use gains a card the reply then plays (S #66 Miner v5), leaves
+    /// many uses, or one whose every use gains a card the reply then plays (S #66 Miner mk5), leaves
     /// the attacks the rest.
     pub play_steps: i32,
     /// R4810000: the steps past `max_steps` a reply whose steps ran out with the opponent still on

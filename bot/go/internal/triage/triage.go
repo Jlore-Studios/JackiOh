@@ -1,30 +1,27 @@
 // Package triage is bot/harness/triage.py.
 //
 // Triage (`.github/workflows/triage.yml`, #664): what a person's new issue or pull request gets
-// without anyone asking, from fixed rules and no model, in one job on GitHub's runner.
+// without anyone asking, from fixed rules and no model.
 //
-//   - An issue a trusted person opens gets the answers of the form it came from (`form_labels`: its
-//     difficulty, its priority and who does it, `bot:build` or `human`), the type label its title's
-//     prefix names when it has none (`type_label`), and an issue type (`fallback_type`). The night bot
-//     holds a build that waits for another issue by itself (`queue.waits_for`: a "Blocked by #n" line,
-//     the earlier parts of a patch), so triage links nothing.
-//   - An issue a person labels `human` (or `human required`, #793), or opens with it, goes to people:
-//     both are assigned, the bot is unassigned, and the bot's queue labels come off
-//     (`hand_to_people`). The bot hands an issue over itself the same way when it finds it cannot do
-//     it (`deliver.Deliverer._needs_person`).
+//   - An issue a trusted person opens gets the labels its form answers name (`form_labels`), the
+//     type label its title's prefix names when it has none (`type_label`), and an issue type
+//     (`fallback_type`). Triage links nothing: the bot holds a build that waits for another issue
+//     itself (`queue.waits_for`).
+//   - An issue a person labels `human` (or `human required`, #793), or opens with it, goes to
+//     people: both are assigned, the bot is unassigned, and the bot's queue labels come off
+//     (`hand_to_people`). The bot hands an issue over the same way when it cannot do it
+//     (`deliver.Deliverer._needs_person`).
 //   - A pull request a trusted person opens gets the type label its title's prefix names.
 //
 // It adds, never removes, but for that last: a label, an assignee or a type a person set stays. A
 // person can call it on any thread (`workflow_dispatch` with its number), which triages it as if it
-// had just been opened, its form's answers aside. Any failure skips quietly.
+// had just been opened, its form's answers aside. Any failure skips quietly. Handing an issue to
+// the bot is `bot:build` (or assigning the bot, or `/harness build`), which is also how a person
+// approves one of the bot's suggestions.
 //
-// Handing an issue to the bot is `bot:build` (or assigning the bot, or `/harness build`), and that is
-// also how a person approves one of the bot's suggestions; handing it to people is `human`.
-//
-// The patterns are Python's `re` patterns with Python's classes spelled out, since Go's are ASCII:
-// `\d` is any script's decimal digit (\p{Nd}), `\s` and `\S` Python's whitespace (`py.ReS`), and `\b`,
-// which RE2 has no Unicode form of, the neighbouring character tested against Python's `\w`
-// (letters, digits, `_`). `.github/workflows/pr-title.yml` calls PullTitleOK.
+// The patterns are Python's `re` patterns with Python's classes spelled out, since Go's are ASCII
+// (`\d` is \p{Nd}, `\s` is `py.ReS`, `\b` a check against Python's `\w`).
+// `.github/workflows/pr-title.yml` calls PullTitleOK.
 package triage
 
 import (
@@ -44,32 +41,27 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// Humans is the people a human task goes to.
 var Humans = []string{"MaxGoetzmann", "jgoetzmann"}
 
 // TypeLabels is the type labels (`docs/issues-and-patches.md`): the only ones a pull request gets.
 var TypeLabels = config.TypeLabels
 
-// HumanLabel is `human`.
 var HumanLabel = config.LabelHuman
 
-// HumanLabels is the labels that hand an issue to people: a person's `human`, and `human
-// required` (#793), the bot's own hand-over, which a person may put on too.
+// HumanLabels is the labels that hand an issue to people: `human`, and the bot's own `human
+// required` (#793).
 var HumanLabels = map[string]bool{config.LabelHuman: true, config.LabelHumanRequired: true}
 
-// Queued is the bot's queue labels `human` takes off: people do the issue now. A run that holds
-// it (its live label, `bot:building` and the rest) or a pull request it opened keep theirs.
+// Queued is the bot's queue labels `human` takes off.
 var Queued = map[string]bool{config.LabelBuild: true, config.LabelNeedsPlan: true}
 
-// PrefixType is one of PrefixTypes: a title prefix and the type label it names.
 type PrefixType struct {
 	Pattern *regexp.Regexp
 	Label   string
 }
 
 // PrefixTypes is the type label each title prefix names (`docs/issues-and-patches.md`, Titles). A
-// `Patch: ` title names none: what a change is, the classifier says on its pull request
-// (`kind:*`, #1370).
+// `Patch: ` title names none (#1370).
 var PrefixTypes = []PrefixType{
 	{regexp.MustCompile(`(?i)^Patch v\p{Nd}`), "patch"},
 	{regexp.MustCompile(`^v\p{Nd}+\.\p{Nd}+\.0(?:$|` + py.ReNotW + `)`), "major version"},
@@ -77,25 +69,16 @@ var PrefixTypes = []PrefixType{
 	{regexp.MustCompile(`(?i)^(?:Architecture|CI):`), "architecture"},
 }
 
-// partOf is a part of a change split over several issues: `(part n of m)`.
 const partOf = `(?: \(part \p{Nd}+ of \p{Nd}+\))?`
 
 // Convention matches a title that follows the convention (#1360): `Patch: <what it does>`, a
-// shipped card change's `Patch vX.Y.Z[letters]: …` (a micro past `z` takes `aa`, R3631000), which
-// `patches-ship.yml` gives it, and a part's `(part n of m)` after either. The older prefixes
-// (`Patch v0.3.X`, `Patch v0.3.Y`, `vX.Y.0`,
-// `Night bot`, `CI` and `Architecture`) stopped passing once the title retcon (#1372) had
-// retitled every thread.
+// shipped card change's `Patch vX.Y.Z[letters]: …` (R3631000), and a part's `(part n of m)`.
 var Convention = regexp.MustCompile(`^Patch(?: v\p{Nd}+\.\p{Nd}+\.\p{Nd}+[a-z]*)?` + partOf + `: ` + py.ReNotS)
 
 // AutomatedPull matches the titles tools give the pull requests they open, which the title check
-// passes as they are (`pull_title_ok`): `patches ship: v0.3.1` (patches-ship.yml; several versions
-// joined by ", "), its day's patch `patches cut: v0.6.3` alone or after the ship's versions as
-// `patches ship: v0.6.2c; patches cut: v0.6.3` (#3944), `patches log: abc1234..def5678` (promote-production.yml's technical log,
-// #1370), `Promote main to production: 28 commit(s) up to 6d44be2` (scripts/promote-production.sh,
-// into `_production`) and a training lane's promotion, `AI gen 8 (improve): …` (the lanes are
-// retired, #4701; #4702 removes `promote`). The bots' own pull requests take a title that
-// follows the convention (`pull_title`).
+// passes as they are: `patches ship: v0.3.1`, `patches cut: v0.6.3` (#3944), `patches log:
+// abc1234..def5678` (#1370), `Promote main to production: 28 commit(s) up to 6d44be2` and a
+// training lane's `AI gen 8 (improve): …` (the lanes are retired, #4701; #4702 removes `promote`).
 var AutomatedPull = regexp.MustCompile(
 	`^(?:patches ship: v\p{Nd}+\.\p{Nd}+\.\p{Nd}+[a-z]*(?:, v\p{Nd}+\.\p{Nd}+\.\p{Nd}+[a-z]*)*(?:; patches cut: v\p{Nd}+\.\p{Nd}+\.\p{Nd}+)?$` +
 		`|patches cut: v\p{Nd}+\.\p{Nd}+\.\p{Nd}+$` +
@@ -103,29 +86,22 @@ var AutomatedPull = regexp.MustCompile(
 		`|Promote main to production: \p{Nd}+ commit\(s\) up to [0-9a-f]{7,40}$` +
 		`|AI gen \p{Nd}+ \((?:improve|unban|learn)\): ` + py.ReNotS + `)`)
 
-// Revert matches GitHub's Revert button's title for its pull request: `Revert "<the reverted pull
-// request's title>"`.
 var Revert = regexp.MustCompile(`^Revert "(.+)"$`)
 
-// DefaultIssueTypes is the organisation's issue types (Settings → Planning → Issue types), used
-// when the token cannot read them: an issue gets one; a pull request has none.
+// DefaultIssueTypes is the organisation's issue types, used when the token cannot read them.
 var DefaultIssueTypes = map[string]string{
 	"Task":    "A specific piece of work",
 	"Bug":     "An unexpected problem or behavior",
 	"Feature": "A request, idea, or new functionality",
 }
 
-// Plan is what `apply` does to a thread.
 type Plan struct {
-	Labels    []string // default: field(default_factory=list)
-	Assignees []string // default: field(default_factory=list)
-	// IssueType is the issue's type (Task, Bug, Feature), only when it has none.
-	IssueType string // default: ""
-	// Unassign is the assignees `human` moves off it: the bot.
-	Unassign []string // default: field(default_factory=list)
-	// Remove is the bot's queue labels `human` takes off.
-	Remove []string // default: field(default_factory=list)
-	Notes  []string // default: field(default_factory=list)
+	Labels    []string
+	Assignees []string
+	IssueType string
+	Unassign  []string
+	Remove    []string
+	Notes     []string
 }
 
 func (x *Plan) Empty() bool {
@@ -133,10 +109,6 @@ func (x *Plan) Empty() bool {
 		len(x.Remove) > 0)
 }
 
-// ------------------------------------------------------------------ titles
-
-// ThreadOf is the issue or pull request an event is about (a copy), and whether it is a pull
-// request.
 func ThreadOf(payload *pyjson.Object) (*pyjson.Object, bool) {
 	if payload.Truthy("pull_request") {
 		return pyjson.Obj(payload.Get("pull_request")).Copy(), true
@@ -146,8 +118,7 @@ func ThreadOf(payload *pyjson.Object) (*pyjson.Object, bool) {
 }
 
 // PullTitleOK is whether a pull request's title may become the squash commit's subject (the title
-// check, `.github/workflows/pr-title.yml`, #187): it follows the convention, it is one a tool
-// gives its own pull requests (`AUTOMATED_PULL`), or it reverts a pull request whose title passes.
+// check, `.github/workflows/pr-title.yml`, #187).
 func PullTitleOK(title string) bool {
 	text := py.Strip(title)
 	if revert := Revert.FindStringSubmatch(text); revert != nil {
@@ -157,10 +128,8 @@ func PullTitleOK(title string) bool {
 }
 
 // PullTitle is the title of the pull request a bot opens for an issue: its builder's when that
-// passes the title check, else the issue's when that does, else the builder's (or the issue's)
-// as `Patch: <what it does>`, an old prefix dropped (`titles.new_title`). A workflow's alert keeps
-// its `CI: …` title so the workflow finds it again (`titles.LEFT_ALONE`); its fix lands as
-// `Patch: …`.
+// passes the title check, else the issue's when that does, else `Patch: <what it does>`
+// (`titles.new_title`). A workflow's alert keeps its `CI: …` title (`titles.LEFT_ALONE`).
 func PullTitle(chosen string, issue string) string {
 	for _, title := range []string{chosen, issue} {
 		if py.Strip(title) != "" && PullTitleOK(title) {
@@ -177,7 +146,6 @@ func PullTitle(chosen string, issue string) string {
 	return titles.NewTitle(text, "")
 }
 
-// TypeLabel is the type label a title's prefix names, or "" for a title with no prefix.
 func TypeLabel(title string) string {
 	text := py.Strip(title)
 	for _, pt := range PrefixTypes {
@@ -188,16 +156,12 @@ func TypeLabel(title string) string {
 	return ""
 }
 
-// priorities are the priority labels, in the order a form's answer is matched against them.
 var priorities = []string{config.LabelPriorityHigh, config.LabelPriorityMedium, config.LabelPriorityLow}
 
-// who is who does it, as each form's dropdown spells it: the label in its brackets.
 var who = []string{config.LabelBuild, HumanLabel}
 
-// FormLabels is the labels an issue form's dropdowns ask for (`.github/ISSUE_TEMPLATE/`), which
-// triage puts on when a trusted person opens the issue, as if they had set them by hand:
-// "Difficulty", "Priority", and who does it, `bot:build` or `human`. "Not sure", "No priority"
-// and "Decide later" ask for nothing; neither does a body no form wrote.
+// FormLabels is the labels an issue form's dropdowns ask for (`.github/ISSUE_TEMPLATE/`). "Not
+// sure", "No priority" and "Decide later" ask for nothing; neither does a body no form wrote.
 func FormLabels(body string) []string {
 	keys, answers := []string{}, map[string]string{}
 	for _, m := range formAnswers(strings.ReplaceAll(body, "\r\n", "\n")) {
@@ -215,8 +179,8 @@ func FormLabels(body string) []string {
 			break
 		}
 	}
-	// DIFFICULTY_LABELS is {f"difficulty:{name}": name for name in DIFFICULTIES}. An older form's
-	// "Easy" (an issue triaged again) is a retired difficulty, which reads as medium (#2748).
+	// DIFFICULTY_LABELS maps `difficulty:<name>` to its name. An older form's "Easy" reads as medium
+	// (#2748).
 	for _, level := range append(slices.Clone(config.Difficulties), slices.Sorted(maps.Keys(config.RetiredDifficulties))...) {
 		if strings.HasPrefix(difficulty, level) {
 			labels = append(labels, "difficulty:"+config.AsDifficulty(level))
@@ -239,13 +203,6 @@ func FormLabels(body string) []string {
 	return labels
 }
 
-// formAnswers is `_FORM_ANSWER.finditer(body)`, an issue form's answers in the body GitHub
-// writes, `### <field label>`, a blank line, the answer: each (label, answer) the pattern
-// `^### (.+?)[ \t]*\n+(.*?)\s*(?=^### |\Z)` (MULTILINE, DOTALL) finds. RE2 has no lookahead, so
-// this is its match, step by step: a `### ` at a line's start; the label, lazily, up to the first
-// spaces and tabs before a newline (at least one character, newlines included); every newline
-// after it; then the answer, lazily, up to the first place from which Python's whitespace alone
-// reaches the end or a line that starts `### `, where the next match may begin.
 func formAnswers(body string) [][2]string {
 	text := []rune(body)
 	n := len(text)
@@ -265,7 +222,6 @@ func formAnswers(body string) [][2]string {
 			break
 		}
 		i := start + 4
-		// The label: the shortest text (one character at least) followed by [ \t]*\n.
 		labelEnd, nl := -1, -1
 		for j := i + 1; j <= n; j++ {
 			k := j
@@ -285,8 +241,6 @@ func formAnswers(body string) [][2]string {
 		for k < n && text[k] == '\n' {
 			k++
 		}
-		// The answer: the shortest text after which whitespace alone reaches the end or a
-		// header; the match ends at the farthest such place (`\s*` is greedy).
 		answerEnd, matchEnd := n, n
 		for e := k; e <= n; e++ {
 			w := e
@@ -311,8 +265,6 @@ func formAnswers(body string) [][2]string {
 	return found
 }
 
-// ------------------------------------------------------------------ issue types
-
 var (
 	bugWords = regexp.MustCompile(
 		`(?i)(?:^|` + py.ReNotW + `)(bug|fails?|failing|failed|broken|breaks|crash(?:es)?|wrong|lag(?:s|gy)?|regression` +
@@ -323,9 +275,8 @@ var (
 
 var taskPrefixes = []string{"architecture:", "refactor:", "ci:", "night bot:", "tests:", "docs:"}
 
-// FallbackType is an issue's type from its title and labels (triage, and the sweep for the rest):
-// a failure is a Bug; tooling, CI, the bot and trackers are a Task; something new for players or
-// the team is a Feature; anything else a Task. "" when the organisation has none of those.
+// FallbackType is an issue's type from its title and labels: a failure is a Bug; tooling, CI, the
+// bot and trackers are a Task; something new is a Feature; anything else a Task.
 func FallbackType(issue *pyjson.Object, types map[string]string) string {
 	title := py.OrStr(issue.Get("title"), "")
 	names := map[string]bool{}
@@ -359,8 +310,8 @@ func hasAnyPrefix(s string, prefixes []string) bool {
 	return false
 }
 
-// IssueTypes is the organisation's issue types and their descriptions, or the defaults when there
-// are none or the token cannot read them.
+// IssueTypes is the organisation's issue types, or the defaults when it has none or the token
+// cannot read them.
 func IssueTypes(gh gh.Client) map[string]string {
 	found := map[string]string{}
 	if _, failed := herr.Catch[*herr.GitHubError](func() {
@@ -382,15 +333,12 @@ func IssueTypes(gh gh.Client) map[string]string {
 	return defaults
 }
 
-// ------------------------------------------------------------------ the gate
-
 func isBot(login string, botLogin string) bool {
 	return strings.ToLower(login) == strings.ToLower(botLogin) || strings.HasSuffix(login, "[bot]")
 }
 
 // Gate is what this event asks of triage, and why: "open" for a thread just opened (or one a
-// person called triage on, `asked`), "human" for an issue a person labelled `human`, or "" to
-// skip. A new thread goes only when a trusted person opened it; the bot and apps label their own.
+// person called triage on), "human" for an issue a person labelled `human`, or "" to skip.
 func Gate(payload *pyjson.Object, trust *trust.Trust, botLogin string, asked bool /* = False */) (string, string) {
 	thread, isPR := ThreadOf(payload)
 	if !thread.Truthy("number") {
@@ -434,10 +382,8 @@ func Gate(payload *pyjson.Object, trust *trust.Trust, botLogin string, asked boo
 	return "open", "#" + number + " by @" + login
 }
 
-// trustedAssociations is trust.TRUSTED_ASSOCIATIONS.
 func trustedAssociations() any { return trust.TrustedAssociations }
 
-// inSet is `value in set` for a set as the ports hold one: a map to bool, or a list.
 func inSet(set any, value string) bool {
 	switch s := set.(type) {
 	case map[string]bool:
@@ -455,15 +401,12 @@ func inSet(set any, value string) bool {
 	return false
 }
 
-// userID is `user.get("id")` as trust.level takes it: nil for None.
 func userID(v any) *int {
 	if n, ok := pyjson.AsInt(v); ok {
 		return &n
 	}
 	return nil
 }
-
-// ------------------------------------------------------------------ decide and apply
 
 func names(thread *pyjson.Object) []string {
 	out := []string{}
@@ -473,7 +416,6 @@ func names(thread *pyjson.Object) []string {
 	return out
 }
 
-// HandToPeople is `human` on an issue: both people take it, and the bot lets go of it.
 func HandToPeople(plan *Plan, thread *pyjson.Object, botLogin string) {
 	assigned := map[string]bool{}
 	for _, a := range py.Each(thread.Get("assignees")) {
@@ -497,9 +439,7 @@ func HandToPeople(plan *Plan, thread *pyjson.Object, botLogin string) {
 	}
 }
 
-// Decide is what `step` (`gate`'s answer) changes on `thread`, read afresh. `form`: take the
-// form's answers too (an issue just opened; not one a person called triage on again). `types`
-// nil (or empty) is the defaults.
+// Decide is what `step` changes on `thread`; `form` takes the form's answers too.
 func Decide(step string, thread *pyjson.Object, isPR bool, botLogin string, types map[string]string /* = None */, form bool /* = True */) *Plan {
 	plan := &Plan{}
 	if state := thread.Get("state"); state != nil && state != "open" {
@@ -561,7 +501,6 @@ func Decide(step string, thread *pyjson.Object, isPR bool, botLogin string, type
 	return plan
 }
 
-// Apply makes `plan`'s changes; each one on its own, so one refusal leaves the rest done.
 func Apply(gh gh.Client, number int, plan *Plan) []string {
 	done := []string{}
 	type step struct {
@@ -605,7 +544,6 @@ func Apply(gh gh.Client, number int, plan *Plan) []string {
 	return done
 }
 
-// at is `', '.join('@' + a for a in logins)`.
 func at(logins []string) string {
 	out := make([]string, len(logins))
 	for i, login := range logins {
@@ -614,8 +552,7 @@ func at(logins []string) string {
 	return strings.Join(out, ", ")
 }
 
-// catchValueError runs fn and returns the ValueError it raised (setType's own, or the client's
-// for an answer that is not JSON); anything else goes on up.
+// catchValueError runs fn and returns the ValueError it raised; anything else goes on up.
 func catchValueError(fn func()) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -634,8 +571,6 @@ func catchValueError(fn func()) (err error) {
 	return nil
 }
 
-// setType sets the issue's type. GitHub drops a type it will not take without an error, so read
-// the answer back.
 func setType(gh gh.Client, number int, name string) {
 	answer := gh.UpdateIssue(number, pyjson.New("type", name))
 	got := answer.Get("type")
@@ -646,8 +581,6 @@ func setType(gh gh.Client, number int, name string) {
 		herr.Raise(&py.Error{Type: "ValueError", Msg: "GitHub did not keep it"})
 	}
 }
-
-// ------------------------------------------------------------------ Python's str
 
 func contains(xs []string, s string) bool {
 	for _, x := range xs {

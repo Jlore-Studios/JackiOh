@@ -144,7 +144,7 @@ const NEW_PARTS: Readonly<Record<keyof typeof STINKY_ALT_KIT, readonly string[]>
   escalator: ["stinkyscape-116"],
   seashell: ["stinkyscape-148"],
 };
-/** R3394000: the pass's parts that #3394's early Starship Pieces reuse for their own (Healing Capsule's flank pod and hull plates, Cannon v4's cannon). */
+/** R3394000: the pass's parts that #3394's early Starship Pieces reuse for their own (Healing Capsule's flank pod and hull plates, Cannon mk4's cannon). */
 const REUSED_BY_3394: readonly string[] = ["hull-plate", "great-cannon", "pod-capsule"];
 /** What a figure both pictures draw may change: what it holds, wears over its outfit's colour, or its hair; never its head, outfit or skin. */
 const LOOK_KEPT: readonly (keyof FigureLook)[] = ["head", "outfit", "skin"];

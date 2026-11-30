@@ -15,26 +15,25 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// FlushEvery is how often the loop writes its rows to its clone of the branch, derives what
-// closed, draws the usage issue (`Draw`) and pushes: every 30 minutes, the statistics count's
-// cadence until #3675 moved that count to every 10 on a goroutine of its own, so a rewrite stays
-// as fast as it was.
+// FlushEvery is how often the loop writes its rows to its clone of the branch, derives what closed, draws the
+// usage issue (`Draw`) and pushes: the statistics count's cadence until #3675 moved that count to its own
+// goroutine, so a rewrite stays as fast as it was.
 var FlushEvery = 30 * time.Minute
 
-// PushAttempts is how many times one flush pushes, writing its rows again on the branch's new tip
-// after each push the branch's moving refused.
+// PushAttempts is how many times one flush pushes, writing its rows again on the branch's new tip after each
+// push the branch's moving refused.
 var PushAttempts = 3
 
-// NewestLookback is how far back the loop reads the history, once, for each subscription's newest
-// reading, which the state file's reading must differ from to be recorded.
+// NewestLookback is how far back the loop reads the history, once, for each subscription's newest reading,
+// which the state file's reading must differ from to be recorded.
 var NewestLookback = 7 * 24 * time.Hour
 
-// Remote is the repository the loop clones the usage branch from and pushes it to; a variable so
-// the tests can point it at a repository on disk.
+// Remote is the repository the loop clones the usage branch from and pushes it to; a variable so the tests can
+// point it at a repository on disk.
 var Remote = func(cfg *config.Config) string { return cfg.ServerURL + "/" + cfg.Repo + ".git" }
 
-// Scratch is where the loop keeps its clones: the runner's RUNNER_TEMP in a workflow, else the
-// system's temporary directory; a variable so the tests can keep them in theirs.
+// Scratch is where the loop keeps its clones: RUNNER_TEMP in a workflow, else the temporary directory; a
+// variable so the tests can keep them in theirs.
 var Scratch = func() string {
 	if dir := config.GithubEnv()["RUNNER_TEMP"]; dir != "" {
 		return dir
@@ -42,8 +41,8 @@ var Scratch = func() string {
 	return os.TempDir()
 }
 
-// Token is what the loop's git hands GitHub: the job's own token (`contents: write` in
-// bot-status.yml), whose pushes start no workflow, else the bot's.
+// Token is what the loop's git hands GitHub: the job's own token (`contents: write` in bot-status.yml), whose
+// pushes start no workflow, else the bot's.
 func Token(cfg *config.Config) string {
 	if cfg.ActionsToken != "" {
 		return cfg.ActionsToken
@@ -51,44 +50,32 @@ func Token(cfg *config.Config) string {
 	return cfg.BotToken
 }
 
-// Recorder is the status loop's usage history, for the loop's lifetime (`harness dashboard
-// --every …`): each tick it gathers rows in memory (`Tick`); at the first tick and every
-// `FlushEvery` after it writes them to a local clone of the branch, commits and pushes (`Flush`),
-// and once more when the loop ends (`Close`). A failure is logged, and the loop goes on: rows not
-// pushed stay in memory, and the spool's stay in the state file, for the next flush.
+// Recorder is the status loop's usage history, for the loop's lifetime (`harness dashboard --every …`): each
+// tick it gathers rows in memory (`Tick`); at the first tick and every `FlushEvery` after it writes them to a
+// local clone of the branch, commits and pushes (`Flush`), and once more when the loop ends (`Close`). A
+// failure is logged, and the loop goes on: rows not pushed stay in memory, and the spool's in the state file.
 type Recorder struct {
-	// Log takes each line it has to say (the loop's output).
 	Log func(string)
-	// Since is the first day a backfill reads (`BackfillSince` unless a person asked otherwise),
-	// and Rebackfill makes a flush read the journal again even with a marker (`harness usage
-	// backfill`).
+	// Since is the first day a backfill reads (`BackfillSince` unless a person asked otherwise), and Rebackfill
+	// makes a flush read the journal again even with a marker (`harness usage backfill`).
 	Since      time.Time
 	Rebackfill bool
 
-	branch  *Branch
-	history *History
-	// pending is every row not pushed yet (written to the clone or not), in the order it came.
-	pending []Row
-	// marker is the backfill's marker not pushed yet.
-	marker *pyjson.Object
-	// taken is the spool's lines among `pending`, by kind name, which a push takes out of it.
+	branch   *Branch
+	history  *History
+	pending  []Row
+	marker   *pyjson.Object
 	taken    map[string][]string
 	takenSet map[string]bool
 	lastTick map[string]*Tick
 	lastPool *PoolTick
-	// newest is each subscription's newest reading the history, the spool or this loop holds.
-	newest  map[string]*Reading
-	flushed time.Time
-	// tried is when the recorder last tried to clone the branch, so one tick tries once.
-	tried time.Time
-	// Problem is the last failure this recorder logged, "" for none since it was made.
-	Problem string
-	// derived: a flush of this loop derived the windows, looking `DeriveLookback` back; the later
-	// ones look `DeriveRecent` back.
-	derived bool
+	newest   map[string]*Reading
+	flushed  time.Time
+	tried    time.Time
+	Problem  string
+	derived  bool
 }
 
-// NewRecorder is a recorder that says what it does through `log`.
 func NewRecorder(log func(string)) *Recorder {
 	return &Recorder{Log: log, Since: BackfillSince, taken: map[string][]string{}, takenSet: map[string]bool{},
 		lastTick: map[string]*Tick{}, newest: map[string]*Reading{}}
@@ -100,13 +87,11 @@ func (x *Recorder) log(line string) {
 	}
 }
 
-// warn logs a failure as a workflow warning, and keeps it as the recorder's last (`Problem`).
 func (x *Recorder) warn(line string) {
 	x.Problem = line
 	x.log("::warning::" + line)
 }
 
-// Root is the clone's root, "" before the first flush cloned it.
 func (x *Recorder) Root() string {
 	if x.branch == nil {
 		return ""
@@ -114,10 +99,9 @@ func (x *Recorder) Root() string {
 	return x.branch.Dir
 }
 
-// Tick records one status tick from what it read for the status issue (`dashboard.Looked`): the
-// spool's rows, the state file's newest reading of each subscription that no run handed on, a tick
-// row per subscription that changed (or has had none for `TickEvery`) and the pool's; then, when
-// due, a flush. It reads nothing from GitHub but at a flush, and never raises.
+// Tick records one status tick from what it read for the status issue (`dashboard.Looked`): the spool's rows,
+// the state file's newest reading of each subscription that no run handed on, a tick row per subscription that
+// changed (or has had none for `TickEvery`) and the pool's; then, when due, a flush.
 func (x *Recorder) Tick(ctx *hctx.Context, facts TickFacts) {
 	if !ctx.Cfg.RecordsUsage() {
 		return
@@ -158,7 +142,6 @@ func (x *Recorder) tick(ctx *hctx.Context, facts TickFacts) {
 	}
 }
 
-// add keeps `row` for the next push, and each subscription's newest reading.
 func (x *Recorder) add(row Row) {
 	x.pending = append(x.pending, row)
 	if reading, ok := row.(*Reading); ok {
@@ -168,7 +151,6 @@ func (x *Recorder) add(row Row) {
 	}
 }
 
-// takeSpool keeps the spool's rows the recorder has not taken yet.
 func (x *Recorder) takeSpool(state *pyjson.Object) {
 	for _, s := range SpoolOf(state) {
 		if x.takenSet[s.Line] {
@@ -180,8 +162,6 @@ func (x *Recorder) takeSpool(state *pyjson.Object) {
 	}
 }
 
-// open clones the usage branch (or starts it), and reads each subscription's newest reading from
-// it. A failure is logged; the next flush tries again.
 func (x *Recorder) open(ctx *hctx.Context) {
 	cfg := ctx.Cfg
 	x.tried = utc(ctx.Now())
@@ -206,10 +186,9 @@ func (x *Recorder) open(ctx *hctx.Context) {
 	}
 }
 
-// Flush writes every row not pushed yet to the clone (each once), backfills a branch that was
-// never backfilled, derives the sessions and weeks that closed, draws the usage issue (`Draw`), commits
-// and pushes; a push the branch's moving refused is tried again on its new tip, up to
-// `PushAttempts`. Once pushed, the spool's rows are taken out of the state file. Never raises.
+// Flush writes every row not pushed yet to the clone (each once), backfills a branch that was never
+// backfilled, derives the sessions and weeks that closed, draws the usage issue, commits and pushes; a push
+// the branch's moving refused is tried again on its new tip, up to `PushAttempts`.
 func (x *Recorder) Flush(ctx *hctx.Context) {
 	if !ctx.Cfg.RecordsUsage() {
 		return
@@ -244,7 +223,6 @@ func (x *Recorder) flush(ctx *hctx.Context) {
 			return
 		}
 		if !errors.Is(err, ErrRejected) || attempt >= PushAttempts {
-			// The rows stay, in memory and in the clone's commits, for the next flush.
 			x.warn(fmt.Sprintf("could not push `%s` (try %d): %s", x.branch.Name, attempt,
 				py.SliceTo(err.Error(), 400)))
 			return
@@ -257,9 +235,6 @@ func (x *Recorder) flush(ctx *hctx.Context) {
 	}
 }
 
-// write is one flush's work in the clone: the backfill if it is due, the rows not pushed, the
-// sessions and weeks that closed, the usage issue (`Draw`), and a commit. Returns how many rows it
-// added to the files.
 func (x *Recorder) write(ctx *hctx.Context) (int, error) {
 	root := x.branch.Dir
 	if x.Rebackfill || (x.marker == nil && !HasMarker(root)) {
@@ -291,9 +266,6 @@ func (x *Recorder) write(ctx *hctx.Context) (int, error) {
 	return added + sessions + weeks, err
 }
 
-// draw draws the usage issue from the clone this flush just wrote (`Draw`): every 30 minutes,
-// beside the statistics count, and never on a tick that does not flush. A failure is logged; the
-// history is pushed all the same.
 func (x *Recorder) draw(ctx *hctx.Context) {
 	if Draw == nil {
 		return
@@ -307,8 +279,6 @@ func (x *Recorder) draw(ctx *hctx.Context) {
 	}
 }
 
-// backfill reads the journal into rows (once; a person's `harness usage backfill` again), and
-// keeps them and its marker for the push. A failure is logged; the next flush tries again.
 func (x *Recorder) backfill(ctx *hctx.Context) {
 	x.Rebackfill = false
 	cfg := ctx.Cfg
@@ -326,8 +296,6 @@ func (x *Recorder) backfill(ctx *hctx.Context) {
 		py.Str(marker.Get("readings")), len(files)))
 }
 
-// pushed forgets what the push took: the rows, the marker, and the spool's lines, which it takes
-// out of the state file.
 func (x *Recorder) pushed(ctx *hctx.Context, written int) {
 	x.pending, x.marker = nil, nil
 	if len(x.taken) == 0 {
@@ -351,7 +319,6 @@ func (x *Recorder) pushed(ctx *hctx.Context, written int) {
 	}
 }
 
-// Close is the loop's end: a last flush of what it has not pushed, then its clone goes.
 func (x *Recorder) Close(ctx *hctx.Context) {
 	if !ctx.Cfg.RecordsUsage() {
 		return

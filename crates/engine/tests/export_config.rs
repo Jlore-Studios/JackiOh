@@ -15,7 +15,6 @@
     reason = "a generator, not the rules: it writes the client's constants file, as build.rs writes the registry"
 )]
 
-use jackioh_engine::SHIPPED_SETS;
 use jackioh_engine::config::{
     AI_DIFFICULTY, AI_TUTORIAL, COIN_DEF_ID, CRAFT_ADJECTIVES, CRAFT_HAT_PRICES, CRAFT_KEYWORD_PRICES,
     CRAFT_MAX_EFFECTS, CRAFT_MAX_N, CRAFT_NOUNS, CRAFT_RETIRED_VERBS, CRAFT_VERB_PRICES, DECK_SIZE,
@@ -28,6 +27,7 @@ use jackioh_engine::config::{
     STARSHIP_NAMES, TRIBAL_TAGS, TURN_CAP_PLAYER_TURNS, TUTORIAL_BARRED_RARITIES, TUTORIAL_CARD_SET,
     TUTORIAL_HUMAN, VERSIONS_SCHEME, VOTE_TALLY_SIZE,
 };
+use jackioh_engine::{RULE_MADE_DEF_IDS, SHIPPED_SETS};
 use serde::Serialize;
 
 /// Where the file goes, from this crate's manifest directory.
@@ -156,6 +156,8 @@ fn engine_config_ts() -> String {
         // log read.
         constant("ROLL_HEADS", None, &ROLL_HEADS),
         constant("ROLL_TAILS", None, &ROLL_TAILS),
+        // R674, R1857001, R5497000: the cards only a rule makes, which the deck builder's pool leaves out.
+        constant("RULE_MADE_DEF_IDS", Some("readonly string[]"), &RULE_MADE_DEF_IDS),
         constant("VERSIONS_SCHEME", None, &VERSIONS_SCHEME),
         // R923002: the practice sandbox panel's bounds.
         constant("SANDBOX_ARMOR_MAX", None, &SANDBOX_ARMOR_MAX),
@@ -211,7 +213,7 @@ fn engine_config_ts() -> String {
 #[test]
 fn export_engine_config() {
     let text = engine_config_ts();
-    assert_eq!(text.matches("\nexport const ").count(), 54, "{text}");
+    assert_eq!(text.matches("\nexport const ").count(), 55, "{text}");
     std::fs::write(OUTPUT, text).unwrap_or_else(|error| panic!("could not write {OUTPUT}: {error}"));
 }
 

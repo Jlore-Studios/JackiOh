@@ -6,13 +6,75 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EMOTE_IDS } from "@jackioh/shared";
+import { EMOTE_IDS, type GameEvent, type PlayerId } from "@jackioh/shared";
 
 import { bots, practiceConstants } from "../wasm/index.ts";
+import { baseView, withEvents } from "../test/fixtures.ts";
+import type { AiEmote } from "../wire/generated/AiEmote.ts";
+import type { BotAnswer } from "../wire/generated/BotAnswer.ts";
+import type { BotCall } from "../wire/generated/BotCall.ts";
+import type { PersonaStream } from "../wire/generated/PersonaStream.ts";
+import { usePracticeEmotes } from "./emotes.ts";
+import type { PracticeSnapshot, PracticeStartConfig } from "./protocol.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
+
+/**
+ * The hook tests script the persona through a mocked `bots`: while `enabled`, a `dealPersona`
+ * answers a stub stream and each `personaEvents` with new events answers the next queued batch,
+ * so the test decides exactly which intents are pending and when. Disabled, every call goes to
+ * the real module, so the block above keeps proving the shipped persona.
+ */
+const plan = vi.hoisted(() => ({ enabled: false, scripted: [] as AiEmote[][] }));
+
+/**
+ * `receive` is the only path to a bubble and a sound, so a stubbed session with a spy on it
+ * proves an emote never popped up and never played without the real session's rate limit
+ * making the tests order-dependent.
+ */
+const receiveSpy = vi.hoisted(() => vi.fn(() => true));
+
+vi.mock("../wasm/index.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../wasm/index.ts")>();
+  return {
+    ...actual,
+    bots: (request: BotCall): BotAnswer => {
+      if (!plan.enabled) return actual.bots(request);
+      if (request.call === "dealPersona") {
+        return {
+          answer: "persona",
+          persona: { seed: request.seed, cursor: 0 } as unknown as PersonaStream,
+          emotes: [],
+        };
+      }
+      if (request.call === "personaEvents") {
+        const emotes = request.fresh.length > 0 ? (plan.scripted.shift() ?? []) : [];
+        return { answer: "persona", persona: request.persona, emotes };
+      }
+      if (request.call === "personaPlayerEmote" || request.call === "personaTurnLong") {
+        return { answer: "persona", persona: request.persona, emotes: [] };
+      }
+      return actual.bots(request);
+    },
+  };
+});
+
+vi.mock("../emotes/useEmotes.ts", () => ({
+  useEmotes: () => ({
+    visible: () => null,
+    send: () => false,
+    receive: receiveSpy,
+    mute: () => undefined,
+    muted: () => false,
+    gate: () => ({ ok: true }),
+    portraitOf: () => "vanilla",
+    handOf: () => [],
+    session: {},
+  }),
+}));
 
 /** Each declaration in `files` of a persona table or roll that `jackioh-shared` owns. */
 export function personaCopies(files: ReadonlyMap<string, string>): string[] {
@@ -52,5 +114,125 @@ describe("R5269000 the practice persona through the module", () => {
     const files = new Map(sources.map((file) => [file, readFileSync(join(ROOT, file), "utf8")]));
     expect(files.size).toBeGreaterThan(100);
     expect(personaCopies(files), "call `bots` (wasm/index.ts) instead").toEqual([]);
+  });
+});
+
+type HookProps = {
+  config: PracticeStartConfig | null;
+  snapshot: PracticeSnapshot | null;
+  aiSeat: PlayerId | null;
+};
+
+const CONFIG_A: PracticeStartConfig = { seed: "hook-a", difficulty: "easy", humanSeat: "p1", deck: { kind: "random" } };
+const CONFIG_B: PracticeStartConfig = { seed: "hook-b", difficulty: "easy", humanSeat: "p1", deck: { kind: "random" } };
+
+const TURN_START: GameEvent = { type: "turnStarted", player: "p1", turn: 3 };
+const DAMAGE: GameEvent = { type: "damage", sourceId: null, targetId: "hero-p1", amount: 3, combat: false };
+
+const FIRST: AiEmote = { emote: "greetings", delayMs: 1000 };
+const SECOND: AiEmote = { emote: "laugh", delayMs: 5000 };
+
+function snapshotWith(events: GameEvent[]): PracticeSnapshot {
+  return { view: withEvents(baseView({ viewer: "p1" }), events), legal: [], aiToAct: false, error: null };
+}
+
+function renderEmotes(initial: HookProps) {
+  return renderHook((props: HookProps) => usePracticeEmotes(props.config, props.snapshot, props.aiSeat, null), {
+    initialProps: initial,
+  });
+}
+
+/**
+ * A queued AI emote belongs to the game it was scheduled in: a new game, the way back to the
+ * setup and an unmount all drop whatever is still pending, while one game keeps its own timing.
+ */
+describe("a queued AI emote belongs to its game", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    receiveSpy.mockClear();
+    plan.enabled = true;
+    plan.scripted = [];
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    receiveSpy.mockClear();
+    plan.enabled = false;
+    plan.scripted = [];
+  });
+
+  it("a new game drops the emote still pending after an earlier one fired", () => {
+    plan.scripted = [[FIRST]];
+    const hooked = renderEmotes({ config: CONFIG_A, snapshot: snapshotWith([]), aiSeat: "p2" });
+    act(() => {
+      hooked.rerender({ config: CONFIG_A, snapshot: snapshotWith([TURN_START]), aiSeat: "p2" });
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(receiveSpy).toHaveBeenCalledTimes(1);
+    expect(receiveSpy).toHaveBeenCalledWith("p2", "greetings");
+    // Queued after the first fired, so it sits on the list the fired timer left behind.
+    plan.scripted = [[SECOND]];
+    act(() => {
+      hooked.rerender({ config: CONFIG_A, snapshot: snapshotWith([TURN_START, DAMAGE]), aiSeat: "p2" });
+    });
+    act(() => {
+      hooked.rerender({ config: CONFIG_B, snapshot: snapshotWith([]), aiSeat: "p2" });
+    });
+    act(() => {
+      vi.advanceTimersByTime(10000);
+    });
+    expect(receiveSpy).toHaveBeenCalledTimes(1);
+    expect(receiveSpy).not.toHaveBeenCalledWith("p2", "laugh");
+  });
+
+  it("going back to setup drops a pending emote", () => {
+    plan.scripted = [[FIRST]];
+    const hooked = renderEmotes({ config: CONFIG_A, snapshot: snapshotWith([]), aiSeat: "p2" });
+    act(() => {
+      hooked.rerender({ config: CONFIG_A, snapshot: snapshotWith([TURN_START]), aiSeat: "p2" });
+    });
+    act(() => {
+      hooked.rerender({ config: null, snapshot: null, aiSeat: null });
+    });
+    act(() => {
+      vi.advanceTimersByTime(10000);
+    });
+    expect(receiveSpy).not.toHaveBeenCalled();
+  });
+
+  it("unmounting drops a pending emote", () => {
+    plan.scripted = [[FIRST]];
+    const hooked = renderEmotes({ config: CONFIG_A, snapshot: snapshotWith([]), aiSeat: "p2" });
+    act(() => {
+      hooked.rerender({ config: CONFIG_A, snapshot: snapshotWith([TURN_START]), aiSeat: "p2" });
+    });
+    act(() => {
+      hooked.unmount();
+    });
+    act(() => {
+      vi.advanceTimersByTime(10000);
+    });
+    expect(receiveSpy).not.toHaveBeenCalled();
+  });
+
+  it("within one game each emote still arrives after its delay on the AI seat", () => {
+    plan.scripted = [[FIRST, SECOND]];
+    const hooked = renderEmotes({ config: CONFIG_A, snapshot: snapshotWith([]), aiSeat: "p2" });
+    act(() => {
+      hooked.rerender({ config: CONFIG_A, snapshot: snapshotWith([TURN_START, DAMAGE]), aiSeat: "p2" });
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(receiveSpy).toHaveBeenCalledTimes(1);
+    expect(receiveSpy).toHaveBeenLastCalledWith("p2", "greetings");
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(receiveSpy).toHaveBeenCalledTimes(2);
+    expect(receiveSpy).toHaveBeenLastCalledWith("p2", "laugh");
   });
 });

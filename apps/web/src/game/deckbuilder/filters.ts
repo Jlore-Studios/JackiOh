@@ -77,8 +77,11 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Swarm",
   // R2511000: Training Grounds #41 to #60, the Legacy cards.
   "Legacy",
+  // R5524000: S #89 Spice, the one card a deck may hold that carries "Resource" (the Resources
+  // themselves are tokens).
+  "Resource",
   // Issue #2521: the Stinkyscape set's five Faction cards, #95 and #159 to #162, which a deck may
-  // hold. "Resource" is left out with "War Doctrine": only the six Resource tokens carry it.
+  // hold.
   "Faction",
   // R3572000: the Stinkyscape+ set's (S26): the Mindustrial, Mineral and Paperclip cards and the five
   // Automa families a deck may hold. "Automa-ζ" is left out: only its five tokens carry it.
@@ -106,13 +109,13 @@ export const ASSAULT_TAGS: readonly Tag[] = ["Hallucination", "Overclock", "Batc
 /**
  * The almanac's tag chips (R630): the deck builder's, then the tags no deckable card carries: "Prime" (R1421),
  * "AI", "Other-Origins" (Classic+ #32.1 to #32.3, R1837000), "War Doctrine" (#137.1 to #137.4, R1883000),
- * "Resource" (issue #2521), "Starship" (the Dormant Starship, which only a rule makes, R3038000), "Automa-ζ"
+ * "Starship" (the Dormant Starship, which only a rule makes, R3038000), "Automa-ζ"
  * (Stinkyscape+'s five Automa-ζ tokens, R3572000), the Infinite Assault's eight doctrines and "Commander"
  * (R4596000: a single-player set's, which no deck holds, R1846001), "Golem" (Felinors vs Humans #100.1 and
  * #100.2, tokens both, R5235002, and the earlier sets' Golem tokens, R5382000) and "Token".
  * Every tag a catalog card carries.
  */
-export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Resource", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"];
+export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"];
 
 /** R1381: the tags of `order` a card of a shipped set carries (R1420), in order; Glitch lends none (R674). `shows`
  *  picks the sets that lend theirs: the almanac's are every set it shows (R5131000). */
@@ -156,22 +159,37 @@ function shippedKeywords(cards: readonly CardDef[]): readonly KeywordKind[] {
 
 export type PoolFilter = {
   sets: ReadonlySet<SetName>;
+  excludedSets: ReadonlySet<SetName>;
   costs: ReadonlySet<CostBucket>;
+  excludedCosts: ReadonlySet<CostBucket>;
   types: ReadonlySet<CardType>;
+  excludedTypes: ReadonlySet<CardType>;
   tags: ReadonlySet<Tag>;
+  excludedTags: ReadonlySet<Tag>;
   keywords: ReadonlySet<KeywordKind>;
+  excludedKeywords: ReadonlySet<KeywordKind>;
   rarities: ReadonlySet<Rarity>;
+  excludedRarities: ReadonlySet<Rarity>;
   search: string;
   ownedOnly: boolean;
 };
 
+/** A filter chip's three states (R5528000): off, keeping what it names, or hiding what it names. */
+export type ChipState = "off" | "include" | "exclude";
+
 export const DEFAULT_FILTER: PoolFilter = {
   sets: new Set<SetName>(),
+  excludedSets: new Set<SetName>(),
   costs: new Set<CostBucket>(),
+  excludedCosts: new Set<CostBucket>(),
   types: new Set<CardType>(),
+  excludedTypes: new Set<CardType>(),
   tags: new Set<Tag>(),
+  excludedTags: new Set<Tag>(),
   keywords: new Set<KeywordKind>(),
+  excludedKeywords: new Set<KeywordKind>(),
   rarities: new Set<Rarity>(),
+  excludedRarities: new Set<Rarity>(),
   search: "",
   ownedOnly: true,
 };
@@ -324,10 +342,18 @@ export function searchMatches(def: CardDef, query: string): boolean {
 }
 
 /**
- * Chips OR within a group and AND across groups, and an empty group is no constraint. Ownership is
- * `visiblePool`'s job, not this function's.
+ * Chips OR within a group and AND across groups, and an empty group is no constraint. An excluded
+ * chip hides every card that matches it in its group, whatever the group's includes say (R5528000):
+ * a card carrying one excluded tag or keyword among others is hidden. Ownership is `visiblePool`'s
+ * job, not this function's.
  */
 export function matchesFilter(def: CardDef, filter: PoolFilter): boolean {
+  if (filter.excludedSets.has(def.set)) return false;
+  if (filter.excludedCosts.has(costBucket(def.cost))) return false;
+  if (filter.excludedTypes.has(def.type)) return false;
+  if (def.tags.some((tag) => filter.excludedTags.has(tag))) return false;
+  if (keywordKindsOf(def).some((kind) => filter.excludedKeywords.has(kind))) return false;
+  if (filter.excludedRarities.has(def.rarity)) return false;
   if (filter.sets.size > 0 && !filter.sets.has(def.set)) return false;
   if (filter.costs.size > 0 && !filter.costs.has(costBucket(def.cost))) return false;
   if (filter.types.size > 0 && !filter.types.has(def.type)) return false;
@@ -553,4 +579,33 @@ export function toggled<T>(set: ReadonlySet<T>, value: T): ReadonlySet<T> {
   if (next.has(value)) next.delete(value);
   else next.add(value);
   return next;
+}
+
+/** A chip's state from the group's two sets (R5528000): included wins, since a value in both hides. */
+export function chipStateOf<T>(include: ReadonlySet<T>, exclude: ReadonlySet<T>, value: T): ChipState {
+  if (include.has(value)) return "include";
+  if (exclude.has(value)) return "exclude";
+  return "off";
+}
+
+/**
+ * One click of a tristate chip (R5528000): off keeps what the chip names, a keep hides it, a hide
+ * turns it off. New sets both times, never a mutation.
+ */
+export function cycledChip<T>(
+  include: ReadonlySet<T>,
+  exclude: ReadonlySet<T>,
+  value: T,
+): { include: ReadonlySet<T>; exclude: ReadonlySet<T> } {
+  if (include.has(value)) {
+    const nextInclude = new Set(include);
+    nextInclude.delete(value);
+    return { include: nextInclude, exclude: new Set(exclude).add(value) };
+  }
+  if (exclude.has(value)) {
+    const nextExclude = new Set(exclude);
+    nextExclude.delete(value);
+    return { include: new Set(include), exclude: nextExclude };
+  }
+  return { include: new Set(include).add(value), exclude: new Set(exclude) };
 }

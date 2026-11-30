@@ -55,7 +55,6 @@ func TestQuoteAsUrllib(t *testing.T) {
 	}
 }
 
-// opener is a fake opener: answer gives each request's answer, and every request is kept.
 type opener struct {
 	asked  []*Request
 	answer func(req *Request) (*Response, error)
@@ -150,7 +149,6 @@ func TestACachedGetSendsItsETag(t *testing.T) {
 			t.Fatalf("jobs %v", got)
 		}
 	}
-	// Every GET is conditional now (#4059), whatever its caller asks.
 	if got := client.ListJobs(5, false); len(got) != 1 {
 		t.Fatalf("jobs %v", got)
 	}
@@ -178,9 +176,8 @@ func TestTheCacheKeepsTheNewest(t *testing.T) {
 	}
 }
 
-// #4059: a read the loop repeats costs a call only when what it reads changed. An issue read again
-// unchanged is the answer kept, for nothing (counted apart, as free); a write is never
-// conditional, nor kept.
+// #4059: a read the loop repeats costs a call only when what it reads changed: an issue read again
+// unchanged is the kept answer (counted as free); a write is never conditional, nor kept.
 func TestEveryGetIsConditionalAndNoWriteIs(t *testing.T) {
 	Cached.Clear()
 	Rate.Clear()
@@ -247,8 +244,8 @@ func TestTheCacheKeepsWhatItHoldsUnderItsBytes(t *testing.T) {
 }
 
 // A blob is named by its content: the state file's, read once, is not read again while its sha
-// stands, and the one the loop writes is not read back at all (#4059). A small file, whose content
-// the contents API gives itself, is not kept.
+// stands, and the one the loop writes is not read back (#4059). A small file, whose content the
+// contents API gives itself, is not kept.
 func TestABlobReadOrWrittenBeforeCostsNoCall(t *testing.T) {
 	Blobs.Clear()
 	t.Cleanup(Blobs.Clear)
@@ -516,8 +513,7 @@ func TestTheOpenersExceptions(t *testing.T) {
 	}
 }
 
-// #3675: each answer's X-RateLimit headers are kept for its token, a refusal's too, so the status
-// loop can say how many calls are left without a call of its own.
+// #3675: each answer's X-RateLimit headers are kept for its token, a refusal's too.
 func TestEachAnswerKeepsItsTokensCallsLeft(t *testing.T) {
 	Rate.Clear()
 	defer Rate.Clear()
@@ -556,9 +552,8 @@ func TestEachAnswerKeepsItsTokensCallsLeft(t *testing.T) {
 	}
 }
 
-// #3760: GraphQL's points are a limit of their own, with their own reset, so its answers never
-// stand for REST's; and each REST path's calls are counted, but not a 304 nor the limit's own
-// refusal, which cost nothing.
+// #3760: GraphQL's points are a limit of their own, so its answers never stand for REST's; each
+// REST path's calls are counted, but not a 304 nor the limit's own refusal.
 func TestRESTAndGraphQLLimitsAreKeptApartAndEachPathsCallsCounted(t *testing.T) {
 	Rate.Clear()
 	defer Rate.Clear()
@@ -612,8 +607,8 @@ func TestRESTAndGraphQLLimitsAreKeptApartAndEachPathsCallsCounted(t *testing.T) 
 	}
 }
 
-// #3760: a call counts by its method and its path, without the query or the repository's own
-// prefix, numbers and SHAs as {n}; the costliest come first, ties by path.
+// #3760: a call counts by method and path, without the query or repository prefix, numbers and
+// SHAs as {n}; the costliest come first, ties by path.
 func TestSpendPathAndTopSpent(t *testing.T) {
 	for in, want := range map[string]string{
 		API + "/repos/o/r/actions/workflows/bot-night.yml/runs?per_page=100&page=8":    "GET /actions/workflows/bot-night.yml/runs",

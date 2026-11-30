@@ -137,10 +137,10 @@ describe("R2170000: the Stinkyscape set draws its own families", () => {
 
   it("R2170000 each weapon is the weapon its name says", () => {
     const named: Readonly<Record<string, string>> = {
-      "Beam v3": "beam",
-      "Repeater v4": "repeater",
-      "Cannon v5": "cannon",
-      "Flak v3": "flak",
+      "Beam mk3": "beam",
+      "Repeater mk4": "repeater",
+      "Cannon mk5": "cannon",
+      "Flak mk3": "flak",
       "Rush Token Launcher": "launcher",
       "Fruit Launcher": "launcher",
       "Jade Launcher": "launcher",
@@ -199,14 +199,14 @@ describe("R2170000: the Stinkyscape set draws its own families", () => {
     for (const name of ["Reknite", "Korrelite", "Gellium", "Axnit", "Narcor", "Red Narcor", "Metal Scraps", "Spice", "Power Cell", "Asteroid Field", "Tiny Asteroid", "Huge Asteroid", "Comet Crash"]) {
       expect(subjectOf(byName(name)).family, name).toBe("resource");
     }
-    for (const name of ["Miner v1", "Miner v5", "Ozark", "Orca", "Galaxy"]) expect(subjectOf(byName(name)).family, name).toBe("miner");
-    for (const name of ["Anomaly Found!", "Scanning Probe Mk1", "Scanning Probe Mk2"]) expect(subjectOf(byName(name)).family, name).toBe("anomaly");
+    for (const name of ["Miner mk1", "Miner mk5", "Ozark", "Orca", "Galaxy"]) expect(subjectOf(byName(name)).family, name).toBe("miner");
+    for (const name of ["Anomaly Found!", "Scanning Probe mk1", "Scanning Probe mk2"]) expect(subjectOf(byName(name)).family, name).toBe("anomaly");
     expect(subjectOf(byName("Power Word Shield")).family).toBe("space");
   });
 
-  it("R2170000 a name's mark: v3, Mk2, X2, a Roman numeral, else 1", () => {
-    expect(tierOf("Beam v3")).toBe(3);
-    expect(tierOf("Paragon Mk2")).toBe(2);
+  it("R2170000 a name's mark: mk3, mk2, X2, a Roman numeral, else 1", () => {
+    expect(tierOf("Beam mk3")).toBe(3);
+    expect(tierOf("Paragon mk2")).toBe(2);
     expect(tierOf("Prototype-X2")).toBe(2);
     expect(tierOf("Drone Core IX")).toBe(9);
     expect(tierOf("Drone Core IV")).toBe(4);
@@ -446,7 +446,7 @@ describe("R3334000: where on a Starship's picture its parts are", () => {
 
 describe("R2170000: CardArt draws the set's art and leaves every other card's", () => {
   it("R2170000 a Stinkyscape face carries its family and the set's picture, read from its name", () => {
-    const card = byName("Cannon v3");
+    const card = byName("Cannon mk3");
     const { container } = render(<CardArt defId={card.id} radiant={false} tags={card.tags} type={card.type} name={card.name} shape="portrait" />);
     const art = container.querySelector<HTMLElement>(".cf-art");
     expect(art?.dataset.artFamily).toBe("weapon");
@@ -590,7 +590,7 @@ describe("R3336000: the Drone Battleship's three layers are the decks of one shi
     expect(decksOf(shipSvg("shield", false, { buried: 9 })).drawn).toEqual(["meltdown", "propagation", "shield"]);
     expect(decksOf(shipSvg("propagation", false, { buried: 0 })).drawn).toEqual(["propagation"]);
     // Other cards have no decks, and a ship changes none of their pictures.
-    const cannon = byName("Cannon v3");
+    const cannon = byName("Cannon mk3");
     expect(shipDecksOf(cannon.id, { buried: 2 })).toBeNull();
     expect(stinkyscapeSvg(cannon.id, cannon.name, cannon.tags, cannon.type, false, null, cannon.id, "whole", { buried: 2 })).toBe(svgOf(cannon, false));
   });
@@ -651,7 +651,7 @@ describe("R3336000: the Drone Battleship's three layers are the decks of one shi
     expect(stinkyscapeArtUri(printed.id, printed.name, printed.tags, printed.type, false, null, printed.id, null, "whole", { buried: 1 })).not.toBe(
       stinkyscapeArtUri(printed.id, printed.name, printed.tags, printed.type, false),
     );
-    const cannon = byName("Cannon v3");
+    const cannon = byName("Cannon mk3");
     cleanup();
     const other = render(<CardArt defId={cannon.id} radiant={false} tags={cannon.tags} type={cannon.type} name={cannon.name} shape="portrait" ship={{ buried: 2 }} />);
     expect(other.container.querySelector<HTMLElement>(".cf-art")?.dataset.artDecks).toBeUndefined();

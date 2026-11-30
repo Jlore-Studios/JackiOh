@@ -1,6 +1,6 @@
-// test_disk.py: the bot machine's disk (harness/disk.py, bot/machine/clean.sh): a job's readings,
-// the room it makes, the refusal under the floor, the pause on a full disk, and the one issue for
-// people.
+// test_disk.py: the bot machine's disk (harness/disk.py, bot/machine/clean.sh): a job's
+// readings, the room it makes, the refusal under the floor, the pause on a full disk, and the
+// one issue for people.
 package tests
 
 import (
@@ -27,13 +27,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// diskGib is GIB = disk.GIB.
 var diskGib = disk.Gib
 
-// diskFoundAt is found()'s default `at`.
 const diskFoundAt = "2026-10-04T20:43:51Z"
 
-// diskFound is found(percent, free_gib, at="2026-10-04T20:43:51Z", total_gib=30): a reading.
 func diskFound(percent int, freeGib float64, at ...string) *pyjson.Object {
 	when := diskFoundAt
 	if len(at) > 0 {
@@ -47,8 +44,7 @@ func diskFoundOf(percent int, freeGib float64, at string, totalGib float64) *pyj
 		"percent", percent, "at", at)
 }
 
-// diskOSError is Python's OSError(errno, strerror): "[Errno 28] No space left on device", which
-// is its errno too.
+// diskOSError is Python's OSError(errno, strerror): "[Errno 28] No space left on device".
 type diskOSError struct {
 	errno    syscall.Errno
 	strerror string
@@ -56,8 +52,6 @@ type diskOSError struct {
 
 func (e *diskOSError) Error() string { return fmt.Sprintf("[Errno %d] %s", int(e.errno), e.strerror) }
 func (e *diskOSError) Unwrap() error { return e.errno }
-
-// ---------------------------------------------------------------------------- RulesTests
 
 func TestDisk_TooFullIsTheShareUsedOrTheFloor(t *testing.T) {
 	assertTrue(t, disk.TooFull(diskFound(80, 6)))
@@ -100,9 +94,6 @@ func TestDisk_AnOlderReadingNeverReplacesANewerOne(t *testing.T) {
 	assertEqual(t, st.Obj("machine_disk").Get("runner"), "night-vm-muse-2")
 }
 
-// ---------------------------------------------------------------------------- AlertTests
-
-// diskAlert is AlertTests' fixture: a fake GitHub and its context.
 type diskAlert struct {
 	gh  *fakes.FakeGitHub
 	ctx *hctx.Context
@@ -113,7 +104,6 @@ func newDiskAlert() *diskAlert {
 	return &diskAlert{gh: gh, ctx: testsupport.MakeCtx(gh)}
 }
 
-// keep is AlertTests.keep(reading, runner="night-vm-muse-2").
 func (a *diskAlert) keep(reading *pyjson.Object) {
 	a.ctx.Store.Update(func(s *pyjson.Object) any {
 		disk.Note(s, reading, "night-vm-muse-2", "https://run/1")
@@ -121,7 +111,6 @@ func (a *diskAlert) keep(reading *pyjson.Object) {
 	}, "test")
 }
 
-// issues is AlertTests.issues(): every disk issue, open or closed.
 func (a *diskAlert) issues() []*pyjson.Object {
 	found := []*pyjson.Object{}
 	for _, issue := range a.gh.ListIssues("", "all", 300, "") {
@@ -132,7 +121,6 @@ func (a *diskAlert) issues() []*pyjson.Object {
 	return found
 }
 
-// one is `[issue] = self.issues()`: a ValueError unless there is exactly one.
 func (a *diskAlert) one(t *testing.T) *pyjson.Object {
 	t.Helper()
 	found := a.issues()
@@ -142,7 +130,6 @@ func (a *diskAlert) one(t *testing.T) *pyjson.Object {
 	return found[0]
 }
 
-// diskNumber is `issue["number"]`.
 func diskNumber(issue *pyjson.Object) int {
 	n, _ := pyjson.AsInt(issue.Get("number"))
 	return n
@@ -201,11 +188,8 @@ func TestDisk_TheStatusIssueShowsTheReading(t *testing.T) {
 	assertIn(t, "🟢 **The machine's disk:** 40% full, 18.0 GB free of 30.0 GB", disk.Line(a.ctx.Store.Load()))
 }
 
-// ---------------------------------------------------------------------------- WorkerTests
-//
 // On the machine a model job reads its disk, cleans when short and stops under the floor.
 
-// diskWorkerSetup is WorkerTests.setUp: a repository and a config with the test gates.
 type diskWorkerSetup struct {
 	root, origin, clone string
 	cfg                 *config.Config
@@ -241,8 +225,8 @@ func (s *diskWorkerSetup) worker(r *runner.FakeRunner, readings []*pyjson.Object
 		nil, nil, nil, nil, reader, nil)
 }
 
-// diskPatchClean is `with mock.patch.object(disk, "clean", return_value=value) as clean:`: the
-// calls it took, as the mock counts them, and the end of the block, which puts disk.clean back.
+// diskPatchClean is `mock.patch.object(disk, "clean", return_value=value)`: the calls it took,
+// and the end of the block, which puts disk.clean back.
 func diskPatchClean(t *testing.T, value string) (*int, func()) {
 	t.Helper()
 	calls := 0
@@ -317,8 +301,6 @@ func TestDisk_GithubsRunnersReadNoDisk(t *testing.T) {
 	assertTrue(t, !result.Has("disk"))
 }
 
-// ---------------------------------------------------------------------------- DeliverTests
-
 func TestDisk_ARefusalKeepsTheItemQueuedUncountedAndOpensTheIssue(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Machine: []string{"muse"}})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
@@ -362,15 +344,11 @@ func TestDisk_AJobOnGithubsRunnersReportsNothing(t *testing.T) {
 	assertTrue(t, !h.ctx.Store.Load().Has("machine_disk"))
 }
 
-// ---------------------------------------------------------------------------- CleanScriptTests
-//
-// clean.sh, run as it runs on the machine: as the user, in a home of its own. Skipped as root, as
-// the Python's class is (`skipIf(os.geteuid() == 0, …)`).
+// clean.sh, run as it runs on the machine: as the user, in a home of its own. Skipped as root,
+// as the Python's class is.
 
-// diskScript is SCRIPT = ROOT / "bot" / "machine" / "clean.sh".
 var diskScript = filepath.Join(testsupport.Root, "bot", "machine", "clean.sh")
 
-// diskClean is CleanScriptTests' fixture.
 type diskClean struct {
 	t                *testing.T
 	home, tmp, bin   string
@@ -415,8 +393,7 @@ func (c *diskClean) make(path string, hoursOld float64, content ...string) strin
 // answers with the jobs this test says are running.
 func (c *diskClean) runScript(runnerTemp string, args ...string) string {
 	c.t.Helper()
-	// A pgrep that answers with the jobs this test says are running, as pgrep -a does: one line
-	// each, exit 1 for none, 2 when it cannot tell.
+	// pgrep -a answers one line per job, exit 1 for none, 2 when it cannot tell.
 	pgrep := filepath.Join(c.bin, "pgrep")
 	lines := strings.TrimSpace(c.workers)
 	status := 1
@@ -458,7 +435,6 @@ func (c *diskClean) runScript(runnerTemp string, args ...string) string {
 	return stdout.String() + stderr.String()
 }
 
-// layOutARunner is CleanScriptTests.lay_out_a_runner(runner).
 func (c *diskClean) layOutARunner(runnerDir string) {
 	c.t.Helper()
 	for _, kind := range []string{"bin", "externals"} {
@@ -475,7 +451,6 @@ func (c *diskClean) layOutARunner(runnerDir string) {
 	c.make(filepath.Join(runnerDir, "_work", "_temp", "left-by-a-dead-job"), 3, "dir")
 }
 
-// diskIsSymlink is Path.is_symlink().
 func diskIsSymlink(path string) bool {
 	info, err := os.Lstat(path)
 	return err == nil && info.Mode()&os.ModeSymlink != 0
@@ -509,7 +484,6 @@ func TestDisk_ARunningJobKeepsItsRunnerTempAndTheSharedStore(t *testing.T) {
 	c.layOutARunner(c.runnerDir)
 	c.layOutARunner(c.lane2)
 	store := c.make(filepath.Join(c.home, ".local/share/pnpm/store/v11/index.txt"), 0)
-	// Lane 2 is running a job; this run is no job of its own (the disk timer).
 	c.workers = "4242 " + c.lane2 + "/bin.2.337.0/Runner.Worker spawnclient 1 2"
 	c.runScript("")
 	assertTrue(t, exists(store), "another job's install reads the store")

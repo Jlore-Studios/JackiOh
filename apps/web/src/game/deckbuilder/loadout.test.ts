@@ -3,6 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 
+import { CATALOG } from "@jackioh/cards";
+import { GLITCH_DEF_ID, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
+import { setShips } from "@jackioh/shared";
+import { DORMANT_STARSHIP_ID } from "../../cards/fused.ts";
 import { TOKEN_ID, fixtureCardId, fixtureCatalog, fixtureCollection } from "./fixtures.ts";
 import { collectionFrom, poolFrom } from "./loadout.ts";
 
@@ -24,6 +28,22 @@ describe("the pool", () => {
     const pool = poolFrom(fixtureCatalog(), null);
     expect(pool).toContain(fixtureCardId(3));
     expect(pool).not.toContain(TOKEN_ID);
+  });
+
+  it("R5497000 leaves out every card only a rule makes, the Dormant Starship and Glitch, owned or not", () => {
+    const hull = CATALOG[DORMANT_STARSHIP_ID];
+    // PREMISE: a card, not a Token, of a set that ships: only the rule-made check keeps it out.
+    expect(hull?.token).toBe(false);
+    expect(hull !== undefined && setShips(hull.set)).toBe(true);
+    expect(RULE_MADE_DEF_IDS).toEqual(expect.arrayContaining([GLITCH_DEF_ID, DORMANT_STARSHIP_ID]));
+    const catalog = { version: "r5497000", cards: CATALOG };
+    const owned = { [DORMANT_STARSHIP_ID]: 1, [GLITCH_DEF_ID]: 1, "core-001": 1 };
+    for (const collection of [owned, null]) {
+      const pool = poolFrom(catalog, collection);
+      expect(pool).not.toContain(DORMANT_STARSHIP_ID);
+      expect(pool).not.toContain(GLITCH_DEF_ID);
+      expect(pool).toContain("core-001");
+    }
   });
 
   it("collectionFrom projects the ledger's entries to quantities", () => {

@@ -330,15 +330,23 @@ fn area(path: &str) -> Area {
 /// Rust or TypeScript file the same lines with its `use` declarations kept, since moving an import
 /// can change which code runs (R2050000), and each `#[cfg(test)]` item left out with what follows it
 /// read (R5302000); for a stylesheet its rules with its `/* */` comments taken out, since those
-/// draw nothing (R5313000); any other file byte for byte. In TypeScript a comma just
+/// draw nothing, and each run of white space outside strings collapsed to one space, so a reflow
+/// is no change but a space that selects or prints differently still is (R5313000); any other file
+/// byte for byte. In TypeScript a comma just
 /// before a closing bracket is layout too, the one a formatter adds when it breaks a call or a list
 /// over lines (R3836000).
 pub(crate) fn code_changed(path: &str, before: Option<&str>, after: Option<&str>) -> bool {
-    let css = path.ends_with(".css");
+    if path.ends_with(".css") {
+        // R5313000: collapse whitespace runs outside strings to one space (so a reflow is no
+        // change) but keep the space itself (so `.a .b` and `.a.b` differ) and every char inside
+        // quotes (so `content: "a b"` and `content: "ab"` differ).
+        let code = |text: Option<&str>| {
+            text.map(|text| normalize_css_whitespace(&without_css_comments(text).join("\n")))
+        };
+        return code(before) != code(after);
+    }
     let lines: fn(&str) -> Vec<String> = if area(path) == Area::Script {
         code_lines
-    } else if css {
-        without_css_comments
     } else {
         code_lines_with_uses
     };
@@ -353,7 +361,7 @@ pub(crate) fn code_changed(path: &str, before: Option<&str>, after: Option<&str>
             }
         })
     };
-    if path.ends_with(".rs") || typescript || css {
+    if path.ends_with(".rs") || typescript {
         code(before) != code(after)
     } else {
         before != after
@@ -412,6 +420,52 @@ fn without_css_comments(source: &str) -> Vec<String> {
             i += 1;
         }
         out.push(code);
+    }
+    out
+}
+
+/// R5313000: a comment-stripped stylesheet with every run of white space outside strings
+/// collapsed to one space, so a reflow is no change but a whitespace change that selects or
+/// prints differently still is. Quoted strings read as such, with the same open and escape
+/// rules as [`without_css_comments`]: only `"` or `'` opens a string, and `\` inside one
+/// escapes the next char verbatim.
+fn normalize_css_whitespace(code: &str) -> String {
+    let mut out = String::new();
+    let mut quote: Option<char> = None;
+    let mut pending_space = false;
+    let mut chars = code.chars();
+    while let Some(ch) = chars.next() {
+        if let Some(open) = quote {
+            out.push(ch);
+            if ch == '\\' {
+                if let Some(next) = chars.next() {
+                    out.push(next);
+                }
+                continue;
+            }
+            if ch == open {
+                quote = None;
+            }
+            continue;
+        }
+        if ch == '"' || ch == '\'' {
+            if pending_space {
+                out.push(' ');
+                pending_space = false;
+            }
+            quote = Some(ch);
+            out.push(ch);
+            continue;
+        }
+        if ch.is_whitespace() {
+            pending_space = !out.is_empty();
+            continue;
+        }
+        if pending_space {
+            out.push(' ');
+            pending_space = false;
+        }
+        out.push(ch);
     }
     out
 }
@@ -2074,12 +2128,39 @@ mod tests {
             Some(".cf { background: url(\"https://a.example/face.svg\"); }\n"),
             Some(".cf { background: url(\"https://b.example/face.svg\"); }\n")
         ));
+        assert!(code_changed(path, Some(".a .b{}"), Some(".a.b{}")));
+        assert!(code_changed(
+            path,
+            Some(".zone .card.cf-host > .counter{}"),
+            Some(".zone.card.cf-host>.counter{}")
+        ));
+        assert!(code_changed(
+            path,
+            Some(".x{content:\"a b\";}"),
+            Some(".x{content:\"ab\";}")
+        ));
+        assert!(code_changed(
+            path,
+            Some(".x{content:\" new: \";}"),
+            Some(".x{content:\"new:\";}")
+        ));
+        assert!(!code_changed(
+            path,
+            Some(".cf { color: red; }\n"),
+            Some("  .cf   { color:   red; }\n")
+        ));
         let both = side(cards(1, 1, "T."), SHIPPED);
         let comment = read_diff(&both, &both, &[file(path, before, after)]);
         let classified = classify(&comment, None);
         assert_eq!(
             (classified.kind, classified.tier, classified.visual),
             (Kind::Internal, None, false)
+        );
+        let selector = read_diff(&both, &both, &[file(path, ".a .b{}\n", ".a.b{}\n")]);
+        let classified = classify(&selector, None);
+        assert_eq!(
+            (classified.kind, classified.tier, classified.visual),
+            (Kind::Cards, Some(Tier::Micro), true)
         );
     }
 

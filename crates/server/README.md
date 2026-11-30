@@ -251,7 +251,7 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `GET` | `/api/ranked`, `/api/leaderboard` | active | the caller's season and rank; the ladder; every player shown with their `profileId` and `username` (R608, R612, R1436). R2778000: each on `?ladder=` (`constructed`, the default, or `random`), named in the body's `ladder` |
 | `GET`, `PUT` | `/api/tutorial`, `/api/settings` | active | the account's tutorial progress (R320) and settings (R633, R634), merged; friends may always watch, so the settings carry no watching switch (R2615000); a `cosmetics` group's six picks must each be of its kind, or the write is 400 `bad_request` (R1834001); a pick the account does not own is left out of the write, keeping the stored one (R4403000) |
 | `GET` | `/api/stats/cards`, `/api/stats/cards/:id`, `/api/stats/players` | none | public card and player statistics, a player's with their `profileId` and `username` (R654, R1436); each card over its own window, through the engine's `windowed_card_stats` (R1367000); every window and history is cut from one snapshot of every patch's totals, kept `CARD_STATS_CACHE_TTL_SECONDS` (six hours, R5274000) and loaded once, while a browser may reuse an answer `CARD_STATS_MAX_AGE_SECONDS` (five minutes), and a patch the server does not ship reads only its own totals and is never kept (R3067000); the snapshot is kept from when its load finished, and once figures are held a read past their time answers with them while one refresh runs beside it (R5245000); anyone's `?mode=all` read of the cards, while the server holds none of its figures (after a boot), answers the answer the last load kept in `stats_answers` under this catalog version at once, and starts one refresh beside it when the totals' generation moved or the build changed since (R5364000); anyone but a dev account reads the newest patches alone, a patch past them 403 `patch_dev_only` and the patch list and the drill-down's history cut to them, and a dev account's answer, told by its token, is `private, no-store` (R4677000); both card routes take `face=all\|normal\|radiant`, All when missing, reading one face against its own field and band, and the drill-down answers the card's Normal and Radiant figures and their gap at its `patch=`, past the caller's patches 403 `patch_dev_only` (R4673000, R4673001); the drill-down answers `variants`, the card's choices by kind (`mode`, `x`, `embiggen`), each row's share, adjusted rate, range and tier read against a field of every card's choices on that face and patch (R4676000); and `outputs`, each card it made or offered, read against its other outputs, with `offered` and `pickRate` for a pick (R4679000); and `rolled`, each outcome its plays rolled by kind (`effect`, `coin`, `die`), its `expected` share beside its `share`, read against its other outcomes (R4707001) |
-| `GET` | `/api/stats/loading` | none | what the card statistics' kept snapshot's load is doing, for `/stats`' progress bar: `loading`, its `step` of `steps`, `elapsedMs`, and `expectedMs`, how long the last load took (null before one has finished since the server started); it never waits on a load, the load runs on a task of its own so a read that gives up leaves it to finish, and no cache keeps it (`Cache-Control: no-store`, R5186000) |
+| `GET` | `/api/stats/loading` | none | what the card statistics' kept snapshot's load is doing, for `/stats`' progress bar: `loading`, its `step` of `steps`, `elapsedMs`, and `expectedMs`, how long the last load took (null before one has finished since the server started), and `loadedAgoMs`, how long ago the kept snapshot finished loading (null before the first load since the server started; R5481000); it never waits on a load, the load runs on a task of its own so a read that gives up leaves it to finish, and no cache keeps it (`Cache-Control: no-store`, R5186000) |
 | `GET` | `/api/stats/play-rates` | none | each card's play rate, the share of the human seats of every live game that played it, for cards `PLAY_RATES_MIN_GAMES` seats held; kept `PLAY_RATES_REFRESH_SECONDS` (R1583000); each load keeps its answer in `stats_answers`, which a server holding no play rates answers at once, refreshing beside it when the totals moved (R5364000) |
 | `GET` | `/api/stats/games` | none | the patch's game figures (the first seat's wins with their interval, the endings, the turns, R1256000's counts) over the window every card shares, under R654's gate, split by both seats' pilots, through the engine's `windowed_game_figures`; kept and cached as the cards', and a patch past the caller's 403 `patch_dev_only` as there (R1994000, R4677000); anyone's `?mode=all` read is kept in `stats_answers` and answered from it as the cards' is (R5364000) |
 | `GET` | `/api/stats/versions` | none | every deck card's play versions (R4675000), in catalog order, each with its figures summed over the versions it spans and read against a field of every play version's, figures only and no source (`?pilot=`, `?mode=`, `?scope=`); through the engine's `play_version_figures`, one table per pilot and mode cut from the cards' snapshot and cached as theirs (R4675001); each row also counts `patches`, the windows every card shares that its versions reach, which `/stats`' Experimental tab shows (R4678001), sends `firstShipped`, the position of its first version in the shipped history, which the Date sort reads (R5033000), `winRate` and `playRate`, the Cards tab's summed over the span, `null` when no game was counted or seen (R5037000), and `iteration`, its play version's display label (`v1`, `v1b`, `v2`, R5035000), beside `iterationSort`, the sortable `[number, letterCount, letters]` tuple the Iteration sort reads without parsing the label (R5479000); `?scope=major` sends the live ones alone, each cut to the newest major's line and read against those rows' own field, kept once per scope (R5040000); each row also sends `decisiveness`, its Decisiveness over its span, and the body the typical one's (R5036000); the `?mode=all` table of either scope is kept in `stats_answers` and answered from it as the cards' is (R5364000) |
@@ -604,7 +604,7 @@ target/release/jackioh-server stats-cards --card=core-002 --json
 cargo jackioh stats --patch v0.2.5 --out v0.2.5-dev.jsonl                   # a pre-release AI run
 target/release/jackioh-server stats-import v0.2.5-dev.jsonl                 # loaded; refused whole unless every line is a dev record
 target/release/jackioh-server stats-import --totals-only v0.2.5-dev.jsonl   # the same file as counts alone: no row per game, the file claimed once (R1976000)
-target/release/jackioh-server stats-import --totals-only --batch-name gather-run:7 run.jsonl   # claimed by the name, not the file (R5335000)
+target/release/jackioh-server stats-import --totals-only --batch-name gather-day:2026-11-29:v0.2.5 day.jsonl   # claimed by the name, not the file; a day a version (R5363000, R5335000)
 target/release/jackioh-server stats-cards --source=dev --patch=v0.2.5       # read beside the same patch's live games
 target/release/jackioh-server stats-export --out=live.jsonl                 # the records still held in full, a line each, in id order
 target/release/jackioh-server stats-export --claims --out=claims.jsonl      # how practice claims ended, per UTC day and outcome (#2884)
@@ -617,9 +617,12 @@ target/release/jackioh-server stats-cards --versions                         # e
 Every figure, `stats-cards`, `balance-watch`, the public routes and the ladder bots' decks, reads the
 totals each record is folded into as it is written (migration 0041: `record_totals`, `card_totals`,
 `decklist_totals`; `Tx::stats_totals_load`, `Tx::stats_decklists`), by the engine's `StatsTotals`, the
-counting a record file is read with, so a report is what the records gave. `Tx::stats_totals_load` reads
-`card_totals` as one stream, each row's `stats` straight into its `CardStats` as it arrives, and the
-parts most cards leave empty (their swing tallies, choices and faces' drills) are the engine's `Sparse`,
+counting a record file is read with, so a report is what the records gave. A card's tallies are
+`card_tallies`' integer columns (migration 0106, R5366000), which a fold adds its counts to in one upsert and
+reads none of back; `card_totals` keeps the drill-down's turn and co-played counts, which a fold still reads,
+adds to and writes back. `Tx::stats_totals_load` reads `card_tallies` as one stream, each row's columns
+straight into its `CardStats` as it arrives (and, with `drills`, `card_totals`' counts of the same key beside
+them), and the parts most cards leave empty (their swing tallies, choices and faces' drills) are the engine's `Sparse`,
 one pointer while empty: every patch's totals, which the public routes keep (`kept_snapshot`), came to
 329,000 rows on staging by 2026-11-25, and read whole with those parts inline they outgrew the game
 server's 1 GiB, which was killed loading them. A read a patch at a time instead took minutes there,
@@ -656,8 +659,8 @@ total folded before them reads empty on a face, with no back-fill.
 A Created card (R943: a token, a generated or copied card, a transform's result, The Coin) is no deck
 card: a record lists each seat's Created cards apart, those it made and used and those it made and never
 used, and its figures (`createdPlayed`, `createdNotPlayed` and the used ones split by face) ride in the
-card's `card_totals` row beside the deck's, empty ones left out of its `stats`, so no migration and no
-back-fill: a record written before them adds none. `stats-cards` prints them as a second table after
+card's row beside the deck's (since R5366000 `card_tallies`' `created_*` columns), so a record written
+before them adds none, with no back-fill. `stats-cards` prints them as a second table after
 the deck's, `--json` as `created`, `--card` filtering both, and `GET /api/stats/cards` answers them as
 `created` (R2089000), each row only its games, an adjusted win rate, its range and a tier (R4083000), read
 against the other Created cards (`created_field`, answered as `tiers.created`), or against the average deck for The Coin, Glitch and
@@ -665,8 +668,8 @@ the Dormant Starship, which a rule makes (R4082000).
 Each play also records what was chosen for it (its Choose One options, X and Embiggen, R4672000) and what it
 rolled (R4707000), each Created card the card whose effect made it (R4672001) and each Discover-like choice what
 it offered and picked (R4672002); the totals keep each card's `variants`, `outputs`, `offers` and `rolled`
-(R4707001) in the same row's `stats`,
-a seat once a game by face, no migration (R4672003). `stats-cards --card=<id>` prints its variants and
+(R4707001) in the same row (since R5366000 `card_tallies.choices`),
+a seat once a game by face, with no back-fill (R4672003). `stats-cards --card=<id>` prints its variants and
 outputs tables after its other tables, and `--json` writes them as `choices`; no public route reads them yet.
 
 The public answers `/stats` reads first are kept in the database (R5364000, migration 0105), so a server that
@@ -1608,6 +1611,22 @@ the card statistics, keyed by route and query, its `body` the bytes the route se
 rest by TOAST), beside the generation, catalog version and build it was built from and `built_at`. RLS is on
 with no policy and no grant on both, as the totals: the server alone reads and writes them.
 `tests/sql/59_stats_answers.sql` holds the bump and the write to their shapes.
+
+Migration 0106 adds `card_tallies` (R5366000) and drops `card_totals.stats`: keyed as `card_totals`, it holds
+the fourteen breakdowns of a `CardStats` as `<name>_games`, `_wins` and `_draws` (`integer`), each swing tally's
+played, acting and facing sums as a `bigint[]` of `CARD_TALLIES_SWING_SLOTS` (44) slots (`[turns, Σq]` per bucket
+from -10 to 10 but 0, then the three moments and the cluster, null when empty), its made-acting map (`jsonb`)
+and held-acting turns, and the card's choices (`jsonb`), with `fillfactor` 80 so a fold's update stays on its
+page. A fold adds to them with one `insert … on conflict do update` and the two pure additions
+`app.card_tallies_sums_add` (slot by slot) and `app.card_tallies_jsonb_add` (key by key, a rolled outcome's
+newest words kept), both saturating at the `bigint` bounds. The back-fill moves every row's `stats` in one
+statement under an exclusive lock on `card_totals`, then drops the column: on 400,000 synthetic rows of staging's
+shape (345 MB of `stats`) the file ran in about 10 s on postgres:16, and `card_tallies` took 188 MB. A binary from
+before it waits on the lock and then fails on the missing column, so its fold rolls back whole: a live record is
+filed again by R1596000's sweep, a gather batch must be run again, and its snapshot load fails until it is
+replaced. The column's bytes stay in `card_totals`' files until a `vacuum full public.card_totals`, a person's
+call. RLS is on with no policy and no grant, as the totals; `tests/sql/60_card_tallies.sql` holds the upsert's
+additions, the slot check and a re-apply.
 
 ## Tests
 

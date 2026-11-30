@@ -1608,7 +1608,7 @@ pub struct MarketLot {
     pub count: i32,
 }
 
-/// R3869004: the Weapons lot, Stinkyscape's v3–v5 Weapons (#50 to #61): its Weapon-tagged cards but the
+/// R3869004: the Weapons lot, Stinkyscape's mk3–mk5 Weapons (#50 to #61): its Weapon-tagged cards but the
 /// Launchers. Named by id through v0.6.2b.
 pub const MARKETPLACE_WEAPONS: MarketPool = MarketPool::Tagged {
     sets: &[SetName::Stinkyscape],
@@ -1618,9 +1618,9 @@ pub const MARKETPLACE_WEAPONS: MarketPool = MarketPool::Tagged {
 };
 /// R1881006: both Warp Disruptors (Stinkyscape #23, #24).
 pub const MARKETPLACE_WARP_DISRUPTORS: &[&str] = &["stinkyscape-023", "stinkyscape-024"];
-/// R1881006: Scanning Probe Mk1 (Stinkyscape #166), a lot of its own.
+/// R1881006: Scanning Probe mk1 (Stinkyscape #166), a lot of its own.
 pub const MARKETPLACE_PROBE_MK1: &[&str] = &["stinkyscape-166"];
-/// R1881006: Scanning Probe Mk2 (Stinkyscape #167), a lot of its own.
+/// R1881006: Scanning Probe mk2 (Stinkyscape #167), a lot of its own.
 pub const MARKETPLACE_PROBE_MK2: &[&str] = &["stinkyscape-167"];
 /// R3869004: the Drone Cores lot, Stinkyscape's Drone Core-tagged cards (#27 to #36). Named by id
 /// through v0.6.2b.
@@ -1727,12 +1727,12 @@ pub const HAND_SALE_PRICE: ResourcePrice = ResourcePrice {
     sell_max: 21,
     buy: 0,
 };
-/// R4410000, R4154206, R4440001, R5347011: `HAND_SALE_PRICE` on the Radiant face, a Radiant Rare
-/// Resource's 6 to 20 a quarter higher (8 to 25), that 15% higher (9 to 29), and that 40% higher: 13 to
-/// 41.
+/// R4410000, R4154206, R4440001, R5347011, R5524001: `HAND_SALE_PRICE` on the Radiant face, a Radiant Rare
+/// Resource's 6 to 20 a quarter higher (8 to 25), that 15% higher (9 to 29), and that 40% higher (13 to 41,
+/// through issue #5524); since issue #5524 twice the base face's at each end: 14 to 42.
 pub const HAND_SALE_RADIANT_PRICE: ResourcePrice = ResourcePrice {
-    sell_min: 13,
-    sell_max: 41,
+    sell_min: 14,
+    sell_max: 42,
     buy: 0,
 };
 

@@ -2798,6 +2798,60 @@ async fn the_social_read_counts_the_daily_games_waiting_on_you() {
     assert_eq!(mine["dailyWaiting"], 0);
 }
 
+/// Ada on a fresh app, with one daily game per entry of `days` (days per move), each against a new
+/// friend: the match ids in order. Every game is at its mulligan, which both seats owe, so Ada has
+/// a move in each.
+async fn ada_with_games(days: &[i64]) -> (Arc<App>, Account, Vec<String>) {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let ada = person(&app, 1, "Ada").await;
+    let names = ["Bo", "Cy", "Di", "Em", "Fi", "Gi"];
+    let mut ids = Vec::with_capacity(days.len());
+    for (i, d) in days.iter().enumerate() {
+        let friend = person(&app, 10 + i as u32, names[i]).await;
+        befriend(&app, &ada, &friend).await;
+        ids.push(daily_game(&app, &ada, &friend, *d).await);
+    }
+    (app, ada, ids)
+}
+
+/// Ada's mulligan in `match_id`: the answer, which carries `nextGame`.
+async fn mulligan(app: &Arc<App>, ada: &Account, match_id: &str) -> Value {
+    let game = read(app, ada, match_id).await;
+    let seq = game["seq"].as_i64().expect("a seq");
+    let (status, body) = send(
+        app,
+        ada,
+        match_id,
+        seq,
+        &format!("mulligan-{match_id}"),
+        next_move(&game),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+// R3727000: a move past its deadline is lost and waits on nobody, so Next game skips it.
+#[tokio::test]
+async fn r3727000_next_game_skips_a_game_already_lost_on_time() {
+    // A lapsed game is skipped for the least time left still on the player's move.
+    let (app, ada, ids) = ada_with_games(&[3, 1, 3]).await;
+    app.daily.set_offset(MS_PER_DAY);
+    let answer = mulligan(&app, &ada, &ids[0]).await;
+    assert_eq!(answer["nextGame"], json!(ids[2]), "{answer}");
+
+    // Only a lapsed game left: no next game.
+    let (app, ada, ids) = ada_with_games(&[3, 1]).await;
+    app.daily.set_offset(MS_PER_DAY);
+    let answer = mulligan(&app, &ada, &ids[0]).await;
+    assert!(answer["nextGame"].is_null(), "{answer}");
+
+    // No lapse: the least time left first.
+    let (app, ada, ids) = ada_with_games(&[3, 7, 1]).await;
+    let answer = mulligan(&app, &ada, &ids[0]).await;
+    assert_eq!(answer["nextGame"], json!(ids[2]), "{answer}");
+}
+
 // R4039000: what the daily games write to the notification feed
 
 mod r4039000_daily_feed {
