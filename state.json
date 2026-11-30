@@ -22929,6 +22929,8 @@
       }
     },
     "5541": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-30T09:25:05Z",
@@ -22942,8 +22944,11 @@
         "trail": "[R5528000](spec/rulings/R5528000.md), [pending/5528.md](spec/pending/5528.md), and one tristate sentence in \u00a710.10's Almanac paragraph.\n- - Tests: three `R5528000` semantics tests plus `DEFAULT_FILTER` exclusion assertions; the `browse.test.tsx` double-click test now expects `\"true\" \u2192 \"mixed\" \u2192 \"false\"` plus a dedicated cycle test asserting `aria-pressed`, `Excluding` title/label, and pool narrowing; `R5528000` tests for the Almanac \u2026\n- ## Decisions the issue left open\n- - **Accessible form: both `aria-pressed=\"mixed\"` and an `Excluding <name>` name/title.** `mixed` is ARIA's native tristate for toggle buttons, and the name carries the state where `mixed` support varies \u2014 the state never rests on colour or one API alone.\n- - **Look: `\u2715` mark + `<s>` strikethrough + dashed border + excluded tint**, reusing the existing `--opponent` red token. The plan's `--danger` does not exist; no new token was added.\n- - **Ruling `cards` also cites R3734000** (the keyword chips' ruling), since the Keyword row is in scope.\n- - Costs stay out of the Filters-toggle count for excludes exactly as for includes.\n- ## Verification (commands run, output seen)\n- - `pnpm --dir apps/web typecheck` green (needed `NODE_OPTIONS=--max-old-space-size=6144`; default heap OOMs on this box \u2014 environmental, no repo change).\n- - `pnpm exec eslint apps/web` green, nothing added to suppressions. `cargo fmt --check` green. `cargo jackioh spec check` green (exit 0).\n- - `filters.test.ts` green on rerun (first run: one timeout on the untouched R630 real-catalog render test while the release build hogged the CPU); the three `R5528000` tests also pass by name. `browse.test.tsx` 80/80. `savedBrowse.test.tsx` 8/8 alone. `collection.test.tsx` 65/65.\n- - **One honest gap:** `almanac.test.tsx` cannot pass on this machine \u2014 even untouched tests (e.g. the R630 tab-title test, a single grid render) exceed the file's own 30s budget here (32s+), so no full-grid test can go green, mine included. The new test follows the file's conventions, the Book chip\u2026\n- Every filter chip (Cost, Set, Type, Tag, Keyword, Rarity) is now tristate: click cycles **off \u2192 include \u2192 exclude \u2192 off**. An excluded chip hides every card matching it in its group, beating that group's includes; the grid, result count, saved browse state, and spec all reflect the new state, with \u2026\n- ## What changed\n- - [filters.ts](apps/web/src/game/deckbuilder/filters.ts): `PoolFilter` gains six `excluded*` sets beside the include sets (the smaller change \u2014 spreads, parse, and save stay fieldwise), plus `ChipState`, `chipStateOf`, and `cycledChip`. `matchesFilter` checks excludes first, so an exclude beats an \u2026\n- - [FilterBar.tsx](apps/web/src/game/deckbuilder/FilterBar.tsx): `Chip` takes `state` instead of `pressed`; six setters cycle via `cycledChip`; the Filters-toggle count includes excludes (costs stay uncounted, as before). Ownership chips and the owned-only box are untouched.\n- - [deckbuilder.css](apps/web/src/game/deckbuilder/deckbuilder.css): `.db-chip--exclude` \u2014 dashed edge, excluded tint, thicker strikethrough.\n- - [savedBrowse.ts](apps/web/src/game/deckbuilder/savedBrowse.ts): `Stored` gains optional excluded arrays; missing fields parse to empty sets, unknown values drop; `isDefaultFilter` requires empty excludes.\n- - [OwnedCards.tsx](apps/web/src/collection/OwnedCards.tsx): `activeFilters` counts the five excluded sets (costs excluded from the plan's count, matching the toggle).\n- - Spec: [R5528000](spec/rulings/R5528000.md) (its `cards` also cites R3734000, the keyword chips' ruling), [pending/5528.md](spec/pending/5528.md), and one tristate sentence in \u00a710.10's Almanac paragraph.\n- - Tests: three `R5528000` semantics tests plus `DEFAULT_FILTER` exclusion assertions; the `browse.test.tsx` double-click test now expects `\"true\" \u2192 \"mixed\" \u2192 \"false\"` plus a dedicated cycle test asserting `aria-pressed`, `Excluding` title/label, and pool narrowing; `R5528000` tests for the Almanac \u2026\n- ## Decisions the issue left open\n- - **Accessible form: both `aria-pressed=\"mixed\"` and an `Excluding <name>` name/title.** `mixed` is ARIA's native tristate for toggle buttons, and the name carries the state where `mixed` support varies \u2014 the state never rests on colour or one API alone.\n- - **Look: `\u2715` mark + `<s>` strikethrough + dashed border + excluded tint**, reusing the existing `--opponent` red token. The plan's `--danger` does not exist; no new token was added.\n- - **Ruling `cards` also cites R3734000** (the keyword chips' ruling), since the Keyword row is in scope.\n- - Costs stay out of the Filters-toggle count for excludes exactly as for includes.\n- ## Verification (commands run, output seen)\n- - `pnpm --dir apps/web typecheck` green (needed `NODE_OPTIONS=--max-old-space-size=6144`; default heap OOMs on this box \u2014 environmental, no repo change).\n- - `pnpm exec eslint apps/web` green, nothing added to suppressions. `cargo fmt --check` green. `cargo jackioh spec check` green (exit 0).\n- - `filters.test.ts` green (the three `R5528000` tests also pass by name). `browse.test.tsx` 80/80, `savedBrowse.test.tsx` 8/8, `collection.test.tsx` 65/65. Two transient timeouts seen when suites ran alongside the release build were re-run green in isolation (a 3.3 s workshop remount under CPU cont\u2026\n- - **Almanac suite:** a full-grid render exceeds the file's own 30 s budget on this box, so I proved no regression instead of forcing a pass. A clean base worktree at HEAD runs the untouched R630 tab-title test (one render, no interaction) in 37 s \u2014 it times out there too, so the slowness is environ\u2026\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5528 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5528/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5528,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T12:03:29Z",
         "from_run": "46390321605",
         "gates": [
           {
@@ -23002,8 +23007,15 @@
         "source": "build",
         "until": "2026-11-30T12:32:14Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-11-30T12:02:14Z",
+      "run_id": "pending:a413d095-1796040171",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-11-30T12:03:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -23017,9 +23029,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T11:51:43Z",
+    "at": "2026-11-30T12:03:29Z",
     "url": "",
-    "what": "build #5535 on claude-8"
+    "what": "review #5541 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T11:46:50Z",
