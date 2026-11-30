@@ -2622,8 +2622,8 @@ mod stinkyscape {
             1,
             radiant
         ));
-        // R3996001: v4 once a turn and v5 twice, each with an extra turn cooldown that leaves this turn's
-        // uses alone. R5347002: since issue #5347 v4 has a second Activate, once a turn with no cooldown:
+        // R3996001: mk4 once a turn and mk5 twice, each with an extra turn cooldown that leaves this turn's
+        // uses alone. R5347002: since issue #5347 mk4 has a second Activate, once a turn with no cooldown:
         // each lists, each summons an Interceptor at the named Unit, and with both spent none is listed.
         both_faces!(sp_n9_drone_assembler_v4, |radiant: bool| {
             let mut s = facing(json!([on(ASSEMBLER_V4, radiant)]), json!([TOUGH, TOUGH]));

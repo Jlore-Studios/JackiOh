@@ -1,4 +1,4 @@
-//! Stinkyscape #63 Miner v2 (SPEC §8.10 row 63). Unit 0/2 → 0/4, cost 1, Common.
+//! Stinkyscape #63 Miner mk2 (SPEC §8.10 row 63). Unit 0/2 → 0/4, cost 1, Common.
 //!   Base:    "Starship Piece
 //!            Activate: Gain a random Stinkyscape Resource."
 //!   Radiant: "Starship Piece
@@ -53,7 +53,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #63 Miner v2 — SPEC §8.10 row 63, BUILD M12 row S 63 (R1840001, R1840002, R2250000).
+// Stinkyscape #63 Miner mk2 — SPEC §8.10 row 63, BUILD M12 row S 63 (R1840001, R1840002, R2250000).
 #[cfg(test)]
 mod tests {
     use super::ID;

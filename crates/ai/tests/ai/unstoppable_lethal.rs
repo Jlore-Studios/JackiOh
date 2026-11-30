@@ -231,7 +231,7 @@ fn r2660000_a_line_that_draws_proves_nothing() {
     assert!(unstoppable_lethal(&bare, AI, None));
 }
 
-/// R2660000: the opponent's lethal rolls too: Stinkyscape #53 Flak v3's Activate deals each enemy a
+/// R2660000: the opponent's lethal rolls too: Stinkyscape #53 Flak mk3's Activate deals each enemy a
 /// random 1 to 3, so with it p2's 7 kills a bot on 9 only by the roll, which a lethal that counts
 /// cannot leave to chance. The solver's line is played again and rolls, so it proves nothing, on 8
 /// as well, where every outcome would kill: the walk sees one outcome and cannot rule the others in.

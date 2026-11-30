@@ -8,7 +8,7 @@
 //! Tribute 3 since issue #4440 (Tribute 2 before it, which `script_v0_6_9n` keeps for the replays of
 //! v0.6.9n and before, R767000) is the play validator's (§6.3, R101), read off `staticFlags.tribute`, the
 //! keyword line's printed Tribute (R366). R1872003: the Cry is `equip_picks` (R1841002) from the Miners (`query::miners`,
-//! R3869002), S #62 Miner v1 to S #66 Miner v5 today (named by id through v0.6.2b),
+//! R3869002), S #62 Miner mk1 to S #66 Miner mk5 today (named by id through v0.6.2b),
 //! each pick a fresh copy on its Radiant face (R469) fused straight into this (R1086, R77), its Activate
 //! with it (R1751000): two Discovers of three in turn, the second without the first; the Radiant face
 //! fuses all five, v1 first, asking nothing. Flying is a catalog keyword the engine plays. Since #2521 it
@@ -57,7 +57,7 @@ fn galaxy(units: i32) -> CardScripts {
         })),
         ..Script::default()
     };
-    // R1872003: "a Radiant copy of every Miner", one by one, v1 to v5.
+    // R1872003: "a Radiant copy of every Miner", one by one, mk1 to v5.
     let radiant = Script {
         static_flags: tribute(units),
         cry: Some(hook(|_ctx| {
@@ -86,7 +86,7 @@ mod tests {
     use jackioh_engine::play_choices::tribute_cost_of;
     use jackioh_engine::testkit::*;
 
-    /// R3869002: the Miner pool today, S #62 Miner v1 to S #66 Miner v5, pinned so a change to it is
+    /// R3869002: the Miner pool today, S #62 Miner mk1 to S #66 Miner mk5, pinned so a change to it is
     /// deliberate: the five this card named by id through v0.6.2b, in its order.
     const MINERS: [&str; 5] = [
         "stinkyscape-062",

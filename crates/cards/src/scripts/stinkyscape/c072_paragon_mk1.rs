@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 72 Paragon Mk1, a card of the Stinkyscape set.
+//! SPEC §8.10 Stinkyscape 72 Paragon mk1, a card of the Stinkyscape set.
 //! (3) Unit, Epic, 5/1 → 10/2 (6/1 → 12/2 until issue #3837): Charge, Flying, Ranged.
 //! Radiant: Charge, Flying, Ranged, Pierce.
 //!
@@ -16,7 +16,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #72 Paragon Mk1 — SPEC §8.10 row 72, BUILD M12 row S 72 (R783000, #2521, R346).
+// Stinkyscape #72 Paragon mk1 — SPEC §8.10 row 72, BUILD M12 row S 72 (R783000, #2521, R346).
 #[cfg(test)]
 mod tests {
     use super::*;

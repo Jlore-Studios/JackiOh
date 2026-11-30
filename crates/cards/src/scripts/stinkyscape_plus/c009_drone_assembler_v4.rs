@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #9 Drone Assembler v4 (Unit 0/3 → 0/6, Weapon, cost 3, Epic), a card of the Stinkyscape+ set (R1420, R3535000).
+//! SPEC §8.12 S+ #9 Drone Assembler mk4 (Unit 0/3 → 0/6, Weapon, cost 3, Epic), a card of the Stinkyscape+ set (R1420, R3535000).
 //!   Base:    "Starship Piece
 //!            Activate: Summon a Drone Interceptor to attack an enemy. Has an extra turn cooldown.
 //!            Activate: Summon a Drone Interceptor to attack an enemy."
@@ -126,7 +126,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-// S+ #9 Drone Assembler v4 — SPEC §8.12 row 9 (R3537000, R3537001, R3996001; R53, R64, R81, R384, R1086, R1751000, R1841000, R2248000).
+// S+ #9 Drone Assembler mk4 — SPEC §8.12 row 9 (R3537000, R3537001, R3996001; R53, R64, R81, R384, R1086, R1751000, R1841000, R2248000).
 #[cfg(test)]
 mod tests {
     use super::*;

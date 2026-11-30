@@ -31,7 +31,7 @@ describe("R5050000: a unit holding gear is drawn as a Starship is", () => {
   it("R5050000 Radi with two Weapons equipped keeps its name and text and lists them oldest first", () => {
     // The engine fuses each pick onto the unit again: [newest, (older + host)].
     const armed = fusedDef([def(BEAM), fusedDef([def(REPEATER), def(RADI)], 1)], 2);
-    expect(armed.name).toBe("Beam v3 + Repeater v3 + Radi");
+    expect(armed.name).toBe("Beam mk3 + Repeater mk3 + Radi");
     const face = faceModel({ defId: armed.id, def: armed, radiant: false, inPlay: {} });
     expect(face.name).toBe("Radi");
     expect(face.equipped?.list.map((piece) => piece.defId)).toEqual([REPEATER, BEAM]);

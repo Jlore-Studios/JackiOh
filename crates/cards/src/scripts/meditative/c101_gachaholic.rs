@@ -73,7 +73,7 @@ mod tests {
     /// Radiant faces print Lucky 1, #2521); Training Grounds' #49 Reoccurring Dream (#2204), the snapshot of
     /// Core #23; and Stinkyscape+'s #20 B-Patch (it flips a coin), #25 Snom Bunny and #55 Thorium Reactor
     /// (whose Radiant faces print Lucky 1, #3573); and Felinors vs Humans' #93 Twin Tyrant (#5222); and since
-    /// #5382 Stinkyscape's #64 to #66, the Miners v3 to v5, which print Lucky.
+    /// #5382 Stinkyscape's #64 to #66, the Miners mk3 to mk5, which print Lucky.
     const SHIPPED_POOL: [&str; 30] = [
         "core-004",
         "core-023",

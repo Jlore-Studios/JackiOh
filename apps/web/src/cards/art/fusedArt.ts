@@ -17,7 +17,7 @@ import { STINKYSCAPE_PREFIX } from "./stinkyscape.ts";
 export type ArtSubject = { defId: string; name: string | undefined; tags: readonly Tag[] };
 
 /**
- * The Stinkyscape Miners, Miner v1 to v5: Equip cards that print no Weapon tag. `fusedArt.test.tsx` holds the
+ * The Stinkyscape Miners, Miner mk1 to mk5: Equip cards that print no Weapon tag. `fusedArt.test.tsx` holds the
  * list to the catalog's.
  */
 export const MINER_IDS: ReadonlySet<string> = new Set(

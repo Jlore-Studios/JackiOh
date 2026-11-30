@@ -160,7 +160,7 @@ describe("R2797000 #2797 Stinkyscape 001 to 090's card animation pass", () => {
     const plays = galleryPlays();
     expect(plays.map(({ id }) => id)).toEqual(IDS.filter((id) => entryOf(id).kind !== "none"));
     expect(galleryCards().filter((card) => TABLE.has(card.defId)).map((card) => card.defId)).toEqual(plays.map(({ id }) => id));
-    // Every play kind the file uses, the hooks' among them, and R3395000 the entrance-only signatures' (Paragon Mk2's and Paragon-X's).
+    // Every play kind the file uses, the hooks' among them, and R3395000 the entrance-only signatures' (Paragon mk2's and Paragon-X's).
     expect(new Set(plays.map(({ play }) => play.kind))).toEqual(new Set(["board", "hook", "recipe", "setPiece", "entrance"]));
     for (const { id, play } of plays) {
       const shown = galleryFieldView(id, view);

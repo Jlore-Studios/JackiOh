@@ -43,8 +43,8 @@ const VANGUARD_COALITION: [&str; 7] = [
 /// Golden Accord: S #160 Faction: Golden Accord and the four cards it adds.
 const GOLDEN_ACCORD: [&str; 5] = [
     "stinkyscape-160", // Faction: Golden Accord (S #160)
-    "stinkyscape-072", // Paragon Mk1 (S #72)
-    "stinkyscape-073", // Paragon Mk2 (S #73)
+    "stinkyscape-072", // Paragon mk1 (S #72)
+    "stinkyscape-073", // Paragon mk2 (S #73)
     "stinkyscape-074", // Paragon-X (S #74)
     "stinkyscape-069", // Falcon (S #69)
 ];
@@ -199,7 +199,7 @@ mod tests {
     const TYLANNT: &str = "stinkyscape-006";
     /// S #109 xxFreshJack: ETHICS' alone.
     const FRESH_JACK: &str = "stinkyscape-109";
-    /// S #72 Paragon Mk1 and S #69 Falcon: Golden Accord's.
+    /// S #72 Paragon mk1 and S #69 Falcon: Golden Accord's.
     const PARAGON_MK1: &str = "stinkyscape-072";
     const FALCON: &str = "stinkyscape-069";
 

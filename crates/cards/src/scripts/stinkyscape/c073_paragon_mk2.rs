@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 73 Paragon Mk2, a card of the Stinkyscape set.
+//! SPEC §8.10 Stinkyscape 73 Paragon mk2, a card of the Stinkyscape set.
 //! (4) Unit, Legendary, 7/1 → 14/2: Charge, Flying, Ranged, Divine Shield.
 //! Radiant: Charge, Flying, Ranged, Divine Shield, Pierce.
 //!
@@ -16,7 +16,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #73 Paragon Mk2 — SPEC §8.10 row 73, BUILD M12 row S 73 (#2521, R346).
+// Stinkyscape #73 Paragon mk2 — SPEC §8.10 row 73, BUILD M12 row S 73 (#2521, R346).
 #[cfg(test)]
 mod tests {
     use super::*;

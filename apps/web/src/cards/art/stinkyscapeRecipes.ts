@@ -1334,7 +1334,7 @@ const A_ZOTH: SceneRecipe = {
   },
 };
 
-/** Paragon Mk1 (Stinkyscape #72, Epic): a sleek white arrowhead fighter peels away after its far shot, high over a planet's curve. */
+/** Paragon mk1 (Stinkyscape #72, Epic): a sleek white arrowhead fighter peels away after its far shot, high over a planet's curve. */
 const PARAGON_MK1: SceneRecipe = {
   family: "stinkyscape",
   sky: ["blue-900", "sky-400"],
@@ -1363,7 +1363,7 @@ const PARAGON_MK1: SceneRecipe = {
   },
 };
 
-/** Paragon Mk2 (Stinkyscape #73, Legendary): a sharper arrowhead fighter dives through an asteroid choke point, its hex shield shrugging off flak. */
+/** Paragon mk2 (Stinkyscape #73, Legendary): a sharper arrowhead fighter dives through an asteroid choke point, its hex shield shrugging off flak. */
 const PARAGON_MK2: SceneRecipe = {
   family: "stinkyscape",
   sky: ["black", "wood-800"],

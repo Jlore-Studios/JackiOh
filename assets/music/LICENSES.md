@@ -193,14 +193,14 @@ attribution is required when they play in the game.
 | `intro-stinkyscape-037` | `apps/web/public/audio/music/intro-stinkyscape-037.m4a` | Intro of Stinkyscape #37 Kwzka (Legendary): horn, strings, contrabass, A dorian, 4/4 at 115 | 7.5 s |
 | `intro-stinkyscape-039` | `apps/web/public/audio/music/intro-stinkyscape-039.m4a` | Intro of Stinkyscape #39 The Narcor Project (Legendary): clarinet, choir, cello, C major, 4/4 at 107 | 7.9 s |
 | `intro-stinkyscape-044` | `apps/web/public/audio/music/intro-stinkyscape-044.m4a` | Intro of Stinkyscape #44 Great Paperclip Theory (Mythic): whistle, steel guitar, acoustic bass, C dorian, 4/4 at 137 | 10.0 s |
-| `intro-stinkyscape-058` | `apps/web/public/audio/music/intro-stinkyscape-058.m4a` | Intro of Stinkyscape #58 Beam v5 (Legendary): synth brass, brass, contrabass, B minor, 4/4 at 107 | 7.9 s |
-| `intro-stinkyscape-059` | `apps/web/public/audio/music/intro-stinkyscape-059.m4a` | Intro of Stinkyscape #59 Repeater v5 (Legendary): synth brass, brass, contrabass, E-flat harmonic minor, 4/4 at 116 | 7.4 s |
-| `intro-stinkyscape-060` | `apps/web/public/audio/music/intro-stinkyscape-060.m4a` | Intro of Stinkyscape #60 Cannon v5 (Legendary): synth brass, brass, contrabass, B harmonic minor, 4/4 at 108 | 7.9 s |
-| `intro-stinkyscape-061` | `apps/web/public/audio/music/intro-stinkyscape-061.m4a` | Intro of Stinkyscape #61 Flak v5 (Legendary): synth brass, brass, contrabass, A minor, 4/4 at 116 | 7.4 s |
-| `intro-stinkyscape-066` | `apps/web/public/audio/music/intro-stinkyscape-066.m4a` | Intro of Stinkyscape #66 Miner v5 (Legendary): trumpet, strings, contrabass, G dorian, 4/4 at 109 | 7.8 s |
+| `intro-stinkyscape-058` | `apps/web/public/audio/music/intro-stinkyscape-058.m4a` | Intro of Stinkyscape #58 Beam mk5 (Legendary): synth brass, brass, contrabass, B minor, 4/4 at 107 | 7.9 s |
+| `intro-stinkyscape-059` | `apps/web/public/audio/music/intro-stinkyscape-059.m4a` | Intro of Stinkyscape #59 Repeater mk5 (Legendary): synth brass, brass, contrabass, E-flat harmonic minor, 4/4 at 116 | 7.4 s |
+| `intro-stinkyscape-060` | `apps/web/public/audio/music/intro-stinkyscape-060.m4a` | Intro of Stinkyscape #60 Cannon mk5 (Legendary): synth brass, brass, contrabass, B harmonic minor, 4/4 at 108 | 7.9 s |
+| `intro-stinkyscape-061` | `apps/web/public/audio/music/intro-stinkyscape-061.m4a` | Intro of Stinkyscape #61 Flak mk5 (Legendary): synth brass, brass, contrabass, A minor, 4/4 at 116 | 7.4 s |
+| `intro-stinkyscape-066` | `apps/web/public/audio/music/intro-stinkyscape-066.m4a` | Intro of Stinkyscape #66 Miner mk5 (Legendary): trumpet, strings, contrabass, G dorian, 4/4 at 109 | 7.8 s |
 | `intro-stinkyscape-070` | `apps/web/public/audio/music/intro-stinkyscape-070.m4a` | Intro of Stinkyscape #70 Z'Zoth (Legendary): horn, strings, contrabass, E minor, 4/4 at 125 | 7.0 s |
 | `intro-stinkyscape-071` | `apps/web/public/audio/music/intro-stinkyscape-071.m4a` | Intro of Stinkyscape #71 A'Zoth (Legendary): trumpet, strings, contrabass, D minor, 4/4 at 127 | 6.9 s |
-| `intro-stinkyscape-073` | `apps/web/public/audio/music/intro-stinkyscape-073.m4a` | Intro of Stinkyscape #73 Paragon Mk2 (Legendary): horn, horn, contrabass, B-flat minor, 4/4 at 122 | 7.1 s |
+| `intro-stinkyscape-073` | `apps/web/public/audio/music/intro-stinkyscape-073.m4a` | Intro of Stinkyscape #73 Paragon mk2 (Legendary): horn, horn, contrabass, B-flat minor, 4/4 at 122 | 7.1 s |
 | `intro-stinkyscape-074` | `apps/web/public/audio/music/intro-stinkyscape-074.m4a` | Intro of Stinkyscape #74 Paragon-X (Mythic): trumpet, strings, contrabass, E minor, 4/4 at 114 | 9.6 s |
 | `intro-stinkyscape-080` | `apps/web/public/audio/music/intro-stinkyscape-080.m4a` | Intro of Stinkyscape #80 Galaxy (Legendary): horn, horn, contrabass, F minor, 4/4 at 129 | 6.8 s |
 | `intro-stinkyscape-085` | `apps/web/public/audio/music/intro-stinkyscape-085.m4a` | Intro of Stinkyscape #85 Prototype-X1 (Legendary): trumpet, horn, contrabass, G dorian, 4/4 at 106 | 8.0 s |
@@ -249,7 +249,7 @@ attribution is required when they play in the game.
 | `intro-stinkyscapeplus-004-1` | `apps/web/public/audio/music/intro-stinkyscapeplus-004-1.m4a` | Intro of Stinkyscape+ #4.1 Profe Yates Prime (token printed Legendary): pizzicato, strings, pizzicato, E dorian, 4/4 at 122 | 7.1 s |
 | `intro-stinkyscapeplus-005` | `apps/web/public/audio/music/intro-stinkyscapeplus-005.m4a` | Intro of Stinkyscape+ #5 Dingleberry Droat (Legendary): horn, strings, contrabass, E-flat mixolydian, 4/4 at 122 | 7.1 s |
 | `intro-stinkyscapeplus-007` | `apps/web/public/audio/music/intro-stinkyscapeplus-007.m4a` | Intro of Stinkyscape+ #7 Churnwalker (Legendary): trumpet, horn, contrabass, G minor, 4/4 at 127 | 6.9 s |
-| `intro-stinkyscapeplus-010` | `apps/web/public/audio/music/intro-stinkyscapeplus-010.m4a` | Intro of Stinkyscape+ #10 Drone Assembler v5 (Legendary): synth brass, brass, contrabass, B harmonic minor, 4/4 at 116 | 7.4 s |
+| `intro-stinkyscapeplus-010` | `apps/web/public/audio/music/intro-stinkyscapeplus-010.m4a` | Intro of Stinkyscape+ #10 Drone Assembler mk5 (Legendary): synth brass, brass, contrabass, B harmonic minor, 4/4 at 116 | 7.4 s |
 | `intro-stinkyscapeplus-033` | `apps/web/public/audio/music/intro-stinkyscapeplus-033.m4a` | Intro of Stinkyscape+ #33 True Conservative (Legendary): horn, strings, contrabass, B dorian, 4/4 at 111 | 7.7 s |
 | `intro-stinkyscapeplus-045` | `apps/web/public/audio/music/intro-stinkyscapeplus-045.m4a` | Intro of Stinkyscape+ #45 Surge Alloy (Legendary): square lead, metal pad, synth bass, B minor, 4/4 at 134 | 6.6 s |
 | `intro-stinkyscapeplus-052` | `apps/web/public/audio/music/intro-stinkyscapeplus-052.m4a` | Intro of Stinkyscape+ #52 Airblast Drill (Legendary): square lead, metal pad, synth bass, A-flat minor, 4/4 at 118 | 7.3 s |
@@ -285,8 +285,8 @@ attribution is required when they play in the game.
 | `intro-stinkyscapeplus-142` | `apps/web/public/audio/music/intro-stinkyscapeplus-142.m4a` | Intro of Stinkyscape+ #142 Call to Chaos (Mindustrial-Swarm Edition) (Legendary): calliope, xylophone, tuba, E-flat mixolydian, 3/4 at 168 | 5.5 s |
 | `intro-stinkyscapeplus-142-1` | `apps/web/public/audio/music/intro-stinkyscapeplus-142-1.m4a` | Intro of Stinkyscape+ #142.1 Mindustrial Golem (token printed Legendary): square lead, metal pad, synth bass, C minor, 4/4 at 146 | 6.1 s |
 | `intro-stinkyscapeplus-142-2` | `apps/web/public/audio/music/intro-stinkyscapeplus-142-2.m4a` | Intro of Stinkyscape+ #142.2 Swarm Golem (token printed Legendary): square lead, metal pad, synth bass, F dorian, 4/4 at 133 | 6.6 s |
-| `intro-stinkyscapeplus-145` | `apps/web/public/audio/music/intro-stinkyscapeplus-145.m4a` | Intro of Stinkyscape+ #145 Fire Beam v5 (Legendary): synth brass, brass, contrabass, C minor, 4/4 at 113 | 7.6 s |
-| `intro-stinkyscapeplus-148` | `apps/web/public/audio/music/intro-stinkyscapeplus-148.m4a` | Intro of Stinkyscape+ #148 Scourge Mortar v5 (Legendary): synth brass, brass, contrabass, D harmonic minor, 4/4 at 109 | 7.8 s |
+| `intro-stinkyscapeplus-145` | `apps/web/public/audio/music/intro-stinkyscapeplus-145.m4a` | Intro of Stinkyscape+ #145 Fire Beam mk5 (Legendary): synth brass, brass, contrabass, C minor, 4/4 at 113 | 7.6 s |
+| `intro-stinkyscapeplus-148` | `apps/web/public/audio/music/intro-stinkyscapeplus-148.m4a` | Intro of Stinkyscape+ #148 Scourge Mortar mk5 (Legendary): synth brass, brass, contrabass, D harmonic minor, 4/4 at 109 | 7.8 s |
 | `intro-stinkyscapeplus-155` | `apps/web/public/audio/music/intro-stinkyscapeplus-155.m4a` | Intro of Stinkyscape+ #155 The Far Vagabond (Mythic): flute, strings, cello, D major, 4/4 at 126 | 10.7 s |
 | `intro-stinkyscapeplus-157` | `apps/web/public/audio/music/intro-stinkyscapeplus-157.m4a` | Intro of Stinkyscape+ #157 Phantom Shipyard (Legendary): horn, horn, contrabass, D-flat major, 4/4 at 129 | 6.8 s |
 | `intro-stinkyscapeplus-160` | `apps/web/public/audio/music/intro-stinkyscapeplus-160.m4a` | Intro of Stinkyscape+ #160 Icarus (Legendary): horn, horn, contrabass, G-flat major, 4/4 at 109 | 7.8 s |
