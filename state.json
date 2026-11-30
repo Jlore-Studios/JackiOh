@@ -17830,15 +17830,8 @@
       "waiting_comment": 7246777579
     },
     "5365": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46331348147",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T00:58:32Z",
-        "until": "2026-11-30T01:28:32Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -17850,10 +17843,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "f-fame)$/u;` with a `#5365, R5365000` comment naming the six reads and the four excluded ones (`loading`, `player`, `players`, `ci`)\u2026\n- 2. In the same file, rewrite `isEdgeCachedRead` to: return `false` unless method is `GET`; return `false` if `request.headers.has(\"Authorization\")` (the client sends the session as `authorization: Bearer \u2026`, `apps/web/src/net/api.ts` `send()`; `Headers.has` is case-insensitive); otherwise, for `EDG\u2026\n- 3. In the same file, in `edgeCachedRead`, read `const authed = request.headers.has(\"Authorization\")` once: skip the `cache.match` block when authed, and only call `waitUntil(cache.put\u2026)` when `!authed && answer.status === 200 && /\\bpublic\\b/u.test(\u2026)` (the existing `public` rule stays exactly as is\u2026\n- 4. In `apps/edge/src/routing.test.ts`, in the `R4691002` describe (or a new `R5365000` describe beside it reusing its `mapCache` helper), add: `it(\"R5365000 names the six public stats reads with any query string, never the excluded four\")` asserting `isEdgeCachedRead` is `true` for `/api/stats/card\u2026\n- 5. In the same file add: `it(\"R5365000 answers a repeated public stats read with a query string from the cache\")` mirroring the catalog keep test but with `new Request(\"https://jackioh.com/api/stats/cards?mode=all&face=all\")` and `Cache-Control: public, max-age=300`, asserting `load` called once ac\u2026\n- 6. In `apps/edge/src/index.test.ts`, in `describe(\"the Worker's routes\")`, add `it(\"R5365000 answers a public stats read with a query string from the edge's cache, and an authed one from the server\", \u2026)` mirroring the catalog test: stub `caches.default` with a `Map`, server `fetch` returning `publi\u2026\n- 7. In `apps/edge/src/config.test.ts`, update the `#4011` test titled `R4691002 calls the Cache API only for a shipped patch's catalog, through edgeCachedRead`: keep the one-`caches`-use and `edgeCachedRead` call-shape assertions, keep `EDGE_CACHED_READ.source` exactly `^\\/api\\/catalog\\/[^/]+$`, and\u2026\n- 8. In `apps/edge/README.md`, extend the `A shipped patch's catalog comes from the edge` bullet (or add a sibling bullet): the six public stats reads with any query string come from the data centre's cache when held (`isEdgeCachedRead`, `edgeCachedRead`), a `200` marked `public` is kept (`CARD_STATS\u2026\n- 9. Write `spec/rulings/R5365000.md` with front matter `id: R5365000`, a `title` naming the edge caching of the six public stats reads (issue #5365; extends R4691002), `cards: \"\u00a79.11, R4691002, R4677000, R5274000, issue #5360, issue #5364, issue #5365\"`, `proven_in: apps/edge/src/routing.test.ts, ap\u2026\n- 10. Write `spec/pending/5365.md` as one paragraph `**[[R5365000]] <title> (issue #5365, <date>)**: \u2026` in the style of `spec/pending/5364.md`: what asked for it, that it extends [[R4691002]], edits \u00a79.11, takes R5365000. Edit `spec/09-architecture/9.11-card-statistics.md` minimally: extend the `R467\u2026\n- ## Tests\n- - `apps/edge/src/routing.test.ts` \u2014 new `it(\"R5365000 \u2026\")` tests from steps 4\u20135; run `pnpm exec vitest run --project edge` from the repository root (runs all edge tests: routing, index, config).\n- - `apps/edge/src/index.test.ts` \u2014 new `it(\"R5365000 \u2026\")` Worker-routing test; same command.\n- - `apps/edge/src/config.test.ts` \u2014 updated `#4011` test; same command.\n- - `cargo jackioh spec check` \u2014 validates the new note's `id`/file-name match, `proven_in` files holding running `R5365000` tests, the `[[R\u2026]]`/`[[\u00a7\u2026]]` links, and the `pending/5365.md` name and content.\n- - `pnpm --dir apps/edge typecheck` \u2014 the edge project's typecheck.\n- ## Done when\n- - [ ] A public stats read with a query string is served from cache on the second call without reaching the server (new edge tests green).\n- - [ ] A stats read with `Authorization` reaches the server every time and is never kept; a `no-store` stats answer is not kept; `/api/stats/loading` (and `player`/`players`/`ci`) never cached.\n- - [ ] `pnpm exec vitest run --project edge` green; `pnpm --dir apps/edge typecheck` green; `cargo jackioh spec check` green.\n- - [ ] New ruling `R5365000` with `proven_in`, `spec/pending/5365.md` paragraph, \u00a79.11 marker, and `apps/edge/README.md` update all present.\n- - [ ] No changes outside the eight listed files; `index.ts` untouched (existing branch covers it).\n- ## Risks\n- - Cache poisoning via query string: a shared cache keyed on URL must never keep a caller-shaped answer. Contained because any `Authorization` request bypasses read and write, dev answers are `private, no-store` (existing `public`-only keep rule unchanged), and the six cached routes' public answers \u2026\n- - `Cookie` or other caller headers shaping a cached answer: the server's stats handlers read the caller only from the token (`Authorization`); no other caller-carried header is read, so only `Authorization` is excluded.\n- - Over-caching the drill-down (`/api/stats/cards/:id`): each card id is its own full-URL key and each answer is public with the same max-age, so keys cannot collide; cardinality is bounded by the catalog.\n- - `Authorization` guard also bypassing the catalog for authed reads: harmless (catalog bytes are identical for everybody; worst case one extra server hit on a rare authed catalog fetch) and keeps a single fail-closed rule instead of one per route family.\n- - `spec check` strictness: every `R5365000` cited in code/comments needs its note, and every `proven_in` file needs a running `R5365000`-named test \u2014 covered by steps 4\u20137 and 9.\n- ## Open questions\n- None. Blocked-by `#5364` is already merged (`R5364000` and `spec/pending/5364.md` exist on this branch's base); nothing in this plan needs a person.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5365 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5365/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T00:51:05Z",
       "owner_why": "it plans it",
@@ -17866,9 +17858,9 @@
       "provider": "muse",
       "queued_at": "2026-11-28T22:11:08Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46331348147",
+      "run_id": "pending:5ae980b4-1796000338",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T00:51:05Z",
+      "started_at": "2026-11-30T00:59:21Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -21060,9 +21052,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T00:51:05Z",
+    "at": "2026-11-30T00:59:21Z",
     "url": "",
-    "what": "plan #5365 on muse"
+    "what": "build #5365 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T00:47:33Z",
