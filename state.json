@@ -46945,6 +46945,9 @@
       "2026-11-30T05:10:56Z,claude-1,ping,before,46357416099,89,2026-11-30T06:00:00Z,,,allowed,100,,",
       "2026-11-30T05:11:29Z,claude-1,stream,call,46357416099,91,2026-11-30T06:00:00Z,,,allowed_warning,100,,",
       "2026-11-30T05:11:59Z,claude-1,stream,call,46357416099,92,2026-11-30T06:00:00Z,,,allowed_warning,100,,"
+    ],
+    "runs": [
+      "2026-11-30T05:12:34Z,46357416099,claude-1,opus,review,5499,medium,reviewed,,1.6,22,8354,663407,0.7592,89,92,,,,,none,,1"
     ]
   },
   "version": 1
