@@ -22214,13 +22214,13 @@
   "machine_disk": {
     "issue": null,
     "reading": {
-      "at": "2026-11-30T02:59:16Z",
-      "free": 55963680768,
-      "percent": 55,
-      "total": 123690532864
+      "at": "2026-11-30T03:23:53Z",
+      "free": 36878614528,
+      "percent": 64,
+      "total": 102888095744
     },
-    "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46340698651",
-    "runner": "night-vm-muse",
+    "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46336624461",
+    "runner": "night-vm-muse-2-b2",
     "shown": null
   },
   "machine_memory": [
