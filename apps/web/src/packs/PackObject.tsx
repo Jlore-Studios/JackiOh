@@ -14,18 +14,25 @@ import {
   DUNGEON_FILTER_PACK,
   DUNGEON_RANDOM_PACK,
   PACK_TEAR_MS,
+  PACK_TEAR_SHIVER_MS,
+  PACK_TEAR_SHIVER_PX,
+  PACK_TEAR_SPRING_MS,
   PACK_TILT_DEG,
   packName,
 } from "./packs.ts";
 import "./pack-object.css";
 
-export type PackObjectState = "idle" | "pressed" | "tearing" | "open";
+export type PackObjectState = "idle" | "pressed" | "tracking" | "tearing" | "waiting" | "open";
 
 export type PackObjectProps = {
   /** A shipped set's name, `global` or `cosmetic`. */
   pack: string;
   size: "shelf" | "scene";
   state?: PackObjectState;
+  /** Normalized progress across the detachable top crimp. */
+  tearProgress?: number;
+  /** The part of the canned tear still to animate. */
+  tearDurationMs?: number;
   testid?: string;
   /** Drawn on the face under the name: a hint, a count. */
   children?: ReactNode;
@@ -79,7 +86,15 @@ function emblemOf(pack: string): string {
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
-export default function PackObject({ pack, size, state = "idle", testid, children }: PackObjectProps): ReactElement {
+export default function PackObject({
+  pack,
+  size,
+  state = "idle",
+  tearProgress,
+  tearDurationMs = PACK_TEAR_MS,
+  testid,
+  children,
+}: PackObjectProps): ReactElement {
   const reduced = useReducedMotion();
   const root = useRef<HTMLSpanElement | null>(null);
 
@@ -99,7 +114,15 @@ export default function PackObject({ pack, size, state = "idle", testid, childre
   };
 
   const part = (name: string): string | undefined => (testid === undefined ? undefined : `${testid}-${name}`);
-  const style = { "--pack-tear-ms": PACK_TEAR_MS, "--pack-tilt-deg": PACK_TILT_DEG } as CSSProperties;
+  const defaultProgress = state === "tearing" || state === "waiting" || state === "open" ? 1 : 0;
+  const style = {
+    "--tear-progress": clamp01(tearProgress ?? defaultProgress),
+    "--pack-tear-ms": tearDurationMs,
+    "--pack-tear-spring-ms": PACK_TEAR_SPRING_MS,
+    "--pack-shiver-ms": PACK_TEAR_SHIVER_MS,
+    "--pack-shiver-px": PACK_TEAR_SHIVER_PX,
+    "--pack-tilt-deg": PACK_TILT_DEG,
+  } as CSSProperties;
 
   return (
     <span
@@ -125,7 +148,7 @@ export default function PackObject({ pack, size, state = "idle", testid, childre
             {children}
           </span>
           <span className="pack-object__seal pack-object__seal--bottom" aria-hidden="true" />
-          <span className="pack-object__seal pack-object__seal--top" aria-hidden="true" />
+          <span className="pack-object__seal pack-object__seal--top" aria-hidden="true" data-testid={part("tear")} />
           <span className="pack-object__sheen" aria-hidden="true" />
           <span className="pack-object__flash" aria-hidden="true" />
         </span>

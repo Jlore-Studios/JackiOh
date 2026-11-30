@@ -3,8 +3,9 @@
    pointer, a slight tilt toward it, a press and a tear. Every @keyframes moves only transform and
    opacity (PackObject.test.tsx holds this sheet and packs.css to that); the pointer moves the sheen and
    the tilt by transform from `--pack-px` and `--pack-py` (0 to 1 across the face, 0.5 at rest), and the
-   tear takes its duration from `--pack-tear-ms`, the tilt its reach from `--pack-tilt-deg`, both set
-   from packs.ts. `data-motion="reduce"` holds the tilt, the sheen and the tear still. */
+   tear follows `--tear-progress`, takes its duration, spring and waiting shiver from the named pack
+   variables, and the tilt its reach from `--pack-tilt-deg`, all set from packs.ts.
+   `data-motion="reduce"` holds the tilt, the sheen and the tear still. */
 
 .pack-object {
   --pack-px: 0.5;
@@ -235,7 +236,13 @@
 .pack-object__seal--top {
   top: 0;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  transform-origin: 0 100%;
+  transform-origin: 100% 100%;
+  transform: translateY(calc(var(--tear-progress, 0) * -160%)) rotate(calc(var(--tear-progress, 0) * -12deg))
+    scaleX(calc(1 - var(--tear-progress, 0)));
+  opacity: calc(1 - var(--tear-progress, 0));
+  transition-property: transform, opacity;
+  transition-duration: calc(var(--pack-tear-spring-ms) * 1ms);
+  transition-timing-function: var(--ease-out);
 }
 
 .pack-object__seal--bottom {
@@ -280,31 +287,37 @@
   animation: pack-object-swell calc(var(--pack-tear-ms) * 1ms) ease-in-out both;
 }
 
+.pack-object[data-state="tracking"] .pack-object__seal--top {
+  transition: none;
+}
+
 .pack-object[data-state="tearing"] .pack-object__seal--top {
-  animation: pack-object-tear calc(var(--pack-tear-ms) * 1ms) ease-in both;
+  transition-duration: calc(var(--pack-tear-ms) * 1ms);
+  transition-timing-function: ease-in;
 }
 
 .pack-object[data-state="tearing"] .pack-object__flash {
   animation: pack-object-flash calc(var(--pack-tear-ms) * 1ms) ease-out both;
 }
 
-/* Open: the strip is gone and stays gone. */
+.pack-object[data-state="waiting"] .pack-object__seal--top,
 .pack-object[data-state="open"] .pack-object__seal--top {
-  transform: translateY(-160%) rotate(-12deg);
-  opacity: 0;
+  transition: none;
+}
+
+.pack-object[data-state="waiting"] .pack-object__wrap {
+  animation: pack-object-shiver calc(var(--pack-shiver-ms) * 1ms) linear infinite alternate;
 }
 
 /* ---------------------------------------------------------------------------------- motion --- */
 
-@keyframes pack-object-tear {
+@keyframes pack-object-shiver {
   from {
-    transform: translateY(0) rotate(0);
-    opacity: 1;
+    transform: translateX(calc(var(--pack-shiver-px) * -1px));
   }
 
   to {
-    transform: translateY(-160%) rotate(-12deg);
-    opacity: 0;
+    transform: translateX(calc(var(--pack-shiver-px) * 1px));
   }
 }
 

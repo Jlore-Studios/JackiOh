@@ -13,8 +13,8 @@ import {
   hapticFor,
   resetSharedHapticsForTests,
   sharedHaptics,
-resetTapHapticsForTests,
-tapHaptic,
+  resetTapHapticsForTests,
+  tapHaptic,
 } from "./haptics.ts";
 import {
   DEFAULT_HAPTICS_SETTINGS,
@@ -182,6 +182,35 @@ describe("#3347 the pick-up buzz", () => {
 
     expect(() => {
       createHaptics({ vibrate: null }).touch();
+    }).not.toThrow();
+  });
+});
+
+describe("R5568000 the tracked pack tear", () => {
+  it("R5568000 pack tear ticks and commit use their patterns, gap and settings", () => {
+    let t = 1000;
+    let reduced = false;
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    const haptics = createHaptics({ vibrate, now: () => t, reducedMotion: () => reduced });
+
+    haptics.moment("packTearTick");
+    haptics.moment("packTearCommit");
+    expect(vibrate.mock.calls).toEqual([[[4]]]);
+
+    t += HAPTIC_MIN_GAP_MS;
+    haptics.moment("packTearCommit");
+    expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.packTearTick]], [[...HAPTIC_PATTERNS.packTearCommit]]]);
+    expect(HAPTIC_PATTERNS.packTearCommit[0]).toBeGreaterThan(HAPTIC_PATTERNS.packTearTick[0] ?? 0);
+
+    t += HAPTIC_MIN_GAP_MS;
+    writeHapticsSettings({ vibration: false });
+    haptics.moment("packTearTick");
+    writeHapticsSettings({ vibration: true });
+    reduced = true;
+    haptics.moment("packTearCommit");
+    expect(vibrate).toHaveBeenCalledTimes(2);
+    expect(() => {
+      createHaptics({ vibrate: null }).moment("packTearTick");
     }).not.toThrow();
   });
 });

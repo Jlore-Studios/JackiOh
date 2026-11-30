@@ -5,6 +5,7 @@
 
 import { CATALOG } from "@jackioh/cards";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_MAX } from "@jackioh/server-config";
@@ -24,6 +25,7 @@ import { hasUnseen, unseenForCard } from "../collection/newLevels.ts";
 import { flightsMs } from "../economy/bars.ts";
 import { grantTestid } from "../economy/GrantReveal.tsx";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
+import { HAPTIC_MIN_GAP_MS, HAPTIC_PATTERNS, resetSharedHapticsForTests } from "../haptics/haptics.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { keptPaths, type OpenedPackResponse, type PacksResponse } from "../net/api.ts";
 import { expireRead } from "../net/readCache.ts";
@@ -38,7 +40,8 @@ import {
   GRANT_TAKEOVER_SHORT_MS,
   PACK_BURSTS,
   PACK_HOLD_MS,
-  PACK_SWIPE_PX,
+  PACK_TEAR_COMMIT_FRACTION,
+  PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
   bestRarity,
   cosmeticName,
@@ -67,6 +70,7 @@ beforeEach(() => {
   setAudioEngineForTests(engine);
   __resetSettingsForTests();
   resetFxSettingsForTests();
+  resetSharedHapticsForTests();
 });
 
 afterEach(() => {
@@ -74,6 +78,7 @@ afterEach(() => {
   setAudioEngineForTests(null);
   __resetSettingsForTests();
   resetFxSettingsForTests();
+  resetSharedHapticsForTests();
   resetLocaleForTests();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -246,6 +251,22 @@ function advance(ms: number): void {
   });
 }
 
+function setPackWidth(width = 100): void {
+  screen.getByTestId(T.object).getBoundingClientRect = () => ({ left: 0, top: 0, width, height: width * 1.4 }) as DOMRect;
+}
+
+function dragTear(progress: number, release = true): void {
+  const width = 100;
+  setPackWidth(width);
+  const tear = screen.getByTestId(T.tear);
+  const pack = screen.getByTestId(T.pack);
+  fireEvent.pointerDown(tear, { clientX: 0, pointerId: 1 });
+  fireEvent.pointerMove(pack, { clientX: width * progress, pointerId: 1 });
+  if (release) fireEvent.pointerUp(pack, { clientX: width * progress, pointerId: 1 });
+}
+
+const nonTearCalls = (): unknown[][] => engine.playSfx.mock.calls.filter(([id]) => id !== "tapParchment");
+
 /** The scene with the server's answer in, its pack torn open and its five cards face down. */
 function torn(over: Partial<PackSceneProps> = {}): PackSceneProps {
   const given = props({ opened: openedPack(), ...over });
@@ -264,22 +285,91 @@ describe("#1308 the pack-opening scene", () => {
     vi.useFakeTimers();
   });
 
-  it("the sealed pack opens on a tap or a swipe", () => {
+  it("R5568000 a drag commits once at sixty percent and a short release spends nothing", () => {
     const given = props();
     render(<PackScene {...given} />);
     const pack = screen.getByTestId(T.pack);
     expect(pack).toHaveAttribute("data-state", "sealed");
     expect(pack).toHaveTextContent("Swipe or tap to open");
 
-    fireEvent.click(pack);
+    dragTear(PACK_TEAR_COMMIT_FRACTION - PACK_TEAR_FEEDBACK_STEP);
+    expect(given.onTear, "a short drag spends nothing").not.toHaveBeenCalled();
+    expect(pack).toHaveAttribute("data-state", "sealed");
+
+    dragTear(PACK_TEAR_COMMIT_FRACTION);
     expect(given.onTear).toHaveBeenCalledTimes(1);
-    fireEvent.pointerDown(pack, { clientX: 0, pointerId: 1 });
-    fireEvent.pointerUp(pack, { clientX: PACK_SWIPE_PX, pointerId: 1 });
-    expect(given.onTear).toHaveBeenCalledTimes(2);
-    fireEvent.pointerDown(pack, { clientX: 0, pointerId: 1 });
-    fireEvent.pointerUp(pack, { clientX: PACK_SWIPE_PX - 1, pointerId: 1 });
-    expect(given.onTear, "a short drag is not a swipe").toHaveBeenCalledTimes(2);
+    fireEvent.click(pack, { detail: 1 });
+    expect(given.onTear, "the drag's synthetic click is suppressed").toHaveBeenCalledTimes(1);
+    expect(pack).toHaveAttribute("data-state", "tearing");
     expect(screen.queryByTestId(T.slots)).toBeNull();
+  });
+
+  it("R5568000 click, Enter and Space keep the canned tear", async () => {
+    vi.useRealTimers();
+    const activate = async (input: "click" | "{Enter}" | " "): Promise<void> => {
+      const given = props();
+      render(<PackScene {...given} />);
+      const pack = screen.getByTestId(T.pack);
+      if (input === "click") {
+        fireEvent.click(pack);
+      } else {
+        pack.focus();
+        const user = userEvent.setup();
+        await user.keyboard(input);
+      }
+      expect(given.onTear, input).toHaveBeenCalledTimes(1);
+      expect(pack, input).toHaveAttribute("data-state", "tearing");
+      cleanup();
+    };
+
+    await activate("click");
+    await activate("{Enter}");
+    await activate(" ");
+  });
+
+  it("R5568000 a completed tear waits for a late answer and a refusal reseals", () => {
+    setFxSettings({ bigMoments: "off" });
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    advance(PACK_TEAR_MS * (1 - PACK_TEAR_COMMIT_FRACTION));
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "waiting");
+    expect(screen.queryByTestId(T.slots)).toBeNull();
+
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    expect(screen.getByTestId(T.slots)).toBeInTheDocument();
+
+    cleanup();
+    const refused = props();
+    const next = render(<PackScene {...refused} />);
+    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    next.rerender(<PackScene {...refused} error={NO_PACK} />);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
+    expect(screen.getByTestId(T.object).style.getPropertyValue("--tear-progress")).toBe("0");
+  });
+
+  it("R5568000 drag progress emits bounded tear grains and tick/commit haptics", () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    try {
+      render(<PackScene {...props()} />);
+      setPackWidth();
+      const tear = screen.getByTestId(T.tear);
+      const pack = screen.getByTestId(T.pack);
+      fireEvent.pointerDown(tear, { clientX: 0, pointerId: 1 });
+      for (const clientX of [10, 20, 30]) fireEvent.pointerMove(pack, { clientX, pointerId: 1 });
+      advance(HAPTIC_MIN_GAP_MS);
+      fireEvent.pointerMove(pack, { clientX: PACK_TEAR_COMMIT_FRACTION * 100, pointerId: 1 });
+
+      const grains = engine.playSfx.mock.calls.filter(([id]) => id === "tapParchment");
+      expect(grains.length).toBeGreaterThan(1);
+      expect(grains.length).toBeLessThanOrEqual(Math.round(1 / PACK_TEAR_FEEDBACK_STEP) + 1);
+      expect(grains.at(-1)).toEqual(["tapParchment", { variation: 1 }, PACK_TEAR_MS * (1 - PACK_TEAR_COMMIT_FRACTION)]);
+      expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.packTearTick]], [[...HAPTIC_PATTERNS.packTearCommit]]]);
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+      resetSharedHapticsForTests();
+    }
   });
 
   it("the sealed pack waits for the server: busy, it says so and cannot be torn again", () => {
@@ -578,11 +668,11 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.queryByTestId(T.pack)).toBeNull();
     expect(screen.queryByTestId(T.skipAll)).toBeNull();
     expect(screen.getByTestId(T.close)).toHaveAccessibleName("Close");
-    expect(engine.playSfx.mock.calls, "one sting for the best card").toEqual([["entrance", { mythic: true }]]);
+    expect(nonTearCalls(), "one sting for the best card").toEqual([["entrance", { mythic: true }]]);
     expect(given.onTear, "the pack was open already").not.toHaveBeenCalled();
 
     advance(PACK_TEAR_MS * 2);
-    expect(engine.playSfx).toHaveBeenCalledTimes(1);
+    expect(nonTearCalls()).toHaveLength(1);
   });
 
   it("skip-all on a sealed pack opens it and shows everything when the answer comes", () => {
@@ -596,7 +686,7 @@ describe("#1308 the pack-opening scene", () => {
     rerender(<PackScene {...given} opened={openedPack()} />);
     for (let index = 0; index < 5; index += 1) expect(revealed(index)).toBe(true);
     expect(screen.getByTestId(T.close)).toHaveAccessibleName("Close");
-    expect(engine.playSfx.mock.calls).toEqual([["entrance", { mythic: true }]]);
+    expect(nonTearCalls()).toEqual([["entrance", { mythic: true }]]);
   });
 
   it("reduce motion skips the animation: the results show at once", () => {
@@ -610,7 +700,7 @@ describe("#1308 the pack-opening scene", () => {
       expect(screen.queryByTestId(T.flip(index)), "no flip").toBeNull();
     }
     expect(screen.getByTestId(T.close)).toHaveAccessibleName("Close");
-    expect(engine.playSfx.mock.calls).toEqual([["entrance", { mythic: true }]]);
+    expect(nonTearCalls()).toEqual([["entrance", { mythic: true }]]);
   });
 
   it("motion on draws the effects layer, and a card still turns with it", () => {
@@ -658,13 +748,15 @@ describe("#1308 the pack-opening scene", () => {
     const { rerender } = render(<PackScene {...given} />);
     fireEvent.click(screen.getByTestId(T.skipAll));
     rerender(<PackScene {...given} error={NO_PACK} />);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
+    fireEvent.click(screen.getByTestId(T.pack));
     rerender(<PackScene {...given} />);
     rerender(<PackScene {...given} opened={openedPack()} />);
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "tearing");
     expect(screen.queryByTestId(T.slots)).toBeNull();
   });
 
-  it("the sealed pack is a PackObject at scene size: pressed under the pointer, tearing once the server has answered", () => {
+  it("the sealed pack is a PackObject at scene size: tracking on its strip, tearing once an answer is supplied", () => {
     const given = props();
     const { rerender } = render(<PackScene {...given} />);
     const object = screen.getByTestId(T.object);
@@ -674,12 +766,13 @@ describe("#1308 the pack-opening scene", () => {
     expect(object).toHaveAttribute("data-state", "idle");
     expect(object).toHaveTextContent("Core pack");
 
-    fireEvent.pointerDown(screen.getByTestId(T.pack), { clientX: 0, pointerId: 1 });
-    expect(screen.getByTestId(T.object)).toHaveAttribute("data-state", "pressed");
+    setPackWidth();
+    fireEvent.pointerDown(screen.getByTestId(T.tear), { clientX: 0, pointerId: 1 });
+    expect(screen.getByTestId(T.object)).toHaveAttribute("data-state", "tracking");
     fireEvent.pointerUp(screen.getByTestId(T.pack), { clientX: 0, pointerId: 1 });
     expect(screen.getByTestId(T.object)).toHaveAttribute("data-state", "idle");
 
-    fireEvent.pointerDown(screen.getByTestId(T.pack), { clientX: 0, pointerId: 1 });
+    fireEvent.pointerDown(screen.getByTestId(T.tear), { clientX: 0, pointerId: 1 });
     fireEvent.pointerCancel(screen.getByTestId(T.pack), { pointerId: 1 });
     expect(screen.getByTestId(T.object), "a canceled press lets go").toHaveAttribute("data-state", "idle");
 
@@ -689,11 +782,18 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.queryByTestId(T.object), "the cards replace the pack").toBeNull();
   });
 
-  it("under reduced motion the pack object holds still and the scene still reveals every slot", () => {
+  it("under reduced motion the strip does not track and a click still reveals every answered slot", () => {
     writeSettings({ reduceMotion: true });
     const given = props();
     const { rerender } = render(<PackScene {...given} />);
     expect(screen.getByTestId(T.object)).toHaveAttribute("data-motion", "reduce");
+
+    dragTear(PACK_TEAR_COMMIT_FRACTION + PACK_TEAR_FEEDBACK_STEP);
+    expect(screen.getByTestId(T.object).style.getPropertyValue("--tear-progress")).toBe("0");
+    expect(given.onTear).not.toHaveBeenCalled();
+    expect(engine.playSfx).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId(T.pack));
+    expect(given.onTear).toHaveBeenCalledTimes(1);
 
     rerender(<PackScene {...given} opened={openedPack()} />);
     expect(screen.getByTestId(T.scene)).toHaveAttribute("data-motion", "reduce");
@@ -951,14 +1051,13 @@ describe("#1308 the card packs panel", () => {
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
   });
 
-  it("a tap and a swipe on one pack open it once", async () => {
+  it("a tap after one tracked drag still opens the pack once", async () => {
     const server = packsServer();
     await panel();
     fireEvent.click(screen.getByTestId(T.open("Core")));
     const pack = screen.getByTestId(T.pack);
-    fireEvent.pointerDown(pack, { clientX: 0, pointerId: 1 });
-    fireEvent.pointerUp(pack, { clientX: PACK_SWIPE_PX, pointerId: 1 });
-    fireEvent.click(pack);
+    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    fireEvent.click(pack, { detail: 1 });
     await screen.findByTestId(T.pack);
     expect(server.to("POST", "/api/packs/open")).toHaveLength(1);
   });
@@ -1183,9 +1282,8 @@ describe("R2378000 one spend at a time", () => {
     expect(pack).toBeDisabled();
     expect(screen.getByTestId(T.skipAll)).toBeDisabled();
     fireEvent.click(pack);
-    // A disabled button still hears the pointer: the swipe asks to open, and the panel says no.
-    fireEvent.pointerDown(pack, { clientX: 0, pointerId: 1 });
-    fireEvent.pointerUp(pack, { clientX: PACK_SWIPE_PX, pointerId: 1 });
+    // A disabled button and its crimp cannot start a tracked spend.
+    dragTear(PACK_TEAR_COMMIT_FRACTION);
     expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
 
