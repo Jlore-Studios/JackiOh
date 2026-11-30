@@ -113,7 +113,7 @@ function readInspect(selector: string, where: string): void {
   cy.get("body", { timeout: timeouts.view }).should(($body) => {
     const hover = $body.find(ts(INSPECT_HOVER));
     expect(hover.length, `${where}'s hover preview opens`).to.be.greaterThan(0);
-    expect(noteProblems(hover.text(), `${where}'s inspect view`)).to.deep.equal([]);
+    expect(noteProblems(hover.text(), `${where}'s inspect view`), `#5001 PROOF ONLY: ${where} reads ${JSON.stringify(hover.text())}`).to.deep.equal([]);
   });
   cy.get(selector).first().trigger("pointerout", { pointerType: "mouse", force: true });
   cy.get(ts(INSPECT_HOVER)).should("not.exist");
@@ -192,7 +192,10 @@ function readHands(): void {
           .map((card) => card.getAttribute("data-testid") ?? "");
         expect(drawn, `${seat}'s hand on the board is its view's`).to.deep.equal(ids);
       });
-      for (const id of ids) readInspect(ts(id), `${seat}'s ${id}`);
+      // #5001 PROOF ONLY, reverted before merge: name each hand card's definition.
+      const held = (handle.view() as unknown as { you: { hand: { instanceId: string; defId?: string }[] | { count: number } } }).you.hand;
+      const defs = new Map(Array.isArray(held) ? held.map((card) => [handCardId(card.instanceId), card.defId ?? "?"]) : []);
+      for (const id of ids) readInspect(ts(id), `${seat}'s ${id} (${defs.get(id) ?? "?"})`);
     });
   }
 }
