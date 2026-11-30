@@ -23257,6 +23257,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5564": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47322,6 +47325,13 @@
         "at": "2026-11-30T20:19:56Z",
         "number": 5563,
         "title": "Patch: muting the practice AI's emotes lasts one game, not every later game it is dealt the same seat in",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-30T20:20:06Z",
+        "number": 5564,
+        "title": "Patch: the Collection's Filters button counts an excluded cost chip",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
