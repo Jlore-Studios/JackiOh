@@ -108,6 +108,7 @@ func newFlowHarness(t *testing.T, opts ...flowHarnessOpts) *flowHarness {
 	if at.IsZero() {
 		at = testsupport.Night
 	}
+	fakes.NoBackgroundGit(t) // before the temp dir, so its cleanup runs after nothing writes there (#3616)
 	h := &flowHarness{root: t.TempDir()}
 	h.origin, h.clone = fakes.MakeOrigin(h.root)
 	h.gh = fakes.NewFakeGitHub()

@@ -21,6 +21,24 @@ var GitEnv = map[string]string{
 	"GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.com",
 	"GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.com",
 	"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
+	// No git process outlives its command (#3616). Past a few thousand loose objects git forks a
+	// detached `gc --auto` that goes on writing objects/pack after the command returned, and
+	// `t.TempDir`'s cleanup then raced it ("unlinkat .../objects/pack: directory not empty").
+	"GIT_CONFIG_COUNT": "3",
+	"GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0",
+	"GIT_CONFIG_KEY_1": "maintenance.auto", "GIT_CONFIG_VALUE_1": "false",
+	"GIT_CONFIG_KEY_2": "receive.autogc", "GIT_CONFIG_VALUE_2": "false",
+}
+
+// NoBackgroundGit puts GitEnv's keys that stop git forking background work (gc, maintenance) into
+// the test's process environment, which the bot's own git commands inherit.
+// `t.Setenv` undoes it with the test.
+func NoBackgroundGit(t interface{ Setenv(key, value string) }) {
+	for name, value := range GitEnv {
+		if strings.HasPrefix(name, "GIT_CONFIG_") && name != "GIT_CONFIG_GLOBAL" && name != "GIT_CONFIG_NOSYSTEM" {
+			t.Setenv(name, value)
+		}
+	}
 }
 
 // Git runs git in `cwd` and returns its output, stripped. A failure raises an AssertionError
@@ -72,6 +90,9 @@ func MakeOrigin(root string, files ...map[string]string) (origin, clone string) 
 	origin = filepath.Join(root, "remote", "jgoetzmann", "JackiOh.git")
 	mkdirNew(filepath.Dir(origin))
 	Git(root, "clone", "-q", "--bare", seed, origin)
+	// A push's own environment (git.AuthEnv) replaces GIT_CONFIG_*, so the remote keeps its own.
+	Git(origin, "config", "receive.autogc", "false")
+	Git(origin, "config", "gc.auto", "0")
 	clone = filepath.Join(root, "clone")
 	Git(root, "clone", "-q", origin, clone)
 	return origin, clone
