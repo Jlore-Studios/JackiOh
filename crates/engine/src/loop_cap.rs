@@ -17,8 +17,8 @@
 //! engine step opens after it.
 //!
 //! The count lives on the sink's `Frontier`, never in state, so a game that never reaches the cap hashes as
-//! before. The per-card terminators (R28, R58, R452, R2067000, R2197004, …) stay as backstop;
-//! `STATE_CHECK_PASS_CAP` and `MAX_WORK_STEPS` are assertions it trips before.
+//! before. The per-card terminators (R28, R58, R452, R2067000, R2197004, …) stay: this is their backstop,
+//! and `STATE_CHECK_PASS_CAP` and `MAX_WORK_STEPS` are assertions it trips before.
 
 use crate::config::RESOLUTION_EVENT_CAP;
 use crate::script::EngineSink;

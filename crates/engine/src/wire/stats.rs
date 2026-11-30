@@ -3049,9 +3049,10 @@ pub fn made_by_the_rules(card: &str) -> bool {
 }
 
 /// R4082000: a Created card's field, from the report's Created cards with `deck.drawn_floor` made games
-/// (R654), rule-made out. Makers play first and beat the average deck, so `baseline` is `deck.baseline` plus
-/// the made lifts' centre (R3022000, R3070000's variance): an average Created card reads even. Below
-/// `ADJUSTED_FIELD_MIN_CARDS`, the deck field (R3070000).
+/// (R654), rule-made out. A seat makes one only once a card it played made it, so makers win more than the
+/// average deck whatever the card: `baseline` is `deck.baseline` plus the made lifts' centre (R3022000,
+/// R3070000's variance), and an average Created card reads even. Below `ADJUSTED_FIELD_MIN_CARDS`, the deck
+/// field (R3070000).
 pub fn created_field<'a>(
     created: impl IntoIterator<Item = &'a CreatedStats>,
     deck: &StatsField,

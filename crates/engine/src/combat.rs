@@ -1379,7 +1379,9 @@ pub(crate) fn declare_instead(
     let at = sink.events.len();
     sink.events.push(event.clone());
     withhold_from_frontier(sink, at);
-    // The interposer's events stay on the frontier (R100). Marked always: harmless where the cursor moved on.
+    // The interposer's events stay on the frontier (R100), the declaration the window's alone. Marked always:
+    // where a replacement parked behind a prompt (`attack_summon`) the cursor no longer stands at it;
+    // elsewhere the mark changes nothing.
     let declaration = sink.events[at].clone();
     crate::triggers::mark_dispatched(sink, &[declaration]);
 
@@ -2046,7 +2048,7 @@ fn answer_when_attacks(
     let mut followed = retargeted(owed, &followed_target(sink, &owed.target_id, from));
     match status {
         crate::prompts::ListStatus::Done => check_after_when_attacks(sink, &followed),
-        // The hook's last effect asked: its check waits for the answer.
+        // Asked: the check waits for the answer.
         crate::prompts::ListStatus::Asked => {
             followed.stage = Some(CHECK_STAGE.to_string());
             owe_engine_hook(sink, &followed);
@@ -2543,7 +2545,7 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
     };
     match status {
         crate::prompts::ListStatus::Done => crate::state_check::state_check(sink),
-        // The hook's last effect asked: its check waits for the answer.
+        // Asked: the check waits for the answer.
         crate::prompts::ListStatus::Asked => {
             judged.check_only = Some(true);
             owe_engine_hook(sink, &judged);
@@ -2679,7 +2681,7 @@ fn run_after_attacked(sink: &mut EngineSink<'_>, owed: &OwedAfterAttacked, pause
     let status = run_engine_hook(sink, hook, &self_card, controller, &judged, data, paused);
     match status {
         crate::prompts::ListStatus::Done => crate::state_check::state_check(sink),
-        // The hook's last effect asked: its check waits for the answer.
+        // Asked: the check waits for the answer.
         crate::prompts::ListStatus::Asked => {
             judged.check_only = Some(true);
             owe_engine_hook(sink, &judged);
@@ -2806,7 +2808,7 @@ fn answer_ally_attacked(
                     return false;
                 }
             }
-            // The hook's last effect asked: its check waits for the answer.
+            // Asked: the check waits for the answer.
             crate::prompts::ListStatus::Asked => {
                 owed.check_only = Some(true);
                 owe_engine_hook(sink, &owed);
@@ -2973,7 +2975,7 @@ fn answer_ally_attack(sink: &mut EngineSink<'_>, mut owed: OwedAllyAttack, mut p
                     return;
                 }
             }
-            // The hook's last effect asked: its check waits for the answer.
+            // Asked: the check waits for the answer.
             crate::prompts::ListStatus::Asked => {
                 owed.check_only = Some(true);
                 owe_engine_hook(sink, &owed);

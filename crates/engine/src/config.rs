@@ -228,7 +228,8 @@ impl HeroArmor {
     }
 }
 
-/// §8 #84: its hero's Armor (§4.4 step 2) by face and version (R1175000, R81): `normal` at 2, `embiggened` 4.
+/// §8 #84: its hero's Armor (§4.4 step 2) by face and version (R1175000, R81): `normal` at cost 2,
+/// `embiggened` at Embiggened cost 4.
 pub const HERO_ARMOR: HeroArmor = HeroArmor {
     base: HeroArmorPrice {
         normal: 2,
@@ -1465,7 +1466,7 @@ pub const MARKETPLACE_CREDITS_PER_MANA_PAST: i32 = 15;
 pub const MARKETPLACE_PRICE_BASE: i32 = 5;
 /// R1853002, R3047000: the price of a (0) card.
 pub const MARKETPLACE_ZERO_COST_PRICE: i32 = 8;
-/// R3951003: a rolled card's markup on the price above, in percent, to the nearest Credit ("~8% more").
+/// R3951003: a rolled card asks this percent of the price above, to the nearest Credit ("~8% more").
 pub const MARKETPLACE_MARKUP_PERCENT: i32 = 108;
 /// R3047001: a bought card's cost override (R65), as Credits paid for it.
 pub const MARKETPLACE_BOUGHT_COST: i32 = 0;

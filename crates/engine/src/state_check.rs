@@ -28,8 +28,8 @@ use crate::zones::{MoveResult, OffFieldZone, PlaceOnFieldOptions, ZoneSlot, live
 
 /// Every unit on the field: unit zone tops by lane, the Units carriers hold (R446), then Units in backrow
 /// zones (R1081000), collected from here, not `backrow_of`. A card dormant under a Stack is off the field
-/// (§3.2, R13, R174) and §4.5 step 1 skips it: it keeps its damage, cannot be marked (R90), and a buried
-/// Reborn card would return over its zone's card (R175).
+/// (§3.2, R13, R174) and §4.5 step 1 skips it: it keeps its damage and cannot be marked (R90). Collecting it
+/// would also let a buried Reborn card return over the card acting in its zone (R175).
 pub(crate) fn units_of(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     let side = &state.players[player];
     let mut units: Vec<CardInstance> = Vec::new();
@@ -1249,7 +1249,8 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
                 }
             };
         let mut collected = collect(sink, &remaining, DeathCause::Collected);
-        // R2783001: forget a spared unit's keyword.
+        // R2783001: every keyword, before the death pass: one for a unit a "would die" replacement spared
+        // says nothing of a later death; one a Death hook's hit records is the next pass's.
         sink.frontier.get_mut().death_via.clear();
 
         // Step 2: heroes.

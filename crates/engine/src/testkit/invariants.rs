@@ -3654,8 +3654,8 @@ fn card_label(state: &GameState, id: &str) -> String {
 ///   R1203): a joiner that cannot attack may stay and change the combat by its aura (R3550004), and the
 ///   forecast reads no hand or deck (R5344005);
 /// - a Unit target whose side reflects a strike back onto the attacker (§4.4 step 8a, R1849003);
-/// - a Unit target whose side reflects onto the attacker's hero while that side has a damage pool (R1849003,
-///   R3550004, R4221004);
+/// - a Unit target whose side reflects onto the attacker's hero while the attacker's side has a damage pool
+///   (R1849003, R3550004, R4221004);
 /// - attacker, Unit target or Cleave-struck unit (R4290000) with dormant (R1829000, R13) or held (R1850003)
 ///   cards it would bring in at the state check (R4221002);
 /// - a Unit the post-combat state check takes off (R4379000; §4.4 step 10, R3554008) with a dormant or held
