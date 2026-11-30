@@ -523,6 +523,7 @@
   "Filters · {count}": "筛选 · {count}",
   "Filters": "筛选",
   "Clear filters": "清除筛选",
+  "Excluding {name}": "排除{name}",
   "Set": "系列",
   "Type": "类型",
   "Tag": "标签",

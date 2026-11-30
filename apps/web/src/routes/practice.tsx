@@ -470,14 +470,18 @@ function PracticeScreen({
   // R634: and so are its game settings.
   useSettingsAccountSync(account);
 
-  const initial = useMemo(() => {
-    const stored = readStoredSetup();
-    return {
-      difficulty: params.difficulty ?? stored.difficulty ?? PRACTICE_DEFAULT_DIFFICULTY,
-      deck: params.deck ?? stored.deck ?? "random",
-      leanSet: stored.leanSet ?? null,
-    };
-  }, [params]);
+  const resolveInitial = useCallback(
+    (ignoreUrl: boolean) => {
+      const stored = readStoredSetup();
+      return {
+        difficulty: (ignoreUrl ? undefined : params.difficulty) ?? stored.difficulty ?? PRACTICE_DEFAULT_DIFFICULTY,
+        deck: (ignoreUrl ? undefined : params.deck) ?? stored.deck ?? "random",
+        leanSet: stored.leanSet ?? null,
+      };
+    },
+    [params],
+  );
+  const [initial, setInitial] = useState(() => resolveInitial(false));
 
   /** R668: the free game this device left in progress, read once; a URL that starts a game wins. */
   const [arrival] = useState(() => {
@@ -662,6 +666,13 @@ function PracticeScreen({
   const onStart = useCallback(
     (choice: PracticeSetupChoice) => {
       writeStoredSetup(choice.difficulty, choice.deck, choice.leanSet ?? null);
+      // The stored setup's mirror: the next setup screen mounts from this, and `onStart`
+      // is its only writer, so after a Start the stored setup wins over the URL.
+      setInitial({
+        difficulty: choice.difficulty,
+        deck: deckChoiceValue(choice.deck),
+        leanSet: choice.leanSet ?? null,
+      });
       dropSavedGame();
       launch(configFor(choice, params));
     },
