@@ -144,7 +144,7 @@ const NOT_PIECES: [&str; 15] = [
 /// 12 and 16), #4353 to 3, 5 and 7 (Radiant 6, 10 and 14), and Repeater v5's from 3 (Radiant 6) to 2
 /// (Radiant 4), and #4440 the Beams' to 2, 4 and 6 (Radiant 4, 8 and 12), and #4665 Beam v5's to 5
 /// (Radiant 10), and #4783 the Cannons' from 5, 7 and 9 (Radiant 10, 14 and 18) to 4, 6 and 8 (Radiant 8,
-/// 12 and 16).
+/// 12 and 16), and #5482 Repeater v4's from 2 (Radiant 4) to 1 (Radiant 2).
 const AIMED_WEAPONS: [(&str, &str, i32, i32); 9] = [
     ("stinkyscape-050", "Beam v3", 2, 4),
     ("stinkyscape-054", "Beam v4", 4, 8),
@@ -153,7 +153,7 @@ const AIMED_WEAPONS: [(&str, &str, i32, i32); 9] = [
     ("stinkyscape-056", "Cannon v4", 6, 12),
     ("stinkyscape-060", "Cannon v5", 8, 16),
     ("stinkyscape-051", "Repeater v3", 1, 2),
-    ("stinkyscape-055", "Repeater v4", 2, 4),
+    ("stinkyscape-055", "Repeater v4", 1, 2),
     ("stinkyscape-059", "Repeater v5", 2, 4),
 ];
 const FLAK_V5: &str = "stinkyscape-061";
@@ -1636,14 +1636,16 @@ fn repeater_uses_a_turn(def: &str, uses: i32) {
 }
 
 #[test]
-fn b19_repeater_v5_activates_4_times_a_turn_and_the_5th_is_refused() {
-    // Issue #4154 cut its Activate 4 to Activate 3, and issue #4353 put it back to Activate 4.
-    repeater_uses_a_turn("stinkyscape-059", 4);
+fn b19_r5482007_repeater_v5_activates_3_times_a_turn_and_the_4th_is_refused() {
+    // Issue #4154 cut its Activate 4 to Activate 3, issue #4353 put it back to Activate 4, and issue #5482
+    // cut it to Activate 3 again.
+    repeater_uses_a_turn("stinkyscape-059", 3);
 }
 
 #[test]
-fn b19_repeater_v4_activates_3_times_a_turn_and_the_4th_is_refused() {
-    repeater_uses_a_turn("stinkyscape-055", 3);
+fn b19_r5482007_repeater_v4_activates_4_times_a_turn_and_the_5th_is_refused() {
+    // Issue #5482 raised its Activate 3 to Activate 4.
+    repeater_uses_a_turn("stinkyscape-055", 4);
 }
 
 #[test]

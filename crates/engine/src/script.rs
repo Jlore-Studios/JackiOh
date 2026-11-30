@@ -912,6 +912,10 @@ pub struct StaticFlags {
     /// multiplier as ever (R3536003). Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endless_evolve: Option<bool>,
+    /// R5482005 (FvH #112 Jilliax Deluxe): "X can be 0": the least X its player may choose for it is
+    /// `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348; `play_choices::least_x`). Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x_can_be_zero: Option<bool>,
 }
 
 string_union! {

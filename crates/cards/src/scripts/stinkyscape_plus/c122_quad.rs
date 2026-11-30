@@ -1,12 +1,12 @@
 //! SPEC §8.12 S+ #122 Quad, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 3/12
+//! 3/9 (3/12 until issue #5482)
 //! **Tribute 1**
 //! **Can’t attack**
 //! **Can’t defend**
 //! **Flying**
 //! **End of turn:** Heal all allies 3 hp and deal 3 damage to all enemies
 //! \~\~\~
-//! 6/24
+//! 6/18 (6/24 until issue #5482)
 //! **Tribute 1**
 //! **Can’t attack**
 //! **Can’t defend**

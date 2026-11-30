@@ -343,6 +343,10 @@ pub const RADIANT_FALLBACK_FACTOR: i32 = 2;
 /// Heroic Power's X is its power's and never chosen (R43), so this does not reach it.
 pub const MIN_CHOSEN_X: i32 = 1;
 
+/// R5482005: the least X for an X-cost card whose face says its X can be 0 (`StaticFlags.x_can_be_zero`,
+/// FvH #112 Jilliax Deluxe), which R348's `MIN_CHOSEN_X` would refuse.
+pub const LEAST_X_CAN_BE_ZERO: i32 = 0;
+
 /// R25: KY's Math Equation; the index clamps at 11.
 pub const FIB: &[i32] = &[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
 
