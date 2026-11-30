@@ -22126,6 +22126,8 @@
       "verdict_rounds": 0
     },
     "5504": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-30T04:32:22Z",
@@ -22139,8 +22141,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; sed -n 1660,1730p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/acceptance.rs'\\ns=open(p).read()\\ns=s.replace('''/// Whether `signature` (a function's header, joined onto one line) looks a card up in a state: \u2026\n- Bash: {\"command\": \"sed -n 2003,2050p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/acceptance.rs'\\ns=open(p).read()\\ns=s.replace(''' \\\" find(state, id)\\\",\\n \\\"}\\\",\\n ]\\n .join(\\\"\\\\\\\\n\\\");\\n for dir in LOOKUP_READERS {\\n write(&f\u2026\n- said: Meanwhile, the rules files.\n- Bash: {\"command\": \"cd crates/engine/tests/rules; grep -nE \\\"fn (now|live_of|live_by_id|on_field_now|instance_in)\\\\(\\\" -B2 -A5 *.rs | head -120; grep -n \\\"harness\\\" balance_2727.rs cloaked.rs control_change\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501/crates/engine/tests/rules; sed -n 34,37p hero_power.rs; sed -n 18,22p rulings_a.rs; sed -n 23,27p rulings_b.rs; grep -n \\\"let live\\\\b\\\\|let mut \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501/crates/engine/tests/rules; python3 - <<'EOF'\\nimport re\\ndef edit(f, name, delete_re, imp):\\n s=open(f).read()\\n s,n=re.subn(delete_re,'',s,flag\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501/crates/engine/tests/rules; grep -n \\\"fn live(\\\" *.rs | grep -v fixtures\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501/crates/engine/tests/rules; python3 - <<'EOF'\\nimport re\\nfor f,pat in [('balance_2727.rs',r'/// The card as it stands now\\\\.\\\\nfn live\\\\(.*?\\\\n}\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; python3 - <<'EOF'\\np='crates/engine/tests/rules/fixtures/harness.rs'\\ns=open(p).read()\\ns=s.replace('''//! `events` and `rng`, and a card looku\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; timeout 580 cargo test -p jackioh-tools --test acceptance helpers_ 2>&1 | tail -15\", \"timeout\": 600000}\n- said: Scan tests pass. Now the rules tests and clippy.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; (timeout 590 cargo test -p jackioh-engine --features testkit --test 'rules*' 2>&1 | grep -E \\\"^(test result|error|warning)|FAILED|failed\\\" | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; (timeout 590 cargo test -p jackioh-engine --features testkit --test 'rules*' --no-run 2>&1 | grep -E \\\"^error\\\" -A8 | head -60)\", \"timeout\": 60\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; (timeout 590 cargo test -p jackioh-engine --features testkit --test 'rules*' --no-run 2>&1 | tail -40)\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; sed -n 806,840p crates/engine/tests/rules/rulings_b.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; f=crates/engine/tests/rules/rulings_b.rs; sed -i '811,813{s/let mut live = live(/let mut held = live(/;s/&mut live)/\\\\&mut held)/;s/&live)/\\\\&h\u2026\n- said: Now clippy, fmt, the acceptance test, and the \"put one back\" check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; cargo fmt --check && echo FMT_OK; (timeout 590 cargo clippy -p jackioh-tools -p jackioh-engine --all-targets --features jackioh-engine/testkit \u2026\n- said: Clippy is clean. Now I'll plant a copy to check that the scan catches it, then remove it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; f=crates/engine/tests/rules/balance_2727.rs; cp $f /tmp/bal.bak; printf '\\\\nfn now(state: &GameState, id: &str) -> CardInstance {\\\\n must(find_\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the engine's rules tests read a card through the harness's live, and the shared-helper check catches a lookup copy that hands the card back by value\"} --> The shared-helper check now catches a card-lookup copy that hands the card back by value, and the \u2026"
       },
       "issue": 5501,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T05:47:45Z",
         "from_run": "46353901253",
         "gates": [
           {
@@ -22232,7 +22237,11 @@
         "source": "build",
         "until": "2026-11-30T06:15:46Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-11-30T05:45:46Z",
+      "run_id": "pending:e136e204-1796017637",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22251,6 +22260,9 @@
         "provider": "claude-8",
         "run": "46353901253"
       },
+      "started_at": "2026-11-30T05:47:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22264,9 +22276,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T05:47:03Z",
+    "at": "2026-11-30T05:47:45Z",
     "url": "",
-    "what": "review #5495 on muse"
+    "what": "review #5504 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-30T05:35:13Z",
