@@ -22617,9 +22617,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-11-30T10:14:39Z",
-      "owner_why": "it plans it",
+      "owner": "muse",
+      "owner_since": "2026-11-30T10:40:13Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-11-30T15:00:00Z; it can start again only in 3h 19m, more than the 120 minutes an item waits for its owner",
       "paused": {
         "at": "2026-11-30T10:35:27Z",
         "interrupt": "usage",
@@ -22631,13 +22631,13 @@
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-6",
+      "provider": "muse",
       "queued_at": "2026-11-30T10:10:39Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "46400071017",
-      "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T10:26:42Z",
+      "run_id": "pending:b34dadbe-1796035175",
+      "runs_on": "night-vm-muse-fill",
+      "started_at": "2026-11-30T10:40:13Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -22646,9 +22646,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T10:39:18Z",
+    "at": "2026-11-30T10:40:13Z",
     "url": "",
-    "what": "plan #5535 on claude-4"
+    "what": "build #5536 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T10:22:13Z",
