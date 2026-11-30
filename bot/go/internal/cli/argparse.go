@@ -2,12 +2,11 @@ package cli
 
 // The command line's parser: argparse (Python 3.13) as far as `parser()` uses it, so a person or a
 // workflow sees the same thing: `-h`/`--help` prints the help and exits 0; a missing command or
-// required argument, a bad choice, a value that is not an int, an option that wants a value and
-// has none, an ambiguous abbreviation or an argument nobody takes prints the usage and
-// `<prog>: error: …` to stderr and exits 2. Options may be abbreviated to any unique prefix, take
-// their value as `--flag value` or `--flag=value`, and `--` ends them. The help is formatted as
-// argparse's HelpFormatter formats it off a terminal (80 columns, so 78 wide), with textwrap's
-// rules for where a line may break.
+// required argument, a bad choice, a non-int value, an option with no value, an ambiguous
+// abbreviation or an argument nobody takes prints the usage and `<prog>: error: …` to stderr and
+// exits 2. Options may be abbreviated to any unique prefix, take `--flag value` or `--flag=value`,
+// and `--` ends them. The help is formatted as argparse's HelpFormatter does off a terminal
+// (78 wide), with textwrap's rules for where a line may break.
 
 import (
 	"fmt"
@@ -18,8 +17,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// helpWidth is HelpFormatter's width: `shutil.get_terminal_size()` falls back to 80 columns when
-// no terminal (and no COLUMNS) says otherwise, less 2.
+// helpWidth is HelpFormatter's width: 80 columns without a terminal, less 2.
 const helpWidth = 78
 
 type actionKind int
@@ -32,7 +30,6 @@ const (
 	kindChoice // a subparser's line in its parent's help (`_ChoicesPseudoAction`)
 )
 
-// The nargs the harness's arguments have.
 const (
 	nargsOne    = ""     // None: one value
 	nargsZero   = "0"    // store_true and help
@@ -60,7 +57,6 @@ type subParser struct {
 	parser *ArgumentParser
 }
 
-// ArgumentParser is argparse.ArgumentParser, as far as the harness uses it.
 type ArgumentParser struct {
 	Prog        string
 	Description string
@@ -69,7 +65,6 @@ type ArgumentParser struct {
 	options     map[string]*argAction
 }
 
-// newParser is ArgumentParser(prog=prog, description=description), with its `-h, --help`.
 func newParser(prog, description string) *ArgumentParser {
 	p := &ArgumentParser{Prog: prog, Description: description, options: map[string]*argAction{}}
 	p.add(&argAction{dest: "help", flags: []string{"-h", "--help"}, kind: kindHelp, nargs: nargsZero,
@@ -91,31 +86,26 @@ func destOf(flag string) string {
 	return strings.ReplaceAll(strings.TrimLeft(flag, "-"), "-", "_")
 }
 
-// flag is add_argument(flag, action="store_true", help=help).
 func (p *ArgumentParser) flag(flag, help string) *argAction {
 	return p.add(&argAction{dest: destOf(flag), flags: []string{flag}, kind: kindStoreTrue,
 		nargs: nargsZero, def: false, help: help})
 }
 
-// option is add_argument(flag, default=def, help=help): one value, a string.
 func (p *ArgumentParser) option(flag string, def any, help string) *argAction {
 	return p.add(&argAction{dest: destOf(flag), flags: []string{flag}, kind: kindStore,
 		nargs: nargsOne, def: def, help: help})
 }
 
-// positional is add_argument(dest[, nargs="*"]).
 func (p *ArgumentParser) positional(dest, nargs string) *argAction {
 	a := &argAction{dest: dest, kind: kindStore, nargs: nargs}
 	a.required = nargs == nargsOne
 	return p.add(a)
 }
 
-// subparsers is add_subparsers(dest=dest, required=required).
 func (p *ArgumentParser) subparsers(dest string, required bool) *argAction {
 	return p.add(&argAction{dest: dest, kind: kindSubparsers, nargs: nargsParser, required: required})
 }
 
-// addParser is add_parser(name, help=help): its prog is the parent's and the name.
 func (a *argAction) addParser(parent *ArgumentParser, name, help string) *ArgumentParser {
 	sub := newParser(parent.Prog+" "+name, "")
 	a.subs = append(a.subs, &subParser{name: name, help: help, parser: sub})
@@ -123,8 +113,7 @@ func (a *argAction) addParser(parent *ArgumentParser, name, help string) *Argume
 	return sub
 }
 
-// exitError is SystemExit from parse_args: the help (code 0, on stdout) or an error (code 2, the
-// usage and the message on stderr).
+// exitError is SystemExit from parse_args: the help (code 0, stdout) or an error (code 2, stderr).
 type exitError struct {
 	code   int
 	stdout string
@@ -134,7 +123,6 @@ type exitError struct {
 // unrecognized is `_UNRECOGNIZED_ARGS_ATTR`: what a subparser left, for the top parser to report.
 const unrecognized = "\x00unrecognized"
 
-// parse is parse_args: the namespace, or the exit argparse would have taken.
 func (p *ArgumentParser) parse(argv []string) (ns map[string]any, exit *exitError) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -153,7 +141,6 @@ func (p *ArgumentParser) parse(argv []string) (ns map[string]any, exit *exitErro
 	return ns, nil
 }
 
-// fail is error(): the usage and the message on stderr, exit 2.
 func (p *ArgumentParser) fail(message string) {
 	panic(&exitError{code: 2, stderr: p.formatUsage() + p.Prog + ": error: " + message + "\n"})
 }
@@ -168,7 +155,6 @@ func actionName(a *argAction) string {
 	return a.dest
 }
 
-// argumentError is str(ArgumentError(action, message)).
 func argumentError(a *argAction, message string) string {
 	if a == nil {
 		return message
@@ -176,7 +162,6 @@ func argumentError(a *argAction, message string) string {
 	return "argument " + actionName(a) + ": " + message
 }
 
-// parseKnownArgs is parse_known_args (`_parse_known_args2`): defaults first, then the arguments.
 func (p *ArgumentParser) parseKnownArgs(args []string, ns map[string]any) []string {
 	for _, a := range p.actions {
 		if a.kind == kindHelp {
@@ -194,7 +179,6 @@ func (p *ArgumentParser) parseKnownArgs(args []string, ns map[string]any) []stri
 	return extras
 }
 
-// optTuple is one of `_parse_optional`'s (action, option_string, sep, explicit_arg).
 type optTuple struct {
 	action      *argAction
 	option      string
@@ -206,7 +190,6 @@ func strp(s string) *string { return &s }
 
 var negativeNumber = regexp.MustCompile(`^-\d+$|^-\d*\.\d+$`)
 
-// parseOptional is _parse_optional: nil for a positional, else what it may be.
 func (p *ArgumentParser) parseOptional(arg string) []optTuple {
 	if arg == "" || arg[0] != '-' {
 		return nil
@@ -234,7 +217,6 @@ func (p *ArgumentParser) parseOptional(arg string) []optTuple {
 	return []optTuple{{nil, arg, nil, nil}}
 }
 
-// optionTuples is _get_option_tuples: the options `arg` abbreviates.
 func (p *ArgumentParser) optionTuples(arg string) []optTuple {
 	var out []optTuple
 	prefix, explicit, found := strings.Cut(arg, "=")
@@ -508,7 +490,6 @@ func (p *ArgumentParser) getValues(a *argAction, args []string) any {
 	return args
 }
 
-// getValue is _get_value: the string, or with type=int its int().
 func (p *ArgumentParser) getValue(a *argAction, s string) any {
 	if !a.isInt {
 		return s
@@ -567,8 +548,7 @@ func (p *ArgumentParser) call(a *argAction, ns map[string]any, values any) {
 	}
 }
 
-// cleanHelp is the end of HelpFormatter.format_help: runs of blank lines to one, and one newline
-// at the end.
+// cleanHelp is the end of HelpFormatter.format_help: runs of blank lines to one, one final newline.
 func cleanHelp(text string) string {
 	for strings.Contains(text, "\n\n\n") {
 		text = strings.ReplaceAll(text, "\n\n\n", "\n\n")
@@ -580,7 +560,6 @@ func (p *ArgumentParser) formatUsage() string {
 	return cleanHelp("usage: " + p.usage() + "\n\n")
 }
 
-// metavar is _metavar_formatter's one name.
 func metavar(a *argAction, def string) string {
 	if a.metavar != "" {
 		return a.metavar
@@ -602,7 +581,6 @@ func formatArgs(a *argAction, def string) string {
 	return m
 }
 
-// usagePart is one action's part of the usage (`_get_actions_usage_parts`).
 func usagePart(a *argAction) string {
 	if len(a.flags) == 0 {
 		return formatArgs(a, a.dest)
@@ -617,7 +595,6 @@ func usagePart(a *argAction) string {
 	return part
 }
 
-// usage is _format_usage after its prefix, wrapped as argparse wraps it.
 func (p *ArgumentParser) usage() string {
 	const prefix = "usage: "
 	var optionals, positionals []*argAction
@@ -701,7 +678,6 @@ func invocation(a *argAction) string {
 	return strings.Join(a.flags, ", ") + " " + formatArgs(a, strings.ToUpper(a.dest))
 }
 
-// subactions is _iter_indented_subactions: a subparsers action's lines, one per subparser.
 func subactions(a *argAction) []*argAction {
 	var out []*argAction
 	for _, s := range a.subs {
@@ -786,22 +762,16 @@ func collapse(text string) string {
 	return strings.Join(strings.FieldsFunc(text, isTextWrapSpace), " ")
 }
 
-// splitHelpLines is _split_lines: textwrap.wrap of the collapsed text.
 func splitHelpLines(text string, width int) []string { return wrap(collapse(text), width) }
 
-// fillText is _fill_text with no indent: textwrap.fill of the collapsed text.
 func fillText(text string, width int) string { return strings.Join(wrap(collapse(text), width), "\n") }
 
-// isTextWrapSpace is textwrap's `_whitespace` (and re.ASCII's `\s`).
 func isTextWrapSpace(r rune) bool { return strings.ContainsRune("\t\n\x0b\x0c\r ", r) }
 
-// isLetter is `[^\d\W]`.
 func isLetter(r rune) bool { return py.IsWord(r) && !unicode.IsDigit(r) }
 
-// isWordPunct is `[\w!"\'&.,?]`.
 func isWordPunct(r rune) bool { return py.IsWord(r) || strings.ContainsRune(`!"'&.,?`, r) }
 
-// dashes is how many `-` start rs[i:].
 func dashes(rs []rune, i int) int {
 	n := 0
 	for i+n < len(rs) && rs[i+n] == '-' {
@@ -810,7 +780,6 @@ func dashes(rs []rune, i int) int {
 	return n
 }
 
-// emDashAt is `-{2,}(?=\w)` at rs[i:].
 func emDashAt(rs []rune, i int) int {
 	n := dashes(rs, i)
 	if n >= 2 && i+n < len(rs) && py.IsWord(rs[i+n]) {
@@ -819,9 +788,8 @@ func emDashAt(rs []rune, i int) int {
 	return 0
 }
 
-// splitChunks is TextWrapper._split with break_on_hyphens: `wordsep_re.split(text)`, without its
-// empty strings. Each chunk is a run of whitespace, an em-dash between words, or a word, cut after
-// a hyphen between letters.
+// splitChunks is TextWrapper._split with break_on_hyphens, without its empty strings: each chunk
+// is whitespace, an em-dash between words, or a word cut after a hyphen between letters.
 func splitChunks(text string) []string {
 	rs := []rune(text)
 	var chunks []string
@@ -854,7 +822,6 @@ func splitChunks(text string) []string {
 				end = j + 1
 				break
 			}
-			// end of word
 			if j == len(rs) || isTextWrapSpace(rs[j]) {
 				end = j
 				break
@@ -871,7 +838,6 @@ func splitChunks(text string) []string {
 	return chunks
 }
 
-// wrap is textwrap.wrap(text, width) with TextWrapper's defaults.
 func wrap(text string, width int) []string {
 	chunks := splitChunks(text)
 	var lines []string
