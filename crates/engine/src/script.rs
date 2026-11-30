@@ -119,12 +119,18 @@ pub struct EffectContext<'a> {
     /// Classic #22 Mid Runner's "If you had 4 or more mana when you played this": the mana as the play or
     /// cast began (§10.5 step 1), on its own Cry and continuations (`resolve::MANA_BEFORE_PLAY_KEY`).
     pub mana_before_play: Option<i32>,
+    /// R5432000: where this list's span of the step's events begins in the fuzz monitor's run record
+    /// (`testkit::seams::open_span`), closed as the context drops; `None` while no record is open.
+    #[cfg(feature = "testkit")]
+    pub(crate) run_from: Option<usize>,
 }
 
 impl<'a> EffectContext<'a> {
     /// A context with every fact of the run at rest, for tests; the engine's is `resolve::make_context`.
     pub fn new(sink: EngineSink<'a>, controller: PlayerId) -> EffectContext<'a> {
         let events_from = sink.events.len();
+        #[cfg(feature = "testkit")]
+        let run_from = crate::testkit::seams::open_span(&sink);
         EffectContext {
             sink,
             events_from,
@@ -144,6 +150,8 @@ impl<'a> EffectContext<'a> {
             embiggened: false,
             data: IndexMap::new(),
             mana_before_play: None,
+            #[cfg(feature = "testkit")]
+            run_from,
         }
     }
 
@@ -157,6 +165,17 @@ impl<'a> EffectContext<'a> {
             return Some(snapshot);
         }
         crate::state::find_instance(self.sink.state, &snapshot.id).or(Some(snapshot))
+    }
+}
+
+/// R5432000: the events pushed while the context lived were its card's, for the fuzz monitor's run
+/// record; the card is read as the list ends, a continuation's `def_id` and `radiant` set by then.
+#[cfg(feature = "testkit")]
+impl Drop for EffectContext<'_> {
+    fn drop(&mut self) {
+        if let Some(from) = self.run_from.take() {
+            crate::testkit::seams::close_card_span(self, from);
+        }
     }
 }
 
@@ -912,6 +931,10 @@ pub struct StaticFlags {
     /// multiplier as ever (R3536003). Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endless_evolve: Option<bool>,
+    /// R5482005 (FvH #112 Jilliax Deluxe): "X can be 0": the least X its player may choose for it is
+    /// `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348; `play_choices::least_x`). Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x_can_be_zero: Option<bool>,
 }
 
 string_union! {

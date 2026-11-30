@@ -14,6 +14,7 @@
 // `chat` and `friends` pushes go to their listeners (`onChatPush`, `onFriendsPush`): an open chat and an
 // open friends list read again; its `lobby` and `lobbyInvite` pushes go to `onLobbyPush` and
 // `onLobbyInvitePush` (R3730000, R3730005): an open lobby reads again, and an invite shows a toast.
+// A `lobbyInviteGone` push (R5476000) drops a held invite whose lobby closed or started.
 // R3576000: a tab hidden for `HIDDEN_QUIET_MS` closes its socket, so the server can sleep, and the poll
 // takes over as for any drop (paused while hidden, R3205000); it opens again when the tab shows.
 // R4039000: the read also counts the notification feed's unread rows (`notificationsUnread`), and the socket's
@@ -84,6 +85,7 @@ const chatListeners = new Set<(friendId: string) => void>();
 const friendsListeners = new Set<() => void>();
 const lobbyListeners = new Set<(code: string) => void>();
 const lobbyInviteListeners = new Set<(invite: LobbyInvite) => void>();
+const lobbyInviteGoneListeners = new Set<(code: string) => void>();
 const notificationListeners = new Set<(notification: FeedNotification) => void>();
 
 /** R3730005: a friend's invite into their private lobby, as the `lobbyInvite` frame carries it. */
@@ -191,6 +193,9 @@ function onPush(push: SocialPush): void {
       return;
     case "lobbyInvite":
       for (const listener of [...lobbyInviteListeners]) listener({ code: push.code, format: push.format, from: push.from });
+      return;
+    case "lobbyInviteGone":
+      for (const listener of [...lobbyInviteGoneListeners]) listener(push.code);
       return;
     case "notification":
       for (const listener of [...notificationListeners]) listener(push.notification);
@@ -302,6 +307,14 @@ export function onLobbyInvitePush(listener: (invite: LobbyInvite) => void): () =
   lobbyInviteListeners.add(listener);
   return () => {
     lobbyInviteListeners.delete(listener);
+  };
+}
+
+/** R5476000: calls `listener` with the code of each held lobby invite the socket says is gone; returns its unsubscribe. */
+export function onLobbyInviteGonePush(listener: (code: string) => void): () => void {
+  lobbyInviteGoneListeners.add(listener);
+  return () => {
+    lobbyInviteGoneListeners.delete(listener);
   };
 }
 

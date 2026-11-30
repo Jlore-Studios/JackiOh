@@ -13,6 +13,7 @@ import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POS
 
 import { MATCH_RANKS_READ_ATTEMPTS, MATCH_RANKS_RETRY_MS } from "../game/config.ts";
 import { resetProficiencySyncForTests, useProficiencyAccountSync, type ProficiencyAccountApi } from "../cards/proficiencySync.ts";
+import { __resetWalletForTests } from "../economy/wallet.ts";
 import type { Account } from "../net/gate.ts";
 
 import { VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
@@ -102,6 +103,8 @@ function pushView(view: PlayerView): void {
 
 beforeEach(() => {
   sockets = [];
+  // R5489000: the paid-game announcement dedupes by game id for the page's lifetime; a new test is a new page.
+  __resetWalletForTests();
   vi.stubGlobal(
     "fetch",
     vi.fn(() =>

@@ -189,6 +189,7 @@ mod tests {
             last: first.to_string(),
             live,
             iteration: "v1".to_string(),
+            iteration_sort: (1, 0, String::new()),
             patches: 1,
             first_shipped: None,
             games,

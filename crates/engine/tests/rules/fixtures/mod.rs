@@ -61,6 +61,7 @@ pub mod prompts;
 pub mod quests;
 pub mod resources;
 pub mod rng_child;
+pub mod run_record;
 pub mod scripts;
 pub mod slumber;
 pub mod spell_power;

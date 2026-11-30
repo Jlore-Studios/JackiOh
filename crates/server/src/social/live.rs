@@ -10,7 +10,7 @@
 //! so a session the provider ended (R194) or an account banned meanwhile is cut off as a polling tab
 //! would be refused.
 //!
-//! The server sends six frames, each only what its account may read:
+//! The server sends seven frames, each only what its account may read:
 //! - `{type: "social", incoming, outgoing, unread, dailyWaiting, notificationsUnread}`: `GET
 //!   /api/social`'s own body for the socket's account (`social_snapshot`), on connect, after every
 //!   change to its challenges, unread counts, daily games (#3727) or notification feed (R4039000),
@@ -23,6 +23,7 @@
 //!   the tab reads the lobby itself;
 //! - `{type: "lobbyInvite", code, format, from}`: a friend invites it into their lobby (R3730005), a
 //!   live toast; the feed keeps it too (R4039000);
+//! - `{type: "lobbyInviteGone", code}`: a lobby `code` whose invite the account holds closed or started (R5476000);
 //! - `{type: "notification", notification}`: a row of its notification feed, as it is written
 //!   (R4039000), as `GET /api/notifications` lists it.
 //!
@@ -262,6 +263,12 @@ pub fn nudge_lobby(app: &App, ids: &[&str], code: &str) {
     for id in ids {
         send_to(app, id, &frame);
     }
+}
+
+/// R5476000: lobby `code` closed or started, so `to`'s held invite for it is gone.
+pub fn send_lobby_invite_gone(app: &App, to: &str, code: &str) {
+    let frame = json!({ "type": "lobbyInviteGone", "code": code }).to_string();
+    send_to(app, to, &frame);
 }
 
 /// R3730005: `from` invites `to` into lobby `code` of `format` (`"duel"` or `"coop"`), a live toast
