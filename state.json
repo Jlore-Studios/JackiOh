@@ -22292,6 +22292,14 @@
       "started_at": "2026-11-30T07:27:35Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5516": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-30T06:07:26Z",
+      "issue": 5500,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
