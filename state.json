@@ -23030,6 +23030,9 @@
           "claude": "strong"
         }
       }
+    },
+    "5548": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47088,6 +47091,13 @@
         "at": "2026-11-30T10:10:36Z",
         "number": 5536,
         "title": "Patch: a daily board's Next game skips a game already lost on time, as the Daily badge does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-30T15:06:08Z",
+        "number": 5548,
+        "title": "Patch: a daily game's turn is pushed and emailed once, even when it passes while the hourly sweep runs",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
