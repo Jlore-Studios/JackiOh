@@ -22531,15 +22531,27 @@
       "taken_asks": []
     },
     "5535": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "gpt",
+      "owner_since": "2026-11-30T10:13:45Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "gpt",
       "queued_at": "2026-11-30T10:10:29Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:6c34d8d8-1796033588",
+      "runs_on": "night-vm-gpt",
+      "started_at": "2026-11-30T10:13:45Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "5536": {
       "failures": 0,
@@ -22555,9 +22567,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T10:12:53Z",
+    "at": "2026-11-30T10:13:45Z",
     "url": "",
-    "what": "build #5532 on muse"
+    "what": "plan #5535 on gpt"
   },
   "last_sweep": {
     "at": "2026-11-30T10:00:00Z",
