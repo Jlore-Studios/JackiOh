@@ -20838,9 +20838,13 @@
     "what": "suggestions (server) on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-29T23:51:33Z",
+    "at": "2026-11-29T23:58:06Z",
     "notes": [
-      "delivered suggest on claude-8 (run 46324247052): suggested"
+      "delivered suggest on claude-6 (run 46325026539): suggested",
+      "delivered suggest on claude-6 (run 46324926717): suggested",
+      "started suggest on claude-6 (run 46326270234)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21546,7 +21550,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-29T23:51:33Z",
+  "loop_tick": "2026-11-29T23:58:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
