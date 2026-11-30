@@ -3,7 +3,7 @@
 //!   Radiant: "Add {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources} to
 //!            your hand." — 3
 //!
-//! S #62 Miner v1's gain, the declared `resources` times (R386): each Resource rolled by the rarity table
+//! S #62 Miner mk1's gain, the declared `resources` times (R386): each Resource rolled by the rarity table
 //! as it is gained (R1840002) into its caster's hand, a Resource being a hand card (R2250000); a full
 //! hand burns the rest, each still rolled. The Radiant face's are Radiant.
 

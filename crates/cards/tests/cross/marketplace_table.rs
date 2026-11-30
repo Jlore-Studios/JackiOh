@@ -160,11 +160,11 @@ fn r1881006_each_named_pool_is_the_kind_st3_names() {
         card_def(id).name.starts_with("Warp Disruptor")
     });
     assert_eq!(MARKETPLACE_WARP_DISRUPTORS.len(), 2);
-    named(MARKETPLACE_PROBE_MK1, "Scanning Probe Mk1", &|id| {
-        card_def(id).name == "Scanning Probe Mk1"
+    named(MARKETPLACE_PROBE_MK1, "Scanning Probe mk1", &|id| {
+        card_def(id).name == "Scanning Probe mk1"
     });
-    named(MARKETPLACE_PROBE_MK2, "Scanning Probe Mk2", &|id| {
-        card_def(id).name == "Scanning Probe Mk2"
+    named(MARKETPLACE_PROBE_MK2, "Scanning Probe mk2", &|id| {
+        card_def(id).name == "Scanning Probe mk2"
     });
     let drone_cores = pool(MARKETPLACE_DRONE_CORES);
     let drone_cores: Vec<&str> = drone_cores.iter().map(String::as_str).collect();

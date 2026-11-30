@@ -16,7 +16,7 @@ const NAMES_A_HELD_CARD: &[&str] = &[
     "stinkyscape-008", // Conjure Rosemary Triscuit: "Shuffle a Wardrum into your deck."
     "stinkyscape-095", // Vanguard Coalition: "Add a Scornboi, Ocean Tsunami, Tylannt, … to your hand."
     "stinkyscape-159", // ETHICS: "Add an iKwzki, Shockwave447, xxFreshJack, … Tylannt to your hand."
-    "stinkyscape-160", // Golden Accord: "Add a Paragon Mk1, Paragon Mk2, Paragon-X and Falcon …"
+    "stinkyscape-160", // Golden Accord: "Add a Paragon mk1, Paragon mk2, Paragon-X and Falcon …"
     "stinkyscape-162", // Star-jumper Core: "Add a Badger, Honey Badger, Ozark, Orca and Galaxy …"
     // YileGPT Prime, a token: "Cry: … summon Claude's Datacenters". A random game reaches it as a
     // Marketplace buy at (0) since #3047 (R3047001).

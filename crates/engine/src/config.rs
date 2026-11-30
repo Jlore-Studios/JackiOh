@@ -1618,9 +1618,9 @@ pub const MARKETPLACE_WEAPONS: MarketPool = MarketPool::Tagged {
 };
 /// R1881006: both Warp Disruptors (Stinkyscape #23, #24).
 pub const MARKETPLACE_WARP_DISRUPTORS: &[&str] = &["stinkyscape-023", "stinkyscape-024"];
-/// R1881006: Scanning Probe Mk1 (Stinkyscape #166), a lot of its own.
+/// R1881006: Scanning Probe mk1 (Stinkyscape #166), a lot of its own.
 pub const MARKETPLACE_PROBE_MK1: &[&str] = &["stinkyscape-166"];
-/// R1881006: Scanning Probe Mk2 (Stinkyscape #167), a lot of its own.
+/// R1881006: Scanning Probe mk2 (Stinkyscape #167), a lot of its own.
 pub const MARKETPLACE_PROBE_MK2: &[&str] = &["stinkyscape-167"];
 /// R3869004: the Drone Cores lot, Stinkyscape's Drone Core-tagged cards (#27 to #36). Named by id
 /// through v0.6.2b.

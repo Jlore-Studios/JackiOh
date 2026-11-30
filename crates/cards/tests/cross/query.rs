@@ -1095,7 +1095,7 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
         // R1857000: and since its release, the Stinkyscape set's #77 Yuma, #112 Job Application, #145
         // Fortify Flesh, #153 Stimmycheck and its two Scanning Probes, #166 and #167; and since #2521
         // its three Flaks, #53, #57 and #61, whose Radiant faces print Lucky 1 (R2521001); and since #5382 its
-        // Miners v3 to v5, #64 to #66, which print Lucky (R5382003).
+        // Miners mk3 to mk5, #64 to #66, which print Lucky (R5382003).
         pool.extend(landed(&[
             "stinkyscape-053",
             "stinkyscape-057",

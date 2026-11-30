@@ -97,7 +97,7 @@ fn rarity_rank(state: &GameState, def_id: Option<&str>) -> Option<usize> {
     PrintedRarity::ALL.iter().position(|each| *each == rarity)
 }
 
-/// R5382003 (Stinkyscape #64 to #66, the Miners v3 to v5, since issue #5382): a Resource rolled as
+/// R5382003 (Stinkyscape #64 to #66, the Miners mk3 to mk5, since issue #5382): a Resource rolled as
 /// `roll_resource_unique` rolls it, Lucky X rolling X more times (§6.1) and keeping the rarest, the
 /// earlier roll on a tie; below 0, keeping the commonest. Each roll reads the run's tally as it was, and
 /// only the kept one counts in it (R3563000). With no Lucky it is the one roll.

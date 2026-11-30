@@ -105,6 +105,12 @@ Meditative+ (patch v0.3.15) has its own, recorded in [[§8.9]]'s intro and [[R11
 | M+ #26 Scratch Pad | No rarity | Mythic, as M #17 True Craft a Card ([[R1178002]]) |
 | M+ #4 "add deal" and "Jlockheed", M+ #12 "unit the start", "Spell damage" throughout | Typos | Read as meant: "deal", the tag Jlockeed ([[R278]]), "until the start", the keyword Spell Damage |
 
+The cards that come in marks (issue #5519) have one, recorded under [[R5519000]]:
+
+| Card | Issue in source | Catalog value used here |
+| --- | --- | --- |
+| S #50–#66, S #72, S #73, S #166, S #167, S+ #8–#10, S+ #14, S+ #143–#148, IA #9 | A mark written four ways (`Beam v3`, `Paragon Mk1`, `Hull Repairer mk2`, `Heavy Lifter Mk.II`), and S+ #14 named Hull Repairer, with no mark, beside #15 Hull Repairer mk2 | `<Name> mk<N>`, a lowercase `mk` and a numeral: Beam mk3, Miner mk1, Paragon mk1, Scanning Probe mk1, Drone Assembler mk3, **Hull Repairer mk1**, Fire Beam mk3, Scourge Mortar mk3, Heavy Lifter mk2; the texts that name one say it so ([[R5519000]]) |
+
 ### 5.4 Printed text
 
 How a face's words are written, so the same effect reads the same on every card and every term bolds and shows its rule ([[R910000]]). [[R366]] is the shape (the keyword line first, each labeled ability on a line of its own, a full stop at the end of every other line), [[R432]] the words for a cost, and this section the conventions a sweep holds every English face to ([[R3941000]]):

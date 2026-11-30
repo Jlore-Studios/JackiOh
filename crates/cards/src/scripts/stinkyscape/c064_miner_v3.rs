@@ -1,4 +1,4 @@
-//! Stinkyscape #64 Miner v3 (SPEC §8.10 row 64). Unit 0/4 → 0/8, cost 2, Rare.
+//! Stinkyscape #64 Miner mk3 (SPEC §8.10 row 64). Unit 0/4 → 0/8, cost 2, Rare.
 //!   Base:    "Starship Piece, Lucky 1
 //!            Activate: Gain a random Stinkyscape Resource."
 //!   Radiant: "Starship Piece, Lucky 1
@@ -72,7 +72,7 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// Stinkyscape #64 Miner v3 — SPEC §8.10 row 64, BUILD M12 row S 64 (R1840001, R1840002, R2250000).
+// Stinkyscape #64 Miner mk3 — SPEC §8.10 row 64, BUILD M12 row S 64 (R1840001, R1840002, R2250000).
 #[cfg(test)]
 mod tests {
     use super::ID;

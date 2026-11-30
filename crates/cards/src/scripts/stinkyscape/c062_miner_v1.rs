@@ -1,4 +1,4 @@
-//! Stinkyscape #62 Miner v1 (SPEC §8.10 row 62). Unit 0/1 → 0/2, cost 0, Common.
+//! Stinkyscape #62 Miner mk1 (SPEC §8.10 row 62). Unit 0/1 → 0/2, cost 0, Common.
 //!   Base:    "Starship Piece
 //!            Activate: Gain a random Stinkyscape Resource. Has an extra turn cooldown."
 //!   Radiant: "Starship Piece
@@ -56,7 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #62 Miner v1 — SPEC §8.10 row 62, BUILD M12 row S 62 (R1840001, R1840002, R1841000,
+// Stinkyscape #62 Miner mk1 — SPEC §8.10 row 62, BUILD M12 row S 62 (R1840001, R1840002, R1841000,
 // R2250000).
 #[cfg(test)]
 mod tests {

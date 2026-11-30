@@ -1006,7 +1006,7 @@ begin
   end;
   delete from public.cards where id in ('check18-probe', 'check18-probe-quest', 'check18-probe-token');
 
-  -- Rows as `seed-catalog` writes Stinkyscape #27 Drone Core I, a Drone Core Spell, #50 Beam v3, a
+  -- Rows as `seed-catalog` writes Stinkyscape #27 Drone Core I, a Drone Core Spell, #50 Beam mk3, a
   -- Weapon Unit, #91 The Propagation's Wasp, a Swarm Unit, and #137.1 Land Doctrine, a War
   -- Doctrine token, are admitted (R1857000).
   begin

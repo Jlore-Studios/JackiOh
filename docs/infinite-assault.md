@@ -367,7 +367,7 @@ twice", and #18's cost cut labelled "Aura:". §8.13 holds the text.
 - **#6 Hotfix** — (1) Spell, Common. Give a friendly Unit +2/+2. If it's Created, draw a card. *Radiant:* +4/+4 and Divine Shield; if it's Created, draw a card.
 - **#7 Bulk Order** — (2) Spell, Common. Summon three Drones. *Radiant:* Summon three Radiant Drones with Rush.
 - **#8 Firing Solution** — (1) Spell, Common. Deal 3 damage to a Unit. If it dies, add a random Infinite Assault Spell to your hand. *Radiant:* Deal 6 damage …
-- **#9 Heavy Lifter Mk.II** — (3) Unit, Common, 5/7. Taunt. Cry: Give your other Created Units +1/+1. *Radiant:* 10/14. … +2/+2.
+- **#9 Heavy Lifter mk2** — (3) Unit, Common, 5/7. Taunt. Cry: Give your other Created Units +1/+1. *Radiant:* 10/14. … +2/+2.
 - **#10 Assault Carrier** — (4) Unit, Common, 7/8. Death: Summon two Drone Escorts. *Radiant:* 14/16. Death: Summon two Radiant Drone Escorts.
   - **#10.1 Drone Escort** — token, (2) Unit, 3/3.
 - **#11 Quickgen Turret** — (2) Unit, Rare, 2/5. Ranged. Start of turn: Deal 1 damage to a random enemy for each Created card in your hand. *Radiant:* 4/10. … 2 damage …

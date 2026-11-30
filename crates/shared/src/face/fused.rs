@@ -1,6 +1,6 @@
 //! What a fused definition is made of, for how its card is named (R3045000, issue #3045). The engine's Fuse
 //! (`crates/engine/src/subsystems/fuse.rs` `build_def`) unions the ingredients' tags and joins their names, so a
-//! Starship that took a piece is named "Dormant Starship + Miner v1". What a fused Dormant Starship is called is
+//! Starship that took a piece is named "Dormant Starship + Miner mk1". What a fused Dormant Starship is called is
 //! the face's: the hull's own name, whatever was fused into it (`model.rs`, `chinese.rs`). The engine's names and
 //! tags stay as they are, since a rule can read them (R2529000). Presentation only (CLAUDE.md rule 7).
 //!
@@ -169,7 +169,7 @@ pub fn holds_dormant_starship(def: &CardDef) -> bool {
         .is_some_and(|parts| parts.len() > 1 && parts.iter().any(|part| part == DORMANT_STARSHIP_ID))
 }
 
-/// R3045000, R5050000: the Stinkyscape Miners, Miner v1 to v5, gear that prints no Weapon tag; the web's
+/// R3045000, R5050000: the Stinkyscape Miners, Miner mk1 to mk5, gear that prints no Weapon tag; the web's
 /// `fusedArt.ts` `MINER_IDS` and `tests/face.rs` hold both to the catalog's.
 pub const MINER_IDS: [&str; 5] = [
     "stinkyscape-062",

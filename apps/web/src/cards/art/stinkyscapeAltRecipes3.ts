@@ -6,7 +6,7 @@ import { figureLookFor } from "./figureKit.ts";
 import type { SceneRecipe } from "./scene.ts";
 import { normalLookOf } from "./stinkyscapeAltRecipes1.ts";
 
-/** Miner v1 (Stinkyscape #62, Common), Alt art: pocket-sized Miner v1 basking on a sunlit pebble of an asteroid, solar panels spread wide, proudly tapping a dull rock. Close-up, white sun, blue shadows. */
+/** Miner mk1 (Stinkyscape #62, Common), Alt art: pocket-sized Miner mk1 basking on a sunlit pebble of an asteroid, solar panels spread wide, proudly tapping a dull rock. Close-up, white sun, blue shadows. */
 const MINER_V1_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["sky-300", "blue-200"],
@@ -30,7 +30,7 @@ const MINER_V1_ALT: SceneRecipe = {
   },
 };
 
-/** Miner v3 (Stinkyscape #64, Rare), Alt art: Miner v3's twin drills idle at a union break on an asteroid, little worker bots sitting along its rim with flasks. Soft lilac starlight. The kit's round bots hold nothing, so their flasks stand beside them. */
+/** Miner mk3 (Stinkyscape #64, Rare), Alt art: Miner mk3's twin drills idle at a union break on an asteroid, little worker bots sitting along its rim with flasks. Soft lilac starlight. The kit's round bots hold nothing, so their flasks stand beside them. */
 const MINER_V3_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["violet-500", "violet-300"],
@@ -57,7 +57,7 @@ const MINER_V3_ALT: SceneRecipe = {
   },
 };
 
-/** Miner v4 (Stinkyscape #65, Epic), Alt art: Miner v4 chewing through an ice comet as its tail glows white-blue, ore pouring out faster than a cargo hauler can catch it. Wide vista. */
+/** Miner mk4 (Stinkyscape #65, Epic), Alt art: Miner mk4 chewing through an ice comet as its tail glows white-blue, ore pouring out faster than a cargo hauler can catch it. Wide vista. */
 const MINER_V4_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["blue-700", "sky-300"],
@@ -87,7 +87,7 @@ const MINER_V4_ALT: SceneRecipe = {
   },
 };
 
-/** Miner v5 (Stinkyscape #66, Legendary), Alt art: Miner v5 swallowing a whole asteroid at the mouth of a vast trench on a dark moon, a glittering stream of resources pouring from its back. Overhead view. */
+/** Miner mk5 (Stinkyscape #66, Legendary), Alt art: Miner mk5 swallowing a whole asteroid at the mouth of a vast trench on a dark moon, a glittering stream of resources pouring from its back. Overhead view. */
 const MINER_V5_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["slate-400", "blue-600"],
@@ -221,7 +221,7 @@ const ZZOTH_ALT: SceneRecipe = {
   },
 };
 
-/** Paragon Mk1 (Stinkyscape #72, Epic), Alt art: Paragon Mk1 docked at an orbital office tower, its pilot filing paperwork at a desk by the window, the ship parked outside. Warm sunset orange. */
+/** Paragon mk1 (Stinkyscape #72, Epic), Alt art: Paragon mk1 docked at an orbital office tower, its pilot filing paperwork at a desk by the window, the ship parked outside. Warm sunset orange. */
 const PARAGON_MK1_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["orange-400", "red-300"],
@@ -251,7 +251,7 @@ const PARAGON_MK1_ALT: SceneRecipe = {
   },
 };
 
-/** Paragon Mk2 (Stinkyscape #73, Legendary), Alt art: Paragon Mk2 on a test stand in a vast white hangar, its shield bubble switched on for the first time as engineers step back. Clean overhead view. */
+/** Paragon mk2 (Stinkyscape #73, Legendary), Alt art: Paragon mk2 on a test stand in a vast white hangar, its shield bubble switched on for the first time as engineers step back. Clean overhead view. */
 const PARAGON_MK2_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["slate-100", "white"],

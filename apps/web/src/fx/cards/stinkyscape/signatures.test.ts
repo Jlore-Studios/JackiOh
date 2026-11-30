@@ -2,10 +2,10 @@
 // then plan. Each is its table's signature entry with its own recipe or entrance; each gallery play draws,
 // every cue inside its entry plus FX_MAX_TAIL_MS (R200) and naming no card; from the caster's opponent's seat
 // no beat names a hidden card or flies more than a card back (R202); with the effects off nothing draws. The
-// beats that read the board (Siva 2's drips to the Humans, Flak v5's first wave, Beam v5's first hit, the
+// beats that read the board (Siva 2's drips to the Humans, Flak mk5's first wave, Beam mk5's first hit, the
 // Prototype-X2's welds) keep to what the view shows. R3395001: a beat that opts in replaces the event's
 // system moment too (Tylannt's dial in place of the shared quest moment; no other card's), and (R3405000's sweep) draws on a
-// sweep in place of the fog (Flak v5's waves over every enemy Unit). R3405000: a Mythic's entrance starts
+// sweep in place of the fog (Flak mk5's waves over every enemy Unit). R3405000: a Mythic's entrance starts
 // after its takeover's hold.
 // R3407000: Stinkyscape part two's signature pass as a whole (#3407): every card of it is a signature of its
 // type's shape (a Unit's entrance and its look on its own tile, a Field Spell's entrance and its look on its
@@ -194,7 +194,7 @@ describe("R3395000 Stinkyscape 001 to 090's signatures", () => {
       ["stinkyscape-039", [{ type: "hookResolving", sourceId: "ex", defId: "stinkyscape-039", controller: "p2", hook: "endOfTurn" }, hidden, { type: "hookResolving", sourceId: "ex", defId: "stinkyscape-039", controller: "p2", hook: "activate" }, { type: "discarded", instanceId: "hidden", defId: "hidden", owner: "p2" }]],
       // Great Paperclip Theory's Drone Core I.
       ["stinkyscape-044", [hidden, { type: "modifierChanged", player: "p2", modifierId: "m", added: true }]],
-      // Miner v5's Resource.
+      // Miner mk5's Resource.
       ["stinkyscape-066", [{ type: "hookResolving", sourceId: "ex", defId: "stinkyscape-066", controller: "p2", hook: "activate" }, hidden]],
       // Galaxy's and the Prototypes' Discovered picks, fused in.
       ["stinkyscape-080", [{ type: "promptOpened", player: "p2" }, bare, { type: "fused", instanceIds: ["ex", "hidden"], resultInstanceId: "ex", defId: "stinkyscape-080" }]],
@@ -291,7 +291,7 @@ describe("R3395000 Stinkyscape 001 to 090's signatures", () => {
     }
   });
 
-  it("R3395001 Flak v5's waves, each a sweep of every enemy Unit, draw its own beat in place of the fog", () => {
+  it("R3395001 Flak mk5's waves, each a sweep of every enemy Unit, draw its own beat in place of the fog", () => {
     const view = fullBoardView();
     const foes = view.opponent.units.flatMap((unit) => (unit === null ? [] : [unit.instanceId]));
     const wave = (): GameEvent[] => foes.map((targetId): GameEvent => ({ type: "damage", sourceId: "ex", targetId, amount: 1, combat: false }));
@@ -354,7 +354,7 @@ describe("R3395000 Stinkyscape 001 to 090's signatures", () => {
     expect(past).toBe(true);
   });
 
-  it("R3395000 the board-reading beats: Siva 2's drips, Flak v5's first wave, Beam v5's first hit, the Prototype-X2's welds, A'Zoth's echo", () => {
+  it("R3395000 the board-reading beats: Siva 2's drips, Flak mk5's first wave, Beam mk5's first hit, the Prototype-X2's welds, A'Zoth's echo", () => {
     const view = fullBoardView();
     // Siva 2: a drip to each friendly face-up Human but her, landing at the slam.
     const humans = { ...view, you: { ...view.you, units: view.you.units.map((unit, k) => (unit === null || k > 1 ? unit : { ...unit, defId: "core-002" })) } };
@@ -362,13 +362,13 @@ describe("R3395000 Stinkyscape 001 to 090's signatures", () => {
     const drips = ENTRANCES.venomStep({ D: 400, tgt: testid.zone("you", "units", 3), intensity: 1, view: humans, landing }).filter((cue) => cue.kind === "shot");
     expect(drips.map((cue) => (cue.kind === "shot" && cue.to.kind === "testid" ? cue.to.testid : ""))).toEqual([testid.zone("you", "units", 1), testid.zone("you", "units", 2)]);
     for (const drip of drips) if (drip.kind === "shot") expect(drip.delayMs + drip.flightMs).toBe(Math.round(FX_SLAM_AT * 400));
-    // Flak v5: the first wave's hits bloom shrapnel; a hit past one per enemy Unit is a later wave's puff.
+    // Flak mk5: the first wave's hits bloom shrapnel; a hit past one per enemy Unit is a later wave's puff.
     const marker: GameEvent = { type: "hookResolving", sourceId: "ex", defId: "stinkyscape-061", controller: "p1", hook: "activate" };
     const hits = view.opponent.units.flatMap((unit) => (unit === null ? [] : [unit.instanceId]));
     const waves = run("stinkyscape-061", [marker, ...[...hits, hits[0] ?? ""].map((targetId): GameEvent => ({ type: "damage", sourceId: "ex", targetId, amount: 1, combat: false }))], 300);
     expect(waves.slice(1, -1).every((wave) => wave.cues[0]?.kind === "burst" && wave.cues[0].preset === "spark")).toBe(true);
     expect(waves.at(-1)?.cues[0]).toMatchObject({ kind: "burst", preset: "smoke" });
-    // Beam v5: its first hit charges and beams, the next ones flare in a ring alone.
+    // Beam mk5: its first hit charges and beams, the next ones flare in a ring alone.
     const beam = run("stinkyscape-058", [{ ...marker, defId: "stinkyscape-058" }, ...hits.slice(0, 2).map((targetId): GameEvent => ({ type: "damage", sourceId: "ex", targetId, amount: 11, combat: false }))], 300);
     expect(beam[1]?.cues.map((cue) => cue.kind)).toEqual(["sheen", "shot", "brand"]);
     expect(beam[2]?.cues.map((cue) => cue.kind)).toEqual(["ring"]);

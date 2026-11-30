@@ -176,6 +176,7 @@ pub mod invariants;
 pub mod lasting_effects;
 pub mod lesson_pools;
 pub mod mana_ceiling;
+pub mod mark_names;
 pub mod marketplace_table;
 pub mod my_pawn;
 pub mod params;

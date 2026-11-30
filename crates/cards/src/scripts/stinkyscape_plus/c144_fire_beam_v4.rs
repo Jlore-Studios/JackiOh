@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #144 Fire Beam v4 (Unit 0/3 → 0/6, Weapon, cost 3, Epic), a card of the Stinkyscape+ set (R1420, R3535000).
+//! SPEC §8.12 S+ #144 Fire Beam mk4 (Unit 0/3 → 0/6, Weapon, cost 3, Epic), a card of the Stinkyscape+ set (R1420, R3535000).
 //!   Base:    "Starship Piece
 //!            Activate: Burn {burn} an enemy Unit, Cleave" — burn 4
 //!   Radiant: the same text — burn 8
@@ -61,7 +61,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S+ #144 Fire Beam v4 — SPEC §8.12 row 144 (R3544000, R3544001; R81, R384, R1086, R1751000, R3540000).
+// S+ #144 Fire Beam mk4 — SPEC §8.12 row 144 (R3544000, R3544001; R81, R384, R1086, R1751000, R3540000).
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -128,7 +128,7 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// (R3996000, R3996001, R3996002, R3996100, R3996101, R3996200, R3996201, R3996202), #4079 (R4079000)
 /// #4154 (R4154001, R4154100 to R4154105, R4154200 to R4154213, R4154300 to R4154305), #4238 (R4238000),
 /// #4285 (R4285001 to R4285005), #4327 (R4327002), #4331 (R4331000, R4331001), #4353 (R4353020,
-/// R4353021, R4353022, R4353024, R4353025, and Medina Enforcer's and Repeater v5's numbers of uses and
+/// R4353021, R4353022, R4353024, R4353025, and Medina Enforcer's and Repeater mk5's numbers of uses and
 /// hooks), #4350 (R4350000), #4395 (R4395000), #4469 (R3554003), #4382's sweep of the carried catalogs
 /// (R4382001: Adaptive UI's Rush Token through v0.1.0d), #4396 (R4396000), #4423 (R4423000), #4424
 /// (R4424000), #4440 (R4440003: Profe Yates's exile; R4440050 to R4440055, and the Tributes of
@@ -1856,7 +1856,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
     // #5347 Stinkyscape+ Balance Changes IX (R4779000: keyed by its pending fragment): the scripts before it:
     // iKwzki's Duo of either side's permanent (R5347001), the Sack's and Sacked's release however the Sack
-    // left (R1875005, R5347000), Drone Assembler v4's one Activate (R5347002), Shawarma Law's Radiant face
+    // left (R1875005, R5347000), Drone Assembler mk4's one Activate (R5347002), Shawarma Law's Radiant face
     // with no Tribute (R5347003), Great Paperclip Theory II's chosen base path (R5347004), Me no Likey's cost
     // alone (R5347005), CN in a Bottle's raise up to (4) (R5347006), Devin Bot's Cry with no Overload
     // (R5347007), 饕餮's one Freeze (R5347008), Alteran Reach's and Star Chart's chart with Mana (R5347010)
@@ -2501,7 +2501,7 @@ mod tests {
 
     /// R767000, R3538002: a kept script runs on the definitions of every version it covers, so from
     /// v0.5.0 on each of them declares the numbers the version it is kept at declares (a script reads
-    /// its numbers through `param`, which refuses an undeclared one). Flak v3, v4 and v5 rolled their
+    /// its numbers through `param`, which refuses an undeclared one). Flak mk3, mk4 and mk5 rolled their
     /// `least` to `most` from v0.5.9 on: v0.5.7b through v0.5.8b still dealt their `damage`, so the
     /// `damage` script is kept at v0.5.8b, not at v0.5.7, where a past version from v0.5.8b ran the
     /// rolling script and panicked (issue #3800, S+ #33 True Conservative).
@@ -3344,7 +3344,7 @@ mod tests {
             "some past version lacks a number its card declares now"
         );
         let least = jackioh_engine::params::param_decl_of(state, "stinkyscape-053@v0.5.8b", "least")
-            .expect("Flak v3's past version reads least");
+            .expect("Flak mk3's past version reads least");
         assert_eq!(
             least.base,
             CATALOG["stinkyscape-053"].params.as_ref().expect("params")[0].base
