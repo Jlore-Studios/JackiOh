@@ -23140,6 +23140,13 @@
     "5563": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-11-30T20:41:52Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "no hard line applies: client-only change in one app, about four files, no engine, AI, cross-crate, migration or big work"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
