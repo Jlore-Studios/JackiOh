@@ -662,8 +662,12 @@ async fn game_json(app: &Arc<App>, loaded: &Loaded, me: &str, seat: PlayerId) ->
     .filter(|action| !matches!(action, ActionBody::Emote { .. }))
     .collect();
     let forecast = forecast_of(pinned, &loaded.state, seat, &legal);
+    // R3727000: a move past its deadline is lost, settled or not yet, so it waits on nobody:
+    // Next game skips it, as `waiting_count` and `notify`'s `waiting_at` do.
+    let now = app.daily.now();
     let next_game = waiting_of(&rows, me)
         .into_iter()
+        .filter(|(_, _, deadline)| *deadline > now)
         .map(|(id, _, _)| id)
         .find(|id| *id != loaded.match_row.id);
     Ok(json!({

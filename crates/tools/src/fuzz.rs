@@ -948,16 +948,20 @@ const RUN_START_HERO_HEALTH_MAX: i32 = RUN_TIERS[RUN_TIERS.len() - 1]
     .hero_health
     .expect("the final boss's row sets its health");
 
-/// The largest amount a placeholder Combat artifact's fight effect carries per level
-/// (`RunFightEffect`'s `n`, R2922001: `Temp Crown`'s Armor, `Temp Final Relic`'s opening cards).
-const RUN_START_EFFECT_AMOUNT: i32 = 2;
+/// The largest Armor a placeholder Combat artifact gives per level (`RunFightEffect::OwnArmor`'s `n`,
+/// R2922001: `Temp Crown`'s, 6 since R5243000).
+const RUN_START_ARMOR_AMOUNT: i32 = 6;
+
+/// The largest number of opening cards a placeholder Combat artifact gives per level
+/// (`RunFightEffect`'s `n`, R2922001: `Temp Final Relic`'s).
+const RUN_START_OPENING_AMOUNT: i32 = 2;
 
 /// The most Armor a run-start hero begins with (R2922000): one Combat artifact at its top level
 /// (`RUN_ARTIFACT_LEVEL_MAX`) gives its effect once per level (R2922001).
-const RUN_START_ARMOR_MAX: i32 = RUN_START_EFFECT_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
+const RUN_START_ARMOR_MAX: i32 = RUN_START_ARMOR_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
 
 /// The most opening cards a run-start seat draws beyond the usual (R182, R2922001), reached as Armor is.
-const RUN_START_OPENING_MAX: i32 = RUN_START_EFFECT_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
+const RUN_START_OPENING_MAX: i32 = RUN_START_OPENING_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
 
 /// The most crystals a run-start seat gains, added to its bonus and its cap together (R181). A
 /// strawman: the placeholder content's one mana curse gives the enemy one (R2922001), so three leaves
@@ -2448,15 +2452,25 @@ impl Heaviest {
 /// The largest absolute number a card instance carries: its damage, buffs, cost changes, X, exertion
 /// count, overridden stats, counters, Brittle count, play count, tuned numbers and every number in its
 /// memory. Turn stamps (`summoned_turn`, `frozen`, Brittle's `since`) are left out: they count turns,
-/// which the game's own cap bounds.
-pub(crate) fn largest_number(card: &CardInstance) -> i64 {
-    let mut most = 0_i64;
+/// which the game's own cap bounds. A cost change and a cost override are read as a price (R5344002):
+/// by how far the cost each gives lies from the nearer of zero and a cost the card's own definitions
+/// print (`from_a_price`), so a card printed at (9999) and lowered to (3) carries no growth; `state` (the
+/// one the card is in) resolves a fused card's definitions.
+pub(crate) fn largest_number(state: Option<&GameState>, card: &CardInstance) -> i64 {
+    let printed = printed_costs(state, card);
+    let change = i64::from(card.cost_mod);
+    let changed = printed
+        .iter()
+        .map(|cost| from_a_price(&printed, cost + change))
+        .fold(change.abs(), i64::min);
+    let overridden = card
+        .cost_override
+        .map_or(0, |cost| from_a_price(&printed, i64::from(cost)));
+    let mut most = changed.max(overridden);
     let mut see = |n: i32| most = most.max(i64::from(n).abs());
     see(card.damage);
     see(card.buffs.attack);
     see(card.buffs.health);
-    see(card.cost_mod);
-    card.cost_override.into_iter().for_each(&mut see);
     card.x.into_iter().for_each(&mut see);
     card.exertion.attacks.into_iter().for_each(&mut see);
     if let Some(stats) = &card.stats_override {
@@ -2475,7 +2489,33 @@ pub(crate) fn largest_number(card: &CardInstance) -> i64 {
             numbers.values().for_each(|n| see(*n));
         }
     }
-    card.memory.values().map(largest_in_json).fold(most, i64::max)
+    card.memory
+        .iter()
+        .filter(|(key, _)| !NOTED_COST_KEYS.contains(&key.as_str()))
+        .map(|(_, value)| largest_in_json(value))
+        .fold(most, i64::max)
+}
+
+/// R5344002 (issue #5344): the costs `card`'s own definitions print (`query_cost`): its own, and a fused
+/// card's every ingredient's (`self_def_ids`).
+fn printed_costs(state: Option<&GameState>, card: &CardInstance) -> Vec<i64> {
+    std::iter::once(card.def_id.clone())
+        .chain(jackioh_engine::catalog::self_def_ids(state, &card.def_id))
+        .filter_map(|id| jackioh_engine::catalog::find_def(state, &id))
+        .map(|def| i64::from(jackioh_engine::catalog::query_cost(def)))
+        .collect()
+}
+
+/// R5344002 (issue #5344, fuzz seeds 4168, 17681 and 18240): how far `cost`, a cost a card's cost change
+/// or override gives it, lies from the nearer of zero and one of `printed`. FvH #16.1 Travertine Stack
+/// prints (9999), the price of a card played only at a lowered price: C+ #31 Fusion Lab keeps it at
+/// (9999) by an override as it fuses a card in, and C+ #41 KY's Constant lowers it to (3) by a change of
+/// -9996, prices and not growths. On a card printed at (10) or less this is the number less at most 10.
+fn from_a_price(printed: &[i64], cost: i64) -> i64 {
+    printed
+        .iter()
+        .map(|price| (cost - price).abs())
+        .fold(cost.abs(), i64::min)
 }
 
 /// The turn stamps `largest_number` leaves out, by their JSON names, left out of a card record a
@@ -2484,6 +2524,11 @@ pub(crate) fn largest_number(card: &CardInstance) -> i64 {
 /// So is a launched Starship's `launched`, its launch order (`GameState.next_seq` as it launched,
 /// R1852005), which `largest_number` never reads on the live card (issue #4816).
 const TURN_STAMP_KEYS: [&str; 4] = ["summonedTurn", "frozen", "since", "launched"];
+
+/// R5344002 (issue #5344, fuzz seed 17681): the costs a memory notes, a card's cost as it stood, left out
+/// as well: S #112 Job Application notes its resume's cost now (R1854002), (9997) for a Travertine Stack
+/// lowered by 2, a price the measure reads on the card itself (`from_a_price`).
+const NOTED_COST_KEYS: [&str; 1] = ["resumeCost"];
 
 pub(crate) fn largest_in_json(value: &Value) -> i64 {
     match value {
@@ -2495,7 +2540,9 @@ pub(crate) fn largest_in_json(value: &Value) -> i64 {
         Value::Array(items) => items.iter().map(largest_in_json).max().unwrap_or(0),
         Value::Object(fields) => fields
             .iter()
-            .filter(|(key, _)| !TURN_STAMP_KEYS.contains(&key.as_str()))
+            .filter(|(key, _)| {
+                !TURN_STAMP_KEYS.contains(&key.as_str()) && !NOTED_COST_KEYS.contains(&key.as_str())
+            })
             .map(|(_, value)| largest_in_json(value))
             .max()
             .unwrap_or(0),
@@ -2508,7 +2555,7 @@ pub(crate) fn largest_in_json(value: &Value) -> i64 {
 pub(crate) fn weigh(events: &[GameEvent], state: &GameState) -> [i64; 3] {
     let (largest, instances) = jackioh_engine::every_instance(state)
         .fold((0_i64, 0_i64), |(largest, count), card| {
-            (largest.max(largest_number(card)), count + 1)
+            (largest.max(largest_number(Some(state), card)), count + 1)
         });
     [
         i64::try_from(most_events_in_a_turn(events)).unwrap_or(i64::MAX),
@@ -2546,7 +2593,7 @@ pub(crate) fn acting_card(state: &GameState, body: &ActionBody) -> Option<String
 /// The def id of the first instance carrying `value` as its largest number.
 fn holder_of_largest(state: &GameState, value: i64) -> String {
     jackioh_engine::every_instance(state)
-        .find(|card| largest_number(card) == value)
+        .find(|card| largest_number(Some(state), card) == value)
         .map_or_else(|| "no card".to_string(), |card| card.def_id.clone())
 }
 
@@ -2611,9 +2658,9 @@ pub(crate) fn weigh_duos(events: &[DuosEvent], state: &DuosState) -> [i64; 3] {
     let (largest, instances) = state
         .duels
         .iter()
-        .flat_map(jackioh_engine::every_instance)
-        .fold((0_i64, 0_i64), |(largest, count), card| {
-            (largest.max(largest_number(card)), count + 1)
+        .flat_map(|duel| jackioh_engine::every_instance(duel).map(move |card| (duel, card)))
+        .fold((0_i64, 0_i64), |(largest, count), (duel, card)| {
+            (largest.max(largest_number(Some(duel), card)), count + 1)
         });
     [
         i64::try_from(events.len()).unwrap_or(i64::MAX),
@@ -2636,9 +2683,9 @@ fn duos_holder_of_largest(state: &DuosState, value: i64) -> String {
     state
         .duels
         .iter()
-        .flat_map(jackioh_engine::every_instance)
-        .find(|card| largest_number(card) == value)
-        .map_or_else(|| "no card".to_string(), |card| card.def_id.clone())
+        .flat_map(|duel| jackioh_engine::every_instance(duel).map(move |card| (duel, card)))
+        .find(|(duel, card)| largest_number(Some(duel), card) == value)
+        .map_or_else(|| "no card".to_string(), |(_, card)| card.def_id.clone())
 }
 
 /// `growth_breach` over the Duos wave: the message of the first measure past its `DUOS_GROWTH_*_BOUND`.
@@ -3161,6 +3208,13 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
                 lines.push(format!("  \"handicaps\": {},", json!(start_options.handicaps)));
                 lines.push(format!("  \"deckMarks\": {},", json!(start_options.deck_marks)));
             }
+        }
+        if first.rotation.is_some() {
+            // Issue #5344: a handicapped record pins the seat's handicap whatever the start.
+            if first.start != StartKind::Run {
+                lines.push(format!("  \"handicaps\": {},", json!(start_options.handicaps)));
+            }
+            lines.push("  \"handicapped\": true,".to_string());
         }
         lines.push(format!("  \"endings\": {},", first.endings));
         if !first.forced.is_empty() {
@@ -3928,7 +3982,8 @@ pub struct CorpusRecord {
     /// R678: both literal Glitch boards, for a `GlitchBoards` start.
     #[serde(default)]
     pub glitch_boards: Option<LastBoardInput>,
-    /// R180: both dungeon-fight handicaps, for a `Run` start.
+    /// R180: both dungeon-fight handicaps, for a `Run` start; for a handicapped record (`handicapped`)
+    /// of any other start, the one handicapped seat's.
     #[serde(default)]
     pub handicaps: Option<PerPlayerOpt<Handicap>>,
     /// R2702000: both dungeon-fight decks' marks, for a `Run` start.
@@ -3937,6 +3992,11 @@ pub struct CorpusRecord {
     /// Whether the failure took the endings channel. Omitted legacy records did not.
     #[serde(default)]
     pub endings: bool,
+    /// Whether the failure came from the handicapped wave (`--handicap`, R180, issue #5344): the record
+    /// replays on that wave's streams (`jackioh-fuzz-handicap-<kind><seed>`) with its pinned `handicaps`,
+    /// never the live `AI_DIFFICULTY`. Omitted legacy records are the gate's.
+    #[serde(default)]
+    pub handicapped: bool,
     /// Which run failed, how, and the issue that fixed or filed it.
     pub found: String,
     /// Which ids left the catalog: a retired record is listed and not replayed, never edited.
@@ -3945,10 +4005,23 @@ pub struct CorpusRecord {
 }
 
 impl CorpusRecord {
+    /// The game this record replays as (R1705003): its seed's streams, the handicapped wave's for a
+    /// handicapped record, with its own start and endings choice. Only the streams' names come from
+    /// the rotation: every input the game is created with comes from `create_options`.
+    fn setup(&self) -> GameSetup {
+        GameSetup {
+            rotation: self.handicapped.then(|| handicap_for_seed(self.seed)),
+            start: self.start,
+            endings: self.endings,
+            recorded: true,
+            ..GameSetup::plain(self.seed)
+        }
+    }
+
     /// The literal game setup this record pins. No board or dungeon input is redrawn from its seed.
     fn create_options(&self) -> CreateGameOptions {
         CreateGameOptions {
-            seed: GameSetup::plain(self.seed).stream(""),
+            seed: self.setup().stream(""),
             decks: self.decks.clone(),
             handicaps: self.handicaps.clone(),
             dealt: self.dealt.clone(),
@@ -4003,18 +4076,36 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
         ("deckMarks", record.deck_marks.is_some()),
     ];
     for (name, present) in inputs {
-        let required = match record.start {
+        let by_start = match record.start {
             StartKind::Plain => false,
             StartKind::Dealt => name == "dealt",
             StartKind::LastBoards => name == "lastBoards",
             StartKind::GlitchBoards => name == "glitchBoards",
             StartKind::Run => matches!(name, "handicaps" | "deckMarks"),
         };
-        if required && !present {
+        let by_wave = record.handicapped && name == "handicaps";
+        if by_wave && !present {
+            problems.push(format!("a handicapped record requires {name}"));
+        } else if by_start && !present {
             problems.push(format!("{} start requires {name}", record.start.as_str()));
-        } else if !required && present {
+        } else if !by_start && !by_wave && present {
             problems.push(format!("{} start cannot set {name}", record.start.as_str()));
         }
+    }
+    // R180, R183: outside a dungeon fight, the handicapped wave handicaps its rotation's seat alone.
+    let rotation_seat = handicap_for_seed(record.seed).seat;
+    if record.handicapped
+        && record.start != StartKind::Run
+        && record.handicaps.as_ref().is_some_and(|handicaps| {
+            PLAYER_IDS
+                .into_iter()
+                .any(|player| handicaps.get(player).is_some() != (player == rotation_seat))
+        })
+    {
+        problems.push(format!(
+            "a handicapped record of a {} start handicaps its seed's seat ({rotation_seat}) alone",
+            record.start.as_str()
+        ));
     }
     if let Some(dealt) = &record.dealt
         && !DEALT_SEATS.contains(&dealt.as_slice())
@@ -4047,6 +4138,22 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
             if !(RUN_START_DECK_MIN..=RUN_START_DECK_MAX).contains(&size) {
                 problems.push(format!(
                     "{label} run deck holds {} ids, outside RUN_START_DECK_MIN {RUN_START_DECK_MIN} through RUN_START_DECK_MAX {RUN_START_DECK_MAX}",
+                    deck.len()
+                ));
+            }
+        }
+    } else if record.handicapped {
+        // R184: the handicapped seat's deck holds its handicap's deckSize cards, the other DECK_SIZE.
+        for (player, (label, deck)) in PLAYER_IDS.into_iter().zip(decks) {
+            let handicap = record
+                .handicaps
+                .as_ref()
+                .and_then(|handicaps| handicaps.get(player));
+            let size = handicap.map_or(DECK_SIZE, |handicap| handicap.deck_size);
+            if usize::try_from(size).ok() != Some(deck.len()) {
+                problems.push(format!(
+                    "{label} deck holds {} ids, not {size} (its handicap's deckSize, or DECK_SIZE {DECK_SIZE} \
+                     for the seat without one)",
                     deck.len()
                 ));
             }
@@ -4158,14 +4265,8 @@ fn read_corpus(dir: &Path) -> anyhow::Result<(Vec<NamedRecord>, Vec<String>)> {
 /// `record` through the gate's checks with its pinned decks and literal optional start inputs.
 fn replay_record(record: &CorpusRecord) -> Result<Passed, Failure> {
     // R1705003: replay as the game it was, dealt the decks of the size it was found with. Its boards,
-    // dungeon inputs and endings choice come from the record, never the live draw pools.
-    let setup = GameSetup {
-        start: record.start,
-        endings: record.endings,
-        recorded: true,
-        ..GameSetup::plain(record.seed)
-    };
-    run_seed_with_options(&setup, &record.create_options(), reduce)
+    // dungeon inputs, handicaps and endings choice come from the record, never the live draw pools.
+    run_seed_with_options(&record.setup(), &record.create_options(), reduce)
 }
 
 /// What `--regress` found: a line per record that passed or is retired, and every problem.
@@ -5215,11 +5316,11 @@ pub(crate) mod tests {
             let mut state = begun.state.clone();
             let card = &mut state.players[PlayerId::P1].library[0];
             card.buffs.health = -700;
-            assert_eq!(largest_number(card), 700);
+            assert_eq!(largest_number(None, card), 700);
             card.buffs.health = 0;
             card.memory
                 .insert("activations".to_string(), json!({ "turn": 3, "count": 4100 }));
-            assert_eq!(largest_number(card), 4100);
+            assert_eq!(largest_number(None, card), 4100);
             card.memory.clear();
             // Issue #3800: a card record on a memory (R3550007's side snapshot) counts no turn stamp.
             card.memory.insert(
@@ -5227,21 +5328,63 @@ pub(crate) mod tests {
                 json!({ "turn": 12, "side": { "units": [[{ "frozen": FROZEN_FOREVER, "summonedTurn": 9,
                     "brittle": [{ "count": 2, "since": 11 }], "buffs": { "attack": 1, "health": 30 } }]] } }),
             );
-            assert_eq!(largest_number(card), 30);
+            assert_eq!(largest_number(None, card), 30);
             // Issue #4816: nor a launched Starship's launch order there (R1852005).
             card.memory.insert(
                 SIDE_SNAPSHOT_KEY.to_string(),
                 json!({ "turn": 12, "side": { "backrow": [{ "starship": { "launched": 2542, "pieces": [] },
                     "buffs": { "attack": 0, "health": 30 } }] } }),
             );
-            assert_eq!(largest_number(card), 30);
+            assert_eq!(largest_number(None, card), 30);
             card.memory.clear();
             card.tuning = Some(Tuning {
                 numbers: Some(IndexMap::from([("times".to_string(), 33_724)])),
                 ..Tuning::default()
             });
-            assert_eq!(largest_number(card), 33_724);
+            assert_eq!(largest_number(None, card), 33_724);
             assert_eq!(weigh(&[], &state)[1], 33_724);
+        }
+
+        /// R5344002 (issue #5344, fuzz seeds 4168, 17681 and 18240): a cost number is read by how far the
+        /// cost it gives lies from the nearer of zero and a cost the card's own definitions print. C+ #31
+        /// Fusion Lab keeps a fused FvH #16.1 Travertine Stack at its printed (9999) by an override, C+
+        /// #41 KY's Constant lowers one to (3) by a change of -9996, and S #112 Job Application notes a
+        /// resume's cost: none is a growth. The same numbers on a card that prints no such cost still are.
+        #[test]
+        fn r5344002_a_cost_number_is_read_as_a_price_from_the_card_s_printed_costs() {
+            register_all();
+            let _preview = preview_every_set();
+            let begun = begin_game(&create_game(&CreateGameOptions {
+                seed: "jackioh-fuzz-1".to_string(),
+                decks: decks_for_seed(1),
+                ..CreateGameOptions::default()
+            }));
+            let mut state = begun.state.clone();
+            let card = &mut state.players[PlayerId::P1].library[0];
+            let turtinator = i64::from(jackioh_engine::catalog::query_cost(
+                jackioh_engine::catalog::find_def(None, "classic-021").expect("C #21"),
+            ));
+            *card = CardInstance {
+                def_id: "t-4:classic-021+felinorsvshumans-016-1".to_string(),
+                cost_override: Some(9999),
+                ..card.clone()
+            };
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.cost_override = Some(9996);
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.def_id = "classic-021".to_string();
+            card.cost_override = Some(9999);
+            assert_eq!(largest_number(None, card), 9999 - turtinator);
+            card.cost_override = None;
+            card.cost_mod = -9996;
+            assert_eq!(largest_number(None, card), 9996 - turtinator);
+            card.def_id = "felinorsvshumans-016-1".to_string();
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.cost_mod = 0;
+            card.memory.insert("resumeCost".to_string(), json!(9997));
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.memory.insert("times".to_string(), json!(9997));
+            assert_eq!(largest_number(None, card), 9997);
         }
 
         #[test]
@@ -6143,6 +6286,7 @@ pub(crate) mod tests {
                 handicaps: None,
                 deck_marks: None,
                 endings: false,
+                handicapped: false,
                 found: "a test's record".to_string(),
                 retired: None,
             }
@@ -6162,6 +6306,120 @@ pub(crate) mod tests {
                 handicaps: options.handicaps,
                 deck_marks: options.deck_marks,
                 ..sound(seed)
+            }
+        }
+
+        /// Issue #5344: the record a handicapped-wave failure of `seed` prints, with its live deal.
+        fn sound_handicapped(seed: u32) -> CorpusRecord {
+            let setup = GameSetup::handicapped(seed);
+            let decks = setup.decks(0);
+            let options = setup.create_options(decks.clone());
+            CorpusRecord {
+                decks,
+                start: setup.start,
+                dealt: options.dealt,
+                last_boards: options.last_boards,
+                glitch_boards: options.glitch_boards,
+                handicaps: options.handicaps,
+                deck_marks: options.deck_marks,
+                endings: setup.endings,
+                handicapped: true,
+                ..sound(seed)
+            }
+        }
+
+        /// The first seed of 1..=SEARCHED whose handicapped game draws `start`.
+        fn first_handicapped_seed_drawing(start: StartKind) -> u32 {
+            const SEARCHED: u32 = 200;
+            (1..=SEARCHED)
+                .find(|seed| GameSetup::handicapped(*seed).start == start)
+                .unwrap_or_else(|| panic!("no handicapped seed of 1..={SEARCHED} draws {}", start.as_str()))
+        }
+
+        #[test]
+        fn a_handicapped_record_replays_the_handicapped_wave_s_own_game() {
+            register_all();
+            let seed = first_handicapped_seed_drawing(StartKind::Plain);
+            let record = sound_handicapped(seed);
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            assert_eq!(
+                lint_record(&sound_handicapped(first_handicapped_seed_drawing(StartKind::Run))),
+                Vec::<String>::new()
+            );
+
+            // What the failure's report prints is the record.
+            let rotation = handicap_for_seed(seed);
+            let failure = Failure {
+                seed,
+                rotation: Some(rotation.who()),
+                start: record.start,
+                endings: record.endings,
+                stage: FailureStage::Replay,
+                signature: String::new(),
+                message: "it broke".into(),
+                decks: Box::new(record.decks.clone()),
+                forced: Vec::new(),
+                turn: 2,
+                radiant: 0,
+                actions: 1,
+                trace: None,
+            };
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(text.contains("\n  \"handicapped\": true,\n"), "{text}");
+            assert!(
+                text.contains(&format!("\n  \"handicaps\": {},\n", json!(record.handicaps))),
+                "{text}"
+            );
+
+            // It replays the wave's game, not the gate's game of the same decks.
+            let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
+            let live = fuzz_handicap_seed(seed, &Forcing::default())
+                .unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_eq!(replayed.hash, live.hash);
+
+            let cases: Vec<(CorpusRecord, &str)> = vec![
+                (
+                    CorpusRecord {
+                        handicapped: false,
+                        ..record.clone()
+                    },
+                    "plain start cannot set handicaps",
+                ),
+                (
+                    CorpusRecord {
+                        handicaps: None,
+                        ..record.clone()
+                    },
+                    "a handicapped record requires handicaps",
+                ),
+                (
+                    CorpusRecord {
+                        handicaps: record.handicaps.clone().map(|mut handicaps| {
+                            let other = PLAYER_IDS
+                                .into_iter()
+                                .find(|player| *player != rotation.seat)
+                                .expect("two seats");
+                            *handicaps.slot(other) = Some(rotation.handicap);
+                            handicaps
+                        }),
+                        ..record.clone()
+                    },
+                    "alone",
+                ),
+                (
+                    CorpusRecord {
+                        decks: decks_for_seed(seed),
+                        ..record.clone()
+                    },
+                    "its handicap's deckSize",
+                ),
+            ];
+            for (case, expected) in cases {
+                let problems = lint_record(&case);
+                assert!(
+                    problems.iter().any(|problem| problem.contains(expected)),
+                    "{expected}: {problems:?}"
+                );
             }
         }
 

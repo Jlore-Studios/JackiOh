@@ -4,7 +4,9 @@
 //!            control."
 //!   Radiant: the same, "a Sack you control".
 //! Answers §10.5 cardResolved of opponent's played Unit (R427, R1875004, Core #41; R61, R174).
-//! Summons Sack (S #135.1, R1850003, R64); holds unit beneath via hold_beneath (R78, R11).
+//! Summons Sack (S #135.1, R1850003, R64); holds unit beneath via hold_beneath (R78, R11), `at_death`
+//! since issue #5347, so only the Sack's Death brings it back (R5347000); `script_kept_5347` keeps the
+//! hold its Sack let go however it left the field (R1875005) for those replays (R767000).
 
 use jackioh_engine::effects::hold_beneath;
 use jackioh_engine::prelude::*;
@@ -29,8 +31,9 @@ fn answers(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
 }
 
 /// R1875004: "a Sack they control" is the Sack summoned for the opponent, the Unit's controller;
-/// "a Sack you control" for the Trap's controller. Either way the Unit comes back to the Sack's.
-fn sacked(sack_for: &'static str) -> Script {
+/// "a Sack you control" for the Trap's controller. Either way the Unit comes back to the Sack's;
+/// `at_death`, at the Sack's Death alone (R5347000, since issue #5347).
+fn sacked(sack_for: &'static str, at_death: bool) -> Script {
     let stuff = TriggerDef::new("sacked", &[GameEventType::CardResolved], move |_ctx, event| {
         let GameEvent::CardResolved {
             instance_id,
@@ -43,11 +46,15 @@ fn sacked(sack_for: &'static str) -> Script {
         if !*permanent {
             return Vec::new();
         }
-        vec![hold_beneath(json_as(json!({
+        let mut args = json!({
             "target": { "of": "instance", "instanceId": instance_id },
             "release": "holdersController",
             "holder": { "defId": SACK, "player": sack_for },
-        })))]
+        });
+        if at_death {
+            args["atDeath"] = json!(true);
+        }
+        vec![hold_beneath(json_as(args))]
     })
     .with_when(|ctx, event| answers(ctx, event));
     Script {
@@ -58,8 +65,17 @@ fn sacked(sack_for: &'static str) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: sacked("enemy"),
-        radiant: sacked("self"),
+        base: sacked("enemy", true),
+        radiant: sacked("self", true),
+    }
+}
+
+/// R767000, R1875005: before issue #5347 the hold let its Unit go however the Sack left the field;
+/// `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_kept_5347() -> CardScripts {
+    CardScripts {
+        base: sacked("enemy", false),
+        radiant: sacked("self", false),
     }
 }
 

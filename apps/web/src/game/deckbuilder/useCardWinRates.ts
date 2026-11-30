@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { getCardStats } from "../../net/api.ts";
+import { askAgain } from "../../stats/LoadProgress.tsx";
 import type { CardWinRateInfo, SortKey } from "./filters.ts";
 
 export type WinRatesStatus = "idle" | "loading" | "ready" | "failed";
@@ -18,12 +19,14 @@ export type CardWinRates = {
 };
 
 /**
- * Each card's win rate, fetched the first time the pool is sorted by it and kept from then on. A
- * failed fetch is asked again by `retry`, or by leaving the win-rate sort and coming back to it.
+ * Each card's win rate, fetched the first time the pool is sorted by it and kept from then on. An
+ * unreachable fetch is asked again while the server loads the statistics (R5449000); another failure
+ * is asked again by `retry`, or by leaving the win-rate sort and coming back to it.
  */
 export function useCardWinRates(sortKey: SortKey): CardWinRates {
   const [rates, setRates] = useState<Map<string, CardWinRateInfo> | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const wanted = sortKey === "winRate";
 
   useEffect(() => {
@@ -42,13 +45,19 @@ export function useCardWinRates(sortKey: SortKey): CardWinRates {
         }
         setRates(map);
       })
-      .catch(() => {
-        if (!canceled) setFailed(true);
+      .catch((cause: unknown) => {
+        if (canceled) return;
+        // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
+        void askAgain(cause).then((again) => {
+          if (canceled) return;
+          if (again) setAttempt((before) => before + 1);
+          else setFailed(true);
+        });
       });
     return () => {
       canceled = true;
     };
-  }, [wanted, rates, failed]);
+  }, [wanted, rates, failed, attempt]);
 
   const retry = useCallback(() => {
     setFailed(false);

@@ -433,6 +433,19 @@
   cursor: var(--cursor-glove-point, pointer);
 }
 
+/* #5480: /stats' Fetch live (stats/FetchLive.tsx, R5274000) sits in the header row beside Show card text
+   (R3324003). It takes its size from the tavern's bare-button rule (auth/tavern.css), as Show card text
+   does, so the two are one size. It states none of its own, and no top margin: .stats-retry-btn's
+   margin-top pushed it below the row. Its lacquer border and fill, as the Retry button's, mark it as the dev action. */
+.stats-fetch-live {
+  margin: 0;
+  border: 1px solid var(--pal-lacquer-400);
+  background: color-mix(in srgb, var(--pal-lacquer-400) 15%, transparent);
+  color: var(--pal-white);
+  white-space: nowrap;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
 .stats-pager {
   display: flex;
   align-items: center;

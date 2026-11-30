@@ -609,6 +609,16 @@ fn run_autopilot(sink: &mut EngineSink<'_>, player: PlayerId) {
 /// settled, due turns ended) but with no second state copy or nonce in the log: it is part of the
 /// action that handed the turn over, and its events are that one's. A refused one changes nothing.
 fn autopilot_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError> {
+    // R5432000: the fuzz monitor's run record holds what the action does as a turn played out.
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    let stepped = autopilot_step_now(sink, action);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Playout);
+    stepped
+}
+
+fn autopilot_step_now(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError> {
     // R3925000: an autopilot action is its seat's interaction.
     loop_cap::begin_interaction(sink, Some((action.player_id, action.action_type())));
     let (saved, events_at, rng) = (sink.state.clone(), sink.events.len(), sink.rng.clone());
@@ -616,6 +626,8 @@ fn autopilot_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), Engi
     if let Err(error) = apply_action(sink, action) {
         *sink.state = saved;
         sink.events.truncate(events_at);
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::truncate_run(sink, events_at);
         *sink.rng = rng;
         return Err(error);
     }
@@ -727,6 +739,9 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     // Fuse composes the ones it mints as it mints them.
     crate::scripts::sync_fused_scripts(&mut next);
     let mut events: Vec<GameEvent> = Vec::new();
+    // R5432000: the fuzz monitor's run record of this step (`testkit::seams`).
+    #[cfg(feature = "testkit")]
+    let stream = crate::testkit::seams::open_stream(&next.seed, &events);
     let mut rng = Rng::new(&next.seed, next.rng_cursor);
     {
         let mut sink = EngineSink::new(&mut next, &mut events, &mut rng);
@@ -735,6 +750,8 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
 
         let counted = turn_action_counted(sink.state, action);
         if let Err(error) = apply_action(&mut sink, action) {
+            #[cfg(feature = "testkit")]
+            crate::testkit::seams::close_stream(stream, &[], false);
             return refused(state, &error.message);
         }
         if let Some(rider_id) = counted {
@@ -754,6 +771,8 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     }
 
     next.rng_cursor = rng.cursor();
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_stream(stream, &events, true);
     remember_nonce(&mut next, &action.nonce, &events);
     ReduceResult {
         state: next,
@@ -771,6 +790,9 @@ pub fn begin_game(state: &GameState) -> ReduceResult {
 fn begin_held(state: &GameState) -> ReduceResult {
     let mut next = state.clone();
     let mut events: Vec<GameEvent> = Vec::new();
+    // R5432000: the fuzz monitor's run record of setup's step (`testkit::seams`).
+    #[cfg(feature = "testkit")]
+    let stream = crate::testkit::seams::open_stream(&next.seed, &events);
     let mut rng = Rng::new(&next.seed, next.rng_cursor);
     {
         let mut sink = EngineSink::new(&mut next, &mut events, &mut rng);
@@ -778,6 +800,8 @@ fn begin_held(state: &GameState) -> ReduceResult {
         loop_cap::end_interaction(&sink);
     }
     next.rng_cursor = rng.cursor();
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_stream(stream, &events, true);
     ReduceResult {
         state: next,
         events,

@@ -2,7 +2,9 @@
 // (promote-production.yml and deploy-staging.yml build from them). Each ships to every browser, so it may
 // hold only public variables, and the hosts it names must be ones its build's CSP lets the page reach.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -136,9 +138,15 @@ const WORKFLOWS = join(ROOT, ".github/workflows");
 const workflowText = (file: string): string => readFileSync(join(WORKFLOWS, file), "utf8");
 const workflowFiles = readdirSync(WORKFLOWS).filter((file) => file.endsWith(".yml"));
 
-/** training/file-records.sh: every development filing, gather's. */
-const FILING = join(ROOT, "training/file-records.sh");
-const runsFiling = (text: string): boolean => /\bsh "?\S*training\/file-records\.sh"? /u.test(text);
+/** training/file-day.sh: a gather day's filing into both projects' statistics (R5363000). */
+const FILING_DAY = join(ROOT, "training/file-day.sh");
+/** training/file-production.sh: a finished gather run's filing into production's (R5335000), kept for
+ * the runs from before R5363000. */
+const FILING_PRODUCTION = join(ROOT, "training/file-production.sh");
+const runsFiling = (text: string): boolean => /\bsh "?\S*training\/file-(?:day|production)\.sh"? /u.test(text);
+/** The secrets a workflow hands a database address from. */
+const databaseSecrets = (text: string): Set<string> =>
+  new Set([...text.matchAll(/DATABASE_URL: \$\{\{ secrets\.([A-Z_]+) \}\}/gu)].map((match) => match[1] ?? ""));
 
 /** The retired training lanes' workflows (R4701000), which #4701 removed. */
 const RETIRED = ["learn.yml", "learn-set.yml", "selfplay.yml", "selfplay-shards.yml"];
@@ -157,32 +165,80 @@ describe("R4701000 no workflow runs a retired training lane", () => {
   });
 });
 
-describe("R1933001 the development lanes file into both projects' card statistics", () => {
-  it("files development records only from the development lanes, through staging's and production's import logins", () => {
+describe("R1933001 the development lanes' games reach both projects' card statistics", () => {
+  it("R1933001 files development records only from the gather lane's daily filing, through its own script", () => {
     const importers = workflowFiles.filter((file) => workflowText(file).includes("jackioh-server stats-import") || runsFiling(workflowText(file)));
-    expect(importers.sort()).toEqual(["gather.yml"]);
+    expect(importers.sort()).toEqual(["gather-production.yml"]);
     for (const file of importers) {
-      const secrets = [...workflowText(file).matchAll(/DATABASE_URL: \$\{\{ secrets\.([A-Z_]+) \}\}/gu)].map((match) => match[1]);
-      expect(new Set(secrets), file).toEqual(new Set(["STATS_IMPORT_DATABASE_URL", "PRODUCTION_STATS_IMPORT_DATABASE_URL"]));
-      // Each files through the one script, and none around it.
       expect(runsFiling(workflowText(file)), file).toBe(true);
       expect(workflowText(file), file).not.toMatch(/DATABASE_URL=\S+ \S*jackioh-server stats-import/u);
     }
-    // The script names both, staging's first: a run files into each database it has a login for.
-    const script = readFileSync(FILING, "utf8");
-    const filing = script.slice(script.lastIndexOf("for where in"));
-    expect(filing.startsWith("for where in staging production;")).toBe(true);
-    expect(filing).toMatch(/staging\) url=\$\{STATS_IMPORT_DATABASE_URL:-\} ;;/u);
-    expect(filing).toMatch(/production\) url=\$\{PRODUCTION_STATS_IMPORT_DATABASE_URL:-\} ;;/u);
-    expect(filing).toMatch(/DATABASE_URL=\$url "\$server" stats-import --totals-only "\$file"/u);
   });
 
-  it("R5274000 files the gather lane's games in batches big enough for staging's Disk IO budget", () => {
-    // Each filed file rewrites most of a version's card totals however few its games, so the
-    // databases' write load follows the number of files. At 50 games a file the five parts filed about
-    // 50 batches an hour and JackiOh-Staging ran through its Disk IO budget (2026-11-28).
-    const games = /^ +GATHER_FILE_GAMES: "(\d+)"$/mu.exec(workflowText("gather.yml"))?.[1];
-    expect(Number(games)).toBeGreaterThanOrEqual(200);
+  it("R5363000 gather.yml plays and keeps its files, and files nothing itself", () => {
+    const gather = workflowText("gather.yml");
+    expect(databaseSecrets(gather)).toEqual(new Set());
+    expect(gather).not.toContain("DATABASE_URL");
+    expect(gather).not.toContain("stats-import");
+    expect(runsFiling(gather)).toBe(false);
+    // The files stay the run's artifacts, and the filing finds the runs that leave them by this marker.
+    expect(gather).toContain("actions/upload-artifact@v4");
+    expect(gather).toMatch(/^ {2}GATHER_FILING: "daily"$/mu);
+    expect(workflowText("gather-production.yml")).toContain(`grep -q '^  GATHER_FILING: "daily"$'`);
+  });
+
+  it("R5363000 the filing takes each finished gather day once, into staging's and production's, a batch to a version", () => {
+    const daily = workflowText("gather-production.yml");
+    expect(databaseSecrets(daily)).toEqual(new Set(["STATS_IMPORT_DATABASE_URL", "PRODUCTION_STATS_IMPORT_DATABASE_URL"]));
+    // Once a day, on a schedule of its own.
+    expect([...daily.matchAll(/^ {4}- cron: "(\d+) (\d+) \* \* \*"$/gmu)]).toHaveLength(1);
+    // Only a day that is over, with no gather run of it still going, is filed, whole.
+    expect(daily).toContain(`{ echo "$today"; awk '$4 != "completed" { print $5 }'`);
+    expect(daily).toMatch(/\bsh training\/file-day\.sh target\/release\/jackioh-server "\$day" /u);
+    // A run from before R5363000 filed its files into staging as it played; production takes it as a run (R5335000).
+    expect(daily).toContain('git show "$sha:.github/workflows/gather.yml"');
+    expect(daily).toContain("grep -q PRODUCTION_STATS_IMPORT_DATABASE_URL");
+    expect(daily).toMatch(/\bsh training\/file-production\.sh target\/release\/jackioh-server "\$id" "\$dir"/u);
+    const script = readFileSync(FILING_DAY, "utf8");
+    expect(script).toContain("PRODUCTION_STATS_IMPORT_DATABASE_URL:-");
+    expect(script).toMatch(/DATABASE_URL=\$3 "\$server" stats-import --totals-only --batch-name "gather-day:\$day:\$patch" "\$1"/u);
+  });
+
+  it("R5363000 file-day.sh folds a day's records once a version in each database that has an address, in one call", () => {
+    const dir = mkdtempSync(join(tmpdir(), "file-day-"));
+    // A stand-in for jackioh-server: it keeps what each call was asked and how many records it was given.
+    const server = join(dir, "server");
+    writeFileSync(server, `#!/bin/sh\necho "$DATABASE_URL $1 $2 $3 $4 $(wc -l < "$5")" >> "${dir}/calls"\n`);
+    chmodSync(server, 0o755);
+    const parts = join(dir, "day");
+    mkdirSync(join(parts, "100"), { recursive: true });
+    mkdirSync(join(parts, "101"), { recursive: true });
+    const record = (n: number, patch: string): string => JSON.stringify({ id: `dev:${patch}:gather:${n}`, patch });
+    writeFileSync(join(parts, "100", "a.jsonl"), `${[record(1, "0.9.1"), record(2, "0.9.1")].join("\n")}\n`);
+    writeFileSync(join(parts, "100", "b.jsonl"), record(3, "0.9.1")); // no final newline
+    writeFileSync(join(parts, "101", "a.jsonl"), `${[record(4, "0.9.2"), record(5, "0.9.2")].join("\n")}\n`);
+    execFileSync("sh", [FILING_DAY, server, "2026-11-29", parts], {
+      env: { ...process.env, STATS_IMPORT_DATABASE_URL: "staging", PRODUCTION_STATS_IMPORT_DATABASE_URL: "production" },
+    });
+    expect(readFileSync(join(dir, "calls"), "utf8").trim().split("\n")).toEqual([
+      "staging stats-import --totals-only --batch-name gather-day:2026-11-29:0.9.1 3",
+      "production stats-import --totals-only --batch-name gather-day:2026-11-29:0.9.1 3",
+      "staging stats-import --totals-only --batch-name gather-day:2026-11-29:0.9.2 2",
+      "production stats-import --totals-only --batch-name gather-day:2026-11-29:0.9.2 2",
+    ]);
+  });
+
+  it("R5335000 still files a gather run from before R5363000 into production's as one batch named for the run", () => {
+    const script = readFileSync(FILING_PRODUCTION, "utf8");
+    expect(script).toMatch(/^url=\$\{PRODUCTION_STATS_IMPORT_DATABASE_URL:\?/mu);
+    expect(script).toMatch(/DATABASE_URL=\$url "\$server" stats-import --totals-only --batch-name "gather-run:\$run" "\$joined"/u);
+  });
+
+  it("R5363000 amends R5274000: a file's size no longer sets how many times the totals are rewritten", () => {
+    // The lane still writes GATHER_FILE_GAMES games to a file (a game the deadline cuts short holds back
+    // only its file's), but the files are filed once a day, so the databases' write load follows the days.
+    expect(/^ +GATHER_FILE_GAMES: "(\d+)"$/mu.exec(workflowText("gather.yml"))?.[1]).toBeDefined();
+    expect(workflowText("gather.yml")).not.toMatch(/GATHER_POLL_SECONDS/u);
   });
 });
 

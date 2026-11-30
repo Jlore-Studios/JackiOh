@@ -7,7 +7,7 @@
 // grows a status. The same read says whether an active account owes the username prompt (R1435) or, first,
 // the age check or agreement to the terms in force (R757000, R757001).
 //
-// NO DEAD ENDS (docs/polish/5-sign-in.md, B40): every panel this file draws offers a way out. The
+// NO DEAD ENDS (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B40): every panel this file draws offers a way out. The
 // landing (`routes/landing.tsx`) is imported statically: it is the first screen most visits see.
 //
 // ONE GATE PER SCREEN: each route's gate is keyed by its path, or React would reuse one instance, and

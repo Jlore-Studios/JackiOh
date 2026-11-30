@@ -17,7 +17,7 @@ pub const TEST_CATALOG_VERSION: &str = jackioh_cards::CATALOG_VERSION;
 
 /// Unit conversion, not configuration (`app.rs`'s `API_RATE_WINDOW_MS`): R109's allowance is per
 /// minute.
-const API_RATE_WINDOW_MS: i64 = 60_000;
+pub const API_RATE_WINDOW_MS: i64 = 60_000;
 
 /// R190: the tests' proxy depth (`json_request` writes one entry).
 const TEST_TRUSTED_PROXY_HOPS: &str = "1";
@@ -161,6 +161,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             jackioh_server::config::PRACTICE_VERIFY_CONCURRENCY,
         ),
         practice_settles: tokio::sync::watch::Sender::new(0),
+        starts_running: tokio::sync::watch::Sender::new(0),
         practice_settling: Mutex::new(std::collections::BTreeSet::new()),
         spends: jackioh_server::economy::spend_slots::SpendSlots::default(),
         news: jackioh_server::economy::news::shipped().expect("news.json passes news::parse"),

@@ -1,6 +1,6 @@
-// #4026: a suggestion survey runs on a spare lane, on a subscription inside its `start_headroom`, a
-// strong seat's first; and several run at once, one an area of `suggestions.areas`, sharing the
-// room under `suggestions.max_open` among them.
+// #4026: a suggestion survey runs on a spare lane, on a subscription inside its
+// `start_headroom`, a strong seat's first; and several run at once, one an area of
+// `suggestions.areas`, sharing the room under `suggestions.max_open` among them.
 package tests
 
 import (
@@ -30,7 +30,6 @@ func surveyClaim(ctx *hctx.Context, runID string) *pyjson.Object {
 	return planned
 }
 
-// surveyUsage puts subscription `id`'s 5-hour usage at `utilization`, read just now.
 func surveyUsage(ctx *hctx.Context, id string, utilization float64) {
 	flowUpdate(ctx, func(s *pyjson.Object) {
 		s.Obj("providers").Set(id, pyjson.New("usage", pyjson.New("five_hour",
@@ -39,11 +38,11 @@ func surveyUsage(ctx *hctx.Context, id string, utilization float64) {
 	}, "seed")
 }
 
-// claude-7 is 2 points under its 70% cap: it may still make calls, so a survey once started there
-// and was cut off at the cap; inside its `start_headroom` (5%) its lanes are not spare, and no
-// survey goes there now. claude-3 has no cap, but 90% of its 5-hour allowance is spent, so the
-// load balancer puts it after the accounts with room. The survey goes to claude-8. Forced, it
-// takes the pool's first, claude-3, as every survey did before.
+// claude-7 is 2 points under its 70% cap: it may still make calls, so a survey once started
+// there and was cut off at the cap; inside its `start_headroom` (5%) its lanes are not spare,
+// and no survey goes there now. claude-3 has no cap, but 90% of its 5-hour allowance is spent,
+// so the load balancer puts it after the accounts with room. The survey goes to claude-8.
+// Forced, it takes the pool's first, claude-3.
 func TestSurveys_ASurveyRunsOnASpareSubscriptionWithRoom(t *testing.T) {
 	ctx := spareNight(20, 6)
 	surveyUsage(ctx, "claude-7", 0.68)
@@ -55,11 +54,11 @@ func TestSurveys_ASurveyRunsOnASpareSubscriptionWithRoom(t *testing.T) {
 	idleNow(ctx)
 	planned := surveyClaim(ctx, "101")
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"suggest", "claude-8"})
-	// No spare lane anywhere: no survey, though claude-3 could make the calls.
 	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", nil) == nil, "no survey")
 }
 
-// A strong seat's spare lane takes the survey before a medium one's, whatever the pool's order.
+// A strong seat's spare lane takes the survey, whatever the pool's order, and a medium one's
+// never does (#5337): a survey runs on Opus, as its judge does. Forced, a medium seat may.
 func TestSurveys_AStrongSeatsSpareLaneGoesFirst(t *testing.T) {
 	ctx := spareNight(20, 6, "gpt")
 	state := ctx.Store.Load()
@@ -68,10 +67,11 @@ func TestSurveys_AStrongSeatsSpareLaneGoesFirst(t *testing.T) {
 	spare := []plan.SpareLanes{{Provider: pool.Get("gpt"), Lanes: 1},
 		{Provider: pool.Get("claude-2"), Lanes: 1, Hard: true}}
 	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare).ID, "claude-2")
-	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare[:1]).ID, "gpt")
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare[:1]) == nil, "a medium seat surveys")
+	assertIn(t, "its survey seat is not strong", plan.SurveyExcess(ctx, state, pool.Get("gpt")))
+	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare[:1]).ID, "gpt")
 }
 
-// idleNow is a tick having seen the lanes spare just now (`suggestions.idle_minutes` is 0).
 func idleNow(ctx *hctx.Context) {
 	flowUpdate(ctx, func(s *pyjson.Object) {
 		s.Obj("suggest").Set("idle_since", clock.ISO(ctx.Now()))
@@ -79,9 +79,9 @@ func idleNow(ctx *hctx.Context) {
 }
 
 // Every account's 15 lanes spare: a survey starts in each of the five areas, in turn, the ten
-// suggestions' room shared out so the first does not take it all (2 each), each holding a lane of
-// its own, spread over the accounts by the load balancer (the fewest runs first); a sixth waits for
-// an area. The status says which area each surveys.
+// suggestions' room shared out (2 each), each holding a lane of its own, spread over the
+// accounts by the load balancer; a sixth waits for an area. The status says which area each
+// surveys.
 func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 	ctx := spareNight(20, 6)
 	assertEqual(t, len(ctx.Cfg.SuggestionAreas), 5)
@@ -109,8 +109,7 @@ func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 }
 
 // The room the running surveys claimed is theirs: with 6 suggestions open and 2 surveys running
-// for 2 each, the next may open the last 2, and then no more start. One running survey and a
-// single spare lane give the next all that is left.
+// for 2 each, the next may open the last 2, and then no more start.
 func TestSurveys_TheClaimsNeverPassMaxOpen(t *testing.T) {
 	ctx := spareNight(20, 6)
 	for n := 20; n < 26; n++ {
@@ -132,9 +131,9 @@ func TestSurveys_TheClaimsNeverPassMaxOpen(t *testing.T) {
 	assertEqual(t, plan.SuggestionsDue(ctx, ctx.Store.Load(), false, 1), 3)
 }
 
-// A survey whose run ended gives back its slot, its area and its share, and the asks it held wait
-// for the next survey: the next claim takes its slot (and those asks) and the next area in turn,
-// and the area it gave back comes round again once the others have theirs.
+// A survey whose run ended gives back its slot, its area and its share, and the asks it held
+// wait for the next survey: the next claim takes its slot and the next area in turn, and the
+// area it gave back comes round again once the others have theirs.
 func TestSurveys_AnEndedSurveyGivesBackItsSlotAndArea(t *testing.T) {
 	ctx := spareNight(20, 6)
 	idleNow(ctx)
@@ -156,9 +155,9 @@ func TestSurveys_AnEndedSurveyGivesBackItsSlotAndArea(t *testing.T) {
 	assertEqual(t, dig(t, ctx.Store.Load(), "suggest", "running", "2", "taken_asks"), []any{"c:7"})
 }
 
-// A survey claimed before #4026 (`suggest.provider`, lane 0) is read as running until its run ends,
-// holds its lane, and, given all the room when it started, keeps every other survey off; once its
-// run ends, housekeeping clears it and the surveys start.
+// A survey claimed before #4026 (`suggest.provider`, lane 0) is read as running until its run
+// ends, holds its lane, and keeps every other survey off; once its run ends, housekeeping clears
+// it and the surveys start.
 func TestSurveys_AClaimFromBeforeIsReadAndCleared(t *testing.T) {
 	ctx := spareNight(20, 6)
 	idleNow(ctx)

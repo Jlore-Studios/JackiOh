@@ -3,7 +3,7 @@
 // a back (`BackrowView { faceDown: true }`, the opponent's hand): no identity to leak or key a testid off.
 // No rule lives here: `legal` comes from the engine's `legalActions`; `canAct` / `usedThisTurn` are state.
 // The face (`.cf`, which ignores the pointer, so the root and badges take every click) is the card
-// presentation module's (apps/web/src/cards, docs/polish/6-cards.md, faces.ts, SPEC §10.10): the card in
+// presentation module's (apps/web/src/cards, https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, faces.ts, SPEC §10.10): the card in
 // play, a hand Unit's grown stats (#89) included; a match-made card reads its definition from the view (R243).
 // Marks: R667 (hand card `counteredOnPlay`, #87), R437 (the view's marks, #50; a back too, R33), #2270 Brittle
 // `BRITTLE_LAST_COUNT` (R385, R638) wears Allure's aura (R963, R1045000) in gray, a mark of its own outranks it;
@@ -12,7 +12,7 @@
 // `activations` are Activate controls beside the face. R2321000: `tallies` pills (cards/Tallies.tsx). R3338002: a
 // Ceaseless Void in the viewer's own hand drains its gem as its cost falls (cards/gemDrain.ts); no other card's does.
 
-import { isValidElement, memo, useMemo, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { isValidElement, memo, useMemo, useRef, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 
 import type { CardMark, CardType, CardView, PlayerId, RevealAt, UnitView } from "@jackioh/shared";
 
@@ -46,8 +46,12 @@ import {
 import { cx } from "../cards/CardFace.tsx";
 import { gemDrainOf } from "../cards/gemDrain.ts";
 import CardMarks from "../cards/CardMarks.tsx";
+import { CatEars, wearsCatEars } from "../cards/CatEars.tsx";
 import Tallies from "../cards/Tallies.tsx";
 import { OwnCopy } from "../cards/fullArt.ts";
+import { useLoopMotion } from "../cards/cosmetics.ts";
+import { frameRarity } from "../cards/frame.ts";
+import { useHostEngaged } from "../cards/motionSlots.ts";
 import { BRITTLE_LAST_COUNT, TEMPORARY_LAST_COUNT } from "../cards/keywordVisuals.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { BRITTLE_LAST_COLOR, TEMPORARY_LAST_COLOR, marksOf } from "../cards/marks.ts";
@@ -55,6 +59,7 @@ import ActivateControls from "./ActivateControl.tsx";
 import { AttackSplashPreview, AttackTakenPreview, AttackTargetPreview } from "./AttackOutcome.tsx";
 import { outcomeFor, splashFor } from "./attackOutcome.ts";
 import { sameHighlightAt } from "./cardHighlight.ts";
+import { cardLoops } from "./cardLoops.ts";
 import FieldBadges from "./FieldBadges.tsx";
 import { usePhonePortrait } from "./phoneBar.ts";
 import { WoozyBlurProvider } from "./woozy.tsx";
@@ -222,7 +227,7 @@ export type CardProps = {
   hintRow?: ReactNode;
 };
 
-/** Which face a card draws, straight from its props (docs/polish/6-cards.md, "Card.tsx"). */
+/** Which face a card draws, straight from its props (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, "Card.tsx"). */
 type Form = "back" | "minion" | "compact" | "full";
 
 function formOf(card: CardView | null, unit: UnitView | null | undefined, type: CardType | undefined): Form {
@@ -276,6 +281,8 @@ function Card(props: CardProps): ReactElement {
   // client renders (CLAUDE.md rule 7), and the catalog only fills in what the view leaves out.
   // #3633: one object while its parts are, so the face (memoized, CardFace.tsx) is not drawn again.
   const face: FaceModel = useMemo(() => (props.type === undefined ? model : { ...model, type: props.type }), [model, props.type]);
+  // R5264500: a Felinor tag the view gives a card its definition does not print wears cat ears (FvH #64, #68, #79).
+  const catEars = wearsCatEars(shown?.tags, info.def?.tags);
 
   // Hooks run on every render, backs included. A back in the backrow (R370) opens what the view
   // says of it; any other back opens nothing. A full face sits in a row, so its preview rises over
@@ -392,7 +399,35 @@ function Card(props: CardProps): ReactElement {
     if (clickable) onKeyDown(event);
   }
 
+  const marks = card === null ? [] : marksOf(unit ?? card);
+  // #2270: the view's Brittle count, never the keyword's printed number (CLAUDE.md rule 7), on the field only.
+  const brittleLast = card !== null && (form === "minion" || form === "compact") && (unit?.brittle ?? card.brittle) === BRITTLE_LAST_COUNT;
+  // #2437: the face's Temporary count, which only a hand card's carries, at its last.
+  const temporaryLast = card !== null && face.temporary === TEMPORARY_LAST_COUNT;
+  const spent = unit !== undefined && unit !== null && isSpent(unit, acting);
+
+  // R5389000: the card's looping decorations make one claim on the shared loop budget, ranked first while the pointer or
+  // focus is on the card, then while it glows; past the budget they hold still where they stand (`data-loop-motion`).
+  const glowing = glowAttr(props.highlight, testId) === "ready" && !selected;
+  const markCount = card === null ? (faceDown?.marks?.length ?? 0) : marks.length;
+  const loops = cardLoops({
+    glow: glowing,
+    shield: unit !== undefined && unit !== null && face.keywords.some((keyword) => keyword.kind === "Divine Shield"),
+    aura: card === null ? markCount > 0 : marks.length > 0 || brittleLast || temporaryLast,
+    marks: markCount,
+    spent,
+    sick: unit?.sick === true,
+    mythicInHand: card !== null && props.className?.split(" ").includes("card-hand") === true && frameRarity(face) === "Mythic",
+    faceDown: card === null ? (faceDown === undefined ? null : "back") : props.unrevealed === true ? "unrevealed" : null,
+    countered: card?.counteredOnPlay === true,
+    dormant: unit !== undefined && unit !== null && face.dormant !== null,
+  });
+  const rootRef = useRef<HTMLDivElement>(null);
+  const engaged = useHostEngaged(rootRef, loops.cost > 0, `${form}:${faceDown === undefined ? "" : "facedown"}`);
+  const loopsMoving = useLoopMotion(loops.cost > 0, { hovered: engaged, ready: glowing }, loops.cost, loops.look);
+
   const shared = {
+    ref: rootRef,
     "data-testid": testId,
     "data-legal": clickable ? legalAttr(legal) : undefined,
     "data-selected": selected ? "true" : undefined,
@@ -402,6 +437,7 @@ function Card(props: CardProps): ReactElement {
     // R3536005: an Evolved unit is marked on its card, as its face is (MinionFace.tsx).
     "data-evolved": unit?.evolved === true ? "true" : undefined,
     "data-glow": glowAttr(props.highlight, testId),
+    "data-loop-motion": loops.cost > 0 ? (loopsMoving ? "on" : "held") : undefined,
     "aria-disabled": clickable && !legal ? ("true" as const) : undefined,
     onClick: clickable ? fire : undefined,
     onKeyDown: keyInspect ? onInspectKey : clickable ? onKeyDown : undefined,
@@ -468,15 +504,9 @@ function Card(props: CardProps): ReactElement {
   }
 
   const position = unit?.position;
-  const marks = marksOf(unit ?? card);
-  // #2270: the view's Brittle count, never the keyword's printed number (CLAUDE.md rule 7), on the field only.
-  const brittleLast = (form === "minion" || form === "compact") && (unit?.brittle ?? card.brittle) === BRITTLE_LAST_COUNT;
-  // #2437: the face's Temporary count, which only a hand card's carries, at its last.
-  const temporaryLast = face.temporary === TEMPORARY_LAST_COUNT;
   const counters: CardProps["counters"] = props.counters ?? unit?.counters;
   const buried = unit?.buried ?? 0;
   const cardType = face.type;
-  const spent = unit !== undefined && unit !== null && isSpent(unit, acting);
   // R3338002: the card's own cost against its printed one, in its owner's own hand only (R202).
   const printed = info.def === undefined ? undefined : printedCost(info.def.cost);
   const gemDrain = props.inOwnHand === true ? gemDrainOf(card.defId, card.cost, printed) : null;
@@ -550,6 +580,7 @@ function Card(props: CardProps): ReactElement {
 
       {/* Everything below is a sibling of `.cf`, not inside it, so it stays clickable while the
           face has `pointer-events: none`. */}
+      {catEars && <CatEars seed={card.instanceId} />}
       <CardMarks marks={marks} instanceId={card.instanceId} bareAura={brittleLast ? BRITTLE_LAST_COLOR : temporaryLast ? TEMPORARY_LAST_COLOR : undefined} />
       {/* R2321000: the counts cards on the field keep on the unit (Level Up!'s attacks). */}
       <Tallies tallies={tallies} instanceId={card.instanceId} />

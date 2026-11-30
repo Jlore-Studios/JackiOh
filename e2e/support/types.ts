@@ -1,78 +1,32 @@
-// Types the specs and support commands share: narrow structural subsets of the real types (SPEC §10.1,
-// §10.2, §10.8), not @jackioh/shared, since `tsc -p e2e/tsconfig.json` has to pass on its own.
+// Engine-owned wire types come from generated `@jackioh/shared` and are re-exported here so specs keep
+// their local import path. `GameStateLike`, the dev handle, fixture shapes and `PromptAnswer` stay
+// hand-kept because they are e2e-owned or structural window shapes.
 
-/** SPEC §10.1: seats. */
-export type PlayerId = "p1" | "p2";
+import type {
+  ActionBody as GeneratedActionBody,
+  PlayerId,
+  PromptKind,
+  Row,
+} from "@jackioh/shared";
+
+export type { PlayerId, PromptKind, Row, Selection } from "@jackioh/shared";
 
 /** BUILD M5-T1 testid: `zone-<side>-<row>-<lane>`. `side` is view-relative (ASSUMPTION A3). */
 export type Side = "you" | "opponent";
-
-/** SPEC §3: the two field rows. */
-export type Row = "units" | "backrow";
 
 /** SPEC §3.1: lanes are 1-indexed, 1..5, exactly as `crates/engine/src/zones.rs` numbers them. */
 export type Lane = 1 | 2 | 3 | 4 | 5;
 
 export type ZoneRef = { side: Side; row: Row; lane: Lane };
 
-/** SPEC §10.6 / crates/engine/src/wire/catalog_types.rs. */
-export type PromptKind =
-  | "discover"
-  | "target"
-  | "mode"
-  | "mulligan"
-  | "hand"
-  | "zone"
-  | "tribute"
-  | "direction"
-  | "x"
-  | "embiggen"
-  | "number"
-  | "answer"
-  | "cell"
-  | "reward"
-  | "pick"
-  | "craft"
-  | "market";
-
 /** BUILD M5-T4: every animation sets `data-animating="<eventType>"` while it runs. */
 export type EventType = string;
 
-/** crates/engine/src/wire/actions.rs `Selection`. */
-export type Selection =
-  | { pick: "instance"; instanceId: string }
-  | { pick: "hero"; player: PlayerId }
-  | { pick: "zone"; player: PlayerId; row: Row; lane: number }
-  | { pick: "mode"; option: string }
-  | { pick: "none" };
-
-/** crates/engine/src/wire/actions.rs `ActionBody`, client-sendable members only. */
-export type ActionBody =
-  | { type: "mulligan"; keep: string[] }
-  | {
-      type: "play";
-      instanceId: string;
-      zone?: { row: Row; lane: number };
-      x?: number;
-      embiggen?: boolean;
-      tributes?: string[];
-      targets?: Selection[];
-      modes?: string[];
-      // R1040, R783004: set face-down, and when it reveals (the engine's `RevealAt`).
-      faceDown?: "endOfThisTurn" | "startOfNextTurn" | "endOfNextTurn" | "cloaked";
-    }
-  | { type: "attack"; attackerId: string; targetId: string }
-  | { type: "switchPosition"; instanceId: string }
-  | { type: "activatePower"; instanceId: string; targets?: Selection[] }
-  | { type: "answer"; choiceId: string; selection: Selection[] }
-  | { type: "offerDraw" }
-  | { type: "answerDraw"; accept: boolean }
-  | { type: "concede" }
-  | { type: "endTurn" }
-  // R1838000: a Trade of a Tradable hand card.
-  | { type: "trade"; instanceId: string }
-  // R345: a seat's own automatic turn end preference.
-  | { type: "setAutoEndTurn"; enabled: boolean };
+/** SPEC §10.2 / R79: the three lifecycle actions are server-only. */
+export type ActionBody = Exclude<
+  GeneratedActionBody,
+  { type: "timeout" | "disconnectExpired" | "ceilingReached" }
+>;
 
 export type ActionInput = ActionBody & { playerId: PlayerId };
 export type Action = ActionBody & { playerId: PlayerId; nonce: string };

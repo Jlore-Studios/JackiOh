@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md, behavior B30: the trauma shake (S5, after Eiserloh's GDC 2016 talk).
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, behavior B30: the trauma shake (S5, after Eiserloh's GDC 2016 talk).
 
 import { describe, expect, it } from "vitest";
 

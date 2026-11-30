@@ -13,7 +13,7 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, act_result, in_hand, put, set_library, sink_for, slot};
+use super::fixtures::harness::{act, act_result, in_hand, live_mut, put, set_library, sink_for, slot};
 use super::fixtures::mb22 as fx;
 use super::fixtures::mb22::{playing, recorder, replays_to};
 use super::fixtures::spell_verbs::{nono_x, register_spell_verb_fixtures};
@@ -405,6 +405,18 @@ fn r1200_r348_a_legal_x_still_draws_under_a_mayor() {
 /// One Bolt under a Mayor (Radiant: Lucky 1) on `seed`, cast by `caster`: the rng draws the play
 /// took, and whether its one hit landed on the caster's enemy side.
 fn bolt_under_mayor(seed: &str, radiant: bool, caster: PlayerId) -> (u32, bool) {
+    bolt_under_mayor_with(seed, radiant, caster, 0)
+}
+
+/// R5414000: the Unlucky a Nerf's X row leaves on a card (R5236021), `unlucky` tuning steps of it.
+fn nerf_unlucky(state: &mut GameState, card: &str, unlucky: i32) {
+    if unlucky > 0 {
+        live_mut(state, card).tuning = Some(json_as(json!({ "x": { "Unlucky": unlucky } })));
+    }
+}
+
+/// `bolt_under_mayor` with the Mayor carrying a Nerf's `unlucky` (R5414000).
+fn bolt_under_mayor_with(seed: &str, radiant: bool, caster: PlayerId, unlucky: i32) -> (u32, bool) {
     let mut state = playing(seed);
     let mayor = put(
         &mut state,
@@ -412,6 +424,7 @@ fn bolt_under_mayor(seed: &str, radiant: bool, caster: PlayerId) -> (u32, bool) 
         slot(P1, Row::Units, 1),
         json!({ "radiant": radiant }),
     );
+    nerf_unlucky(&mut state, &mayor.id, unlucky);
     let ally = put(&mut state, &fx::ally.id, slot(P2, Row::Units, 1), json!({}));
     if caster == P2 {
         state = act(&state, end_turn(P1));
@@ -454,6 +467,98 @@ fn r1201_lucky_keeps_the_aimed_side_the_opponent_rolls_once() {
     assert!(
         lucky_hits > plain_hits,
         "Lucky {lucky_hits} vs plain {plain_hits} of 40"
+    );
+}
+
+// R5414000: a Nerf's Unlucky counts against each acting Mayor's Lucky
+
+/// P1's Mayors on `seed`, one per lane from lane 1, each `(radiant, unlucky)`, with their ids.
+fn nerfed_mayors(seed: &str, mayors: &[(bool, i32)]) -> (GameState, Vec<String>) {
+    let mut state = playing(seed);
+    let mut ids = Vec::new();
+    for (lane, (radiant, unlucky)) in (1..).zip(mayors) {
+        let mayor = put(
+            &mut state,
+            &fx::mayor.id,
+            slot(P1, Row::Units, lane),
+            json!({ "radiant": radiant }),
+        );
+        nerf_unlucky(&mut state, &mayor.id, *unlucky);
+        ids.push(mayor.id);
+    }
+    (state, ids)
+}
+
+#[test]
+fn r5414000_a_mayors_net_luck_is_its_lucky_less_its_unlucky_with_no_floor() {
+    let cases: [(&[(bool, i32)], i32); 6] = [
+        (&[(false, 0)], 0),
+        (&[(false, 1)], -1),
+        (&[(true, 0)], 1),
+        (&[(true, 1)], 0),
+        (&[(true, 2)], -1),
+        // The Radiant Mayor's Lucky 1 and the Nerfed base Mayor's Unlucky 1 cancel: the floor at 0
+        // this replaced summed it as 1.
+        (&[(true, 0), (false, 1)], 0),
+    ];
+    for (mayors, net) in cases {
+        let (state, ids) = nerfed_mayors("mb22-net-luck", mayors);
+        for (id, (_, unlucky)) in ids.iter().zip(mayors) {
+            if *unlucky > 0 {
+                let mayor = find_instance(&state, id).expect("the Mayor");
+                let keywords = jackioh_engine::layers::unit_view(&state, mayor).keywords;
+                assert!(
+                    keywords.contains(&Keyword::Unlucky { n: *unlucky }),
+                    "{mayors:?}: {keywords:?}"
+                );
+            }
+        }
+        assert_eq!(
+            jackioh_engine::random_targets::mayor_luck(&state, P1),
+            net,
+            "{mayors:?}"
+        );
+        assert_eq!(
+            jackioh_engine::random_targets::mayor_luck(&state, P2),
+            0,
+            "{mayors:?}: the opponent's rolls take none"
+        );
+    }
+}
+
+#[test]
+fn r5414000_an_unlucky_mayor_draws_worst_of_and_the_opponent_rolls_once() {
+    // The same Bolt as R1201's: under a base Mayor a Nerf gave Unlucky 1, its controller's draw rolls
+    // again and keeps the later roll unless it has more picks on the enemy side, so it is never
+    // better than one roll and worse over enough seeds. A Radiant Mayor's Lucky 1 and Unlucky 1 net
+    // 0: one roll, as a plain base Mayor's. The opponent's draw under it rolls once (R1201).
+    let (mut plain_hits, mut unlucky_hits) = (0, 0);
+    for n in 0..40 {
+        let seed = format!("mb22-unlucky-{n}");
+        let (plain_draws, plain_enemy) = bolt_under_mayor(&seed, false, P1);
+        let (unlucky_draws, unlucky_enemy) = bolt_under_mayor_with(&seed, false, P1, 1);
+        assert!(unlucky_draws > plain_draws, "{seed}: Unlucky rolls again");
+        assert!(
+            !unlucky_enemy || plain_enemy,
+            "{seed}: a kept roll is never better"
+        );
+        plain_hits += i32::from(plain_enemy);
+        unlucky_hits += i32::from(unlucky_enemy);
+
+        assert_eq!(
+            bolt_under_mayor_with(&seed, true, P1, 1),
+            (plain_draws, plain_enemy),
+            "{seed}: a net of 0 rolls once"
+        );
+        assert_eq!(
+            bolt_under_mayor_with(&seed, false, P2, 1),
+            bolt_under_mayor(&seed, false, P2),
+            "{seed}: the opponent rolls once"
+        );
+    }
+    assert!(
+        unlucky_hits < plain_hits,
+        "Unlucky {unlucky_hits} vs plain {plain_hits} of 40"
     );
 }
 

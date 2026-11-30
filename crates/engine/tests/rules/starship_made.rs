@@ -284,6 +284,39 @@ fn r3539001_no_open_zone_summons_nothing_and_draws_nothing() {
 }
 
 #[test]
+fn r5380001_a_made_starship_lands_in_a_locked_zone_once_no_open_one_is_left() {
+    let units: Vec<Value> = (1..=5)
+        .map(|lane| json!({ "def": plain.id, "lane": lane }))
+        .collect();
+    let backrow: Vec<Value> = [1, 2, 4, 5]
+        .into_iter()
+        .map(|lane| json!({ "def": countdown.id, "lane": lane }))
+        .collect();
+    let mut s = board_with_backrow(
+        "p1",
+        json!([]),
+        json!(units),
+        json!(backrow),
+        json!([]),
+        json!([]),
+    );
+    let middle = slot(P1, Row::Backrow, 3);
+    lock_zone(s.state_mut(), middle);
+    apply(
+        &mut s,
+        summon_starships(json_as(json!({
+            "blueprints": [{ "defId": sealed.id, "pieces": [booster.id] }],
+            "count": 1,
+        }))),
+        P1,
+    );
+    let made = card_at(s.state(), middle).expect("a Starship in the Locked zone");
+    assert!(is_dormant_starship(made));
+    assert_eq!(piece_defs(made), vec![booster.id.clone()]);
+    assert!(is_locked(s.state(), middle), "the Lock outlasts the summon");
+}
+
+#[test]
 fn r3539002_exile_board_takes_dormant_cards_and_whole_piles_but_spares_an_immune_card() {
     let mut s = board(
         "p1",
@@ -315,7 +348,7 @@ fn r3539002_launch_random_starship_launches_only_a_named_hull() {
     // judges only Dormant cards): fuse a piece into the named hull first.
     {
         let mut sink = sink_for(s.state_mut());
-        fuse_fresh_piece_into(&mut sink, &sealed_id, &cell_a.id, false);
+        fuse_fresh_piece_into(&mut sink, &sealed_id, &cell_a.id, false, false);
     }
     s.play(voyage.id.as_str(), json!({}));
     assert!(
@@ -379,6 +412,39 @@ fn r3539004_the_yards_activate_exiles_it_and_launches_a_fresh_starship_holding_i
 }
 
 #[test]
+fn r5380001_the_yards_launch_lands_in_its_own_locked_zone_with_every_other_zone_taken() {
+    let units: Vec<Value> = (2..=5)
+        .map(|lane| json!({ "def": plain.id, "lane": lane }))
+        .collect();
+    let backrow: Vec<Value> = (1..=5)
+        .map(|lane| json!({ "def": countdown.id, "lane": lane }))
+        .collect();
+    let mut s = board_with_backrow(
+        "p1",
+        json!([]),
+        json!(units),
+        json!(backrow),
+        json!([]),
+        json!([]),
+    );
+    let id = moor(&mut s, &yard.id, 1);
+    s.end_turn();
+    s.end_turn();
+    let held = piece_defs(s.card(&id));
+    assert_eq!(held.len(), 1);
+    let home = slot(P1, Row::Units, 1);
+    lock_zone(s.state_mut(), home);
+    s.activate(id.as_str(), json!({ "ability": "yard" }));
+    assert_eq!(s.card(&id).zone.z(), ZoneName::Exile, "the shipyard is exiled");
+    let launched = launched_starship_of(s.state(), P1)
+        .cloned()
+        .expect("a fresh Starship launched, not lost to the Lock");
+    assert_eq!(s.unit(P1, 1).map(|unit| unit.id), Some(launched.id.clone()));
+    assert_eq!(piece_defs(&launched), held, "holding its pieces");
+    assert!(is_locked(s.state(), home), "the Lock outlasts the launch");
+}
+
+#[test]
 fn r3539004_the_yards_activate_is_refused_while_it_holds_no_piece() {
     let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
     let id = moor(&mut s, &yard.id, 1);
@@ -386,4 +452,65 @@ fn r3539004_the_yards_activate_is_refused_while_it_holds_no_piece() {
         |s| s.activate(id.as_str(), json!({ "ability": "yard" })),
         "that ability can't be activated now",
     );
+}
+
+/// R5344000 (issue #5344, FvH #24 Book of Starflight drawing S #177 Cloaking Module first): a Starship
+/// a summon makes takes every piece of its blueprint, though the first one made the hull Immutable, and
+/// R23 refuses a later Fuse onto it, a dead piece's.
+#[test]
+fn r5344000_a_made_starship_takes_a_second_piece_after_an_immutable_first() {
+    let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+    apply(
+        &mut s,
+        summon_starships(json_as(json!({
+            "blueprints": [{ "defId": sealed.id, "pieces": [cell_immutable.id, cell_a.id] }],
+            "count": 1,
+        }))),
+        P1,
+    );
+    let ship = ship_of(&s, P1);
+    assert_eq!(
+        piece_defs(&ship),
+        vec![cell_immutable.id.clone(), cell_a.id.clone()],
+        "both pieces, in order"
+    );
+    assert!(
+        is_immutable(s.state(), &ship),
+        "the Immutable piece made the hull Immutable"
+    );
+    {
+        let mut sink = sink_for(s.state_mut());
+        fuse_fresh_piece(&mut sink, P1, &cell_b.id);
+    }
+    assert_eq!(
+        piece_defs(s.card(&ship.id)),
+        vec![cell_immutable.id.clone(), cell_a.id.clone()],
+        "a dead piece's later Fuse is refused (R23)"
+    );
+}
+
+/// R5344000: a shipyard's launch makes its hull too, so the launched Starship holds every piece the
+/// shipyard holds, an Immutable one first included. The memory is written by hand: a shipyard that
+/// took the Immutable piece first refuses its later yard draws (R23), so only a shipyard that lost
+/// its Immutable since holds one after it.
+#[test]
+fn r5344000_a_launch_takes_back_every_piece_an_immutable_one_first_included() {
+    let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+    let id = moor(&mut s, &yard.id, 1);
+    let held = vec![cell_immutable.id.clone(), cell_a.id.clone()];
+    s.card_mut(id.as_str())
+        .starship
+        .get_or_insert_with(StarshipMemory::default)
+        .pieces = held
+        .iter()
+        .map(|def_id| StarshipPieceRecord {
+            def_id: def_id.clone(),
+            radiant: None,
+        })
+        .collect();
+    s.activate(id.as_str(), json!({ "ability": "yard" }));
+    let launched = launched_starship_of(s.state(), P1)
+        .cloned()
+        .expect("a fresh Starship launched");
+    assert_eq!(piece_defs(&launched), held, "every piece, oldest first");
 }

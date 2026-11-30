@@ -32,7 +32,7 @@ asset tests out).
 | Weight | At most 96 KiB per file (`ART_MAX_BYTES`). Lossy at quality 75-85 lands well under it. |
 | Composition | The subject in the middle half. Every shape crops the square with `object-fit: cover`: the Unit portrait, the Spell window, the Field Spell arch and the Trap's notched window keep most of it, the board's oval keeps the middle, and the deck list's strip keeps a band across it a little above center (`art.css`). |
 | Radiant face | The same picture's Radiant version, at the same size: the frame adds the gold foil and the shimmer, so the art need not. |
-| Content | Original work only: no Blizzard or Konami art, frames, logos or trademarks (docs/polish/6-cards.md). No text in the picture; the face prints the name. |
+| Content | Original work only: no Blizzard or Konami art, frames, logos or trademarks (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md). No text in the picture; the face prints the name. |
 
 ## What the check refuses
 
@@ -105,7 +105,7 @@ Three files draw it, on `stinkyDraw.ts`'s primitives (the shapes `stinkyscape.ts
 - `starshipModules.ts`: each of the fifty piece definitions' module (`STARSHIP_MODULE_IDS`: the 47 cards printing
   Starship Piece and Stinkyscape #127 to #129), its kind, its name's tier, the hardpoint it mounts on (bow, spine,
   flank, keel or stern) and the bay its own card stands in. A module is drawn about its mount in flat fills, never a
-  gradient, so any picture mounts it without its defs; the Beams, Repeaters, Cannons, Flak and Drills grow v1 to v5.
+  gradient, so any picture mounts it without its defs; the Beams, Repeaters, Cannons, Flak and Drills grow mk1 to v5.
   An id that is no piece draws the spare plate.
 - `starshipHulls.ts`: the hull designs (`STARSHIP_DESIGNS`, one for each of `STARSHIP_NAMES` and the shipyard's), the
   classes from a frigate to a dreadnought (`STARSHIP_CLASSES`), the hardpoints' placements, the hull, its ledger of
@@ -831,7 +831,7 @@ the Dormant Starship).
   a Starship in play never reads the Alt art seed, so the Dormant Starship's alt picture shows only out of play.
   Each stands its piece in its subject layer as a part of the scene kit, under a sky that is neither `black` nor
   `slate-900` (Olivian Expanse's not violet either, its expanse's colour): the survey ship's cockpit and console,
-  Healing Capsule's flank pod on hull plates and Cannon v4's great cannon (#3406's parts, reused), the drills on
+  Healing Capsule's flank pod on hull plates and Cannon mk4's great cannon (#3406's parts, reused), the drills on
   their comet, asteroid or pebble, and the parts below.
 - **The same subject.** A figure both pictures draw is the normal one's person (`normalLookOf`; only its item, cloth
   or hair may change); a subject that is a part stays in the subject layer; Masochism Unmasked's mask, cracked in its
@@ -942,6 +942,29 @@ so every entry clears its rarity's floor, and the forty-four Legendaries and Myt
 of their own (`motion.ts`).
 Only `infiniteassault-` ids are keys, so no shipped card's picture moves (R503). `infiniteassault.test.ts` holds
 the set to all of this.
+
+## The Felinors vs Humans set's placeholder scenes (R5264000)
+
+The held Felinors vs Humans set (cat-eared Felinors against the Humans, with KY, the Books, the Roblox tools and the
+Jilliax modules) draws placeholder scenes until a brief pass gives each card one of its own. Every entry, its 35
+tokens and its 82 Plagiarized reprints included (232 in all), has a recipe in `felinorsVsHumansRecipes.ts`, merged
+into `SCENE_RECIPES`, so the procedural painter draws it as any recipe card and no dispatch site, painter or kit is
+new. An original entry's scene is one of twelve templates in every layer, family `classic`: a Human's town square at
+dusk, a Felinor's moonlit rooftops, KY's classroom (Core's `KY_TUTOR_LOOK`), a beast's crag, a construct's forge yard,
+a Jilliax module's workbench, a living potion's laboratory, #84's temple (an Egyptian Felinor beside a black cat
+sitting as Bastet), a spell's battlefield between the two camps, a Book's library, a field's market square and a
+trap's dungeon hall. Its table row names the card's own subject part, paint, count, size, pose or look where the
+template's would not do; `hashId(id)` varies the rest. Every Felinor wears the cat-ears part (`sceneKitInkCharacters.ts`)
+on its figure's head, placed from its pose's neck (`POSE_ANCHORS`). A Legendary, a Mythic and a token printed either
+draw a set piece of counted parts over the template (stars, motes, sparks, a halo), so each clears its printed
+rarity's floor. A reprint is its original's template (`assaultRecipe`, seeded by the reprint's own id) photocopied:
+greys for its sky and glow, a drift of toner grain (`dust`) across it and a red `ink-seal` stamp in its lower corner;
+a Mythic reprint's row adds its drifts of motes, as an Infinite Assault Mythic's does, so it clears the Mythic floor
+under the 48 KiB ceiling. Every part
+and figure part is one a shipped scene already places, so no Mythic's part of its own is taken; no part turns and no
+paint is gold. The 63 Legendaries, Mythics and tokens printed either move by `RARE_CARDS` recipes of their own
+(`motion.ts`), and the 26 Mythics and tokens printed Mythic have dioramas (`dioramas/felinorsvshumans/`). Only
+`felinorsvshumans-` ids are keys (R503). `felinorsvshumans.test.ts` holds the set to all of this.
 
 ## The detail floor (R3331001)
 

@@ -1,4 +1,4 @@
-// R3395000: Stinkyscape #66 Miner v5 (`stinkyscape-066`, entrance "intakeMaw", bespoke "asteroidCrunch",
+// R3395000: Stinkyscape #66 Miner mk5 (`stinkyscape-066`, entrance "intakeMaw", bespoke "asteroidCrunch",
 // drill dust on its tile), a Legendary Unit's signature. A huge intake maw grinds open in its zone, drills
 // spinning up, and a gust of grit blows across the tile. At each Activate an asteroid is crunched in its maw
 // (a burst of ore) and the Resource it gains pops out the back, flying to its owner's hand pile as a card

@@ -156,12 +156,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3569007_the_fifth_exiled_card_casts_it_from_deep_in_the_deck() {
+        fn r5482008_r3569007_the_seventh_exiled_card_casts_it_from_deep_in_the_deck() {
             let pool = pool();
-            let four = deck_board("animosity-deck-four", false, 4);
-            assert!(in_library(&four), "four exiled cast nothing");
-            let s = deck_board("animosity-deck", false, 5);
-            assert!(!in_library(&s), "the fifth casts it");
+            // Issue #5482 raised the count from 5 to 7.
+            let six = deck_board("animosity-deck-six", false, 6);
+            assert!(in_library(&six), "six exiled cast nothing");
+            let s = deck_board("animosity-deck", false, 7);
+            assert!(!in_library(&s), "the seventh casts it");
             assert!(s.pile(P1, "graveyard").iter().any(|card| card.def_id == ID));
             let made = added(&s);
             assert_eq!(made.len(), 1, "{made:?}");
@@ -170,9 +171,9 @@ mod tests {
         }
 
         #[test]
-        fn r3569007_more_than_five_exiled_cast_it_too() {
-            let s = deck_board("animosity-deck-six", false, 6);
-            assert!(!in_library(&s), "at least five");
+        fn r3569007_more_than_seven_exiled_cast_it_too() {
+            let s = deck_board("animosity-deck-eight", false, 8);
+            assert!(!in_library(&s), "at least seven");
             assert_eq!(added(&s).len(), 1);
         }
 
@@ -185,7 +186,7 @@ mod tests {
 
         #[test]
         fn r3569007_radiant_cast_from_the_deck_adds_a_radiant_terminus_card() {
-            let s = deck_board("animosity-deck-radiant", true, 5);
+            let s = deck_board("animosity-deck-radiant", true, 7);
             assert!(!in_library(&s));
             let made = added(&s);
             assert_eq!(made.len(), 1, "{made:?}");
@@ -200,7 +201,7 @@ mod tests {
             let s = deck_board_beside(
                 "animosity-deck-clone",
                 false,
-                5,
+                7,
                 json!([{ "def": "core-033", "lane": 1 }]),
             );
             assert!(!in_library(&s), "no copy shuffled in");

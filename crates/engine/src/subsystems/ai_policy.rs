@@ -202,6 +202,9 @@ pub fn play_out_turn(sink: &mut EngineSink<'_>, player: PlayerId, options: Polic
         // §10.3: `reduce`'s own loop has run these, so they are reported (R168's window), never
         // offered to the traps and triggers again.
         let delivered = result.events.clone();
+        // R5432000: the fuzz monitor's run record of the step reduced here joins this one's.
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::adopt_nested_stream(sink);
         sink.events.extend(result.events);
         crate::triggers::mark_dispatched(sink, &delivered);
         crate::loop_cap::skip_nested(sink);

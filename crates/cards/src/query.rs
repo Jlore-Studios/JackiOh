@@ -152,7 +152,7 @@ pub fn war_doctrines() -> CardQuery {
     }
 }
 
-/// R3869002: what a Miner's name holds (S #62 Miner v1 to S #66 Miner v5).
+/// R3869002: what a Miner's name holds (S #62 Miner mk1 to S #66 Miner mk5).
 pub const MINER_NAME: &str = "Miner";
 
 /// R3869002: "a random Miner" (S #78 Ozark, #79 Orca, #80 Galaxy): every non-token card whose name holds

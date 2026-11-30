@@ -192,8 +192,11 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
 
     fireEvent.click(screen.getByTestId(poolCardId("core-001")));
     expect(`${window.location.pathname}${window.location.search}`).toBe(paths.almanacCard("core-001"));
-    cleanup();
+  });
 
+  // Its own test, not the one above's second render: each render of the full pool costs about half a test's
+  // timeout on CI, and the two together ran past it in the merge queue on 2026-11-28 (31 s of 30).
+  it("opens no detail for a ?card= link that names no card", () => {
     at(paths.almanacCard("no-such-card"));
     render(<AlmanacRoute />);
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
@@ -226,8 +229,13 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
 
   it("R1177001 the grid names a token that prints a rarity by both, Token and the printed rarity, and every token as Token", () => {
     render(<AlmanacRoute />);
+    // One walk of the grid, not one per token: a query per token walks every cell again, and the pool holds
+    // every catalog token (214 since the Felinors vs Humans set shipped), which outran the test's timeout.
+    const cells = new Map(Array.from(document.querySelectorAll("[data-testid]"), (cell) => [cell.getAttribute("data-testid"), cell]));
     for (const token of TOKENS) {
-      const label = screen.getByTestId(poolCardId(token.id)).getAttribute("aria-label") ?? "";
+      const cell = cells.get(poolCardId(token.id));
+      if (cell === undefined) throw new Error(`${token.id}: no cell in the grid`);
+      const label = cell.getAttribute("aria-label") ?? "";
       const rarity = token.printedRarity === undefined ? "Token" : `Token, printed ${token.printedRarity}`;
       expect(label, token.id).toContain(`, ${rarity}`);
       if (token.printedRarity === undefined) expect(label, token.id).not.toContain("printed");
@@ -293,6 +301,20 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     for (const id of shownIds()) expect(cardOf(id).rarity, id).toBe("Mythic");
     fireEvent.click(screen.getByTestId(DB_FILTER_CLEAR));
     expect(shownIds()).toHaveLength(CARDS.length);
+  });
+
+  it("R5528000 excluding the Book tag drops every Book card from the grid and the count, and Clear filters brings them back", () => {
+    render(<AlmanacRoute />);
+    fireEvent.click(screen.getByTestId(filterTagId("Book")));
+    fireEvent.click(screen.getByTestId(filterTagId("Book")));
+    expect(screen.getByTestId(filterTagId("Book"))).toHaveAttribute("aria-pressed", "mixed");
+    expect(shownIds().length).toBeGreaterThan(0);
+    for (const id of shownIds()) expect(cardOf(id).tags, id).not.toContain("Book");
+    expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", String(shownIds().length));
+    expect(shownIds().length).toBeLessThan(CARDS.length);
+    fireEvent.click(screen.getByTestId(DB_FILTER_CLEAR));
+    expect(shownIds()).toHaveLength(CARDS.length);
+    expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", String(CARDS.length));
   });
 
   it("R630 the sort key and its direction order the pool", () => {

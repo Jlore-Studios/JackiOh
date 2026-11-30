@@ -1,4 +1,4 @@
-// The cue table (docs/polish/2-sound.md, B17 to B23), and the proofs of R203 (what audio may
+// The cue table (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, B17 to B23), and the proofs of R203 (what audio may
 // reveal) and R204 (which moments speak) at the level of a single event.
 //
 // Every test builds its own CueContext from `baseView()` (viewer p1) and an inline voice table, so
@@ -979,7 +979,7 @@ describe("B56 a summon is sized by the unit that lands", () => {
 });
 
 /*
- * Integration: the public catalog colors a card the viewer can name (docs/polish/reference.md,
+ * Integration: the public catalog colors a card the viewer can name (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md,
  * audio x cards), and R203 still bounds it.
  */
 

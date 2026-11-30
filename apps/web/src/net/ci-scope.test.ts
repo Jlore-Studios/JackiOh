@@ -224,6 +224,8 @@ describe("scripts/ci-scope.sh", () => {
     "training/history/sweep-2026-10-12.md",
     // R1994000: the tools' test holds `stats report --games` to the notebooks' fixtures.
     "analysis/fixtures/games.report.json",
+    // R5289000: the tools' `format-json --check` holds it to the record-per-line layout.
+    "analysis/fixtures/dev-40.report.json",
     "training/loop.sh.bak",
     "training/lanes/x.ts",
     "SPEC.md",
@@ -672,6 +674,9 @@ describe("scripts/ci-scope.sh", () => {
     // R1994000: the tools' test of `stats report --games` reads the notebooks' record files and reports.
     ["analysis/fixtures/games.report.json", ["rust_tools_wasm"]],
     ["analysis/fixtures/dev-40.jsonl", ["rust_tools_wasm"]],
+    // R5289000: the tools' acceptance.rs runs `format-json --check`, which reads the two files outside the crates.
+    ["analysis/fixtures/dev-40.report.json", ["rust_tools_wasm"]],
+    ["apps/web/src/audio/voice-manifest.json", ["rust_tools_wasm"]],
     // The tools' export_card_text.rs writes it from crates/cards/card-text.yaml (#2498).
     ["apps/web/src/audio/voice-text.json", ["rust_tools_wasm"]],
     // The tools' export_card_modes.rs writes it from the card scripts (#2646).
@@ -721,9 +726,43 @@ describe("scripts/ci-scope.sh", () => {
     expect(tools({ "crates/server/src/x.rs": '#[test]\n#[ignore = "daily: a sweep"]\nfn x() {}\n' })).toBe(true);
     // acceptance.rs holds every `preview_sets(&[…])` to a set that has not shipped (R1420, #2257).
     expect(tools({ "crates/server/tests/x.rs": "let _preview = preview_sets(&[SetName::Boss]);\n" })).toBe(true);
+    // acceptance.rs holds each crate's and app's comment density to its ceiling (#5312): a comment added runs it.
+    expect(tools({ "apps/web/src/x.ts": "// a note\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "/* a note */\n" })).toBe(true);
+    // A line added to a block or JSDoc comment starts with `*` and holds no marker.
+    expect(tools({ "apps/web/src/x.ts": " * more words of a doc comment\n" })).toBe(true);
     expect(tools({ "apps/web/src/x.test.ts": "export const x = 1;\n" })).toBe(false);
     expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
     expect(tools({ "docs/x.json": "readFileSync(\n" })).toBe(false);
+  });
+
+  it("runs the tools group when a diff removes code from a source the comment-density ratchet counts (#5312)", () => {
+    // A change that only deletes or shortens code raises a unit's density without adding a `//`.
+    const SRC = ["apps/web/src/x.ts", "crates/server/src/x.rs", "apps/web/src/x.test.ts"];
+    const original = "// a note\nexport const a = 1;\nexport const b = 2;\n";
+    const edit = (file: string, text: string): boolean => {
+      git("checkout", "-q", "-b", "scope-density", "base");
+      try {
+        mkdirSync(dirname(join(repo, file)), { recursive: true });
+        writeFileSync(join(repo, file), original);
+        git("add", "-A");
+        git("commit", "-q", "-m", "source");
+        const before = git("rev-parse", "HEAD");
+        writeFileSync(join(repo, file), text);
+        git("add", "-A");
+        git("commit", "-q", "-m", "edit");
+        return lines(before, git("rev-parse", "HEAD")).rust_tools_wasm;
+      } finally {
+        git("checkout", "-q", "-f", "main");
+        git("branch", "-q", "-D", "scope-density");
+      }
+    };
+    for (const file of SRC) {
+      expect(edit(file, "// a note\nexport const a = 1;\n"), `${file} drops a line of code`).toBe(true);
+      expect(edit(file, "// a note\nexport const a = 1;\nexport const b = 22;\n"), `${file} changes a line of code`).toBe(true);
+      expect(edit(file, "export const a = 1;\nexport const b = 2;\n"), `${file} drops a comment`).toBe(false);
+      expect(edit(file, `${original}export const c = 3;\n`), `${file} adds code`).toBe(false);
+    }
   });
 
   // #4094: what `patches ship` (v0.6.6d, #4089) wrote.

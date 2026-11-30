@@ -19,7 +19,7 @@ import { setShips } from "../../../apps/web/src/wire/catalog.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import { MENU_SIZES, type MenuSize } from "../../support/config.ts";
 
-/** `--hit-min`: every control a finger presses is at least this big (docs/polish/10-menus.md, convention 8). */
+/** `--hit-min`: every control a finger presses is at least this big (https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md, convention 8). */
 const HIT_MIN_PX = 44;
 
 /** Subpixel rounding. */

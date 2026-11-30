@@ -1,7 +1,5 @@
 // The difficulty lanes: each role goes to the lane's weakest seat that meets its tier, and the
-// builder is never the planner (#695).
-//
-// bot/tests/test_lanes.py, ported (#467).
+// builder is never the planner (#695). Ported from bot/tests/test_lanes.py (#467).
 package tests
 
 import (
@@ -20,14 +18,12 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// lanesSeat is plan_mod.builder_seat(pool, providers, difficulty, avoid=..., audit_tier=...),
-// its other keyword arguments at their defaults.
+// lanesSeat is plan_mod.builder_seat(pool, providers, difficulty, avoid=..., audit_tier=...).
 func lanesSeat(pool *providers.Pool, offered []*providers.Provider, difficulty, avoid, auditTier string) (*providers.Seat, string) {
 	return plan.BuilderSeat(pool, offered, difficulty, false, avoid, auditTier, nil)
 }
 
-// lanesSeatID is (seat.provider.id, seat.tier), stopping the test where the seat is None (the
-// Python's AttributeError).
+// lanesSeatID is (seat.provider.id, seat.tier), stopping the test where the seat is None.
 func lanesSeatID(t *testing.T, seat *providers.Seat) []any {
 	t.Helper()
 	if seat == nil {
@@ -75,8 +71,8 @@ func TestLanes_NoPlannerMeansNoAvoidance(t *testing.T) {
 	assertEqual(t, note, "")
 }
 
-// Since #2748 nothing builds at weak, so an item stays with its medium planner, the weak one free
-// or not, and one still rated `easy` (a record from before) is medium.
+// Since #2748 nothing builds at weak, so an item stays with its medium planner, the weak one
+// free or not, and one still rated `easy` is medium.
 func TestLanes_TheWeakOneNeverTakesAnItemFromItsPlanner(t *testing.T) {
 	pool := testsupport.MakeConfig(testsupport.Config{Machine: []string{"muse", "lite"}}).Pool
 	muse, lite := pool.Get("muse"), pool.Get("lite")
@@ -90,9 +86,9 @@ func TestLanes_TheWeakOneNeverTakesAnItemFromItsPlanner(t *testing.T) {
 }
 
 // A revision that answers a final audit is its auditor's own fix (#2748, section 4): the audit
-// made the auditor's subscription its owner, which fixes it on its seat of the audit's tier, though
-// Muse comes first in the medium tier's order. Handed off (no owner now), it goes to the item's own
-// tier, as any owner's work does (#725 kept it at the auditor's tier for anyone).
+// made the auditor's subscription its owner, which fixes it on its seat of the audit's tier,
+// though Muse comes first in the medium tier's order. Handed off (no owner now), it goes to the
+// item's own tier, as any owner's work does (#725).
 func TestLanes_AnAuditorFixesAtItsAuditsTierAndAHandoffAtTheItems(t *testing.T) {
 	pool := testsupport.MakeConfig().Pool
 	claude := pool.Get("claude-3")
@@ -107,8 +103,7 @@ func TestLanes_AnAuditorFixesAtItsAuditsTierAndAHandoffAtTheItems(t *testing.T) 
 }
 
 func TestLanes_AMediumBuildPassesTheWeakOneByForGpt(t *testing.T) {
-	// The tests' weak subscription is the one weak model, which builds nothing (#2748); Codex has
-	// been medium since 2026-10-20.
+	// The tests' weak subscription is the one weak model, which builds nothing (#2748).
 	pool := testsupport.MakeConfig(testsupport.Config{Machine: []string{"muse", "lite"}}).Pool
 	gpt, lite := pool.Get("gpt"), pool.Get("lite")
 	seat, note := lanesSeat(pool, []*providers.Provider{gpt, lite}, "medium", "", "")
@@ -123,7 +118,6 @@ func TestLanes_AHardBuildTakesAStrongSeat(t *testing.T) {
 	assertEqual(t, lanesSeatID(t, seat), []any{"claude-3", "strong"})
 }
 
-// lanesCentral is a time on the bot's clock (America/Chicago, CDT here) on 2026-09-29, a Tuesday.
 func lanesCentral(hour, minute int) time.Time {
 	return time.Date(2026, 9, 29, hour+5, minute, 0, 0, time.UTC)
 }
@@ -140,9 +134,9 @@ func lanesReading(provider string, at time.Time, used float64, resets, week time
 }
 
 // Each Claude account's lanes are decided when a run starts, from the 5-hour cap in force then,
-// by `lanes_by_cap` in providers.json as it stands (#2748): above 50% up to 2, 50% or under 1, no
-// 5-hour cap 2, and a session's last hour (while `last_hour` lifts the cap) above 50%. Muse keeps
-// its own four, and agy and gpt their one.
+// by `lanes_by_cap` in providers.json (#2748): above 50% up to 2, 50% or under 1, no 5-hour cap
+// 2, and a session's last hour (while `last_hour` lifts the cap) above 50%. Muse keeps its own
+// four, and agy and gpt their one.
 func TestLanes_EachClaudeAccountsLanesFollowItsCapInForce(t *testing.T) {
 	cfg := testsupport.MakeConfig(testsupport.Config{CommittedHours: true, Machine: testsupport.Machine})
 	pool, zone := cfg.Pool, cfg.Timezone
@@ -176,21 +170,16 @@ func TestLanes_EachClaudeAccountsLanesFollowItsCapInForce(t *testing.T) {
 	} {
 		assertEqual(t, pool.LanesAt(pool.Get(c.provider), none, c.at, zone), c.lanes, c.provider, c.why)
 	}
-	// claude-5's late week: from Sunday 17:00 until its week resets, 80% of its session.
 	sunday := time.Date(2026, 10, 5, 1, 0, 0, 0, time.UTC) // Sun 20:00 CDT
 	late := lanesReading("claude-5", sunday, 0.2, sunday.Add(3*time.Hour), time.Date(2026, 10, 5, 9, 0, 0, 0, time.UTC))
 	assertEqual(t, pool.LanesAt(pool.Get("claude-5"), late, sunday, zone), 2)
-	// Its reading before the late week starts is held to its 40%.
 	assertEqual(t, pool.LanesAt(pool.Get("claude-5"), late, sunday.Add(-4*time.Hour), zone), 1)
-	// A session's last hour lifts claude-4's 50% outside its window: two lanes then, one before.
 	resets := night.Add(30 * time.Minute)
 	last := lanesReading("claude-4", night, 0.45, resets, time.Time{})
 	assertEqual(t, pool.LanesAt(pool.Get("claude-4"), last, night, zone), 2)
 	assertEqual(t, pool.LanesAt(pool.Get("claude-4"), last, night.Add(-time.Hour), zone), 1)
-	// Somebody else spent the session (a reading past its cap): no last hour, so one lane.
 	spent := lanesReading("claude-4", night, 0.7, resets, time.Time{})
 	assertEqual(t, pool.LanesAt(pool.Get("claude-4"), spent, night, zone), 1)
-	// No Claude account names its own lanes; each reads as the rule's most.
 	for _, p := range pool.Ordered() {
 		if p.CLI == "claude" {
 			assertEqual(t, p.Lanes, 2, p.ID)
@@ -199,8 +188,8 @@ func TestLanes_EachClaudeAccountsLanesFollowItsCapInForce(t *testing.T) {
 }
 
 // The rule is the night bot's alone: Squishy's providers.json has none, so its account keeps its
-// own two lanes, whatever its cap. A subscription the rule matches may not name its own lanes,
-// and a rule must say which CLI, where the line is and the two counts.
+// own two lanes. A subscription the rule matches may not name its own lanes, and a rule must say
+// which CLI, where the line is and the two counts.
 func TestLanes_TheRuleIsTheNightBotsAndItsOwn(t *testing.T) {
 	raw := loadsObject(t, readText(t, filepath.Join(testsupport.Root, ".squishy", "providers.json")))
 	squishy := providers.Parse(raw)
@@ -260,11 +249,9 @@ func TestLanes_ARunGoingIsNeverStoppedWhenTheLanesDrop(t *testing.T) {
 		assertEqual(t, gh.LabelNames(n), setOf(config.LabelBuilding, config.LabelPlanned, "difficulty:hard"), n)
 	}
 	assertEqual(t, plan.HousekeepingDue(ctx, ctx.Store.Load()), "")
-	// One run ends (its deliver takes its live label off): one run on one lane, still full.
 	gh.RemoveLabel(80, config.LabelBuilding)
 	gh.Runs.Delete("80")
 	assertEqual(t, flowMake(ctx).Get("action"), "none")
-	// The other ends too: its one lane takes #82.
 	gh.RemoveLabel(81, config.LabelBuilding)
 	gh.Runs.Delete("81")
 	planned = flowMake(ctx)

@@ -35,6 +35,8 @@ struct HandRiders {
     cost_mod_up_to: Option<i32>,
     /// R637: the card is Temporary (a granted keyword) while it is in a hand.
     temporary: Option<bool>,
+    /// R5238000: the card is Temporary N (a granted keyword) while it is in a hand, its count N.
+    temporary_count: Option<i32>,
     /// ME-CN, R1300: the card is a copy of a Chinese card, so it is Chinese too.
     chinese: Option<bool>,
     /// R57: a definition-remade copy's layer-1 face, without `copyOf` (Classic #14; not Chinese, R1300).
@@ -53,6 +55,8 @@ struct HandRiders {
     keywords: Option<Vec<Keyword>>,
     /// R3565000: the Tribute X the card has while it is in a hand or a deck (0: none).
     tribute: Option<i32>,
+    /// R5382004: the card has no Overload: its own "Overload (X)" pays nothing.
+    no_overload: Option<bool>,
     /// R3570001: the card is marked to enter the field evolved (R3536002), when its text prints an Evolve hook.
     enters_evolved: Option<bool>,
 }
@@ -108,6 +112,17 @@ fn apply_cost_riders(card: &mut CardInstance, riders: &HandRiders) {
     {
         card.granted_keywords.push(Keyword::TEMPORARY);
     }
+    // R5238000: Temporary N goes on as plain Temporary does, in place of any Temporary given before it, and
+    // its count starts at N (`CardInstance.temporary`, R2179001), so the card is discarded at the Nth end of
+    // its owner's turn it spends in the hand whatever Temporary it prints. Below 1 gives nothing.
+    if let Some(n) = riders.temporary_count
+        && n > 0
+    {
+        card.granted_keywords
+            .retain(|keyword| !matches!(keyword, Keyword::Temporary { .. }));
+        card.granted_keywords.push(Keyword::Temporary { n: Some(n) });
+        card.temporary = Some(n);
+    }
     // R1438: given Lucky goes on with the prices (a burned card gets none) and sums with any Lucky the
     // card has (§6.1). The view shows it to the hand's owner alone (B5 E38), and no event says it.
     if let Some(n) = riders.lucky
@@ -126,6 +141,13 @@ fn apply_cost_riders(card: &mut CardInstance, riders: &HandRiders) {
         card.memory.insert(
             crate::play_choices::TRIBUTE_SET_KEY.to_string(),
             Value::from(tribute.max(0)),
+        );
+    }
+    // R5382004: "It has no Overload" is a price too, so it goes on as the Tribute does.
+    if riders.no_overload == Some(true) {
+        card.memory.insert(
+            crate::play_choices::NO_OVERLOAD_KEY.to_string(),
+            Value::Bool(true),
         );
     }
 }
@@ -244,6 +266,10 @@ pub struct AddToHandArgs {
     pub cost_mod: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temporary: Option<bool>,
+    /// R5238000: the card is Temporary N once it is in the hand: discarded at the Nth end of its owner's
+    /// turn it spends there (R2179001), in place of any Temporary it had. A card a full hand burns takes none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temporary_count: Option<i32>,
     /// ME-CN, R1300: the card made is a copy of a Chinese card (T-AI-5, Counterspell, Recycling
     /// Initiative), so it is Chinese too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -295,6 +321,7 @@ impl AddToHandArgs {
             cost_mod: self.cost_mod,
             cost_mod_up_to: None,
             temporary: self.temporary,
+            temporary_count: self.temporary_count,
             chinese: self.chinese,
             stats_override: self.stats_override,
             armor_override: self.armor_override,
@@ -304,6 +331,7 @@ impl AddToHandArgs {
             fixed_x: self.fixed_x,
             keywords: None,
             tribute: None,
+            no_overload: None,
             enters_evolved: None,
         }
     }
@@ -394,6 +422,9 @@ pub struct AddRandomFromCatalogArgs {
     pub cost_mod_up_to: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temporary: Option<bool>,
+    /// R5238000: each card added is Temporary N once it is in the hand (`AddToHandArgs.temporary_count`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temporary_count: Option<i32>,
     /// ME-CN, R921: the cards added are shown in Chinese (Meditative #33).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chinese: Option<bool>,
@@ -408,6 +439,10 @@ pub struct AddRandomFromCatalogArgs {
     /// Tribute X each card added has while in a hand or a deck, in place of its printed one (0: none).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute: Option<i32>,
+    /// R5382004 (Stinkyscape+ #129 Multiplicative Reconstructor's "It has no Overload", since issue
+    /// #5382): each card added pays nothing for its own "Overload (X)" (`play_choices::overload_waived_on`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_overload: Option<bool>,
     /// R3570001 (Stinkyscape+ #142's "random Evolved Swarm cards"): each card added is marked to enter the
     /// field evolved (R3536002), when its text prints an Evolve hook; a card with none is added plain.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -426,6 +461,7 @@ impl AddRandomFromCatalogArgs {
             cost_mod: self.cost_mod,
             cost_mod_up_to: self.cost_mod_up_to,
             temporary: self.temporary,
+            temporary_count: self.temporary_count,
             chinese: self.chinese,
             stats_override: None,
             armor_override: None,
@@ -435,6 +471,7 @@ impl AddRandomFromCatalogArgs {
             fixed_x: None,
             keywords: self.keywords.clone(),
             tribute: self.tribute,
+            no_overload: self.no_overload,
             enters_evolved: self.enters_evolved,
         }
     }

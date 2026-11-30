@@ -1,4 +1,4 @@
-// R3395000: Stinkyscape #73 Paragon Mk2 (`stinkyscape-073`, entrance "paragonStreak", a cyan shimmer on its
+// R3395000: Stinkyscape #73 Paragon mk2 (`stinkyscape-073`, entrance "paragonStreak", a cyan shimmer on its
 // tile), a Legendary Unit's signature: it has no text but its keywords, so its signature is its entrance.
 // An arrowhead fighter streaks in from off the board's edge with a sonic crack, banks hard over its zone and
 // lands, its engines still lit for Charge, as a hexagonal shield bubble snaps on around it for its Divine

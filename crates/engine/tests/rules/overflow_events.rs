@@ -663,3 +663,76 @@ mod r317_a_full_hand_burns {
         assert_eq!(first_field(&theirs, "burned", "defId"), json!(TOKEN));
     }
 }
+
+mod r5355000_a_burned_radiant_card {
+    use super::*;
+
+    /// A fresh `fx-2` into p1's full hand, Radiant when `radiant`: the burn's events.
+    fn burn(seed: &str, radiant: bool) -> (GameState, Vec<GameEvent>) {
+        let mut state = new_game(seed, None);
+        in_hand(&mut state, "fx-30", PlayerId::P1, HAND_CAP);
+        let mut sink = Bench::new(&state);
+        let mut fresh = new_instance(
+            &mut state,
+            "fx-2",
+            PlayerId::P1,
+            Zone::Hand { player: PlayerId::P1 },
+        );
+        fresh.radiant = radiant;
+        let outcome = sink.run(&mut state, |s| draw::add_to_hand(s, &mut fresh));
+        assert!(matches!(outcome, jackioh_engine::draw::AddToHandOutcome::Burned));
+        (state, sink.events)
+    }
+
+    #[test]
+    fn r5355000_carries_a_burned_radiant_cards_face_to_both_seats_and_never_to_the_rules() {
+        let (mut state, events) = burn("r5355000", true);
+        assert_eq!(first_field(&values(&events), "burned", "radiant"), json!(true));
+        // It burned into a public graveyard, so both seats read its face as they read the card (R317).
+        let views = seen(&mut state, &events);
+        assert_eq!(first_field(&views.p1, "burned", "radiant"), json!(true));
+        assert_eq!(first_field(&views.p2, "burned", "radiant"), json!(true));
+        // The face is the board's notice's: the trigger loop holds the event without it, so no state
+        // hash moves for it (R768).
+        let burned = events
+            .iter()
+            .find(|event| matches!(event, GameEvent::Burned { .. }))
+            .expect("nothing burned");
+        let read = serde_json::to_value(burned.as_rules_read()).expect("an event serializes");
+        assert!(read.get("radiant").is_none(), "{read}");
+    }
+
+    #[test]
+    fn r5355000_a_burned_base_card_carries_no_radiant() {
+        let (_, events) = burn("r5355000-base", false);
+        let burned = of_type(&values(&events), "burned");
+        assert_eq!(burned.len(), 1);
+        assert!(burned[0].get("radiant").is_none(), "{}", burned[0]);
+    }
+
+    #[test]
+    fn r5355000_hides_a_burned_radiant_cards_face_with_its_identity_once_it_returns_to_its_owners_hand() {
+        let (mut state, events) = burn("r5355000-returned", true);
+        let mut card = state
+            .players
+            .p1
+            .graveyard
+            .first()
+            .cloned()
+            .expect("nothing burned");
+        // #72 Reminisce's move: graveyard to hand. R97 judges the card by where it is now.
+        state.players.p1.hand.remove(0);
+        zones::move_to_zone(
+            &mut state,
+            &mut card,
+            OffFieldZone::Hand,
+            MoveToZoneOptions::default(),
+        );
+        let views = seen(&mut state, &events);
+        assert_eq!(first_field(&views.p1, "burned", "radiant"), json!(true));
+        assert_eq!(
+            of_type(&views.p2, "burned"),
+            vec![json!({ "type": "burned", "instanceId": HIDDEN_ID, "defId": HIDDEN_ID, "owner": "p1" })]
+        );
+    }
+}

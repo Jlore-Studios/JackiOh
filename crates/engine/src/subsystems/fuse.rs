@@ -114,22 +114,26 @@ pub enum HandPrice {
 
 // The fused definition (R77).
 
-/// R77's unions: one keyword per distinct keyword — except Armor, which every ingredient keeps, its
-/// number stacking from every source (§6.1, §10.4) the way the stats beside it do (R102).
+/// R77's unions: one keyword per distinct keyword (R102) — except the kinds that sum across their
+/// sources (Armor, Lucky, Unlucky and Durability, `tuning::sums_across_sources`), whose numbers add up
+/// into one entry at the first one's place, the way the stats beside them do (R5359002).
 fn union_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
     let mut seen: IndexSet<String> = IndexSet::new();
     let mut out: Vec<Keyword> = Vec::new();
     for keyword in keywords {
-        if keyword.kind() == KeywordKind::Armor {
+        let kind = keyword.kind();
+        if crate::tuning::sums_across_sources(kind)
+            && let Some(n) = keyword.n()
+        {
+            match out.iter().position(|held| held.kind() == kind) {
+                Some(at) => out[at] = Keyword::of_kind(kind, out[at].n().unwrap_or(0) + n),
+                None => out.push(keyword.clone()),
+            }
+            continue;
+        }
+        if seen.insert(keyword_key(keyword)) {
             out.push(keyword.clone());
-            continue;
         }
-        let key = keyword_key(keyword);
-        if seen.contains(&key) {
-            continue;
-        }
-        seen.insert(key);
-        out.push(keyword.clone());
     }
     out
 }
@@ -612,6 +616,9 @@ fn derive_context<'b>(ctx: &'b mut EffectContext<'_>) -> EffectContext<'b> {
         embiggened,
         data,
         mana_before_play,
+        // R5432000: the derived list's events are the running card's, in the span its own context keeps.
+        #[cfg(feature = "testkit")]
+        run_from: None,
     }
 }
 
@@ -715,7 +722,7 @@ fn in_ingredient(effect: Effect, patch: IndexMap<String, Value>) -> Effect {
         let tally = {
             let mut inner = in_place(ctx, &apply_patch);
             apply(&mut inner);
-            inner.draw_tally
+            std::mem::take(&mut inner.draw_tally)
         };
         ctx.draw_tally = tally;
     };
@@ -726,7 +733,7 @@ fn in_ingredient(effect: Effect, patch: IndexMap<String, Value>) -> Effect {
             let (built, tally) = {
                 let mut inner = in_place(ctx, &patch);
                 let built = expand(&mut inner, memo);
-                (built, inner.draw_tally)
+                (built, std::mem::take(&mut inner.draw_tally))
             };
             ctx.draw_tally = tally;
             EffectPart {
@@ -753,7 +760,7 @@ fn ingredient_part(
         let (effects, tally) = {
             let mut inner = in_place(at, &patch);
             let effects = build(&mut inner);
-            (effects, inner.draw_tally)
+            (effects, std::mem::take(&mut inner.draw_tally))
         };
         at.draw_tally = tally;
         // The part needs nothing handed to its rebuild; `null` says so in a form JSON keeps, where an
@@ -984,7 +991,7 @@ fn after_attack_part(record: &Script) -> Option<Hook> {
 }
 
 /// A number of the combined static flags: the larger, which is the one stricter requirement rather
-/// than a doubled one (`staticFlags.tribute`).
+/// than a doubled one.
 fn max_number(values: impl IntoIterator<Item = Option<i32>>) -> Option<i32> {
     values.into_iter().flatten().max()
 }
@@ -998,7 +1005,7 @@ fn least_number(values: impl IntoIterator<Item = Option<i32>>) -> Option<i32> {
 /// The static flags that are an amount of what the text does, not a quality the card has: #79's Echo +1,
 /// #38's Combo, #84's hero Armor. R102: a card fused from two such texts carries both, so amounts add (a
 /// Twinspell onto a Twinspell grants Echo +2, as two standing apart do, R124), where a quality
-/// (`castOnDraw`, `immutable`) is had once, a requirement (`tribute`) takes the stricter, a `true` is one.
+/// (`castOnDraw`, `immutable`) is had once, a `true` is one, and Tribute X (`tribute`) adds up too (R5359003).
 fn summed_count(values: impl IntoIterator<Item = Option<FlagOrCount>>) -> Option<FlagOrCount> {
     let defined: Vec<FlagOrCount> = values.into_iter().flatten().collect();
     if defined.is_empty() {
@@ -1058,7 +1065,8 @@ fn multiplied_tune(values: impl IntoIterator<Item = Option<TuneMultiplier>>) -> 
 }
 
 /// `staticFlags`, a nested object, combined key by key by the same rules: a flag is true when any set it,
-/// a number takes the larger, an amount adds up, a list is the lists in order. One ingredient's stay as is.
+/// a number takes the larger, an amount adds up (Tribute X among them, R5359003), a list is the lists in
+/// order. One ingredient's stay as is.
 fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
     let defined: Vec<&StaticFlags> = records
         .iter()
@@ -1085,11 +1093,14 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 echo_grant: sum_defined(defined.iter().map(|f| f.echo_grant)),
                 quickstriker: summed_count(defined.iter().map(|f| f.quickstriker)),
                 gifted_program: numbers(|f| f.gifted_program),
-                tribute: numbers(|f| f.tribute),
+                // R5359003: Tribute X sums.
+                tribute: sum_defined(defined.iter().map(|f| f.tribute)),
                 tribute_worth: numbers(|f| f.tribute_worth),
                 tribute_enemies: flags(|f| f.tribute_enemies),
                 enemy_tribute_hands_over: flags(|f| f.enemy_tribute_hands_over),
                 summon_for_opponent: flags(|f| f.summon_for_opponent),
+                // R5238002.
+                plays_on_either_side: flags(|f| f.plays_on_either_side),
                 anti_oneshot: flags(|f| f.anti_oneshot),
                 hero_armor: summed_count(defined.iter().map(|f| f.hero_armor)),
                 counts_plays: flags(|f| f.counts_plays),
@@ -1112,6 +1123,22 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R4591002: with several attack-count limits, the lowest holds.
                 opponent_attack_limit: least_number(defined.iter().map(|f| f.opponent_attack_limit)),
                 immune_to_tribal_hate: flags(|f| f.immune_to_tribal_hate),
+                // R5237009: every ingredient's tags that harm passes by, in ingredient order.
+                harm_ignores_tags: {
+                    let ignored: Vec<Tag> = defined
+                        .iter()
+                        .filter_map(|f| f.harm_ignores_tags.clone())
+                        .flatten()
+                        .collect();
+                    if ignored.is_empty() { None } else { Some(ignored) }
+                },
+                // R5237010: the first ingredient's immunity, as the first Dormant is kept.
+                immune_to_tag: defined.iter().find_map(|f| f.immune_to_tag),
+                // R5237011: `All` over `Helpful`, the wider reach holding.
+                log2_utility: defined
+                    .iter()
+                    .filter_map(|f| f.log2_utility)
+                    .min_by_key(|mode| *mode != crate::script::Log2Utility::All),
                 never_berserk: flags(|f| f.never_berserk),
                 heal_to_damage: flags(|f| f.heal_to_damage),
                 random_targets: flags(|f| f.random_targets),
@@ -1174,6 +1201,10 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 damage_is_toxic: flags(|f| f.damage_is_toxic),
                 // R4783001: a flag, so a fusion of two such cards adds the hit's Burn once.
                 damage_also_burns: flags(|f| f.damage_also_burns),
+                // R5239007: a flag, as `damage_also_burns` is, so the Toxic is added once.
+                damage_also_toxic: flags(|f| f.damage_also_toxic),
+                // R5239006: a fusion with such an ingredient plays its Flashback without its Cry.
+                flashback_without_cry: flags(|f| f.flashback_without_cry),
                 infinite_mana: flags(|f| f.infinite_mana),
                 // Stinkyscape+ E8 (issue #3558).
                 starts_at_bottom: flags(|f| f.starts_at_bottom),
@@ -1188,6 +1219,10 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 graveyard_price: numbers(|f| f.graveyard_price),
                 ignores_taunt: flags(|f| f.ignores_taunt),
                 spell_echo_aura: summed_spell_echo_aura(defined.iter().map(|f| f.spell_echo_aura)),
+                // R5236030: a fusion an Endless Evolve card is in evolves endlessly too.
+                endless_evolve: flags(|f| f.endless_evolve),
+                // R5482005: an ingredient's "X can be 0" rides the fusion, which R5262002 makes no X card.
+                x_can_be_zero: flags(|f| f.x_can_be_zero),
             })
         }
     }
@@ -1316,6 +1351,18 @@ fn combine_objects(records: &[Script]) -> Script {
         evolves_when: None,
         evolve_extra: None,
         stat_line_when: None,
+        // R5237004: a fusion stays summoning-sick while any ingredient's text keeps it so.
+        stays_sick: {
+            let holds: Vec<crate::script::HasHook> =
+                records.iter().filter_map(|s| s.stays_sick.clone()).collect();
+            if holds.is_empty() {
+                None
+            } else {
+                Some(read_hook(move |args: HookArgs<'_>| {
+                    holds.iter().any(|hold| hold(args))
+                }))
+            }
+        },
         // R1487000, R767000: a fusion's text works face-down when any ingredient's did.
         live_face_down: records.iter().any(|s| s.live_face_down),
         // R1850002, R1850005: every ingredient's exile auras, and the first keyword count printed.
@@ -1691,7 +1738,7 @@ fn with_choices(effect: Effect, targets: Vec<Selection>, modes: Vec<String>) -> 
                 inner.targets = targets.clone();
                 inner.modes = modes.clone();
                 apply(&mut inner);
-                inner.draw_tally
+                std::mem::take(&mut inner.draw_tally)
             };
             ctx.draw_tally = tally;
         }),
@@ -1772,7 +1819,7 @@ fn fused_cry(faces: &[Face]) -> Option<Hook> {
                             inner.targets = targets.clone();
                             inner.modes = modes.clone();
                             let built = cry(&mut inner);
-                            (built, inner.draw_tally)
+                            (built, std::mem::take(&mut inner.draw_tally))
                         };
                         at.draw_tally = tally;
                         built
@@ -2293,6 +2340,65 @@ fn as_it_stands(state: &GameState, card: &CardInstance) -> CardInstance {
     }
 }
 
+/// R5359000, R5359001: a card a Fuse kept on the field that the fusion leaves with GIGA (as R3546002 reads a
+/// card entering) becomes GIGA where it stands, anchored in its own lane or the one to its left
+/// (`giga::grown_anchor`). Every other card in the four zones it then fills is Bounced (§6.3), zone by zone
+/// in R3546000's order and each zone top first, a GIGA covering one bounced whole (R3546003); then the card
+/// steps into its anchor if that is the lane to its left (no arrival, R638) and takes the size, keeping
+/// everything else R77 kept. Nothing changes for a card already GIGA, one with no room, or one that tops no
+/// zone.
+fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
+    let Some(card) = find_instance(sink.state, id).cloned() else {
+        return;
+    };
+    if card.zone.z() != ZoneName::Field
+        || crate::giga::is_giga(&card)
+        || !crate::giga::enters_giga(sink.state, &card)
+    {
+        return;
+    }
+    let Some(anchor) = crate::giga::grown_anchor(sink.state, &card) else {
+        return;
+    };
+    let Some(span) = crate::giga::spanned_slots(anchor) else {
+        return;
+    };
+    for slot in span {
+        let mut here = crate::zones::zone_contents(sink.state, slot);
+        if here.is_empty()
+            && let Some(cover) = crate::giga::covering(sink.state, slot)
+        {
+            here.push(cover.clone());
+        }
+        for covered in here {
+            if covered.id == id {
+                continue;
+            }
+            let Some(live) = find_instance(sink.state, &covered.id).cloned() else {
+                continue;
+            };
+            if live.zone.z() == ZoneName::Field {
+                crate::effects::move_::bounce_card(sink, &live);
+            }
+        }
+    }
+    let mut moving = crate::zones::live_or(sink.state, &card);
+    if let Some(from) = crate::zones::slot_of(sink.state, &moving)
+        && from != anchor
+    {
+        crate::zones::remove_from_field(sink.state, &moving, Default::default());
+        if !crate::zones::place_standing_on_field(sink.state, &mut moving, anchor, Default::default()) {
+            // Cannot happen (every zone of the span was emptied above); putting the card back keeps the
+            // board legal rather than losing it, and it keeps its one zone.
+            crate::zones::place_standing_on_field(sink.state, &mut moving, from, Default::default());
+            return;
+        }
+    }
+    if let Some(live) = find_instance_mut(sink.state, id) {
+        live.giga = Some(true);
+    }
+}
+
 /// §6.3 Fuse per R77: the fused card — the kept target, the kept hand/library card (R470), or the
 /// crafted hand card — or `None` when the fusion cannot happen, nothing changed.
 ///
@@ -2302,6 +2408,9 @@ fn as_it_stands(state: &GameState, card: &CardInstance) -> CardInstance {
 ///
 /// An ingredient gives only its definition, so one an earlier fusion consumed still fuses: radiant #85 fuses
 /// the played permanent "onto each matching permanent separately" (R77), each its own transient definition.
+///
+/// R5359000, R5359001: once the fusion has landed (`fused`), a kept target it leaves with GIGA grows where it
+/// stands, bouncing what it then covers (`grow_kept_giga`); the card returned is the kept card as it then is.
 pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
     let target: Option<CardInstance> = args
         .target
@@ -2430,5 +2539,10 @@ pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
         result_instance_id: result.id.clone(),
         def_id: def.id.clone(),
     });
+    // R5359000, R5359001: the fusion has landed; a field card it made GIGA grows, bouncing what it covers.
+    if args.target.is_some() {
+        grow_kept_giga(sink, &result.id);
+        return Some(crate::zones::live_or(sink.state, &result));
+    }
     Some(result)
 }

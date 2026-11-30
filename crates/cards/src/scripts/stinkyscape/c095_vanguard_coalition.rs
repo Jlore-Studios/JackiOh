@@ -1,6 +1,7 @@
 //! S #95 Faction: Vanguard Coalition (SPEC §8.10 row S 95; §2.4, §5.2, §6.3): (2) Spell, Faction, Rare.
 //!   Base:    "Add a Scornboi, Ocean Tsunami, Tylannt, Vxyl, Siva 1 and Siva 2 to your hand."
-//!   Radiant: "Add a Radiant Scornboi, Ocean Tsunami, Tylannt, Vxyl, Siva 1 and Siva 2 to your hand."
+//!   Radiant: "Add a Radiant Scornboi, a Radiant Ocean Tsunami, a Radiant Tylannt, a Radiant Vxyl, a Radiant
+//!            Siva 1 and a Radiant Siva 2 to your hand." (R5355001: Radiant before each, #5355)
 //!
 //! Engine: one `add_to_hand` per card named, S #115 Scornboi, S #96 Ocean Tsunami, S #6 Tylannt, S #103 Vxyl,
 //! S #87 Siva 1, S #88 Siva 2, in the order printed (S #10 Otherworldly Endurance's pattern), each a new card

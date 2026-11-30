@@ -1,8 +1,8 @@
-// A question a person answers and the bot carries out (#2986, sections 2 and 3; #3009, section 1;
-// the owner's decisions of 2026-11-04): its comment explains the problem, numbers its options with
-// their trade-offs and names its suggestion; `needs decision` assigns `decision_assignees`; a
-// trusted reply revises it on the lane that asked, and with none it goes ahead on its suggestion
-// after `decision_wait_hours`. A hand-over is no question (`human_test.go` has its archive).
+// A question a person answers and the bot carries out (#2986, sections 2 and 3; #3009, section
+// 1): its comment explains the problem, numbers its options with their trade-offs and names its
+// suggestion; `needs decision` assigns `decision_assignees`; a trusted reply revises it on the
+// lane that asked, and with none it goes ahead on its suggestion after `decision_wait_hours`. A
+// hand-over is no question (`human_test.go` has its archive).
 package tests
 
 import (
@@ -26,8 +26,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
 
-// decisionAsk is a builder's report that stops on a question (#3009): its problem, two options with
-// their trade-offs, and the first suggested.
+// decisionAsk is a builder's report that stops on a question (#3009): its problem, two options
+// with their trade-offs, and the first suggested.
 const decisionAsk = `<!-- bot: {"status": "blocked", "problem": "The issue asks for a win screen, and a ` +
 	`win could also earn Jlore.\n\nThe issue never says, and earning changes the economy, so I would ` +
 	`rather not guess.", "question": "Should a win earn Jlore?", "options": [{"change": "(A) No ` +
@@ -35,14 +35,14 @@ const decisionAsk = `<!-- bot: {"status": "blocked", "problem": "The issue asks 
 	`"(B) Earn 10 Jlore a win", "tradeoff": "It changes the economy the issue left alone"}], ` +
 	`"suggestion": 1, "why": "it stays inside what the issue asks"} -->` + "\nStopped."
 
-// decisionOlderAsk is the same stop as #2986's builders wrote it: each option its text, a default and
-// what it gives up.
+// decisionOlderAsk is the same stop as #2986's builders wrote it: each option its text, a
+// default and what it gives up.
 const decisionOlderAsk = `<!-- bot: {"status": "blocked", "question": "Should a win earn Jlore?", ` +
 	`"options": ["(A) No earning: already on the branch", "(B) Earn 10 Jlore a win"], "default": 1, ` +
 	`"gives_up": "Players earn nothing for a win yet"} -->` + "\nStopped."
 
-// decisionAsked builds issue 12 until its builder stops on `report`, and returns the harness, the plan
-// and the bot's last comment on it.
+// decisionAsked builds issue 12 until its builder stops on `report`, and returns the harness,
+// the plan and the bot's last comment on it.
 func decisionAsked(t *testing.T, report string) (*flowHarness, *pyjson.Object, string) {
 	t.Helper()
 	h := newFlowHarness(t)
@@ -54,17 +54,14 @@ func decisionAsked(t *testing.T, report string) (*flowHarness, *pyjson.Object, s
 	return h, planned, lastOf(t, h.gh.BotComments(12))
 }
 
-// decisionOf is issue `number`'s stop for a decision, as the state file keeps it.
 func decisionOf(h *flowHarness, number int) *pyjson.Object {
 	return queue.DecisionOf(state.Item(h.ctx.Store.Load(), number))
 }
 
-// decisionLater moves the harness's clock `hours` on.
 func decisionLater(h *flowHarness, hours int) {
 	testsupport.ClockOf(h.ctx).At = testsupport.ClockOf(h.ctx).At.Add(time.Duration(hours) * time.Hour)
 }
 
-// decisionAssignees is who is assigned to `number`.
 func decisionAssignees(h *flowHarness, number int) map[string]bool {
 	out := map[string]bool{}
 	for _, a := range pyjson.List(h.gh.Threads.Item(number).Get("assignees")) {
@@ -73,7 +70,6 @@ func decisionAssignees(h *flowHarness, number int) map[string]bool {
 	return out
 }
 
-// decisionReply is a trusted person's comment on `number`, an hour after the question.
 func decisionReply(h *flowHarness, number int, body string) *pyjson.Object {
 	return h.gh.AddComment(number, body, fakes.Comment{CreatedAt: clock.ISO(testsupport.Night.Add(time.Hour))})
 }
@@ -85,13 +81,11 @@ func TestDecision_TheReportExplainsTheProblemAndSuggestsAnOption(t *testing.T) {
 	assertEqual(t, report.Options, []verdicts.Option{
 		{Change: "(A) No earning: already on the branch", Tradeoff: "Players earn nothing for a win yet"},
 		{Change: "(B) Earn 10 Jlore a win", Tradeoff: "It changes the economy the issue left alone"}})
-	// #2986's report still reads: each option its text, its default's trade-off its `gives_up`.
 	older := verdicts.BuildReport_(decisionOlderAsk)
 	assertEqual(t, []any{older.Problem, older.Default}, []any{"", 1})
 	assertEqual(t, older.Options, []verdicts.Option{
 		{Change: "(A) No earning: already on the branch", Tradeoff: "Players earn nothing for a win yet"},
 		{Change: "(B) Earn 10 Jlore a win"}})
-	// A suggestion that names no option is none; a hand-over is no question.
 	none := verdicts.BuildReport_(`<!-- bot: {"status": "blocked", "question": "Q", "options": ["a"], "suggestion": 3} -->`)
 	assertEqual(t, []any{len(none.Options), none.Default}, []any{1, 0})
 	human := verdicts.BuildReport_(`<!-- bot: {"status": "blocked", "human_required": true, "question": "Q", ` +
@@ -106,7 +100,6 @@ func TestDecision_TheQuestionExplainsTheProblemAndSaysHowToAnswer(t *testing.T) 
 	assertIn(t, config.LabelBlocked, labels)
 	assertIn(t, config.LabelNeedsDecision, labels) // beside `bot:blocked`, which keeps its meaning
 	assertTrue(t, strings.HasPrefix(said, "I need a decision before I can build this."), said)
-	// 1. the problem, 2. the numbered options with their trade-offs, 3. the suggestion, 4. how to answer.
 	problem := strIndex(t, said, "The issue asks for a win screen, and a win could also earn Jlore.\n\n"+
 		"The issue never says, and earning changes the economy")
 	assertIn(t, "**The question:** Should a win earn Jlore?", said)
@@ -114,7 +107,6 @@ func TestDecision_TheQuestionExplainsTheProblemAndSaysHowToAnswer(t *testing.T) 
 		"1. (A) No earning: already on the branch *Trade-off:* Players earn nothing for a win yet.\n"+
 		"2. (B) Earn 10 Jlore a win *Trade-off:* It changes the economy the issue left alone.\n")
 	suggestion := strIndex(t, said, "**My suggestion:** option 1, because it stays inside what the issue asks.")
-	// How to answer (#3300): the form `plan.reply` reads, from a person's own account, and the command's form.
 	answer := strIndex(t, said, "**How to answer:** reply here with a plain comment from your own account, "+
 		"just the option's number (`1`) or your own words, and I'll build it that way; I say ✅ **Answered** here "+
 		"once I take it. Leave `@jgoetzmann-bot` and `/harness` out of it: I read a comment that names me as a "+
@@ -131,15 +123,12 @@ func TestDecision_TheQuestionExplainsTheProblemAndSaysHowToAnswer(t *testing.T) 
 	assertEqual(t, decision.Get("ends"), clock.ISO(testsupport.Night.Add(24*time.Hour)))
 	assertIn(t, "earning changes the economy", decision.Str("problem"))
 	assertTrue(t, decision.Truthy("model"))
-	// Setting the label assigns `decision_assignees`, and the record keeps whom.
 	assertEqual(t, h.cfg.DecisionAssignees, []string{"jgoetzmann", "MaxGoetzmann"})
 	assertEqual(t, decisionAssignees(h, 12), setOf("jgoetzmann", "MaxGoetzmann"))
 	assertEqual(t, queue.Assigned(decision), []string{"jgoetzmann", "MaxGoetzmann"})
-	// Being assigned does not make it a person's: it is not `human`, and no other bot's.
 	thread := h.gh.GetIssue(12)
 	assertFalse(t, queue.IsHuman(queue.LabelNames(thread)))
 	assertTrue(t, queue.Owner(thread) == nil)
-	// Before its end, and with no reply, nothing goes ahead.
 	decisionLater(h, 23)
 	assertEqual(t, plan.SyncDecisions(h.ctx), []string{})
 	assertIn(t, config.LabelNeedsDecision, h.gh.LabelNames(12))
@@ -152,7 +141,6 @@ func TestDecision_AnOlderReportStillReads(t *testing.T) {
 		"2. (B) Earn 10 Jlore a win\n", said)
 	assertIn(t, "**My suggestion:** option 1, because it stays inside the issue's own stated limits.", said)
 	assertEqual(t, queue.DefaultOption(decisionOf(h, 12)), "(A) No earning: already on the branch")
-	// And a record #2986 wrote, with its options as text and its `gives_up`.
 	older := pyjson.New("asked_at", "2026-09-29T06:00:00Z", "options", []any{"A", "B"}, "default", 2,
 		"gives_up", "Less")
 	assertEqual(t, queue.OptionsOf(older), []verdicts.Option{{Change: "A"}, {Change: "B", Tradeoff: "Less"}})
@@ -186,7 +174,6 @@ func TestDecision_NoAnswerInTimeBuildsTheDefaultOnTheLaneThatAsked(t *testing.T)
 	said := lastOf(t, h.gh.BotComments(12))
 	assertIn(t, "**Going ahead on its default**", said)
 	assertIn(t, "goes ahead on option 1, its default: (A) No earning: already on the branch.", said)
-	// The other option is an issue of its own for a person to approve, with its trade-off: not queued.
 	filed := pyjson.List(decisionOf(h, 12).Get("filed"))
 	assertEqual(t, len(filed), 1)
 	option := h.gh.Threads.Get(filed[0].(int))
@@ -196,10 +183,9 @@ func TestDecision_NoAnswerInTimeBuildsTheDefaultOnTheLaneThatAsked(t *testing.T)
 	assertIn(t, "Nothing queues this issue", option.Str("body"))
 	assertEqual(t, h.gh.LabelNames(filed[0].(int)), setOf("patch", "difficulty:medium"))
 	assertIn(t, fmt.Sprintf("#%d", filed[0].(int)), said)
-	// It does not go ahead twice.
 	assertEqual(t, plan.SyncDecisions(h.ctx), []string{})
-	// Its build runs on the subscription and model that asked, in a fresh session, told to build the
-	// default; its pull request says why.
+	// Its build runs on the subscription and model that asked, in a fresh session, told to build
+	// the default; its pull request says why.
 	var prompt, ranOn string
 	builder := func(request *runner.RunRequest) *runner.RunResult {
 		prompt, ranOn = request.Prompt, request.Model
@@ -223,14 +209,12 @@ func TestDecision_NoAnswerInTimeBuildsTheDefaultOnTheLaneThatAsked(t *testing.T)
 func TestDecision_ATrustedReplyRevisesItOnTheLaneThatAsked(t *testing.T) {
 	h, planned, _ := decisionAsked(t, decisionAsk)
 	provider, model := planned.Str("provider"), decisionOf(h, 12).Str("model")
-	// Comments that are no answer: a stranger's, a session's handoff, one before the question.
 	h.gh.AddComment(12, "Drive-by.", fakes.Comment{User: pyjson.New("login", "stranger", "id", 9),
 		Association: "NONE", CreatedAt: "2026-09-30T04:00:00Z"})
 	h.gh.AddComment(12, "<!-- jackioh-session:handoff -->\nAsked: earning. Left: everything.",
 		fakes.Comment{CreatedAt: "2026-09-30T04:30:00Z"})
 	h.gh.AddComment(12, "An old note.", fakes.Comment{CreatedAt: "2026-09-29T00:00:00Z"})
 	assertEqual(t, plan.SyncDecisions(h.ctx), []string{})
-	// The first trusted reply, in words, is the answer, before the deadline too.
 	decisionReply(h, 12, "Go with 2, but make it 5 Jlore.")
 	h.gh.AddComment(12, "And thanks!", fakes.Comment{CreatedAt: "2026-09-30T06:00:00Z"})
 	assertEqual(t, plan.SyncDecisions(h.ctx),
@@ -247,12 +231,10 @@ func TestDecision_ATrustedReplyRevisesItOnTheLaneThatAsked(t *testing.T) {
 	decision := decisionOf(h, 12)
 	assertEqual(t, []any{decision.Get("answered_by"), decision.Get("answer"), decision.Has("ends")},
 		[]any{"jgoetzmann", "Go with 2, but make it 5 Jlore.", false})
-	// It is taken up once, and neither goes ahead on its default nor files an option.
 	before := h.gh.Threads.Len()
 	decisionLater(h, 25)
 	assertEqual(t, plan.SyncDecisions(h.ctx), []string{})
 	assertEqual(t, h.gh.Threads.Len(), before)
-	// The build runs on the subscription and model that asked, in a fresh session, with the answer.
 	var prompt, ranOn string
 	builder := func(request *runner.RunRequest) *runner.RunResult {
 		prompt, ranOn = request.Prompt, request.Model
@@ -302,7 +284,6 @@ func TestDecision_AReplyTakesItUpAtOnceThroughTheEvent(t *testing.T) {
 		"issue", pyjson.New("number", 12), "comment", comment))
 	assertEqual(t, notes, []string{"#12: @jgoetzmann answered its question, so it is queued again with the answer"})
 	assertIn(t, config.LabelBuild, h.gh.LabelNames(12))
-	// A plain comment on a thread with no question is still no command.
 	h.gh.AddIssue(13, fakes.Issue{})
 	other := h.gh.AddComment(13, "Nice.", fakes.Comment{CreatedAt: "2026-09-30T05:00:00Z"})
 	assertEqual(t, events.Handle(h.ctx, "issue_comment", pyjson.New("action", "created", "sender",
@@ -322,7 +303,6 @@ func TestDecision_AReplyOnItsPullRequestCounts(t *testing.T) {
 
 func TestDecision_ACommandIsStillACommand(t *testing.T) {
 	h, _, _ := decisionAsked(t, decisionAsk)
-	// A mention is a request: it queues the item, which takes the label off, as ever.
 	h.gh.AddComment(12, "@jgoetzmann-bot take (B): earn 10 a win", fakes.Comment{CreatedAt: "2026-09-30T05:00:00Z"})
 	flowAsk(h, 12, "@jgoetzmann-bot take (B): earn 10 a win", 901)
 	labels := h.gh.LabelNames(12)
@@ -335,13 +315,11 @@ func TestDecision_ACommandIsStillACommand(t *testing.T) {
 	decisionLater(h, 25)
 	assertEqual(t, plan.SyncDecisions(h.ctx), []string{})
 	assertEqual(t, h.gh.Threads.Len(), before) // no option filed
-	// The next build reads the question and the request, not the default, and not as an answer.
 	planned := plan.Make(h.ctx, false, nil, "auto", nil)
 	assertEqual(t, planned.Get("number"), 12)
 	assertFalse(t, planned.Has("on_default"))
 	assertFalse(t, planned.Has("on_answer"))
 	assertEqual(t, planned.Get("previous_question"), "Should a win earn Jlore?")
-	// A `/harness` line is no answer either, nor a vote on a suggestion.
 	h2, _, _ := decisionAsked(t, decisionAsk)
 	h2.gh.AddComment(12, "/harness status", fakes.Comment{CreatedAt: "2026-09-30T05:00:00Z"})
 	h2.gh.AddLabels(12, []string{config.LabelSuggestion})
@@ -350,8 +328,8 @@ func TestDecision_ACommandIsStillACommand(t *testing.T) {
 	assertIn(t, config.LabelNeedsDecision, h2.gh.LabelNames(12))
 }
 
-// #2986 kept a trusted comment after the question (`replied`) and waited for a person to queue it;
-// that comment is the answer now.
+// #2986 kept a trusted comment after the question (`replied`) and waited for a person to queue
+// it; that comment is the answer now.
 func TestDecision_AnOlderRepliedStopIsAnswered(t *testing.T) {
 	h, _, _ := decisionAsked(t, decisionAsk)
 	decisionReply(h, 12, "Hmm, let me think about earning.")
@@ -381,8 +359,8 @@ func TestDecision_AHandOverIsNoQuestion(t *testing.T) {
 	decisionLater(h, 3)
 	section = strings.Join(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(), h.gh.ListIssues("", "open", 300, "")), "\n")
 	assertIn(t, "| #12 Patch: Earning | Tue 29 Sep 22:00 CDT | 3h 00m |", section)
-	// #2986 put both labels on a hand-over and kept a stop for it: the sweep takes the label off and
-	// archives the stop.
+	// #2986 put both labels on a hand-over and kept a stop for it: the sweep takes the label off
+	// and archives the stop.
 	h.gh.AddIssue(14, fakes.Issue{Title: "CI: a secret", Labels: []string{config.LabelHumanRequired,
 		config.LabelNeedsDecision}})
 	h.ctx.Store.Update(func(s *pyjson.Object) any {
@@ -395,7 +373,6 @@ func TestDecision_AHandOverIsNoQuestion(t *testing.T) {
 	record := state.Item(h.ctx.Store.Load(), 14)
 	assertEqual(t, []any{queue.DecisionOf(record) == nil, record.Has("kind"), record.Get("owner")}, []any{true, false, ""})
 	assertEqual(t, queue.ArchivedOf(record).Get("at"), "2026-09-29T06:00:00Z")
-	// Another bot's, with no record here (#2980): every sweep takes the label off a hand-over.
 	h.gh.AddIssue(2980, fakes.Issue{Title: "Architecture: weekly hygiene",
 		Labels: []string{"squishy:planned", config.LabelHumanRequired, config.LabelNeedsDecision}})
 	h.gh.Labels.Set(config.LabelNeedsDecision, pyjson.New("name", config.LabelNeedsDecision, "color", "d73a4a",
@@ -403,7 +380,6 @@ func TestDecision_AHandOverIsNoQuestion(t *testing.T) {
 	assertEqual(t, plan.HandedOver(h.ctx), []string{"#2980 is handed to a person, so it carries no `needs decision`"})
 	assertNotIn(t, config.LabelNeedsDecision, h.gh.LabelNames(2980))
 	assertEqual(t, plan.HandedOver(h.ctx), []string{})
-	// The label itself takes its new colour once, though no question has asked since (#3009).
 	assertEqual(t, h.gh.Labels.Obj(config.LabelNeedsDecision).Get("color"), "d4c5f9")
 	h.gh.Labels.Obj(config.LabelNeedsDecision).Set("color", "000000") // a person's own, kept
 	plan.HandedOver(h.ctx)
@@ -422,7 +398,6 @@ func TestDecision_AQuestionWithNoSuggestionWaitsForAPerson(t *testing.T) {
 	assertEqual(t, plan.SyncDecisions(h.ctx), []string{})
 	section := strings.Join(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(), h.gh.ListIssues("", "open", 300, "")), "\n")
 	assertIn(t, "never: it names no default, so it waits for a person's answer", section)
-	// A reply still revises it.
 	decisionReply(h, 12, "B.")
 	assertEqual(t, plan.SyncDecisions(h.ctx),
 		[]string{"#12: @jgoetzmann answered its question, so it is queued again with the answer"})
@@ -446,7 +421,6 @@ func TestDecision_TheStatusIssueListsDecisionsThenHandOvers(t *testing.T) {
 	assertIn(t, "| #12 Patch: Earning | 3h 00m | Wed 30 Sep 22:00 CDT ", section)
 	assertIn(t, "(in 21h 00m), on option 1, its default |", section)
 	assertIn(t, dashboard.HandedHeading+"\n\n"+dashboard.NoneHanded, section)
-	// A hand-over, another bot's or a person's, is listed below the decisions, never among them.
 	h.gh.AddIssue(2980, fakes.Issue{Title: "Architecture: weekly hygiene",
 		Labels: []string{"squishy:planned", config.LabelHumanRequired, config.LabelNeedsDecision}})
 	section = strings.Join(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(),
@@ -459,7 +433,6 @@ func TestDecision_TheStatusIssueListsDecisionsThenHandOvers(t *testing.T) {
 	assertTrue(t, top > 0 && top < handed && handed < running, top, handed, running)
 	assertLess(t, strIndex(t, body, "| #12 Patch: Earning |"), handed)
 	assertLess(t, handed, strIndex(t, body, "| #2980 Architecture: weekly hygiene | — | — |"))
-	// With nothing waiting it says so.
 	h.gh.RemoveLabel(12, config.LabelNeedsDecision)
 	assertIn(t, dashboard.NoDecisions, strings.Join(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(),
 		h.gh.ListIssues("", "open", 300, "")), "\n"))
@@ -471,10 +444,8 @@ func TestDecision_TheSweepLabelsTheQuestionsAskedBeforeOnce(t *testing.T) {
 	gh.AddIssue(2882, fakes.Issue{Title: "Patch: Earning", Labels: []string{config.LabelBlocked}})
 	gh.AddComment(2882, "I need a decision before I can build this.\n\n(A) or (B)?",
 		fakes.Comment{User: fakes.Bot, CreatedAt: "2026-09-29T06:00:00Z"})
-	// Blocked since for another reason: its question was answered, and CI capped it.
 	gh.AddIssue(40, fakes.Issue{Labels: []string{config.LabelBlocked}})
 	gh.AddComment(40, "This failed 3 times in a row.", fakes.Comment{User: fakes.Bot})
-	// A hand-over is no question (#3009).
 	gh.AddIssue(41, fakes.Issue{Labels: []string{config.LabelHumanRequired}})
 	gh.AddComment(41, "@MaxGoetzmann @jgoetzmann this needs a person: I cannot build this myself.",
 		fakes.Comment{User: fakes.Bot})
@@ -492,7 +463,6 @@ func TestDecision_TheSweepLabelsTheQuestionsAskedBeforeOnce(t *testing.T) {
 	decision := queue.DecisionOf(state.Item(ctx.Store.Load(), 2882))
 	assertEqual(t, []any{decision.Get("asked_at"), decision.Get("older"), decision.Has("ends")},
 		[]any{"2026-09-29T06:00:00Z", true, false})
-	// Only the first time.
 	gh.RemoveLabel(2882, config.LabelNeedsDecision)
 	assertEqual(t, plan.OlderQuestions(ctx), []string{})
 	assertNotIn(t, config.LabelNeedsDecision, gh.LabelNames(2882))
@@ -551,7 +521,6 @@ func TestDecision_ARevisionsQuestionGoesAheadAsARevision(t *testing.T) {
 	assertIn(t, "goes ahead on its default: option 1", planned.Str("feedback"))
 }
 
-// The docs list the label: the conventions' labels table and the bot's README.
 func TestDecision_TheDocsSayWhatTheLabelMeans(t *testing.T) {
 	for _, doc := range [][]string{{"docs", "issues-and-patches.md"}, {"bot", "README.md"}} {
 		text := readText(t, filepath.Join(append([]string{testsupport.Root}, doc...)...))

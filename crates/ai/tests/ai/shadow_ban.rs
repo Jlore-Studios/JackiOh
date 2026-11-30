@@ -1,4 +1,4 @@
-//! The AI's shadow ban and the sweep that decides it (SPEC §9.9, R186; docs/polish/3-ai.md B24, B25).
+//! The AI's shadow ban and the sweep that decides it (SPEC §9.9, R186; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B24, B25).
 //!
 //! B24: the table itself. Every entry names a real non-token card of any set and a reason that starts
 //! with the sweep flags that put it there; the AI never deals itself a banned card; and enough
@@ -316,6 +316,7 @@ mod sweep_flags_b25 {
                 tier: None,
                 banned: None,
                 face: None,
+                first: None,
             },
         ));
         assert_eq!(result["defId"], json!("core-011"));
@@ -510,11 +511,12 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
     }
 
     // One test per tier, each with its own 300 s. Both deal from the frozen fixture pool (issue #1113), so
-    // neither a shadow-ban change nor a card joining a pool (the pool probe passes them, #3117) re-deals
+    // neither a shadow-ban change nor a card joining a pool (the pool probe's rotation, #3117) re-deals
     // them; each plays the games its card needs.
     //
-    // Easy's check plays one game: game 1 draws Ceaseless Void (100), never at four crystals. A card a
-    // discount brings to four crystals will not do: GIGA Glowy Jelly Bean with the Floats of R1563000,
+    // Easy's check judges the first game that draws Ceaseless Void (100), never at four crystals: as built,
+    // game 1, though a pool's rotation changes how the game goes (#848). A card a discount brings to four
+    // crystals will not do: GIGA Glowy Jelly Bean with the Floats of R1563000,
     // nor Pile On (5) once another card's discount reaches it. Since issue #4285 changed eight cards of
     // that deal, game 1 runs past turn 25, where the Void's own "Costs (1) less for each card drawn,
     // played, destroyed or exiled this game" reaches four crystals, so the game plays it at its printed
@@ -538,21 +540,37 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
         jackioh_engine::with_shipped(Some(shipped), run)
     }
 
+    /// The most games Easy's check reads, one at a time, for one that draws Ceaseless Void with no
+    /// discount reaching it.
+    const VOID_GAMES_BOUND: i32 = 8;
+
     #[test]
     fn r186_ceaseless_void_100_mana_is_unswept_at_easys_four_crystals() {
-        let easy = js(void_at_its_printed_100(|| {
-            sweep_card(
-                "core-100",
-                &SweepOptions {
-                    seeds: Some(1),
-                    now: None,
-                    retime: None,
-                    tier: Some(Difficulty::Easy),
-                    banned: Some(FIXTURE_BANNED_IDS),
-                    face: None,
-                },
-            )
-        }));
+        // The deal is frozen, but the game is not: a card joining a pool its cards draw from can end a game
+        // before it draws the Void, or bring another card's discount to it (the pool probe's do, #848), so
+        // the check reads games 1, 2, … one at a time and judges the first that draws it with nothing
+        // bringing it to four crystals.
+        let easy = (1..=VOID_GAMES_BOUND)
+            .map(|game| {
+                js(void_at_its_printed_100(|| {
+                    sweep_card(
+                        "core-100",
+                        &SweepOptions {
+                            seeds: Some(1),
+                            now: None,
+                            retime: None,
+                            tier: Some(Difficulty::Easy),
+                            banned: Some(FIXTURE_BANNED_IDS),
+                            face: None,
+                            first: Some(game),
+                        },
+                    )
+                }))
+            })
+            .find(|easy| easy["drawnGames"] == json!(1) && easy["affordableTurns"] == json!(0))
+            .unwrap_or_else(|| {
+                panic!("none of the first {VOID_GAMES_BOUND} games draws Ceaseless Void out of reach")
+            });
         assert_eq!(easy["tier"], json!("easy"));
         assert_eq!(easy["drawnGames"], json!(1));
         assert_eq!(easy["affordableTurns"], json!(0));
@@ -575,6 +593,7 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
                 tier: Some(Difficulty::Hard),
                 banned: Some(FIXTURE_BANNED_IDS),
                 face: None,
+                first: None,
             },
         ));
         assert_eq!(hard["tier"], json!("hard"));
@@ -751,6 +770,7 @@ mod both_faces_r186 {
                 tier: Some(Difficulty::Easy),
                 banned: None,
                 face: Some(SweepFace::Radiant),
+                first: None,
             },
         );
         assert_eq!(pass2.cards[0].def_id, "core-011");
@@ -775,6 +795,7 @@ mod both_faces_r186 {
             tier: Some(Difficulty::Easy),
             banned: None,
             face: Some(SweepFace::Radiant),
+            first: None,
         };
         // build_ai_deck refuses an id that is no card, so no game is played: each one is an error.
         let first = sweep_card("nonesuch-001", &options);
@@ -1260,6 +1281,7 @@ mod the_two_pass_sweep_r390 {
                 tier: Some(Difficulty::Easy),
                 banned: None,
                 face: None,
+                first: None,
             },
         ));
         assert_eq!(timed["forced"], json!("classic-013"));
@@ -1311,6 +1333,7 @@ mod the_two_pass_sweep_r390 {
                 tier: Some(Difficulty::Easy),
                 banned: None,
                 face: None,
+                first: None,
             },
         ));
         assert_eq!(plain["suspects"], json!([]));
@@ -1362,6 +1385,7 @@ mod a_slow_decision_timed_again_r977000 {
             tier: Some(Difficulty::Easy),
             banned: None,
             face: None,
+            first: None,
         });
         (out, handed.get(), budget.get())
     }
@@ -1434,6 +1458,7 @@ mod a_slow_decision_timed_again_r977000 {
                 tier: Some(Difficulty::Easy),
                 banned: None,
                 face: None,
+                first: None,
             },
         );
         assert!(result.timeouts > 0);
@@ -2027,6 +2052,25 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlus));
     }
 
+    /// R5223002: the Felinors vs Humans set's sweep of record (wave 2, #5223) writes its bans as
+    /// Stinkyscape+'s did, at most a fifth of its non-token cards, 39 of its 197, and R1390's gate holds
+    /// none of it.
+    #[test]
+    fn r5223002_the_shadow_ban_holds_at_most_a_fifth_of_the_felinors_vs_humans_cards() {
+        jackioh_cards::register_all();
+        let cards = non_token_cards(SetName::FelinorsVsHumans);
+        assert_eq!(cards, 197, "the set's numbered cards (R5235000)");
+        let ceiling =
+            shadow_ban_ceiling(SetName::FelinorsVsHumans, cards).expect("Felinors vs Humans takes bans");
+        assert_eq!(ceiling, 39, "a fifth of its {cards} cards (R3114001)");
+        let banned = banned_in(SetName::FelinorsVsHumans);
+        assert!(
+            banned <= ceiling,
+            "{banned} Felinors vs Humans cards banned, more than {ceiling} (R5223002)"
+        );
+        assert!(!AI_DECK_GATED_SETS.contains(&SetName::FelinorsVsHumans));
+    }
+
     // R3114001: each set the shadow ban takes holds at most its share of its non-token cards, and a
     // set without a share holds none.
     #[test]
@@ -2111,7 +2155,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     #[test]
     fn r732000_the_gate_is_lifted_and_generation_json_counts_the_table() {
         // Generation 9 lifted R1390's gate on the table (#1884, #1885); the Stinkyscape+ release (#3573)
-        // gated that set alone until fullsend 2's sweep lifted it (#3574, R3574000).
+        // gated that set alone until fullsend 2's sweep lifted it (#3574, R3574000), and the Felinors vs
+        // Humans release (#5222, R5222000) that set alone until wave 2's sweep lifted it (#5223, R5223002).
         assert!(AI_DECK_GATED_SETS.is_empty());
         let record: Value = serde_json::from_str(GENERATION_JSON).expect("generation.json is JSON");
         assert_eq!(record["shadowBan"].as_u64(), Some(SHADOW_BAN.len() as u64));

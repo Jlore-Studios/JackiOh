@@ -144,9 +144,20 @@ describe("R2126000 shortcut hints", () => {
     expect(screen.getByTestId(INSPECT_SHEET)).toBeTruthy();
   });
 
-  it("R2126000 the site footer says Ctrl/Cmd+K opens the command menu", () => {
+  it("R5373000 the site footer names no keyboard shortcut, on a Windows device and on a Mac", () => {
+    const expectNoHint = (): void => {
+      expect(screen.queryByTestId(SHORTCUT_HINT_TESTID)).toBeNull();
+      expect(screen.queryByTestId(KBD_TESTID)).toBeNull();
+      expect(document.querySelector('[data-testid="site-footer-shortcut"]')).toBeNull();
+      expect(screen.getByTestId(siteFooterTestid.root).textContent).not.toMatch(/command menu|ctrl|⌘/i);
+    };
     render(<SiteFooter />);
-    expect(screen.getByTestId(siteFooterTestid.shortcut).textContent).toBe("Press Ctrl+K for the command menu");
+    expectNoHint();
+    cleanup();
+
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(MAC);
+    render(<SiteFooter />);
+    expectNoHint();
   });
 
   it("R2126000 hints are hidden under a touch-only media query", () => {
@@ -160,10 +171,6 @@ describe("R2126000 shortcut hints", () => {
     );
     expect(screen.queryByTestId(KBD_TESTID)).toBeNull();
     expect(screen.queryByTestId(SHORTCUT_HINT_TESTID)).toBeNull();
-    cleanup();
-
-    render(<SiteFooter />);
-    expect(screen.queryByTestId(siteFooterTestid.shortcut)).toBeNull();
     cleanup();
 
     toolbar();
@@ -234,10 +241,19 @@ function boardSources(dir = SRC): string[] {
   return found;
 }
 
+/**
+ * Text that every key handler `keyHandlerCount` counts holds: `addEventListener` or `onKey` as written, or a `\u`
+ * escape that could spell either. #5491: a source without any is not parsed, since parsing every board source
+ * ran past the test's time limit on a loaded machine; the count is the same.
+ */
+const KEY_HANDLER_TEXT = /addEventListener|onKey|\\u/u;
+
 function keyHandlerCount(path: string): number {
+  const text = readFileSync(path, "utf8");
+  if (!KEY_HANDLER_TEXT.test(text)) return 0;
   const file = ts.createSourceFile(
     path,
-    readFileSync(path, "utf8"),
+    text,
     ts.ScriptTarget.Latest,
     true,
     path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,

@@ -1,4 +1,4 @@
-// `faceModel`, pure against the real catalog (docs/polish/6-cards.md, Surface B `model.ts`, B7–B9).
+// `faceModel`, pure against the real catalog (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B `model.ts`, B7–B9).
 // "Printed" is the face shown (`def.radiant` when radiant, else `def.base`); an embiggen card's base
 // price counts as its printed cost. A missing printed value always gives "base".
 
@@ -271,7 +271,8 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
     // Living Potions, the Stinkyscape set's #9 Ticketed and Core #79 Twinspell, whose Radiant face drops
     // "Then this goes to the graveyard." (R3044000), Stinkyscape+ #31, #72, #73 and #85 (§8.12) and
     // Classic+ #73.1 Classic Golem, less "Radiant" since issue #4292, and the Infinite Assault's #36, #86, #94,
-    // #166 and #189 (§8.13) (radiantDiff.test.ts names all twenty-five;
+    // #166 and #189 (§8.13), and the held Felinors vs Humans' #37, #85, #86, #112.1, #115, #143, #161 and #186
+    // (§8.14) (radiantDiff.test.ts names all thirty-three;
     // #149 Wildar's Radiant face adds "It costs (0)." (#2657), a mark, no deletion).
     const pureDeletions = new Set([
       "core-055",
@@ -294,6 +295,14 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "stinkyscapeplus-072",
       "stinkyscapeplus-073",
       "stinkyscapeplus-085",
+      "felinorsvshumans-037",
+      "felinorsvshumans-085",
+      "felinorsvshumans-086",
+      "felinorsvshumans-112-1",
+      "felinorsvshumans-115",
+      "felinorsvshumans-143",
+      "felinorsvshumans-161",
+      "felinorsvshumans-186",
       "infiniteassault-036",
       "infiniteassault-086",
       "infiniteassault-094",
@@ -656,15 +665,15 @@ describe("R3045000: a Starship keeps its hull's name", () => {
   const hull = def(DORMANT_STARSHIP_ID);
   const MINER = "stinkyscape-062";
   const BEAM = "stinkyscape-050";
-  // The engine joins the names of a Starship's pieces onto the hull's: "Dormant Starship + Miner v1 + Beam v3".
+  // The engine joins the names of a Starship's pieces onto the hull's: "Dormant Starship + Miner mk1 + Beam mk3".
   const once = fusedDef([hull, def(MINER)], 1);
   const twice = fusedDef([once, def(BEAM)], 2);
   const pieces = [{ defId: MINER, radiant: false }, { defId: BEAM, radiant: false }];
 
   it("R3045000 the hull's name is the catalog's, and a fusion's definition keeps the engine's joined name", () => {
     expect(hull.name).toBe(DORMANT_STARSHIP_NAME);
-    expect(once.name).toBe("Dormant Starship + Miner v1");
-    expect(twice.name).toBe("Dormant Starship + Miner v1 + Beam v3");
+    expect(once.name).toBe("Dormant Starship + Miner mk1");
+    expect(twice.name).toBe("Dormant Starship + Miner mk1 + Beam mk3");
   });
 
   it("R3045000 a fused Dormant Starship in play is named Dormant Starship", () => {

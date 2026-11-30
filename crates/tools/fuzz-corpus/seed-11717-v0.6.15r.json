@@ -1,0 +1,231 @@
+{
+  "seed": 11717,
+  "catalogVersion": "v0.6.15r",
+  "decks": [
+    [
+      "meditative-030",
+      "classicplus-011",
+      "traininggrounds-010",
+      "classicplus-021",
+      "meditative-081",
+      "core-060",
+      "classicplus-051",
+      "stinkyscape-085",
+      "classic-009",
+      "stinkyscapeplus-101",
+      "stinkyscapeplus-033",
+      "meditative-002",
+      "traininggrounds-032",
+      "stinkyscapeplus-084",
+      "infiniteassault-136",
+      "classicplus-006",
+      "classic-052",
+      "stinkyscapeplus-054",
+      "classic-020",
+      "core-012",
+      "traininggrounds-001",
+      "classicplus-028",
+      "meditative-033",
+      "core-014",
+      "core-081",
+      "traininggrounds-055",
+      "stinkyscapeplus-134",
+      "core-036",
+      "classicplus-033",
+      "core-042",
+      "infiniteassault-230",
+      "stinkyscape-158",
+      "infiniteassault-044",
+      "stinkyscapeplus-025",
+      "stinkyscapeplus-046",
+      "core-031",
+      "classic-078",
+      "infiniteassault-031",
+      "meditative-096",
+      "core-052",
+      "core-095",
+      "meditative-013",
+      "infiniteassault-123",
+      "traininggrounds-026"
+    ],
+    [
+      "stinkyscape-051",
+      "infiniteassault-177",
+      "stinkyscapeplus-061",
+      "stinkyscape-170",
+      "classic-027",
+      "classicplus-049",
+      "core-028",
+      "classic-066",
+      "infiniteassault-038",
+      "infiniteassault-014",
+      "stinkyscapeplus-073",
+      "stinkyscapeplus-011",
+      "classicplus-070",
+      "infiniteassault-121",
+      "infiniteassault-087",
+      "meditative-097",
+      "stinkyscapeplus-059",
+      "stinkyscape-130",
+      "meditativeplus-010",
+      "stinkyscapeplus-162",
+      "stinkyscapeplus-138",
+      "classicplus-027",
+      "traininggrounds-007",
+      "traininggrounds-037",
+      "classicplus-041",
+      "infiniteassault-112",
+      "stinkyscape-131",
+      "infiniteassault-142",
+      "meditative-021",
+      "stinkyscape-127",
+      "core-068",
+      "classic-061",
+      "classicplus-036",
+      "core-057",
+      "classicplus-023",
+      "stinkyscape-092",
+      "meditative-041",
+      "infiniteassault-157",
+      "infiniteassault-101"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 44,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 1,
+      "heroArmor": 4,
+      "heroHealth": 48,
+      "manaBonus": 0,
+      "manaCap": 4
+    },
+    "p2": {
+      "deckSize": 39,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 6,
+      "heroHealth": 25,
+      "manaBonus": 0,
+      "manaCap": 4
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 3,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 7,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 10,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 13,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 15,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 19,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 22,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 28,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 37,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 38,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 39,
+        "radiant": true,
+        "upgrades": 2
+      }
+    ],
+    "p2": [
+      {
+        "index": 0,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 3,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 4,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 9,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 10,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 16,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 19,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 24,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 34,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 37,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 38,
+        "radiant": true,
+        "upgrades": 1
+      }
+    ]
+  },
+  "endings": false,
+  "found": "super run 46136502155 (fuzz 3/4, the plain wave) on _staging 551fc4c (issue #5297): I21 named M #21 API Key Fishing's end-of-turn run for C+ #49 Jay Fungus's own Evolve text (R5297000)"
+}

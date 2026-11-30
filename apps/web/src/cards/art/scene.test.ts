@@ -265,10 +265,12 @@ describe("R3331000 the five proof cards", () => {
     // (setScenes.test.ts); R3401000: so does every Meditative entry (meditativeScenes.test.ts); R3403000: so do #3403's
     // Stinkyscape entries (stinkyscape91Scenes.test.ts); R3391000: so do Stinkyscape's cards 1 to 90 of its pass, which
     // hold Arg Arg Defender's (stinkyscapeScenes.test.ts); R3352000: and every Classic entry (classicScenes.test.ts);
-    // R4577009: and every Infinite Assault entry (infiniteassault.test.ts).
+    // R4577009: and every Infinite Assault entry (infiniteassault.test.ts); R5264000: and every Felinors vs Humans entry
+    // (felinorsvshumans.test.ts).
     const core = Object.values(CATALOG).filter((card) => card.set === "Core").map((card) => card.id);
     const passes = Object.values(CATALOG).filter((card) => card.set === "Meditative+" || card.set === "Training Grounds" || card.set === "Classic").map((card) => card.id);
-    const checkedElsewhere = (id: string): boolean => id.startsWith("classicplus-") || id.startsWith("meditative-") || id.startsWith("stinkyscapeplus-") || id.startsWith("infiniteassault-");
+    const checkedElsewhere = (id: string): boolean =>
+      id.startsWith("classicplus-") || id.startsWith("meditative-") || id.startsWith("stinkyscapeplus-") || id.startsWith("infiniteassault-") || id.startsWith("felinorsvshumans-");
     expect(Object.keys(SCENE_RECIPES).filter((id) => !checkedElsewhere(id) && !Object.hasOwn(STINKYSCAPE_91_RECIPES, id)).sort()).toEqual(
       [...new Set<string>([...PROOFS, ...core, ...passes, ...Object.keys(STINKYSCAPE_RECIPES)])].sort(),
     );
@@ -466,9 +468,13 @@ describe("#4222 the scene tables load beside the engine module", () => {
     expect(sceneRecipeOf("core-002")).not.toBeNull();
   });
 
-  it("#4265 the component specs' support file loads the scene tables beside the module", () => {
+  it("#4265 #5437 the component specs' support file installs the scene tables beside the module, before a spec loads", () => {
     // The component specs run only in the daily super run, so their setup is held here per pull request.
-    const support = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../../e2e/support/component.tsx"), "utf8");
-    expect(support).toContain("Promise.all([loadWasm(), loadSceneData()])");
+    const here = dirname(fileURLToPath(import.meta.url));
+    const support = readFileSync(join(here, "../../../../../e2e/support/component.tsx"), "utf8");
+    const tables = readFileSync(join(here, "../../test/lazyTables.ts"), "utf8");
+    expect(support).toContain("installLazyTablesForTests()");
+    expect(support).toContain("loadWasm()");
+    expect(tables).toContain("installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES })");
   });
 });

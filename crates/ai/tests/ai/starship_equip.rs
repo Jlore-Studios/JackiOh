@@ -18,8 +18,8 @@ const AP_ROUNDS: &str = "stinkyscape-100";
 /// Core #16 Hit Job: "Destroy a Unit".
 const HIT_JOB: &str = "core-016";
 
-/// Stinkyscape #56 Cannon v4: (3) 0/3, Starship Piece, "Activate: Deal 6 damage to an enemy Unit", enough to
-/// destroy the Twisted Sorcerer (5/5); Cannon v3 until issue #4783 took its damage to 4.
+/// Stinkyscape #56 Cannon mk4: (3) 0/3, Starship Piece, "Activate: Deal 6 damage to an enemy Unit", enough to
+/// destroy the Twisted Sorcerer (5/5); Cannon mk3 until issue #4783 took its damage to 4.
 const CANNON: &str = "stinkyscape-056";
 /// The mana that plays the Cannon and leaves none for the Vanilla beside it.
 const CANNON_MANA: i32 = 3;

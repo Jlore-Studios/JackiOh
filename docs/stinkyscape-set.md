@@ -640,7 +640,7 @@ that deals it ([[R1840002]]'s roll); every other token by its maker's text.
 The designer: "Create 10 AI Stinkyscape cards and always offer one of those", the Marketplace's last lot
 (ST3); his answer to ST9 Q8: the build designs them, with no approval needed. They are the set's T-AI-1 to
 T-AI-10, in Classic+'s shape ([[§8.7]]'s end): tokens tagged AI and Token, `rarity: "Token"` and no
-`printedRarity`, `flavor: "Tech"` (`docs/polish/8-flavor.md` rule 1), costing (0) to (2), named for AI
+`printedRarity`, `flavor: "Tech"` (`https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md` rule 1), costing (0) to (2), named for AI
 tropes, declaring no numbers ([[R482]]; their printed numbers are `AI_PRINTED` in `params.rs`), each Radiant
 face doubling a number or adding a rider ([[R275]]).
 

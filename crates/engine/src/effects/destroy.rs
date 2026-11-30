@@ -10,7 +10,7 @@ use super::targets::{
     BoardScope, PlayerSpec, TargetSpec, adjacent_to_aimed, cards_in_scope_aimed, instance_of, player_of,
 };
 use crate::damage::already_killed;
-use crate::script::Effect;
+use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
 use crate::state_check::sacrifice_now;
 use crate::wire::{Row, TargetAim, ZoneName};
@@ -35,13 +35,21 @@ fn mark_destroyed(state: &mut GameState, card: &CardInstance) {
     }
 }
 
+/// `mark_destroyed` by the effect list `ctx` runs, which the fuzz monitor's run record keeps against the
+/// state check's killerless `destroyed` (R5432000).
+fn mark_destroyed_by(ctx: &mut EffectContext<'_>, card: &CardInstance) {
+    mark_destroyed(&mut *ctx.state, card);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::record_destroy_mark(ctx, &card.id);
+}
+
 /// R4205000: the mark a steal with no room for the card leaves (§6.3 Steal). The same mark as any
 /// destroy, so R59's one state check collects it in R68's order, but one nothing prevents: §4.5 drops no
 /// Indestructible mark of it (R46) and offers it no "would die" replacement; a destroy-to-exile aura
 /// still exiles it (R1849002).
-pub(crate) fn mark_destroyed_unpreventably(state: &mut GameState, card: &CardInstance) {
-    mark_destroyed(state, card);
-    if let Some(live) = find_instance_mut(state, &card.id) {
+pub(crate) fn mark_destroyed_unpreventably(ctx: &mut EffectContext<'_>, card: &CardInstance) {
+    mark_destroyed_by(ctx, card);
+    if let Some(live) = find_instance_mut(&mut *ctx.state, &card.id) {
         live.unpreventable_destroy = Some(true);
     }
 }
@@ -69,7 +77,7 @@ pub fn destroy(args: DestroyArgs) -> Effect {
         if crate::face_down::face_down_warded(ctx.state, &card, ctx.controller) {
             return;
         }
-        mark_destroyed(&mut *ctx.state, &card);
+        mark_destroyed_by(ctx, &card);
     })
 }
 
@@ -85,7 +93,7 @@ pub fn destroy_all(args: BoardScope) -> Effect {
             if crate::face_down::face_down_warded(ctx.state, &card, ctx.controller) {
                 continue;
             }
-            mark_destroyed(&mut *ctx.state, &card);
+            mark_destroyed_by(ctx, &card);
         }
     })
 }
@@ -108,7 +116,7 @@ pub fn destroy_adjacent_to(args: DestroyAdjacentToArgs) -> Effect {
     Effect::new("destroyAdjacentTo", move |ctx| {
         let DestroyAdjacentToArgs { target, scope } = &args;
         for card in adjacent_to_aimed(ctx, target, scope, TargetAim::Harm) {
-            mark_destroyed(&mut *ctx.state, &card);
+            mark_destroyed_by(ctx, &card);
         }
     })
 }
@@ -123,6 +131,23 @@ pub struct CrushArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row: Option<Row>,
     pub lane: i32,
+    /// R5238003: only the Units lying beneath the running card in that zone's pile, never the running
+    /// card itself nor one above it; none when the running card is not in the zone. Absent: every Unit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beneath_only: Option<bool>,
+}
+
+/// R5238003: the ids beneath the running card in `slot`, in the zone's order (`zones::zone_contents`, a
+/// pile's top first): every card after it; none when it is not in the zone.
+fn beneath_running(ctx: &crate::script::EffectContext<'_>, slot: ZoneSlot) -> Vec<String> {
+    let Some(me) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
+        return Vec::new();
+    };
+    let contents = crate::zones::zone_contents(&*ctx.state, slot);
+    match contents.iter().position(|card| card.id == me) {
+        Some(at) => contents[at + 1..].iter().map(|card| card.id.clone()).collect(),
+        None => Vec::new(),
+    }
 }
 
 /// R5048000: the Units a crush of `slot` destroys: the zone's cards that are Units (a pile, a Unit
@@ -152,13 +177,41 @@ pub fn crush(args: CrushArgs) -> Effect {
             row: args.row.unwrap_or(Row::Units),
             lane: args.lane,
         };
+        // R5238003: with `beneath_only`, the running card and whatever lies above it stand.
+        let beneath: Option<Vec<String>> =
+            (args.beneath_only == Some(true)).then(|| beneath_running(ctx, slot));
         for card in crushed_in(ctx.state, slot) {
+            if beneath.as_ref().is_some_and(|ids| !ids.contains(&card.id)) {
+                continue;
+            }
             if crate::restrictions::unaffected_by(ctx, &card) {
                 continue;
             }
-            mark_destroyed(&mut *ctx.state, &card);
+            if beneath.is_some() {
+                crush_dormant(ctx, card);
+                continue;
+            }
+            mark_destroyed_by(ctx, &card);
         }
     })
+}
+
+/// R5238003: a card beneath the running card lies dormant there, off the field for §4.5 (R13), so no
+/// state check would collect a mark on it while the running card stands on top: it goes to its owner's
+/// graveyard at once, by `send_to_graveyard`'s plain move, its text dormant so no Death runs. An
+/// Indestructible one stays (R46).
+fn crush_dormant(ctx: &mut crate::script::EffectContext<'_>, mut card: CardInstance) {
+    if crate::layers::unit_has(ctx.state, &card, crate::wire::KeywordKind::Indestructible) {
+        return;
+    }
+    let moved = crate::zones::move_to_zone(
+        ctx.state,
+        &mut card,
+        crate::zones::OffFieldZone::Graveyard,
+        Default::default(),
+    );
+    let landed = find_instance(ctx.state, &card.id).cloned().unwrap_or(card);
+    crate::zones::report_graveyard_landing(ctx, &landed, moved);
 }
 
 /// `sacrifice`'s arguments (TS's inline object).

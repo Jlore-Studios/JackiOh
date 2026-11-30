@@ -60,8 +60,12 @@ pub fn make_context<'b>(
     // X-cost card's at most `MANA_CEILING` (R5148000).
     let x = self_.map_or(0, |card| crate::mana::counted_x(sink.state, card));
     let embiggened = self_.and_then(|card| card.embiggened).unwrap_or(false);
+    let sink = sink.reborrow();
+    // R5432000: the fuzz monitor's run record spans what this list pushes (`testkit::seams`).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(&sink);
     EffectContext {
-        sink: sink.reborrow(),
+        sink,
         events_from,
         exits_from,
         chosen_from: None,
@@ -79,6 +83,8 @@ pub fn make_context<'b>(
         embiggened,
         data: options.data.unwrap_or_default(),
         mana_before_play,
+        #[cfg(feature = "testkit")]
+        run_from,
     }
 }
 

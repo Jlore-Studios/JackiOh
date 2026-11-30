@@ -6,7 +6,7 @@
 //!   Radiant: "Add a random Radiant Wincon card to your hand, and its Radiant plan: a Radiant Base Camp
 //!            for Reach the Summit; a Radiant Star Chart for Alteran Reach; a Radiant Infinite Reserves
 //!            for A Glimpse into the Endless Sea; for Aestheticize the Game, Discover a Radiant Spa Day,
-//!            Garage Sale or Leg Day."
+//!            Radiant Garage Sale or Radiant Leg Day." (R5355001)
 //!
 //! THE PICK is one draw of the match rng over the Wincon pool (`{ tags: [Wincon] }`, the non-token
 //! cards of the sets that ship, R380, in catalog order, so it replays, R60; never this card, R387),
@@ -205,6 +205,8 @@ mod tests {
     /// S+ #79 A Glimpse into the Endless Sea, whose plan is Core #75 Infinite Reserves (R3569006).
     const GLIMPSE: &str = "stinkyscapeplus-079";
     const INFINITE_RESERVES: &str = "core-075";
+    /// FvH #196 Plagiarized: Singularity, a later set's Wincon card with no plan, added alone (#5222).
+    const SINGULARITY: &str = "felinorsvshumans-196";
 
     fn casting(seed: &str, radiant: bool, hand_extra: usize) -> Scenario {
         crate::register_all();
@@ -268,6 +270,7 @@ mod tests {
                     Some(AESTHETICIZE) => vec![AESTHETICIZE, SPA_DAY],
                     Some(ALTERAN_REACH) => vec![ALTERAN_REACH, STAR_CHART],
                     Some(GLIMPSE) => vec![GLIMPSE, INFINITE_RESERVES],
+                    Some(SINGULARITY) => vec![SINGULARITY],
                     other => panic!("seed {n} added {other:?}"),
                 };
                 assert_eq!(def_ids(&cards), expected, "seed {n}");
@@ -275,7 +278,7 @@ mod tests {
                 if !seen.contains(&expected[0].to_string()) {
                     seen.push(expected[0].to_string());
                 }
-                if seen.len() == 4 {
+                if seen.len() == 5 {
                     return;
                 }
             }

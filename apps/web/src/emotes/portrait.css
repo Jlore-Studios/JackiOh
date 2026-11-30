@@ -62,14 +62,25 @@
   mix-blend-mode: screen;
   opacity: 0.16;
   animation: portrait-breathe var(--portrait-breath) ease-in-out infinite alternate;
+  animation-play-state: var(--loop-play, running);
 }
 
 .portrait-art-motes {
   overflow: hidden;
 }
 
-/* A mote starts where it is placed and rises out of the oval's top; `--mote-delay` is negative, so
-   every mote is part-way through its drift the moment the portrait is drawn. */
+/* R5391000: the motes drift in a few groups, and a group is the one animated layer (its motes are
+   still), so a portrait costs a handful of layers, not one per mote. `--mote-delay` is negative, so
+   every group is part-way through its drift the moment the portrait is drawn. */
+.portrait-art-mote-group {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  animation: portrait-mote var(--portrait-drift) linear var(--mote-delay) infinite;
+  animation-play-state: var(--loop-play, running);
+}
+
+/* A mote is placed where it starts; its group carries it up and out of the oval's top. */
 .portrait-art-mote {
   position: absolute;
   left: var(--mote-x);
@@ -78,8 +89,6 @@
   aspect-ratio: 1;
   border-radius: var(--radius-round);
   background: radial-gradient(circle, var(--portrait-mote), transparent 70%);
-  opacity: 0.55;
-  animation: portrait-mote var(--portrait-drift) linear var(--mote-delay) infinite;
 }
 
 /* The rim light along the lit edge, and a shade along the other. */
@@ -100,11 +109,13 @@
   to { opacity: 0.38; }
 }
 
+/* The old +40% and -260% of a mote's own size, at the mean mote size (`PORTRAIT_MOTE_MIN_PCT` and
+   `PORTRAIT_MOTE_MAX_PCT`: 7.5%), as a share of the oval. */
 @keyframes portrait-mote {
-  0% { opacity: 0; transform: translateY(40%); }
+  0% { opacity: 0; transform: translateY(3%); }
   20% { opacity: 0.9; }
   80% { opacity: 0.6; }
-  100% { opacity: 0; transform: translateY(-260%); }
+  100% { opacity: 0; transform: translateY(-19.5%); }
 }
 
 /* ---- the deck builder's picker (R1332) ------------------------------------------------------ */
@@ -322,7 +333,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .portrait-art-breath,
-  .portrait-art-mote,
+  .portrait-art-mote-group,
   .hero-portrait[data-reacting="true"] > .portrait-art,
   .hero-inspect {
     animation: none;
@@ -334,7 +345,7 @@
 }
 
 :root[data-reduce-motion="true"] .portrait-art-breath,
-:root[data-reduce-motion="true"] .portrait-art-mote,
+:root[data-reduce-motion="true"] .portrait-art-mote-group,
 :root[data-reduce-motion="true"] .hero-portrait[data-reacting="true"] > .portrait-art,
 :root[data-reduce-motion="true"] .hero-inspect {
   animation: none;
@@ -346,6 +357,6 @@
 
 /* R5128000: Low graphics stills the idle's light and motes, as Reduce Motion does; a reaction still plays. */
 :root[data-low-graphics="true"] .portrait-art-breath,
-:root[data-low-graphics="true"] .portrait-art-mote {
+:root[data-low-graphics="true"] .portrait-art-mote-group {
   animation: none;
 }

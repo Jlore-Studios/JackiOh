@@ -9,6 +9,7 @@ import {
   QUEUE_ENDED_AFTER_READS,
   SERIES_POLL_SECONDS,
 } from "@jackioh/server-config";
+import { announceGamePaid } from "../economy/wallet.ts";
 import { getMe, isQueueMode, type MeResponse, type QueueMode } from "./api.ts";
 import { pageWake, pollWhileVisible } from "../game/net.ts";
 import { callWithRenewal, type Account } from "./gate.ts";
@@ -72,6 +73,32 @@ export function useLiveGame(account: Account, read: (token: string) => Promise<M
 
   const game = me === null ? null : polled !== null && polled.after === me ? polled.game : bannerGameOf(me);
   const watched = game?.path ?? null;
+
+  // R5489000: the game this hook last returned for the signed-in account. When a later account read no
+  // longer names it — no game, another match, or the series screen between Conquest games — the game has
+  // paid (a series forfeited between games pays nothing, so a series-kind game leaving announces nothing),
+  // and the menus read the wallet, the ranks and the proficiency again (`announceGamePaid`, once per id).
+  const last = useRef<{ token: string; game: LiveGame | null } | null>(null);
+  useEffect(() => {
+    if (token === null) {
+      last.current = null;
+      return;
+    }
+    if (last.current === null) {
+      last.current = { token, game };
+      return;
+    }
+    if (last.current.token !== token) {
+      last.current = { token, game };
+      return;
+    }
+    const previous = last.current.game;
+    last.current = { token, game };
+    if (previous === null) return;
+    if (game !== null && game.id === previous.id) return;
+    if (previous.kind === "series") return;
+    announceGamePaid(previous.id);
+  }, [token, game]);
 
   useEffect(() => {
     if (token === null || me === null || watched === null) return;

@@ -70,16 +70,17 @@ mod tests {
     }
 
     #[test]
-    fn r1061_draws_three_different_cost_1_units() {
+    fn r5482008_r1061_draws_two_different_cost_1_units() {
         let mut s = scenario(json!({
             "p1": { "hand": [SMALL], "library": ["core-008", "core-011", "core-003", "core-086", "core-005", "core-020", "classicplus-069"] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(SMALL, json!({}));
         let drawn = drawn_ids(&s);
-        assert_eq!(drawn.len(), 3);
+        // Issue #5482 cut the draw from 3 to 2.
+        assert_eq!(drawn.len(), 2);
         let defs: Vec<String> = drawn.iter().map(|id| s.card(id).def_id.clone()).collect();
-        assert_eq!(defs.iter().collect::<IndexSet<_>>().len(), 3);
+        assert_eq!(defs.iter().collect::<IndexSet<_>>().len(), 2);
         for id in &drawn {
             let card = s.card(id);
             assert_eq!(card_type_of(s.state(), card), CardType::Unit);
@@ -152,7 +153,7 @@ mod tests {
         }));
         step_param(s.card_mut(SMALL), "cards", 1);
         s.play(SMALL, json!({}));
-        assert_eq!(drawn_ids(&s).len(), 4);
+        assert_eq!(drawn_ids(&s).len(), 3);
     }
 
     #[test]

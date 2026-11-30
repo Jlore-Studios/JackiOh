@@ -1194,6 +1194,21 @@ pub const CARD_STATS_KEPT_REPORTS: usize = 256;
 /// most games first.
 pub const CARD_STATS_CO_PLAYED_TOP: usize = 10;
 
+// R5387000: a card's totals keep its `CO_PLAYED_KEPT` co-played cards, so the list never asks for more.
+const _: () = assert!(CARD_STATS_CO_PLAYED_TOP <= jackioh_engine::config::CO_PLAYED_KEPT);
+
+/// SPEC §11 R5366000: the swing buckets a `card_tallies` sums column holds a slot pair for on each side of the
+/// first turn, `-N..=-1` and `1..=N` (R4552001's `swing_bucket`). Migration 0106's back-fill writes 10 itself,
+/// so a change of the engine's bound is a migration that rewrites the columns as well as a change here.
+pub const CARD_TALLIES_SWING_BUCKETS: i32 = 10;
+
+// R5366000: the layout holds every bucket the engine counts, and no other.
+const _: () = assert!(CARD_TALLIES_SWING_BUCKETS == jackioh_engine::config::SWING_TURN_BUCKETS);
+
+/// SPEC §11 R5366000: a `card_tallies` sums column's length (`card_tallies_<col>_check`): `[turns, Σq]` for each
+/// bucket from `-N` to `N` but 0, then the three `moments` and the `cluster` (R4552001's `SwingSums`).
+pub const CARD_TALLIES_SWING_SLOTS: usize = 4 * CARD_TALLIES_SWING_BUCKETS as usize + 4;
+
 /// SPEC §11 R4681001: how many entries each of the Hall of Fame's four lists
 /// (`GET /api/stats/hall-of-fame`) holds.
 pub const HALL_OF_FAME_LIST_LEN: usize = 10;
@@ -1723,6 +1738,9 @@ pub const DAILY_NEXT_PATH: &str = "/daily-next";
 /// §9.13: how many times a request ends a game on time when another request moved first and its
 /// log row clashed (R3727000), before it answers what it read.
 pub const DAILY_SETTLE_ATTEMPTS: usize = 3;
+/// §9.13, R5440000: how many times a pairing seek reads the oldest waiting seek and tries to claim it
+/// with its game, when another request took it first, before it opens its own.
+pub const DAILY_SEEK_PAIR_ATTEMPTS: usize = 3;
 /// §9.13: Resend's send endpoint, for the "your move" emails (`daily::notify`), under the player
 /// mail's own key (`PLAYER_RESEND_API_KEY`), never the operators' alert key.
 pub const PLAYER_EMAIL_API_URL: &str = "https://api.resend.com/emails";

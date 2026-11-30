@@ -1,16 +1,18 @@
 //! SPEC §8.12 S+ #139 Operation Omega (§2.4, §5.1, §6.3 Add to hand; R60, R65, R78, R215, R382, R1181003, R1420, R3535000,
-//! R3563000, R3565000, R3565001): (1 embiggen 3) Spell (2 embiggen 4 until issue #4440), Mindustrial, Legendary, a
+//! R3563000, R3565000, R3565001, R5382005): (2 embiggen 4) Spell ((1 embiggen 3) from issue #4440 through issue
+//! #5382, (2 embiggen 4) before), Mindustrial, Legendary, a
 //! card of the Stinkyscape+ set.
 //!   Base:    "Add 2 Automa-Ω cards to your hand.
-//!            Embiggened (+2): They have Tribute 2."
+//!            Embiggened (+2): They have no Tribute cost."
 //!   Radiant: "Add 2 Radiant Automa-Ω cards to your hand.
-//!            Embiggened (+2): They have Tribute 2."
+//!            Embiggened (+2): They have no Tribute cost."
 //!
 //! Engine: its Cry is one `addRandomFromCatalog` of `automa` cards (R386, 2 on both faces) from the
 //! Stinkyscape+ cards tagged Automa-Ω (R3565001), tokens out (§5.1, R382: no Reignclipse), the pool naming its set so
 //! that it reaches them while the set is held (R1420): Reign, Eclipse, Oct, Omura and Corvus, each a draw from the match rng (R60),
-//! unique while `UNIQUE_RANDOM_DRAWS` holds (R3563000). They keep their printed Tribute (3) unless the
-//! play was embiggened, when the add's `tribute` rider sets it to 2 in place of it (R3565000), kept in the
+//! unique while `UNIQUE_RANDOM_DRAWS` holds (R3563000). They keep their printed Tribute (2) unless the
+//! play was embiggened, when the add's `tribute` rider sets it to none in place of it (R3565000, R5382005;
+//! to 2 through v0.7.0, `script_before_5382`, R767000), kept in the
 //! hand and the deck until the field's reset (R78) or a graveyard (R215) takes it. The Radiant face adds
 //! them Radiant. A full hand burns the overflow (§2.4).
 
@@ -18,22 +20,25 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-139";
 
-/// R3565000: "Embiggened: they have Tribute 2".
-const EMBIGGENED_TRIBUTE: i32 = 2;
+/// R3565000, R5382005: "Embiggened: they have no Tribute cost", since issue #5382.
+const EMBIGGENED_TRIBUTE: i32 = 0;
+/// R3565000: "Embiggened: they have Tribute 2", through v0.7.0.
+const EMBIGGENED_TRIBUTE_BEFORE_5382: i32 = 2;
 
 /// R3565001: "Automa-Ω cards", the held set's.
 fn automa_cards() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::AutomaOmega] }))
 }
 
-fn definition(radiant: bool) -> Script {
+/// One face; `embiggened_tribute` is the Tribute the cards have when the play was embiggened.
+fn definition(radiant: bool, embiggened_tribute: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             vec![add_random_from_catalog(AddRandomFromCatalogArgs {
                 query: Some(automa_cards()),
                 count: Some(param(ctx, "automa")),
                 radiant: Some(radiant),
-                tribute: ctx.embiggened.then_some(EMBIGGENED_TRIBUTE),
+                tribute: ctx.embiggened.then_some(embiggened_tribute),
                 ..AddRandomFromCatalogArgs::default()
             })]
         })),
@@ -43,8 +48,17 @@ fn definition(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: definition(false),
-        radiant: definition(true),
+        base: definition(false, EMBIGGENED_TRIBUTE),
+        radiant: definition(true, EMBIGGENED_TRIBUTE),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, whose embiggened cards had Tribute 2 (issue #5382). `KEPT_SCRIPTS`
+/// folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: definition(false, EMBIGGENED_TRIBUTE_BEFORE_5382),
+        radiant: definition(true, EMBIGGENED_TRIBUTE_BEFORE_5382),
     }
 }
 
@@ -61,12 +75,12 @@ mod tests {
     const FILLER: &str = "core-005";
     /// "Add 2 Automa-Ω cards", declared as `automa`.
     const COUNT: usize = 2;
-    /// The embiggened price, since issue #4440 ((4) before it).
-    const EMBIGGENED_MANA: i32 = 3;
+    /// The embiggened price, (4) since issue #5382 ((3) from issue #4440, (4) before it).
+    const EMBIGGENED_MANA: i32 = 4;
     /// Reign, Eclipse, Oct, Omura and Corvus: the Automa-Ω cards that are no token.
     const POOL: [&str; 5] = ["stinkyscapeplus-114", "stinkyscapeplus-119", "stinkyscapeplus-123", "stinkyscapeplus-125", "stinkyscapeplus-127"];
     /// What each asks for when nothing has set it (R101).
-    const PRINTED_TRIBUTE: i32 = 3;
+    const PRINTED_TRIBUTE: i32 = 2;
 
     fn defining(radiant: bool, seed: &str, others: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
@@ -145,7 +159,7 @@ mod tests {
         }
 
         #[test]
-        fn r3565000_embiggened_they_have_tribute_2() {
+        fn r3565000_r5382005_embiggened_they_have_no_tribute_cost() {
             for i in 0..10 {
                 let mut s = defining(false, &format!("s139-big-{i}"), 0);
                 s.play(ID, json!({ "embiggen": true }));
@@ -186,7 +200,7 @@ mod tests {
         }
 
         #[test]
-        fn r3565000_radiant_embiggened_they_have_tribute_2() {
+        fn r3565000_r5382005_radiant_embiggened_they_have_no_tribute_cost() {
             for i in 0..10 {
                 let mut s = defining(true, &format!("s139-rbig-{i}"), 0);
                 s.play(ID, json!({ "embiggen": true }));

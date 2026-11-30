@@ -26,6 +26,8 @@ import {
   type E2EAccount,
 } from "../../support/config.ts";
 import {
+  LIVE_GAME_ABANDON,
+  LIVE_GAME_ABANDON_CONFIRM,
   LIVE_GAME_BANNER,
   LIVE_GAME_REJOIN,
   NAV_BACK,
@@ -325,7 +327,7 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
     me(seatTwo).its("currentMatchId").should("eq", null);
   });
 
-  it("All random needs no saved deck: both players are dealt one (R258); the queue takes the player to it from the main menu, whose banner rejoins it while it is live (R765)", () => {
+  it("All random needs no saved deck: both players are dealt one (R258); the queue takes the player to it from the main menu, whose banner rejoins it while it is live (R765) and abandons it (R5381000)", () => {
     const seed = seedFor("19-random");
     const seatOne = accounts.p1();
     const seatTwo = accounts.p2();
@@ -361,7 +363,7 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
           expect(hand.length, "seat two was dealt a deck and drew from it").to.be.at.least(constants.OPENING_DRAW[0]);
           for (const card of hand) {
             // R258/R380 can deal from every set.
-            expect(card, "a catalog id").to.match(/^(core|classic|classicplus|meditative|meditativeplus|stinkyscape|traininggrounds|stinkyscapeplus)-\d{3}$/);
+            expect(card, "a catalog id").to.match(/^(core|classic|classicplus|meditative|meditativeplus|stinkyscape|traininggrounds|stinkyscapeplus|felinorsvshumans)-\d{3}$/);
           }
         },
       );
@@ -377,12 +379,18 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
     });
     browserHand().should("have.length.at.least", constants.OPENING_DRAW[0]);
 
-    cy.then(() => {
-      seatTwoConcedes();
-    });
-    cy.get(ts(gameTestid.result), { timeout: timeouts.view }).should("contain.text", "Win");
-    me(seatOne).its("currentMatchId").should("eq", null);
+    // R5381000: back on the main menu, Abandon asks first, then concedes the match over a socket of its own.
     cy.visit("/");
+    cy.get(ts(LIVE_GAME_BANNER), { timeout: timeouts.view }).should("have.attr", "data-kind", "match");
+    cy.get(ts(LIVE_GAME_ABANDON)).click();
+    cy.get(ts(LIVE_GAME_ABANDON_CONFIRM)).click();
+    cy.get(ts(LIVE_GAME_BANNER), { timeout: timeouts.view }).should("not.exist");
+    cy.wsPlayer({ action: "awaitView", name: SEAT_TWO, where: { hasResult: true } }).then((result) => {
+      const view: Record<string, unknown> = result.view ?? {};
+      expect(view.result, "seat two won by the browser's concede").to.deep.eq({ winner: view.viewer, reason: "concede" });
+    });
+    me(seatOne).its("currentMatchId").should("eq", null);
+    cy.reload();
     cy.get(`[data-testid="landing"][data-account="signed-in"]`, { timeout: timeouts.view }).should("exist");
     cy.get(ts(LIVE_GAME_BANNER)).should("not.exist");
   });

@@ -14,7 +14,7 @@ import { testid } from "../game/contract.ts";
 import { liveFace } from "../game/faces.ts";
 import { renderBoard } from "../test/board.tsx";
 import { baseView, card as cardView, emptySide, faceUpBackrow, fullBoardView, unit } from "../test/fixtures.ts";
-import { marksTestid } from "./CardMarks.tsx";
+import CardMarks, { marksTestid } from "./CardMarks.tsx";
 import { StateNotes, hasStateNotes } from "./inspect/StateNotes.tsx";
 import {
   ALLURE_MARK,
@@ -23,6 +23,7 @@ import {
   DEFAULT_MARK_COLOR,
   DUO_MARK,
   DUO_MARK_COLOR,
+  MARK_MOTE_PHASES,
   MARK_MOTES,
   MARK_PALETTES,
   MARK_WORDS,
@@ -369,6 +370,21 @@ describe("R437 the tables and the adapters", () => {
   });
 });
 
+describe("R5391000 the aura's motes drift in groups", () => {
+  it("R5391000 the motes are drawn in MARK_MOTE_PHASES groups, each mote in group index % MARK_MOTE_PHASES", () => {
+    const { container } = render(<CardMarks marks={[STEAL]} instanceId="m1" />);
+    const groups = [...container.querySelectorAll<HTMLElement>(".card-marks__motes")];
+    expect(groups).toHaveLength(MARK_MOTE_PHASES);
+    for (const [phase, group] of groups.entries()) {
+      expect(group.getAttribute("data-phase")).toBe(String(phase));
+      const motes = [...group.querySelectorAll<HTMLElement>(".card-marks__mote")];
+      expect(motes.length).toBeGreaterThan(0);
+      for (const mote of motes) expect(Number(mote.getAttribute("data-mote")) % MARK_MOTE_PHASES).toBe(phase);
+    }
+    expect(container.querySelectorAll(".card-marks__mote")).toHaveLength(MARK_MOTES);
+  });
+});
+
 describe("R437 reduced motion", () => {
   function sheet(): string {
     for (const candidate of ["src/cards/marks.css", "apps/web/src/cards/marks.css"]) {
@@ -381,7 +397,8 @@ describe("R437 reduced motion", () => {
   it("R437 under the media query and under <html data-reduce-motion> every part holds still and stays drawn", () => {
     const css = sheet();
     const media = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
-    for (const part of [".card-marks__vignette", ".card-marks__edge", ".card-marks__mote", ".card-mark-badge__glyph"]) {
+    // R5391000: the motes' groups carry the animation now, so they are what holds still.
+    for (const part of [".card-marks__vignette", ".card-marks__edge", ".card-marks__motes", ".card-mark-badge__glyph"]) {
       expect(media, `${part} under the media query`).toContain(part);
       expect(css, `${part} under the setting`).toContain(`:root[data-reduce-motion="true"] ${part}`);
     }
@@ -389,7 +406,7 @@ describe("R437 reduced motion", () => {
     expect(css).toMatch(/:root\[data-reduce-motion="true"\] \.card-mark-badge__glyph \{\s*animation: none;/);
     // Still drawn: nothing hides the aura, and the motes rest visible.
     expect(css).not.toMatch(/display: none|visibility: hidden/);
-    expect(media).toMatch(/\.card-marks__mote \{\s*opacity: 0\.8;/);
+    expect(media).toMatch(/\.card-marks__motes \{\s*opacity: 0\.8;/);
   });
 
   it("R437 every mark keyframe moves only what the compositor runs", () => {

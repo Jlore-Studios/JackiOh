@@ -1,7 +1,7 @@
 // The board (BUILD M5-T1): five lanes, two seats, two hands, the control bar and the log, all drawn from one `PlayerView`
 // (CLAUDE.md rule 7, SPEC §10.8), oriented by `viewFor`. Nothing here decides anything: every clickable element takes
 // `data-legal` from `props.highlight.legal` (`actions.ts`, from `legalActions`) and fires `props.onClick` only when true (or,
-// R979000, to show why a hand card cannot be played, sending nothing). `data-glow` (docs/polish/7-mobile-ux.md S6, S11) is a subset
+// R979000, to show why a hand card cannot be played, sending nothing). `data-glow` (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S6, S11) is a subset
 // of `legal`; `dragToPlay` becomes `data-drag`; `confirmEndTurn` makes End turn ask twice while something is playable. board.css's
 // grid keeps the children in this order. #2645: on a phone (`usePhoneBar`) the bar keeps to one row; Offer draw, Concede and Friends
 // are ⋯'s menu rows (`MatchMenu.tsx`). A hovered or selected hand card rings the cards its preview names (#991, SPEC §10.10).
@@ -60,7 +60,9 @@ import { KeywordLossProvider, keywordLossesFrom } from "./keywordLoss.ts";
 import { AwakeningProvider, awakeningsFrom } from "./awakening.ts";
 import { WearerProvider, seatDeckCosmetics, useSeatDeckCosmetics, type Wear } from "./wearer.ts";
 import Backdrop from "./Backdrop.tsx";
-import { DEFAULT_CARD_COSMETICS, useCosmetics, useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
+import { DEFAULT_CARD_COSMETICS, useCosmetics, useLoopMotion, useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
+import { REST_LOOP_RANK } from "../cards/motionSlots.ts";
+import { hinderedCrystals } from "../fx/manaMarks.ts";
 import { useCardSettings } from "../cards/settings.ts";
 
 // Order matters: highlights.css paints the glow over board.css's borders (S7); table.css restyles
@@ -164,21 +166,28 @@ function ManaTray({
   credit,
   animating,
   infinite,
+  hindered,
 }: {
   side: Side;
   mana: { current: number; max: number };
   credit?: CreditView;
   animating?: AnimatingMap;
   infinite?: boolean;
+  /** R5389000: the crystals the view says the next refresh will not fill, each a glint (fx/manaMarks.ts). */
+  hindered: number;
 }): ReactElement {
   const testId = `mana-${side}`;
   const crystals = Math.max(mana.max, mana.current);
   // R1224: the instalment the last refresh took locks that many of the tray's top crystals.
   const locked = credit?.locked ?? 0;
+  // R5389000: the hindered crystals' glints make one claim on the shared loop budget; with none claimed they hold still
+  // (fx.css), so a mark the effects layer lays before the view reaches the tray waits for it.
+  const glinting = useLoopMotion(hindered > 0, REST_LOOP_RANK, hindered, `hindered:${String(hindered)}`);
   return (
     <span
       className="mana"
       data-testid={testId}
+      data-loop-motion={hindered > 0 ? (glinting ? "on" : "held") : undefined}
       data-current={mana.current}
       data-max={mana.max}
       data-animating={animating?.get(testId)}
@@ -476,7 +485,7 @@ function Seat({
           {aside}
         </div>
       )}
-      <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} />
+      <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} hindered={hinderedCrystals(seat)} />
       {/* R1847000: the seat's starscape map, both seats' once its player has first traveled. */}
       {seat.starscape !== undefined && <StarscapeMap side={side} starscape={seat.starscape} />}
       <span className="piles">

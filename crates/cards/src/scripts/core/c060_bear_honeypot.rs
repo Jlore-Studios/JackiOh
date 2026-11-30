@@ -2,12 +2,12 @@
 //! card, if you have an empty unit zone: Summon 2 Rush Tokens. If it's a Unit, they attack it." /
 //! radiant "When your opponent plays a card, if you have an empty unit zone: Fill your board with Rush
 //! Tokens. If it's a Unit, they attack it." (§8 Conventions, R277).
-//! Trap window (§4.2 step 4) after play resolves (§10.5; R68, R89); empty zone check (R64, §3.2).
+//! Trap window (§4.2 step 4) after play resolves (§10.5; R68, R89); empty zone check (R64, §3.2): an
+//! empty Locked zone is one, since the tokens enter it (R688, R5380002; until issue #5380 it was not).
 //! Tokens attack played Unit if still on field (R174, R350).
 
 use jackioh_engine::effects::{fill_board, forced_attacks, summon};
 use jackioh_engine::prelude::*;
-use jackioh_engine::zones::open_zones;
 
 pub const ID: &str = "core-060";
 
@@ -25,9 +25,12 @@ struct ResolvedPlay {
     permanent: bool,
 }
 
+/// Where a token would go: `first_entry_zone` (R5380002), or the kept script's `first_free_zone`.
+type Room = fn(&GameState, PlayerId, Row) -> Option<ZoneSlot>;
+
 /// "When your opponent plays a (1) Cost or less card, if you have an empty unit zone" (radiant: any
 /// card). Returns the play when the trap answers this event and `None` when it must stay armed.
-fn match_(ctx: &EffectContext, event: &GameEvent, any_cost: bool) -> Option<ResolvedPlay> {
+fn match_(ctx: &EffectContext, event: &GameEvent, any_cost: bool, room: Room) -> Option<ResolvedPlay> {
     let GameEvent::CardResolved {
         player,
         instance_id,
@@ -47,10 +50,8 @@ fn match_(ctx: &EffectContext, event: &GameEvent, any_cost: bool) -> Option<Reso
     if !any_cost && *cost_paid > param(ctx, "costLimit") {
         return None;
     }
-    // R430: "if you have an empty unit zone" — an empty, unlocked, unreserved one (R64).
-    if open_zones(ctx.state, ctx.controller, Row::Units).is_empty() {
-        return None;
-    }
+    // R430, R5380002: "if you have an empty unit zone" — an empty, unreserved one, Locked or not (R688).
+    room(ctx.state, ctx.controller, Row::Units)?;
     Some(ResolvedPlay {
         instance_id: instance_id.clone(),
         // R783005: the play as it counts, so a Unit set by its Cloaked is the Trap it was set as.
@@ -88,36 +89,46 @@ fn tokens_and_attack(ctx: &EffectContext, played: &ResolvedPlay, fill: bool) -> 
 
 /// One face's trigger. The whole condition lives in the `when` predicate (R99, R61): `run` is reached
 /// only once the trap really is firing, so the `None` branch below is narrowing and never a decision.
-fn honeypot(any_cost: bool, fill: bool) -> TriggerDef {
+fn honeypot(any_cost: bool, fill: bool, room: Room) -> TriggerDef {
     TriggerDef::new("bear-honeypot", &[GameEventType::CardResolved], move |ctx, event| {
-        match match_(ctx, event, any_cost) {
+        match match_(ctx, event, any_cost, room) {
             None => vec![],
             Some(played) => tokens_and_attack(ctx, &played, fill),
         }
     })
-    .with_when(move |ctx, event| match_(ctx, event, any_cost).is_some())
+    .with_when(move |ctx, event| match_(ctx, event, any_cost, room).is_some())
 }
 
-/// R662, R430: armed while its controller has an open unit zone for the tokens.
-fn condition_met() -> ConditionHook {
-    condition_hook(|ctx| {
-        ctx.zone == ConditionZone::Field && !open_zones(ctx.state, ctx.controller, Row::Units).is_empty()
+/// R662, R430: armed while its controller has an empty unit zone for the tokens.
+fn condition_met(room: Room) -> ConditionHook {
+    condition_hook(move |ctx| {
+        ctx.zone == ConditionZone::Field && room(ctx.state, ctx.controller, Row::Units).is_some()
     })
 }
 
-pub fn script() -> CardScripts {
+fn scripts(room: Room) -> CardScripts {
     CardScripts {
         base: Script {
-            triggers: vec![honeypot(false, false)],
-            condition_met: Some(condition_met()),
+            triggers: vec![honeypot(false, false, room)],
+            condition_met: Some(condition_met(room)),
             ..Script::default()
         },
         radiant: Script {
-            triggers: vec![honeypot(true, true)],
-            condition_met: Some(condition_met()),
+            triggers: vec![honeypot(true, true, room)],
+            condition_met: Some(condition_met(room)),
             ..Script::default()
         },
     }
+}
+
+pub fn script() -> CardScripts {
+    scripts(first_entry_zone)
+}
+
+/// R767000: the scripts before issue #5380, waiting while only a Locked unit zone stood empty;
+/// `KEPT_SCRIPTS` folds those versions' replays under them.
+pub fn script_kept_5380() -> CardScripts {
+    scripts(first_free_zone)
 }
 
 // #60 Bear Honeypot (SPEC §8.3, §10.3, §5.1; BUILD M4-T4 row 60; R11, R17, R53, R56, R64, R70, R427, R430, R662, R1136000, #41).
@@ -293,18 +304,23 @@ mod tests {
         }
 
         #[test]
-        fn r430_a_locked_zone_is_not_an_empty_unit_zone_the_trap_waits() {
+        fn r5380002_an_empty_locked_zone_is_an_empty_unit_zone_so_the_trap_fires_into_it() {
             let mut g = scenario(json!({
                 "active": "p2",
-                "p1": { "backrow": [armed(false)], "field": row(&[5]) },
-                "p2": merged(spare(), json!({ "hand": ["core-015", "core-005"] })),
+                "p1": { "backrow": [armed(true)], "field": row(&[5]) },
+                "p2": merged(spare(), json!({ "hand": ["core-006", "core-005"] })),
             }));
-            g.state_mut().players.p1.locks.units[4] = true;
+            let locked = ZoneSlot { player: P1, row: Row::Units, lane: 5 };
+            lock_zone(g.state_mut(), locked);
 
-            g.play("core-015", json!({ "zone": 1 }));
+            g.play("core-006", json!({ "zone": 1 }));
 
-            assert_eq!(count_of(&g, "trapFired"), 0);
-            g.expect_in_zone("core-060", "field");
+            assert_eq!(count_of(&g, "trapFired"), 1);
+            assert_eq!(
+                units_of(&g, P1),
+                ["core-019", "core-019", "core-019", "core-019", "core-t-rush"]
+            );
+            assert!(is_locked(g.state(), locked), "the Lock outlasts the token");
         }
 
         #[test]

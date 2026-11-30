@@ -5,10 +5,11 @@
 // (`cy.seedGame`'s `preview`), and played by that file's driver. A card cast as it is drawn (Meditative #37 CN in a
 // Bottle, R58) is done once it lands in a graveyard. Prestige (Meditative #53, R1851003) De-Radiants a Radiant card, so
 // its seat is dealt CN in a Bottle too, which leaves a Radiant card in hand.
-// After every play the animations and cues (SPEC §10.11) have run, the log reads as English (`englishProblems`; a card
-// shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no id or unfilled value
-// (`noteProblems`). Each prompt a card opens is answered through the board, under the kind the view gives it
-// (`data-prompt-kind`).
+// After every play the animations and cues (SPEC §10.11) have run, the log reads as English once it names the card
+// played (`englishProblems`; a card shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no
+// id or unfilled value (`noteProblems`). Each prompt a card opens is answered through the board, under the kind the view
+// gives it (`data-prompt-kind`). A card counts as played once those checks pass, so a game's retry deals a card that
+// failed them again (#5001).
 
 import {
   castOnDraw,
@@ -25,7 +26,7 @@ import {
   type PlayStep,
 } from "../../support/playthrough.ts";
 import { constants, timeouts } from "../../support/config.ts";
-import { GAME, cardId, handCardId, handRegionId, ts } from "../../support/testids.ts";
+import { GAME, LOG_CARD, cardId, handCardId, handRegionId, ts } from "../../support/testids.ts";
 import type { JackiOhDevHandle } from "../../support/types.ts";
 import { INSPECT_HOVER } from "../../../apps/web/src/cards/inspect/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
@@ -80,8 +81,19 @@ function graveyardDefIds(handle: JackiOhDevHandle): Set<string> {
   return ids;
 }
 
+/**
+ * A log line naming the card, by the button that opens it: the play's own line, or, when the play logs more lines than
+ * the log mounts (#4614; Occidentless Mandate's board of destroyed units), a later one, its "went to your graveyard". A
+ * draw names no card ("drew a card"), so a line naming it before the play takes an effect that shows it.
+ */
+function namingLine(defId: string): string {
+  return `${ts(gameTestid.log)} ${ts(LOG_CARD)}[data-def-id="${defId}"]`;
+}
+
 function afterPlay(game: Game, step: Extract<PlayStep, { kind: "play" }>): void {
   cy.settled();
+  // The log follows the board a render behind (#3633), so a read straight after the play missed its lines (#5001).
+  cy.get(namingLine(step.defId), { timeout: timeouts.view }).should("exist");
   cy.get(`${ts(gameTestid.log)} .log-line`).then(($lines) => {
     const problems = [...new Set([...$lines].flatMap((line) => englishProblems(line.textContent ?? "", `${game.label}, after ${step.defId}`)))];
     expect(problems, `the log after ${step.defId}`).to.deep.equal([]);
@@ -138,8 +150,9 @@ function drive(game: Game, budget: number): void {
       if (step.kind === "play") {
         expect(step.error, `${game.label}: playing ${step.defId}`).to.eq(null);
         game.toPlay.delete(step.defId);
-        remaining.delete(step.defId);
         afterPlay(game, step);
+        // Counted as played only once its checks pass, so a retry of this game deals it again (#5001).
+        cy.then(() => remaining.delete(step.defId));
       }
       const graveyard = graveyardDefIds(handle);
       for (const def of game.arrivals) {

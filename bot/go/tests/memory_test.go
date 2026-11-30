@@ -1,10 +1,8 @@
-// #312: the machine's memory, read by its own jobs, kept by deliver and shown on the status issue.
-//
-// CloudWatch keeps only the night box's CPU, and the box powers off when idle, so nothing showed
-// whether a busy day ran it short of memory. Each machine job now reads the kernel's memory
-// stall time, swapping and available memory as it goes.
-//
-// bot/tests/test_memory.py, ported (#467).
+// #312: the machine's memory, read by its own jobs, kept by deliver and shown on the status
+// issue. CloudWatch keeps only the night box's CPU, and the box powers off when idle, so nothing
+// showed whether a busy day ran it short of memory; each machine job now reads the kernel's
+// memory stall time, swapping and available memory as it goes (bot/tests/test_memory.py, ported,
+// #467).
 package tests
 
 import (
@@ -25,10 +23,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// memoryGib is GIB.
 const memoryGib = 1024 * 1024 * 1024
 
-// memoryProc is proc(root, ...): a /proc with the kernel's memory counters under `root`.
 func memoryProc(t *testing.T, root string, availableKiB, swapFreeKiB, swapped, someUS, fullUS int) string {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Join(root, "pressure"), 0o777); err != nil {
@@ -44,8 +40,6 @@ func memoryProc(t *testing.T, root string, availableKiB, swapFreeKiB, swapped, s
 			"full avg10=0.00 avg60=0.00 avg300=0.00 total=%d\n", someUS, fullUS))
 	return root
 }
-
-// ---------------------------------------------------------------------------- ReadingTests
 
 func TestMemory_ItReadsTheKernelsCounters(t *testing.T) {
 	root := memoryProc(t, t.TempDir(), 4_000_000, 7_000_000, 12, 2_500_000, 1_000_000)
@@ -74,8 +68,6 @@ func TestMemory_AJobsRunIsTheChangeBetweenItsReadings(t *testing.T) {
 	assertEqual(t, []any{found.Get("stall_some"), found.Get("stall_full")}, []any{20.0, 10.0})
 	assertTrue(t, memory.Summary(pyjson.New()) == nil, "summary({}) is None")
 }
-
-// ---------------------------------------------------------------------------- WorkerTests
 
 func memoryRunOn(t *testing.T, runsOn string, readings []*pyjson.Object) *pyjson.Object {
 	t.Helper()
@@ -117,9 +109,6 @@ func TestMemory_AJobOnGithubsRunnersReadsNothing(t *testing.T) {
 	assertFalse(t, result.Has("memory"))
 }
 
-// ---------------------------------------------------------------------------- DeliverTests
-
-// memorySkipUnlessLinux is the class's skipUnless: the kernel's counters are Linux's.
 func memorySkipUnlessLinux(t *testing.T) {
 	t.Helper()
 	if st, err := os.Stat("/proc/meminfo"); err != nil || !st.Mode().IsRegular() {
@@ -158,9 +147,6 @@ func TestMemory_ARunOnTheSecondBoxKeepsItsBox(t *testing.T) {
 	assertEqual(t, []any{kept[0].Get("runner"), kept[0].Get("box")}, []any{"night-vm-muse-b2", "b2"})
 }
 
-// ---------------------------------------------------------------------------- LineTests
-
-// memoryEntry is LineTests.entry(hours_ago, **values).
 func memoryEntry(hoursAgo float64, values ...any) *pyjson.Object {
 	at := testsupport.Day.Add(-time.Duration(hoursAgo * float64(time.Hour)))
 	entry := pyjson.New("at", clock.ISO(at), "total", 8*memoryGib,

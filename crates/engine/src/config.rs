@@ -122,6 +122,10 @@ pub const BUSTED_CODE_LINES: usize = 100;
 /// Shockwave447's pool). `crates/cards/build.rs` reads this line to compile the list in.
 pub const COMPLICATED_CODE_LINES: usize = 60;
 
+/// R5239009 (FvH #114 Kethspiracy): a card is simple when its script has at most this many code lines,
+/// counted as `COMPLICATED_CODE_LINES` counts them (`catalog::is_simple`).
+pub const SIMPLE_CODE_LINES: usize = 10;
+
 /// R1183003 (Meditative+ #18 Cognitive Offloading): the most actions the autopilot takes in one turn,
 /// a prompt's answer counted as one. Past it, the rest of the turn is a timeout's (R79): its open
 /// prompts answered by the random policy, then the turn ended. A turn rarely takes a third of it; the
@@ -339,12 +343,33 @@ pub const RADIANT_FALLBACK_FACTOR: i32 = 2;
 /// Heroic Power's X is its power's and never chosen (R43), so this does not reach it.
 pub const MIN_CHOSEN_X: i32 = 1;
 
+/// R5482005: the least X for an X-cost card whose face says its X can be 0 (`StaticFlags.x_can_be_zero`,
+/// FvH #112 Jilliax Deluxe), which R348's `MIN_CHOSEN_X` would refuse.
+pub const LEAST_X_CAN_BE_ZERO: i32 = 0;
+
 /// R25: KY's Math Equation; the index clamps at 11.
 pub const FIB: &[i32] = &[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
 
 pub fn fib(index: i32) -> i32 {
     let clamped = index.clamp(0, FIB.len() as i32 - 1);
     FIB.get(clamped as usize).copied().unwrap_or(0)
+}
+
+/// FvH #91 KY's Log Exp of the FFT (issue #5239): its damage at N points, ⌊N·√(log₂ N)⌋ for N = 0 to
+/// `KY_FFT_MAX_POINTS`, worked out offline so no float runs in a game (FV2 #91); N = 1 is 0, as log₂ 1 is.
+pub const KY_FFT_DAMAGE: &[i32] = &[0, 0, 2, 3, 5, 7, 9, 11, 13, 16, 18, 20, 22, 25, 27, 29, 32];
+
+/// FvH #91: the most points `KY_FFT_DAMAGE` is read at; a larger X (or a Radiant face's padded one) reads
+/// this row.
+pub const KY_FFT_MAX_POINTS: i32 = 16;
+
+// The table holds one row for each point count from 0 to the cap.
+const _: () = assert!(KY_FFT_DAMAGE.len() == KY_FFT_MAX_POINTS as usize + 1);
+
+/// FvH #91: `KY_FFT_DAMAGE` at `points`, clamped to 0 and `KY_FFT_MAX_POINTS`, as `fib` clamps its index.
+pub fn ky_fft_damage(points: i32) -> i32 {
+    let clamped = points.clamp(0, KY_FFT_MAX_POINTS);
+    KY_FFT_DAMAGE.get(clamped as usize).copied().unwrap_or(0)
 }
 
 /// R80: a library holds at most this many cards. Whether a library is full is `query::room_in`'s test,
@@ -425,8 +450,9 @@ pub struct Handicap {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_copies: Option<i32>,
     /// R2922000: the Armor this seat's hero starts the game with, on the hero as any Armor it gains
-    /// (§4.4 step 2, R124). Absent or 0 means none, so every other game hashes as before the field
-    /// existed. Only a dungeon run's fight sets it (R2922001).
+    /// (§4.4 step 2, R124), so each hit it takes something off wears 1 off it (R5183000). Absent or 0
+    /// means none, so every other game hashes as before the field existed. A dungeon run's fight sets
+    /// it for its human (R2922001) and the Infinite Assault's Hardened Shell for its enemy (§16.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_armor: Option<i32>,
@@ -616,17 +642,29 @@ pub const TUNE_HEALTH_FLOOR: i32 = 1;
 /// B3.4 rule 3: the keywords a Degrade never removes, because losing them would help the card. R1220:
 /// Untributable is harmful the same way — losing it would let a Tribute take the card. R2657005: so are
 /// Can't Defend, which took over from the static flag "Cannot be in Defense Position" (§8 #65.1), and
-/// Crater, which a Nerf may add (`TUNE_NERF_HAND_KEYWORDS`).
+/// Crater, which a Nerf may add (`TUNE_NERF_HAND_KEYWORDS`). R5236005, R5236011, R5236021: so are
+/// Durability, whose loss would lift its cap on uses, Fragile and Unlucky.
 pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::CantAttack,
     KeywordKind::Brittle,
     KeywordKind::Untributable,
     KeywordKind::CantDefend,
     KeywordKind::Crater,
+    KeywordKind::Durability,
+    KeywordKind::Fragile,
+    KeywordKind::Unlucky,
 ];
 /// R2657005: the harmful keywords a Buff's keyword row may take off a card that has them of its own, in
-/// this order. A Nerf never adds either.
-pub const TUNE_BUFF_REMOVES: &[KeywordKind] = &[KeywordKind::CantAttack, KeywordKind::CantDefend];
+/// this order. A Nerf never adds the first two. R5236011: Fragile, which a Nerf may add to a Unit
+/// (`TUNE_NERF_UNIT_KEYWORDS`).
+pub const TUNE_BUFF_REMOVES: &[KeywordKind] = &[
+    KeywordKind::CantAttack,
+    KeywordKind::CantDefend,
+    KeywordKind::Fragile,
+];
+/// R5236011: the harmful keywords a Nerf's keyword row may add to a Unit that lacks them, where R3888000's
+/// table calls them live, after `TUNE_NERF_HAND_KEYWORDS`. Never in R21's random pool.
+pub const TUNE_NERF_UNIT_KEYWORDS: &[KeywordKind] = &[KeywordKind::Fragile];
 /// R2657005: the keywords a Buff's keyword row may add to a card of any type that lacks them, after the
 /// row's other keywords.
 pub const TUNE_BUFF_ANY_KEYWORDS: &[KeywordKind] = &[KeywordKind::Flashback];
@@ -704,6 +742,15 @@ pub const PARAM_DEFAULT_STEP: ParamDefaultStep = ParamDefaultStep {
 /// names no `min`, an X, a numbered keyword (Activate X, Tribute X, Armor …) and a Brittle count a
 /// Degrade lowers.
 pub const TUNE_MIN_AMOUNT: i32 = 1;
+/// R5236021: the least a tuned Unlucky comes to: a Buff takes an Unlucky 1 off, where every other
+/// numbered keyword floors at `TUNE_MIN_AMOUNT`.
+pub const UNLUCKY_TUNED_FLOOR: i32 = 0;
+/// R5236000: the Durability one use spends (the `activate` action's, or a `run_activation` with
+/// `spend_use`, however many per-turn uses that run takes).
+pub const DURABILITY_PER_USE: i32 = 1;
+/// R5236001: the Durability left at which a card's Activates are refused, and at which a card that is no
+/// Unit leaves the field (R5236002).
+pub const DURABILITY_SPENT_OUT: i32 = 0;
 /// R1160 (Meditative #84 Volatility, ME-TUNEMULT): no tune multiplier — one Buff or Nerf
 /// application moves each row once.
 pub const TUNE_MULTIPLIER_NONE: i32 = 1;
@@ -1238,13 +1285,14 @@ pub const CHAOS_TG_CARDS: i32 = 3;
 pub const CHAOS_TG_CARD_COST: i32 = 1;
 /// §8.11 row 39 entry 3: "and gain 2 mana", after the cards are added (R3135000).
 pub const CHAOS_TG_CARDS_MANA: i32 = 2;
-/// §8.11 row 39 entry 4: "gain 5 mana", which may pass max (§2.3; 8 through v0.5.11r, 6 through v0.6.6h).
-pub const CHAOS_TG_MANA: i32 = 5;
+/// §8.11 row 39 entry 4: "gain 4 mana", which may pass max (§2.3; 8 through v0.5.11r, 6 through v0.6.6h, 5
+/// before issue #5347, R5347013).
+pub const CHAOS_TG_MANA: i32 = 4;
 /// §8.11 row 39 entry 4: "and draw 2 cards".
 pub const CHAOS_TG_DRAW: i32 = 2;
-/// §8.11 row 39 entry 5: "summon 4 random Training Grounds permanents" (R2200000; 6 through v0.5.11r, 5
-/// through v0.6.6h).
-pub const CHAOS_TG_PERMANENTS: i32 = 4;
+/// §8.11 row 39 entry 5: "summon 3 random Training Grounds permanents" (R2200000; 6 through v0.5.11r, 5
+/// through v0.6.6h, 4 before issue #5347, R5347013).
+pub const CHAOS_TG_PERMANENTS: i32 = 3;
 /// §8.11 row 39 entry 6: "add 2 random Radiant Training Grounds cards to your hand".
 pub const CHAOS_TG_RADIANT_CARDS: i32 = 2;
 /// §8.11 row 39 entry 6: "and gain 1 mana", after the cards are added (R3135000).
@@ -1271,6 +1319,10 @@ pub const CHAOS_TG_MANA_V0_6_6H: i32 = 6;
 pub const CHAOS_TG_PERMANENTS_V0_6_6H: i32 = 5;
 /// R4154304, R767000: entry 7's Rush Tokens through v0.6.6h.
 pub const CHAOS_TG_ARMY_TOKENS_V0_6_6H: i32 = 3;
+/// R5347013, R767000: entry 4's mana before issue #5347 (`CHAOS_TG_EFFECTS_BEFORE_5347`).
+pub const CHAOS_TG_MANA_BEFORE_5347: i32 = 5;
+/// R5347013, R767000: entry 5's permanents before issue #5347.
+pub const CHAOS_TG_PERMANENTS_BEFORE_5347: i32 = 4;
 
 // §8.12 row 142 S+ #142 Call to Chaos (Mindustrial-Swarm Edition), R3570000–R3570005.
 /// §8.12 row 142 entries 1, 2 and 6, R3570000: the price the cards the edition adds cost, `costOverride` (R65);
@@ -1556,7 +1608,7 @@ pub struct MarketLot {
     pub count: i32,
 }
 
-/// R3869004: the Weapons lot, Stinkyscape's v3–v5 Weapons (#50 to #61): its Weapon-tagged cards but the
+/// R3869004: the Weapons lot, Stinkyscape's mk3–mk5 Weapons (#50 to #61): its Weapon-tagged cards but the
 /// Launchers. Named by id through v0.6.2b.
 pub const MARKETPLACE_WEAPONS: MarketPool = MarketPool::Tagged {
     sets: &[SetName::Stinkyscape],
@@ -1566,9 +1618,9 @@ pub const MARKETPLACE_WEAPONS: MarketPool = MarketPool::Tagged {
 };
 /// R1881006: both Warp Disruptors (Stinkyscape #23, #24).
 pub const MARKETPLACE_WARP_DISRUPTORS: &[&str] = &["stinkyscape-023", "stinkyscape-024"];
-/// R1881006: Scanning Probe Mk1 (Stinkyscape #166), a lot of its own.
+/// R1881006: Scanning Probe mk1 (Stinkyscape #166), a lot of its own.
 pub const MARKETPLACE_PROBE_MK1: &[&str] = &["stinkyscape-166"];
-/// R1881006: Scanning Probe Mk2 (Stinkyscape #167), a lot of its own.
+/// R1881006: Scanning Probe mk2 (Stinkyscape #167), a lot of its own.
 pub const MARKETPLACE_PROBE_MK2: &[&str] = &["stinkyscape-167"];
 /// R3869004: the Drone Cores lot, Stinkyscape's Drone Core-tagged cards (#27 to #36). Named by id
 /// through v0.6.2b.
@@ -1667,18 +1719,20 @@ pub const MARKETPLACE_FIXED_LOT_STOCK: i32 = 1;
 /// Rare Resource's (Gellium's 3 to 10) through v0.6.6h, and since issue #4154 ("sells for ~25% more")
 /// that range's ends a quarter higher, rounded to the nearest Credit, a half up (4 to 13 through
 /// v0.6.9n); since issue #4440 ("sells for ~15% more", R4440001) each end of that 15% higher, rounded the
-/// same way: 5 to 15. Named for the hand sale it priced until issue #4410 (R1861000). `buy` is never
-/// read: such a card is no Resource and its lot, if any, is priced as a card.
+/// same way (5 to 15 through issue #5347); since issue #5347 ("sells for ~40% more", R5347011) each end of
+/// that 40% higher, rounded the same way: 7 to 21. Named for the hand sale it priced until issue #4410
+/// (R1861000). `buy` is never read: such a card is no Resource and its lot, if any, is priced as a card.
 pub const HAND_SALE_PRICE: ResourcePrice = ResourcePrice {
-    sell_min: 5,
-    sell_max: 15,
+    sell_min: 7,
+    sell_max: 21,
     buy: 0,
 };
-/// R4410000, R4154206, R4440001: `HAND_SALE_PRICE` on the Radiant face, a Radiant Rare Resource's 6 to 20
-/// a quarter higher (8 to 25), and that 15% higher: 9 to 29.
+/// R4410000, R4154206, R4440001, R5347011, R5524001: `HAND_SALE_PRICE` on the Radiant face, a Radiant Rare
+/// Resource's 6 to 20 a quarter higher (8 to 25), that 15% higher (9 to 29), and that 40% higher (13 to 41,
+/// through issue #5524); since issue #5524 twice the base face's at each end: 14 to 42.
 pub const HAND_SALE_RADIANT_PRICE: ResourcePrice = ResourcePrice {
-    sell_min: 9,
-    sell_max: 29,
+    sell_min: 14,
+    sell_max: 42,
     buy: 0,
 };
 
@@ -1692,13 +1746,29 @@ pub const HAND_SALE_RADIANT_PRICE: ResourcePrice = ResourcePrice {
 pub const STARSCAPE_EDGE_TRAVELS: i32 = 20;
 /// R1847002: a travel's mana, the Radiant face's first each turn free.
 pub const STARSCAPE_TRAVEL_MANA: i32 = 1;
-/// R1847000, R1847001: the rewards a node before the edge may hold, one entry each, drawn uniformly,
-/// and each one's amount: the health healed, the cards drawn, the mana gained, the damage dealt.
+/// R1847000, R1847001: each reward a node before the edge may hold and its amount: the health healed,
+/// the cards drawn, the mana gained, the damage dealt. Which are drawn is `STARSCAPE_CHART`: a map charted
+/// before issue #5347 may hold Mana, one charted since holds none (R5347010).
 pub const STARSCAPE_REWARDS: &[(StarscapeReward, i32)] = &[
     (StarscapeReward::Heal, 3),
     (StarscapeReward::Draw, 1),
     (StarscapeReward::Mana, 1),
     (StarscapeReward::Damage, 2),
+];
+/// R1847000, R5347010: the rewards a node before the edge is drawn from, uniformly, since issue #5347
+/// took the mana gained off the map ("Remove the gain back mana award").
+pub const STARSCAPE_CHART: &[StarscapeReward] = &[
+    StarscapeReward::Heal,
+    StarscapeReward::Draw,
+    StarscapeReward::Damage,
+];
+/// R1847000, R767000: the rewards a node was drawn from before issue #5347, Mana among them, which the
+/// scripts kept for those replays chart from.
+pub const STARSCAPE_CHART_BEFORE_5347: &[StarscapeReward] = &[
+    StarscapeReward::Heal,
+    StarscapeReward::Draw,
+    StarscapeReward::Mana,
+    StarscapeReward::Damage,
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -2327,6 +2397,12 @@ pub const PATCH_MIN_CARDS: usize = 50;
 /// previous window; the previous window short too, and AI development games pad the current one.
 pub const PUBLIC_STATS_MIN_LIVE_GAMES: i64 = 1000;
 
+/// R5387000: the co-played cards a card's totals keep (`CardTotal::keep_co`), those with the most games,
+/// so the totals grow with the cards and not with their pairs. Above the drill-down's list
+/// (`CARD_STATS_CO_PLAYED_TOP` in the server's config, held to it there), so the cards it shows are
+/// those a card met most.
+pub const CO_PLAYED_KEPT: usize = 64;
+
 // ---------------------------------------------------------------------------------------------
 // Whole-game figures (#1994, R1994000; SPEC §9.11)
 // ---------------------------------------------------------------------------------------------
@@ -2630,6 +2706,16 @@ pub const SLASH_LANES: [i32; 3] = [2, 3, 4];
 
 /// R4589001: "since your last turn" reaches back this many player-turns.
 pub const SINCE_LAST_TURN: i32 = 1;
+
+/// R5237013: the tags whose cards keep the recursion log in a game beside the Infinite Assault set's
+/// (`recursion_log::kept`): the Plagiarized reprints of Felinors vs Humans (FV4), frozen copies of IA
+/// scripts that read it back.
+pub const RECURSION_LOG_TAGS: &[Tag] = &[Tag::Plagiarized];
+
+/// R5237002, R5237005: the set whose cards, held anywhere in a game, make it keep the records only its
+/// cards read (`recursion_log::fvh_kept`): the Float last turn and a played card's hand place. No
+/// recorded game holds one, so no other game's hash moves (D14).
+pub const FVH_KEPT_SET: SetName = SetName::FelinorsVsHumans;
 
 #[cfg(test)]
 mod tests {

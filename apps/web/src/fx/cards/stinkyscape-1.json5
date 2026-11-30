@@ -1,4 +1,4 @@
-// R2784000: the signature animation of every Stinkyscape, from stinkyscape-001 to stinkyscape-090 (with the tokens listed among them) card (docs/polish/9-card-animations.md).
+// R2784000: the signature animation of every Stinkyscape, from stinkyscape-001 to stinkyscape-090 (with the tokens listed among them) card (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md).
 // One line per catalog card, tokens included, in catalog order, its name in a comment after it
 // (tables.test.ts holds the file to the catalog). An entry is one of:
 //   "none: <reason>"                        the card's event rows alone ("none: pending" until its set's pass);
@@ -86,30 +86,30 @@
   "stinkyscape-047": { cast: { motif: "conjure" }, trigger: { motif: "conjure", palette: "Tech/rocket" }, aura: { look: "storm", scope: "side" } }, // Circadian Fullcycler
   "stinkyscape-048": "none: vanilla", // Ultralight Chassis
   "stinkyscape-049": { death: { motif: "volley" } }, // Spacemine
-  "stinkyscape-050": { activate: { motif: "lance", palette: "Tech/laser" } }, // Beam v3
-  "stinkyscape-051": { activate: { motif: "bolt", palette: "Tech/laser" } }, // Repeater v3
-  "stinkyscape-052": { activate: { motif: "bolt", palette: "Tech/rocket" } }, // Cannon v3
-  "stinkyscape-053": { activate: { motif: "volley", palette: "Tech/rocket" } }, // Flak v3
-  "stinkyscape-054": { activate: { motif: "lance", palette: "Tech/laser" } }, // Beam v4
-  "stinkyscape-055": { activate: { motif: "bolt", palette: "Tech/laser" } }, // Repeater v4
-  "stinkyscape-056": { activate: { motif: "bolt", palette: "Tech/rocket" } }, // Cannon v4
-  "stinkyscape-057": { activate: { motif: "barrage", palette: "Tech/rocket" } }, // Flak v4
-  "stinkyscape-058": { bespoke: "beamCharge", entrance: "emitterBloom", aura: { look: "ember", palette: "Tech/laser", scope: "tile" }, signature: true }, // Beam v5
-  "stinkyscape-059": { bespoke: "repeaterBurst", entrance: "barrelSpin", aura: { look: "ember", palette: "Tech/rocket", scope: "tile" }, signature: true }, // Repeater v5
-  "stinkyscape-060": { bespoke: "cannonShell", entrance: "breechLock", aura: { look: "chalk", palette: "Tech/rocket", scope: "tile" }, signature: true }, // Cannon v5
-  "stinkyscape-061": { bespoke: "flakWaves", entrance: "turretScan", aura: { look: "drift", palette: "Physical/wind", scope: "tile" }, signature: true }, // Flak v5
-  "stinkyscape-062": { activate: { motif: "send", palette: "Hustle/ore" } }, // Miner v1
-  "stinkyscape-063": { activate: { motif: "send", palette: "Hustle/ore" } }, // Miner v2
-  "stinkyscape-064": { activate: { motif: "send", palette: "Hustle/ore" } }, // Miner v3
-  "stinkyscape-065": { activate: { motif: "send", palette: "Hustle/ore" } }, // Miner v4
-  "stinkyscape-066": { bespoke: "asteroidCrunch", entrance: "intakeMaw", aura: { look: "timber", palette: "Hustle/ore", scope: "tile" }, signature: true }, // Miner v5
+  "stinkyscape-050": { activate: { motif: "lance", palette: "Tech/laser" } }, // Beam mk3
+  "stinkyscape-051": { activate: { motif: "bolt", palette: "Tech/laser" } }, // Repeater mk3
+  "stinkyscape-052": { activate: { motif: "bolt", palette: "Tech/rocket" } }, // Cannon mk3
+  "stinkyscape-053": { activate: { motif: "volley", palette: "Tech/rocket" } }, // Flak mk3
+  "stinkyscape-054": { activate: { motif: "lance", palette: "Tech/laser" } }, // Beam mk4
+  "stinkyscape-055": { activate: { motif: "bolt", palette: "Tech/laser" } }, // Repeater mk4
+  "stinkyscape-056": { activate: { motif: "bolt", palette: "Tech/rocket" } }, // Cannon mk4
+  "stinkyscape-057": { activate: { motif: "barrage", palette: "Tech/rocket" } }, // Flak mk4
+  "stinkyscape-058": { bespoke: "beamCharge", entrance: "emitterBloom", aura: { look: "ember", palette: "Tech/laser", scope: "tile" }, signature: true }, // Beam mk5
+  "stinkyscape-059": { bespoke: "repeaterBurst", entrance: "barrelSpin", aura: { look: "ember", palette: "Tech/rocket", scope: "tile" }, signature: true }, // Repeater mk5
+  "stinkyscape-060": { bespoke: "cannonShell", entrance: "breechLock", aura: { look: "chalk", palette: "Tech/rocket", scope: "tile" }, signature: true }, // Cannon mk5
+  "stinkyscape-061": { bespoke: "flakWaves", entrance: "turretScan", aura: { look: "drift", palette: "Physical/wind", scope: "tile" }, signature: true }, // Flak mk5
+  "stinkyscape-062": { activate: { motif: "send", palette: "Hustle/ore" } }, // Miner mk1
+  "stinkyscape-063": { activate: { motif: "send", palette: "Hustle/ore" } }, // Miner mk2
+  "stinkyscape-064": { activate: { motif: "send", palette: "Hustle/ore" } }, // Miner mk3
+  "stinkyscape-065": { activate: { motif: "send", palette: "Hustle/ore" } }, // Miner mk4
+  "stinkyscape-066": { bespoke: "asteroidCrunch", entrance: "intakeMaw", aura: { look: "timber", palette: "Hustle/ore", scope: "tile" }, signature: true }, // Miner mk5
   "stinkyscape-067": { trigger: { motif: "send", palette: "Hustle/ore" } }, // Tractor Beam
   "stinkyscape-068": "none: vanilla", // Stratos
   "stinkyscape-069": "none: vanilla", // Falcon
   "stinkyscape-070": { bespoke: "ghostHulls", entrance: "wraithGather", aura: { look: "void", palette: "Dark/shadow", scope: "tile" }, signature: true }, // Z'Zoth
   "stinkyscape-071": { bespoke: "echoRings", entrance: "heraldHorn", aura: { look: "storm", palette: "Dark/blood", scope: "tile" }, signature: true }, // A'Zoth
-  "stinkyscape-072": "none: vanilla", // Paragon Mk1
-  "stinkyscape-073": { entrance: "paragonStreak", aura: { look: "frost", palette: "Tech/hologram", scope: "tile" }, signature: true }, // Paragon Mk2
+  "stinkyscape-072": "none: vanilla", // Paragon mk1
+  "stinkyscape-073": { entrance: "paragonStreak", aura: { look: "frost", palette: "Tech/hologram", scope: "tile" }, signature: true }, // Paragon mk2
   "stinkyscape-074": { entrance: "paragonDive", takeover: "whiteDwarf", aura: { look: "holy", palette: "Spirit", scope: "tile" }, signature: true }, // Paragon-X
   "stinkyscape-075": "none: its trigger (When this attacks) is a whenAttacks hook, which no hookResolving marks", // Badger
   "stinkyscape-076": "none: its trigger (When this attacks) is a whenAttacks hook, which no hookResolving marks", // Honey Badger

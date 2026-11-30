@@ -1,4 +1,4 @@
-// Polish task 2 (docs/polish/2-sound.md), behaviors B33 and B34, and R655's file: `card-audio.json5`,
+// Polish task 2 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md), behaviors B33 and B34, and R655's file: `card-audio.json5`,
 // with its words from `voice-text.json` (written from crates/cards/card-text.yaml, #2498), against
 // the catalog it voices. B34's lines that use a BANNED_RULES_WORDS entry (issue #115) are named in
 // the failure and in the passing test's title count, so none is lost by being under the allowance.
@@ -36,7 +36,7 @@ const VOICE_TEXT_PATH = resolve(here, "voice-text.json");
 type EntryKind = "unit" | "spell" | "trap";
 type Hook = CardHook;
 
-/** As docs/polish/2-sound.md maps them. */
+/** As https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md maps them. */
 const KIND_OF_TYPE: Readonly<Record<string, EntryKind>> = {
   Unit: "unit",
   Spell: "spell",
@@ -158,18 +158,18 @@ function usedEffects(): Set<string> {
  * #5190, #5217: the spell verbs' bank effects that no card names yet (the card parts, #5187, will). Written
  * out here, never read off the verb table, so a card that names one fails "R655 takes an effect off
  * UNUSED_VERB_EFFECTS once a card names it" until the name is taken off, and the list only shrinks.
- * The lightning ones wait for a card whose name or text names lightning (docs/polish/2-sound.md, "Spell verbs").
+ * The lightning ones wait for a card whose name or text names lightning (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Spell verbs").
  */
 const UNUSED_VERB_EFFECTS: readonly string[] = [
-  "fireWind", "fireRelease", "fireTail", "frostWind", "frostRelease", "frostTail",
-  "lightningWind", "lightningRelease", "lightningTail", "arcaneWind", "arcaneRelease", "arcaneTail",
-  "shadowWind", "shadowRelease", "shadowTail", "poisonWind", "poisonRelease", "poisonTail",
-  "holyWind", "holyRelease", "holyTail", "physicalWind", "physicalRelease", "physicalTail",
+  "fireWind", "fireTail", "frostWind", "frostRelease", "frostTail",
+  "lightningWind", "lightningRelease", "lightningTail", "arcaneWind", "arcaneTail",
+  "shadowWind", "shadowTail", "poisonWind", "poisonRelease", "poisonTail",
+  "holyWind", "holyRelease", "holyTail", "physicalWind", "physicalTail",
   "calmWind", "surgeWind", "dreadWind", "twistWind", "snapWind",
   "sparkleTail", "hushTail", "ringTail",
-  "shatterRelease", "healRelease", "drawRelease", "discardRelease", "summonRelease", "morphRelease",
-  "bounceRelease", "stealRelease", "buffRelease", "debuffRelease", "lockRelease", "armorRelease",
-  "manaRelease", "shuffleRelease", "counterRelease", "revealRelease",
+  "discardRelease",
+  "bounceRelease", "stealRelease", "debuffRelease", "lockRelease", "armorRelease",
+  "counterRelease", "revealRelease",
 ];
 
 /** A voice and its words: one text, or (R5188000) a pool of lines. */
@@ -526,10 +526,15 @@ describe("every voice line is short, plain flavour (B34)", () => {
     expect(long, "lines over their word limit").toEqual([]);
   });
 
-  it("R5188001 keeps every line missing from census-baseline.json within VOICE_NEW_LINE_MAX_WORDS", () => {
+  it("R5188001 R5222002 keeps every line missing from census-baseline.json within VOICE_NEW_LINE_MAX_WORDS, a set new since it by its hooks' limits", () => {
     expect(VOICE_NEW_LINE_MAX_WORDS).toBe(4);
     const baseline = baselineJson as Readonly<Record<string, readonly string[]>>;
-    const lines = allLines();
+    // R5222002: a set with no card in the baseline (one that shipped after it, Felinors vs Humans the first)
+    // writes its lines to VOICE_MAX_WORDS per hook, as every set has (R1448), with a budget raise of its own.
+    const setOf = (defId: string): string => defId.split("-")[0] ?? defId;
+    const baselineSets = new Set(Object.keys(baseline).map(setOf));
+    expect(baselineSets.has("core") && !baselineSets.has("felinorsvshumans"), "the sets the baseline holds").toBe(true);
+    const lines = allLines().filter(({ defId }) => baselineSets.has(setOf(defId)));
     const added = lines.filter(({ defId, line }) => !(baseline[defId] ?? []).includes(line));
     // Every line on `main` before R5188000 is in the baseline, so none of today's is new.
     expect(lines.length - added.length, "lines the baseline holds").toBeGreaterThan(2000);

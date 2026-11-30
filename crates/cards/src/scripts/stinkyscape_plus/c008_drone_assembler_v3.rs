@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #8 Drone Assembler v3 (Unit 0/2 → 0/4, Weapon, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
+//! SPEC §8.12 S+ #8 Drone Assembler mk3 (Unit 0/2 → 0/4, Weapon, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
 //!   Base:    "Starship Piece
 //!            Activate 1: Target an enemy, summon a Drone Interceptor to attack it"
 //!   Radiant: "Starship Piece
@@ -77,7 +77,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #8 Drone Assembler v3 — SPEC §8.12 row 8 (R3537000, R3537001; R53, R64, R81, R384, R1086, R1751000, R2248000).
+// S+ #8 Drone Assembler mk3 — SPEC §8.12 row 8 (R3537000, R3537001; R53, R64, R81, R384, R1086, R1751000, R2248000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -240,6 +240,26 @@ mod tests {
             let drones = summoned(s.last_events());
             assert_eq!(drones.len(), 1);
             assert_eq!(hits(s.last_events()).first(), Some(&(target, DRONE_ATTACK)));
+        }
+    }
+
+    /// R3537001, issue #5347: the Activate summons the Drone Interceptor on both faces, never the Drone
+    /// Corvette S+ #10 summoned through v0.6.5b.
+    #[test]
+    fn r3537001_it_summons_an_interceptor_never_a_corvette() {
+        for radiant in [false, true] {
+            let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
+            let target = s.unit_at(P2, 1).id;
+            s.activate(ID, at(&target));
+            let made: Vec<String> = s
+                .events()
+                .iter()
+                .filter_map(|event| match event {
+                    GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(made, vec![INTERCEPTOR.to_string()], "radiant {radiant}");
         }
     }
 

@@ -1687,3 +1687,97 @@ mod lobby_states_5005 {
         assert_eq!(view(&t.app, &t.guest, &code).await["you"], "guest");
     }
 }
+
+// R5296000 — a lobby's Start outlives its request
+
+/// R5296000: from its Start's write on, a lobby's game starts on its own task, so a Start whose request is
+/// cut off still ends with the lobby holding its game or back to not started.
+mod r5296000_a_start_outlives_its_request {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Mutex, mpsc};
+    use std::time::Duration;
+
+    use jackioh_server::app::all_started;
+    use jackioh_server::db::store::StoreError;
+
+    use super::*;
+    use crate::support::store::fake_lock;
+
+    /// How long a test waits on a step that comes at once when the code is right.
+    const STUCK: Duration = Duration::from_secs(20);
+
+    /// A ready All Random 1v1 lobby whose host's Start is cut off while its game's start is held at its
+    /// first store call after the Start's write (the room's row), which fails when `fail` once the hold
+    /// lets go. Answers the lobby's code, once the start has ended on its own.
+    async fn dropped_start(t: &Three, fail: bool) -> String {
+        let code = ready_random_duel(t).await;
+        let (entered_tx, entered) = mpsc::channel::<()>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = Mutex::new(release_rx);
+        let held = AtomicBool::new(false);
+        fake_lock(&t.app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
+            if called == "rooms.create" && !held.swap(true, Ordering::SeqCst) {
+                entered_tx.send(()).ok();
+                release_rx
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .recv_timeout(STUCK)
+                    .ok();
+                if fail {
+                    return Err(StoreError::Other("the database hiccuped".to_string()));
+                }
+            }
+            Ok(())
+        }));
+
+        let (app, token, path) = (
+            Arc::clone(&t.app),
+            t.host.token.clone(),
+            format!("/api/lobbies/{code}/start"),
+        );
+        let request = tokio::spawn(async move { api(&app, "POST", &path, &token, Value::Null).await });
+        entered.recv_timeout(STUCK).expect("the start reached the store");
+        // The request is cut off, as a client's timeout or a proxy closing the connection does.
+        request.abort();
+        assert!(request.await.is_err(), "the request was not cut off");
+        release.send(()).expect("the start waits on the test");
+        tokio::time::timeout(STUCK, all_started(&t.app))
+            .await
+            .expect("the start ran to its end");
+        fake_lock(&t.app).await.on_call = None;
+        code
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5296000_a_start_whose_request_is_dropped_still_starts_its_game() {
+        let t = three().await;
+        let code = dropped_start(&t, false).await;
+        let seen = view(&t.app, &t.host, &code).await;
+        let match_id = seen["matchId"]
+            .as_str()
+            .expect("the lobby holds its game")
+            .to_string();
+        assert!(seen["startedAt"].is_i64(), "{seen}");
+        for who in [&t.host, &t.guest] {
+            assert_eq!(t.app.seats.of(&who.id), Some(Seat::Match(match_id.clone())));
+        }
+        let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+        assert_eq!(status, 409, "{body}");
+        assert!(refused_for(&body, "started"), "{body}");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5296000_a_start_whose_request_is_dropped_and_whose_game_fails_is_taken_back() {
+        let t = three().await;
+        let code = dropped_start(&t, true).await;
+        let seen = view(&t.app, &t.host, &code).await;
+        assert!(seen["startedAt"].is_null(), "{seen}");
+        assert!(seen["matchId"].is_null(), "{seen}");
+        for who in [&t.host, &t.guest] {
+            assert_eq!(t.app.seats.of(&who.id), None);
+        }
+        let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+        assert_eq!(status, 200, "{started}");
+        assert!(started["matchId"].is_string(), "{started}");
+    }
+}

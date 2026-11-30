@@ -1,4 +1,4 @@
-// Polish 6, slice D: the deck builder's filter and sort semantics, pure (docs/polish/6-cards.md,
+// Polish 6, slice D: the deck builder's filter and sort semantics, pure (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
 // B31–B36; the DOM half is browse.test.tsx). The inline catalog has every cost shape the Surface
 // names and all five types.
 
@@ -10,7 +10,7 @@ import { CATALOG as CORE_CATALOG } from "@jackioh/cards";
 import { SHIPPED_SETS, setShips } from "@jackioh/shared";
 import { CHINESE, CHINESE_TERMS } from "../../cards/chinese.ts";
 import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
-import { GLITCH_DEF_ID } from "@jackioh/engine/config";
+import { GLITCH_DEF_ID, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 
 import {
   ALMANAC_CHIP_TAGS,
@@ -237,6 +237,7 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Weapon",
       "Swarm",
       "Legacy",
+      "Resource",
       "Faction",
       "Mindustrial",
       "Mineral",
@@ -246,15 +247,18 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Automa-δ",
       "Automa-Ω",
       "Paperclip",
+      "Plagiarized",
+      "Roblox-Tool",
+      "Losecon",
     ]);
-    // Only the ten AI tokens carry "AI", the Prime tokens "Prime", Otherworldly Removal's three
-    // tokens "Other-Origins" (R1837000) and the six Resource tokens "Resource" (#2521), and the pool
-    // never offers a Token.
+    // Only the ten AI tokens carry "AI", the Prime tokens "Prime" and Otherworldly Removal's three
+    // tokens "Other-Origins" (R1837000), and the pool never offers a Token. "Resource" is offered
+    // since Spice, a card a deck may hold, carries it (R5524000).
     expect(FILTER_TAGS).not.toContain("AI");
     expect(FILTER_TAGS).not.toContain("Prime");
     expect(FILTER_TAGS).not.toContain("Other-Origins");
     expect(FILTER_TAGS).not.toContain("War Doctrine");
-    expect(FILTER_TAGS).not.toContain("Resource");
+    expect(FILTER_TAGS).toContain("Resource");
     expect(FILTER_TAGS).not.toContain("Automa-ζ");
     expect([...FILTER_RARITIES]).toEqual(["Common", "Rare", "Epic", "Legendary", "Mythic"]);
     expect(FILTER_TAGS).not.toContain("Token");
@@ -268,6 +272,12 @@ describe("the filter vocabulary (B31, B34)", () => {
     expect(DEFAULT_FILTER.tags.size).toBe(0);
     expect(DEFAULT_FILTER.keywords.size).toBe(0);
     expect(DEFAULT_FILTER.rarities.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedSets.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedCosts.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedTypes.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedTags.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedKeywords.size).toBe(0);
+    expect(DEFAULT_FILTER.excludedRarities.size).toBe(0);
     expect(DEFAULT_FILTER.search).toBe("");
     expect(DEFAULT_FILTER.ownedOnly).toBe(true);
   });
@@ -411,6 +421,31 @@ describe("matchesFilter (B31)", () => {
   it("B31 a rarity chip matches that rarity only", () => {
     expect(matching(filter({ rarities: new Set<Rarity>(["Mythic"]) }))).toEqual(["x-04"]);
     expect(matching(filter({ rarities: new Set<Rarity>(["Legendary", "Epic"]) }))).toEqual(["x-03", "x-05", "x-08"]);
+  });
+
+  it("R5528000 an excluded chip hides its cards in every group", () => {
+    // Every inline card is Core, so excluding Core empties the pool while excluding Classic keeps it whole.
+    expect(matching(filter({ excludedSets: new Set<SetName>(["Core"]) }))).toEqual([]);
+    expect(matching(filter({ excludedSets: new Set<SetName>(["Classic"]) }))).toEqual(ALL_IDS);
+    expect(matching(filter({ excludedCosts: new Set<CostBucket>(["0"]) }))).toEqual(ALL_IDS.filter((id) => id !== "x-01"));
+    expect(matching(filter({ excludedTypes: new Set<CardType>(["Unit"]) }))).toEqual(["x-03", "x-05", "x-06", "x-07"]);
+    expect(matching(filter({ excludedTags: new Set<Tag>(["Human"]) }))).toEqual(
+      ALL_IDS.filter((id) => !["x-01", "x-07", "x-09"].includes(id)),
+    );
+    expect(matching(filter({ excludedKeywords: new Set(["Taunt"]) }))).toEqual(ALL_IDS.filter((id) => id !== "x-02"));
+    expect(matching(filter({ excludedRarities: new Set<Rarity>(["Rare"]) }))).toEqual(
+      ALL_IDS.filter((id) => !["x-02", "x-07"].includes(id)),
+    );
+  });
+
+  it("R5528000 one excluded tag hides a card that carries it among others", () => {
+    expect(matching(filter({ excludedTags: new Set<Tag>(["Human"]) }))).not.toContain("x-07");
+    expect(matching(filter({ excludedTags: new Set<Tag>(["CN"]) }))).not.toContain("x-07");
+    expect(matching(filter({ excludedTags: new Set<Tag>(["CN"]) }))).toContain("x-01");
+  });
+
+  it("R5528000 include and exclude combine within a group", () => {
+    expect(matching(filter({ tags: new Set<Tag>(["Human"]), excludedTags: new Set<Tag>(["CN"]) }))).toEqual(["x-01", "x-09"]);
   });
 
   it("B32 the search is part of the filter", () => {
@@ -721,7 +756,7 @@ describe("the set chips (R380: one format, every set)", () => {
   const setOf = (id: string): string | undefined => CORE_CATALOG[id]?.set;
 
   it("offers one chip per shipped set, Classic+ with a testid of its own", () => {
-    expect([...FILTER_SETS]).toEqual(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+"]);
+    expect([...FILTER_SETS]).toEqual(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans"]);
     expect(FILTER_SETS.map(filterSetId)).toEqual([
       "db-filter-set-core",
       "db-filter-set-classic",
@@ -731,14 +766,16 @@ describe("the set chips (R380: one format, every set)", () => {
       "db-filter-set-stinkyscape",
       "db-filter-set-training-grounds",
       "db-filter-set-stinkyscape-plus",
+      "db-filter-set-felinors-vs-humans",
     ]);
   });
 
   it("a set chip keeps that set's cards and nothing else, and two chips keep both sets", () => {
     const pool = (sets: readonly SetName[]): readonly string[] =>
       visiblePool(REAL, null, { ...DEFAULT_FILTER, ownedOnly: false, sets: new Set<SetName>(sets) }, DEFAULT_SORT);
+    // R5497000: a card only a rule makes (the Dormant Starship, of Stinkyscape) is no more deckable than a Token.
     const deckableIn = (sets: readonly SetName[]): number =>
-      Object.values(CORE_CATALOG).filter((def) => !def.token && sets.includes(def.set)).length;
+      Object.values(CORE_CATALOG).filter((def) => !def.token && !RULE_MADE_DEF_IDS.includes(def.id) && sets.includes(def.set)).length;
     const classic = pool(["Classic"]);
     expect(classic).toHaveLength(deckableIn(["Classic"]));
     expect(new Set(classic.map(setOf))).toEqual(new Set(["Classic"]));
@@ -760,8 +797,11 @@ describe("the set chips (R380: one format, every set)", () => {
     // Re-pinned for the Stinkyscape+ release (#3573): its 166 cards join the pool; its 38 tokens never do.
     expect(pool(["Stinkyscape+"])).toHaveLength(deckableIn(["Stinkyscape+"]));
     expect(new Set(pool(["Stinkyscape+"]).map(setOf))).toEqual(new Set(["Stinkyscape+"]));
+    // Re-pinned for the Felinors vs Humans release (#5222): its 197 cards join the pool; its 35 tokens never do.
+    expect(pool(["Felinors vs Humans"])).toHaveLength(deckableIn(["Felinors vs Humans"]));
+    expect(new Set(pool(["Felinors vs Humans"]).map(setOf))).toEqual(new Set(["Felinors vs Humans"]));
     expect(pool([])).toHaveLength(
-      deckableIn(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+"]),
+      deckableIn(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans"]),
     );
   });
 });
@@ -787,6 +827,8 @@ describe("the Jlockeed tag (R278)", () => {
     const trainingGrounds = setShips("Training Grounds") ? ["traininggrounds-045", "traininggrounds-048"] : [];
     // Re-pinned for the Stinkyscape+ release (#3573): its #21 and #26 (T-AI-3 and T-AI-4 are tokens).
     const stinkyscapePlus = setShips("Stinkyscape+") ? ["stinkyscapeplus-021", "stinkyscapeplus-026"] : [];
+    // Re-pinned for the Felinors vs Humans release (#5222): its #17 and #80.
+    const felinorsVsHumans = setShips("Felinors vs Humans") ? ["felinorsvshumans-017", "felinorsvshumans-080"] : [];
     expect([...kept].sort()).toEqual([
       "classic-004",
       "classicplus-048",
@@ -794,6 +836,7 @@ describe("the Jlockeed tag (R278)", () => {
       "classicplus-052",
       "core-013",
       "core-014",
+      ...felinorsVsHumans,
       ...meditative,
       ...meditativePlus,
       ...stinkyscape,
@@ -844,8 +887,11 @@ describe("the almanac's pool (R630)", () => {
     const all = almanacPool(REAL, DEFAULT_FILTER, DEFAULT_SORT);
     expect([...all].sort()).toEqual(SHOWN.map((d) => d.id).filter((id) => id !== GLITCH_DEF_ID).sort());
     const deckable = visiblePool(REAL, null, DEFAULT_FILTER, DEFAULT_SORT);
-    // R5131000: no deck holds an Infinite Assault card (R1846001), so the almanac shows them all beyond the pool.
-    expect(all.length - deckable.length).toBe(SHOWN.filter((d) => (d.token || !setShips(d.set)) && d.id !== GLITCH_DEF_ID).length);
+    // R5131000: no deck holds an Infinite Assault card (R1846001), so the almanac shows them all beyond the pool,
+    // and R5497000: nor the Dormant Starship, which only a rule makes.
+    expect(all.length - deckable.length).toBe(
+      SHOWN.filter((d) => (d.token || !setShips(d.set) || RULE_MADE_DEF_IDS.includes(d.id)) && d.id !== GLITCH_DEF_ID).length,
+    );
   });
 
   it("R1420 shows no card of a set that has not shipped, on the almanac's shelf or in the deck builder's pool", () => {
@@ -888,8 +934,8 @@ describe("the almanac's pool (R630)", () => {
     expect(almanacPool(bare, DEFAULT_FILTER, DEFAULT_SORT)).toEqual([]);
   });
 
-  it("R630 offers a chip for every tag a catalog card carries: the deck builder's, then Prime, AI, Other-Origins, War Doctrine, Resource, Starship, Automa-ζ and Token", () => {
-    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Resource", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Token"]);
+  it("R630 offers a chip for every tag a catalog card carries: the deck builder's, then Prime, AI, Other-Origins, War Doctrine, Starship, Automa-ζ, the Assault's, Golem and Token", () => {
+    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"]);
     // R1420, R1381: the chips are the tags the cards of the shipped sets carry, and R5131000 the Infinite
     // Assault's; a set being built adds its tags when it ships.
     const carried = new Set(SHOWN.filter((d) => d.id !== GLITCH_DEF_ID).flatMap((d) => d.tags));
@@ -978,9 +1024,9 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     expect(CORE_CATALOG["traininggrounds-041"]?.name).toBe(`Legacy: ${CORE_CATALOG["core-002"]?.name ?? ""}`);
   });
 
-  it("issue #2521's Faction gets a chip in both lists and Resource, on tokens alone, in the almanac's only", () => {
+  it("issue #2521's Faction gets a chip in both lists, and R5524000 Resource too, since Spice, a card a deck may hold, carries it", () => {
     // The five Faction cards are cards a deck may hold; the six Resources are tokens, which the deck
-    // builder never offers.
+    // builder never offers, and Spice (R5524000), which carries the tag, is a Rare a deck may hold.
     const shipped = Object.values(CORE_CATALOG).filter((d) => setShips(d.set));
     const factions = shipped.filter((d) => d.tags.includes("Faction"));
     const resources = shipped.filter((d) => d.tags.includes("Resource"));
@@ -993,10 +1039,12 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     ]);
     expect(factions.every((d) => !d.token)).toBe(true);
     // The Stinkyscape+ release (#3573) adds the Warhero Token (R3548002).
-    expect(resources.map((d) => d.name).sort()).toEqual(["Axnit", "Gellium", "Korrelite", "Narcor", "Red Narcor", "Reknite", "Warhero Token"]);
-    expect(resources.every((d) => d.token && d.tags.includes("Token"))).toBe(true);
+    expect(resources.map((d) => d.name).sort()).toEqual(["Axnit", "Gellium", "Korrelite", "Narcor", "Red Narcor", "Reknite", "Spice", "Warhero Token"]);
+    const tokens = resources.filter((d) => d.name !== "Spice");
+    expect(tokens.every((d) => d.token && d.tags.includes("Token"))).toBe(true);
+    expect(resources.find((d) => d.name === "Spice")?.token).toBe(false);
     expect(DECK_CHIP_TAGS).toContain("Faction");
-    expect(DECK_CHIP_TAGS).not.toContain("Resource");
+    expect(DECK_CHIP_TAGS).toContain("Resource");
     expect(ALMANAC_CHIP_TAGS).toContain("Faction");
     expect(ALMANAC_CHIP_TAGS).toContain("Resource");
     expect(filterTagId("Faction")).toBe("db-filter-tag-faction");

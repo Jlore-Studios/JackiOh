@@ -1,5 +1,5 @@
 //! What the AI's seat may know (R185, SPEC §9.9). Redacts hidden opponent information from
-//! `GameState` before determinization and search, preserving public history (docs/polish/3-ai.md).
+//! `GameState` before determinization and search, preserving public history (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md).
 
 use std::cmp::Ordering;
 
@@ -234,7 +234,10 @@ pub fn hidden_instance_ids(state: &GameState, seat: PlayerId) -> IndexSet<String
     }
 
     for card in &state.players[seat].library {
-        if minted_for_deck_of(state, opp, card) {
+        // R5344009: a card of the opponent's deck the seat made its own (a steal, R12) and then put in
+        // openly is read as its record shows it, as the view lists it.
+        let made_its_own = card.owner == seat && card.known_as.is_some();
+        if minted_for_deck_of(state, opp, card) && !made_its_own {
             hidden.insert(card.id.clone());
         }
         // R312: a card of the seat's own library it was never shown is as hidden as the opponent's.
@@ -762,6 +765,9 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     // R1845000: no seat reads a hidden Nerf, the card's own owner included, and the seat's own hand is
     // never a placeholder, so every card forgets them.
     jackioh_engine::state::forget_hidden_nerfs(&mut next);
+    // R5238001: and believes what it is shown of a secret grant: the disguise's keywords on each card the
+    // seat does not control that wears one, with no mark left of which card is real.
+    jackioh_engine::effects::secret_grant::believe_secret_grants(&mut next, seat);
 
     // Step 4: erase the true order of the piles the seat cannot see into.
     next.players[opp].hand.sort_by(by_instance_id);
@@ -840,6 +846,14 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
             .and_then(|log| log.last_face_up_play.as_ref())
         {
             referenced.insert(record.def_id.clone());
+        }
+        // R5224000: the recursion log (R4589000) is public history too: no view carries it, but it holds
+        // only face-up plays and Unit deaths, which both seats are shown as they happen. Its Recursion
+        // cards summon and copy by the ids it keeps, a fused Unit's that died among them, so a
+        // definition it names stays though no card shows it.
+        if let Some(log) = &next.players[player].recursion {
+            referenced.extend(log.played.iter().map(|play| play.def_id.clone()));
+            referenced.extend(log.deaths.iter().map(|death| death.def_id.clone()));
         }
     }
     // A kept continuation runs by the definition it names (`Resume.defId`), which outlives its card: a

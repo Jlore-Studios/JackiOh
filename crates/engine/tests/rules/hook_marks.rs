@@ -7,7 +7,7 @@
 //! start-of-game clause, a "When this enters your hand" clause and a delayed effect at its R62 point,
 //! each marked as R2783000's are, whose markers take no room in the loop cap's count either.
 
-use jackioh_engine::hook_marks::mark_hook;
+use jackioh_engine::hook_marks::{mark_cardless_hook, mark_hook};
 use jackioh_engine::loop_cap::{begin_interaction, events_since};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::golden::{events_text, view_texts};
@@ -1392,7 +1392,7 @@ fn r5189000_a_rest_of_game_effect_is_marked_with_no_card() {
         vec![(String::new(), forever().id, P1, HookKind::Delayed)]
     );
     assert_eq!(back.state.players.p2.hero.health, HERO_HEALTH - 1);
-    // It names its definition alone, to both seats, as its badge names its words to both.
+    // It names its definition alone, to both seats, which both read the Unit on the field.
     for viewer in [P1, P2] {
         let delayed: Vec<Value> = view_markers(&back.state, viewer)
             .into_iter()
@@ -1405,6 +1405,33 @@ fn r5189000_a_rest_of_game_effect_is_marked_with_no_card() {
             ]
         );
     }
+}
+
+#[test]
+fn r5189000_a_cardless_marker_is_withheld_where_only_a_hidden_card_holds_its_definition() {
+    let marked = |state: &mut GameState| -> Option<Vec<PlayerId>> {
+        let (_, events) = run_on_sink(state, |sink| {
+            mark_cardless_hook(sink, None, &forever().id, P1, HookKind::Delayed);
+        });
+        match events.as_slice() {
+            [GameEvent::HookResolving { hidden_from, .. }] => hidden_from.clone(),
+            other => panic!("one marker, not {other:?}"),
+        }
+    };
+    // No card holds it: the definition is no one's secret.
+    let mut state = playing("cardless-none");
+    assert_eq!(marked(&mut state), None);
+    // A copy in p1's hand alone: p2 reads no card of it, so p2's view withholds the marker.
+    in_hand(&mut state, &forever().id, P1);
+    assert_eq!(marked(&mut state), Some(vec![P2]));
+    // One on the field too, which both seats read.
+    put(&mut state, &forever().id, slot(P1, Row::Units, 2), json!({}));
+    assert_eq!(marked(&mut state), None);
+    // A copy in p1's library alone: neither seat reads it there (§9.1).
+    let mut state = playing("cardless-library");
+    let card = new_dealt_instance(&mut state, &forever().id, P1, Zone::Library { player: P1 });
+    state.players.p1.library.insert(0, card);
+    assert_eq!(marked(&mut state), Some(vec![P1, P2]));
 }
 
 #[test]

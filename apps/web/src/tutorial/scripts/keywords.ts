@@ -36,7 +36,7 @@ export const script: LessonScript = {
       title: "A wall in the way",
       text: "That wall of Taunt is in your way. Is there a way around it, or through it?",
       discovers: ["taunt", "armor"],
-      hints: ["Try to attack the hero. Where are your units allowed to go?", "Attack the Taunt unit itself, and watch its Armor take the first damage."],
+      hints: ["Try to attack the hero. Where are your units allowed to go?", "Attack the Taunt unit itself, and watch its Armor take part of the hit."],
       pick: either(attackBy(any, isCard(MOON)), attackBy(any, keyworded("Taunt"))),
     }),
     momentOf({
@@ -59,7 +59,7 @@ export const script: LessonScript = {
     momentOf({
       id: "pierce",
       title: "Through the Armor",
-      text: "Armor soaks up damage. Does any of your units hit straight through it?",
+      text: "Armor takes some of every hit. Does any of your units hit straight through it?",
       discovers: ["pierce"],
       hints: ["Look for the word Pierce.", "Play Knife Juggler, then play more units and watch its knives."],
       pick: playOf([KNIFE_JUGGLER]),

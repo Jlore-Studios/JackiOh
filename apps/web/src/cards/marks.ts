@@ -140,6 +140,8 @@ export function markWords(mark: string): MarkWords {
 
 /** The drifting motes of one aura (marks.css places them by index). */
 export const MARK_MOTES = 6;
+/** The motes drift in this many groups, one animated layer each; mote i is in group i % this (R5391000). */
+export const MARK_MOTE_PHASES = 3;
 
 function isMark(entry: unknown): entry is CardMark {
   if (typeof entry !== "object" || entry === null) return false;

@@ -53,7 +53,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
     // Issue #2521: Stratos (S #68) is no Starship Piece (B9), so a keywords-only piece stands in.
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-    const FLAK_V3: &str = "stinkyscape-053"; // Flak v3: Weapon, Starship Piece; Radiant Lucky 1
+    const FLAK_V3: &str = "stinkyscape-053"; // Flak mk3: Weapon, Starship Piece; Radiant Lucky 1
     const OVERDRIVE: &str = "stinkyscape-101"; // Overdrive Module: Starship Piece, Brittle 2, Reborn
     const CAPSULE: &str = "stinkyscape-040"; // Poison Capsule: Starship Piece, "Cry: Place 2 Plague Counters."
     const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor: When launched: +attack/+health per other piece.
@@ -96,7 +96,7 @@ mod tests {
             .and_then(|memory| memory.name.clone())
     }
 
-    /// A piece's printed attack and health on one face, read off its definition (Flak v3's Health is a
+    /// A piece's printed attack and health on one face, read off its definition (Flak mk3's Health is a
     /// Weapon's, which patches move).
     fn printed(def_id: &str, radiant: bool) -> (i32, i32) {
         let def = card_def(def_id);
@@ -419,7 +419,7 @@ mod tests {
         let host = s.unit_at(P1, 1).id;
         crate::give_equip(&mut s, AP_ROUNDS);
         s.play(AP_ROUNDS, json!({ "zone": 1, "equip": true }));
-        assert_eq!(s.unit_at(P1, 1).id, host, "Flak v3 is the card the Equip keeps");
+        assert_eq!(s.unit_at(P1, 1).id, host, "Flak mk3 is the card the Equip keeps");
         let fused = s.card(host.as_str()).def_id.clone();
         assert_eq!(
             ingredient_ids(&s, &fused),
@@ -428,13 +428,13 @@ mod tests {
         s.play(HIT_JOB, json!({ "targets": pick::id(&host) }));
         s.expect_in_zone(host.as_str(), "graveyard");
         let ship = the_ship(&s);
-        // The memory and the event name Flak v3 alone, not the fusion.
+        // The memory and the event name Flak mk3 alone, not the fusion.
         assert_eq!(starship_pieces_of(&ship), vec![record(FLAK_V3, false)]);
         assert!(s.last_events().iter().any(|event| matches!(
             event,
             GameEvent::StarshipFused { piece_id, def_id, .. } if *piece_id == host && def_id == FLAK_V3
         )));
-        // The Starship gains only Flak v3's text: its printed stats, none of the AP Rounds' 3/1 or Pierce.
+        // The Starship gains only Flak mk3's text: its printed stats, none of the AP Rounds' 3/1 or Pierce.
         let stats = s.stats(ship.id.as_str());
         assert_eq!((stats.attack, stats.health), printed(FLAK_V3, false));
         assert!(
@@ -500,7 +500,7 @@ mod tests {
                 vec![record(AP_ROUNDS, radiant), record(FLAK_V3, radiant)],
                 "radiant {radiant}"
             );
-            // Each piece's printed stats on the face it fused on, summed, with the Radiant Flak v3's
+            // Each piece's printed stats on the face it fused on, summed, with the Radiant Flak mk3's
             // Lucky 1.
             let stats = s.stats(ship.as_str());
             let (rounds, flak) = (printed(AP_ROUNDS, radiant), printed(FLAK_V3, radiant));

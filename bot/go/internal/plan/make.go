@@ -20,11 +20,8 @@ import (
 	hstate "github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
 )
 
-// Make is plan.make: decide what this run does and with which subscription. A subscription
-// outside its hours works only on forced work: the `force` of this dispatch, or an item an
-// operator queued with `--force`, which outlives the run it started. `quiet_ok` is the gate's
-// verdict: the shared subscription it saw quiet, or "" for none; the workflow always passes one,
-// and None (nil: a run by hand) restricts nothing.
+// Make is plan.make: decide what this run does and with which subscription. A subscription outside its hours
+// works only on forced work: the `force` of this dispatch, or an item queued with `--force`.
 func Make(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, mode string /* = "auto" */, quietOK *string /* = None */) *pyjson.Object {
 	cfg := ctx.Cfg
 	quiet := AnyQuiet
@@ -50,8 +47,8 @@ func Make(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, m
 	notes = append(notes, AnnounceSwitchedOff(ctx, state)...)
 
 	taken := func(planned *pyjson.Object) *pyjson.Object {
-		// A `/harness run` is taken up by the run that claims something for it, never by one
-		// that found every lane busy: one request, one run.
+		// A `/harness run` is taken up by the run that claims something for it, never by one that found every lane
+		// busy: one request, one run.
 		if asked != nil {
 			ctx.Store.Update(func(s *pyjson.Object) any {
 				s.Set("run_requested", nil)
@@ -63,7 +60,6 @@ func Make(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, m
 	state = ctx.Store.Load()
 	notes = append(notes, SyncNeedsPlan(ctx, state)...)
 	lanes := ReadLanes(ctx, state)
-	// The holds for owners (#2748): put on, lifted or released before anything is given out.
 	notes = append(notes, SyncHolds(ctx, state, lanes, force, quiet)...)
 	state = ctx.Store.Load()
 	if !lanes.AnyRoom() {
@@ -111,8 +107,8 @@ func Make(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, m
 	return Nothing(reason).Set("housekeeping", pyjson.ListOf(notes)).Set("skipped", pyjson.ListOf(skipped))
 }
 
-// FillLanes starts one more run when, with this item claimed, a lane (or the planning lane) and
-// more work are still free. That run does the same, so the lanes fill one run at a time.
+// FillLanes starts one more run when, with this item claimed, a lane (or the planning lane) and more work are
+// still free; that run does the same, so the lanes fill one run at a time.
 func FillLanes(ctx *hctx.Context, lanes *Lanes, taken *queue.Candidate, assignment *Assignment, planned *pyjson.Object) {
 	if ctx.Cfg.ControllerLoop {
 		return // the status loop plans again at once, in the same tick (`controller.start`)
@@ -134,9 +130,9 @@ func FillLanes(ctx *hctx.Context, lanes *Lanes, taken *queue.Candidate, assignme
 	}
 }
 
-// SyncNeedsPlan keeps `bot:needs-plan` on exactly the queued items in the Needs plan stage, and
-// on the ones being planned now; and `bot:planned` on the queued ones a strong model has planned
-// (it stays after they leave the queue, and comes off only if the item needs a plan again).
+// SyncNeedsPlan keeps `bot:needs-plan` on exactly the queued items in the Needs plan stage, and on the ones
+// being planned now; and `bot:planned` on the queued ones a strong model has planned (it comes off only if the
+// item needs a plan again).
 func SyncNeedsPlan(ctx *hctx.Context, state *pyjson.Object) []string {
 	needsPlan, plannedLabel := config.LabelNeedsPlan, config.LabelPlanned
 	notes := []string{}
@@ -152,7 +148,6 @@ func SyncNeedsPlan(ctx *hctx.Context, state *pyjson.Object) []string {
 			}
 		}
 		labelled = ctx.GH.ListIssues(needsPlan, "open", 300, "")
-		// A mode (#60) plans for itself: its item carries no `planned` label.
 		for _, c := range queued {
 			if c.Planned && !queue.NeedsPlan(c) && c.Mode == "" {
 				planned[c.Number] = true
@@ -194,9 +189,8 @@ func SyncNeedsPlan(ctx *hctx.Context, state *pyjson.Object) []string {
 	return notes
 }
 
-// NoteSecrets records which provider secrets this run's workflow has, for the status loop: its
-// own list is fixed when its long run is created, so a secret added since shows there once a
-// plan job has seen it (`providers.newer_secrets`).
+// NoteSecrets records which provider secrets this run's workflow has, for the status loop: its own list is
+// fixed when its long run is created, so a secret added since shows there once a plan job has seen it.
 func NoteSecrets(ctx *hctx.Context, state *pyjson.Object) {
 	record := providers.SecretsRecord(ctx.Cfg.Secrets, state, ctx.Now())
 	if record != nil {
@@ -207,24 +201,21 @@ func NoteSecrets(ctx *hctx.Context, state *pyjson.Object) {
 	}
 }
 
-// KeepClosed is KEEP_CLOSED, and PruneEvery PRUNE_EVERY: how long an item's record outlives its
-// closed thread in the state file, and how often the records are looked over (#160, #317 part
-// 12): GitHub's Contents API stops returning a file past 1 MB, and the 95 item records held 303
-// KB of the 374 KB file on 2026-10-05.
+// KeepClosed is KEEP_CLOSED, and PruneEvery PRUNE_EVERY: how long an item's record outlives its closed thread
+// in the state file, and how often the records are looked over (#160, #317 part 12): GitHub's Contents API
+// stops returning a file past 1 MB, and 95 item records held 303 KB of the 374 KB file on 2026-10-05.
 var KeepClosed = 7 * 24 * time.Hour
 
-// PruneEvery is PRUNE_EVERY.
 var PruneEvery = 24 * time.Hour
 
-// ShedWhenClosed is SHED_WHEN_CLOSED: what a closed thread's record sheds at once: the bulky
-// parts only an open one uses.
+// ShedWhenClosed is SHED_WHEN_CLOSED: what a closed thread's record sheds at once: the bulky parts only an
+// open one uses.
 var ShedWhenClosed = []string{"handoff", "last_findings", "self_check_findings", "strike_log", "votes",
 	"asks", "taken_asks", "question", "paused", "hold", "handoff_requested", "waiting_comment", "own_review",
 	"build_next", "waiting_turn", "turn", "decision"}
 
-// Prune is, once a day: drop the record of every item whose thread closed more than
-// `KEEP_CLOSED` ago, and the bulky parts of the others that are closed. Open threads keep
-// everything.
+// Prune is, once a day: drop the record of every item whose thread closed more than `KEEP_CLOSED` ago, and the
+// bulky parts of the other closed ones.
 func Prune(ctx *hctx.Context, state *pyjson.Object) []string {
 	last := clock.ParseISOValue(state.Obj("pruned").Get("at"))
 	now := ctx.Now()
@@ -281,18 +272,14 @@ func Prune(ctx *hctx.Context, state *pyjson.Object) []string {
 		len(gone), len(shed))}, dropped...)
 }
 
-// Housekeeping requeues items a dead run left working; takes conflicted bot PRs out of the merge
-// queue and queues a revision that resolves the conflict; puts back in the merge queue a cleared one
-// it took out with no failed build (`queue.requeue_cleared`).
+// Housekeeping requeues items a dead run left working; takes conflicted bot PRs out of the merge queue and
+// queues a revision that resolves the conflict; puts back a cleared one it took out with no failed build
+// (`queue.requeue_cleared`).
 func Housekeeping(ctx *hctx.Context, state *pyjson.Object) []string {
 	labelRevise := config.LabelRevise
 	labelBlocked := config.LabelBlocked
-	// A stop for a decision first (#2986): a closed one loses `needs decision` before Prune sheds it,
-	// and one past its end goes ahead, so the planner below finds it queued for its lane.
 	notes := SyncDecisions(ctx)
 	notes = append(notes, Prune(ctx, ctx.Store.Load())...)
-	// A pull request waiting its turn whose turn came is taken up first (#2948), so a conflict its
-	// turn brought is its lane's, below.
 	notes = append(notes, SyncTurns(ctx, 0)...)
 	state = ctx.Store.Load()
 	for _, thread := range WorkingThreads(ctx) {
@@ -318,8 +305,6 @@ func Housekeeping(ctx *hctx.Context, state *pyjson.Object) []string {
 				}, fmt.Sprintf("own review #%d closed", number))
 			}
 			if spotcheck.Running(state, number) {
-				// An after-merge spot-check's run died (#2748): the check goes back in the queue,
-				// a try spent.
 				ctx.Store.Update(func(s *pyjson.Object) any {
 					spotcheck.Requeue(s, number, "its run ended without finishing", ctx.Cfg.MaxFailures, ctx.Now())
 					return nil
@@ -333,7 +318,6 @@ func Housekeeping(ctx *hctx.Context, state *pyjson.Object) []string {
 		var wanted string
 		ownReview := queue.OwnReviewOf(record) != nil
 		if ownReview {
-			// Its own review run died (#2748): its lane takes it up again, as its own work.
 			wanted = config.LabelOwnReview
 			ctx.Store.Update(func(s *pyjson.Object) any {
 				queue.RequeueOwnReview(hstate.Item(s, number), ctx.Now())
@@ -359,7 +343,6 @@ func Housekeeping(ctx *hctx.Context, state *pyjson.Object) []string {
 		if RunStatus(ctx, survey.Record.Get("run_id")) != "dead" {
 			continue
 		}
-		// Its asks wait again, for the next survey (#4026: each survey holds its own).
 		ctx.Store.Update(func(s *pyjson.Object) any {
 			ended := EndSurvey(s, survey.Lane)
 			asks.Add(s.Obj("suggest"), SurveyAsks(ended))
@@ -382,20 +365,16 @@ func Housekeeping(ctx *hctx.Context, state *pyjson.Object) []string {
 		if eqStr(pull.Get("mergeable_state"), "dirty") && !record.Truthy("stop_requested") {
 			number := py.MustInt(pull.Get("number"))
 			if queue.WaitingTurnOf(record) != nil {
-				// It waited its turn behind another, and `main` conflicts with it now (#2948): its turn.
 				notes = append(notes, TakeTurn(ctx, number, "it conflicts with `main` now"))
 				continue
 			}
 			queue.SetStateLabel(ctx, number, names, labelRevise)
-			// Out of `main`'s merge queue as well as auto-merge off (`queue.HoldMerge`): a queued pull
-			// request has no auto-merge left to turn off, and `main` conflicting with it may reach it
-			// before the queue does. The revision may come from another model; its approval decides
-			// afresh, and its auto-merge queues it again at the back.
+			// Out of `main`'s merge queue as well as auto-merge off (`queue.HoldMerge`): a queued pull request has no
+			// auto-merge left to turn off, and `main` conflicting with it may reach it before the queue does. The
+			// revision may come from another model; its approval decides afresh.
 			queue.HoldMerge(ctx, pull)
-			// The lane owns its pull request until it merges (#2948): the subscription whose approval
-			// shipped this head resolves its conflict, ahead of its new work (`Pairs`), held for it a
-			// while or handed off as any owner's work (`Owning`), as a CI fix goes to it
-			// (`events.fixCI`).
+			// The lane owns its pull request until it merges (#2948): the subscription whose approval shipped this head
+			// resolves its conflict, ahead of its new work (`Pairs`), as a CI fix goes to it (`events.fixCI`).
 			sha := py.OrStr(pull.Obj("head").Get("sha"), "")
 			owner := MergeOwner(record, sha)
 			owned := owner != ""

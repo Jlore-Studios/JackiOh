@@ -11,8 +11,8 @@ use tokio::sync::{Mutex, MutexGuard};
 
 use jackioh_server::app::App;
 use jackioh_server::config::NOTIFICATIONS_PAGE_MAX;
-use jackioh_server::db::fake::FakeData;
-use jackioh_server::db::store::{Db, StoreError};
+use jackioh_server::db::fake::{CallOutcome, FakeData, FakeTables};
+use jackioh_server::db::store::{Db, StoreError, TicketStatus};
 
 use crate::support::deps::{add_user, call};
 
@@ -88,6 +88,64 @@ pub async fn record_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
         Ok(())
     }));
     calls
+}
+
+/// R5351000: what the store held at the card statistics' first load.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LoadSample {
+    /// Tickets still `open`, which `GET /api/auth/me` answers `queued: true` for.
+    pub open_tickets: usize,
+    /// Profiles (a bot's too) with an in-match flag set.
+    pub flagged: usize,
+    /// Watched profiles holding a seat in the ledger.
+    pub seated: usize,
+    /// Rooms a guest has claimed.
+    pub claimed_rooms: usize,
+}
+
+/// R5351000: a sampler that records the tables at the first `statsTotals.loadRecords` (the start of
+/// the card statistics' load) without blocking it: a hook that held the load would hold the fake's one
+/// lock, and with it every other read. Read the sample once the start has run; `stop_sampling` clears it.
+pub async fn sample_at_first_load(
+    app: &Arc<App>,
+    watched: &[&str],
+) -> Arc<std::sync::Mutex<Option<LoadSample>>> {
+    let sample = Arc::new(std::sync::Mutex::new(None));
+    let slot = Arc::clone(&sample);
+    // A weak handle: the hook lives in the app's own store, so a strong one would be a cycle.
+    let weak = Arc::downgrade(app);
+    let watched: Vec<String> = watched.iter().map(|id| id.to_string()).collect();
+    fake(app).lock().await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+        let mut slot = slot.lock().expect("the sample");
+        if method == "statsTotals.loadRecords" && slot.is_none() {
+            let app = weak.upgrade().expect("the app");
+            *slot = Some(LoadSample {
+                open_tickets: tables
+                    .tickets
+                    .iter()
+                    .filter(|ticket| ticket.status == TicketStatus::Open)
+                    .count(),
+                flagged: tables
+                    .profiles
+                    .iter()
+                    .filter(|profile| profile.in_match_id.is_some())
+                    .count(),
+                seated: watched.iter().filter(|id| app.seats.of(id).is_some()).count(),
+                claimed_rooms: tables
+                    .rooms
+                    .iter()
+                    .filter(|room| room.guest_profile_id.is_some() || room.match_id.is_some())
+                    .count(),
+            });
+        }
+        CallOutcome::Proceed
+    }));
+    sample
+}
+
+/// Ends `sample_at_first_load`'s hook.
+pub async fn stop_sampling(app: &App) {
+    fake(app).lock().await.before_call = None;
 }
 
 /// HMAC-SHA256 as lower-case hex (RFC 2104 over `sha2`, so a test needs no MAC crate's API).

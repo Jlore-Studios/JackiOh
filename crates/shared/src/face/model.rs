@@ -1,4 +1,4 @@
-//! What a card face shows, computed once from a catalog def and the live view (docs/polish/6-cards.md,
+//! What a card face shows, computed once from a catalog def and the live view (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
 //! Surface B). Pure but for the reader's language (R711000); nothing here is a rule (CLAUDE.md rule 7). A
 //! face with no `in_play` is the card as printed (SPEC §10.10); with `in_play`, as the view says it stands
 //! (R243): its cost, a hand Unit's gained stats (#89 Corpse Eater), `power.rs`'s words, `state.rs`'s states;
@@ -11,12 +11,13 @@
 
 use indexmap::IndexMap;
 use jackioh_engine::config::TRIBAL_TAGS;
+use jackioh_engine::resources;
 use jackioh_engine::wire::{
     CardCost, CardDef, CardFace, CardType, Keyword, KeywordKind, Param, ParamBetter, PreviewValue, Tag,
     keyword_key,
 };
 
-use crate::config::{TEMPORARY_LAST_COUNT, keyword_line_rank};
+use crate::config::{TAG_SHORT_FROM_CHIPS, TEMPORARY_LAST_COUNT, keyword_line_rank};
 
 use super::chinese::{
     CHINESE_COMMA, all_tribes_word, chinese_def, chinese_keyword, chinese_name, chinese_preview_label,
@@ -520,10 +521,13 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     } else {
         type_.as_str().to_string()
     };
-    let tag_chips: Vec<TagChip> = frame_tags(&tags)
+    let frame = frame_tags(&tags);
+    // R5375000: a crowded row prints each tag short; a Chinese face's words are short already.
+    let short_tags = !chinese && frame.len() >= TAG_SHORT_FROM_CHIPS;
+    let tag_chips: Vec<TagChip> = frame
         .into_iter()
         .map(|tag| {
-            let text = match &tag {
+            let full = match &tag {
                 FrameTag::AllTribes => {
                     if chinese {
                         all_tribes_word().to_string()
@@ -539,9 +543,14 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
                     }
                 }
             };
+            let text = match &tag {
+                FrameTag::Tag(tag) if short_tags => tag_short(*tag).to_string(),
+                _ => full.clone(),
+            };
             TagChip {
                 tag: tag.name(),
                 text,
+                full,
             }
         })
         .collect();
@@ -678,10 +687,17 @@ fn with_view_params(def: Option<CardDef>, values: Option<&IndexMap<String, i32>>
 }
 
 /// R2521009: a Resource's sale prices as its definition prints them (`CardDef.resource`, R1840000), worked out
-/// by nothing (CLAUDE.md rule 7); `None` for a card that is no Resource.
+/// by nothing (CLAUDE.md rule 7). R5524000: a face that pays Credits as a Resource does though it is none
+/// (`paysCredits`, S #89 Spice) prints the engine's range for it (`resources::hand_sale_price`). `None` for
+/// any other card.
 fn credits_of(def: Option<&CardDef>, radiant: bool) -> Option<FaceCredits> {
-    let resource = def?.resource.as_ref()?;
-    let price = if radiant { resource.radiant } else { resource.base };
+    let def = def?;
+    let price = match def.resource.as_ref() {
+        Some(resource) if radiant => resource.radiant,
+        Some(resource) => resource.base,
+        None if resources::face_pays_credits(&def.id, radiant) => resources::hand_sale_price(radiant),
+        None => return None,
+    };
     Some(FaceCredits {
         min: price.sell_min,
         max: price.sell_max,
@@ -1051,6 +1067,67 @@ impl FrameTag {
     }
 }
 
+/// #5375, R5375000: what a tag's chip prints on a frame of `TAG_SHORT_FROM_CHIPS` chips or more, at most
+/// `TAG_SHORT_MAX_CHARS` characters and no two alike. "All Tribes" (R1382) has none: it already stands for five.
+pub fn tag_short(tag: Tag) -> &'static str {
+    match tag {
+        Tag::Human => "Hmn",
+        Tag::Felinor => "Feli",
+        Tag::Ky => "KY",
+        Tag::Cn => "CN",
+        Tag::Fruit => "Frt",
+        Tag::CallToChaos => "C2C",
+        Tag::Quickdraw => "Qdrw",
+        Tag::Jlockeed => "Jlck",
+        Tag::Book => "Book",
+        Tag::Pancake => "Pnck",
+        Tag::Ai => "AI",
+        Tag::Plague => "Plag",
+        Tag::Catalyst => "Cata",
+        Tag::Prime => "Prm",
+        Tag::Acclaimed => "Accl",
+        Tag::Wincon => "Win",
+        Tag::Potion => "Pot",
+        Tag::Terminus => "Term",
+        Tag::Quest => "Qst",
+        Tag::Otherworldly => "Othw",
+        Tag::OtherOrigins => "Orig",
+        Tag::JellyBean => "Bean",
+        Tag::DroneCore => "Drn",
+        Tag::Weapon => "Wpn",
+        Tag::WarDoctrine => "Doct",
+        Tag::Swarm => "Swrm",
+        Tag::Legacy => "Lgcy",
+        Tag::Resource => "Res",
+        Tag::Faction => "Fctn",
+        Tag::Starship => "Ship",
+        Tag::Mindustrial => "Mind",
+        Tag::Mineral => "Mnrl",
+        Tag::AutomaAlpha => "α",
+        Tag::AutomaBeta => "β",
+        Tag::AutomaGamma => "γ",
+        Tag::AutomaDelta => "δ",
+        Tag::AutomaOmega => "Ω",
+        Tag::AutomaZeta => "ζ",
+        Tag::Paperclip => "Clip",
+        Tag::Hallucination => "Hlcn",
+        Tag::Overclock => "OC",
+        Tag::Batch => "Bch",
+        Tag::Recursion => "Rec",
+        Tag::Jailbreak => "Jbrk",
+        Tag::Firewall => "Fwl",
+        Tag::Scraper => "Scrp",
+        Tag::Singularity => "Sing",
+        Tag::Commander => "Cmdr",
+        Tag::Plagiarized => "Plgz",
+        Tag::RobloxTool => "Tool",
+        Tag::Golem => "Glm",
+        Tag::Losecon => "Lose",
+        // Never a chip (R1177001).
+        Tag::Token => "Tkn",
+    }
+}
+
 /// The tags the frame prints, `ALL_TRIBES` in place of every tribal tag. The Token tag is never a chip
 /// (R1177001): a token's type line says it ("Token Unit"), where no crowded tag row can cut it.
 pub fn frame_tags(tags: &[Tag]) -> Vec<FrameTag> {
@@ -1071,6 +1148,7 @@ pub fn frame_tags(tags: &[Tag]) -> Vec<FrameTag> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::{TAG_ROW_MOST_CHIPS, TAG_SHORT_MAX_CHARS};
     use crate::face::types::{HandStats, Locale};
 
     fn catalog(id: &str) -> CardDef {
@@ -1110,6 +1188,35 @@ mod tests {
         let radiant = credits_of(Some(&reknite), true).expect("a Resource sells");
         assert_eq!((base.min, base.max, radiant.min, radiant.max), (1, 3, 2, 6));
         assert!(credits_of(Some(&catalog("core-020")), false).is_none());
+    }
+
+    /// R5524000: Spice, no Resource but `paysCredits`, prints the range its play or discard draws in,
+    /// 7–21 on its base face and 14–42 on its Radiant face (R5524001), in the `Credits: min–max` line a
+    /// Resource prints.
+    #[test]
+    fn r5524000_r5524001_spice_prints_its_credits_like_a_resource() {
+        use jackioh_engine::config::{HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE};
+        let spice = catalog("stinkyscape-089");
+        assert!(spice.resource.is_none(), "Spice is no Resource (R4410000)");
+        for (radiant, price) in [(false, HAND_SALE_PRICE), (true, HAND_SALE_RADIANT_PRICE)] {
+            let credits = credits_of(Some(&spice), radiant).expect("Spice pays Credits");
+            assert_eq!((credits.min, credits.max), (price.sell_min, price.sell_max));
+            let source = FaceSource {
+                def_id: spice.id.clone(),
+                def: Some(spice.clone()),
+                radiant,
+                ..FaceSource::default()
+            };
+            let defs = DefMap::new();
+            let model = face_model(Words::new(Locale::En), &source, &Lookup { defs: &defs });
+            assert_eq!(
+                model.credits_line,
+                format!("Credits: {}–{}", price.sell_min, price.sell_max)
+            );
+        }
+        let (base, radiant) = (HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE);
+        assert_eq!((base.sell_min, base.sell_max), (7, 21));
+        assert_eq!((radiant.sell_min, radiant.sell_max), (14, 42));
     }
 
     /// R1438: a keyword is gained once, however often the card has it, and only where the printed face lacks it;
@@ -1320,5 +1427,106 @@ mod tests {
         );
         assert_eq!(FrameTag::AllTribes.name(), ALL_TRIBES);
         assert_eq!(FrameTag::Tag(Tag::Fruit).name(), "Fruit");
+    }
+
+    /// The tag chips the face of Core #2 prints with `tags`, as (what it prints, its whole word).
+    fn chips_with(tags: &[Tag], locale: Locale) -> Vec<(String, String)> {
+        let mut def = catalog("core-002");
+        def.tags = tags.to_vec();
+        let source = FaceSource {
+            def_id: def.id.clone(),
+            def: Some(def),
+            ..FaceSource::default()
+        };
+        let defs = DefMap::new();
+        face_model(Words::new(locale), &source, &Lookup { defs: &defs })
+            .tag_chips
+            .into_iter()
+            .map(|chip| (chip.text, chip.full))
+            .collect()
+    }
+
+    /// #5375, R5375000: a frame of two tag chips or more prints each short, its whole word kept beside it; one
+    /// chip prints whole, "All Tribes" never shortens and a Chinese face keeps its words.
+    #[test]
+    fn r5375000_a_crowded_tag_row_prints_short_forms() {
+        let own = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
+            pairs
+                .iter()
+                .map(|(a, b)| (a.to_string(), b.to_string()))
+                .collect()
+        };
+        assert_eq!(chips_with(&[Tag::Human], Locale::En), own(&[("Human", "Human")]));
+        assert_eq!(
+            chips_with(
+                &[Tag::Human, Tag::Felinor, Tag::Catalyst, Tag::Acclaimed],
+                Locale::En
+            ),
+            own(&[
+                ("Hmn", "Human"),
+                ("Feli", "Felinor"),
+                ("Cata", "Catalyst"),
+                ("Accl", "Acclaimed")
+            ])
+        );
+        assert_eq!(
+            chips_with(
+                &[Tag::Mindustrial, Tag::AutomaAlpha, Tag::AutomaDelta],
+                Locale::En
+            ),
+            own(&[("Mind", "Mindustrial"), ("α", "Automa-α"), ("δ", "Automa-δ")])
+        );
+        // The Token tag is no chip, so a token's one other tag still prints whole.
+        assert_eq!(
+            chips_with(&[Tag::Ai, Tag::Token], Locale::En),
+            own(&[("AI", "AI")])
+        );
+        let every: Vec<Tag> = TRIBAL_TAGS.iter().copied().chain([Tag::Wincon]).collect();
+        assert_eq!(
+            chips_with(&every, Locale::En),
+            own(&[(ALL_TRIBES, ALL_TRIBES), ("Win", "Wincon")])
+        );
+        let zh = Words::new(Locale::ZhCn);
+        assert!(
+            zh.drawn_in_chinese(false),
+            "PREMISE: a reader of Chinese draws every card in Chinese"
+        );
+        let human = tag_word(Tag::Human).to_string();
+        let ai = tag_word(Tag::Ai).to_string();
+        assert_eq!(
+            chips_with(&[Tag::Human, Tag::Ai], Locale::ZhCn),
+            vec![(human.clone(), human), (ai.clone(), ai)]
+        );
+    }
+
+    /// #5375, R5375000: every tag's short form runs to `TAG_SHORT_MAX_CHARS` characters at most and no two are
+    /// alike, so the most chips a card prints fit its row and each still says which tag it is.
+    #[test]
+    fn r5375000_every_short_form_is_short_and_its_own() {
+        let mut seen: Vec<&str> = Vec::new();
+        for tag in Tag::ALL.iter().copied() {
+            let short = tag_short(tag);
+            assert!(!short.is_empty(), "{tag}: a short form");
+            assert!(
+                short.chars().count() <= TAG_SHORT_MAX_CHARS,
+                "{tag}: {short} is too long"
+            );
+            assert!(
+                short.chars().count() <= tag.as_str().chars().count(),
+                "{tag}: {short} is no shorter"
+            );
+            assert!(!seen.contains(&short), "{tag}: {short} is another tag's too");
+            seen.push(short);
+        }
+        jackioh_cards::register_all();
+        let most = jackioh_cards::CATALOG
+            .values()
+            .map(|def| frame_tags(&def.tags).len())
+            .max()
+            .unwrap_or(0);
+        assert!(
+            most <= TAG_ROW_MOST_CHIPS,
+            "a card prints {most} tag chips, more than the row holds short: check its face and raise TAG_ROW_MOST_CHIPS"
+        );
     }
 }

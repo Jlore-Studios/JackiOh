@@ -987,7 +987,7 @@ fn r2922001_each_combat_artifact_helps_the_human_by_its_effect_times_its_level()
         assert_eq!(
             human("temp-thick-skin"),
             Handicap {
-                hero_armor: Some(level),
+                hero_armor: Some(3 * level),
                 ..plain.human_handicap
             }
         );
@@ -1001,7 +1001,7 @@ fn r2922001_each_combat_artifact_helps_the_human_by_its_effect_times_its_level()
         assert_eq!(
             human("temp-crown"),
             Handicap {
-                hero_armor: Some(2 * level),
+                hero_armor: Some(6 * level),
                 ..plain.human_handicap
             }
         );
@@ -1019,8 +1019,35 @@ fn r2922001_each_combat_artifact_helps_the_human_by_its_effect_times_its_level()
             .unwrap()
             .human_handicap
             .hero_armor,
-        Some(4)
+        Some(12)
     );
+}
+
+#[test]
+fn r5243000_thick_skin_gives_3_armor_a_level_and_the_crown_6_and_it_reaches_the_hero() {
+    // R5243000: the two Armor artifacts are sized for Armor that wears (R5183000), so the held
+    // artifact's level times 3 (Thick Skin) or 6 (the Crown) is the human's `heroArmor`, and that
+    // Armor is on its hero when the game is created. The amounts are spelled out, not computed.
+    let content = catalog_content();
+    let state = known_fight(&content, &[]);
+    let thick_skin = [3, 6, 9];
+    let crown = [6, 12, 18];
+    for (id, expected) in [("temp-thick-skin", thick_skin), ("temp-crown", crown)] {
+        for level in 1..=RUN_ARTIFACT_LEVEL_MAX {
+            let armor = expected[(level - 1) as usize];
+            let setup = run_fight_setup(&holding(&state, &[(id, level)]), &content).unwrap();
+            assert_eq!(setup.human_handicap.hero_armor, Some(armor), "{id} at {level}");
+            let game = create_recorded_game(&fight_options(&setup));
+            assert_eq!(game.players[PlayerId::P1].hero.armor, armor, "{id} at {level}");
+            assert_eq!(game.players[PlayerId::P2].hero.armor, 0, "{id} at {level}");
+        }
+    }
+    for (thick_skin, crown) in thick_skin.into_iter().zip(crown) {
+        assert!(
+            crown > thick_skin,
+            "the Diamond artifact outweighs the Silver one"
+        );
+    }
 }
 
 #[test]
@@ -1081,11 +1108,11 @@ fn r2922001_thick_skins_armor_reaches_the_fights_hero_and_every_cursed_setup_sta
     let state = holding(&fight_at(&content, 0), &[("temp-thick-skin", 2)]);
     let setup = run_fight_setup(&state, &content).unwrap();
     let game = create_recorded_game(&fight_options(&setup));
-    assert_eq!(game.players[PlayerId::P1].hero.armor, 2);
+    assert_eq!(game.players[PlayerId::P1].hero.armor, 6);
     assert_eq!(game.players[PlayerId::P2].hero.armor, 0);
     assert_eq!(
         game.players[PlayerId::P1].handicap.and_then(|h| h.hero_armor),
-        Some(2)
+        Some(6)
     );
 
     let every: Vec<&str> = content.curses.iter().map(|c| c.id.as_str()).collect();

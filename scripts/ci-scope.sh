@@ -46,7 +46,8 @@
 # among them), and the notebooks' project, analysis/
 # (#445: no file in crates/, apps/, e2e/, spec/ or a per-pull-request job reads it; super.yml's
 # `notebooks` job runs its tests once a day), but for the five record files and reports of
-# analysis/fixtures/ that the tools' R1994000 test holds `stats report --games` to, and the
+# analysis/fixtures/ that the tools' R1994000 test holds `stats report --games` to and the
+# dev-40.report.json that its `format-json --check` holds to the record-per-line layout (R5289000), and the
 # mutation-testing tooling, which mutants.yml runs and checks on its own trigger
 # (.cargo/mutants.toml, scripts/mutants.sh, scripts/mutants-runner.sh), and the pool probe
 # (scripts/pool-probe.sh), which a person runs. Nothing in crates/, apps/, e2e/ or spec/ reads
@@ -132,7 +133,9 @@
 #    ai;
 #    analysis/fixtures/'s dev-40.jsonl, live-40.jsonl, games.report.json, counts.jsonl and
 #    counts.report.json (the tools' test that holds `stats report --games` to them, R1994000) tools,
-#    wasm; apps/web/src/audio/voice-text.json (the
+#    wasm; analysis/fixtures/dev-40.report.json and apps/web/src/audio/voice-manifest.json (the
+#    tools' acceptance.rs runs `format-json --check` on them, R5289000) tools, wasm;
+#    apps/web/src/audio/voice-text.json (the
 #    tools' export_card_text.rs writes it from crates/cards/card-text.yaml, #2498) tools, wasm; and
 #    apps/web/src/game/cardModes.json (the tools' export_card_modes.rs writes it from the card
 #    scripts, #2646) tools, wasm; and spec/15-dungeon-run.md, spec/16-infinite-assault.md and
@@ -146,9 +149,15 @@
 #  - acceptance.rs (tools) also scans every source under apps/, crates/ and e2e/ for a Markdown read
 #    (V23), every Rust source for a file it includes from outside its crate, every Rust source for
 #    an `#[ignore]` that does not say it runs daily, and every Rust source for a preview of sets that
-#    all ship (#2257), so a diff there that adds a line holding a reader call (`readFileSync(`,
-#    `include_str!(`, `include_bytes!(`, `read_to_string(`), `CARGO_MANIFEST_DIR`, `#[ignore` or
-#    `preview_sets(` runs tools, wasm.
+#    all ship (#2257), and holds each crate's and app's comment density to its ceiling in
+#    crates/tools/comment-density.json (#5312), so a diff there that adds a line holding a reader call
+#    (`readFileSync(`, `include_str!(`, `include_bytes!(`, `read_to_string(`), `CARGO_MANIFEST_DIR`,
+#    `#[ignore`, `preview_sets(`, a comment marker (`//`, `/*`) or a line that starts with `*` (the
+#    continuation of a block or JSDoc comment) runs tools, wasm, and so does a diff
+#    that removes a line that is not a comment from a Rust or TS/JS source under apps/ or crates/: it
+#    raises that unit's density without adding a line (the merge queue runs this script too, so nothing
+#    else would catch it before main's push). A text line added inside a block comment that starts
+#    with no `*` and no marker is the one rise this does not see; the daily run is its backstop.
 #  - web runs for everything but what no web test, build or typecheck reads: the server's and the
 #    tools' crates (except each manifest, which every cargo command loads, and the files
 #    the web's tests read there: env.rs, app.rs (whose probe routes apps/edge's config test holds),
@@ -157,8 +166,8 @@
 #    engine's, the cards', the AI's, the shared crate's tests (its source and data run it: the shared crate's
 #    quest pool, quests.json, has titles the quests panel's test holds to zh-CN, #3104) and the WASM crate's tests (except the engine's tests/fixtures/,
 #    which two web tests read), the C module's tests (crates/wasm/c/src/tests.rs; its other sources run
-#    `web`, since `web (wasm c module)` builds them, #3097), docs/, training/ (but training/file-records.sh,
-#    which env-production.test.ts holds to R1933001), reviews/, analysis/, infra/ but
+#    `web`, since `web (wasm c module)` builds them, #3097), docs/, training/ (but training/file-day.sh and
+#    training/file-production.sh, which env-production.test.ts holds to R1933001, R5335000 and R5363000), reviews/, analysis/, infra/ but
 #    infra/cloudflare.tf (#4011) and the top-level
 #    Markdown. The Worker in front of the server, apps/edge/, and wrangler.jsonc are among what it
 #    runs for: the job lints, typechecks and tests the Worker, and cloudflare-config.test.ts reads
@@ -242,6 +251,7 @@ skipped() {
     training/history/*) return 1 ;;
     training/*.md) ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) return 1 ;;
+    analysis/fixtures/dev-40.report.json) return 1 ;;
     analysis/fixtures/counts.jsonl | analysis/fixtures/counts.report.json) return 1 ;;
     analysis/*) ;;
     .cargo/mutants.toml | scripts/mutants.sh | scripts/mutants-runner.sh | scripts/pool-probe.sh) ;;
@@ -388,12 +398,13 @@ for file in $files; do
     e2e/cypress/e2e/01-* | e2e/cypress/e2e/13-*) on rust_tools_wasm ;;
     apps/web/.env.production | packages/* | apps/server/* | ladder/* | training/history/sweep-*.md) on rust_tools_wasm ;;
     training/history/hand.jsonl) on rust_ai ;;
-    apps/web/src/audio/voice-text.json) on rust_tools_wasm ;;
+    apps/web/src/audio/voice-text.json | apps/web/src/audio/voice-manifest.json) on rust_tools_wasm ;;
     apps/web/src/game/cardModes.json) on rust_tools_wasm ;;
     spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/README.md) on rust_tools_wasm ;;
     scripts/ci-shards.toml) on $RUST ;;
     scripts/fuzz-slice.sh) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) on rust_tools_wasm ;;
+    analysis/fixtures/dev-40.report.json) on rust_tools_wasm ;;
     analysis/fixtures/counts.jsonl | analysis/fixtures/counts.report.json) on rust_tools_wasm ;;
   esac
 
@@ -410,7 +421,7 @@ for file in $files; do
     crates/server/* | crates/tools/* | crates/*/README.md) ;;
     crates/engine/tests/* | crates/cards/tests/* | crates/ai/tests/* | crates/wasm/tests/* | crates/shared/tests/*) ;;
     crates/wasm/c/src/tests.rs) ;;
-    training/file-records.sh) on web ;;
+    training/file-day.sh | training/file-production.sh) on web ;;
     infra/cloudflare.tf) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
@@ -445,7 +456,18 @@ done
 
 # acceptance.rs's scans, which read every source under apps/, crates/ and e2e/.
 if git diff --no-renames -U0 "$base...$head" -- apps crates e2e 2>/dev/null |
-  grep -qE '^\+.*(readFileSync\(|include_str!\(|include_bytes!\(|read_to_string\(|CARGO_MANIFEST_DIR|#\[ignore|preview_sets\()'; then
+  grep -qE '^\+.*(readFileSync\(|include_str!\(|include_bytes!\(|read_to_string\(|CARGO_MANIFEST_DIR|#\[ignore|preview_sets\(|//|/\*)|^\+[[:space:]]*\*'; then
+  on rust_tools_wasm
+fi
+
+# The comment-density ratchet (#5312) reads every Rust and TS/JS source under apps/ and crates/, and a
+# change that only removes or shortens code raises a unit's density without adding a `//`: a line
+# removed from such a source that is not itself a comment runs it. No other trigger runs it before main's
+# push, so the merge queue would not catch the rise.
+if git diff --no-renames -U0 "$base...$head" -- 'apps/*.rs' 'crates/*.rs' 'apps/*.ts' 'crates/*.ts' \
+  'apps/*.tsx' 'crates/*.tsx' 'apps/*.js' 'crates/*.js' 'apps/*.mjs' 'crates/*.mjs' 'apps/*.cjs' 'crates/*.cjs' \
+  'apps/*.jsx' 'crates/*.jsx' 'apps/*.mts' 'crates/*.mts' 'apps/*.cts' 'crates/*.cts' 2>/dev/null |
+  grep -vE '^--- ' | grep -qE '^-[[:space:]]*([^[:space:]/*]|/[^/*]|\*[^[:space:]/]|$)'; then
   on rust_tools_wasm
 fi
 

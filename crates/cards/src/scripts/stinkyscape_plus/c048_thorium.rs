@@ -1,7 +1,7 @@
 //! SPEC §8.12 S+ #48 Thorium (§6.1 Brittle X, R385, R441; §6.3 Buff, Give Brittle; R81, R1420,
 //! R3535000, R3547000): (1) Spell, Epic, Mindustrial, Mineral, a card of the Stinkyscape+ set.
-//!   Base:    "Give a Unit +{buff}/+{buff} and Brittle {brittle2}." — 5, 1.
-//!   Radiant: "Give a Unit +{buff2}/+{buff2} and Brittle {brittle2}." — 10, 1.
+//!   Base:    "Give a Unit +{buff}/+{buff} and Brittle {brittle2}." — 6, 1 (5, 1 through v0.7.0, issue #5382).
+//!   Radiant: "Give a Unit +{buff2}/+{buff2} and Brittle {brittle2}." — 12, 2 (10, 1 through v0.7.0).
 //!
 //! Engine: a declared target, any Unit on either side (R81, R3547000), then in the text's order a
 //! `buff` of attack and health by the same number and `give_brittle`, which sets the Unit's count to
@@ -81,13 +81,13 @@ mod tests {
         }
 
         #[test]
-        fn stats_up_5_5_and_brittle_1() {
+        fn r5382015_stats_up_6_6_and_brittle_1() {
             let mut s = board(false, json!([VANILLA]), json!([]));
             let unit = s.unit_at(P1, 1);
             assert_eq!(brittle(&s, &unit), None);
             s.play(THORIUM, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 9, "health": 9 }));
-            assert_eq!(s.stats(&unit).max_health, 9);
+            s.expect_stats(&unit, json!({ "attack": 10, "health": 10 }));
+            assert_eq!(s.stats(&unit).max_health, 10);
             assert_eq!(brittle(&s, &unit), Some(1));
             s.expect_in_zone(&unit, "field");
         }
@@ -97,7 +97,7 @@ mod tests {
             let mut s = board(false, json!([]), json!([VANILLA]));
             let theirs = s.unit_at(P2, 1);
             s.play(THORIUM, pick::targets(pick::instance(&theirs)));
-            s.expect_stats(&theirs, json!({ "attack": 9, "health": 9 }));
+            s.expect_stats(&theirs, json!({ "attack": 10, "health": 10 }));
             assert_eq!(brittle(&s, &theirs), Some(1));
         }
 
@@ -113,11 +113,11 @@ mod tests {
         #[test]
         fn the_numbers_read_through_param() {
             let mut s = board(false, json!([VANILLA]), json!([]));
-            assert_eq!(upgrade_number(&mut s, THORIUM, "buff"), 6);
+            assert_eq!(upgrade_number(&mut s, THORIUM, "buff"), 7);
             assert_eq!(upgrade_number(&mut s, THORIUM, "brittle2"), 2);
             let unit = s.unit_at(P1, 1);
             s.play(THORIUM, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 10, "health": 10 }));
+            s.expect_stats(&unit, json!({ "attack": 11, "health": 11 }));
             assert_eq!(brittle(&s, &unit), Some(2));
         }
     }
@@ -126,24 +126,24 @@ mod tests {
         use super::*;
 
         #[test]
-        fn stats_up_10_10_and_brittle_1() {
+        fn r5382015_stats_up_12_12_and_brittle_2() {
             let mut s = board(true, json!([VANILLA]), json!([]));
             let unit = s.unit_at(P1, 1);
             s.play(THORIUM, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 14, "health": 14 }));
-            assert_eq!(s.stats(&unit).max_health, 14);
-            assert_eq!(brittle(&s, &unit), Some(1));
+            s.expect_stats(&unit, json!({ "attack": 16, "health": 16 }));
+            assert_eq!(s.stats(&unit).max_health, 16);
+            assert_eq!(brittle(&s, &unit), Some(2));
         }
 
         #[test]
         fn the_numbers_read_through_param_on_their_own_face() {
             let mut s = board(true, json!([VANILLA]), json!([]));
-            assert_eq!(upgrade_number(&mut s, THORIUM, "buff2"), 11);
-            assert_eq!(upgrade_number(&mut s, THORIUM, "brittle2"), 2);
+            assert_eq!(upgrade_number(&mut s, THORIUM, "buff2"), 13);
+            assert_eq!(upgrade_number(&mut s, THORIUM, "brittle2"), 3);
             let unit = s.unit_at(P1, 1);
             s.play(THORIUM, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 15, "health": 15 }));
-            assert_eq!(brittle(&s, &unit), Some(2));
+            s.expect_stats(&unit, json!({ "attack": 17, "health": 17 }));
+            assert_eq!(brittle(&s, &unit), Some(3));
         }
     }
 }

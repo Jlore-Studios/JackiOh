@@ -90,7 +90,7 @@ mod tests {
     /// What the line deals, base and Radiant (the catalog's `damage`), and the Radiant face's health.
     const DAMAGE: i32 = 5;
     const RADIANT_DAMAGE: i32 = 8;
-    const RADIANT_HEALTH: i32 = 8;
+    const RADIANT_HEALTH: i32 = 12;
     /// The tile straight ahead of lane 3: x is the lane less one, y 2 the enemy Units' row (R3554005).
     const AHEAD: &str = "2,2";
 
@@ -248,7 +248,7 @@ mod tests {
         fn its_health_is_doubled() {
             let s = board(true, "s109-health", json!([]), json!([]));
             let view = s.stats(ID);
-            assert_eq!((view.attack, view.health), (4, RADIANT_HEALTH));
+            assert_eq!((view.attack, view.health), (0, RADIANT_HEALTH));
         }
     }
 }

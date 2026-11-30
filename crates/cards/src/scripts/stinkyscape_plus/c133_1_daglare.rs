@@ -21,6 +21,8 @@
 //! keywords, at the stats the foundation gives it. Every keyword is catalog data the engine reads, so the
 //! script is empty on both faces; the Radiant face adds Reborn and doubles the stats. It is a token: no
 //! random pool offers it (§5.1), and Great Paperclip Theory III adds it by name (R3565002).
+//! Since issue #5382 (R5382004) it prints Rush, Flying and Ranged and, on the Radiant face, Pierce, the two cards'
+//! union: no Immutable, Immune to Spells, Can't Defend or Reborn, card data (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -94,18 +96,8 @@ mod tests {
     }
 
     #[test]
-    fn immune_to_spells_no_spell_reaches_it() {
-        for radiant in [false, true] {
-            let s = crate::weapon_board(
-                "s133-1",
-                json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": ["stand-in (0) Spell"] }),
-                json!({}),
-            );
-            let card = s.unit_at(P1, 1);
-            let spell = s.card("stand-in (0) Spell").clone();
-            assert!(immune_to_spells(s.state(), &card), "radiant {radiant}");
-            assert!(spell_cannot_reach(s.state(), Some(&spell), &card), "radiant {radiant}");
-        }
+    fn r5382004_a_spell_reaches_it_since_issue_5382() {
+        crate::automa::checks::r5382004_a_spell_reaches_it(ID);
     }
 
     #[test]
@@ -122,11 +114,8 @@ mod tests {
     }
 
     #[test]
-    fn cant_defend() {
-        for radiant in [false, true] {
-            let mut s = on_field(radiant, json!([WALL]));
-            s.expect_refused(|s| s.switch_position(ID));
-        }
+    fn r5382004_it_may_defend_since_issue_5382() {
+        crate::automa::checks::r5382004_it_may_defend(ID);
     }
 
     #[test]

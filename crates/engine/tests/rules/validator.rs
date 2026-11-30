@@ -19,9 +19,9 @@ use jackioh_engine::validator::{
 };
 
 use super::fixtures::validator_loadouts::{
-    ARCHIVIST, CATALOG_VERSION, CEASELESS_VOID, HIT_JOB, INJECTIONS, JELLY_BEAN, NOT_IN_CATALOG, POOL_IDS,
-    add_deck, add_spare_card, banned_card, catalog, collection, cross_deck, drop_card, drop_deck,
-    duplicate_in_deck, insert_token, legal_loadout, unknown_card, unown_card,
+    ARCHIVIST, CATALOG_VERSION, CEASELESS_VOID, HIT_JOB, HULL, INJECTIONS, JELLY_BEAN, NOT_IN_CATALOG,
+    POOL_IDS, add_deck, add_spare_card, banned_card, catalog, collection, cross_deck, drop_card, drop_deck,
+    duplicate_in_deck, insert_rule_made, insert_token, legal_loadout, unknown_card, unown_card,
 };
 
 /// A fixed seed and run count: the property tests must fail the same way twice.
@@ -197,6 +197,32 @@ mod loadout_rules_l1_l6_s9_4_m6_t3 {
         );
         assert_eq!(error.deck, Some(LOADOUT_DECKS));
         assert_eq!(error.card_id.as_deref(), Some("core-051.1"));
+    }
+
+    #[test]
+    fn r5497000_rejects_a_card_only_a_rule_makes_in_a_deck() {
+        let input = insert_rule_made(&legal_loadout());
+        let error = sole_error(&validate_loadout(&input));
+        assert_eq!(error.rule, LoadoutRule::L3);
+        assert_eq!(
+            error.message,
+            format!(
+                "Deck {LOADOUT_DECKS} cannot contain \"Dormant Starship\" (stinkyscape-t-dormant-starship): only a rule makes it, and no deck holds it."
+            )
+        );
+        assert_eq!(error.deck, Some(LOADOUT_DECKS));
+        assert_eq!(error.card_id.as_deref(), Some(HULL));
+        // Best of 1 (R253) shares the check.
+        let deck = validate_deck(&DeckInput {
+            deck: input.decks[LOADOUT_DECKS - 1].clone(),
+            catalog: input.catalog.clone(),
+            collection: input.collection.clone(),
+        });
+        assert!(
+            deck.errors
+                .iter()
+                .any(|e| e.rule == LoadoutRule::L3 && e.card_id.as_deref() == Some(HULL))
+        );
     }
 
     #[test]

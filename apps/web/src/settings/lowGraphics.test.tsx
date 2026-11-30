@@ -130,8 +130,9 @@ describe("R5128000 the Low graphics setting", () => {
     expect(still).toBeGreaterThan(table.lastIndexOf('animation: table-twinkle'));
     expect(table.slice(still, table.indexOf("}", still))).toMatch(/\{\s*will-change: auto;\s*animation-name: none;\s*$/);
     const portrait = sheet("emotes/portrait.css");
+    // R5391000: the animation sits on the motes' group now, so the stilling rule names the group.
     expect(portrait).toMatch(
-      /:root\[data-low-graphics="true"\] \.portrait-art-breath,\s*:root\[data-low-graphics="true"\] \.portrait-art-mote \{\s*animation: none;/,
+      /:root\[data-low-graphics="true"\] \.portrait-art-breath,\s*:root\[data-low-graphics="true"\] \.portrait-art-mote-group \{\s*animation: none;/,
     );
   });
 

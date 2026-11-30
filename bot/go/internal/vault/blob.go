@@ -1,9 +1,9 @@
 package vault
 
 // Blobs: bytes kept the way a refreshed login is (#2748). A Claude run's own Claude Code session
-// (`internal/sessions`) holds every tool output of the run, so it leaves the model job only
-// sealed, under the same subscription's key, in the job's `work` artifact, and `deliver`, which
-// holds no key, checks only its shape before it records where it is.
+// (`internal/sessions`) holds every tool output of the run, so it leaves the model job only sealed,
+// under the same subscription's key, in the job's `work` artifact, and `deliver`, which holds no
+// key, checks only its shape before it records where it is.
 //
 // A blob is `BlobVersion:<hmac>:<base64>`: the cipher and the keys are a login's, but its HMAC
 // covers the version too, so a login's vault never opens as a blob nor a blob as a login's vault.
@@ -31,7 +31,6 @@ func (e *TooLarge) Error() string {
 	return fmt.Sprintf("sealed, it is %s bytes, over the %s-byte cap", py.Thousands(e.Size), py.Thousands(e.Limit))
 }
 
-// blobTag is the HMAC of a blob: over its version and its ciphertext.
 func blobTag(macKey, body []byte) string {
 	return hmacHex(macKey, append([]byte(BlobVersion+":"), body...))
 }
@@ -86,7 +85,7 @@ func OpenBlob(text string, secret string, limit int) ([]byte, error) {
 }
 
 // LooksSealedBlob is the check `deliver` makes before it points the next run at a blob it cannot
-// open: the right shape and size, so a model cannot hand that run arbitrary text.
+// open: the right shape and size.
 func LooksSealedBlob(text string, limit int) bool {
 	text = strings.TrimSpace(text)
 	if text == "" || len(text) > limit {
@@ -100,7 +99,6 @@ func LooksSealedBlob(text string, limit int) bool {
 	return ok
 }
 
-// isHex64 is a SHA-256 HMAC as hex: 64 lower-case hex digits.
 func isHex64(s string) bool {
 	if len(s) != 64 {
 		return false

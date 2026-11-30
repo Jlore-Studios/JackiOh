@@ -190,7 +190,18 @@ export default function OwnedCards({
   const ownedTotal = completions.reduce((sum, set) => sum + set.owned, 0);
   const total = completions.reduce((sum, set) => sum + set.total, 0);
   const activeFilters =
-    filter.sets.size + filter.costs.size + filter.types.size + filter.tags.size + filter.keywords.size + filter.rarities.size + (ownership === "all" ? 0 : 1);
+    filter.sets.size +
+    filter.costs.size +
+    filter.types.size +
+    filter.tags.size +
+    filter.keywords.size +
+    filter.rarities.size +
+    filter.excludedSets.size +
+    filter.excludedTypes.size +
+    filter.excludedTags.size +
+    filter.excludedKeywords.size +
+    filter.excludedRarities.size +
+    (ownership === "all" ? 0 : 1);
   // `held` names a card's ownership in the grid below; the tokens are `tokens`.
   const [tokens, setTokens] = useHeldTokens(completions.some((set) => set.owned < set.total) ? token : null);
   const shownCards = completions.flatMap((set) => set.cards);

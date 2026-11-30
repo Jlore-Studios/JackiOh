@@ -257,6 +257,9 @@ out of the PR smoke list and runs in the daily super run. The spec keeps the cli
 requests out of Cypress's Command Log (`cy.intercept(…, { log: false })`, #3712): the voice
 prefetch fetches every line's bytes, and each logged request re-renders Cypress's reporter on the
 page's own main thread, which the idle window counted as the board's long tasks.
+R5390000: the spec's loop phase keeps its injected busy loop on after its window until the effects
+director has shed a stage, polling the page root's `data-fx-shed` (`waitForShedStage`, up to
+`FRAME_PROBE_SHED_WAIT_SECONDS`), and fails if the stage stays below `SHED_LOOPS`.
 
 ```
 pnpm --dir e2e probe:frames            # build the e2e client, serve it on :4173, run spec 50

@@ -1,4 +1,4 @@
-// The effects layer's contract (docs/polish/1-animations.md, Surface S1).
+// The effects layer's contract (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, Surface S1).
 
 import type { CardType, GameEvent, KeywordKind, PlayerId, PlayerView, Rarity, Row, Tag } from "@jackioh/shared";
 import type { ArtPlane } from "../cards/art/pictures.ts";
@@ -602,6 +602,8 @@ export type FxPlanEnv = {
 };
 
 export type FxFrameSource = { request(callback: (timestampMs: number) => void): number; cancel(handle: number): void };
+/** R5390000: the timer the director's steady-state sampling uses (the layer's `setTimeout`/`clearTimeout`); a test's fake fires it by hand. */
+export type FxTimers = { set(callback: () => void, ms: number): number; clear(handle: number): void };
 export type FxVisibility = { hidden(): boolean; subscribe(listener: () => void): () => void };
 export type FxShakeOffset = { x: number; y: number; angle: number };
 /** Where the shake goes. The default writes CSS `translate`/`rotate` on the board (S8). */

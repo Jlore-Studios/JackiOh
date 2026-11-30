@@ -78,14 +78,16 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // Universe's and the Stinkyscape Golem's signatures, which were `none`. R3405001: Meditative's six
     // signatures that were `none` (Jade Beauty, AI Girlfriend, Keymaster Keenus, Mayor Medinamogger, Prison,
     // Jlockeed's Headquarters). R3399000: Classic+'s 104 (its eight tokens printed Legendary or Mythic that were
-    // `none` are signatures now). R3395000: Tylannt's, Paragon Mk2's and Siva 2's signatures, which were `none`
+    // `none` are signatures now). R3395000: Tylannt's, Paragon mk2's and Siva 2's signatures, which were `none`
     // (Stinkyscape 001 to 090's 97). Stinkyscape+'s 142 at its release (#3596): 131 cards and 11 tokens.
     // #4440: S+ #4.1 Profe Yates Prime. #4577: the held Infinite Assault set's first 21 (its 26 entries less
     // the five that are `none`), which the gallery plays as it plays every table entry.
     // #4602: the foundation's 229, less the 32 that are `none` (tokens and keyword-only cards), so the
     // gallery plays 1033. R4596000: Bastion.exe, which was `none`, boots onto the board now: 1034. #4783:
     // Meltdown, whose only hook left is an attack's, which marks nothing, is `none` (R4783023): 1033.
-    expect(cards).toHaveLength(1033);
+    // R5264500: the held Felinors vs Humans set's 190 (its 232 entries less the 42 that are `none`): 1223.
+    // R5382009: Plagiarized: Spark Plug's mana comes as it attacks, which takes no hook marker, so it is `none`: 1222.
+    expect(cards).toHaveLength(1222);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });

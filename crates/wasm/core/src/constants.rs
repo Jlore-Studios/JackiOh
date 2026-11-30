@@ -44,6 +44,7 @@ macro_rules! shared_constants {
         $callback!(
             $($args)*
             MS_PER_SECOND, SERIES_WINS_NEEDED, SERIES_MAX_GAMES, SERIES_PICK_SECONDS, TEMPORARY_LAST_COUNT,
+            TAG_SHORT_FROM_CHIPS, TAG_SHORT_MAX_CHARS, TAG_ROW_MOST_CHIPS,
             GLITCH_SEED, GLITCH_SWAP_IN, GLITCH_MARK_IN, GLITCH_ODDS_SCALE, TURN_CLOCK_SECONDS,
             PROMPT_CLOCK_SECONDS, MULLIGAN_CLOCK_SECONDS, DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES,
             MATCH_SERVER_ACTION_RETRY_MS, BOT_WRITE_RETRY_MS, AIM_RELAY_INTERVAL_MS, REMATCH_OFFER_TTL_MS,
@@ -150,6 +151,9 @@ pub fn constants() -> Result<String, String> {
     // R1420, R3114000: the sets that ship, read from the set table, which `engineConfig.ts` holds
     // beside the config constants.
     put(&mut all, "SHIPPED_SETS", &jackioh_engine::SHIPPED_SETS)?;
+    // R674, R1857001, R5497000: the cards only a rule makes, which `engineConfig.ts` holds beside the
+    // config constants.
+    put(&mut all, "RULE_MADE_DEF_IDS", &jackioh_engine::RULE_MADE_DEF_IDS)?;
     shared_constants!(put_shared(all;));
     to_json(&Value::Object(all))
 }

@@ -33,7 +33,8 @@ pub const EXTRA_TURN_MODIFIER_ID: &str = "extraTurns";
 /// R62's delayed stage: a delayed effect's step (one `effects::delay::run_engine_delayed` declined) or a
 /// rest-of-game effect (R458), re-entered as `controller`. R5189000: each is a run of its own, marked
 /// `delayed` before its effects; a rest-of-game effect has no card, so its marker names its definition
-/// alone (`sourceId` `""`). The engine's own delayed kinds never come here, so they are never marked.
+/// alone (`sourceId` `""`), withheld where only a hidden card holds it (`hook_marks::mark_cardless_hook`).
+/// The engine's own delayed kinds never come here, so they are never marked.
 fn run_resume_for(sink: &mut EngineSink, resume: &Resume, controller: PlayerId) {
     let _ = crate::prompts::run_resume(
         sink,
@@ -309,6 +310,15 @@ pub fn start_turn(sink: &mut EngineSink, player: PlayerId) {
 /// R845 (Meditative #19.1): one turn's start, extra or not. An extra turn is a whole §2.2 turn —
 /// the count grows, the refresh runs (lost or not), and every stage after it follows.
 fn begin_turn(sink: &mut EngineSink, player: PlayerId, extra: bool) {
+    // R5432000: what a turn's start pushes is the game's, in the fuzz monitor's run record.
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    begin_turn_now(sink, player, extra);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Turn);
+}
+
+fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     sink.state.active = player;
     sink.state.turn += 1;
     sink.state.phase = Phase::Start;
@@ -631,8 +641,14 @@ fn cleanup(sink: &mut EngineSink, player: PlayerId) {
     crate::freeze::thaw_at_cleanup(sink, player);
     // R3548002: then the Warhero Tokens' game-wide worth grows, once any has been minted.
     crate::warhero::grow_at_cleanup(sink);
+    // R5237002: kept only in a game holding a Felinors vs Humans card, so no other game's hash moves.
+    let keeps_float = crate::recursion_log::fvh_kept(sink.state);
     let side = &mut sink.state.players[player];
     side.turn_log.unspent_at_end = Some(side.mana.current);
+    // R5237002: and the Float `query::float_last_turn` reads through their next turn, never reset.
+    if keeps_float {
+        side.last_float = Some(side.mana.current);
+    }
     let handed_over = side.ai_turn;
     if handed_over {
         crate::traps::end_handed_over_turn(sink);
@@ -696,6 +712,15 @@ fn owe_end_of_turn(sink: &mut EngineSink, player: PlayerId, step: &str, due_befo
 /// cleanup, the turn cap. Each stage stops at a pause and owes the rest to `state.work`, so no delayed
 /// effect resolves inside an unfinished window and cleanup never closes the log before its last traps.
 pub fn end_turn(sink: &mut EngineSink) {
+    // R5432000: what a turn's end pushes is the game's, in the fuzz monitor's run record.
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    end_turn_now(sink);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Turn);
+}
+
+fn end_turn_now(sink: &mut EngineSink) {
     let player = sink.state.active;
     sink.state.phase = Phase::End;
 

@@ -14,11 +14,17 @@ On GitHub's runners since #3740 (two, five since 2026-11-26), `gather.yml` plays
 `stats --series gather` on the newest version on `main`, game `n` of run `r` being
 `gather:<(r - 1) × 100,000 + n>` and each of a run's five parts playing its own fifth of that range, while the repository variable `GATHER_ON_PATCH` is
 `true`. Each part plays five hours (`GATHER_HOURS`) in one `stats --out-every` that `timeout` stops at
-the deadline, and files its games as totals only into both projects' databases 250 to a file
-(`GATHER_FILE_GAMES`), each file as soon as all its games have finished, through
-`training/file-records.sh` (R1976000, R1933001), so the newest version's figures grow every few
-minutes (each file rewrites most of the version's card totals however few its games, so a file holds
-about half an hour of a part's games: at 50 a file staging ran through its Disk IO budget). Every part stops at the same deadline, so no run waits on a part that stopped early, and a
+the deadline, and writes its games 250 to a file (`GATHER_FILE_GAMES`), each file as soon as all its
+games have finished, kept as the run's artifact. It files nothing itself. Once a day
+`gather-production.yml` joins the files of each UTC day that is over (a run belongs to the day it
+started on, and a day waits until every run that started on it has ended) and files each version's
+games as totals only into both databases, one `stats-import --totals-only --batch-name
+gather-day:<day>:<version>` a database, through `training/file-day.sh` (R5363000, R1976000,
+R1933001): each batch rewrites most of the version's card totals however few its games, so 50 games to
+a batch ran staging through its Disk IO budget (R5274000), and a day to a batch rewrites them once.
+Both figures are a day behind at most. Runs from before R5363000 were filed as they played into staging
+and, from R5335000, a run to a batch into production (`training/file-production.sh`), which the filing
+still does for the production batches of those runs. Every part stops at the same deadline, so no run waits on a part that stopped early, and a
 slow game holds back only its own file (#5175); each run starts the next as it ends. Until #3740 it played 5,000 games of each new patch or set (never a
 micro) once, on the owner's PC, and until 2026-11-04 the training box ran it too (`loop.sh gather`,
 which #4701 removed).
@@ -52,7 +58,8 @@ which #4701 removed).
 
 ## What it leaves
 
-- Both projects' card statistics, as totals: no row per game (`stats-import --totals-only`, R1976000).
+- Both projects' card statistics, as totals: no row per game (`stats-import --totals-only`, R1976000),
+  once a day, a day and a version to a batch (R5363000).
 - Each file's records, a `GameRecord` per line, kept as the run's artifact `gather-<run>-<part>`
   for `GATHER_RETENTION_DAYS`.
 

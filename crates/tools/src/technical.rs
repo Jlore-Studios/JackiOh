@@ -337,8 +337,12 @@ pub(crate) fn log(root: &Path, range: &str, bodies: &BTreeMap<String, String>) -
         logged.added.push(entry);
     }
     if !logged.added.is_empty() {
-        fs::write(&path, format!("{}\n", serde_json::to_string_pretty(&entries)?))
-            .with_context(|| format!("writing {TECHNICAL_PATH}"))?;
+        // R5289000: a commit a line.
+        fs::write(
+            &path,
+            crate::patches::js::stringify_records(&entries, crate::format_json::TECHNICAL_DEPTH),
+        )
+        .with_context(|| format!("writing {TECHNICAL_PATH}"))?;
     }
     Ok(logged)
 }
@@ -573,6 +577,25 @@ mod tests {
         let wider = log(&repo.0, &format!("{base}^..HEAD"), &BTreeMap::new()).unwrap();
         assert_eq!(wider.added.len(), 1);
         assert!(log(&repo.0, "HEAD", &BTreeMap::new()).is_err());
+    }
+
+    // R5289000: `patches log` writes technical.json a commit a line, never in the two-space form.
+    #[test]
+    fn r5289000_patches_log_writes_a_commit_a_line() {
+        let repo = Repo::new();
+        let (base, _) = four_commits(&repo);
+        log(&repo.0, &format!("{base}..HEAD"), &BTreeMap::new()).unwrap();
+        let text = fs::read_to_string(repo.0.join(TECHNICAL_PATH)).unwrap();
+        assert_eq!(
+            crate::json_layout::layout(&text, crate::format_json::TECHNICAL_DEPTH),
+            text
+        );
+        let parsed = crate::patches::js::parse(&text).unwrap();
+        assert_ne!(
+            text,
+            format!("{}\n", crate::patches::js::stringify_pretty(&parsed))
+        );
+        assert_eq!(text.lines().count(), 5, "`[`, the three commits, `]`");
     }
 
     #[test]

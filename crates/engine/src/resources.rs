@@ -91,6 +91,44 @@ pub fn roll_resource_unique(
     Some(id)
 }
 
+/// R5382003: a rarity's rank, Common lowest and Mythic highest (`PrintedRarity::ALL`'s order).
+fn rarity_rank(state: &GameState, def_id: Option<&str>) -> Option<usize> {
+    let rarity = def_id.and_then(|id| resource_rarity(state, id))?;
+    PrintedRarity::ALL.iter().position(|each| *each == rarity)
+}
+
+/// R5382003 (Stinkyscape #64 to #66, the Miners mk3 to mk5, since issue #5382): a Resource rolled as
+/// `roll_resource_unique` rolls it, Lucky X rolling X more times (§6.1) and keeping the rarest, the
+/// earlier roll on a tie; below 0, keeping the commonest. Each roll reads the run's tally as it was, and
+/// only the kept one counts in it (R3563000). With no Lucky it is the one roll.
+pub fn roll_resource_lucky(
+    state: &GameState,
+    rng: &mut Rng,
+    pool: Option<&[String]>,
+    tally: &mut DrawTally,
+    lucky: i32,
+) -> Option<String> {
+    if lucky == 0 {
+        return roll_resource_unique(state, rng, pool, tally);
+    }
+    let seen = tally.clone();
+    let kept = rng.lucky(
+        lucky,
+        |rng| roll_resource_unique(state, rng, pool, &mut seen.clone()),
+        |kept, next| {
+            if rarity_rank(state, next.as_deref()) > rarity_rank(state, kept.as_deref()) {
+                next
+            } else {
+                kept
+            }
+        },
+    );
+    if let Some(id) = &kept {
+        record_draw(tally, id);
+    }
+    kept
+}
+
 /// R1840001, R1853002: a whole number drawn uniformly in one face's sell range.
 pub fn draw_sell_price(rng: &mut Rng, price: ResourcePrice) -> i32 {
     price.sell_min + rng.int(price.sell_max.max(price.sell_min) - price.sell_min + 1)
@@ -112,13 +150,7 @@ pub fn sell_price(state: &GameState, rng: &mut Rng, card: &CardInstance) -> i32 
     let price = match find_def(Some(state), &card.def_id).and_then(|def| def.resource) {
         Some(resource) if card.radiant => resource.radiant,
         Some(resource) => resource.base,
-        None if pays_credits_like_a_resource(card) => {
-            if card.radiant {
-                HAND_SALE_RADIANT_PRICE
-            } else {
-                HAND_SALE_PRICE
-            }
-        }
+        None if pays_credits_like_a_resource(card) => hand_sale_price(card.radiant),
         None => return 0,
     };
     draw_sell_price(rng, price)
@@ -167,10 +199,28 @@ pub fn is_resource_card(state: &GameState, card: &CardInstance) -> bool {
 /// `StaticFlags.pays_credits` (Stinkyscape #89 Spice). Read off its registered face, as a Resource is
 /// read off its definition (`is_resource_card`), so a Vanilla one pays as a Vanilla Resource does.
 pub fn pays_credits_like_a_resource(card: &CardInstance) -> bool {
-    crate::scripts::registered_entry(&card.def_id).is_some_and(|entry| {
-        let face = if card.radiant { &entry.radiant } else { &entry.base };
+    face_pays_credits(&card.def_id, card.radiant)
+}
+
+/// R4410000, R5524000: whether the face of `def_id` shown (`radiant`) sets `StaticFlags.pays_credits`,
+/// read off its registered script: what `pays_credits_like_a_resource` asks of a card, asked of a
+/// definition, so a face that prints the card (R5524000) needs no instance.
+pub fn face_pays_credits(def_id: &str, radiant: bool) -> bool {
+    crate::scripts::registered_entry(def_id).is_some_and(|entry| {
+        let face = if radiant { &entry.radiant } else { &entry.base };
         face.flags().pays_credits == Some(true)
     })
+}
+
+/// R4410000, R5524000: the range a `paysCredits` face's Credits are drawn in, `HAND_SALE_PRICE` on the
+/// base face and `HAND_SALE_RADIANT_PRICE` on the Radiant one: what its play or discard pays while the
+/// Marketplace is closed, and what its face prints (R5524000).
+pub const fn hand_sale_price(radiant: bool) -> ResourcePrice {
+    if radiant {
+        HAND_SALE_RADIANT_PRICE
+    } else {
+        HAND_SALE_PRICE
+    }
 }
 
 /// R2250001: a Resource `player` played or discarded from their hand pays them its Credits

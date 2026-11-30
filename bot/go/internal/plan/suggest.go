@@ -29,15 +29,13 @@ func OpenSuggestionCount(ctx *hctx.Context) int {
 	return count
 }
 
-// SuggestionsDue is how many suggestions a survey may open now: 0 when none is due or the cap
-// is full. One is due when asked for, or while the excess compute stands at
-// `suggestions.spare_lanes` or more (`spare`, `SpareTotal`, #3659) and has for
-// `suggestions.idle_minutes` (#797: `suggest.idle_since`, kept by `note_idle`).
+// SuggestionsDue is how many suggestions a survey may open now: 0 when none is due or the cap is full. One is
+// due when asked for, or while the excess compute stands at `suggestions.spare_lanes` or more (`SpareTotal`,
+// #3659) and has for `suggestions.idle_minutes` (#797: `suggest.idle_since`, kept by `note_idle`).
 //
-// Several run at once (#4026), one an area of `suggestions.areas`: one more starts while an area
-// is free, and the room under `suggestions.max_open` that the running surveys have not claimed is
-// shared out among the surveys the spare lanes and the free areas let start now, so the first of
-// them does not take it all. A forced one (`/harness suggest --force`) starts whatever runs.
+// Several run at once (#4026), one an area of `suggestions.areas`: one more starts while an area is free, and
+// the room under `suggestions.max_open` that the running surveys have not claimed is shared out among the
+// surveys that may start now, so the first does not take it all.
 func SuggestionsDue(ctx *hctx.Context, state *pyjson.Object, force bool /* = False */, spare int) int {
 	cfg := ctx.Cfg
 	if !cfg.SuggestionsEnabled {
@@ -68,11 +66,10 @@ func SuggestionsDue(ctx *hctx.Context, state *pyjson.Object, force bool /* = Fal
 	return (room + starting - 1) / starting
 }
 
-// NoteIdle keeps the clock a survey waits on (#797): `suggest.idle_since` is when the excess
-// compute last reached `suggestions.spare_lanes`, the queue holding nothing a free lane could start
-// (`Peek.idle`, #3659), and goes when it drops under that again. The sweep calls this every tick,
-// writing only when it changes; a survey claimed restarts it (`suggestion_plan`). Bookkeeping, so
-// it reports nothing.
+// NoteIdle keeps the clock a survey waits on (#797): `suggest.idle_since` is when the excess compute last
+// reached `suggestions.spare_lanes`, the queue holding nothing a free lane could start (`Peek.idle`, #3659),
+// and goes when it drops under that again. The sweep calls this every tick, writing only when it changes; a
+// survey claimed restarts it.
 func NoteIdle(ctx *hctx.Context, idle bool) {
 	if !ctx.Cfg.SuggestionsEnabled {
 		return
@@ -91,8 +88,8 @@ func NoteIdle(ctx *hctx.Context, idle bool) {
 	}, "idle clock")
 }
 
-// SuggestionPlan is plan.suggestion_plan: claim a survey, on a spare lane (#4026) and the next
-// free area, for its share of the room (`SuggestionsDue`).
+// SuggestionPlan is plan.suggestion_plan: claim a survey, on a spare lane (#4026) and the next free area, for
+// its share of the room (`SuggestionsDue`).
 func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string /* = "" */) *pyjson.Object {
 	cfg := ctx.Cfg
 	state := ctx.Store.Load()
@@ -126,8 +123,6 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 	}
 	previous := state.Obj("suggest")
 	wasRequested := previous.Truthy("requested")
-	// The suggestions people closed unbuilt join the log of those that came to nothing (#797),
-	// however long ago: the list above is only the latest issues.
 	closed := filter(ctx.GH.ListIssues(config.LabelSuggestion, "closed", 300, ""),
 		func(i *pyjson.Object) bool { return !i.Has("pull_request") })
 
@@ -137,16 +132,20 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 	if free := freeAreas(cfg, state, surveys); len(free) > 0 {
 		area = &free[0]
 	}
+	leftovers := Unjudged(ctx, RejudgeClaimed(surveys))
+	claims := []any{}
+	for _, l := range leftovers {
+		claims = append(claims, l.Int("number"))
+	}
 	var taken []string
 	state = ctx.Store.Update(func(s *pyjson.Object) any {
 		declined.Sync(s, closed, clock.ISO(ctx.Now()))
-		// The idle clock starts again (#797): the next survey waits for another idle spell.
 		suggest := s.Obj("suggest")
 		suggest.Update(pyjson.New("last_run", clock.ISO(ctx.Now()), "requested", false,
 			"idle_since", clock.ISO(ctx.Now())))
 		taken = asks.PopWaiting(suggest)
 		record := pyjson.New("provider", provider.ID, "run_id", cfg.RunID, "count", count,
-			"last_run", clock.ISO(ctx.Now()), "taken_asks", pyjson.ListOf(taken))
+			"last_run", clock.ISO(ctx.Now()), "taken_asks", pyjson.ListOf(taken), "rejudge", claims)
 		if area != nil {
 			record.Set("area", area.ID)
 			suggest.Set("last_area", area.ID)
@@ -172,10 +171,8 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 		"area_focus", nil,
 		"existing", prompts.Data(existing, "Existing issues and pull requests"),
 		"declined", prompts.Data(declined.Lines(state), "Suggestions that came to nothing"),
-		// The judge's rolling window (`suggestions.auto_approve.window`, `prompts/judge.md`).
 		"decided", prompts.Data(declined.DecidedLines(state, cfg.AutoApprove.Window), "Recent decisions on suggestions"),
-		// The open suggestions an earlier judge never answered, judged first (#5104, `Unjudged`).
-		"rejudge", pyjson.ListOf(Unjudged(ctx)),
+		"rejudge", pyjson.ListOf(leftovers),
 		"forced", force,
 		"was_requested", wasRequested,
 		"previous_last_run", previous.Get("last_run"),

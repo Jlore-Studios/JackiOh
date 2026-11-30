@@ -393,6 +393,13 @@ pub fn lethal_hit_window(
                 continue;
             }
             let fired = fire(sink, &mut cand);
+            // R5453000: I18 learns this replacement answered (testkit::seams).
+            #[cfg(feature = "testkit")]
+            crate::testkit::seams::record_hook_run(
+                sink,
+                &cand.card.id,
+                crate::testkit::seams::HookRunKind::LethalHit,
+            );
             let record = ReplacementRecord {
                 event: event.clone(),
                 redirected_to: None,
@@ -431,6 +438,13 @@ pub fn lethal_hit_window(
                 }
             };
         let fired = fire(sink, &mut cand);
+        // R5453000: I18 learns this replacement answered (testkit::seams).
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::record_hook_run(
+            sink,
+            &cand.card.id,
+            crate::testkit::seams::HookRunKind::LethalHit,
+        );
         let to_id = crate::reduce::attack_target_id(&destination);
         sink.events.push(GameEvent::Redirected {
             what: RedirectWhat::Damage,
@@ -661,6 +675,13 @@ pub fn would_die_window(
             continue;
         };
         let fired = fire(sink, &mut cand);
+        // R5453000: I18 learns this replacement answered (testkit::seams).
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::record_hook_run(
+            sink,
+            &cand.card.id,
+            crate::testkit::seams::HookRunKind::WouldDie,
+        );
         if def.instead.resolve_first == Some(true) {
             resolved_first.push(cand.card.id.clone());
             let record = ReplacementRecord {

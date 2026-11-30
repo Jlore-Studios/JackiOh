@@ -12,73 +12,70 @@ import (
 )
 
 // The tuning suggestions (#2749, section 15): what the history says about the limits in
-// `.harness/providers.json` and the hold in `.harness/config.json`, as a table of `subscription |
-// key | now | suggested | the evidence`. Computed, never applied: nothing here writes a file, and a
-// person edits providers.json. "Now" is the config as the loop loaded it. One function per rule,
-// each reading the facts it names and returning nil when its threshold is not met; every threshold
-// is named here, once (CLAUDE.md rule 9).
+// `.harness/providers.json` and the hold in `.harness/config.json`, as a table of `subscription | key | now |
+// suggested | the evidence`. One function per rule, each returning nil when its threshold is not met; every
+// threshold is named here, once (CLAUDE.md rule 9).
 
-// The thresholds.
 var (
-	// SuggestDays is how far back a rule reads, unless it says otherwise: two weeks.
-	SuggestDays = 14
-	// SuggestMinSessions is the fewest closed sessions a rule over sessions reads before it says
-	// anything: fewer are chance.
+	SuggestDays        = 14
 	SuggestMinSessions = 4
 
-	// A 5-hour cap may go up `CapRaisePoints` when it was hit, with work queued for the account, in
-	// at least `CapHitShare` of its sessions over `SuggestDays`, and its readings rose outside the
-	// bot's runs by no more than `ReserveUnusedPoints` (nobody used the reserve the cap keeps).
+	// A 5-hour cap may go up `CapRaisePoints` when it was hit, with work queued for the account, in at least
+	// `CapHitShare` of its sessions over `SuggestDays`, and its readings rose outside the bot's runs by no more
+	// than `ReserveUnusedPoints` (nobody used the reserve the cap keeps).
 	CapRaisePoints      = 10.0
 	CapHitShare         = 0.5
 	ReserveUnusedPoints = 0.0
-	// CapStep is what a lowered 5-hour cap is rounded down to a multiple of, in points.
-	CapStep = 5.0
+	CapStep             = 5.0
 
-	// A 5-hour cap, or the lanes, should come down when the week is on course to pass its weekly
-	// cap (or 100%) before its reset: the trend of the last `ProjectSpan` of its readings in this
-	// week, read over at least `ProjectMinSpan`, projected to the reset.
+	// A 5-hour cap, or the lanes, should come down when the week is on course to pass its weekly cap (or 100%)
+	// before its reset: the trend of the last `ProjectSpan` of its readings in this week, read over at least
+	// `ProjectMinSpan`, projected to the reset.
 	ProjectSpan    = 3 * 24 * time.Hour
 	ProjectMinSpan = 12 * time.Hour
 
-	// Two lanes may be too many when the second lane's runs pushed a session past its cap by more
-	// than `providers.LastHourSlack` in `LaneSessions` or more sessions within `LaneWeek`.
+	// Two lanes may be too many when the second lane's runs pushed a session past its cap by more than
+	// `providers.LastHourSlack` in `LaneSessions` or more sessions within `LaneWeek`.
 	LaneSessions = 3
 	LaneWeek     = 7 * 24 * time.Hour
 
-	// `start_headroom` may be too small when, of the runs (at least `HeadroomMinRuns`) that started
-	// inside it over `SuggestDays`, more than `HeadroomCutShare` were cut off at the 5-hour cap
-	// within `HeadroomCutMinutes` of their start; it may go up `HeadroomStep` points.
+	// `start_headroom` may be too small when, of the runs (at least `HeadroomMinRuns`) that started inside it
+	// over `SuggestDays`, more than `HeadroomCutShare` were cut off at the 5-hour cap within `HeadroomCutMinutes`
+	// of their start; it may go up `HeadroomStep` points.
 	HeadroomCutMinutes = 10.0
 	HeadroomCutShare   = 0.5
 	HeadroomMinRuns    = 4
 	HeadroomStep       = 5.0
 
-	// `last_hour` is being wasted when, in `LastHourWastedSessions` or more sessions over
-	// `SuggestDays`, its last hour lifted the cap while work was queued for it and no run of it went
-	// (its usage rose less than `RisePoints` in that hour): a routing problem, not a cap.
+	// `last_hour` is being wasted when, in `LastHourWastedSessions` or more sessions over `SuggestDays`, its last
+	// hour lifted the cap while work was queued for it and no run of it went (its usage rose less than
+	// `RisePoints` in that hour): a routing problem, not a cap.
 	LastHourWastedSessions = 3
 
-	// `hold_minutes` needs moving when, over at least `HoldMinHolds` holds in `SuggestDays`, held
-	// items waited longer (the median hold) than a handed-off item waited to start (its runs' median
-	// `queue_wait_min`), or more than `HoldRanOutShare` of the holds ran out.
+	// `hold_minutes` needs moving when, over at least `HoldMinHolds` holds in `SuggestDays`, held items waited
+	// longer (the median hold) than a handed-off item waited to start (its runs' median `queue_wait_min`), or
+	// more than `HoldRanOutShare` of the holds ran out.
 	HoldMinHolds    = 4
 	HoldRanOutShare = 0.5
-	// HoldStep is what a suggested `hold_minutes` is rounded up to a multiple of, in minutes.
-	HoldStep = 5.0
+	HoldStep        = 5.0
 
-	// The plan load may need to move when a medium subscription reached its weekly cap before day
-	// `PlanLoadDay` of its week in `PlanLoadWeeks` closed weeks running (its plans back to Opus), or,
-	// planning nothing, left at least `PlanLoadSpare` percent of its week unused in as many (plans
-	// to it).
+	// The plan load may need to move when a medium subscription reached its weekly cap before day `PlanLoadDay`
+	// of its week in `PlanLoadWeeks` closed weeks running (its plans back to Opus), or, planning nothing, left at
+	// least `PlanLoadSpare` percent of its week unused in as many (plans to it).
 	PlanLoadDay   = 6
 	PlanLoadWeeks = 2
 	PlanLoadSpare = 50.0
+
+	// A `run_costs` entry (#5337) may move when, over `SuggestDays`, at least `RunCostMinRuns` runs of its role
+	// and difficulty ran alone on their account and were not cut off, and the `RunCostPercentile` of the 5-hour
+	// share they spent is `RunCostStepPoints` or more from it.
+	RunCostMinRuns    = 10
+	RunCostPercentile = 0.75
+	RunCostStepPoints = 5.0
 )
 
-// Suggestion is one row of the table: the subscription it is about ("" for the pool's or the
-// config's own), the key (`limits.five_hour`, or `hold_minutes (config.json)`), its value now as
-// loaded, the suggested one, and the evidence.
+// Suggestion is one row of the table: the subscription it is about ("" for the pool's or the config's own),
+// the key, its value now as loaded, the suggested one, and the evidence.
 type Suggestion struct {
 	Subscription string
 	Key          string
@@ -87,8 +84,8 @@ type Suggestion struct {
 	Evidence     string
 }
 
-// Suggestions is every rule's suggestion, the subscriptions' in the issue's order of them, then
-// the pool's. Computed once per facts.
+// Suggestions is every rule's suggestion, the subscriptions' in the issue's order of them, then the pool's.
+// Computed once per facts.
 func Suggestions(ctx *hctx.Context, f *Facts) []*Suggestion {
 	x := f.of()
 	if x.suggested != nil {
@@ -106,34 +103,28 @@ func Suggestions(ctx *hctx.Context, f *Facts) []*Suggestion {
 	if s := SuggestHoldMinutes(ctx, f); s != nil {
 		out = append(out, s)
 	}
+	out = append(out, SuggestRunCosts(ctx, f)...)
 	x.suggested = out
 	return out
 }
 
-// days is `n` days.
 func days(n int) time.Duration { return time.Duration(n) * 24 * time.Hour }
 
-// share is a providers.json share as percent points.
 func share(v float64) float64 { return round1(v * 100) }
 
-// pctText is percent points as `70%`.
 func pctText(v float64) string { return N(round1(v)).String() + "%" }
 
-// sessionsSince is `p`'s sessions that reset in [from, now).
 func sessionsSince(f *Facts, id string, from time.Time) []*Session {
 	return since(f.of().sessions[id], func(s *Session) time.Time { return s.ResetAt }, from)
 }
 
-// runsSince is `id`'s runs that ended at or after `from`.
 func runsSince(f *Facts, id string, from time.Time) []*Run {
 	return since(f.of().runs[id], func(r *Run) time.Time { return r.EndedAt }, from)
 }
 
-// SuggestRaiseCap: a 5-hour cap may go up `CapRaisePoints` when the account hit it, with work
-// queued for it, in at least `CapHitShare` of its sessions over `SuggestDays`, and no reading rose
-// outside the bot's runs (`RisesOutside`): the reserve the cap keeps went unused. The cap it hit
-// is its `off_hours` one when most of those sessions held that, else its own; it goes no higher
-// than its hard cap, or 100%.
+// SuggestRaiseCap: a 5-hour cap may go up `CapRaisePoints` when the account hit it, with work queued for it,
+// in at least `CapHitShare` of its sessions over `SuggestDays`, and no reading rose outside the bot's runs
+// (`RisesOutside`).
 func SuggestRaiseCap(ctx *hctx.Context, f *Facts, p *providers.Provider) *Suggestion {
 	if p.Limits.Mode != "caps" {
 		return nil
@@ -179,13 +170,12 @@ func SuggestRaiseCap(ctx *hctx.Context, f *Facts, p *providers.Provider) *Sugges
 			"reading rose outside the bot's runs: nobody used the reserve", len(hit), len(sessions), SuggestDays)}
 }
 
-// SuggestWeekPace: a 5-hour cap, or the lanes, should come down when the week is on course to pass
-// its weekly cap in force (or 100%) before it resets: the least-squares trend of the week's
-// readings over the last `ProjectSpan` (at least `ProjectMinSpan` of them), projected from the
-// newest to the reset. The suggestion scales by the share of that pace the cap leaves room for:
-// its lanes when it has more than one of its own, else its 5-hour cap (100% when it has none),
-// rounded down to `CapStep`; a subscription with no 5-hour reading, which no 5-hour cap holds, its
-// budget of model minutes in a rolling 5 hours (`five_hour_minutes`), from its runs' pace.
+// SuggestWeekPace: a 5-hour cap, or the lanes, should come down when the week is on course to pass its weekly
+// cap in force (or 100%) before it resets: the least-squares trend of the week's readings over the last
+// `ProjectSpan`, projected from the newest to the reset. The suggestion scales by the share of that pace the
+// cap leaves room for: its lanes when it has more than one of its own, else its 5-hour cap (100% when it has
+// none), rounded down to `CapStep`; a subscription with no 5-hour reading, its budget of model minutes in a
+// rolling 5 hours (`five_hour_minutes`), from its runs' pace.
 func SuggestWeekPace(ctx *hctx.Context, f *Facts, p *providers.Provider) *Suggestion {
 	var newest *Reading
 	for _, r := range f.of().readings[p.ID] {
@@ -239,8 +229,8 @@ func SuggestWeekPace(ctx *hctx.Context, f *Facts, p *providers.Provider) *Sugges
 		read5h = read5h || r.Util5h.OK
 	}
 	if !read5h {
-		// No 5-hour reading (agy's and Codex's `/usage` read the week alone), so no 5-hour cap can
-		// hold it: a budget of model minutes in a rolling 5 hours can, at its pace's share.
+		// No 5-hour reading (agy's and Codex's `/usage` read the week alone), so no 5-hour cap can hold it: a budget
+		// of model minutes in a rolling 5 hours can, at its pace's share.
 		spent := 0.0
 		for _, run := range runsSince(f, p.ID, from) {
 			spent += run.ModelMinutes.V
@@ -275,11 +265,9 @@ func SuggestWeekPace(ctx *hctx.Context, f *Facts, p *providers.Provider) *Sugges
 		Evidence: evidence}
 }
 
-// SuggestFewerLanes: two lanes may be too many when, in `LaneSessions` or more sessions that reset
-// in the last `LaneWeek`, the account went more than `providers.LastHourSlack` past its cap
-// (`overshoot_max`) while two of its runs went at once (a tick of the session with two lanes or
-// runs held). Its lanes are `lanes_by_cap`'s for an account that rule decides (every such
-// account's), else its own `lanes`.
+// SuggestFewerLanes: two lanes may be too many when, in `LaneSessions` or more sessions that reset in the last
+// `LaneWeek`, the account went more than `providers.LastHourSlack` past its cap (`overshoot_max`) while two of
+// its runs went at once.
 func SuggestFewerLanes(ctx *hctx.Context, f *Facts, p *providers.Provider) *Suggestion {
 	lanes, key := p.Lanes, "lanes"
 	if rule := ctx.Cfg.Pool.LanesByCap; rule.Matches(p) {
@@ -317,10 +305,10 @@ func SuggestFewerLanes(ctx *hctx.Context, f *Facts, p *providers.Provider) *Sugg
 		Evidence: evidence}
 }
 
-// SuggestHeadroom: `start_headroom` may be too small when, of the account's runs over
-// `SuggestDays` that started inside it (their first 5-hour reading within the headroom of the cap
-// in force on it; at least `HeadroomMinRuns` of them), more than `HeadroomCutShare` were cut off at
-// the 5-hour cap within `HeadroomCutMinutes` of their start.
+// SuggestHeadroom: `start_headroom` may be too small when, of the account's runs over `SuggestDays` that
+// started inside it (their first 5-hour reading within the headroom of the cap in force; at least
+// `HeadroomMinRuns`), more than `HeadroomCutShare` were cut off at the 5-hour cap within `HeadroomCutMinutes`
+// of their start.
 func SuggestHeadroom(ctx *hctx.Context, f *Facts, p *providers.Provider) *Suggestion {
 	headroom := capOf(p.Limits.Headroom, "five_hour")
 	if !headroom.OK || headroom.V <= 0 {
@@ -350,11 +338,10 @@ func SuggestHeadroom(ctx *hctx.Context, f *Facts, p *providers.Provider) *Sugges
 			"at it within %s minutes", cut, inside, pctText(headroom.V), SuggestDays, N(HeadroomCutMinutes).String())}
 }
 
-// SuggestLastHour: `last_hour` is being wasted when, in `LastHourWastedSessions` or more of the
-// account's sessions over `SuggestDays`, a tick of its last hour shows the cap lifted
-// (`last_hour_now`) with work queued for it and no run of it going, and its usage rose less than
-// `RisePoints` in that hour (`last_hour_used`): the work went elsewhere, a routing problem, not a
-// cap.
+// SuggestLastHour: `last_hour` is being wasted when, in `LastHourWastedSessions` or more of the account's
+// sessions over `SuggestDays`, a tick of its last hour shows the cap lifted (`last_hour_now`) with work queued
+// and no run of it going, and its usage rose less than `RisePoints` in that hour (`last_hour_used`): the work
+// went elsewhere, a routing problem, not a cap.
 func SuggestLastHour(ctx *hctx.Context, f *Facts, p *providers.Provider) *Suggestion {
 	if !p.TakesLastHours() {
 		return nil
@@ -381,12 +368,10 @@ func SuggestLastHour(ctx *hctx.Context, f *Facts, p *providers.Provider) *Sugges
 			"and no run of it going, and went unused: a routing problem, not a cap", wasted, SuggestDays)}
 }
 
-// SuggestHoldMinutes: `hold_minutes` (config.json) needs moving when, over at least `HoldMinHolds`
-// holds in `SuggestDays` (`Holds`, from every subscription's ticks), held items waited longer
-// (the median hold) than a handed-off item waited to start (the median `queue_wait_min` of the
-// runs whose item changed hands): down to that wait; or more than `HoldRanOutShare` of the holds
-// ran out: down to the median of the holds that were lifted (0 when none was). Rounded up to
-// `HoldStep`.
+// SuggestHoldMinutes: `hold_minutes` (config.json) needs moving when, over at least `HoldMinHolds` holds in
+// `SuggestDays` (`Holds`), held items waited longer (the median hold) than a handed-off item waited to start
+// (the median `queue_wait_min` of the runs whose item changed hands): down to that wait; or more than
+// `HoldRanOutShare` of the holds ran out: down to the median of the holds that were lifted (0 when none was).
 func SuggestHoldMinutes(ctx *hctx.Context, f *Facts) *Suggestion {
 	if !ctx.Cfg.Holds() {
 		return nil
@@ -444,10 +429,9 @@ func SuggestHoldMinutes(ctx *hctx.Context, f *Facts) *Suggestion {
 		Suggested: N(suggested).String(), Evidence: evidence}
 }
 
-// SuggestPlanLoad: the plan load may need to move when a medium subscription reached its weekly cap
-// before day `PlanLoadDay` of its week in each of its last `PlanLoadWeeks` closed weeks: its plans
-// back to Opus (`plan` out of its `roles`); or the reverse, when it plans nothing and left at least
-// `PlanLoadSpare` percent of each of those weeks unused, never capped.
+// SuggestPlanLoad: the plan load may need to move when a medium subscription reached its weekly cap before day
+// `PlanLoadDay` of its week in each of its last `PlanLoadWeeks` closed weeks: its plans back to Opus; or the
+// reverse, when it plans nothing and left at least `PlanLoadSpare` percent of each of those weeks unused.
 func SuggestPlanLoad(ctx *hctx.Context, f *Facts, p *providers.Provider) *Suggestion {
 	if p.Tier != "medium" {
 		return nil
@@ -485,7 +469,6 @@ func SuggestPlanLoad(ctx *hctx.Context, f *Facts, p *providers.Provider) *Sugges
 	return nil
 }
 
-// weekDay is the day of its week (1 to 7) a closed week first reached its cap, 0 when it never did.
 func weekDay(w *Week) int {
 	if w.FirstCappedAt.IsZero() {
 		return 0
@@ -493,7 +476,6 @@ func weekDay(w *Week) int {
 	return int(w.FirstCappedAt.Sub(w.ResetAt.Add(-WeekSpan)).Hours()/24) + 1
 }
 
-// joinAnd is `a`, `a and b`, `a, b and c`.
 func joinAnd(parts []string) string {
 	switch len(parts) {
 	case 0:
@@ -509,4 +491,75 @@ func joinAnd(parts []string) string {
 		out += part
 	}
 	return out + " and " + parts[len(parts)-1]
+}
+
+// SuggestRunCosts: each `run_costs` entry (#5337) the history has moved away from. Over `SuggestDays`, the
+// runs of its role and difficulty on the subscriptions it holds for that ran alone on their account and were
+// not cut off, with both 5-hour readings and no reset between them: at least `RunCostMinRuns`, the
+// `RunCostPercentile` of the share each spent (`util_5h_end - util_5h_start`) `RunCostStepPoints` or more from
+// the entry.
+func SuggestRunCosts(ctx *hctx.Context, f *Facts) []*Suggestion {
+	costs := ctx.Cfg.Pool.RunCosts
+	if costs == nil {
+		return nil
+	}
+	from := f.Now.Add(-days(SuggestDays))
+	type spent struct{ share, minutes []float64 }
+	seen := map[string]*spent{}
+	for _, p := range subscriptionsOf(ctx, f) {
+		if !costs.Matches(p) {
+			continue
+		}
+		runs := runsSince(f, p.ID, from)
+		for i, run := range runs {
+			if run.StopReason != "" || !run.Util5hStart.OK || !run.Util5hEnd.OK || !run.ModelMinutes.OK ||
+				run.Util5hEnd.V < run.Util5hStart.V {
+				continue
+			}
+			start := run.EndedAt.Add(-time.Duration(run.ModelMinutes.V * float64(time.Minute)))
+			alone := true
+			for j, other := range runs {
+				otherStart := other.EndedAt.Add(-time.Duration(other.ModelMinutes.V * float64(time.Minute)))
+				if j != i && otherStart.Before(run.EndedAt) && other.EndedAt.After(start) {
+					alone = false
+					break
+				}
+			}
+			if !alone {
+				continue
+			}
+			difficulty := run.Difficulty
+			if run.Kind == "suggest" {
+				difficulty = providers.RunCostAny
+			}
+			key := run.Kind + "." + difficulty
+			if seen[key] == nil {
+				seen[key] = &spent{}
+			}
+			seen[key].share = append(seen[key].share, run.Util5hEnd.V-run.Util5hStart.V)
+			seen[key].minutes = append(seen[key].minutes, run.ModelMinutes.V)
+		}
+	}
+	var out []*Suggestion
+	for _, role := range providers.RunCostRoles {
+		byDifficulty := costs.Costs[role]
+		for _, difficulty := range []string{"medium", "hard", providers.RunCostAny} {
+			cost, ok := byDifficulty[difficulty]
+			got := seen[role+"."+difficulty]
+			if !ok || got == nil || len(got.share) < RunCostMinRuns {
+				continue
+			}
+			points, _ := percentile(got.share, RunCostPercentile)
+			minutes, _ := percentile(got.minutes, RunCostPercentile)
+			if math.Abs(points-share(cost.Share)) < RunCostStepPoints {
+				continue
+			}
+			out = append(out, &Suggestion{Key: fmt.Sprintf("run_costs.%s.%s", role, difficulty),
+				Now:       fmt.Sprintf("%s over %s min", pctText(share(cost.Share)), N(round1(cost.Minutes)).String()),
+				Suggested: fmt.Sprintf("%s over %s min", pctText(points), N(math.Ceil(minutes)).String()),
+				Evidence: fmt.Sprintf("the %d runs of it that ran alone and were not cut off over %d days: their "+
+					"%.0fth percentile", len(got.share), SuggestDays, RunCostPercentile*100)})
+		}
+	}
+	return out
 }

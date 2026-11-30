@@ -9,20 +9,17 @@ import (
 	"time"
 )
 
-// ---------------------------------------------------------------------- what the issue reads
-
-// Reach is how far back the usage issue reads the history: the longest any of its sections looks
-// (section 3's four weeks), with a week more, so the oldest week drawn has its start. TicksReach
-// is the ticks' (the largest file): the longest a section over ticks looks (sections 4 and 7's
-// fourteen days, the suggestions').
+// Reach is how far back the usage issue reads the history: the longest any of its sections looks (section 3's
+// four weeks), with a week more. TicksReach is the ticks' (the largest file): the longest a section over ticks
+// looks (fourteen days).
 var (
 	Reach      = 5 * WeekSpan
 	TicksReach = 14 * 24 * time.Hour
 )
 
-// Facts is what the usage issue is drawn from, read once per drawing from a clone of the usage
-// branch (`ReadFacts`) or, in the tests, built from rows: the rows of each kind and the names of
-// the files under `usage/`. Each list may come in any order; the drawing sorts its own copies.
+// Facts is what the usage issue is drawn from, read once per drawing from a clone of the usage branch
+// (`ReadFacts`) or, in the tests, built from rows. Each list may come in any order; the drawing sorts its own
+// copies.
 type Facts struct {
 	Now      time.Time
 	Readings []*Reading
@@ -31,14 +28,13 @@ type Facts struct {
 	Sessions []*Session
 	Weeks    []*Week
 	Runs     []*Run
-	// Files is the names of the files under `usage/` (`readings-2026-11.csv`, …), sorted.
-	Files []string
+	Files    []string
 
 	ix *index
 }
 
-// ReadFacts is the history under `root` (a clone of the usage branch) as of `now`, as far back as
-// the issue draws (`Reach`, `TicksReach`; weeks whole).
+// ReadFacts is the history under `root` as of `now`, as far back as the issue draws (`Reach`, `TicksReach`;
+// weeks whole).
 func ReadFacts(root string, now time.Time) (*Facts, error) {
 	f := &Facts{Now: utc(now)}
 	var err error
@@ -74,24 +70,21 @@ func ReadFacts(root string, now time.Time) (*Facts, error) {
 	return f, nil
 }
 
-// index is the facts by subscription, each list oldest first, and what the sections and the
-// suggestions derive from them more than once: each run's readings, the runs' spans and the
-// rises outside them. Built once, on first use (`Facts.of`).
+// index is the facts by subscription, each list oldest first, and what the sections and the suggestions derive
+// from them more than once. Built once, on first use (`Facts.of`).
 type index struct {
-	readings map[string][]*Reading
-	ticks    map[string][]*Tick
-	runs     map[string][]*Run
-	sessions map[string][]*Session
-	weeks    map[string][]*Week
-	pools    []*PoolTick
-	byRun    map[string][]*Reading
-	spans    map[string][][2]time.Time
-	rises    map[string][]Rise
-	// suggested is `Suggestions`, once drawn.
+	readings  map[string][]*Reading
+	ticks     map[string][]*Tick
+	runs      map[string][]*Run
+	sessions  map[string][]*Session
+	weeks     map[string][]*Week
+	pools     []*PoolTick
+	byRun     map[string][]*Reading
+	spans     map[string][][2]time.Time
+	rises     map[string][]Rise
 	suggested []*Suggestion
 }
 
-// of is the facts' index.
 func (f *Facts) of() *index {
 	if f.ix != nil {
 		return f.ix
@@ -128,25 +121,19 @@ func (f *Facts) of() *index {
 	return x
 }
 
-// sortedBy is a copy of `rows`, sorted stably by `at`.
 func sortedBy[T any](rows []T, at func(T) time.Time) []T {
 	out := append([]T(nil), rows...)
 	sort.SliceStable(out, func(i, j int) bool { return at(out[i]).Before(at(out[j])) })
 	return out
 }
 
-// since is the rows of `rows` (oldest first) at or after `from`.
 func since[T any](rows []T, at func(T) time.Time, from time.Time) []T {
 	i := sort.Search(len(rows), func(i int) bool { return !at(rows[i]).Before(from) })
 	return rows[i:]
 }
 
-// ---------------------------------------------------------------------- runs and rises
-
-// RunSpans is when each subscription's runs were going, by subscription: from a run's first
-// reading (its start ping) to its last, or, for one without two readings of its own, from its
-// model minutes before its end to its end. A run's last reading is its last call's end, and
-// nothing it does after (its delivery) spends the subscription.
+// RunSpans is when each subscription's runs were going: from a run's first reading (its start ping) to its
+// last, or, for one without two readings of its own, from its model minutes before its end to its end.
 func RunSpans(runs []*Run, readings []*Reading) map[string][][2]time.Time {
 	first, last := map[string]time.Time{}, map[string]time.Time{}
 	for _, r := range readings {
@@ -172,9 +159,8 @@ func RunSpans(runs []*Run, readings []*Reading) map[string][][2]time.Time {
 	return out
 }
 
-// Rise is a rise of a subscription's 5-hour reading while none of its runs was going: someone
-// else's use of the account (the owner's or another harness's, section 12), or of the reserve a
-// cap leaves (sections 5 and 15).
+// Rise is a rise of a subscription's 5-hour reading while none of its runs was going: someone else's use of
+// the account (section 12), or of the reserve a cap leaves (sections 5 and 15).
 type Rise struct {
 	At     time.Time
 	Points float64
@@ -183,10 +169,9 @@ type Rise struct {
 // RisePoints is the least a reading must rise to count: a Claude reading is in whole points.
 var RisePoints = 1.0
 
-// RisesOutside is each rise of a subscription's 5-hour usage between two of its readings (oldest
-// first) while none of its runs (`spans`) was going: from the earlier reading in the same session,
-// or from 0 when its session reset between them (from the later one's start). Readings with no
-// reset to tell their session by name no rise.
+// RisesOutside is each rise of a subscription's 5-hour usage between two of its readings (oldest first) while
+// none of its runs (`spans`) was going: from the earlier reading in the same session, or from 0 when its
+// session reset between them.
 func RisesOutside(readings []*Reading, spans [][2]time.Time) []Rise {
 	var out []Rise
 	var prev *Reading
@@ -219,7 +204,6 @@ func RisesOutside(readings []*Reading, spans [][2]time.Time) []Rise {
 	return out
 }
 
-// during is: one of `spans` was going at some time in (from, to).
 func during(spans [][2]time.Time, from, to time.Time) bool {
 	for _, s := range spans {
 		if s[0].Before(to) && s[1].After(from) {
@@ -229,7 +213,6 @@ func during(spans [][2]time.Time, from, to time.Time) bool {
 	return false
 }
 
-// risen is the points `rises` rose in [from, to).
 func risen(rises []Rise, from, to time.Time) float64 {
 	total := 0.0
 	for _, r := range rises {
@@ -240,12 +223,9 @@ func risen(rises []Rise, from, to time.Time) float64 {
 	return round1(total)
 }
 
-// ---------------------------------------------------------------------- holds
-
-// HoldSpan is one stretch of ticks in which items were held for a subscription (`held_for_it`,
-// `bot:waiting`, #2748): when it began, how many minutes it lasted, and whether it lasted the
-// whole hold (`hold_minutes`, less a tick of the loop: `HoldTick`), so ran out rather than being
-// lifted by its owner or released by a person.
+// HoldSpan is one stretch of ticks in which items were held for a subscription (`held_for_it`, `bot:waiting`,
+// #2748): when it began, how many minutes it lasted, and whether it lasted the whole hold (`hold_minutes`,
+// less a tick: `HoldTick`), so ran out rather than being lifted or released.
 type HoldSpan struct {
 	Subscription string
 	From         time.Time
@@ -253,12 +233,12 @@ type HoldSpan struct {
 	RanOut       bool
 }
 
-// HoldTick is how far short of `hold_minutes` a hold may end and still count as run out: the
-// loop sees a hold begin and end a tick late at most.
+// HoldTick is how far short of `hold_minutes` a hold may end and still count as run out: the loop sees a hold
+// begin and end a tick late at most.
 var HoldTick = 5 * time.Minute
 
-// Holds is the holds `ticks` (one subscription's, oldest first) show in [from, to), against a
-// hold of `holdMinutes`.
+// Holds is the holds `ticks` (one subscription's, oldest first) show in [from, to), against a hold of
+// `holdMinutes`.
 func Holds(ticks []*Tick, from, to time.Time, holdMinutes int) []HoldSpan {
 	var out []HoldSpan
 	var end time.Time
@@ -281,9 +261,6 @@ func Holds(ticks []*Tick, from, to time.Time, holdMinutes int) []HoldSpan {
 	return out
 }
 
-// ---------------------------------------------------------------------- numbers
-
-// median is the median of `values`, false for none.
 func median(values []float64) (float64, bool) {
 	if len(values) == 0 {
 		return 0, false
@@ -297,7 +274,6 @@ func median(values []float64) (float64, bool) {
 	return (sorted[n/2-1] + sorted[n/2]) / 2, true
 }
 
-// percentile is the nearest-rank `share` percentile of `values` (0.9: the 90th), false for none.
 func percentile(values []float64, share float64) (float64, bool) {
 	if len(values) == 0 {
 		return 0, false
@@ -308,7 +284,6 @@ func percentile(values []float64, share float64) (float64, bool) {
 	return sorted[min(max(rank, 0), len(sorted)-1)], true
 }
 
-// trend is the least-squares slope of `ys` over `xs`, false when the `xs` do not spread.
 func trend(xs, ys []float64) (float64, bool) {
 	n := float64(len(xs))
 	if len(xs) < 2 {

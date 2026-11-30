@@ -29,6 +29,22 @@ string_union! {
     }
 }
 
+/// R5237005 (FvH #60.1, #60.2): `cardPlayed.fromHand`, where in its player's hand a played card was as it
+/// left it at the announce (§10.5): `index` 0 is the leftmost card (R3558000), `of` the hand's size then,
+/// the played card included, so `index == of - 1` is the rightmost and a one-card hand's card is both.
+/// Public: every seat sees which card of a hand left it.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct HandPlace {
+    pub index: i32,
+    pub of: i32,
+}
+
 string_union! {
     /// `counterChanged.counter`.
     pub enum CounterKind {
@@ -44,6 +60,8 @@ string_union! {
         Woozy = "tipsy",
         /// R3548002: the game-wide worth of every Warhero Token.
         Warhero = "warhero",
+        /// R5236000: a card's Durability left, after a use spent one (`spend_durability`).
+        Durability = "durability",
     }
 }
 
@@ -360,6 +378,12 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         on_draw: Option<bool>,
+        /// R5237005: where in its player's hand the card was as it left it (`HandPlace`), on a play from
+        /// a hand only, in a game holding a Felinors vs Humans card (`recursion_log::fvh_kept`), so no
+        /// other game's hash moves; rules read it (`query::played_leftmost`). Public.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        from_hand: Option<HandPlace>,
     },
     /// §10.5 step 7: the card has finished resolving — after its Cry and any Echo repeats, and after a
     /// Spell has reached the graveyard or exile. R17 keys the post-resolution traps on this moment
@@ -547,6 +571,13 @@ pub enum GameEvent {
         instance_id: String,
         def_id: String,
         owner: PlayerId,
+        /// R5355000: set when the burned card is Radiant (S #159 Faction: ETHICS's Radiant face adds six
+        /// Radiant cards), so the board's "Hand full" notice shows the face it burned with, as R316's
+        /// `libraryOverflow` does. It is the card's, so a view that hides the card hides this too (R97).
+        /// Only ever `Some(true)`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        radiant: Option<bool>,
     },
     /// §2.4, R3, R315: a draw from an empty library that fatigues. `count` is the owner's fatigue count
     /// after this draw (the Nth) and `amount` is the hit it deals before Armor (`FATIGUE_DAMAGE(count)`).
@@ -1559,7 +1590,7 @@ impl GameEvent {
     /// `via`, the client's cue (the `hookResolving` marker never reaches the loop at all, R2783000).
     /// R4395001: a `destroyed` without its `animated`, which only a script reading the action's own
     /// `events` consults, so no state hash moves for it either. R4423000: a `destroyed` keeps its
-    /// `diedAs`, which the rules read.
+    /// `diedAs`, which the rules read. R5355000: a `burned` without its `radiant`, the board's.
     /// Every other event is itself.
     pub fn as_rules_read(&self) -> GameEvent {
         match self {
@@ -1723,6 +1754,7 @@ impl GameEvent {
                 arrived_during,
                 exits_from,
                 on_draw,
+                from_hand,
             } => GameEvent::CardPlayed {
                 player: *player,
                 instance_id: instance_id.clone(),
@@ -1736,6 +1768,8 @@ impl GameEvent {
                 arrived_during: arrived_during.clone(),
                 exits_from: *exits_from,
                 on_draw: *on_draw,
+                // R5237005: the hand place is read by the rules (`query::played_leftmost`), so it stays.
+                from_hand: *from_hand,
             },
             // R4707000: a roll's places in its table are the game record's, as `modes` is.
             GameEvent::ChaosRolled {
@@ -1752,6 +1786,18 @@ impl GameEvent {
                 effects: effects.clone(),
                 indices: None,
                 table_size: None,
+            },
+            // R5355000: a burned card's `radiant` is the board's "Hand full" notice's, which no rule reads.
+            GameEvent::Burned {
+                instance_id,
+                def_id,
+                owner,
+                radiant: _,
+            } => GameEvent::Burned {
+                instance_id: instance_id.clone(),
+                def_id: def_id.clone(),
+                owner: *owner,
+                radiant: None,
             },
             other => other.clone(),
         }

@@ -223,3 +223,47 @@ fn r5228000_a_hero_immune_to_damage_wears_nothing() {
     assert_eq!(hit_hero(&mut state, P2, 5, None).0, 0);
     assert_eq!(state.players.p2.hero.armor, 3);
 }
+
+/// R5183000, R2201000: the cap a hit on a floored hero meets is the one before it lowers the hero's
+/// health, so a hit that takes the hero to its floor wears its Armor, as the projections read it; a hit
+/// on a hero already at its floor (a cap of 0) touches nothing and wears nothing.
+#[test]
+fn r5183000_a_hit_that_takes_a_floored_hero_to_its_floor_wears_its_armor() {
+    let mut state = game("r5183000-floor");
+    state.players.p2.handicap = Some(TUTORIAL_HUMAN);
+    state.players.p2.hero.health = 5;
+    state.players.p2.hero.armor = 2;
+
+    // 10 − 2 Armor is 8, capped at the 4 above the floor.
+    assert_eq!(
+        project_hit(
+            &state,
+            None,
+            &DamageTarget::Hero { player: P2 },
+            10,
+            &mut ProjectedPools::default()
+        ),
+        4
+    );
+    let mut wore = 0;
+    assert_eq!(projected_hero_damage_worn(&state, P2, 10, false, &mut wore), 4);
+    assert_eq!(wore, 1, "the projection wears the Armor");
+
+    let (dealt, events) = hit_hero(&mut state, P2, 10, None);
+    assert_eq!(dealt, 4);
+    assert_eq!(state.players.p2.hero.health, TUTORIAL_HERO_FLOOR);
+    assert_eq!(
+        state.players.p2.hero.armor, 1,
+        "the hit that met the Armor wore it"
+    );
+    assert_eq!(
+        worn(&events),
+        vec![json!({ "type": "armorWorn", "player": "p2", "armor": 1 })]
+    );
+
+    // At its floor the hero's cap is 0: the next hit touches nothing.
+    let (dealt, events) = hit_hero(&mut state, P2, 3, None);
+    assert_eq!(dealt, 0);
+    assert_eq!(state.players.p2.hero.armor, 1);
+    assert_eq!(worn(&events), Vec::<Value>::new());
+}

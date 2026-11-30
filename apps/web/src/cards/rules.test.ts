@@ -1,4 +1,4 @@
-// Polish 6, slice B: the rules-text tokenizer and the glossary (docs/polish/6-cards.md, behaviors B10–B11), now
+// Polish 6, slice B: the rules-text tokenizer and the glossary (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, behaviors B10–B11), now
 // jackioh-shared's (#3106): the glossary is its data file and the tokenizer is asked of the module (`richWords`),
 // so these still hold what a face prints to the spec; the rendered half of B10 is in CardFace.test.tsx. The glossary's rules are its
 // own reviewed data, in a player's words (#133), so nothing here compares a sentence with the spec's:
@@ -246,6 +246,21 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Units keyword this turn",
     "Double stats",
     "Cheapest or highest-Attack Unit",
+    // R5237000–R5237011, R5238001–R5238011: the held Felinors vs Humans set's verbs (§8.14), which its cards print in
+    // plain words ("Your cards have", "for two turns", "Immune to Humans", "Secretly choose one").
+    "Summon watch",
+    "Grant for turns",
+    "Raise the mana cap",
+    "Stay summoning-sick",
+    "Units have stats",
+    "Cards have keyword",
+    "Harm passes a tag by",
+    "Immune to a tag",
+    "Log 2 utility",
+    "Secret keyword",
+    "Play onto either side",
+    "Watch deaths",
+    "Raise Woozy",
   ],
 };
 
@@ -273,6 +288,8 @@ const TRIGGERS: readonly TriggerTermId[] = [
   "When this awakens",
   "When launched",
   "Evolves when",
+  // R5236030: Felinors vs Humans' Endless Evolve, §6.2's.
+  "Endless Evolve",
 ];
 
 /** R512: §6.1's statuses that are not keyword kinds. */
@@ -372,6 +389,10 @@ const MARKS: Readonly<Record<KeywordKind, string>> = {
   Frenzy: "FZ",
   Evasive: "EA",
   Woozy: "WZ",
+  // The Felinors vs Humans kinds (R5236031).
+  Durability: "DU",
+  Fragile: "FR",
+  Unlucky: "UL",
 };
 
 type Term = { text: string; term: GlossaryTermId };
@@ -923,8 +944,9 @@ describe("R512: the tokenizer finds patch v0.2.0's terms in the catalog's own te
   it("R512 R3941000 every new term has at least one catalog text that prints it", () => {
     // The Stinkyscape set's faces (#1884) print Frozen and Dormant (R1839000), where M+ #24 Bob (#1185)
     // prints only the verb, Freeze. R3551003: Can't be attacked went unprinted once Jlockeed's J15 Fighter took
-    // Evasive in its place, until R3941000 spelled S+ #46 Phase Fabric's Radiant "Can't be Attacked" as its label.
-    const unprinted: readonly GlossaryTermId[] = [];
+    // Evasive in its place, until R3941000 spelled S+ #46 Phase Fabric's Radiant "Can't be Attacked" as its label;
+    // issue #5382 (R5382007) gave that face Evasive too, so no card prints it again.
+    const unprinted: readonly GlossaryTermId[] = ["Can't be attacked"];
     const fresh: readonly GlossaryTermId[] = [
       ...STATUSES.filter((id) => !unprinted.includes(id)),
       "Activate",

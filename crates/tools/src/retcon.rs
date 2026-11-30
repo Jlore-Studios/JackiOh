@@ -36,6 +36,7 @@ use crate::patches::patch::bump_sites;
 use crate::patches::patches_io::{
     Catalog, ORDER_FILE, PatchEntry, TABLE_VERSIONS_FILE, delta_path, git_blob_hash, read_patches,
     read_shipped, read_table_map, rebuild_derived, records_path, snapshot_path, snapshots, write_json,
+    write_records,
 };
 use crate::patches::versions::name_by_tier;
 use crate::patches::{git, sets_of};
@@ -478,9 +479,17 @@ fn write_with(
         fs::write(path, text).with_context(|| format!("{} cannot be written", path.display()))?;
     }
     for (folder, map) in table_maps.iter().filter(|(_, map)| !map.is_empty()) {
-        write_json(&folder.join(TABLE_VERSIONS_FILE), map)?;
+        write_records(
+            &folder.join(TABLE_VERSIONS_FILE),
+            map,
+            crate::format_json::TABLE_VERSIONS_DEPTH,
+        )?;
     }
-    write_json(&dir.join("patches.json"), &patches)?;
+    write_records(
+        &dir.join("patches.json"),
+        &patches,
+        crate::format_json::PATCHES_DEPTH,
+    )?;
     write_json(&dir.join("shipped.json"), &shipped)?;
     rebuild_derived(&dir)?;
     for file in &tree {
@@ -858,6 +867,9 @@ pub fn rewrite_tree(repo_root: &Path, map: &IndexMap<String, String>) -> anyhow:
 
 const MIGRATIONS_REL: &str = "crates/server/migrations";
 
+/// R5366000: the migration that made `card_tallies` (0106), which a retcon after it renames.
+const CARD_TALLIES_MIGRATION: u32 = 106;
+
 /// Which retcon a migration is: the issue its temporary table and function are named after, its
 /// heading, the scheme marker a game record takes, and its file's suffix.
 pub struct RetconSql {
@@ -970,6 +982,19 @@ end $$;
 "#
         ),
         _ => String::new(),
+    };
+    // R5366000: a retcon after migration 0106 renames the card totals' tallies too. 0068 and 0087, which the
+    // generator must still write as they ran, came before the table.
+    let tallies_sql = if number > CARD_TALLIES_MIGRATION {
+        format!(
+            "
+-- The card totals' tallies (0106, R5366000), keyed by patch as the others are.
+update public.card_tallies t set patch = '~' || m.new
+  from retcon_{issue} m where t.patch = m.old;
+update public.card_tallies set patch = substr(patch, 2) where starts_with(patch, '~');"
+        )
+    } else {
+        String::new()
     };
     format!(
         r#"-- ============================================================================
@@ -1125,7 +1150,7 @@ update public.decklist_totals set patch = substr(patch, 2) where starts_with(pat
 -- The whole games' totals (0063), keyed by patch as the others are.
 update public.game_totals t set patch = '~' || m.new
   from retcon_{issue} m where t.patch = m.old;
-update public.game_totals set patch = substr(patch, 2) where starts_with(patch, '~');
+update public.game_totals set patch = substr(patch, 2) where starts_with(patch, '~');{tallies_sql}
 {season_sql}
 -- Last: the live version, after the cards it names.
 update app.settings s set value = to_jsonb(m.new)
@@ -1647,6 +1672,47 @@ mod tests {
         assert_eq!(snapshot(root), before, "a second run changes nothing");
     }
 
+    // R5289000: a retcon leaves patches.json and index.json a record per line, never two-space; a
+    // table folder's versions.json is a flat map of strings, whose two-space form is already its
+    // layout, so no writer of it can leave it misformatted.
+    #[test]
+    fn r5289000_a_retcon_writes_its_history_a_record_per_line() {
+        let dir = fixture();
+        let root = &dir.0;
+        let patches = root.join(PATCHES_REL);
+        let win_rates = patches.join("win_rates");
+        fs::create_dir_all(&win_rates).expect("a folder");
+        fs::write(win_rates.join(TABLE_VERSIONS_FILE), "{\"v0.1.1\":\"v0.1.0\"}").expect("a map");
+        let map = compute_map(root, &patches).expect("a map");
+        write_retcon(root, &map).expect("the write");
+        for (path, depth) in [
+            (patches.join("patches.json"), crate::format_json::PATCHES_DEPTH),
+            (patches.join("index.json"), crate::format_json::INDEX_DEPTH),
+        ] {
+            let text = fs::read_to_string(&path).expect("written");
+            assert_eq!(
+                crate::json_layout::layout(&text, depth),
+                text,
+                "{}",
+                path.display()
+            );
+            assert_ne!(
+                text,
+                format!("{}\n", js::stringify_pretty(&js::parse(&text).expect("JSON"))),
+                "{}",
+                path.display()
+            );
+        }
+        let versions = fs::read_to_string(win_rates.join(TABLE_VERSIONS_FILE)).expect("written");
+        assert_eq!(versions, "{\n  \"v0.1.0b\": \"v0.1.0\"\n}\n");
+        assert_eq!(
+            crate::json_layout::layout(&versions, crate::format_json::TABLE_VERSIONS_DEPTH),
+            versions
+        );
+        let held: IndexMap<String, String> = serde_json::from_str(&versions).expect("a map");
+        assert_eq!(versions, format!("{}\n", js::stringify_pretty(&held)));
+    }
+
     #[test]
     fn r1371000_a_record_is_marked_once() {
         let map: IndexMap<String, String> = [("v0.3.4", "v0.2.7b"), ("v0.3.12", "v0.3.4")]
@@ -1661,6 +1727,9 @@ mod tests {
         )
         .expect("a record file");
         fs::write(out.join("cursor-v0.3.4"), "7\n").expect("a cursor");
+        // A file already marked is counted as skipped and left as it is.
+        let weights = format!("{{\"versions\":{VERSIONS_SCHEME}}}\n");
+        fs::write(out.join("weights.json"), &weights).expect("a marked file");
         let aliases = Aliases {
             versions: VERSIONS_SCHEME,
             aliases: map,
@@ -1672,8 +1741,13 @@ mod tests {
             RecordsReport {
                 marked: 1,
                 renamed: 2,
-                skipped: 0
+                skipped: 1
             }
+        );
+        assert_eq!(
+            fs::read_to_string(out.join("weights.json")).expect("kept"),
+            weights,
+            "a file already marked is never mapped"
         );
         let text = fs::read_to_string(out.join("games-v0.3.4.jsonl")).expect("renamed");
         assert_eq!(
@@ -1841,6 +1915,15 @@ mod tests {
         assert!(sql.contains("'versions', 3"));
         assert!(sql.contains("update public.game_totals t set patch = '~' || m.new"));
         assert!(!sql.contains("public.seasons (id"), "v0.5 stays v0.5");
+        // R5366000: a retcon after 0106 renames the card totals' tallies, one before it has none to rename.
+        assert!(!sql.contains("public.card_tallies"));
+        let later = migration_sql_for(CARD_TALLIES_MIGRATION + 1, &map, &V05_RETCON);
+        assert!(
+            later.contains("update public.card_tallies t set patch = '~' || m.new\n  from retcon_2532 m")
+        );
+        assert!(later.contains(
+            "update public.card_tallies set patch = substr(patch, 2) where starts_with(patch, '~');"
+        ));
     }
 
     // R3631001: a third run carries each older marked scheme's names on to today's, and adds the

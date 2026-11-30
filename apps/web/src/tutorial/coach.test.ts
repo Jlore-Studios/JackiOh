@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 
-import { baseView, card, emptySide, resetIds } from "../test/fixtures.ts";
+import { baseView, card, emptySide, resetIds, unit } from "../test/fixtures.ts";
 import {
   COACH_START,
   activeStep,
@@ -250,6 +250,35 @@ describe("R292 the coach", () => {
       tips: [],
     };
     expect(() => coachObserve(script, COACH_START, ctx(myTurn(3)))).not.toThrow();
+  });
+
+  it("R2205000 the keywords wall moment is done once an attack on a Taunt unit has Armor take part of the hit", () => {
+    resetIds();
+    const script = LESSON_SCRIPTS["keywords"];
+    if (script === undefined) throw new Error("no keywords script");
+    const wall = script.steps.findIndex((step) => step.id === "wall");
+    expect(wall).toBeGreaterThanOrEqual(0);
+    const mine = unit("p1", { instanceId: "u1" });
+    const enemy = unit("p2", { instanceId: "e1", keywords: [{ kind: "Taunt" }], armor: 1, position: "DEF" });
+    const view = baseView({
+      turn: 3,
+      active: "p1",
+      you: emptySide("p1", { units: [mine, null, null] }),
+      opponent: emptySide("p2", { units: [enemy, null, null] }),
+    });
+    const attack: GameEvent = { type: "attackDeclared", attackerId: "u1", targetId: "e1", forced: false };
+    const hit: GameEvent = { type: "damage", sourceId: "u1", targetId: "e1", amount: 1, combat: true, absorbed: 1 };
+    const at = { ...COACH_START, index: wall };
+
+    const done = coachObserve(script, at, ctx(view, [], [attack, hit]));
+    expect(done.found).toEqual(expect.arrayContaining(["taunt", "armor"]));
+    expect(done.outcomes["wall"]).toBe("done");
+    expect(script.steps[done.index]?.id, "the lesson moves on to the next moment").toBe("shield");
+
+    const { absorbed: _absorbed, ...bare } = hit as GameEvent & { absorbed?: number };
+    const open = coachObserve(script, at, ctx(view, [], [attack, bare as GameEvent]));
+    expect(open.outcomes["wall"]).toBeUndefined();
+    expect(script.steps[open.index]?.id, "the wall stays up").toBe("wall");
   });
 });
 

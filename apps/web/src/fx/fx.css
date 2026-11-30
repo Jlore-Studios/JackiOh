@@ -1,4 +1,4 @@
-/* The effects layer's look (docs/polish/1-animations.md S10, B40).
+/* The effects layer's look (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md S10, B40).
  *
  * FxLayer renders one fixed overlay over the whole viewport:
  *
@@ -1115,6 +1115,7 @@
     inset 0 0 0 2px color-mix(in srgb, var(--radiant, var(--pal-gold-300)) 95%, var(--pal-white)),
     inset 0 0 16px 4px color-mix(in srgb, var(--radiant, var(--pal-gold-300)) 60%, transparent);
   animation: fx-shield-pulse 2.6s ease-in-out infinite alternate;
+  animation-play-state: var(--loop-play, running);
 }
 
 /* The pop: during its own divineShieldLost entry the cocoon flashes and bursts outward. */
@@ -1295,6 +1296,8 @@
   background: radial-gradient(circle, rgb(190 238 255 / 55%), transparent 70%);
   pointer-events: none;
   animation: fx-hindered-glint 1.6s ease-in-out infinite alternate;
+  /* R5389000: still until its tray holds a loop slot (Board.tsx's ManaTray), even before the view reaches the tray. */
+  animation-play-state: var(--loop-play, paused);
 }
 
 /* ------------------------------------------------------------ brand: a mark lands (R437) --- */
@@ -4259,7 +4262,7 @@
   }
 }
 
-/* Beam v5: an emitter unfolds like a flower of white mirror petals, a pilot light at its core. */
+/* Beam mk5: an emitter unfolds like a flower of white mirror petals, a pilot light at its core. */
 .fx-figure[data-figure="mirrorBloom"]::before {
   width: calc(var(--fx-fig) * 0.9);
   aspect-ratio: 1;
@@ -4315,7 +4318,7 @@
   }
 }
 
-/* Repeater v5: a rotary cluster of six barrels drops in end-on and spins up once. */
+/* Repeater mk5: a rotary cluster of six barrels drops in end-on and spins up once. */
 .fx-figure[data-figure="barrels"]::before {
   --fx-bore: color-mix(in srgb, var(--pal-black) 75%, var(--fx-tint-rim));
   width: calc(var(--fx-fig) * 0.62);
@@ -4375,7 +4378,7 @@
   }
 }
 
-/* Cannon v5: one colossal barrel swings down about its breech onto its mount and locks with a jolt. */
+/* Cannon mk5: one colossal barrel swings down about its breech onto its mount and locks with a jolt. */
 .fx-figure[data-figure="cannon"]::before {
   width: calc(var(--fx-fig) * 1.3);
   height: calc(var(--fx-fig) * 0.26);
@@ -4427,7 +4430,7 @@
   }
 }
 
-/* Flak v5: a squat turret rises, its searchlight beam sweeping side to side. */
+/* Flak mk5: a squat turret rises, its searchlight beam sweeping side to side. */
 .fx-figure[data-figure="turret"]::before {
   width: calc(var(--fx-fig) * 0.6);
   aspect-ratio: 2 / 1;
@@ -4486,7 +4489,7 @@
   }
 }
 
-/* Miner v5: a round intake maw grinds open, its ring of drill teeth spinning. */
+/* Miner mk5: a round intake maw grinds open, its ring of drill teeth spinning. */
 .fx-figure[data-figure="maw"]::before {
   width: calc(var(--fx-fig) * 0.75);
   aspect-ratio: 1;
@@ -4631,7 +4634,7 @@
   }
 }
 
-/* Paragon Mk2: an arrowhead fighter streaks in, banks and settles, a hexagonal shield snapping on around it. */
+/* Paragon mk2: an arrowhead fighter streaks in, banks and settles, a hexagonal shield snapping on around it. */
 .fx-figure[data-figure="fighter"]::before {
   width: calc(var(--fx-fig) * 0.6);
   aspect-ratio: 1;

@@ -157,6 +157,27 @@ mod tests {
             }
 
             #[test]
+            fn r5380002_an_empty_locked_zone_is_room_so_the_unit_is_summoned_there() {
+                let mut s = scenario(json!({
+                    "seed": "skull-locked",
+                    "p1": {
+                        "hand": [VANILLA, FILLER],
+                        "field": [VANILLA, VANILLA, VANILLA, VANILLA],
+                        "backrow": [{ "def": SKULL, "lane": 1 }],
+                        "library": filler(4),
+                    },
+                    "p2": { "hand": [FILLER], "library": filler(4) },
+                }));
+                let locked = ZoneSlot { player: P1, row: Row::Units, lane: 5 };
+                lock_zone(s.state_mut(), locked);
+                s.end_turn();
+
+                assert_eq!(s.unit(P1, 5).map(|unit| unit.def_id), Some(VANILLA.to_string()));
+                assert_eq!(def_ids(&s.hand(P1)), vec![FILLER.to_string()]);
+                assert!(is_locked(s.state(), locked), "the Lock outlasts the summon");
+            }
+
+            #[test]
             fn the_summoned_event_names_its_source() {
                 let s = skull_with("skull-source", false, json!([VANILLA, FILLER]));
 

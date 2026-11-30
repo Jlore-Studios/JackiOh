@@ -1,6 +1,7 @@
 //! S #159 Faction: ETHICS (SPEC §8.10 row S 159; §2.4, §5.2, §6.3): (1) Spell, Faction, Rare.
 //!   Base:    "Add an iKwzki, Shockwave447, xxFreshJack, Tnack Trav, Kwzka and Tylannt to your hand."
-//!   Radiant: "Add a Radiant iKwzki, Shockwave447, xxFreshJack, Tnack Trav, Kwzka and Tylannt to your hand."
+//!   Radiant: "Add a Radiant iKwzki, a Radiant Shockwave447, a Radiant xxFreshJack, a Radiant Tnack Trav, a
+//!            Radiant Kwzka and a Radiant Tylannt to your hand." (R5355001: Radiant before each, #5355)
 //!
 //! Engine: one `add_to_hand` per card named, S #110 iKwzki, S #111 Shockwave447, S #109 xxFreshJack, S #20
 //! Tnack Trav, S #37 Kwzka, S #6 Tylannt, in the order printed (S #10 Otherworldly Endurance's pattern), each

@@ -1,12 +1,16 @@
-//! SPEC §8.10 Stinkyscape 89 Spice, a card of the Stinkyscape set.
-//!   Base:    "Gives Credits like a Resource when played or discarded.\nDiscover a Stinkyscape card."
-//!   Radiant: "Gives Credits like a Resource when played or discarded.\nDiscover a Radiant Stinkyscape
-//!            card."
+//! SPEC §8.10 Stinkyscape 89 Spice, a card of the Stinkyscape set, tagged Resource.
+//!   Base:    "Discover a Stinkyscape card."
+//!   Radiant: "Discover a Radiant Stinkyscape card."
+//!   Its face carries the Resource tag and prints its range under its text as a Resource's does,
+//!   `Credits: 7–21`, Radiant `Credits: 14–42` (R5524000, R5524001). Through issue #5524 it carried no tag
+//!   and read "Gives Credits like a Resource when played or discarded." before its Discover.
 //!
-//! It is no Resource (`paysCredits`, R4410000): played or discarded from its owner's hand, it pays its
-//! quote in Credits as a Resource does (R2250001), the Marketplace's this turn while it is open (quoted
-//! after the Resources', R1853002), else one draw in `HAND_SALE_PRICE`, 5–15, Radiant 9–29 (since issue
-//! #4440's "~15% more", R4440001; 4–13 and 8–25 from issue #4154's "~25% more", R4154206; 3–10 and 6–20
+//! It is no Resource (`paysCredits`, R4410000), the tag a label no rule reads: played or discarded from
+//! its owner's hand, it pays its quote in Credits as a Resource does (R2250001), the Marketplace's this
+//! turn while it is open (quoted after the Resources', R1853002), else one draw in `HAND_SALE_PRICE`,
+//! 7–21, Radiant 14–42 (since issue #5524, twice the base range, R5524001; 7–21 and 13–41 from issue
+//! #5347's "~40% more", R5347011; 5–15 and 9–29 from issue #4440's "~15% more", R4440001; 4–13 and 8–25
+//! from issue #4154's "~25% more", R4154206; 3–10 and 6–20
 //! before, a Rare Resource's), shown in braces on it in
 //! hand while the Marketplace is open (R3047004); a cast by an effect pays nothing. Until issue #4410 it
 //! sold from the hand instead (R1861000). Played, it Discovers (§6.3) a non-token Stinkyscape card: the
@@ -289,20 +293,45 @@ mod tests {
         (credits * percent + 50) / 100
     }
 
-    /// R4154206, R4440001: issue #4154's "~25% more" took a Rare Resource's 3 to 10 (Radiant 6 to 20) to 4
-    /// to 13 (8 to 25), each end a quarter higher, rounded to the nearest Credit, a half up; issue #4440's
-    /// "~15% more" raises each end of that by 15%, rounded the same way: 5 to 15 (Radiant 9 to 29).
+    /// R4154206, R4440001, R5347011: issue #4154's "~25% more" took a Rare Resource's 3 to 10 (Radiant 6 to
+    /// 20) to 4 to 13 (8 to 25), each end a quarter higher, rounded to the nearest Credit, a half up; issue
+    /// #4440's "~15% more" raised each end of that by 15%, rounded the same way, to 5 to 15 (9 to 29); and
+    /// issue #5347's "~40% more" raises each end of that by 40%: 7 to 21 (Radiant 13 to 41, which issue
+    /// #5524 made 14 to 42, R5524001).
     #[test]
-    fn r4440001_r4154206_it_pays_15_percent_more_than_the_quarter_above_a_rare_resource() {
+    fn r5347011_r4440001_r4154206_it_pays_40_percent_more_than_issue_4440s_range() {
         let gellium = card_def(GELLIUM).resource.expect("Gellium's prices");
         let ends = |price: ResourcePrice| [price.sell_min, price.sell_max];
         let quarter = |price: ResourcePrice| ends(price).map(|end| raised(end, 125));
         assert_eq!(quarter(gellium.base), [4, 13]);
         assert_eq!(quarter(gellium.radiant), [8, 25]);
-        assert_eq!(ends(HAND_SALE_PRICE), quarter(gellium.base).map(|end| raised(end, 115)));
-        assert_eq!(ends(HAND_SALE_RADIANT_PRICE), quarter(gellium.radiant).map(|end| raised(end, 115)));
-        assert_eq!(ends(HAND_SALE_PRICE), [5, 15]);
-        assert_eq!(ends(HAND_SALE_RADIANT_PRICE), [9, 29]);
+        let fifteen = |price: ResourcePrice| quarter(price).map(|end| raised(end, 115));
+        assert_eq!(fifteen(gellium.base), [5, 15]);
+        assert_eq!(fifteen(gellium.radiant), [9, 29]);
+        assert_eq!(ends(HAND_SALE_PRICE), fifteen(gellium.base).map(|end| raised(end, 140)));
+        assert_eq!(fifteen(gellium.radiant).map(|end| raised(end, 140)), [13, 41]);
+        assert_eq!(ends(HAND_SALE_PRICE), [7, 21]);
+    }
+
+    /// R5524001: since issue #5524 the Radiant face pays twice the base face's range at each end, 14 to 42,
+    /// in place of issue #5347's 13 to 41; the base face keeps 7 to 21.
+    #[test]
+    fn r5524001_radiant_spice_pays_twice_the_base_range() {
+        let ends = |price: ResourcePrice| [price.sell_min, price.sell_max];
+        let doubled = ends(HAND_SALE_PRICE).map(|end| end * 2);
+        assert_eq!(ends(HAND_SALE_RADIANT_PRICE), doubled);
+        assert_eq!(ends(HAND_SALE_RADIANT_PRICE), [14, 42]);
+    }
+
+    /// R5524000: Spice carries the Resource tag, a label no rule reads: it is still no Resource, so no
+    /// Resource roll gives it.
+    #[test]
+    fn r5524000_it_carries_the_resource_tag_and_is_still_no_resource() {
+        let def = card_def(ID);
+        assert_eq!(def.tags, vec![Tag::Resource]);
+        assert!(def.resource.is_none(), "no `resource` block");
+        let rolled = resource_def_ids();
+        assert!(!rolled.contains(&ID.to_string()), "no Resource roll gives it");
     }
 
     #[test]

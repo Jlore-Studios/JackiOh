@@ -46,7 +46,9 @@ ROOT=$(pwd)
 # crate; in shared about a minute (243 mutants in 1 h 46 min, shard 16/21 on #3813's branch) and in
 # the AI 3 minutes (118 in 2 h 52 min, shard 1/30 on main, 2026-11-12), but twice that in policy.rs
 # and observe.rs (shard 24/32 reached 98 of its 118 before the five hours ended, main, 2026-11-15),
-# so an AI shard holds 70. The engine's are 6 minutes'
+# so an AI shard held 70, until lethal.rs's mutants took about 10 job-minutes each, each running the AI
+# suite's 10.5 minutes (386 s of them in tests/ai.rs): shard 45/65 reached 59 of its 70 (mutants.yml
+# run 46259341847, week 2969), so an AI shard holds 50. The engine's are 6 minutes'
 # build, since the cards are its tests' dev-dependency and are built again with it, and 2.5 minutes'
 # tests, and the server's 8 to 12 minutes' tests: at 150 and 80 a shard, their first shards on main
 # (2026-11-12) reached about 35 and 25 mutants before the step's five hours ended, so they hold 40 and
@@ -55,16 +57,17 @@ ROOT=$(pwd)
 # others 200 to 230 in about three, #3813's branch, 2026-11-13), so a card shard holds 150. The tools'
 # take 17.6 minutes each, two at a time: shard 19/50 reached 34 of its 120 before the step's five hours
 # ended (mutants.yml run 45016483906, week 2968), since the `jackioh` binary's 619 unit tests take
-# about 7.5 of the suite's 8 minutes, so a tools shard holds 30.
+# about 7.5 of the suite's 8 minutes, so a tools shard held 30, until shard 149/217 (retcon.rs and
+# run_sim.rs) reached only 12 of its 30 (mutants.yml run 46259341847, week 2969): it holds 10.
 SIZE_ENGINE=40
 SIZE_CARDS=150
 # cards-lib's mutants one at a time (JOBS_CARDS_LIB, below), at about 3 minutes each.
 SIZE_CARDS_LIB=80
-SIZE_AI=70
+SIZE_AI=50
 SIZE_RUN=1000
 SIZE_SHARED=250
 SIZE_SERVER=20
-SIZE_TOOLS=30
+SIZE_TOOLS=10
 SIZE_WASM=200
 # Source lines per Stryker shard. Stryker runs each mutant against only the tests that cover it, but a
 # layer the board imports relates most of the web's tests, so a mutant takes about 10 s whatever its
@@ -73,11 +76,12 @@ SIZE_WASM=200
 # reached 1,524 after a 31-minute first run (main, 2026-11-12). Stryker writes its report only at the
 # end, so a shard must finish inside the step. A mutant of a component nearly every test renders runs
 # far longer: web-cards' first 900 lines (CardBack.tsx, CardFace.tsx and more) took 4 h 51 min of the
-# step's five hours on #3813's branch (2026-11-13), so a shard holds 600 lines.
+# step's five hours on #3813's branch (2026-11-13), so a shard held 600 lines, and holds 400 since two
+# runners do what three did (WEB_RUNNERS, below).
 # The files are packed in order, and a file longer than a shard is cut into ranges of lines
 # (Stryker's `file:a-b`), so one long file never holds a shard past the step. A mutant whose code
 # crosses a cut (a whole function's body, say) falls in neither range.
-SIZE_WEB_LINES=600
+SIZE_WEB_LINES=400
 # cargo-mutants' --jobs: mutants tested at once, each in its own copy of the tree. The server's one at a
 # time, since its test binary alone takes 4 GB of a runner's 16 (TEST_MEMORY_SERVER, below).
 JOBS=${MUTANTS_JOBS:-2}
@@ -149,9 +153,15 @@ export CARGO_INCREMENTAL=0
 # reached 5.4 GB and the four together 14.1 GB resident, 448 MB short of the runner's 15 GB; at 3072
 # MiB the first test run still passed (14 minutes, its runner at 4.6 GB), each runner stayed under
 # 3.8 GB, and the shard scored the same (213 killed, 96 survived), but four together still reached
-# 14.4 GB. Three runners under 3.8 GB come to about 11 GB.
-WEB_HEAP_MB=${MUTANTS_WEB_HEAP_MB:-3072}
-WEB_RUNNERS=${MUTANTS_WEB_RUNNERS:-3}
+# 14.4 GB. Three runners under 3.8 GB come to about 11 GB. But at 3072 MiB every web job of the next
+# week's run measured nothing (mutants.yml run 46259341847, week 2969): src/routes/almanac.test.tsx
+# alone runs out of heap at 3072 MiB after 9 of its 26 tests, so Stryker's first test run lost its
+# runner 15 minutes in and Stryker started it again rather than stop, until the step's five hours
+# ended with no report. At 6144 MiB and two runners web-wire's shard 5/5 passed its first test run
+# (2,438 tests in 14 minutes, at 6.4 GB) and finished in 17 minutes, each runner under 4.4 GB. Two at
+# 6144 stay under the runner's 15 GB, where three at #4549's 5.4 GB each would not.
+WEB_HEAP_MB=${MUTANTS_WEB_HEAP_MB:-6144}
+WEB_RUNNERS=${MUTANTS_WEB_RUNNERS:-2}
 # `$@`, under prlimit with AREA_MEMORY bytes of data for every process it starts when the area sets it.
 capped() {
   if [ -n "$host" ] && [ -n "$AREA_MEMORY" ]; then
@@ -166,6 +176,15 @@ SURVIVORS_SHOWN=200
 die() {
   echo "mutants: $*" >&2
   exit 1
+}
+
+# cargo-mutants 27.1.0 lists a field deletion (`delete field x from struct T expression in f`) without
+# asking .cargo/mutants.toml's exclude_re, so an entry that names one leaves nothing out: the five such
+# entries let shared's human_deck survivor through (#5470). Name every field of the struct instead,
+# so no `..Default::default()` leaves a field to delete.
+config_check() {
+  dead=$(sed -n '/^exclude_re = \[/,/^\]/p' .cargo/mutants.toml | grep -v '^ *#' | grep 'delete field' || true)
+  [ -z "$dead" ] || die ".cargo/mutants.toml's exclude_re names a field deletion, which cargo-mutants never leaves out (name every field instead): $dead"
 }
 
 # The card sets, one area each, and the rest of the crate.
@@ -268,6 +287,7 @@ count_lines() {
 
 # cargo-mutants exits 2 when a mutant survived and 3 when one timed out: a report, not a failure.
 run_rust() {
+  config_check
   area=$1 k=$2
   shift 2
   out=$ROOT/target/mutants/$area
@@ -371,6 +391,7 @@ run_area() {
 }
 
 in_diff() {
+  config_check
   base=${1:-origin/main}
   [ $# -lt 1 ] || shift
   [ "${1:-}" != "--" ] || shift
@@ -413,6 +434,7 @@ known_areas() {
 }
 
 list_areas() {
+  config_check
   echo "| area | mutants | left out | shards |"
   echo "|---|---:|---:|---:|"
   for area in $(known_areas); do

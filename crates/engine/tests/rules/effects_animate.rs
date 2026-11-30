@@ -171,6 +171,7 @@ mod animate_b3_1_r383 {
         let events = sink_run(&mut state, |sink| {
             let mut ctx = make_context(sink, Some(&card), as_player(PlayerId::P2));
             (animate(json_as(json!({ "position": "DEF" }))).apply)(&mut ctx);
+            drop(ctx);
             let now = find_instance(sink.state, &card.id).cloned();
             let mut ctx = make_context(sink, now.as_ref(), as_player(PlayerId::P2));
             (animate(json_as(json!({ "position": "ATK" }))).apply)(&mut ctx);

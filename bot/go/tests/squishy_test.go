@@ -1,10 +1,8 @@
 // squishy_test.go is bot/tests/test_squishy.py: Squishy (#60): the night bot's harness run as a
-// second bot, and how the two live side by side.
-//
-// These run in the night bot's process. Squishy's own cases (its labels, commands, modes, splits
-// and section) need a process that is Squishy from the start, since the labels and branches are
-// fixed when the process starts: TestSquishy_SquishysOwnCasesPassAsSquishy (SquishyProcessTests)
-// runs squishy_cases_test.go's tests in this test binary again, with `HARNESS_HOME=.squishy`.
+// second bot, and how the two live side by side. These run in the night bot's process. Squishy's
+// own cases need a process that is Squishy from the start, since the labels and branches are
+// fixed when it starts: TestSquishy_SquishysOwnCasesPassAsSquishy (SquishyProcessTests) runs
+// squishy_cases_test.go's tests in this test binary again, with `HARNESS_HOME=.squishy`.
 package tests
 
 import (
@@ -35,18 +33,14 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// SQUISHY
 var squishyUser = pyjson.New("login", "squishy-squooby", "id", 334289562)
 
 // squishysMarker is what Squishy's harness puts at the end of everything it writes
 // (`gh.WithMarker`).
 const squishysMarker = "\n\n<!-- jackioh-squishy -->"
 
-// ------------------------------------------------------------------ SquishyProcessTests
-
 // squishy_cases_test.go's tests in a process started as Squishy: this test binary again, with
-// `HARNESS_HOME=.squishy`, from bot/go/tests as `go test` starts it (TestMain moves to bot/, the
-// Python's cwd=BOT_DIR).
+// `HARNESS_HOME=.squishy`, from bot/go/tests as `go test` starts it (TestMain moves to bot/).
 func TestSquishy_SquishysOwnCasesPassAsSquishy(t *testing.T) {
 	binary, err := os.Executable() // os.Args[0], wherever this process has moved to
 	if err != nil {
@@ -70,8 +64,6 @@ func TestSquishy_SquishysOwnCasesPassAsSquishy(t *testing.T) {
 	assertTrue(t, len(ran) > 0, "no test ran:\n"+text)
 	assertNotIn(t, "--- SKIP", text)
 }
-
-// ------------------------------------------------------------------ IdentityTests
 
 func TestSquishy_ThisProcessIsTheNightBot(t *testing.T) {
 	assertEqual(t, config.Home, ".harness")
@@ -150,9 +142,6 @@ func TestSquishy_ABadIdentityIsRefused(t *testing.T) {
 	assertEqual(t, found, identity.NewIdentity())
 }
 
-// ------------------------------------------------------------------ SplitTests
-
-// TREE
 const squishyTree = "I cut it in two: the engine first, then the client.\n\n```json\n" +
 	`{"done": false, "summary": "Engine, then client.",
  "issues": [
@@ -213,8 +202,6 @@ func TestSquishy_TheChecklistNamesEachOneAndWhatItWaitsFor(t *testing.T) {
 	assertIn(t, "Blocked by #41, #77.", split.Body(client, 40, "Squishy", []int{41, 77}, ""))
 }
 
-// ------------------------------------------------------------------ NightBotLeavesSquishyAloneTests
-//
 // The night bot never takes an issue that is Squishy's: its labels on it, or assigned to it.
 // Squishy's process has the same rule the other way (squishy_cases_test.go).
 
@@ -246,14 +233,12 @@ func TestSquishy_AssignedToSquishyKeepsItSquishys(t *testing.T) {
 	assertIn(t, "is Squishy's", queue.QueueBuild(ctx, 8, "jgoetzmann", false, false, nil, nil))
 }
 
-// ------------------------------------------------------------------ BotsDoNotTalkForEverTests
-//
 // The bots name each other in their replies; only a bare `stop` from the other bot is a command,
 // and nothing answers it with a hint. Squishy's words carry its marker: what a person types as
 // Squishy's account does not, and is answered as anyone's (#961, #3508).
 
-// squishyComment is BotsDoNotTalkForEverTests.comment: `user` comments `body` on `number`, and the
-// bot hears it.
+// squishyComment is BotsDoNotTalkForEverTests.comment: `user` comments `body` on `number`, and
+// the bot hears it.
 func squishyComment(ctx *hctx.Context, gh *fakes.FakeGitHub, number int, body string, user *pyjson.Object) []string {
 	gh.AddComment(number, body, fakes.Comment{User: user})
 	comments := gh.Comments.Get(number)
@@ -295,6 +280,7 @@ func TestSquishy_APersonWorkingAsSquishysAccountIsAnswered(t *testing.T) {
 	// sessions post as that account too, their handoffs among it (#3508).
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh)
+	ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	gh.AddIssue(14, fakes.Issue{Labels: []string{config.LabelSuggestion}})
 	squishyComment(ctx, gh, 14, "Approve", squishyUser)
 	assertIn(t, config.LabelBuild, gh.LabelNames(14))
@@ -302,7 +288,6 @@ func TestSquishy_APersonWorkingAsSquishysAccountIsAnswered(t *testing.T) {
 	gh.AddIssue(15)
 	squishyComment(ctx, gh, 15, "/harness build", squishyUser)
 	assertIn(t, config.LabelBuild, gh.LabelNames(15))
-	// Squishy's marker quoted behind `>` is the quoted words', not this comment's.
 	gh.AddIssue(16)
 	squishyComment(ctx, gh, 16, "> Built it."+strings.ReplaceAll(squishysMarker, "\n", "\n> ")+
 		"\n\n/harness build", squishyUser)
@@ -342,10 +327,7 @@ func TestSquishy_OneshotAndSplitAreSquishys(t *testing.T) {
 	assertNotIn(t, config.LabelBuild, gh.LabelNames(12))
 }
 
-// ------------------------------------------------------------------ StatusSectionTests
-//
-// Squishy shows in the pinned status issue in a section of its own, drawn by its own process and
-// set apart from the night bot's facts.
+// Squishy shows in the pinned status issue in a section of its own, drawn by its own process.
 
 func TestSquishy_TheSectionGoesAfterTheNightBotsFacts(t *testing.T) {
 	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
@@ -355,14 +337,13 @@ func TestSquishy_TheSectionGoesAfterTheNightBotsFacts(t *testing.T) {
 	assertIn(t, "---\n\n<!-- s -->", body)
 }
 
-// squishyCall is one subprocess.run the loop made: its argv and its env.
 type squishyCall struct {
 	argv []string
 	env  map[string]string
 }
 
-// The command line a companion runs is `python -m harness <argv>` in the Python, so its tests read
-// argv[3:]; the Go runs this binary, `<binary> <argv>`, so argv[1:] is the same words.
+// The Python's companion command line is `python -m harness <argv>`, so its tests read
+// argv[3:]; the Go runs this binary, so argv[1:] is the same words.
 const squishyArgvFrom = 1
 
 func TestSquishy_TheLoopDrawsSquishyInAProcessOfItsOwn(t *testing.T) {
@@ -431,8 +412,6 @@ func TestSquishy_NoCompanionsUnlessAsked(t *testing.T) {
 	assertEqual(t, cli.CmdDashboard(testsupport.MakeConfig(), &cli.Args{}), 0)
 }
 
-// ------------------------------------------------------------------ StatisticsSectionTests
-//
 // Squishy's record has a section of its own in the night bot's statistics, folded in the status
 // issue, drawn by its own process, and only when the statistics are counted.
 
@@ -499,8 +478,6 @@ func TestSquishy_SquishysRunsAndModesAreReadFromItsComments(t *testing.T) {
 	assertEqual(t, done.Kind, "closed tree")
 }
 
-// ------------------------------------------------------------------ SquishyWorkflowTests
-
 func TestSquishy_EveryJobRunsAsSquishy(t *testing.T) {
 	for _, text := range []string{workflowsRead(t, "squishy-run.yml"), workflowsRead(t, "squishy-commands.yml")} {
 		assertIn(t, "  HARNESS_HOME: .squishy\n", text)
@@ -529,7 +506,6 @@ func TestSquishy_ClaudeRunsOnGithubsRunnersWithOnlyItsOwnSecret(t *testing.T) {
 		grants[m[1]] = m[2]
 	}
 	assertEqual(t, grants, map[string]string{"contents": "read"})
-	// Never the step name bright-bots-harness reads as the shared subscription's spending.
 	assertNotIn(t, "name: Build, check and review\n", runText)
 	assertIn(t, "group: squishy-run-plan", workflowsJob(t, runText, "plan"))
 	assertIn(t, ".squishy/HALT", workflowsJob(t, runText, "gate"))
@@ -568,15 +544,15 @@ func TestSquishy_TheStatusLoopRunsSquishyBesideTheNightBot(t *testing.T) {
 	refresh := workflowsJob(t, workflowsRead(t, "bot-status.yml"), "refresh")
 	assertIn(t, "SQUISHY_GITHUB_TOKEN: ${{ secrets.SQUISHY_GITHUB_TOKEN }}", refresh)
 	assertIn(t, "--companions", refresh)
-	// The Python reads `python -m harness dashboard --companions`: the workflows run the Go
-	// binary now (`.github/actions/harness`), whose command line is `harness …`.
+	// The Python reads `python -m harness dashboard --companions`: the workflows run the Go binary
+	// now (`.github/actions/harness`).
 	assertIn(t, "harness dashboard --companions", workflowsRead(t, "bot-commands.yml"))
 }
 
 func TestSquishy_SelftestLintsAndLoadsSquishy(t *testing.T) {
 	text := workflowsSelftest(t)
-	// The Python reads `HARNESS_HOME=.squishy python3.13 -m harness window`: the selftest loads
-	// Squishy with the Go binary now.
+	// The Python loads Squishy with `HARNESS_HOME=.squishy python3.13 -m harness window`: the
+	// selftest uses the Go binary now.
 	assertIn(t, "HARNESS_HOME=.squishy harness window", text)
 	for _, name := range []string{"squishy-run.yml", "squishy-commands.yml"} {
 		assertTrue(t, workflowsLinted(t, name), name)

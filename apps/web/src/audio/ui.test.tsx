@@ -1,4 +1,4 @@
-// The audio UI and its wiring into Game (docs/polish/2-sound.md, B28 to B32, B44's preload, and
+// The audio UI and its wiring into Game (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, B28 to B32, B44's preload, and
 // B58). B28's other half, "every pre-existing web test stays green", is the whole `web` project run.
 
 import type { GameEvent, PlayerView } from "@jackioh/shared";

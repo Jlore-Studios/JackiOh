@@ -28,9 +28,11 @@ use jackioh_engine::{
 };
 
 use crate::candidates::candidate_actions;
-use crate::config::{AI_SEARCH, LETHAL_HINT_DETERMINIZATIONS, LETHAL_HINT_NODES, LETHAL_HINT_SEED};
+use crate::config::{
+    AI_EVAL, AI_SEARCH, EvalWeights, LETHAL_HINT_DETERMINIZATIONS, LETHAL_HINT_NODES, LETHAL_HINT_SEED,
+};
 use crate::determinize::{DeterminizeOptions, det_ground, determinize_on};
-use crate::evaluate::{Prices, damage_past_taunts, deft_in_defense};
+use crate::evaluate::{Prices, damage_past_taunts_with, deft_in_defense};
 use crate::observe::redact;
 use crate::simulate::{
     LineStatus, UNPAID_SURCHARGE, create_node_counter, create_sub_counter, line_status, position_key,
@@ -53,7 +55,6 @@ struct Open {
     taunt_free: f64,
     /// R5119000: the position's `Branch` in the walk.
     branch: usize,
-    order: u32,
 }
 
 /// R5119000: a position the best-first walk opened, as the moves tried below it count against it.
@@ -234,10 +235,20 @@ fn attacks_left(state: &GameState, unit: &CardInstance) -> i32 {
     attacks_per_turn(state, unit) - spent
 }
 
-/// Gap to lethal: enemy hero life (including Duos pool R964000) less damage past Taunts (#1823).
+/// Gap to lethal: enemy hero life (including Duos pool R964000) less damage past Taunts (#1823), the Burn
+/// tick its hits leave at the turn's end counted (R5229000).
 pub fn ready_gap(state: &GameState, seat: PlayerId) -> f64 {
-    gaps(state, seat).ready
+    gaps(state, seat, &AI_EVAL).ready
 }
+
+/// R5229000: the weights the solver's own gaps walk the Taunts at, `AI_EVAL` with the damage riders unread.
+/// A rider's Burn ticks at the turn's end (R4154000), which the solver, never ending the turn
+/// (`lethal_moves`), cannot reach, so a gap that counted it would send the walk after a lethal it cannot
+/// prove.
+const LETHAL_WALK: EvalWeights = EvalWeights {
+    damage_rider_read: false,
+    ..AI_EVAL
+};
 
 /// `ready_gap` and, R5119000, the same gap were no Taunt standing.
 struct Gaps {
@@ -251,8 +262,8 @@ struct Gaps {
     taunt_free: f64,
 }
 
-/// `ready_gap`, with `Gaps::taunt_free` beside it from the same ready attackers.
-fn gaps(state: &GameState, seat: PlayerId) -> Gaps {
+/// `ready_gap` at `w`'s Taunt walk, with `Gaps::taunt_free` beside it from the same ready attackers.
+fn gaps(state: &GameState, seat: PlayerId, w: &EvalWeights) -> Gaps {
     let both = |gap: f64| Gaps {
         ready: gap,
         taunt_free: gap,
@@ -299,7 +310,7 @@ fn gaps(state: &GameState, seat: PlayerId) -> Gaps {
     let ready = if state.pending.is_some() {
         life
     } else {
-        life - damage_past_taunts(state, opp, &attacks)
+        life - damage_past_taunts_with(state, opp, &attacks, w)
     };
     Gaps {
         ready: f64::from(ready),
@@ -386,7 +397,8 @@ fn depth_first(dets: &[GameState], seat: PlayerId, counter: &dyn NodeCounter, pr
 
 /// Index of the open position to expand next: the smallest gap, then (R5119000) one below no set-aside
 /// branch, then the longest line, then (R5119000, with `keep_attacks`, while that gap is above 0) the
-/// smallest `taunt_free` gap, then the oldest.
+/// smallest `taunt_free` gap, then the oldest: the first in `open`, which keeps the order the walk opened
+/// them in (`open_child` adds each at the end, and taking one out moves none past another).
 fn next_open(open: &[Open], branches: &[Branch], keep_attacks: bool) -> usize {
     let mut best = 0usize;
     let mut best_aside = open
@@ -404,13 +416,37 @@ fn next_open(open: &[Open], branches: &[Branch], keep_attacks: bool) -> usize {
         let level = tied && a.line.len() == b.line.len();
         let by_free = level && keep_attacks && a.gap > 0.0;
         let freer = by_free && a.taunt_free < b.taunt_free;
-        let older = level && (!by_free || a.taunt_free == b.taunt_free) && a.order < b.order;
-        if closer || kept || deeper || freer || older {
+        if closer || kept || deeper || freer {
             best = i;
             best_aside = a_aside;
         }
     }
     best
+}
+
+/// R5119000: opens `next`, reached by `line` from a position on the branch `parent`, on a branch of its own.
+fn open_child(
+    open: &mut Vec<Open>,
+    branches: &mut Vec<Branch>,
+    parent: usize,
+    seat: PlayerId,
+    next: GameState,
+    line: Vec<ActionBody>,
+) {
+    let next_gaps = gaps(&next, seat, &LETHAL_WALK);
+    branches.push(Branch {
+        parent,
+        gap: next_gaps.ready,
+        dive: 0,
+        aside: false,
+    });
+    open.push(Open {
+        state: Rc::new(next),
+        line,
+        gap: next_gaps.ready,
+        taunt_free: next_gaps.taunt_free,
+        branch: branches.len() - 1,
+    });
 }
 
 /// Stage 2: best-first by `ready_gap`, each expansion simulating its first AI_SEARCH.lethalWidth moves.
@@ -430,14 +466,13 @@ fn best_first(
     let root = &dets[0]; // `find_lethal` answered an empty slice itself.
     let mut visited: IndexSet<String> = IndexSet::new();
     visited.insert(position_key(root, seat));
-    let root_gaps = gaps(root, seat);
+    let root_gaps = gaps(root, seat, &LETHAL_WALK);
     let mut open: Vec<Open> = vec![Open {
         state: Rc::new(root.clone()),
         line: Vec::new(),
         gap: root_gaps.ready,
         taunt_free: root_gaps.taunt_free,
         branch: 0,
-        order: 0,
     }];
     let mut branches: Vec<Branch> = vec![Branch {
         parent: 0,
@@ -445,7 +480,6 @@ fn best_first(
         dive: 0,
         aside: false,
     }];
-    let mut order: u32 = 1;
     // R5119000: a negative bound sets nothing aside.
     let dive_moves = usize::try_from(AI_SEARCH.lethal_dive_moves).unwrap_or(usize::MAX);
 
@@ -479,24 +513,7 @@ fn best_first(
             };
             match verdict {
                 Verdict::Lethal => return Walk::Line(line),
-                Verdict::Deeper => {
-                    let next_gaps = gaps(&next, seat);
-                    branches.push(Branch {
-                        parent: node.branch,
-                        gap: next_gaps.ready,
-                        dive: 0,
-                        aside: false,
-                    });
-                    open.push(Open {
-                        state: Rc::new(next),
-                        line,
-                        gap: next_gaps.ready,
-                        taunt_free: next_gaps.taunt_free,
-                        branch: branches.len() - 1,
-                        order,
-                    });
-                    order += 1;
-                }
+                Verdict::Deeper => open_child(&mut open, &mut branches, node.branch, seat, next, line),
                 Verdict::Dead | Verdict::Unpaid => {}
             }
         }
@@ -786,7 +803,7 @@ mod tests {
     #[test]
     fn r5119000_an_open_prompt_spends_no_attack() {
         let state = scarab_in_hand();
-        let ready = gaps(&state, P1);
+        let ready = gaps(&state, P1, &LETHAL_WALK);
         assert_eq!(
             (ready.ready, ready.taunt_free),
             (6.0, 6.0),
@@ -806,7 +823,7 @@ mod tests {
             .and_then(Result::ok)
             .expect("the play runs");
         assert!(prompted.pending.is_some(), "the Cry's Discover is open");
-        let open = gaps(&prompted, P1);
+        let open = gaps(&prompted, P1, &LETHAL_WALK);
         assert_eq!(open.ready, 10.0, "no attack is listed while the prompt is open");
         assert_eq!(
             open.taunt_free, 6.0,
@@ -830,7 +847,11 @@ mod tests {
         }))
         .state()
         .clone();
-        assert_eq!(gaps(&root, P1).ready, 4.0, "the Golem walls the Vanilla");
+        assert_eq!(
+            gaps(&root, P1, &LETHAL_WALK).ready,
+            4.0,
+            "the Golem walls the Vanilla"
+        );
         let legal = legal_actions(&root, P1);
         let attack = legal
             .iter()
@@ -854,7 +875,7 @@ mod tests {
         let closes = legal_actions(&prompted, P1).iter().any(|answer| {
             simulate(&prompted, P1, answer, &counter, Prices::NONE)
                 .and_then(Result::ok)
-                .is_some_and(|next| gaps(&next, P1).ready <= 0.0)
+                .is_some_and(|next| gaps(&next, P1, &LETHAL_WALK).ready <= 0.0)
         });
         assert!(
             closes,
@@ -863,10 +884,10 @@ mod tests {
         // The walk opens the attack first, in move order: both children stand at the root's gap.
         let state = Rc::new(root.clone());
         let branches = [branch_at(0, 4.0), branch_at(0, 4.0), branch_at(0, 4.0)];
-        let opened = [(&spent, 1u32), (&prompted, 2)].map(|(next, order)| {
-            let at = gaps(next, P1);
+        let opened = [(&spent, 1), (&prompted, 2)].map(|(next, branch)| {
+            let at = gaps(next, P1, &LETHAL_WALK);
             assert_eq!(at.ready, 4.0);
-            open_at(&state, at.ready, at.taunt_free, 1, order as usize, order)
+            open_at(&state, at.ready, at.taunt_free, 1, branch)
         });
         assert_eq!(
             next_open(&opened, &branches, true),
@@ -875,22 +896,135 @@ mod tests {
         );
     }
 
-    /// An open position at `gap`, `taunt_free` and `depth`, on `branch`, the `order`-th the walk opened.
-    fn open_at(
-        state: &Rc<GameState>,
-        gap: f64,
-        taunt_free: f64,
-        depth: usize,
-        branch: usize,
-        order: u32,
-    ) -> Open {
+    #[test]
+    fn r5119000_each_open_position_stands_on_a_branch_of_its_own() {
+        let state = vanilla_into(5, false);
+        let mut open: Vec<Open> = Vec::new();
+        let mut branches = vec![branch_at(0, 4.0)];
+        // Two children of the root, then a grandchild below the first.
+        for _ in 0..2 {
+            open_child(
+                &mut open,
+                &mut branches,
+                0,
+                P1,
+                state.clone(),
+                vec![swing(&state)],
+            );
+        }
+        let first = open[0].branch;
+        open_child(
+            &mut open,
+            &mut branches,
+            first,
+            P1,
+            state.clone(),
+            vec![swing(&state), swing(&state)],
+        );
+        assert_eq!(open.iter().map(|at| at.branch).collect::<Vec<_>>(), [1, 2, 3]);
+        assert_eq!(
+            branches.iter().map(|at| at.parent).collect::<Vec<_>>(),
+            [0, 0, 0, 1]
+        );
+        // A dive past its moves below the first child sets that child aside, and its sibling stands.
+        let dive = 10;
+        charge_dive(&mut branches, open[2].branch, 4.0, dive + 1, dive);
+        assert!(below_aside(&branches, open[0].branch));
+        assert!(!below_aside(&branches, open[1].branch));
+    }
+
+    /// #45 Deft Duelist, a (2) 4/3 Charge.
+    const DUELIST: &str = "core-045";
+
+    /// p1 on turn 9 with nothing on the field and Deft Duelist in hand, the mana to play it, against a hero
+    /// at 4.
+    fn duelist_against_four() -> GameState {
+        jackioh_cards::register_all();
+        scenario(json!({
+            "seed": "lethal-r4788000", "active": P1, "turn": 9,
+            "p1": { "hand": [DUELIST], "mana": 2, "library": [VANILLA, VANILLA] },
+            "p2": { "health": 4, "library": [VANILLA, VANILLA] },
+        }))
+        .state()
+        .clone()
+    }
+
+    #[test]
+    fn r4788000_an_allowance_spent_mid_expansion_goes_on_from_a_child_that_reads_as_lethal() {
+        let root = duelist_against_four();
+        assert_eq!(gaps(&root, P1, &LETHAL_WALK).ready, 4.0, "nothing ready");
+        let moves = lethal_moves(&root, P1, Prices::NONE);
+        assert!(moves.len() >= 2, "more than one move from the root");
+        let probe = create_node_counter(AI_BUDGET.lethal_nodes, None);
+        let child = simulate(&root, P1, &moves[0], &probe, Prices::NONE)
+            .and_then(Result::ok)
+            .expect("the first move runs");
+        let cost = probe.used();
+        assert!(
+            gaps(&child, P1, &LETHAL_WALK).ready <= 0.0,
+            "the Duelist's Charge reaches the hero's 4"
+        );
+        let dets = std::slice::from_ref(&root);
+        // `near` pays for the first move alone, so the root's expansion spends it on its second. Both are
+        // drawn from one counter, as `walks` draws them, so each simulation is a step of its own.
+        let nodes = create_node_counter(AI_BUDGET.lethal_nodes * 2, None);
+        let near = create_sub_counter(&nodes, cost);
+        let far = create_sub_counter(&nodes, AI_BUDGET.lethal_nodes);
+        match best_first(dets, P1, &near, &far, Prices::NONE) {
+            Walk::Line(line) => {
+                assert_eq!(line.len(), 2, "{line:?}");
+                assert_eq!(
+                    line[0], moves[0],
+                    "the line goes on from the child that reads as lethal"
+                );
+            }
+            Walk::Exhausted | Walk::Cut => panic!("the walk stopped where its allowance ran out"),
+        }
+        // With `far` no wider than `near`, the walk stops where `near` does.
+        let alone = create_sub_counter(&nodes, cost);
+        assert!(matches!(
+            best_first(dets, P1, &alone, &alone, Prices::NONE),
+            Walk::Cut
+        ));
+    }
+
+    #[test]
+    fn r4788000_a_reach_no_wider_than_the_allowance_walks_on_the_counter_alone() {
+        let root = duelist_against_four();
+        let moves = lethal_moves(&root, P1, Prices::NONE);
+        let probe = create_node_counter(AI_BUDGET.lethal_nodes, None);
+        assert!(simulate(&root, P1, &moves[0], &probe, Prices::NONE).is_some_and(|step| step.is_ok()));
+        let cost = probe.used();
+        let dets = std::slice::from_ref(&root);
+        let limit = AI_BUDGET.lethal_nodes;
+        // `counter` has room for the root's first move alone, though its allowance says more, as a decision's
+        // narrow slice can (decide.rs); `beyond` has room to spare. No quick walk, so the best-first walk
+        // starts at the root.
+        let walk = |reach: usize| {
+            let nodes = create_node_counter(limit * 4, None);
+            let beyond = create_sub_counter(&nodes, limit * 2);
+            let counter = create_sub_counter(&beyond, cost);
+            walks(dets, P1, &counter, limit, &beyond, reach, 0, Prices::NONE)
+        };
+        assert_eq!(
+            walk(limit),
+            None,
+            "a reach at the allowance is `find_lethal` on the counter, which is spent"
+        );
+        assert!(
+            walk(limit + 1).is_some(),
+            "a reach past it goes on, on `beyond`, from the child that reads as lethal"
+        );
+    }
+
+    /// An open position at `gap`, `taunt_free` and `depth`, on `branch`.
+    fn open_at(state: &Rc<GameState>, gap: f64, taunt_free: f64, depth: usize, branch: usize) -> Open {
         Open {
             state: Rc::clone(state),
             line: vec![ActionBody::EndTurn; depth],
             gap,
             taunt_free,
             branch,
-            order,
         }
     }
 
@@ -910,10 +1044,7 @@ mod tests {
         let branches = [branch_at(0, 4.0), branch_at(0, 4.0), branch_at(0, 4.0)];
         // Two children of the root at its gap: the first spent its attacker on a Taunt the gap already
         // counted it against, the second kept it ready.
-        let pair = [
-            open_at(&state, 4.0, 4.0, 1, 1, 1),
-            open_at(&state, 4.0, 0.0, 1, 2, 2),
-        ];
+        let pair = [open_at(&state, 4.0, 4.0, 1, 1), open_at(&state, 4.0, 0.0, 1, 2)];
         assert_eq!(
             next_open(&pair, &branches, true),
             1,
@@ -922,10 +1053,7 @@ mod tests {
         assert_eq!(next_open(&pair, &branches, false), 0, "without it, by age alone");
         // Where the ready attacks already reach lethal the oldest comes first: there the kills that open
         // the way are the line.
-        let lethal = [
-            open_at(&state, 0.0, 0.0, 1, 1, 1),
-            open_at(&state, 0.0, -4.0, 1, 2, 2),
-        ];
+        let lethal = [open_at(&state, 0.0, 0.0, 1, 1), open_at(&state, 0.0, -4.0, 1, 2)];
         assert_eq!(next_open(&lethal, &branches, true), 0);
     }
 
@@ -939,12 +1067,7 @@ mod tests {
             branch_at(0, 4.0),
             branch_at(1, 4.0),
         ];
-        let sibling_and_deep = || {
-            [
-                open_at(&state, 4.0, 4.0, 1, 2, 2),
-                open_at(&state, 4.0, 4.0, 2, 3, 3),
-            ]
-        };
+        let sibling_and_deep = || [open_at(&state, 4.0, 4.0, 1, 2), open_at(&state, 4.0, 4.0, 2, 3)];
         let dive = 10;
         assert_eq!(
             next_open(&sibling_and_deep(), &branches, true),
@@ -962,14 +1085,31 @@ mod tests {
             0,
             "the sibling before the dive set aside"
         );
-        let sibling_and_closer = [
-            open_at(&state, 4.0, 4.0, 1, 2, 2),
-            open_at(&state, 3.0, 3.0, 2, 3, 4),
-        ];
+        let sibling_and_closer = [open_at(&state, 4.0, 4.0, 1, 2), open_at(&state, 3.0, 3.0, 2, 3)];
         assert_eq!(
             next_open(&sibling_and_closer, &branches, true),
             1,
             "a closer position first, set aside or not"
         );
+    }
+
+    /// S+ #114 Reign, a 12/8 Ranged Windfury Pierce: "Damage also Burns 4."
+    const REIGN: &str = "stinkyscapeplus-114";
+
+    /// R5229000: Reign's two swings at a hero on 30 deal 24 and leave Burn 8, which ticks at the turn's
+    /// end: `ready_gap` reads the tick, so 30 less 32, while the solver's own gap, which never ends the turn,
+    /// reads 30 less 24.
+    #[test]
+    fn r5229000_the_solvers_gap_counts_no_burn_tick() {
+        jackioh_cards::register_all();
+        let state = scenario(json!({
+            "seed": "lethal-r5229000", "active": P1, "turn": 9,
+            "p1": { "field": [REIGN], "library": [VANILLA, VANILLA] },
+            "p2": { "health": 30, "library": [VANILLA, VANILLA] },
+        }))
+        .state()
+        .clone();
+        assert_eq!(ready_gap(&state, P1), -2.0);
+        assert_eq!(gaps(&state, P1, &LETHAL_WALK).ready, 6.0);
     }
 }

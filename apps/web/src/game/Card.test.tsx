@@ -1,4 +1,4 @@
-// `Card.tsx` (docs/polish/6-cards.md, "`Card.tsx`: what survives, and what is new", behaviors B16–B20).
+// `Card.tsx` (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, "`Card.tsx`: what survives, and what is new", behaviors B16–B20).
 // The board is the only honest mount: every prop a `Card` gets here is the prop `Zone`, `Backrow`,
 // `Hand` and `Board` really pass it, from `fullBoardView()` (src/test/fixtures.ts, the only
 // `PlayerView` source), rendered with the real catalog in `CatalogContext`, as the routes do once
@@ -25,6 +25,7 @@ import { TERM_HOVER_DELAY_MS } from "../cards/constants.ts";
 import { isFullArtCard } from "../cards/fullArt.ts";
 import { defaultLookOf, isFullBleed } from "../cards/versions.ts";
 import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
+import { wearsCatEars } from "../cards/CatEars.tsx";
 import { INSPECT_LOC } from "../cards/inspect/testids.ts";
 import Board from "./Board.tsx";
 import Card, * as CardModule from "./Card.tsx";
@@ -353,7 +354,7 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
   });
 
   // `draggable` does not show on the board: drag to play is on pointer events
-  // (docs/polish/7-mobile-ux.md), because HTML5 drag never fires on touch and its dragstart cancels a
+  // (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md), because HTML5 drag never fires on touch and its dragstart cancels a
   // pointer drag. Card.tsx still honors it for a caller that does.
   it("B17 data-legal, aria-disabled, tabIndex, data-selected and data-animating keep their meaning, and the board drags by pointer", () => {
     const view = fullBoardView();
@@ -745,6 +746,37 @@ describe("B18: Card picks its form from its props", () => {
 /* B19 */
 
 describe("B19: what a face-up root adds", () => {
+  it("R5264500 a Felinor tag the view gives a card its definition does not print wears cat ears, on the board and in a hand", () => {
+    const base = fullBoardView();
+    const gary = yourUnit(base, 1);
+    const curvature = must(handOf(base)[3], "Professor Curvature");
+    const tagsOf = (defId: string) => must(CATALOG[defId], defId).tags;
+    expect(tagsOf(gary.defId)).not.toContain("Felinor");
+    expect(tagsOf(curvature.defId)).not.toContain("Felinor");
+    const view: PlayerView = {
+      ...base,
+      you: {
+        ...base.you,
+        units: base.you.units.map((u, i) => (i === 0 && u !== null ? { ...u, tags: [...tagsOf(u.defId), "Felinor"] } : u)),
+        hand: handOf(base).map((c, i) => (i === 3 ? { ...c, tags: [...tagsOf(c.defId), "Felinor"] } : c)),
+      },
+    };
+    renderBoard(view);
+    const ears = inside(cardRoot(gary.instanceId), ".cf-cat-ears");
+    expect(ears.getAttribute("aria-hidden")).toBe("true");
+    expect(ears.getAttribute("data-granted-tag")).toBe("Felinor");
+    expect(ears.querySelectorAll("path").length).toBeGreaterThan(0);
+    expect(ears.textContent).toBe("");
+    expect(handRoot(curvature.instanceId).querySelector(".cf-cat-ears")).not.toBeNull();
+    // No other card wears them: none has a granted tag.
+    expect(document.querySelectorAll(".cf-cat-ears")).toHaveLength(2);
+    // A Felinor the definition prints is no grant, and with no definition to read there are none.
+    expect(wearsCatEars(["Felinor"], ["Felinor"])).toBe(false);
+    expect(wearsCatEars(undefined, ["Human"])).toBe(false);
+    expect(wearsCatEars(["Human", "Felinor"], undefined)).toBe(false);
+    expect(wearsCatEars(["Human", "Felinor"], ["Human"])).toBe(true);
+  });
+
   it("B19 cf-host and cf-host--<form> on every face-up root", () => {
     const base = fullBoardView();
     const view: PlayerView = { ...base, you: { ...base.you, resolving: [card({ defId: "core-017" })] } };

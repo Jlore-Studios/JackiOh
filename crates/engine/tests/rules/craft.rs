@@ -549,6 +549,7 @@ fn r882_a_nerf_moves_a_crafted_param() {
     let mut ctx = make_context(&mut sink, None, by(P1));
     let nerf = degrade(json_as(json!({ "scope": { "zones": ["hand"] }, "random": 1 })));
     (nerf.apply)(&mut ctx);
+    drop(ctx);
     let card = must(
         state.players[P1].hand.iter().find(|card| card.def_id == before),
         "the crafted card",

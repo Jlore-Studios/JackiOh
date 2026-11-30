@@ -1,4 +1,4 @@
-// R2784000 #2796: Meditative's and Meditative+'s pass over every card (docs/polish/9-card-animations.md):
+// R2784000 #2796: Meditative's and Meditative+'s pass over every card (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md):
 // at least FX_SET_PASS_FLOOR of each set wears an entry, every Spell, Field Spell, Trap and Field Trap
 // plays on its `cast`, every Field Spell wears an aura of its own (R2787000), a hidden play keys none of
 // it (R202), and the per-card table (meditative.md) holds every card of both tables as they are.

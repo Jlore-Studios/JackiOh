@@ -286,6 +286,10 @@ const PROPER_NAMES = [
   "Wrecked Spice Platform",
   "Drone Hideouts",
   "Frontier Outpost",
+  // A set name that prompt keys carry ("Discover an Infinite Assault card").
+  "Infinite Assault",
+  // Stinkyscape's tribe, in "Discover an Automa Unit".
+  "Automa Unit",
   // The Infinite Assault's upgrades, by the names players see (docs/infinite-assault.md IA3).
   "Expanded Context",
   "Bigger Dataset",

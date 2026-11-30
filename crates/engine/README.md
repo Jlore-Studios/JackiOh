@@ -27,6 +27,7 @@ What the other crates call:
 | `registered_catalog()` | the catalog `jackioh_cards::register_all()` installed |
 | `combat_forecast(&GameState, PlayerId) -> CombatForecast` (`query.rs`, R3100000) | what each attack that player may declare would do (the damage after Armor and Divine Shield, the strike back, whether it kills, whether the attacker lives (both counting the state check's passes after the combat, R4379000; `attack_deaths` lists them), whether a shield breaks, a Cleave attack's splash on each neighbour and a Trample attack's overflow onto the hero, R4290000) and whether the attackers that reach the enemy hero finish it, projected from the board through the damage pipeline's own readers; the tutorial's coach names its attacks by it |
 | `reborn_body_of(&GameState, &CardInstance) -> CardInstance` (`state_check.rs`, R4798000) | the card a Unit with its Reborn unspent would come back as were it destroyed now, read ahead as §4.5 step 4 makes it before placing it (its keeper's card, R2618000; a unit token's summoned X/X, R175); the AI prices a kill by it |
+| `riders_of(&GameState, &CardInstance) -> Riders` (`afflictions.rs`, R5229000) | the riders a source's hits carry ("Damage also Burns N", "Damage dealt also Burns", "Damage also applies Toxic N", each N its declared number, R386); `Riders::after(dealt)` is the Burn and the Toxic one hit that dealt that adds to a target it left standing (§4.4 step 7, R3540002, R4783001). `ride_damage` applies it and the AI prices it |
 | `validator::*` | deck and trio checks (§9.4: D1–D4, T1–T3, L1–L6, R250–R253, R340), shared by the server and, through WASM, the client |
 | `duos::*` (`duos_create`, `duos_begin`, `duos_reduce`, `duos_legal_actions`, `duos_seats_to_act`, `duos_view_for`, `duos_hash`, `duos_fold`, `duos_fold_from`) | a Duos game (§13): two 1v1 games side by side, below |
 
@@ -59,7 +60,7 @@ The event stream also says why things happen, for the client's cues and never fo
 behind a `damage`, `damageAbsorbed`, `healed`, `destroyed` or `summoned` rides it as `via`, set where
 the keyword applies: Cleave, Trample and First Strike as the hit's route (`DamageFlags.via`, never
 serialized, from `combat.rs` and `damage.rs`'s Trample), Pierce and Lifesteal in `damage.rs`'s steps,
-Poisonous and First Strike's unanswered kill on the `destroyed` through `Frontier.death_via`, and
+Poisonous's, Fragile's (R5236010) and First Strike's unanswered kill on the `destroyed` through `Frontier.death_via`, and
 Reborn in `state_check.rs` (R2783001). `hook_marks.rs` emits `hookResolving` just before each first run
 of a Cry, Death, turn hook, Whenever trigger or Activate (`prompts::run_resume`,
 `state_check::run_death_pass`, `triggers::run_queued_trigger`), withheld from the trigger loop, and
@@ -149,7 +150,8 @@ builds reads its own game's hold without the state (R2201001).
   `mark_library`, the `Evolved` event and the per-player `evolutions` count.
 - `afflictions.rs` is Burn and Toxic (§6.3, R3540000–R3540005); the verbs are `effects/burn_toxic.rs`.
 - `giga.rs` is GIGA (§3, §6.1, R3546000–R3546004): the four-zone geometry (`spanned_slots`,
-  `covering`, `fits`, `first_anchor`, `entry_anchor`) and the both-lanes reads (`lanes_of`,
+  `covering`, `fits`, `first_anchor`, `entry_anchor`), where a card a Fuse kept on the field anchors as
+  the fusion makes it GIGA (`grown_anchor`, R5359000), and the both-lanes reads (`lanes_of`,
   `occupant_at`, `adjacent_slots`, `lanes_meet`).
 - `woozy.rs` is Woozy X (§6.1, R3548000–R3548001): the counter (`stamp_for`, `add_on_play`,
   `decay_at_turn_start`), the chance (`blur_chance`) and the owner's-view-only blur (`blur_for`,
@@ -165,9 +167,11 @@ builds reads its own game's hold without the state (R2201001).
   and listing reads.
 - `geometry.rs` is board geometry (§3, R3554000–R3554004): the hole and slash reads (`in_hole`,
   `is_void`, `half_of_lane`, `half_of_card`, `lane_in_half`, `reaches`, `chain_members`,
-  `line_cells`) and the turn steps (`exile_zone`, `swallow_standing`, `pull_at_turn_start`); the
+  `line_cells`, and `casts_on_both_halves`, R5482004) and the turn steps (`exile_zone`, `swallow_standing`,
+  `pull_at_turn_start`); the
   verbs are `effects/geometry.rs`: `open_black_hole` (`openBlackHole`, R3554000; its `capacity` a
-  card's declared number, R3561000), `slash_board` (`slashBoard`, R3554002) with `ask_slash_lane`/`chosen_slash_lane`, `line_damage_begin` and
+  card's declared number, R3561000), `slash_board` (`slashBoard`, R3554002) with `ask_slash_lane`/`chosen_slash_lane` and `duplicate_across_halves`
+  (`duplicateAcrossHalves`, R5482004, which marks `GameState.both_halves`), `line_damage_begin` and
   `line_damage_answered` (`lineTile`/`lineDamage`, R3554005), `chain_lightning` (`chainLightning`,
   R3554006) and `chain_units` (`chainUnits`, R3554007); the sweep (R3554008) is
   `StaticFlags.sweep_lane`/`sweep_adjacent` with `combat::sweep_weight` and `combat::sweep`, on the
@@ -206,7 +210,30 @@ builds reads its own game's hold without the state (R2201001).
   #17, R882) from its recipe (`subsystems::craft::compile_crafted_scripts`).
 - `effects/turn_buff.rs` is "this turn" Attack and keywords (R4587000): `buff_this_turn`
   (`buffThisTurn`) writes `CardInstance.turn_buff`, which layer 4 reads only while its `turn` is now.
-  It is absent until set, so old games hash the same.
+  It is absent until set, so old games hash the same. `grant_for_turns` (`grantForTurns`, R5237001)
+  pushes a `CardInstance.timed_buffs` entry that holds until its caster has started `turns` more turns.
+- The Felinors vs Humans keywords (§6.1, R5236000–R5236021, R5236031) are three more kinds,
+  `KeywordKind::{Durability, Fragile, Unlucky}` (`Durability { n }` and `Unlucky { n }` numbered). Durability X
+  is `subsystems/activate.rs`: `durability_left` (its X less `CardInstance.durability_spent`, which R78's
+  reset takes off) and `spend_durability`, both in the prelude, the second once at each real use and
+  reported as a `counterChanged` of kind `durability` (`CounterKind::Durability`); `why_ability_unusable`
+  refuses at 0, the settled state check sends a non-Unit permanent at 0 to its graveyard, and
+  `ActivationView.durabilityLeft` carries the count left (`0` once spent; absent without the keyword and on
+  the engine's own abilities). Fragile is `damage.rs` step 7's target-side twin of Poisonous, Unlucky the
+  negative half of `query::lucky_on`. The instance view lists all three among its keywords, Durability as
+  its count left (R5236031).
+- `effects/secret_grant.rs` is the secret grant (R5238001, FvH #46): `grant_keyword_secretly` grants the
+  keyword to its target for real and writes `CardInstance.shownToOpponent` on the target and each decoy, which
+  `view_for` adds to the unit view's keywords for the seat that does not control the card
+  (`keywords_shown_to`) and the AI's redacted copy believes (`believe_secret_grants`), so that seat cannot tell
+  which card holds it; the controller's view shows only the truth.
+- A card that plays on either side (R5238002, FvH #42, `StaticFlags.plays_on_either_side`) names a zone of
+  the other side with `ZoneChoice.player` (absent: the player's own side), and `legal_actions` lists both
+  sides' open zones for it; any other card's play into another side is refused.
+- `cardPlayed.fromHand` (`HandPlace { index, of }`, R5237005) is where in its hand a played card was as it
+  left it, read by `query::played_leftmost` and `played_rightmost`. It is set only in a game holding a
+  Felinors vs Humans card (`recursion_log::fvh_kept`) and `as_rules_read` keeps it, so it moves no other
+  game's hash.
 
 The engine never depends on `jackioh-cards` (only its tests do). An engine test that needs a card's
 behavior uses a test-only script in `tests/rules/fixtures/`, and the real card's test covers the
@@ -280,7 +307,7 @@ cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts
 
 | Feature | Default | What |
 | --- | --- | --- |
-| `testkit` | off | `jackioh_engine::testkit`: `scenario()` and the harness verbs (and, in `duos`, `duos_scenario`, §13), the I1–I23 invariant monitor `jackioh fuzz` runs, the glow helpers, the registry override (and `thread_overrides()`, which hands a thread's override to another thread, #1035), the seed search (`seed_where`, `cursor_where`: a test finds the seed or rng cursor where a pool's roll lands as it needs, #848), the pool shift (`with_pool_shift(0, …)`, `hold_pool_shift`: a test of a pool's content or order reads it as it is under `pool-probe`, #3117), the unique-draws switch (`with_unique_draws`, R3563000: `UNIQUE_RANDOM_DRAWS` is on since the Stinkyscape+ release, #3573), the test seams (`seams.rs`) and the golden replay's pure half (`golden`: the canonical texts, one recorded game's replay to its first `Mismatch`, the hotseat fixture and `HOTSEAT_HASH`, shared by `tests/golden.rs` and `cargo jackioh golden check`, #1641), `Scenario::unit_at`, the event and action queries (`events_of`, `last_events_of`, `count`, `last_count`: a `GameEventType` or its string, an unknown one panicking; `offered(seat)`, the seat's `legal_actions`, #3504; `prompt_modes` and `prompt_modes_of`, an open prompt's Mode options, #3796; `plays_of`, `can_play`, `play_targets`, `activations_of` and `attacks_of`, one card's offered actions, with `plays_in` and `is_play_of` for a state or one action, #3913), the pick builders (`pick`: the one-instance ones, #1826, `pick::mode`, #3796, `pick::hero` and the `pick::targets` wrapper, #3827, and `pick::instance_ids`, the instance ids among a `Selection[]`, #3913) `must` (an `Option`'s value, or a panic naming what was expected, #2023), `nonempty` (a `Vec`'s items, or a panic naming what was expected in them, #3914) and the stand-in cards (`stand_in.rs`, #3486: a card a `stand-in (1) 4/4 R12/12` id spells out, which `catalog::find_def` builds on a miss and no pool or query reaches). Every test crate enables it as a dev-dependency |
+| `testkit` | off | `jackioh_engine::testkit`: `scenario()` and the harness verbs (and, in `duos`, `duos_scenario`, §13), the I1–I23 invariant monitor `jackioh fuzz` runs, the glow helpers, the registry override (and `thread_overrides()`, which hands a thread's override to another thread, #1035), the seed search (`seed_where`, `cursor_where`: a test finds the seed or rng cursor where a pool's roll lands as it needs, #848), the pool shift (`with_pool_shift(0, …)`, `hold_pool_shift`: a test of a pool's content or order reads it as it is under `pool-probe`, #3117), the unique-draws switch (`with_unique_draws`, R3563000: `UNIQUE_RANDOM_DRAWS` is on since the Stinkyscape+ release, #3573), the test seams (`seams.rs`: a test's work handler and stage doubles, I22's record of random target draws and the run record I19 and I21 read, which says what pushed each event of a step, R5432000, R5500000) and the golden replay's pure half (`golden`: the canonical texts, one recorded game's replay to its first `Mismatch`, the hotseat fixture and `HOTSEAT_HASH`, shared by `tests/golden.rs` and `cargo jackioh golden check`, #1641), `Scenario::unit_at`, the event and action queries (`events_of`, `last_events_of`, `count`, `last_count`: a `GameEventType` or its string, an unknown one panicking; `offered(seat)`, the seat's `legal_actions`, #3504; `prompt_modes` and `prompt_modes_of`, an open prompt's Mode options, #3796; `plays_of`, `can_play`, `play_targets`, `activations_of` and `attacks_of`, one card's offered actions, with `plays_in` and `is_play_of` for a state or one action, #3913), the pick builders (`pick`: the one-instance ones, #1826, `pick::mode`, #3796, `pick::hero` and the `pick::targets` wrapper, #3827, and `pick::instance_ids`, the instance ids among a `Selection[]`, #3913) `must` (an `Option`'s value, or a panic naming what was expected, #2023), `nonempty` (a `Vec`'s items, or a panic naming what was expected in them, #3914) and the stand-in cards (`stand_in.rs`, #3486: a card a `stand-in (1) 4/4 R12/12` id spells out, which `catalog::find_def` builds on a miss and no pool or query reaches). Every test crate enables it as a dev-dependency |
 | `pool-probe` | off | implies `testkit`: every random pool `catalog::query` returns comes back rotated `POOL_PROBE_SHIFT` (1) place, so each draw lands where one more card in the pool would put it (R380) and a test that pins a roll fails; `sh scripts/pool-probe.sh` runs the cards', AI's, server's and tools' tests under it by hand, and `crates/tools/tests/pool_probe.rs` the cards' daily (#3117, #4181, `testkit/pool_probe.rs`) |
 | `ts` | off | the ts-rs derives above |
 

@@ -1,4 +1,4 @@
-//! Simulation through the real reducer (docs/polish/3-ai.md, SPEC §9.9). Every engine `reduce`
+//! Simulation through the real reducer (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md, SPEC §9.9). Every engine `reduce`
 //! costs one node of the decision's counter, ensuring deterministic search budgets.
 //!
 //! Node counters use interior mutability (`&dyn NodeCounter`, `types.rs`). Engine panics are
@@ -10,9 +10,10 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, CardInstance, GameEvent, GameState,
-    KY_COMPETITION_MAX, NONCE_HISTORY, PLAYER_IDS, Phase, PlayerId, PromptKind, ReduceResult, Rng, Selection,
-    TurnLog, active_units_of, attack_target_of, find_instance, home_of, is_sick, legal_actions, max_mana_for,
-    opponent_of, owed_mana_of, reduce_unpiloted, self_def_ids, slot_of, stop_answer, subsystems, unit_view,
+    KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, PLAYER_IDS, Phase, PlayerId, PromptKind, ReduceResult,
+    Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of, card_at, enters_giga,
+    find_instance, has_keyword, home_of, is_open, is_sick, legal_actions, max_mana_for, opponent_of,
+    owed_mana_of, reduce_unpiloted, row_size, self_def_ids, slot_of, stop_answer, subsystems, unit_view,
     units_on_field_of,
 };
 use serde_json::Value;
@@ -478,12 +479,18 @@ pub fn surcharge_nodes(state: &GameState, actor: PlayerId, action: &ActionBody) 
     }
 }
 
-/// R4595003: the nodes a step's own events cost beyond its one: one for every
-/// `AI_SEARCH.events_per_node` past `AI_SEARCH.free_events`.
+/// R4595003: the nodes a step's own events cost beyond its one (`events_surcharge`).
 pub fn event_surcharge_nodes(stepped: &ReduceResult) -> usize {
+    events_surcharge(stepped.events.len())
+}
+
+/// R4595003: the nodes a step that emitted `events` costs beyond its one: one for every
+/// `AI_SEARCH.events_per_node` past `AI_SEARCH.free_events`. The trigger probes' casts and hits pay it too
+/// (R5247000).
+pub(crate) fn events_surcharge(events: usize) -> usize {
     let free = usize::try_from(AI_SEARCH.free_events).unwrap_or(0);
     match usize::try_from(AI_SEARCH.events_per_node) {
-        Ok(per) if per > 0 => stepped.events.len().saturating_sub(free) / per,
+        Ok(per) if per > 0 => events.saturating_sub(free) / per,
         _ => 0,
     }
 }
@@ -699,6 +706,16 @@ pub fn own_prompt_score(
     counter: &dyn NodeCounter,
     prices: &Prices,
 ) -> Option<f64> {
+    own_prompt_answered(state, seat, counter, prices).map(|(_, score)| score)
+}
+
+/// `own_prompt_score` with the state its answers reach, which R5224002's discount reads (search.rs).
+pub fn own_prompt_answered(
+    state: &GameState,
+    seat: PlayerId,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Option<(GameState, f64)> {
     let holder = |state: &GameState| match (&state.result, &state.pending) {
         (None, Some(pending)) => Some(pending.player_id),
         _ => None,
@@ -706,7 +723,7 @@ pub fn own_prompt_score(
     if holder(state) != Some(seat) {
         return None;
     }
-    let run = catch_unwind(AssertUnwindSafe(|| -> Option<f64> {
+    let run = catch_unwind(AssertUnwindSafe(|| -> Option<(GameState, f64)> {
         let mut current = state.clone();
         let mut answered: usize = 0;
         let mut worked: usize = 0;
@@ -726,13 +743,8 @@ pub fn own_prompt_score(
                 best_auto_answer(&current, answerer, AnswersTried::Drawn, counter, "ahead", prices)?.ok()?;
             answered += 1;
         }
-        Some(evaluate_priced(
-            &current,
-            seat,
-            NextSwing::Enemy,
-            &AI_EVAL,
-            prices,
-        ))
+        let score = evaluate_priced(&current, seat, NextSwing::Enemy, &AI_EVAL, prices);
+        Some((current, score))
     }));
     run.unwrap_or_else(|payload| {
         note_sim_panic(counter, payload.as_ref());
@@ -1120,6 +1132,39 @@ pub fn lane_free_signature(state: &GameState, seat: PlayerId) -> String {
     position_signature(state, seat, true)
 }
 
+/// R5344001: each zone of `player`'s two rows, in lane order: the card standing there, `-` when it is
+/// open and `x` when it is not (a GIGA's covered zone, a Locked or reserved one).
+fn side_zones(state: &GameState, player: PlayerId) -> String {
+    [Row::Units, Row::Backrow]
+        .into_iter()
+        .map(|row| row_zones(state, player, row))
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+/// One row of `side_zones`.
+fn row_zones(state: &GameState, player: PlayerId, row: Row) -> String {
+    (1..=row_size(row))
+        .map(|lane| {
+            let slot = ZoneSlot { player, row, lane };
+            match card_at(state, slot) {
+                Some(card) => card.id.clone(),
+                None if is_open(state, slot) => "-".to_string(),
+                None => "x".to_string(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// R5344008: whether any active Unit of `player` has Cleave, whose splash meets the Units beside the one
+/// it attacks (§6.1), so where the other side's Units stand is part of what it threatens.
+fn fields_a_cleave(state: &GameState, player: PlayerId) -> bool {
+    active_units_of(state, player)
+        .into_iter()
+        .any(|unit| has_keyword(&unit_view(state, unit).keywords, KeywordKind::Cleave))
+}
+
 /// The two signatures' one body; `lane_free` is R4132000's.
 fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> String {
     let opp = opponent_of(seat);
@@ -1180,6 +1225,13 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
             units.sort();
         }
         parts.extend(units);
+        // R5344008: while the other side fields a Cleave unit, its splash meets this side's Units beside
+        // the one it attacks, so which of them stand side by side is part of the position (the Units above
+        // list no lane); said only then, so every other signature stays as it was. The lane-free signature
+        // leaves it out: such placements stay lane variants, which the reply tells apart (#1797).
+        if !lane_free && fields_a_cleave(state, opponent_of(player)) {
+            parts.push(format!("c{}", row_zones(state, player, Row::Units)));
+        }
         // R1839000: a Dormant card is no active unit, yet it fills its zone and counts down: it is part of
         // the position, said only when there is one, so every other signature stays as it was.
         for unit in units_on_field_of(state, player) {
@@ -1225,6 +1277,16 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
             .collect::<Vec<_>>()
             .join(",")
     ));
+    // R5344001: while the seat holds a card that enters GIGA, where its own cards stand decides where that
+    // card fits (four zones, two lanes wide, R3546000), so each zone of its two rows is part of the
+    // position; said only then, so every other signature stays as it was.
+    if state.players[seat]
+        .hand
+        .iter()
+        .any(|card| enters_giga(state, card))
+    {
+        parts.push(format!("g{}", side_zones(state, seat)));
+    }
     // R1224: a debt is part of the position — but only when one is owed, so signatures without debt
     // stay exactly as they were.
     let owed = owed_mana_of(state, seat);

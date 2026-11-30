@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Renders every voice line in src/audio/card-audio.json5 to public/audio/voice/<key>.m4a and records
-// each file in src/audio/voice-manifest.json (docs/polish/2-sound.md, "gen-voice.mjs"; SPEC §10.11,
+// each file in src/audio/voice-manifest.json (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "gen-voice.mjs"; SPEC §10.11,
 // R501, R655).
 //
 // The file is JSON5 and only ever read. Its lines' words are crates/cards/card-text.yaml's (#2498),
@@ -50,6 +50,8 @@ import { fileURLToPath } from "node:url";
 
 import JSON5 from "json5";
 
+import { layout, VOICE_MANIFEST_DEPTH } from "./json-layout.mjs";
+
 /** Bump when the encoding flags below change, so every file renders again. */
 const HASH_VERSION = 1;
 const HASH_CHARS = 16;
@@ -65,8 +67,8 @@ const FFMPEG_ENCODE = [
 const TRIM_THRESHOLD_DB = -50;
 /** A SAPI render's loudest sample after normalizing, in dBFS (Core's `say` files peak near -5). */
 const PEAK_TARGET_DB = -4;
-/** VOICE_BUDGET_BYTES in src/audio/constants.ts: the whole set, counted in whole disk blocks (R501, R1448, R1884000, R3596000, R5188001). */
-const BUDGET_BYTES = 32 * 1024 * 1024;
+/** VOICE_BUDGET_BYTES in src/audio/constants.ts: the whole set, counted in whole disk blocks (R501, R1448, R1884000, R3596000, R5188001, R5222002). */
+const BUDGET_BYTES = 37 * 1024 * 1024;
 const BLOCK_BYTES = 4096;
 /** The mode every rendered file is written with. */
 const FILE_MODE = 0o644;
@@ -789,7 +791,8 @@ async function generate(ctx, opts) {
   }
 
   const next = { version: 1, format: FORMAT, files: sortedObject(entries) };
-  const nextText = `${JSON.stringify(next, null, 2)}\n`;
+  // R5289000: a line's entry a line, as `cargo jackioh format-json --check` holds the manifest.
+  const nextText = layout(JSON.stringify(next), VOICE_MANIFEST_DEPTH);
   if (nextText !== ctx.manifestText) {
     fs.mkdirSync(path.dirname(files.manifest), { recursive: true });
     fs.writeFileSync(files.manifest, nextText);

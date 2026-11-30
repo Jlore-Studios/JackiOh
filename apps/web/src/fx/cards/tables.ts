@@ -1,6 +1,6 @@
 // R2784000: every card's signature animation, one JSON5 table per set (Stinkyscape's in two, split at
 // `stinkyscape-091`), read as text and checked against the catalog once at import, so a bad entry fails
-// loudly at load naming its file and card (docs/polish/9-card-animations.md). An entry is `"none: <reason>"`,
+// loudly at load naming its file and card (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md). An entry is `"none: <reason>"`,
 // `{ bespoke: "<recipe>" }` (bespoke.ts), `{ setPiece: "<key>" }` (a board clear's set piece, setPieceKeys.ts,
 // R2800000) or a motif per hook: `{ cast: { motif, palette?, row? } }`. The tables are bundled data keyed by
 // a definition the viewer reads; a hidden play never keys one (R202).
@@ -41,6 +41,7 @@ import type { EntranceKey } from "./recipe.ts";
 import rawClassic from "./classic.json5?raw";
 import rawClassicPlus from "./classicplus.json5?raw";
 import rawCore from "./core.json5?raw";
+import rawFelinorsVsHumans from "./felinorsvshumans.json5?raw";
 import rawInfiniteAssault from "./infiniteassault.json5?raw";
 import rawMeditative from "./meditative.json5?raw";
 import rawMeditativePlus from "./meditativeplus.json5?raw";
@@ -63,6 +64,8 @@ export const FX_CARD_FILES: readonly FxCardFile[] = [
   { file: "stinkyscape-2.json5", set: "Stinkyscape", source: rawStinkyscape2 },
   { file: "traininggrounds.json5", set: "Training Grounds", source: rawTrainingGrounds },
   { file: "stinkyscapeplus.json5", set: "Stinkyscape+", source: rawStinkyscapePlus },
+  // R5264500: the held Felinors vs Humans set's, where the catalog puts it, before the single-player set's.
+  { file: "felinorsvshumans.json5", set: "Felinors vs Humans", source: rawFelinorsVsHumans },
   { file: "infiniteassault.json5", set: "Infinite Assault", source: rawInfiniteAssault },
 ];
 

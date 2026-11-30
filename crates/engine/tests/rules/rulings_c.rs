@@ -2008,8 +2008,8 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     }
 
     #[test]
-    fn r102_takes_the_max_of_the_ingredients_staticflags_tribute_rather_than_the_sum() {
-        let mut state = game("r102-tribute-max");
+    fn r102_r5359003_sums_the_ingredients_staticflags_tribute() {
+        let mut state = game("r102-r5359003-tribute-sum");
         let target = put(&mut state, FUSE_TRIBUTE_TWO, slot(P1, Row::Units, 1)); // Tribute 2
         let food = must(
             in_hand(&mut state, FUSE_TRIBUTE_THREE, P1, 1).into_iter().next(),
@@ -2024,16 +2024,16 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
             }),
             "a fusion",
         );
-        // The stricter of the two requirements, not a doubled one: 3, never 5.
+        // R5359003 (amending R102's stricter of the two): Tribute 2 and Tribute 3 add up to 5.
         assert_eq!(
             scripts::scripts_for(&state, &result.def_id)
                 .base
                 .static_flags
                 .as_ref()
                 .and_then(|flags| flags.tribute),
-            Some(3)
+            Some(5)
         );
-        assert_eq!(play_choices::tribute_cost_of(&state, &live(&state, &result)), 3);
+        assert_eq!(play_choices::tribute_cost_of(&state, &live(&state, &result)), 5);
     }
 
     #[test]

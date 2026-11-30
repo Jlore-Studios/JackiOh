@@ -1,4 +1,4 @@
-//! Stinkyscape #56 Cannon v4 (SPEC §8.10 row 56). Unit 0/3 → 0/6, Weapon, cost 3, Epic.
+//! Stinkyscape #56 Cannon mk4 (SPEC §8.10 row 56). Unit 0/3 → 0/6, Weapon, cost 3, Epic.
 //!   Base:    "Starship Piece
 //!            Activate: Deal {damage} damage to an enemy Unit." — damage 6
 //!   Radiant: the same text — damage 12
@@ -94,7 +94,7 @@ pub fn script_v0_5_11() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #56 Cannon v4 — SPEC §8.10 row 56, BUILD M12 row S 56.
+// Stinkyscape #56 Cannon mk4 — SPEC §8.10 row 56, BUILD M12 row S 56.
 #[cfg(test)]
 mod tests {
     use super::*;

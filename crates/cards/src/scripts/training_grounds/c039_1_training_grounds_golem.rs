@@ -1,5 +1,6 @@
-//! SPEC §7 Training Grounds 39.1 Training-Grounds Golem: (4) Unit, Token (printed Legendary), 10/10 →
-//! 20/20, Rush, Armor 10 (Radiant 20), Taunt, Divine Shield and Pierce, a token of the held Training
+//! SPEC §7 Training Grounds 39.1 Training-Grounds Golem: (4) Unit, Token (printed Legendary), 8/8 →
+//! 16/16, Rush, Armor 8 (Radiant 16), Taunt, Divine Shield and Pierce (10/10, Armor 10, Radiant 20/20, Armor
+//! 20 before issue #5347's cut of about a fifth, R5347013, all catalog data), a token of the Training
 //! Grounds set (R1420, R2194000). Keywords only, catalog data read by §10.4 layer 1, as Core #95.1 Chaos
 //! Golem; its maker is TG #39 Call to Chaos (Training-Grounds Edition), P7's (#2200).
 
@@ -9,7 +10,7 @@ pub const ID: &str = "traininggrounds-039-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Armor 20 and the doubled stats are catalog data.
+    // Armor 16 and the doubled stats are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -74,10 +75,11 @@ mod tests {
         }
 
         #[test]
-        fn s4_4_armor_10_takes_10_off_each_hit() {
+        fn r5347013_armor_8_takes_8_off_each_hit() {
             let mut s = defending(false, 12);
+            s.expect_stats(super::super::ID, json!({ "attack": 8, "health": 8 }));
             hit_twice(&mut s);
-            s.expect_stats(super::super::ID, json!({ "health": 8, "damage": 2 }));
+            s.expect_stats(super::super::ID, json!({ "health": 4, "damage": 4 }));
         }
 
         #[test]
@@ -94,12 +96,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s4_4_a_20_20_whose_armor_20_takes_20_off_each_hit() {
-            let mut s = defending(true, 23);
-            s.expect_stats(super::super::ID, json!({ "attack": 20, "health": 20 }));
+        fn r5347013_a_16_16_whose_armor_16_takes_16_off_each_hit() {
+            let mut s = defending(true, 19);
+            s.expect_stats(super::super::ID, json!({ "attack": 16, "health": 16 }));
             assert_eq!(keywords_of(&s), ["Armor", "Divine Shield", "Pierce", "Rush", "Taunt"]);
             hit_twice(&mut s);
-            s.expect_stats(super::super::ID, json!({ "health": 17, "damage": 3 }));
+            s.expect_stats(super::super::ID, json!({ "health": 13, "damage": 3 }));
         }
     }
 }

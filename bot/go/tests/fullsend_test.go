@@ -2,8 +2,7 @@ package tests
 
 // test_fullsend.py: Fullsend (#505): an issue split into parts that land on one branch of its
 // own, not `main`, and the reconcile that turns that branch into one pull request into `main`.
-//
-// These run in the night bot's process, which has the mode (`.harness/config.json`). Squishy's
+// These run in the night bot's process, which has the mode (`.harness/config.json`); Squishy's
 // case is in `squishy_cases.py`.
 
 import (
@@ -52,7 +51,6 @@ func fullsendTree() *pyjson.Object {
 			"blocked_by", []any{})})
 }
 
-// The parts are opened in build order.
 const (
 	fullsendParent = 40
 	fullsendRules  = 41
@@ -82,13 +80,11 @@ func fullsendBuilder(edits map[string]string, prompts *[]string) runner.Handler 
 	}
 }
 
-// A runner whose builder writes `edits`: a part's run calls nothing else.
 func fullsendBuilds(edits map[string]string) *runner.FakeRunner {
 	return workFake(map[string]runner.Handler{"build": fullsendBuilder(edits, nil)})
 }
 
-// fullsendWorld is World: a repository, a fake GitHub and the night bot's three jobs (plan,
-// work, deliver).
+// fullsendWorld is World: a repository, a fake GitHub and the night bot's three jobs.
 type fullsendWorld struct {
 	t           *testing.T
 	root        string
@@ -101,7 +97,6 @@ type fullsendWorld struct {
 	runs        int
 }
 
-// fullsendWorldOpts is World's keyword arguments: env, machine and the config overrides.
 type fullsendWorldOpts struct {
 	Env       map[string]string
 	Machine   []string
@@ -179,8 +174,6 @@ func (w *fullsendWorld) has(branch, path string) bool {
 	return ok
 }
 
-// ---------------------------------------------------------------------------- ModeTests
-
 func TestFullsend_FullsendIsANightBotMode(t *testing.T) {
 	assertEqual(t, config.Modes, []string{"fullsend"})
 	assertEqual(t, config.ModeLabels, pyjson.New(fullsendLabel, "fullsend"))
@@ -238,8 +231,6 @@ func TestFullsend_TheCommandQueuesItAndSquishysFullsendIsLeftAlone(t *testing.T)
 	assertEqual(t, world.gh.LabelNames(4), setOf("squishy:fullsend"))
 }
 
-// ---------------------------------------------------------------------------- SplitTests
-
 func TestFullsend_TheSplitSetsUpTheBranchAndOpensParts(t *testing.T) {
 	world := newFullsendWorld(t)
 	prompts := []string{}
@@ -253,7 +244,6 @@ func TestFullsend_TheSplitSetsUpTheBranchAndOpensParts(t *testing.T) {
 	assertEqual(t, result.Get("status"), "split")
 	assertIn(t, "## This is a fullsend split", prompts[0])
 	assertIn(t, "Each part lands on `"+fullsendOnto+"`", prompts[0])
-	// The branch the parts land on, made from main's head.
 	assertEqual(t, world.tip(fullsendOnto), world.tip("main"))
 	for _, part := range []int{fullsendRules, fullsendClient} {
 		assertEqual(t, world.gh.LabelNames(part), setOf("patch", "difficulty:medium", "priority:high", config.LabelBuild))
@@ -277,7 +267,6 @@ func TestFullsend_FullsendWaitsWhilePartsAreOpen(t *testing.T) {
 	reply := queue.QueueBuild(world.ctx, fullsendParent, "jgoetzmann", false, false, nil, &mode)
 	assertIn(t, fmt.Sprintf("#%d's parts are still open (#%d, #%d)", fullsendParent, fullsendRules, fullsendClient), reply)
 	assertNotIn(t, config.LabelBuild, world.gh.LabelNames(fullsendParent))
-	// A queue label put on by hand does not build it either.
 	world.gh.AddLabels(fullsendParent, []string{config.LabelBuild})
 	skipped := []string{}
 	found := queue.Candidates(world.ctx, world.ctx.Store.Load(), &skipped, nil)
@@ -292,8 +281,6 @@ func TestFullsend_FullsendWaitsWhilePartsAreOpen(t *testing.T) {
 	assertIn(t, "parts are still open", reply)
 	assertNotIn(t, config.LabelBuild, world.gh.LabelNames(fullsendParent))
 }
-
-// ---------------------------------------------------------------------------- PartTests
 
 func fullsendPartWorld(t *testing.T) *fullsendWorld {
 	world := newFullsendWorld(t)
@@ -399,7 +386,6 @@ func TestFullsend_APartTouchingAForbiddenPathLandsNothing(t *testing.T) {
 	world := fullsendPartWorld(t)
 	planned := world.claim()
 	r := fullsendBuilds(map[string]string{"src/rules.txt": "rules\n", ".harness/HALT": "no\n"})
-	// The work job's guard puts such a change back; deliver refuses it all the same.
 	guard := work.Guard
 	work.Guard = func(*work.Worker) []*verdicts.Finding { return []*verdicts.Finding{} }
 	out := func() string {
@@ -413,8 +399,6 @@ func TestFullsend_APartTouchingAForbiddenPathLandsNothing(t *testing.T) {
 	assertEqual(t, world.gh.GetIssue(fullsendRules).Get("state"), "open")
 	assertIn(t, config.LabelBuild, world.gh.LabelNames(fullsendRules))
 }
-
-// ---------------------------------------------------------------------------- AdoptTests
 
 const (
 	fullsendTracker     = 60
@@ -479,7 +463,6 @@ func TestFullsend_TheSubIssuesSomeoneOpenedBecomeItsParts(t *testing.T) {
 	tree := crossObj(t, items, strconv.Itoa(fullsendTracker), "tree")
 	assertEqual(t, []any{tree.Get("mode"), tree.Get("onto"), tree.Get("adopted")},
 		[]any{"fullsend", fullsendTrackerOnto, true})
-	// Asked again, it waits for its parts as any fullsend tree does, and builds nothing.
 	assertIn(t, fmt.Sprintf("#%d's parts are still open (#%d, #%d, #%d, #%d)", fullsendTracker, fullsendPlanned,
 		fullsendUnqueued, fullsendPeoples, fullsendRunning), fullsendAdopt(world))
 	found := map[int]*queue.Candidate{}
@@ -493,7 +476,6 @@ func TestFullsend_TheSubIssuesSomeoneOpenedBecomeItsParts(t *testing.T) {
 	sort.Ints(numbers)
 	assertEqual(t, numbers, []int{fullsendPlanned, fullsendUnqueued})
 	assertTrue(t, found[fullsendPlanned].Part && found[fullsendUnqueued].Part)
-	// Once every sub-issue has closed, the sweep queues its reconcile.
 	for _, child := range []int{fullsendPlanned, fullsendUnqueued, fullsendPeoples, fullsendRunning} {
 		world.gh.UpdateIssue(child, pyjson.New("state", "closed"))
 	}
@@ -516,16 +498,16 @@ func TestFullsend_MuseBuildsAHardPartFromItsPlanAndLandsIt(t *testing.T) {
 	assertTrue(t, world.has(fullsendTrackerOnto, "src/batch1.txt"))
 	assertFalse(t, world.has("main", "src/batch1.txt"))
 	assertEqual(t, world.gh.GetIssue(fullsendPlanned).Get("state"), "closed")
-	// The unplanned medium part goes to the lane's weakest seat that meets its floor:
-	// Muse plans it first in its own run (#695).
+	// The unplanned medium part goes to the lane's weakest seat that meets its floor: Muse plans it
+	// first in its own run (#695).
 	planned = world.claim()
 	assertEqual(t, []any{planned.Get("number"), planned.Get("provider")}, []any{fullsendUnqueued, "muse"})
 	assertEqual(t, dig(t, planned, "seats", "plan", "tier"), "medium")
 }
 
-// With no Muse, a Claude account builds the hard part from its Opus plan on its Sonnet seat (2026-11-09):
-// the part is built blind and lands on the tree's branch as any other, and the tree's reconcile, on
-// Opus, is the first to check it.
+// With no Muse, a Claude account builds the hard part from its Opus plan on its Sonnet seat: the
+// part is built blind and lands on the tree's branch, and the tree's reconcile, on Opus, is the
+// first to check it.
 func TestFullsend_AClaudeAccountBuildsAHardPartOnSonnetFromItsPlanAndLandsIt(t *testing.T) {
 	world := fullsendAdoptWorld(t)
 	fullsendAdopt(world)
@@ -541,10 +523,8 @@ func TestFullsend_AClaudeAccountBuildsAHardPartOnSonnetFromItsPlanAndLandsIt(t *
 	assertFalse(t, world.has("main", "src/batch1.txt"))
 }
 
-// ---------------------------------------------------------------------------- PartBuilderTests
-
-// A hard part built from its plan goes to the medium subscriptions first (Muse), then to a Claude
-// account's Sonnet seat, no longer to its Opus one (2026-11-09); the item itself is still Opus alone.
+// A hard part built from its plan goes to the medium subscriptions first (Muse), then to a
+// Claude account's Sonnet seat, not its Opus one; the item itself is still Opus alone.
 func TestFullsend_APartGoesToTheMediumSubscriptionsFirstThenToSonnetNeverOpusAtHard(t *testing.T) {
 	pool := testsupport.MakeConfig(testsupport.Config{Machine: []string{"muse", "lite"}}).Pool
 	claude, muse, lite := pool.Get("claude-3"), pool.Get("muse"), pool.Get("lite")
@@ -566,9 +546,9 @@ func TestFullsend_APartGoesToTheMediumSubscriptionsFirstThenToSonnetNeverOpusAtH
 	assertEqual(t, who(p(lite), "hard", true), []any{nil, ""}) // never under PART_FLOOR
 }
 
-// A part the reconcile sent back goes to the subscription that built it, on its seat at the item's
-// own floor when it has one: a Claude account rebuilds a hard part on Opus, not on the Sonnet that
-// was sent back, and Muse, with no strong seat, rebuilds what Muse built on its part seat.
+// A part the reconcile sent back goes to the subscription that built it, on its seat at the
+// item's own floor when it has one: a Claude account rebuilds a hard part on Opus, and Muse, with
+// no strong seat, rebuilds on its part seat.
 func TestFullsend_ASentBackHardPartGoesToOpusOnAClaudeAccountAndToMuseOnMuse(t *testing.T) {
 	pool := testsupport.MakeConfig(testsupport.Config{Machine: []string{"muse"}}).Pool
 	claude, muse := pool.Get("claude-3"), pool.Get("muse")
@@ -583,8 +563,6 @@ func TestFullsend_ASentBackHardPartGoesToOpusOnAClaudeAccountAndToMuseOnMuse(t *
 	assertEqual(t, who(muse, "hard"), []any{"muse", "muse-spark-1.3-contributor", "medium"})
 	assertEqual(t, who(claude, "medium"), []any{"claude-3", "sonnet", "medium"})
 }
-
-// ---------------------------------------------------------------------------- ReconcileTests
 
 func TestFullsend_TheReconcileOpensOnePullIntoMain(t *testing.T) {
 	world := newFullsendWorld(t)
@@ -624,16 +602,14 @@ func TestFullsend_TheReconcileOpensOnePullIntoMain(t *testing.T) {
 	assertIn(t, fmt.Sprintf("# Reconcile fullsend tree #%d", fullsendParent), prompts[0])
 	assertIn(t, fmt.Sprintf("`origin/bot/issue-%d`", fullsendClient), prompts[0])
 	assertIn(t, ".claude/skills/fullsend/SKILL.md", prompts[0])
-	// The reconcile builds and checks; its own review run reviews it (#2748, 2026-11-02), so its
-	// pull request opens as a draft, which CI runs on.
+	// The reconcile builds and checks; its own review run reviews it (#2748), so its pull request
+	// opens as a draft, which CI runs on.
 	assertEqual(t, []any{result.Get("status"), result.Get("review_next")}, []any{"built", "own"})
 	assertEqual(t, len(created), 1)
 	assertEqual(t, []any{created[0].Get("head"), created[0].Get("base"), created[0].Get("draft")},
 		[]any{fullsendOnto, "main", true})
 	assertIn(t, fmt.Sprintf("Closes #%d", fullsendParent), crossStr(t, created[0], "body"))
-	// The pull request holds the parts that landed and the reconcile's own change.
 	assertEqual(t, fakes.Git(world.origin, "show", "refs/heads/"+fullsendOnto+":src/game.txt"), "rules A and B")
-	// Its own review run, Opus on the reconcile's own account (a hard item), approves it.
 	reviewed, verdict := world.run(workFake(map[string]runner.Handler{"review": crossAnswer(fullsendApprove)}))
 	pr := crossPullOf(t, world.gh, fullsendOnto)
 	assertEqual(t, []any{reviewed.Get("action"), reviewed.Get("number"), reviewed.Get("provider"),

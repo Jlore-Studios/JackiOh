@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #14 Hull Repairer (Unit 1/4 → 2/8, 0/2 → 0/4 through v0.6.7k, Starship Piece, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000, R4334000).
+//! SPEC §8.12 S+ #14 Hull Repairer mk1 (Unit 1/4 → 2/8, 0/2 → 0/4 through v0.6.7k, Starship Piece, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000, R4334000).
 //!   Base:    "Starship Piece
 //!            End of turn: Heal this {health} health" — health 4
 //!   Radiant: "Starship Piece
@@ -34,7 +34,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #14 Hull Repairer — SPEC §8.12 row 14 (§6.2, §6.3; R62, R1086, R1852000).
+// S+ #14 Hull Repairer mk1 — SPEC §8.12 row 14 (§6.2, §6.3; R62, R1086, R1852000).
 #[cfg(test)]
 mod tests {
     use super::*;

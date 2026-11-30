@@ -1,6 +1,7 @@
 //! S #162 Faction: Star-Jumper Core (SPEC §8.10 row S 162; §2.4, §5.2, §6.3): (2) Spell, Faction, Rare.
 //!   Base:    "Add a Badger, Honey Badger, Ozark, Orca and Galaxy to your hand."
-//!   Radiant: "Add a Radiant Badger, Honey Badger, Ozark, Orca and Galaxy to your hand."
+//!   Radiant: "Add a Radiant Badger, a Radiant Honey Badger, a Radiant Ozark, a Radiant Orca and a Radiant
+//!            Galaxy to your hand." (R5355001: Radiant before each, #5355)
 //!
 //! Engine: one `add_to_hand` per card named, S #75 Badger, S #76 Honey Badger, S #78 Ozark, S #79 Orca, S #80
 //! Galaxy, in the order printed (S #10 Otherworldly Endurance's pattern), each a new card on its own face at

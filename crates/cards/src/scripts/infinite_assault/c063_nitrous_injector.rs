@@ -2,7 +2,7 @@
 //!   Base:    "Cry: Give your other Units +{attack} Attack and Rush this turn." (attack 2)
 //!   Radiant: "Cry: Give your other Units +{attack} Attack and Rush this turn." (attack 4)
 //!
-//! IA #9 Heavy Lifter Mk.II's scope of its own side's Units, this one left out, narrowed to no
+//! IA #9 Heavy Lifter mk2's scope of its own side's Units, this one left out, narrowed to no
 //! Created check: every other Unit its controller has gets the declared `attack` and Rush for this
 //! turn (`buffThisTurn`, R4587000), so a Unit played first can attack at once and the bonus is gone
 //! next turn.

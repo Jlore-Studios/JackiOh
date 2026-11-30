@@ -28,6 +28,8 @@ export const PORTRAIT_REACT_MS = 320;
 
 /** How many motes drift over each portrait's oval (R1332). */
 export const PORTRAIT_MOTE_COUNT = 6;
+/** The motes drift in this many groups, one animated layer each (R5391000); mote i is in group i % this. */
+export const PORTRAIT_MOTE_PHASES = 3;
 /** One mote's drift, from rising in the oval's lower half to fading at its top. */
 export const PORTRAIT_MOTE_DRIFT_MS = 6000;
 /** One breath of a portrait's light, dim to bright. */

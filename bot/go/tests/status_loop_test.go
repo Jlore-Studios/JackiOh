@@ -1,6 +1,7 @@
 // #3675: the status loop keeps one clock for each kind of work, so slow work never holds up the
-// issue: a tick of the sweep (with its deliveries), the statistics count and the runner gate run on
-// goroutines of their own, and the loop's own thread alone writes the issue, every two minutes.
+// issue: a tick of the sweep (with its deliveries), the statistics count and the runner gate run
+// on goroutines of their own, and the loop's own thread alone writes the issue, every two
+// minutes.
 package tests
 
 import (
@@ -21,8 +22,8 @@ import (
 )
 
 // statusLoopClock is the loop's fake clock, from 0: its background work (`cli.Background`) runs
-// while the loop sleeps, the first of it (the first tick of the sweep) `slow` seconds after it
-// started, the rest at once. GitHub's word on the token's calls left is none, until a test says.
+// while the loop sleeps, the first of it `slow` seconds after it started, the rest at once.
+// GitHub's word on the token's calls left is none, until a test says.
 func statusLoopClock(t *testing.T, slow float64) *float64 {
 	now := 0.0
 	type queued struct {
@@ -59,9 +60,10 @@ func statusLoopClock(t *testing.T, slow float64) *float64 {
 	return &now
 }
 
-// A tick of the sweep that delivers for 400 seconds holds nothing up: the issue is rewritten every
-// two minutes, its runners redrawn every minute between, and the gate ticks every 30 seconds all
-// the while; the next tick of the sweep comes five minutes after that one ended, never two at once.
+// A tick of the sweep that delivers for 400 seconds holds nothing up: the issue is rewritten
+// every two minutes, its runners redrawn every minute between, and the gate ticks every 30
+// seconds all the while; the next tick of the sweep comes five minutes after that one ended,
+// never two at once.
 func TestStatusLoop_ASlowSweepNeverHoldsUpTheIssue(t *testing.T) {
 	now := statusLoopClock(t, 400)
 	var rewrites, sweeps, gates, runners []float64
@@ -96,9 +98,10 @@ func TestStatusLoop_ASlowSweepNeverHoldsUpTheIssue(t *testing.T) {
 	assertEqual(t, gates, every30)
 }
 
-// While the bot's token has fewer than 1,500 REST calls left this hour, the issue is rewritten and
-// its runners redrawn at the sweep's pace, and the loop says so; with the calls back, every two
-// minutes and every minute again (#3675, #3760). GraphQL's points are said beside REST's calls.
+// While the bot's token has fewer than 1,500 REST calls left this hour, the issue is rewritten
+// and its runners redrawn at the sweep's pace, and the loop says so; with the calls back, every
+// two minutes and every minute again (#3675, #3760). GraphQL's points are said beside REST's
+// calls.
 func TestStatusLoop_TheRewritesComeAtTheSweepsPaceWhileTheTokenRunsLow(t *testing.T) {
 	now := statusLoopClock(t, 0)
 	var rewrites, runners []float64
@@ -134,9 +137,9 @@ func TestStatusLoop_TheRewritesComeAtTheSweepsPaceWhileTheTokenRunsLow(t *testin
 		out.String())
 }
 
-// Once the REST hour turns, the loop says what it spent of the one before, by path, the costliest
-// first, and how many reads GitHub answered unchanged, for nothing (#4059), and counts the new hour
-// afresh (#3760); an hour it spent nothing of says nothing.
+// Once the REST hour turns, the loop says what it spent of the one before, by path, the
+// costliest first, and how many reads GitHub answered unchanged, for nothing (#4059), and counts
+// the new hour afresh (#3760); an hour it spent nothing of says nothing.
 func TestStatusLoop_SaysWhatItSpentOfEachRESTHour(t *testing.T) {
 	now := statusLoopClock(t, 0)
 	hour := time.Date(2026, 11, 13, 6, 6, 0, 0, time.UTC)
@@ -168,8 +171,8 @@ func TestStatusLoop_SaysWhatItSpentOfEachRESTHour(t *testing.T) {
 		"2400 more reads were answered unchanged (304), free\n", out.String())
 }
 
-// The statistics are counted on a clock of their own, every 10 minutes, and each rewrite draws the
-// newest count: the first rewrite after a count says so, and none counts itself.
+// The statistics are counted on a clock of their own, every 10 minutes, and each rewrite draws
+// the newest count: the first rewrite after a count says so, and none counts itself.
 func TestStatusLoop_TheStatisticsAreCountedApartAndEachRewriteDrawsTheNewest(t *testing.T) {
 	now := statusLoopClock(t, 0)
 	var counted []float64
@@ -195,7 +198,6 @@ func TestStatusLoop_TheStatisticsAreCountedApartAndEachRewriteDrawsTheNewest(t *
 	cli.CmdDashboard(testsupport.MakeConfig(), &cli.Args{Every: 300, RewriteEvery: 120, ForSeconds: 720,
 		Stats: true})
 	assertEqual(t, counted, []float64{0, 600})
-	// The first rewrite comes before the first count has ended, and keeps the block the issue holds.
 	assertEqual(t, rewrites, []rewrite{{0, false, false}, {120, true, true}, {240, true, false},
 		{360, true, false}, {480, true, false}, {600, true, false}, {720, true, true}})
 	assertEqual(t, strings.Count(out.String(), "statistics: counted afresh"), 2)
@@ -229,7 +231,7 @@ func TestStatusLoop_ARewriteDrawsTheLoopsCountAndNeverCounts(t *testing.T) {
 }
 
 // In the loop a count reads a closed pull request once, and again only once it has changed; an
-// open one at every count. Outside the loop every count reads every one, as it always did.
+// open one at every count. Outside the loop every count reads every one.
 func TestStatusLoop_ACountReadsAClosedPullRequestOnce(t *testing.T) {
 	gh, ctx := statsWorld()
 	for _, n := range []int{9, 10, 11, 12, 13} {

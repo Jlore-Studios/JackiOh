@@ -64,7 +64,7 @@ export function HeroPortrait({
       style={{ "--portrait-react": `${PORTRAIT_REACT_MS}ms` } as CSSProperties}
       {...press}
     >
-      <PortraitArt portrait={portrait} className="hero-portrait-art" />
+      <PortraitArt portrait={portrait} className="hero-portrait-art" budgeted />
       {reacting === true && <span className="hero-portrait-glint" aria-hidden="true" />}
       {/* The badges sit on the art itself (issue §1): health lower right, armor lower left. The
           elements are the same `hero-health`/`hero-armor` the board always drew — their classes,

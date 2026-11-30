@@ -721,7 +721,7 @@
   }
 }
 
-/* --- phones: a bottom sheet (polish task 7, docs/polish/7-mobile-ux.md S11, B32) ------------- */
+/* --- phones: a bottom sheet (polish task 7, https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S11, B32) ------------- */
 
 /* On a phone, portrait or landscape, the picker is a sheet docked to the bottom edge: full width,
    top corners rounded, never taller than 85% of the screen, and padded clear of the home
@@ -1002,7 +1002,7 @@
   }
 }
 
-/* --- a card picker folded to show the board (#1204, docs/polish/7-mobile-ux.md B47) --------- */
+/* --- a card picker folded to show the board (#1204, https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md B47) --------- */
 
 /* "View the board" (Prompt.tsx `prompt-peek`) folds a card picker to a slim bar on the bottom edge,
    its title and "Back to the choice" as B44's bar lays them out, over a scrim with no dim, so the

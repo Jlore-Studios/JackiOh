@@ -43,6 +43,7 @@
     radial-gradient(circle at 84% 38%, var(--countered-bubble) 0 3px, transparent 4px),
     radial-gradient(circle at 30% 20%, var(--countered-bubble) 0 2px, transparent 3px);
   animation: countered-rise 2.6s linear infinite;
+  animation-play-state: var(--loop-play, running);
 }
 
 .countered-warning::after {
@@ -52,6 +53,7 @@
     radial-gradient(circle at 90% 12%, var(--countered-bubble) 0 2px, transparent 3px);
   opacity: 0.8;
   animation: countered-rise 4.1s linear infinite;
+  animation-play-state: var(--loop-play, running);
 }
 
 @keyframes countered-rise {

@@ -4,6 +4,7 @@
 // running `document.getAnimations()`. Judgement stays in `apps/web/src/perf/frameStats.ts`, so the
 // spec and the unit tests share it (CLAUDE.md rule 9).
 
+import { SHED_MARK } from "../../apps/web/src/fx/shed.ts";
 import {
   FRAME_LONG_TASK_BUDGET_COMBAT,
   FRAME_LONG_TASK_BUDGET_IDLE,
@@ -35,6 +36,9 @@ export const COMBAT_BUDGET: PhaseBudget = {
   longTaskBudget: FRAME_LONG_TASK_BUDGET_COMBAT,
   longTaskBudgetName: "FRAME_LONG_TASK_BUDGET_COMBAT",
 };
+
+/** R5390000: how often `waitForShedStage` reads the page, in milliseconds. */
+const SHED_POLL_MS = 250;
 
 /** One sampling window's raw findings. */
 export type FrameSample = {
@@ -79,6 +83,27 @@ export function startProbe(win: Cypress.AUTWindow, seconds: number): { done: () 
         }, wait);
       }),
   };
+}
+
+/** R5390000: the effects director's shed stage, as the page root's `data-fx-shed` carries it (0 while none is set). */
+export function readShedStage(win: Cypress.AUTWindow): number {
+  return Number(win.document.documentElement.getAttribute(SHED_MARK) ?? 0);
+}
+
+/**
+ * R5390000: resolves with the shed stage once it is at least `atLeast`, polling the page every 250 ms for up to `seconds`;
+ * then with whatever stage it holds, for the spec's own expectation to judge.
+ */
+export function waitForShedStage(win: Cypress.AUTWindow, atLeast: number, seconds: number): Promise<number> {
+  const deadline = win.performance.now() + seconds * 1000;
+  return new Promise<number>((resolve) => {
+    const poll = (): void => {
+      const stage = readShedStage(win);
+      if (stage >= atLeast || win.performance.now() >= deadline) resolve(stage);
+      else win.setTimeout(poll, SHED_POLL_MS);
+    };
+    poll();
+  });
 }
 
 /**

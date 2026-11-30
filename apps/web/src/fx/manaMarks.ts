@@ -24,6 +24,13 @@ export function crystalsShown(mana: SideView["mana"]): number {
   return Math.max(0, mana.max, mana.current);
 }
 
+/** R5389000: how many of the side's crystals its next refresh will not fill, each a hindered glint (`lostCrystals`' count). */
+export function hinderedCrystals(side: Pick<SideView, "modifiers" | "mana">): number {
+  const rider = nextRefreshRider(side);
+  if (rider === null || rider >= 0) return 0;
+  return Math.min(-rider, crystalsShown(side.mana));
+}
+
 export type CrystalRun = { from: number; count: number };
 
 const NONE: CrystalRun = { from: 0, count: 0 };

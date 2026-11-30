@@ -17,7 +17,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::config::{MANA_CEILING, MAX_CHOICE_COMBINATIONS, MIN_CHOSEN_X};
+use crate::config::{LEAST_X_CAN_BE_ZERO, MANA_CEILING, MAX_CHOICE_COMBINATIONS, MIN_CHOSEN_X};
 use crate::graveyard_play::PlayPayment;
 use crate::rng::Rng;
 use crate::script::TargetCheckArgs;
@@ -567,6 +567,7 @@ pub fn legal_equip_zones_for(
         .map(|slot| ZoneChoice {
             row: slot.row,
             lane: slot.lane,
+            player: None,
         })
         .collect()
 }
@@ -598,6 +599,7 @@ pub fn legal_zones_for(
             .map(|slot| ZoneChoice {
                 row: slot.row,
                 lane: slot.lane,
+                player: None,
             })
             .collect();
     }
@@ -636,8 +638,70 @@ pub fn legal_zones_for(
         .map(|slot| ZoneChoice {
             row: slot.row,
             lane: slot.lane,
+            player: None,
         })
         .collect()
+}
+
+/// R5238002: whether `card`'s play may name a zone of the other side (`StaticFlags.plays_on_either_side`,
+/// FvH #42), read off its face in hand; a face-down set never does.
+pub fn plays_on_either_side(state: &GameState, card: &CardInstance) -> bool {
+    card.set_as.is_none() && crate::scripts::flags_of(state, card).plays_on_either_side == Some(true)
+}
+
+/// R5238002: the other side's zones a card that plays on either side may name, in lane order, each with
+/// `player` set to that side: every open zone of its row there, or for a Stack card every zone there that
+/// takes a Stack play, by the predicates its own side's zones are read by. None for a GIGA permanent,
+/// and none for any other card. `legal_actions` lists them after the own side's; `refuse_other_side` and
+/// play_steps' landing read the same list and the zone's side.
+pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<ZoneChoice> {
+    if !plays_on_either_side(state, card) || !needs_zone(state, card) || crate::giga::enters_giga(state, card)
+    {
+        return Vec::new();
+    }
+    let side = crate::wire::opponent_of(player);
+    let stack = plays_on_stack(state, card);
+    crate::zones::slots_of(side, row_for_card(state, card))
+        .into_iter()
+        .filter(|slot| {
+            if stack {
+                accepts_stack(state, slot)
+            } else {
+                crate::zones::is_open(state, *slot)
+            }
+        })
+        .map(|slot| ZoneChoice {
+            row: slot.row,
+            lane: slot.lane,
+            player: Some(side),
+        })
+        .collect()
+}
+
+/// R5238002: the refusal for a play naming a zone of the other side: only a card that plays on either
+/// side, as a plain play (no Equip, no face-down set), into a zone `other_side_zones_for` lists.
+fn refuse_other_side(
+    state: &GameState,
+    player: PlayerId,
+    card: &CardInstance,
+    action: &PlayAction,
+) -> Result<(), EngineError> {
+    let name = name_of(state, &card.def_id);
+    if !plays_on_either_side(state, card) {
+        return refuse(format!("{name} is played on your own side"));
+    }
+    if action.face_down.is_some() || action.equip == Some(true) {
+        return refuse(format!("{name} goes onto the other side only as a plain play"));
+    }
+    let stamped = stamped_with_embiggen(state, card, action.embiggen);
+    let named = action.zone.as_ref();
+    if !other_side_zones_for(state, player, &stamped)
+        .iter()
+        .any(|zone| Some(zone) == named)
+    {
+        return refuse("that zone on the other side is not open".to_string());
+    }
+    Ok(())
 }
 
 /// R653, R23: a carrier that fuses its Unit in (Classic+ #33 Ivory Tower) takes no Unit while Immutable.
@@ -748,7 +812,17 @@ pub fn chooses_x(state: &GameState, instance: &CardInstance) -> bool {
         && crate::scripts::script_of(state, instance).cost.is_none()
 }
 
-/// §2.3, R348, R1223, R5148000: why this X is not one the player may choose for this card, or `Ok` when
+/// R348, R5482005: the least X the player may choose for `card`: `MIN_CHOSEN_X`, or `LEAST_X_CAN_BE_ZERO` for a
+/// card whose face says its X can be 0 (`StaticFlags.x_can_be_zero`, FvH #112 Jilliax Deluxe).
+pub fn least_x(state: &GameState, card: &CardInstance) -> i32 {
+    if crate::scripts::flags_of(state, card).x_can_be_zero == Some(true) {
+        LEAST_X_CAN_BE_ZERO
+    } else {
+        MIN_CHOSEN_X
+    }
+}
+
+/// §2.3, R348, R1223, R5148000: why this X is not one the player may choose for an X-cost card, or `Ok` when
 /// it is: 1 ≤ X ≤ the mana the player can spend (`MIN_CHOSEN_X`), their current mana plus what a credit
 /// line still lends them (`credit::spendable_mana`), and never above `MANA_CEILING`. `legal_x_values` offers exactly the values this passes
 /// and `refuse_x` refuses exactly the ones it names, so the picker and the reducer cannot disagree.
@@ -758,14 +832,25 @@ pub fn why_x_refused(
     value: i32,
     most: Option<i32>,
 ) -> Result<(), EngineError> {
+    why_x_refused_from(state, player, value, most, MIN_CHOSEN_X)
+}
+
+/// `why_x_refused` for a card whose least X is `least` (`least_x`, R5482005).
+pub fn why_x_refused_from(
+    state: &GameState,
+    player: PlayerId,
+    value: i32,
+    most: Option<i32>,
+    least: i32,
+) -> Result<(), EngineError> {
     // R1223: an X may be chosen out of borrowed mana too.
     let mana = crate::credit::spendable_mana(state, player);
     let most = most.unwrap_or(mana);
     if value < 0 {
         return Err(EngineError::new("X cannot be negative"));
     }
-    if value < MIN_CHOSEN_X {
-        return Err(EngineError::new(format!("X must be at least {MIN_CHOSEN_X}")));
+    if value < least {
+        return Err(EngineError::new(format!("X must be at least {least}")));
     }
     if value > most {
         return Err(EngineError::new(if most < mana {
@@ -799,8 +884,9 @@ pub fn legal_x_values(state: &GameState, player: PlayerId, card: &CardInstance) 
         return Vec::new();
     }
     let most = most_x(state, player, card);
+    let least = least_x(state, card);
     (0..=most.max(0))
-        .filter(|x| why_x_refused(state, player, *x, Some(most)).is_ok())
+        .filter(|x| why_x_refused_from(state, player, *x, Some(most), least).is_ok())
         .collect()
 }
 
@@ -837,6 +923,17 @@ pub fn legal_embiggen_choices(state: &GameState, card: &CardInstance) -> Vec<boo
 /// R3565000: the `memory` key an effect that adds a card to a hand sets its Tribute X in (Stinkyscape
 /// #129's "it has no Tribute condition", #138's "they have Tribute 1"), in place of the printed one.
 pub const TRIBUTE_SET_KEY: &str = "tributeSet";
+
+/// R5382004: the `memory` key an effect that adds a card to a hand sets when the card has no Overload
+/// (Stinkyscape+ #129's "It has no Overload", since issue #5382).
+pub const NO_OVERLOAD_KEY: &str = "noOverload";
+
+/// R5382004: whether an effect added the card with no Overload: its own "Overload (X)" pays nothing.
+/// Kept on its `memory` in hand and deck and on the field it enters, until a graveyard, an exile or the
+/// field's reset takes it (R78, R215), as `TRIBUTE_SET_KEY` is.
+pub fn overload_waived_on(card: &CardInstance) -> bool {
+    card.memory.get(NO_OVERLOAD_KEY).and_then(Value::as_bool) == Some(true)
+}
 
 /// R3565000: the Tribute X an effect set on the card as it added it to a hand, or `None` when none did.
 /// Kept on its `memory` in hand and deck until a graveyard, an exile or the field's reset takes it
@@ -2230,8 +2327,11 @@ fn why_unplayable(
         if chooses_x(state, card) && legal_x_values(state, player, card).is_empty() {
             // R2975000: an X the mana allows is then asked against the most X the play may choose, as
             // step 1's refuse_x asks it: a copier's is what its own price leaves (B5 E14, R545).
-            return why_x_refused(state, player, MIN_CHOSEN_X, None)
-                .and_then(|()| why_x_refused(state, player, MIN_CHOSEN_X, Some(most_x(state, player, card))))
+            let least = least_x(state, card);
+            return why_x_refused_from(state, player, least, None, least)
+                .and_then(|()| {
+                    why_x_refused_from(state, player, least, Some(most_x(state, player, card)), least)
+                })
                 .err()
                 .map(|error| error.message);
         }
@@ -2260,6 +2360,8 @@ fn why_unplayable(
             default_zone_for(state, player, &cheapest.probe, tributes).is_none()
                 && legal_zones_for(state, player, &cheapest.probe, tributes).is_empty()
                 && legal_equip_zones_for(state, player, &cheapest.probe, tributes).is_empty()
+                // R5238002: a card that plays on either side may still go to the other side.
+                && other_side_zones_for(state, player, &cheapest.probe).is_empty()
         });
         if nowhere {
             // R3546002: refused at the price's own size, as the zones above are read, so an
@@ -2300,6 +2402,17 @@ fn why_unplayable(
             .map(|slot| ZoneChoice {
                 row: slot.row,
                 lane: slot.lane,
+                player: None,
+            })
+            // R5238002: with its own side full, a card that plays on either side probes the other's.
+            .or_else(|| {
+                other_side_zones_for(
+                    state,
+                    player,
+                    &stamped_for_play(state, card, cheapest.x, cheapest.embiggen),
+                )
+                .into_iter()
+                .next()
             })
         } else {
             None
@@ -2518,6 +2631,12 @@ pub fn priced_play_actions(
                     legal_equip_zones_for(state, player, &probe, tributes)
                         .into_iter()
                         .map(|zone| (Some(zone), Some(true))),
+                );
+                // R5238002: then the other side's zones, for a card that plays on either side.
+                paired.extend(
+                    other_side_zones_for(state, player, &probe)
+                        .into_iter()
+                        .map(|zone| (Some(zone), None)),
                 );
                 paired
             } else {
@@ -2776,8 +2895,9 @@ pub(crate) fn refuse_x(
     if !chooses_x(state, card) {
         return Ok(());
     }
-    // R348: an X the play leaves out reads as 0, which is not one to choose.
-    why_x_refused(state, player, x.unwrap_or(0), None)
+    // R348: an X the play leaves out reads as 0, which is not one to choose, unless the card's X can be 0
+    // (R5482005).
+    why_x_refused_from(state, player, x.unwrap_or(0), None, least_x(state, card))
 }
 
 pub(crate) fn refuse_embiggen(
@@ -3063,6 +3183,22 @@ pub fn why_choices_refused(
     card: &CardInstance,
     action: &PlayAction,
 ) -> Result<(), EngineError> {
+    // R5238002: a zone that names the player's own side reads as one that names no side; one on the other
+    // side is refused here unless the card plays on either side, as a plain play into a zone listed there.
+    let own_side;
+    let action = if action.zone.is_some_and(|zone| zone.player == Some(player)) {
+        own_side = PlayAction {
+            zone: action.zone.map(|zone| ZoneChoice { player: None, ..zone }),
+            ..action.clone()
+        };
+        &own_side
+    } else {
+        action
+    };
+    let other_side = action.zone.is_some_and(|zone| zone.player.is_some());
+    if other_side {
+        refuse_other_side(state, player, card, action)?;
+    }
     if action.face_down.is_some() {
         return why_face_down_refused(state, player, card, action);
     }
@@ -3072,7 +3208,7 @@ pub fn why_choices_refused(
     let stamped = stamped_with_embiggen(state, card, action.embiggen);
     if action.equip == Some(true) {
         refuse_equip(state, player, &stamped, action.zone.as_ref(), tributes)?;
-    } else {
+    } else if !other_side {
         // R3546002: read off the embiggen-stamped card, as the listing does.
         refuse_zone(state, player, &stamped, action.zone.as_ref(), tributes)?;
     }

@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ every runner
-
 import (
 	"crypto/sha256"
 	"encoding/hex"
@@ -24,37 +22,31 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/status"
 )
 
-// RunnersMinutes is RUNNERS_MINUTES: how often the `bot-status` loop redraws the runners section
-// alone, between its rewrites (`RUNNERS_EVERY_SECONDS` in bot-status.yml, `refresh_runners`).
+// RunnersMinutes is how often the `bot-status` loop redraws the runners section alone, between its
+// rewrites (`RUNNERS_EVERY_SECONDS` in bot-status.yml).
 var RunnersMinutes = 1
 
-// RunnersStart and RunnersEnd are RUNNERS_START and RUNNERS_END.
 var (
 	RunnersStart = "<!-- jackioh-bot:runners -->"
 	RunnersEnd   = "<!-- /jackioh-bot:runners -->"
 )
 
-// Explained is EXPLAINED: marks the comment on the status issue that says what each runner is for
-// (`explain`): it changes only with the pool or the workflows, so it is kept out of the body, which
-// is full.
+// Explained marks the comment on the status issue that says what each runner is for (`explain`);
+// it changes only with the pool or workflows, so it stays out of the full body.
 var Explained = "<!-- jackioh-bot:runners-explained -->"
 
-// HostedRunners is HOSTED_RUNNERS: GitHub's runners the organization may hold at once, its every
-// repository's jobs together (the Team plan's 60 since 2026-11-11, #3740; the Free plan's 20
-// before, #1455).
+// HostedRunners is GitHub's runners the organization may hold at once, every repository's jobs
+// together (the Team plan's 60 since 2026-11-11, #3740).
 var HostedRunners = 60
 
-// RunnerRuns is RUNNER_RUNS: the runs going or queued whose jobs the section reads, the oldest
-// first: a call each, which costs no rate limit while the run's jobs are as they were at the last
-// read (`gh._CACHED`).
+// RunnerRuns is the runs going or queued whose jobs the section reads, oldest first: a call each,
+// which costs no rate limit while the run's jobs are as they were (`gh._CACHED`).
 var RunnerRuns = 40
 
-// RunnerRows is RUNNER_ROWS: how many busy runners the table lists at most; fewer when the issue
-// has no room for them.
 var RunnerRows = 25
 
-// Workflows is WORKFLOWS: what each workflow is for, by file. A workflow added without a line here
-// fails `bot selftest` (test_dashboard.RunnersTests).
+// Workflows is what each workflow is for, by file. One added without a line here fails `bot
+// selftest` (test_dashboard.RunnersTests).
 var Workflows = map[string]string{
 	"bot-cache.yml":    "the night bot's Rust build cache, built from main for its jobs on GitHub's",
 	"bot-commands.yml": "the night bot's ears: commands, labels, reviews, CI results; its sweep",
@@ -71,7 +63,8 @@ var Workflows = map[string]string{
 	"cutover.yml":            "by hand: production's sign-in settings, email key, statistics logins and dev statistics",
 	"db-size.yml":            "twice a day: an issue once either Supabase database nears its plan's cap",
 	"deploy-staging.yml":     "deploys the _staging branch to staging.jackioh.com each time it moves",
-	"gather.yml":             "the newest version's dev games without a pause, filed as totals every hour (GATHER_ON_PATCH)",
+	"gather-production.yml":  "daily: each finished gather run into production's statistics, one batch a run",
+	"gather.yml":             "the newest version's dev games without a pause, filed into staging's statistics as they finish (GATHER_ON_PATCH)",
 	"hygiene-delete.yml":     "deletes the branches a person ticked in the hygiene issue",
 	"hygiene.yml":            "weekly: the hygiene issues for the night bot and Squishy",
 	"lock-conversations.yml": "locks every conversation to collaborators",
@@ -91,8 +84,6 @@ var Workflows = map[string]string{
 	"winrates-refresh.yml":   "daily: the Tech decks' win-rate table, once a patch",
 }
 
-// HostedRoles is HOSTED_ROLES: GitHub's runners, and what each is for, as (label, where, what it
-// runs); the bot's machine's are drawn from the pool (`explanation`).
 var HostedRoles = [][3]string{
 	{"ubuntu-latest", "GitHub's Linux: a fresh machine each job, four vCPUs",
 		"nearly every job: CI, every bot job that holds a write token (gate, plan, deliver, the " +
@@ -102,15 +93,11 @@ var HostedRoles = [][3]string{
 	{"windows-2022", "GitHub's Windows", "`voice`'s Windows SAPI lines"},
 }
 
-// BoxesNote is BOXES_NOTE. A variable the tests replace.
 var BoxesNote = "The night box and the Muse box (a runner name ending `-b2`) are the bot's two AWS " +
 	"machines, 2 vCPUs and 8 GB each; each starts when one of its jobs queues and stops " +
 	"after 30 idle minutes. A lane past a subscription's first is `-2`, `-3` …. " +
 	"bot/machine/README.md has the rest."
 
-// Explanation is explanation: the comment that says what each runner is for: GitHub's, and each
-// subscription's on the bot's machine (from the pool, so a subscription added there shows); then
-// what each workflow is for.
 func Explanation(ctx *hctx.Context) string {
 	pool := ctx.Cfg.Pool
 	var rows []string
@@ -160,7 +147,6 @@ func Explanation(ctx *hctx.Context) string {
 	return strings.Join(lines, "\n")
 }
 
-// explainedURL is _explained_url.
 func explainedURL(ctx *hctx.Context, state *pyjson.Object) string {
 	kept := state.Obj("runners_explained")
 	if !kept.Truthy("issue") || !kept.Truthy("id") {
@@ -170,9 +156,9 @@ func explainedURL(ctx *hctx.Context, state *pyjson.Object) string {
 		"#issuecomment-" + py.Str(kept.Get("id"))
 }
 
-// Explain is explain: keep the status issue's comment on what each runner is for: written once,
-// and again only when its text changes (the state file keeps its id and a digest), so a rewrite
-// costs no call. `state` takes the record too, so the rewrite in hand links the comment.
+// Explain keeps the status issue's comment on what each runner is for: written once, and again
+// only when its text changes (the state file keeps its id and a digest). `state` takes the record
+// too, so the rewrite in hand links the comment.
 func Explain(ctx *hctx.Context, number int, state *pyjson.Object) {
 	text := Explanation(ctx)
 	sum := sha256.Sum256([]byte(text))
@@ -207,47 +193,40 @@ func Explain(ctx *hctx.Context, number int, state *pyjson.Object) {
 	state.Set("runners_explained", record)
 }
 
-// GatherWorkflow is GATHER_WORKFLOW: the gather workflow (training/gather.md), on GitHub's runners
-// without a pause since #3740 (two of them, five since 2026-11-26).
 var GatherWorkflow = "gather.yml"
 
-// BoxRow and BoxSteps are BOX_ROW and BOX_STEPS: how many boxes a row of the runners diagram
-// holds, and how many of GitHub's runners it draws at most when the issue is short of room
-// (`runners_section`).
+// BoxRow and BoxSteps: how many boxes a row of the runners diagram holds, and how many of GitHub's
+// runners it draws at most when the issue is short of room.
 var (
 	BoxRow   = 6
 	BoxSteps = []int{12, 6, 0}
 )
 
-// RunnerLegend is RUNNER_LEGEND.
 var RunnerLegend = "🟢 in a job · ⏳ queued for a runner · ⚪ idle, waiting for a job · 💤 no job: " +
 	"idle, or its box is off · ⚫ off · ❌ its last run failed. GitHub's runners exist only while " +
 	"they hold a job."
 
-// Found is what the runners section draws, read once: each busy job and each queued one with its
-// run (each pair is [run, job]), how many runs were not read and whether the runs could be read;
-// and the gather workflow's last runs.
+// Found is what the runners section draws, read once: busy and queued jobs with their run ([run,
+// job] pairs), how many runs were not read, and the gather workflow's last runs.
 type Found struct {
 	Busy   [][2]*pyjson.Object
 	Queued [][2]*pyjson.Object
-	Unread int              // default: 0
-	Failed bool             // default: False
-	Gather []*pyjson.Object // default: field(default_factory=list)
+	Unread int
+	Failed bool
+	Gather []*pyjson.Object
 
-	// Read is every run read, with all its jobs, the finished ones too: the early stop of a bot
-	// pull request's red CI looks at them (#2948, `StopRed`).
+	// Read is every run read, with all its jobs: the early stop of red CI looks at them (#2948).
 	Read []RunJobs
 }
 
-// RunJobs is a run and its jobs, as `ReadRunners` read them.
 type RunJobs struct {
 	Run  *pyjson.Object
 	Jobs []*pyjson.Object
 }
 
-// ReadRunners is read_runners: the jobs of the runs going and queued, from GitHub, since it lists
-// a repository's own runners only to an admin, which the bot is not; and the gather workflow's last
-// runs. Every read is a conditional request (`gh._CACHED`).
+// ReadRunners reads the jobs of the runs going and queued from GitHub (a repository's own runners
+// only to an admin, which the bot is not), and the gather workflow's last runs; every read is
+// conditional (`gh._CACHED`).
 func ReadRunners(ctx *hctx.Context) *Found {
 	var runs []*pyjson.Object
 	if _, failed := herr.Catch[*herr.GitHubError](func() {
@@ -302,12 +281,10 @@ func ReadRunners(ctx *hctx.Context) *Found {
 	return found
 }
 
-// isGather is _is_gather.
 func isGather(run *pyjson.Object) bool {
 	return strings.HasSuffix(py.OrStr(run.Get("path"), ""), "/"+GatherWorkflow)
 }
 
-// Where is _where: where a job runs, from its runner's name and its label, as (order, words).
 func Where(job *pyjson.Object) (int, string) {
 	name := py.OrStr(job.Get("runner_name"), "")
 	label := ""
@@ -331,13 +308,12 @@ func Where(job *pyjson.Object) (int, string) {
 	return 3, "unknown box"
 }
 
-// StepWords is STEP_WORDS: steps whose names say less than they seem to: bot-night's model step is
-// named one way on the shared Claude account and the other on every other subscription, for the
-// partner bot's sake (bot-night.yml), and both build, check and review.
+// StepWords: steps whose names say less than they seem to: bot-night's model step is named one way
+// on the shared Claude account and the other elsewhere, for the partner bot's sake
+// (bot-night.yml), and both build, check and review.
 var StepWords = map[string]string{"Build, check and review": "build, check and review",
 	"Work on another subscription (build, check and review)": "build, check and review"}
 
-// Step_ is _step: the step a running job is on, or the last it finished.
 func Step_(job *pyjson.Object, limit int /* = 45 */) string {
 	steps := pyjson.Objs(job.Get("steps"))
 	for _, s := range steps {
@@ -361,9 +337,6 @@ func Step_(job *pyjson.Object, limit int /* = 45 */) string {
 	return "setting up"
 }
 
-// nightItems is _night_items: the night bot's runs its state file names, by run id (or
-// `pending:<ref>`), to the item each works on (0 or less: a suggestion survey's lane, #4026), in
-// the state's order.
 func nightItems(state *pyjson.Object) *pyjson.Object {
 	found := pyjson.New()
 	state.Obj("items").Items(func(number string, v any) bool {
@@ -384,8 +357,8 @@ func nightItems(state *pyjson.Object) *pyjson.Object {
 	return found
 }
 
-// runFor is _run_for: what a run is for: the night bot's item and what it does to it, the pull
-// request it checks, or its title.
+// runFor is what a run is for: the night bot's item and what it does to it, the pull request it
+// checks, or its title.
 func runFor(state *pyjson.Object, items *pyjson.Object, run *pyjson.Object) string {
 	number, known := items.Lookup(py.Str(run.Get("id")))
 	title := py.OrStr(run.Get("display_title"), "")
@@ -417,8 +390,6 @@ func runFor(state *pyjson.Object, items *pyjson.Object, run *pyjson.Object) stri
 	return py.Str(run.Get("event")) + ": " + Cell(title, 36)
 }
 
-// flow is _flow: `ci`: a run's workflow by its file, or by its name when the run does not say its
-// file.
 func flow(run *pyjson.Object) string {
 	path := py.OrStr(run.Get("path"), "")
 	name := strings.TrimSuffix(path[strings.LastIndex(path, "/")+1:], ".yml")
@@ -428,15 +399,12 @@ func flow(run *pyjson.Object) string {
 	return Cell(run.Get("name"), 24)
 }
 
-// jobName is _job_name: `ci · rust (test engine)`: the workflow by its file, then the job.
 func jobName(run, job *pyjson.Object) string {
 	return flow(run) + " · " + Cell(job.Get("name"), 32)
 }
 
 var boxMarkup = strings.NewReplacer("`", "", `"`, "'", "<", "‹", ">", "›")
 
-// Text is _text: text for a box: one line, clipped, with nothing Mermaid or HTML would read as
-// markup.
 func Text(value any, limit int /* = 34 */) string {
 	flat := boxMarkup.Replace(strings.Join(strings.Fields(py.OrStr(value, "")), " "))
 	if py.Len(flat) <= limit {
@@ -445,23 +413,20 @@ func Text(value any, limit int /* = 34 */) string {
 	return py.SliceTo(flat, limit-1) + "…"
 }
 
-// RunnerWrap is RUNNER_WRAP: the runner boxes' lines wrap at 280 pixels rather than Mermaid's 200,
-// so a box's few lines (`_text` clips each at 34 characters) stay one row each.
+// RunnerWrap: the runner boxes' lines wrap at 280 pixels rather than Mermaid's 200, so a box's few
+// lines (clipped at 34 characters) stay one row each.
 var RunnerWrap = `%%{init: {"flowchart": {"wrappingWidth": 280}}}%%`
 
-// GhostStyle is GHOST_STYLE: an invisible box, which pads a short last row of boxes so that it
-// starts at the left: Mermaid lines up rows of unequal length at their right ends.
+// GhostStyle is an invisible box that pads a short last row so it starts at the left (Mermaid
+// lines up rows of unequal length at their right ends).
 var GhostStyle = "    classDef ghost fill:transparent,stroke:transparent,color:transparent"
 
-// Box is one box of a subgraph (`_boxes`): its lines, and its style.
 type Box struct {
 	Lines []string
 	Style string
 }
 
-// Boxes is _boxes: a subgraph of boxes, each (its lines, its style), `BOX_ROW` to a row, each row
-// a chain of invisible links; past one row, the last is padded with invisible boxes
-// (`GHOST_STYLE`).
+// Boxes is a subgraph of boxes (lines, style), `BOX_ROW` to a row, the last padded with `GHOST_STYLE`.
 func Boxes(sid string, title string, boxes []Box) []string {
 	if len(boxes) > BoxRow && len(boxes)%BoxRow != 0 {
 		boxes = slices.Clone(boxes)
@@ -491,8 +456,6 @@ func Boxes(sid string, title string, boxes []Box) []string {
 	return append(lines, "    end")
 }
 
-// gatherBox is _gather_box: the gather workflow: gathering now, waiting for a runner, or how its
-// last run ended.
 func gatherBox(ctx *hctx.Context, found *Found) Box {
 	title := "<b>gather</b>"
 	for _, pair := range found.Busy {
@@ -544,12 +507,10 @@ func gatherBox(ctx *hctx.Context, found *Found) Box {
 	return Box{[]string{title, "❌ its last run: " + Text(last.Get("conclusion"), 12), when}, "broken"}
 }
 
-// GatherHours is gather.yml's GATHER_HOURS: how long each part of a gather run plays on GitHub's
-// runners, so a part's time so far reads as how far it has played (`Progress`, #3740).
+// GatherHours is how long each part of a gather run plays on GitHub's runners (gather.yml's
+// GATHER_HOURS), so a part's time so far reads as how far it has played (`Progress`, #3740).
 var GatherHours = 5
 
-// hostedGather is the parts of the gather runs that `found` read playing on GitHub's runners
-// (#3740), each its name's part ("part 1") and when it started.
 func hostedGather(found *Found) [][2]string {
 	var parts [][2]string
 	for _, read := range found.Read {
@@ -571,24 +532,21 @@ func hostedGather(found *Found) [][2]string {
 	return parts
 }
 
-// ProgressStart and ProgressEnd are PROGRESS_START and PROGRESS_END: the top of the issue after its
-// date: how far the training lanes have played, between these markers, so the runners' redraw
-// keeps it as fresh as the runners (`refresh_runners`).
+// ProgressStart and ProgressEnd bracket how far the training lanes have played, so the runners'
+// redraw keeps it as fresh as the runners (`refresh_runners`).
 var (
 	ProgressStart = "<!-- jackioh-bot:progress -->"
 	ProgressEnd   = "<!-- /jackioh-bot:progress -->"
 )
 
-// ProgressChart is PROGRESS_CHART: the progress chart's colours, the usage charts' (`USAGE_CHART`):
-// a grey bar to 100% behind, the games played in green over it; and its height, low enough to sit
-// at the top of the issue.
+// ProgressChart is the progress chart's colours (as `USAGE_CHART`'s): a grey bar to 100% behind,
+// the games played in green over it, low enough to sit at the top of the issue.
 var ProgressChart = `%%{init: {"xyChart": {"height": 220}, "themeVariables": {"xyChart": ` +
 	`{"plotColorPalette": "#d0d7de, #1f883d"}}}}%%`
 
-// Progress is progress: the top of the issue, between `PROGRESS_START` and `PROGRESS_END`: how far
-// the gather lane has played on GitHub's runners (#3740), as a Mermaid bar chart in percent, with a
-// line under it: each part of gather its time so far of `GatherHours`, or a bar at 0 that says it
-// is not playing. Without `found` it reads as not playing.
+// Progress is the top of the issue: how far the gather lane has played on GitHub's runners (#3740),
+// as a Mermaid bar chart in percent, with a line under it: each part of gather its time so far of
+// `GatherHours`, or a bar at 0 that says it is not playing. Without `found` it reads as not playing.
 func Progress(ctx *hctx.Context, found *Found /* = None */) string {
 	if found == nil {
 		found = &Found{}
@@ -642,20 +600,17 @@ func Progress(ctx *hctx.Context, found *Found /* = None */) string {
 	return strings.Join(lines, "\n")
 }
 
-// BoxSlot is one AWS box of BOX_SLOTS: the place `_where` names it, the subscription whose lane
-// each slot is, and the subscriptions whose runners there take no slot of their own.
 type BoxSlot struct {
 	Place  string
 	Owners []string
 	Extras []string
 }
 
-// BoxSlots is BOX_SLOTS: each AWS box as its slots, as register-runners.sh lays the runners out
-// (its header, and bot/machine/README.md, The Muse box; #2069): the place `_where` names it, the
-// subscription whose lane each slot is, and the subscriptions whose runners there take no slot of
-// their own (none now), drawn after the slots while they hold a job. A fill-in (`FillIn`) takes
-// the slot of a subscription it fills while that one has no job in it. Change it with the boxes.
-// A variable the tests replace.
+// BoxSlots is each AWS box as its slots, as register-runners.sh lays the runners out (its header,
+// bot/machine/README.md, The Muse box; #2069): the place `_where` names it, the subscription whose
+// lane each slot is, and those whose runners there take no slot of their own (none now), drawn
+// after the slots while they hold a job. A fill-in (`FillIn`) takes the slot of a subscription it
+// fills while that one has no job in it. A variable the tests replace.
 var BoxSlots = []BoxSlot{
 	{"night box", []string{"gpt", "agy", "muse"}, nil},
 	{"Muse box", []string{"muse", "muse", "muse"}, nil},
@@ -663,9 +618,8 @@ var BoxSlots = []BoxSlot{
 
 var placeOrder = map[string]int{"night box": 1, "Muse box": 2}
 
-// boxSlots is _box_slots: one AWS box as its slots: each the lane of a subscription, holding its
-// job, a fill-in's job, or nothing (free, or a job queued for it); then its other runners' jobs.
-// The box's title says how many slots are busy, or that it holds no job (idle, or switched off).
+// boxSlots is one AWS box as its slots: each a subscription's lane, holding its job, a fill-in's,
+// or nothing; then its other runners' jobs. The title says how many slots are busy.
 func boxSlots(ctx *hctx.Context, state *pyjson.Object, items *pyjson.Object, place string,
 	owners []string, extras []string, jobs [][2]*pyjson.Object,
 	asked map[string]int) (string, []Box) {
@@ -755,9 +709,8 @@ func boxSlots(ctx *hctx.Context, state *pyjson.Object, items *pyjson.Object, pla
 	return fmt.Sprintf("%s (AWS): %d of %d slots busy%s", name, busy, len(owners), others), slots
 }
 
-// RunnerDiagram is runner_diagram: the runners as boxes, as the subscriptions are drawn: GitHub's
-// runners (at most `boxes` of them), the night box's and the Muse box's, the gather workflow, then
-// the jobs queued for a runner, by label.
+// RunnerDiagram is the runners as boxes: GitHub's (at most `boxes`), the night box's and the Muse
+// box's, the gather workflow, then the jobs queued for a runner, by label.
 func RunnerDiagram(ctx *hctx.Context, state *pyjson.Object, found *Found, boxes int) []string {
 	items := nightItems(state)
 
@@ -924,11 +877,10 @@ func RunnerDiagram(ctx *hctx.Context, state *pyjson.Object, found *Found, boxes 
 	return append(lines, "```")
 }
 
-// RunnersSection is runners_section: every runner and what it is doing, as boxes
-// (`runner_diagram`) and as a table: each job a runner holds now, the step it is on, what it is for
-// and how long it has run, linked to the job; and a link to the comment on what each runner is for
-// (`explain`). Each part folds away. Short of `room`, the table lists fewer runners, then the boxes
-// show fewer of GitHub's.
+// RunnersSection is every runner and what it is doing, as boxes (`RunnerDiagram`) and a table: each
+// job a runner holds, its step, what it is for and how long it has run, linked to the job; and a
+// link to the comment on what each runner is for. Short of `room`, the table lists fewer runners,
+// then the boxes show fewer of GitHub's.
 func RunnersSection(ctx *hctx.Context, state *pyjson.Object, found *Found /* = None */, room int /* = MAX_BODY */) string {
 	if found == nil {
 		found = ReadRunners(ctx)
@@ -1062,12 +1014,11 @@ func RunnersSection(ctx *hctx.Context, state *pyjson.Object, found *Found /* = N
 	return section
 }
 
-// RefreshRunners is refresh_runners; a variable so the tests can replace it.
 var RefreshRunners = refreshRunners
 
 // StopRed is the early stop of a bot pull request's red CI (#2948, `events.StopRedCI`) over the
-// runs the runners refresh read, so it costs no call of its own: the notes of what it did. A run it
-// could not judge is a note, never an end to the redraw.
+// runs the runners refresh read, so it costs no call: the notes of what it did. A run it could not
+// judge is a note, never an end to the redraw.
 func StopRed(ctx *hctx.Context, found *Found) []string {
 	var notes []string
 	for _, read := range found.Read {
@@ -1083,10 +1034,9 @@ func StopRed(ctx *hctx.Context, found *Found) []string {
 	return notes
 }
 
-// refreshRunners is refresh_runners: redraw the status issue's runners section alone, between the
-// loop's rewrites, and the progress chart at its top (`progress`): the rest of the issue stays
-// as the last rewrite left it, and the table lists what room it leaves. The runs it reads go to the
-// early stop of red CI first (`StopRed`), whose notes follow what it says of the issue.
+// refreshRunners redraws the status issue's runners section and the progress chart alone, between
+// the loop's rewrites; the rest of the issue stays as left. The runs it reads go to the early stop
+// of red CI first (`StopRed`).
 func refreshRunners(ctx *hctx.Context) string {
 	var stopped []string
 	said := redrawRunners(ctx, func(found *Found) { stopped = StopRed(ctx, found) })
@@ -1096,7 +1046,6 @@ func refreshRunners(ctx *hctx.Context) string {
 	return said
 }
 
-// redrawRunners is the redraw itself; `read` is given the runs as soon as they are read.
 func redrawRunners(ctx *hctx.Context, read func(*Found)) string {
 	state := ctx.Store.Load()
 	number := state.Obj("dashboard").Get("issue")

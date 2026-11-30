@@ -317,14 +317,14 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscape-037", "unit", "note"], // Kwzka
   ["stinkyscape-039", "field", "bubble"], // The Narcor Project
   ["stinkyscape-044", "spell", "ember"], // Great Paperclip Theory
-  ["stinkyscape-058", "unit", "bubble"], // Beam v5
-  ["stinkyscape-059", "unit", "bubble"], // Repeater v5
-  ["stinkyscape-060", "unit", "bubble"], // Cannon v5
-  ["stinkyscape-061", "unit", "bubble"], // Flak v5
-  ["stinkyscape-066", "unit", "bubble"], // Miner v5
+  ["stinkyscape-058", "unit", "bubble"], // Beam mk5
+  ["stinkyscape-059", "unit", "bubble"], // Repeater mk5
+  ["stinkyscape-060", "unit", "bubble"], // Cannon mk5
+  ["stinkyscape-061", "unit", "bubble"], // Flak mk5
+  ["stinkyscape-066", "unit", "bubble"], // Miner mk5
   ["stinkyscape-070", "unit", "bubble"], // Z'Zoth
   ["stinkyscape-071", "unit", "bubble"], // A'Zoth
-  ["stinkyscape-073", "unit", "bubble"], // Paragon Mk2
+  ["stinkyscape-073", "unit", "bubble"], // Paragon mk2
   ["stinkyscape-074", "unit", "bubble"], // Paragon-X
   ["stinkyscape-080", "unit", "bubble"], // Galaxy
   ["stinkyscape-085", "unit", "bubble"], // Prototype-X1
@@ -354,7 +354,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplus-004", "unit", "note"], // Profe Yates
   ["stinkyscapeplus-005", "unit", "note"], // Dingleberry Droat
   ["stinkyscapeplus-007", "unit", "bubble"], // Churnwalker
-  ["stinkyscapeplus-010", "unit", "bubble"], // Drone Assembler v5
+  ["stinkyscapeplus-010", "unit", "bubble"], // Drone Assembler mk5
   ["stinkyscapeplus-033", "unit", "note"], // True Conservative
   ["stinkyscapeplus-045", "spell", "ember"], // Surge Alloy
   ["stinkyscapeplus-052", "field", "ember"], // Airblast Drill
@@ -385,8 +385,8 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplus-133", "spell", "ember"], // Great Paperclip Theory III
   ["stinkyscapeplus-139", "spell", "ember"], // Operation Omega
   ["stinkyscapeplus-142", "spell", "ember"], // Call to Chaos (Mindustrial-Swarm Edition)
-  ["stinkyscapeplus-145", "unit", "bubble"], // Fire Beam v5
-  ["stinkyscapeplus-148", "unit", "bubble"], // Scourge Mortar v5
+  ["stinkyscapeplus-145", "unit", "bubble"], // Fire Beam mk5
+  ["stinkyscapeplus-148", "unit", "bubble"], // Scourge Mortar mk5
   ["stinkyscapeplus-155", "spell", "bubble"], // The Far Vagabond
   ["stinkyscapeplus-157", "unit", "bubble"], // Phantom Shipyard
   ["stinkyscapeplus-160", "unit", "bubble"], // Icarus
@@ -436,6 +436,72 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["infiniteassault-240", "trap", "note"], // Unpatched
   ["infiniteassault-023", "unit", "ember"], // The Generator
   ["infiniteassault-024", "spell", "bubble"], // Mass Deployment
+  // R5264000: the held Felinors vs Humans set's Legendaries and Mythics, and its tokens printed either, in card order,
+  // after every earlier entry so none of theirs moves: a Felinor's particles are hearts, KY's bubbles, a reprint's its
+  // original's kind.
+  ["felinorsvshumans-002", "unit", "ember"], // M.O.T.H.E.R
+  ["felinorsvshumans-003", "spell", "bubble"], // KY's Pocket Galaxy
+  ["felinorsvshumans-004", "spell", "bubble"], // KY's Unification Mandate
+  ["felinorsvshumans-016", "spell", "bubble"], // Travertine
+  ["felinorsvshumans-016-1", "spell", "bubble"], // Travertine Stack
+  ["felinorsvshumans-016-2", "unit", "ember"], // Living Travertine
+  ["felinorsvshumans-031", "spell", "bubble"], // Desperate Plea
+  ["felinorsvshumans-034", "spell", "bubble"], // Half-True Craft a Card
+  ["felinorsvshumans-037", "unit", "ember"], // Old Grum
+  ["felinorsvshumans-039", "unit", "bubble"], // Whisperer of KY
+  ["felinorsvshumans-040", "unit", "ember"], // Travel Master Drungar
+  ["felinorsvshumans-046", "unit", "ember"], // Manifestor
+  ["felinorsvshumans-050", "field", "drop"], // Field Kit
+  ["felinorsvshumans-060", "unit", "ember"], // Toolmaster Luna
+  ["felinorsvshumans-060-1", "field", "drop"], // Tools of Creation
+  ["felinorsvshumans-060-2", "field", "ember"], // Tools of Cremation
+  ["felinorsvshumans-070", "unit", "heart"], // Felinor Commander
+  ["felinorsvshumans-073", "unit", "ember"], // Bloodforged Crusader
+  ["felinorsvshumans-074", "unit", "ember"], // Yile, Acceleration Supremacist
+  ["felinorsvshumans-074-1", "unit", "ember"], // Yile, Acceleration Supremacist Prime
+  ["felinorsvshumans-075", "unit", "ember"], // Illinois Jones
+  ["felinorsvshumans-078", "unit", "ember"], // Human Harbinger
+  ["felinorsvshumans-078-1", "unit", "ember"], // Human Harbinger Prime
+  ["felinorsvshumans-079", "unit", "ember"], // Post Human Aesthetist
+  ["felinorsvshumans-082", "spell", "heart"], // The Last Meow
+  ["felinorsvshumans-091", "spell", "bubble"], // KY's Log Exp of the FFT
+  ["felinorsvshumans-092", "field", "bubble"], // KY's Patented Log 2 Utility
+  ["felinorsvshumans-098", "unit", "heart"], // Yarma
+  ["felinorsvshumans-098-1", "unit", "heart"], // Yarma Prime
+  ["felinorsvshumans-098-2", "spell", "bubble"], // Dream Portal
+  ["felinorsvshumans-099", "unit", "ember"], // Jlorewalker Cho
+  ["felinorsvshumans-100", "spell", "ember"], // Call to Chaos (Felinors vs. Humans Edition)
+  ["felinorsvshumans-100-1", "unit", "heart"], // Felinor Golem
+  ["felinorsvshumans-100-2", "unit", "ember"], // Human Golem
+  ["felinorsvshumans-107", "unit", "bubble"], // KY, Himself
+  ["felinorsvshumans-109", "unit", "ember"], // Keymaster Kalabaster
+  ["felinorsvshumans-110", "unit", "ember"], // Lord Jakrov
+  ["felinorsvshumans-112", "unit", "ember"], // Jilliax Deluxe
+  ["felinorsvshumans-112-1", "unit", "ember"], // Recursion Module
+  ["felinorsvshumans-112-2", "unit", "ember"], // Durability Module
+  ["felinorsvshumans-112-3", "unit", "ember"], // Haywire Module
+  ["felinorsvshumans-112-4", "unit", "ember"], // Starpiece Module
+  ["felinorsvshumans-112-5", "unit", "ember"], // Pylon Module
+  ["felinorsvshumans-112-6", "unit", "ember"], // Power Module
+  ["felinorsvshumans-112-7", "unit", "ember"], // Heavy Module
+  ["felinorsvshumans-112-8", "unit", "ember"], // Utility Module
+  ["felinorsvshumans-112-9", "unit", "ember"], // Twin Module
+  ["felinorsvshumans-112-10", "unit", "ember"], // Viral Module
+  ["felinorsvshumans-112-11", "unit", "ember"], // Perfect Module
+  ["felinorsvshumans-112-12", "unit", "ember"], // Debuff Module
+  ["felinorsvshumans-112-13", "unit", "ember"], // Indestructible Module
+  ["felinorsvshumans-114", "spell", "bubble"], // Kethspiracy
+  ["felinorsvshumans-115", "field", "ember"], // Call to Chaos Vending Machine
+  ["felinorsvshumans-147", "unit", "ember"], // Plagiarized: Ground Truth
+  ["felinorsvshumans-167", "unit", "ember"], // Plagiarized: Thermal Throttler
+  ["felinorsvshumans-173", "spell", "bubble"], // Plagiarized: Ego Death
+  ["felinorsvshumans-185", "unit", "ember"], // Plagiarized: Bastion.exe
+  ["felinorsvshumans-188", "spell", "bubble"], // Plagiarized: Eternal Return
+  ["felinorsvshumans-189", "unit", "ember"], // Plagiarized: Emergent Mind
+  ["felinorsvshumans-191", "spell", "bubble"], // Plagiarized: Everything You've Ever Played
+  ["felinorsvshumans-192", "unit", "ember"], // Plagiarized: Loopback, Who Returns
+  ["felinorsvshumans-194", "unit", "ember"], // Plagiarized: Model Collapse
+  ["felinorsvshumans-196", "unit", "ember"], // Plagiarized: Singularity
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

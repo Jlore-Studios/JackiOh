@@ -16,20 +16,15 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 )
 
-// ------------------------------------------------------------------ suggestions
-
-// Suggestions is Deliverer._suggestions.
 func (x *Deliverer) Suggestions() {
 	if x.Result.Get("status") == "infra" {
 		x.Chain = false
 	}
-	// First, and whether or not the survey finished: the judge's word on suggestions an earlier
-	// judge never answered (#5104).
 	x.applyRejudged()
 	lane := planmod.SurveyLaneOf(x.Plan) // its own record (#4026), or lane 0 for a plan from before
 	if x.Result.Get("status") != "suggested" {
-		// A survey that did not finish gives its slot back: it is due again as before, and its
-		// asks wait for the next one.
+		// A survey that did not finish gives its slot back: it is due again as before, and its asks wait for the
+		// next one.
 		before := pyjson.New("last_run", x.Plan.Get("previous_last_run"),
 			"requested", x.Plan.Truthy("was_requested"),
 			"idle_since", x.Plan.Get("previous_idle_since"))
@@ -67,7 +62,6 @@ func (x *Deliverer) Suggestions() {
 	var fresh []*pyjson.Object
 	for _, entry := range found {
 		if declined.Known(state, py.OrStr(entry.Get("title"), "")) {
-			// It came to nothing before (#797): the survey was told, and it is not opened.
 			x.log("dropped a suggestion that came to nothing before: " + py.Str(entry.Get("title")))
 			continue
 		}
@@ -83,19 +77,23 @@ func (x *Deliverer) Suggestions() {
 			"Comment `approve` to have it built (the "+
 			"`%s` label works too), and the bot rates its difficulty when "+
 			"it plans it. Comment `reject` to close it without building it.", x.Cfg.BotLogin, config.LabelBuild)
+		if x.Cfg.AutoApprove.Enabled && !x.Cfg.AutoApprove.Votes {
+			footer = fmt.Sprintf("\n\n---\nSuggested by @%s while the queue was empty. The judge decides it as "+
+				"it opens: one it would approve is queued to build, and one it rejects is closed with its reason.",
+				x.Cfg.BotLogin)
+		}
 		if area := x.Plan.Str("area"); area != "" {
 			footer += fmt.Sprintf("\n\nArea: `%s` (`suggestions.areas`).", area) // #4026
 		}
 		labels := []string{config.LabelSuggestion}
-		// Its class sets its priority (#1409); a class with none, or no class, sets nothing.
 		kind := py.OrStr(entry.Get("class"), "")
 		if level := x.Cfg.SuggestionPriorities[kind]; level != "" {
 			labels = append(labels, "priority:"+level)
 			footer += fmt.Sprintf("\n\nClass: `%s` → `priority:%s`; relabel to change it.", kind, level)
 		}
-		// The judge's word on it (`suggestions.auto_approve`): one it would approve goes ahead by
-		// itself once it has waited with no one's vote, comment or 👎 (`plan.AutoApprove`), or as it
-		// opens when `wait_hours` is 0 (#5104).
+		// The judge's word on it (`suggestions.auto_approve`): one it would approve goes ahead by itself once it has
+		// waited with no one's vote, comment or 👎 (`plan.AutoApprove`), or as it opens when `wait_hours` is 0
+		// (#5104).
 		judge := pyjson.Obj(entry.Get("judge"))
 		auto := x.Cfg.AutoApprove
 		approve := auto.Enabled && judge != nil && judge.Truthy("approve")
@@ -104,7 +102,6 @@ func (x *Deliverer) Suggestions() {
 			if why != "" {
 				why = ": " + strings.TrimRight(why, ".")
 			}
-			// `per_day` 0 caps none, so the footer names a cap only when there is one.
 			capped := ""
 			if auto.PerDay > 0 {
 				capped = fmt.Sprintf(" (at most %d a day; one past that waits for room)", auto.PerDay)
@@ -119,7 +116,7 @@ func (x *Deliverer) Suggestions() {
 					"comment `reject`, or anything at all, to decide it yourself.", why,
 					planmod.DecisionClock(x.Ctx, due), capped)
 			} else {
-				footer += fmt.Sprintf("\n\n**Judge:** leaves it to a person%s.", why)
+				footer += fmt.Sprintf("\n\n**Judge:** %s%s.", planmod.Rejects, why)
 			}
 		}
 		issue := x.GH.CreateIssue(title, body+footer, labels)
@@ -130,10 +127,11 @@ func (x *Deliverer) Suggestions() {
 				planmod.MarkAutoApprove(s, number, clock.ISO(x.Ctx.Now()), py.OrStr(judge.Get("why"), ""))
 				return nil
 			}, fmt.Sprintf("suggestion #%d may approve itself", number))
+		} else if judge != nil && auto.Enabled {
+			planmod.CloseRejected(x.Ctx, py.MustInt(issue.Get("number")), title, py.OrStr(judge.Get("why"), ""))
 		}
 	}
 	x.log("opened suggestions: " + py.Repr(made))
-	// #5104: with no wait, each one the judge would approve is queued now, not at a later sweep.
 	if auto := x.Cfg.AutoApprove; auto.Enabled && auto.WaitHours == 0 {
 		for _, note := range planmod.AutoApprove(x.Ctx) {
 			x.log(note)
@@ -141,10 +139,8 @@ func (x *Deliverer) Suggestions() {
 	}
 }
 
-// ------------------------------------------------------------------ the next run
-
-// Chain_ is Deliverer._chain (the field `Chain` holds `self.chain`): start the next run at once
-// when a lane is free and a subscription can take more.
+// Chain_ is Deliverer._chain (the field `Chain` holds `self.chain`): start the next run at once when a lane is
+// free and a subscription can take more.
 func (x *Deliverer) Chain_() {
 	if !x.Chain {
 		return
@@ -160,19 +156,24 @@ func (x *Deliverer) Chain_() {
 	}
 }
 
-// applyRejudged puts the judge's word on each suggestion an earlier judge never answered (the
-// result's `rejudged`, `work.Worker.rejudge`), as a comment carrying `plan.JudgeMarker`, so no later
-// survey judges it again. One it would approve is kept for `plan.AutoApprove`, which queues it as it
-// queues one approved as it opened. One it still could not answer counts a try
-// (`suggest.judge_tries`), and after `plan.RejudgeTries` it is left to a person with a comment that
-// says so. A suggestion a person decided in the meantime (closed, or no longer `bot:suggestion`) is
-// left alone.
+// applyRejudged acts on the judge's word on each suggestion an earlier judge never answered (the result's
+// `rejudged`, `work.Worker.rejudge`). One it would approve gets a comment carrying `plan.JudgeMarker`, so no
+// later survey judges it again, and is kept for `plan.AutoApprove`. One it rejects is closed on its word
+// (`plan.CloseRejected`, #5483). One it still could not answer counts a try (`suggest.judge_tries`), and after
+// `plan.RejudgeTries` it is closed too.
 func (x *Deliverer) applyRejudged() {
 	auto := x.Cfg.AutoApprove
 	for _, entry := range objList(x.Result.Get("rejudged")) {
 		number := py.MustInt(entry.Get("number"))
 		issue := x.GH.GetIssue(number)
 		if issue.Get("state") != "open" || !queue.LabelNames(issue)[config.LabelSuggestion] {
+			x.forgetJudgeTries(number)
+			continue
+		}
+		// A backstop to the survey's claim (`plan.RejudgeClaimed`): one another run judged in the meantime keeps
+		// that word alone.
+		if planmod.JudgedIn(x.GH.ListComments(number, 100)) {
+			x.log(fmt.Sprintf("#%d: judged already, so its verdict is not posted twice", number))
 			x.forgetJudgeTries(number)
 			continue
 		}
@@ -189,9 +190,8 @@ func (x *Deliverer) applyRejudged() {
 				x.log(fmt.Sprintf("#%d: the judge could not answer it (try %d of %d)", number, tries, planmod.RejudgeTries))
 				continue
 			}
-			x.GH.CreateComment(number, fmt.Sprintf("%s could not answer after %d tries, so this suggestion "+
-				"waits for a person's vote: comment `approve` or `reject`.\n\n%s\n%s", planmod.JudgeLine, tries,
-				planmod.JudgeMarker, config.Marker))
+			planmod.CloseRejected(x.Ctx, number, py.OrStr(issue.Get("title"), ""),
+				fmt.Sprintf("the judge could not answer it after %d tries", tries))
 			x.forgetJudgeTries(number)
 			continue
 		}
@@ -212,14 +212,12 @@ func (x *Deliverer) applyRejudged() {
 				return nil
 			}, fmt.Sprintf("suggestion #%d may approve itself", number))
 		} else {
-			x.GH.CreateComment(number, fmt.Sprintf("%s leaves it to a person%s.\n\n%s\n%s", planmod.JudgeLine,
-				why, planmod.JudgeMarker, config.Marker))
+			planmod.CloseRejected(x.Ctx, number, py.OrStr(issue.Get("title"), ""), py.OrStr(judge.Get("why"), ""))
 		}
 		x.forgetJudgeTries(number)
 	}
 }
 
-// forgetJudgeTries drops suggestion `number`'s count of surveys that could not judge it.
 func (x *Deliverer) forgetJudgeTries(number int) {
 	if x.Ctx.Store.Load().Obj("suggest").Obj("judge_tries").Has(strconv.Itoa(number)) {
 		x.Ctx.Store.Update(func(s *pyjson.Object) any {

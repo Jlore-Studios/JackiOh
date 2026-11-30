@@ -19,9 +19,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// ------------------------------------------------------------------ values
-
-// noneIfEmpty is a `str | None` field as JSON: the harness's Go types hold None as "".
 func noneIfEmpty(s string) any {
 	if s == "" {
 		return nil
@@ -29,7 +26,6 @@ func noneIfEmpty(s string) any {
 	return s
 }
 
-// intOrNone is an `int | None` as JSON.
 func intOrNone(p *int) any {
 	if p == nil {
 		return nil
@@ -37,7 +33,6 @@ func intOrNone(p *int) any {
 	return *p
 }
 
-// objOrNone is a `dict | None` as JSON: a nil object is null.
 func objOrNone(o *pyjson.Object) any {
 	if o == nil {
 		return nil
@@ -45,21 +40,14 @@ func objOrNone(o *pyjson.Object) any {
 	return o
 }
 
-// appendTo is `d[key].append(v)` for a list kept in a JSON object (a Go slice is a value, so
-// the grown list goes back under its key, in its place).
 func appendTo(o *pyjson.Object, key string, v any) {
 	o.Set(key, append(o.List(key), v))
 }
 
-// first12 is `s[:12]`.
 func first12(s string) string { return py.SliceTo(s, 12) }
-
-// ------------------------------------------------------------------ str.format
 
 var formatField = regexp.MustCompile(`\{\{|\}\}|\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 
-// pyFormat is str.format(**values) for the module's templates: `{name}` is str(values[name]),
-// `{{` and `}}` are braces. A missing name raises KeyError.
 func pyFormat(s string, values map[string]any) string {
 	return formatField.ReplaceAllStringFunc(s, func(m string) string {
 		switch m {
@@ -77,8 +65,6 @@ func pyFormat(s string, values map[string]any) string {
 	})
 }
 
-// ------------------------------------------------------------------ string.Template
-
 // templatePattern is string.Template.pattern: `$$`, `$name`, `${name}`, or an invalid `$`.
 // Its identifier is `(?a:[_a-z][_a-z0-9]*)` under re.IGNORECASE: ASCII letters of either case.
 var templatePattern = regexp.MustCompile(
@@ -87,8 +73,6 @@ var templatePattern = regexp.MustCompile(
 // pyTemplate is string.Template over its text.
 type pyTemplate string
 
-// substitute is Template.substitute(values): a missing name is a KeyError, a `$` that starts no
-// placeholder a ValueError, as Python raises them (returned, for the caller to raise or keep).
 func (t pyTemplate) substitute(values map[string]string) (string, error) {
 	src := string(t)
 	var b strings.Builder
@@ -119,8 +103,6 @@ func (t pyTemplate) substitute(values map[string]string) (string, error) {
 	return b.String(), nil
 }
 
-// safeSubstitute is Template.safe_substitute(values): a missing name or an invalid `$` stays
-// as it is written.
 func (t pyTemplate) safeSubstitute(values map[string]string) string {
 	src := string(t)
 	return templatePattern.ReplaceAllStringFunc(src, func(m string) string {
@@ -141,9 +123,6 @@ func (t pyTemplate) safeSubstitute(values map[string]string) string {
 	})
 }
 
-// invalidPlaceholder is Template._invalid's ValueError: the line and column (in code points,
-// at Python's line boundaries) of the `$` that starts no placeholder; `at` is the byte offset
-// just after it, so the text before it ends with that `$` and its last line is never empty.
 func invalidPlaceholder(src string, at int) error {
 	prefix := []rune(src[:at])
 	lineno, start := 1, 0
@@ -163,31 +142,21 @@ func invalidPlaceholder(src string, at int) error {
 		lineno, len(prefix)-start)}
 }
 
-// ------------------------------------------------------------------ git
-
-// run is `git.run(*args, check=check)` (its default timeout, no extra environment): its
-// returncode and stdout.
 func run(g *git.Git, check bool, args ...string) (int, string) {
 	proc := g.Run(check, 600, nil, args...)
 	return proc.Returncode, proc.Stdout
 }
 
-// ------------------------------------------------------------------ pathlib
-
-// exists is Path.exists().
 func exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }
 
-// isFile is Path.is_file().
 func isFile(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.Mode().IsRegular()
 }
 
-// readText is Path.read_text(encoding="utf-8"), with errors="replace" when `replace` (strict
-// reads the bytes as they are). An OSError raises.
 func readText(path string, replace bool) string {
 	if replace {
 		text, err := py.ReadText(path)
@@ -199,18 +168,14 @@ func readText(path string, replace bool) string {
 	return py.Universal(string(data))
 }
 
-// writeText is Path.write_text(text, encoding="utf-8").
 func writeText(path, text string) { herr.Must(os.WriteFile(path, []byte(text), 0o666)) }
 
-// unlinkMissingOK is Path.unlink(missing_ok=True).
 func unlinkMissingOK(path string) {
 	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		herr.Raise(err)
 	}
 }
 
-// unlink is Path.unlink().
 func unlink(path string) { herr.Must(os.Remove(path)) }
 
-// mkdirAll is Path.mkdir(parents=True, exist_ok=True).
 func mkdirAll(path string) { herr.Must(os.MkdirAll(path, 0o777)) }

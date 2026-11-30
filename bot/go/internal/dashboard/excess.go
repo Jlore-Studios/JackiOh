@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ the excess compute
-
 import (
 	"fmt"
 	"slices"
@@ -20,13 +18,12 @@ import (
 // ExcessHeading is the excess compute's heading, the issue's first section (#3659).
 var ExcessHeading = "## 🧮 Excess compute"
 
-// ExcessSection is the excess compute (#3659), the issue's first section, under the headline:
-// whether lanes are spare (`plan.Spare`: free on subscriptions that may start a build or a plan
-// now, a runner having room for them, once the planner has handed out every queued item it can
-// start), so whether people should open more issues, and of which difficulty: a subscription with
-// a strong seat (Opus) takes a hard issue or a medium one, any other a medium one only. A verdict
-// line, then a table by subscription and what counts, folded. GitHub's runners are shared with the
-// other bots, so their runs there (`others`, their sections, `MarkedLanes`) take their room first.
+// ExcessSection is the excess compute (#3659), the issue's first section: whether lanes are spare
+// (`plan.Spare`: free on subscriptions that may start a build or a plan now, with runner room,
+// once the planner has handed out every queued item it can start), so whether people should open
+// more issues, and of which difficulty: a strong seat (Opus) takes a hard or medium issue, any
+// other a medium one only. A verdict line, then a table by subscription, folded. GitHub's runners
+// are shared with the other bots, so their runs (`others`, `MarkedLanes`) take their room first.
 // `issues` are the open threads, for the suggestions open now.
 func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained,
 	others []string, issues []*pyjson.Object) []string {
@@ -116,16 +113,48 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 	if cfg := ctx.Cfg; cfg.SuggestionsEnabled {
 		table = append(table, "", fmt.Sprintf("<sub>With %d or more spare, the bot runs a suggestion "+
 			"survey (`suggestions.spare_lanes`) on a spare lane, up to %d at once, one an area "+
-			"(`suggestions.areas`, #4026), up to %d open suggestions (`%s`: %d open now).</sub>",
+			"(`suggestions.areas`, #4026), up to %d open suggestions (`%s`: %d open now).%s</sub>",
 			cfg.SuggestionsSpareLanes, plan.MaxSurveys(cfg), cfg.SuggestionsMaxOpen,
-			config.LabelSuggestion, openSuggestions(issues)))
+			config.LabelSuggestion, openSuggestions(issues), surveysNow(ctx, state, spare)))
 	}
 	return append(lines, Fold("Which subscriptions have lanes free, why each is not working, and what "+
 		"counts", table)...)
 }
 
-// othersOnGitHub is how many runs the other bots hold on GitHub's runners now, from their sections
-// (`MarkedLanes`): what `LaneLimits` counts against `max_parallel` beside this bot's.
+// surveysNow is what the survey note adds where `run_costs` prices a survey (#5337): that it runs
+// on excess compute alone, and which spare subscriptions have it now, or why not
+// (`plan.SurveyExcess`).
+func surveysNow(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes) string {
+	pool := ctx.Cfg.Pool
+	text := ""
+	var may []string
+	first := ""
+	for _, s := range spare {
+		if _, priced := pool.RunCosts.Of(s.Provider, "suggest", providers.RunCostAny); !priced {
+			continue
+		}
+		text = " A survey runs on excess compute alone (`run_costs`): on a strong seat (Opus), in a " +
+			"5-hour window that holds it and, after it, the dearest run work could still need there " +
+			"before the reset, with its week at or under its even pace."
+		if why := plan.SurveyExcess(ctx, state, s.Provider); why == "" {
+			may = append(may, "`"+s.Provider.ID+"`")
+		} else if first == "" {
+			first = "`" + s.Provider.ID + "`: " + why
+		}
+	}
+	switch {
+	case text == "":
+		return ""
+	case len(may) > 0:
+		return text + " Now on " + strings.Join(may, ", ") + "."
+	case first != "":
+		return text + " None has it now (" + first + ")."
+	}
+	return text
+}
+
+// othersOnGitHub is how many runs the other bots hold on GitHub's runners (`MarkedLanes`), which
+// `LaneLimits` counts against `max_parallel`.
 func othersOnGitHub(others []string) int {
 	held := 0
 	for _, row := range MarkedLanes(others) {
@@ -136,8 +165,6 @@ func othersOnGitHub(others []string) int {
 	return held
 }
 
-// openSuggestions is how many of `issues` (the open threads) are suggestions (`bot:suggestion`),
-// pull requests aside.
 func openSuggestions(issues []*pyjson.Object) int {
 	n := 0
 	for _, issue := range issues {
@@ -148,8 +175,6 @@ func openSuggestions(issues []*pyjson.Object) int {
 	return n
 }
 
-// headroomText is each start headroom the pool sets (`start_headroom`), as percentages: "5%", or
-// "" with none.
 func headroomText(pool *providers.Pool) string {
 	var found []string
 	for _, p := range pool.Ordered() {
@@ -165,7 +190,6 @@ func headroomText(pool *providers.Pool) string {
 	return strings.Join(found, " or ")
 }
 
-// plural is "1 lane" or "3 lanes".
 func plural(n int, one, many string) string {
 	if n == 1 {
 		return "1 " + one
@@ -173,11 +197,9 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// ------------------------------------------------------------------ why a free lane is idle
-
 // Why a lane is free and not working (#3675). A spare lane (`plan.Spare`) is one nothing queued is
-// for, and its subscription's cell counts how the queued items fall for it, each in the first of
-// these that fits; a free lane that is not spare says why it may not start.
+// for; its subscription's cell counts how the queued items fall for it, each in the first state
+// that fits; a free lane that is not spare says why it may not start.
 var (
 	IdleNothingQueued = "📭 nothing queued"
 	IdleOnHold        = "✋ on hold"
@@ -193,8 +215,7 @@ var (
 	IdleOff           = "⚫ off"
 )
 
-// IdleWhy is the verdict line's word on why the spare lanes are not working: the state that holds
-// the most of what is queued (`MostIdle`).
+// IdleWhy is the verdict line's word on why the spare lanes are not working (`MostIdle`).
 var IdleWhy = map[string]string{
 	IdleNothingQueued: IdleNothingQueued[:strings.Index(IdleNothingQueued, " ")] + " nothing is queued",
 	IdleOnHold:        "✋ what is queued is on hold",
@@ -218,28 +239,24 @@ var IdleLegend = "Why it isn't working: on a spare lane, how the queued items fa
 	"not work); " + IdleOff + " (switched off, suspended, or no secret set)."
 
 // IdleRow is a subscription with a free lane: how many are free once the planner has handed out
-// all it can start, how many of them are spare, whether those take a hard issue, and why it is not
-// working.
+// all it can, how many are spare, whether those take a hard issue, and why it is not working.
 type IdleRow struct {
 	Provider *providers.Provider
 	Free     int
 	Spare    int
 	Hard     bool
 	Why      string
-	// Counts is how the queued items fall for it, in the states' order (a spare one's).
-	Counts []IdleCount
+	Counts   []IdleCount
 }
 
-// IdleCount is how many queued items fall in one state, for one subscription.
 type IdleCount struct {
 	State string
 	N     int
 	Who   []string // for IdleHeldFor: the subscriptions they are held for
 }
 
-// Idle is every subscription that builds on a medium or strong seat (those `plan.Spare` counts)
-// with a lane free on `after`, the lanes once the planner has handed out every queued item it can
-// start, in the pool's order, and why each is not working (#3675).
+// Idle is every subscription that builds on a medium or strong seat with a lane free on `after`,
+// in the pool's order, and why each is not working (#3675).
 func Idle(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained, after *plan.Lanes,
 	spare []plan.SpareLanes) []IdleRow {
 	pool := ctx.Cfg.Pool
@@ -273,8 +290,6 @@ func Idle(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained,
 	return found
 }
 
-// idleCounts is how the queued items `rows` fall for `p`, whose lanes are spare: each in the first
-// state that fits it.
 func idleCounts(pool *providers.Pool, p *providers.Provider, rows []*waiting.Row) []IdleCount {
 	order := []string{IdleOnHold, IdleHeldFor, IdleStarts, IdleTooHard, IdleNotItsKind, IdleWaits}
 	counts := map[string]*IdleCount{}
@@ -314,8 +329,6 @@ func idleCounts(pool *providers.Pool, p *providers.Provider, rows []*waiting.Row
 	return found
 }
 
-// idleText is a spare subscription's cell: each state its queued items fall in, with how many, or
-// that nothing is queued.
 func idleText(counts []IdleCount) string {
 	if len(counts) == 0 {
 		return IdleNothingQueued
@@ -336,8 +349,8 @@ func idleText(counts []IdleCount) string {
 	return strings.Join(parts, " · ")
 }
 
-// notSpare is why `p`'s free lanes are not spare: it may not start a build or a plan now (as its
-// box says, `waiting.HeldBy`), or there is no room where it runs.
+// notSpare is why `p`'s free lanes are not spare: it may not start now (`waiting.HeldBy`), or
+// there is no room where it runs.
 func notSpare(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained, p *providers.Provider,
 	after *plan.Lanes) string {
 	if held := waiting.HeldBy(ctx, state, p, false, true); held != nil {
@@ -366,8 +379,7 @@ func notSpare(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explai
 	return IdleNoRoom + ": GitHub's runners have no room for it"
 }
 
-// MostIdle is the state that holds the most of the spare subscriptions' queued items (nothing
-// queued when none holds any), for the verdict line.
+// MostIdle is the state that holds the most of the spare subscriptions' queued items, for the verdict line.
 func MostIdle(rows []IdleRow) string {
 	totals := map[string]int{}
 	var order []string

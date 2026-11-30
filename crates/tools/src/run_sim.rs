@@ -1952,15 +1952,20 @@ mod tests {
     const TICKETS_PER_RUN_MIN: i64 = 21;
     /// The most Tickets, on average, a won run earns (measured: as above).
     const TICKETS_PER_RUN_MAX: i64 = 86;
-    /// The fewest points, on average, an AI run at `TEST_BUDGET` scores (§15.10; measured: mean 470 over
-    /// `BAND_SEEDS` runs of `ECONOMY_AI_FIGHTS` fights, max 1084).
-    const SCORE_PER_RUN_MIN: i64 = 235;
+    /// The fewest points, on average, an AI run at `TEST_BUDGET` scores (§15.10): half the measured mean,
+    /// as the most is twice it. Measured again on issue #5382's tree (mean 1033 over `BAND_SEEDS` runs of
+    /// `ECONOMY_AI_FIGHTS` fights, max 1240), whose Tribute and Automa cuts deal the AI's run decks stronger
+    /// cards; the card patches since the band was first drawn (mean 470, max 1084) had already taken
+    /// `main` to mean 843, max 1180, so the score row itself is as it was.
+    const SCORE_PER_RUN_MIN: i64 = 516;
     /// The most points, on average, an AI run at `TEST_BUDGET` scores (measured: as above).
-    const SCORE_PER_RUN_MAX: i64 = 941;
-    /// The fewest Embers, on average, an AI run pays (measured: mean 4, max 10).
-    const EMBERS_PER_RUN_MIN: i64 = 2;
+    const SCORE_PER_RUN_MAX: i64 = 2066;
+    /// The fewest Embers, on average, an AI run pays: half the measured mean, as the most is twice it
+    /// (measured on issue #5382's tree: mean 9.8, max 12; `main` before it 7.8, max 11; first drawn at
+    /// mean 4, max 10).
+    const EMBERS_PER_RUN_MIN: i64 = 5;
     /// The most Embers, on average, an AI run pays (measured: as above).
-    const EMBERS_PER_RUN_MAX: i64 = 8;
+    const EMBERS_PER_RUN_MAX: i64 = 20;
     /// The fewest stub-won runs, in percent, that enter a shop.
     const SHOP_RUNS_MIN_PERCENT: i64 = 50;
     /// The most the cheapest shop card may cost, in percent of the Coins a run holds entering a shop.
@@ -2159,8 +2164,8 @@ mod tests {
             coins: vec![700; 24],
             tickets: vec![43; 24],
             first_shops: vec![shop; 22],
-            scores: vec![470; 6],
-            embers: vec![4; 6],
+            scores: vec![1033; 6],
+            embers: vec![10; 6],
         };
         assert_eq!(broken_economy(&sound), Vec::<String>::new());
         let with_shops = |edit: &dyn Fn(&mut ShopVisit)| {
@@ -2207,11 +2212,11 @@ mod tests {
         assert!(stingy[0].contains("RUN_SCORE_PER_EMBER"), "{stingy:?}");
         // The score row tenfold at the same price: the score and the Embers both leave their bands.
         let mut rich = sound.clone();
-        rich.scores = vec![4700; 6];
-        rich.embers = vec![47; 6];
+        rich.scores = vec![10330; 6];
+        rich.embers = vec![100; 6];
         has(
             &broken_economy(&rich),
-            &["score per run 4700 ", "Embers per run 47 "],
+            &["score per run 10330 ", "Embers per run 100 "],
         );
         // Edits inside the bands break nothing: a card half as dear again, a fifth less income.
         let mut mild = with_shops(&|v| v.cheapest_card = v.cheapest_card.map(|p| p * 3 / 2));

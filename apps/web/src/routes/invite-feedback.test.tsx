@@ -1,4 +1,4 @@
-// Invite-feedback contract (docs/polish/5-sign-in.md; B20-B23): submit eligibility, attempts,
+// Invite-feedback contract (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md; B20-B23): submit eligibility, attempts,
 // R192 rate limits (not R145's code refusal), and an exit in every state.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";

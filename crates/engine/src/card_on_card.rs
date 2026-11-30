@@ -28,7 +28,9 @@ fn holder_gone(sink: &EngineSink<'_>, held: &HeldCard) -> bool {
 
 /// R1850003: summon every held card whose holder is gone, in the order they were taken — for the
 /// player it returns to, at R64's placement, summoning sick and with no Cry (R1). One with no zone to
-/// enter is exiled, and so is a hand card set aside (R1865000). True when any came back.
+/// enter is exiled, and so is a hand card set aside (R1865000) and a card only its holder's Death brings
+/// back, whose holder left the field some other way or with its Death off (R5347000). True when any came
+/// back.
 pub fn release_held(sink: &mut EngineSink<'_>) -> bool {
     let Some(held) = sink.state.held.as_ref() else {
         return false;
@@ -48,8 +50,9 @@ pub fn release_held(sink: &mut EngineSink<'_>) -> bool {
     }
     sink.state.held = if kept.is_empty() { None } else { Some(kept) };
     for entry in released {
-        // R1865000: a set-aside hand card is exiled, the printed card again (R215).
-        if entry.exile_on_release == Some(true) {
+        // R1865000: a set-aside hand card is exiled, the printed card again (R215). R5347000: so is a card
+        // its holder's Death alone brings back (`summon_held_beneath`), the Death having run first.
+        if entry.exile_on_release == Some(true) || entry.at_death == Some(true) {
             let mut card = entry.card;
             crate::zones::reset_instance(&mut card);
             crate::zones::exile_to_pile(sink, card);

@@ -16,8 +16,12 @@ const NAMES_A_HELD_CARD: &[&str] = &[
     "stinkyscape-008", // Conjure Rosemary Triscuit: "Shuffle a Wardrum into your deck."
     "stinkyscape-095", // Vanguard Coalition: "Add a Scornboi, Ocean Tsunami, Tylannt, … to your hand."
     "stinkyscape-159", // ETHICS: "Add an iKwzki, Shockwave447, xxFreshJack, … Tylannt to your hand."
-    "stinkyscape-160", // Golden Accord: "Add a Paragon Mk1, Paragon Mk2, Paragon-X and Falcon …"
+    "stinkyscape-160", // Golden Accord: "Add a Paragon mk1, Paragon mk2, Paragon-X and Falcon …"
     "stinkyscape-162", // Star-jumper Core: "Add a Badger, Honey Badger, Ozark, Orca and Galaxy …"
+    // Tylannt (Mythic), which reaches a held game only by name (ETHICS, Vanguard Coalition): its Radiant
+    // Cry "Summon The Greatest Heist" names S #7 (Legendary). The sweep's game 11 played one made Radiant
+    // under the pool probe (issue #5344).
+    "stinkyscape-006",
     // YileGPT Prime, a token: "Cry: … summon Claude's Datacenters". A random game reaches it as a
     // Marketplace buy at (0) since #3047 (R3047001).
     "meditative-049-1",
@@ -26,6 +30,8 @@ const NAMES_A_HELD_CARD: &[&str] = &[
     "stinkyscapeplus-120", // Crawler: "add a Toxopid to your hand" (S+ #121, Legendary).
     "stinkyscapeplus-136", // Crawler Assembly Line: "Summon a Crawler", whose Death adds a Toxopid.
     "stinkyscapeplus-137", // The Perfect Pair: "Add an Automa-δ and its paired Automa-Ω card", Quad and Oct among them (R3565004).
+    // The Felinors vs Humans release (#5222): the cards of the set that name a held card.
+    "felinorsvshumans-028", // Book of Design Principles: "Add Goetzmann Game Designs to your hand" (TG #40, Mythic).
 ];
 /// A held card the text of another card names, so it reaches a game wherever that other card stands, not
 /// only as it is played: Toxopid (S+ #121) comes with each Crawler (#120), which any Mindustrial pool

@@ -1,13 +1,11 @@
 package tests
 
-// A pull request settles its merge conflicts before it goes ready, and the mechanical ones resolve
-// themselves (#2948, the owner's decision of 2026-11-03): the labels (`bot:resolving`,
-// `bot:waiting-turn`), run 2's final check (`work/settle.go`, `deliver/settle.go`): its test-merges
-// with `main` and after the open pull requests ahead of it, the wait for its turn, its CI read again;
-// the lane that owns a pull request (a conflict goes to its merge owner first, and a person-merged one
-// gives that up once its CI is green); Mergiraf and the `union` resolver. Through plan, work and
-// deliver against real repositories and the fake GitHub, with the committed chain
-// (`ownReviewHarness`).
+// A pull request settles its merge conflicts before it goes ready, and the mechanical ones
+// resolve themselves (#2948): the labels (`bot:resolving`, `bot:waiting-turn`), run 2's final
+// check (`work/settle.go`, `deliver/settle.go`) with its test-merges against `main` and the open
+// pull requests ahead of it, the wait for its turn, its CI read again; the lane that owns a pull
+// request; Mergiraf and the `union` resolver. Through plan, work and deliver against real
+// repositories and the fake GitHub, with the committed chain (`ownReviewHarness`).
 
 import (
 	"archive/tar"
@@ -41,7 +39,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// settleRecord is pull request `number`'s record in the state file.
 func settleRecord(t *testing.T, h *flowHarness, number int) *pyjson.Object {
 	t.Helper()
 	return crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(number))
@@ -49,7 +46,7 @@ func settleRecord(t *testing.T, h *flowHarness, number int) *pyjson.Object {
 
 // settleOther opens bot pull request `number` from `branch`, which changes `files` on `main`, its
 // head also at `refs/pull/<n>/head` as GitHub keeps it, and, with `cleared`, records its head as
-// approved `ago` before now: a pull request ahead of the one under test when it conflicts with it.
+// approved `ago` before now: a pull request ahead of the one under test.
 func settleOther(t *testing.T, h *flowHarness, number int, branch string, files map[string]string,
 	cleared bool, ago time.Duration, labels ...string) string {
 	t.Helper()
@@ -63,12 +60,9 @@ func settleOther(t *testing.T, h *flowHarness, number int, branch string, files 
 	return sha
 }
 
-// ---------------------------------------------------------------------------- the labels
-
 // Both labels are the bot's own (`config.Labels`), within GitHub's length: `bot:resolving` is the
 // live label of a revision that resolves a merge conflict, beside `bot:fixing-ci`, and
-// `bot:waiting-turn` a state label, which any other state takes off. The status and the lanes table
-// say what a resolution does.
+// `bot:waiting-turn` a state label, which any other state takes off.
 func TestSettle_TheLabelsAreWhereTheyBelong(t *testing.T) {
 	for _, name := range []string{config.LabelResolving, config.LabelWaitingTurn} {
 		assertIn(t, name, config.Labels)
@@ -94,11 +88,8 @@ func TestSettle_TheLabelsAreWhereTheyBelong(t *testing.T) {
 	assertEqual(t, gh.LabelNames(9), setOf(config.LabelPR, config.LabelRevise))
 }
 
-// ---------------------------------------------------------------------------- run 2's final check
-
-// A draft that merges cleanly with `main`, and overlaps no other open pull request, goes ready with
-// auto-merge on, and `main` is not merged into it: the merge queue tests the two together, and a
-// merge would only start CI again.
+// A draft that merges cleanly with `main` and overlaps no other open pull request goes ready
+// with auto-merge on, and `main` is not merged into it: the merge queue tests the two together.
 func TestSettle_ACleanTestMergeGoesReadyWithoutMergingMain(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, built := ownReviewBuild(t, h, "")
@@ -116,9 +107,9 @@ func TestSettle_ACleanTestMergeGoesReadyWithoutMergingMain(t *testing.T) {
 	assertIn(t, "clean, so `main` is not merged in", lastOf(t, h.gh.BotComments(pr)))
 }
 
-// A draft that conflicts with `main` merges it once: the conflicts the harness cannot settle go to a
-// fix pass of the same model, the checks run again, and the reviewer reviews the merge only; the
-// merged head is pushed, approved and ready, with auto-merge on.
+// A draft that conflicts with `main` merges it once: the conflicts the harness cannot settle go
+// to a fix pass of the same model, the checks run again, and the reviewer reviews the merge only;
+// the merged head is pushed, approved and ready, with auto-merge on.
 func TestSettle_AConflictWithMainIsMergedAndResolvedOnce(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, built := ownReviewBuild(t, h, "")
@@ -146,7 +137,6 @@ func TestSettle_AConflictWithMainIsMergedAndResolvedOnce(t *testing.T) {
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge)
 	assertEqual(t, h.gh.AutoMergeHeads[fmt.Sprintf("PR_%d", pr)], head)
 	assertIn(t, "Its final check found it conflicts with `main`", lastOf(t, h.gh.BotComments(pr)))
-	// Once: the merge's own review is the last of it, and nothing more is queued.
 	crossNextRun(h, "779")
 	planned, _ := h.night(workFake(map[string]runner.Handler{"review": workReviewer(workApprove)}))
 	assertEqual(t, planned.Get("action"), "none")
@@ -174,9 +164,9 @@ func TestSettle_AMergeTheHarnessSettlesSpendsNoBuilderSession(t *testing.T) {
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge)
 }
 
-// The draft's CI, read at the run's start while still running, is read again before it goes ready:
-// a required job red now is fixed in the same run, the checks and a fresh review again, and that
-// counts as a CI fix toward `max_failures`.
+// The draft's CI, read at the run's start while still running, is read again before it goes
+// ready: a required job red now is fixed in the same run, and counts as a CI fix toward
+// `max_failures`.
 func TestSettle_RedCIAtTheEndOfRunTwoIsFixedInTheSameRun(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, built := ownReviewBuild(t, h, "")
@@ -186,7 +176,6 @@ func TestSettle_RedCIAtTheEndOfRunTwoIsFixedInTheSameRun(t *testing.T) {
 	h.gh.Jobs["900"] = []*pyjson.Object{pyjson.New("id", 9001, "name", "web (unit 1/2)", "conclusion", nil,
 		"steps", []any{})}
 	turnsRed := func(request *runner.RunRequest) *runner.RunResult {
-		// CI ends red while the first review reads the change.
 		h.gh.Runs.Obj("900").Set("status", "completed").Set("conclusion", "failure")
 		h.gh.Jobs["900"] = []*pyjson.Object{pyjson.New("id", 9001, "name", "web (unit 1/2)",
 			"conclusion", "failure", "steps", []any{pyjson.New("name", "vitest", "conclusion", "failure")})}
@@ -209,8 +198,8 @@ func TestSettle_RedCIAtTheEndOfRunTwoIsFixedInTheSameRun(t *testing.T) {
 	assertIn(t, "which counts as a CI fix", lastOf(t, h.gh.BotComments(pr)))
 }
 
-// CI still running at the end of run 2 blocks nothing: it goes ready, and red CI later comes back
-// to its lane by events. A CI fix the item has used up is not made in the run either.
+// CI still running at the end of run 2 blocks nothing: it goes ready, and red CI later comes
+// back to its lane by events.
 func TestSettle_CIStillRunningAtTheEndGoesReady(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, built := ownReviewBuild(t, h, "")
@@ -226,11 +215,9 @@ func TestSettle_CIStillRunningAtTheEndGoesReady(t *testing.T) {
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge)
 }
 
-// ---------------------------------------------------------------------------- waiting its turn
-
-// settleWaiting is run 2 of issue 12's draft (src/game.txt "rules v2") with #40 ahead of it: open,
-// approved an hour before, conflict-free with `main`, and changing src/game.txt its own way. The
-// draft waits its turn behind #40.
+// settleWaiting is run 2 of issue 12's draft (src/game.txt "rules v2") with #40 ahead of it:
+// open, approved an hour before, conflict-free with `main`, and changing src/game.txt its own
+// way.
 func settleWaiting(t *testing.T, h *flowHarness) (int, *pyjson.Object) {
 	t.Helper()
 	pr, _ := ownReviewBuild(t, h, "")
@@ -241,9 +228,9 @@ func settleWaiting(t *testing.T, h *flowHarness) (int, *pyjson.Object) {
 	return pr, result
 }
 
-// A draft that conflicts once a pull request ahead of it lands (approved earlier, conflict-free)
-// waits its turn: approved, still a draft, auto-merge off, `bot:waiting-turn`, its lane's
-// subscription and model on record, up to `hold_minutes`; no lane is held meanwhile.
+// A draft that conflicts once a pull request ahead of it lands waits its turn: approved, still a
+// draft, auto-merge off, `bot:waiting-turn`, its lane's subscription and model on record, up to
+// `hold_minutes`; no lane is held meanwhile.
 func TestSettle_AConflictWithAPullRequestAheadWaitsItsTurn(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, result := settleWaiting(t, h)
@@ -269,21 +256,19 @@ func TestSettle_AConflictWithAPullRequestAheadWaitsItsTurn(t *testing.T) {
 	assertNotIn(t, pr, lanes.Held)
 	assertIn(t, fmt.Sprintf("- Waiting their turn (`bot:waiting-turn`): #%d behind #40, on `muse` (until ", pr),
 		status.Report(h.ctx))
-	// Nothing takes it while #40 is open and its wait lasts.
 	crossNextRun(h, "779")
 	planned, _ := h.night(workFake(map[string]runner.Handler{"review": workReviewer(workApprove)}))
 	assertEqual(t, planned.Get("action"), "none")
 	assertIn(t, config.LabelWaitingTurn, h.gh.LabelNames(pr))
 }
 
-// When the pull request ahead merges, the same subscription and model take the draft up again in a
-// fresh session: a conflict revision (`bot:resolving` while it runs) with its lane kept for it. It
-// merges `main` and resolves the conflict, and a resolution that changes only the conflicted files
-// keeps the clearance: it goes ready with auto-merge on, with no further review run.
+// When the pull request ahead merges, the same subscription and model take the draft up again in
+// a fresh session: a conflict revision (`bot:resolving` while it runs) with its lane kept. A
+// resolution that changes only the conflicted files keeps the clearance: it goes ready with
+// auto-merge on, with no further review run.
 func TestSettle_ItsTurnComesWhenThePullRequestAheadMergesAndTheClearanceCarries(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, approved := settleWaiting(t, h)
-	// #40 merges: its change is on `main`.
 	fakes.PushBranch(h.origin, h.root, "main", map[string]string{"src/game.txt": "rules from #40\n"})
 	h.gh.Threads.Item(40).Set("state", "closed").Set("merged", true)
 	notes := events.Handle(h.ctx, "pull_request", pyjson.New("action", "closed",
@@ -327,9 +312,9 @@ func TestSettle_ItsTurnComesWhenThePullRequestAheadMergesAndTheClearanceCarries(
 	assertIn(t, "the clearance carries over", lastOf(t, h.gh.BotComments(pr)))
 }
 
-// A pull request ahead that does not merge within the wait (`hold_minutes`) holds it no longer: it
-// is taken up anyway, merges `main` (cleanly, as #40 has not landed), and goes ready with no builder
-// session, its reviewer's approval of the clean merge carrying the clearance.
+// A pull request ahead that does not merge within `hold_minutes` holds it no longer: the draft
+// is taken up anyway, merges `main` cleanly, and goes ready with no builder session, its
+// reviewer's approval of the clean merge carrying the clearance.
 func TestSettle_ItGoesAheadAfterTheBound(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := settleWaiting(t, h)
@@ -353,10 +338,9 @@ func TestSettle_ItGoesAheadAfterTheBound(t *testing.T) {
 }
 
 // Precedence: the pull request approved earliest and conflict-free goes first. Of four open ones
-// that overlap the draft and conflict with it once landed, it waits only for #40 (approved, clean
-// with `main`): #41 conflicts with `main` itself, so it drops out of the order; #42 was never
-// approved; #43 waits for a person (`ready for merge`) with its CI green, so it gives up its
-// precedence. #44 overlaps but does not conflict.
+// that overlap the draft, it waits only for #40: #41 conflicts with `main` itself, so it drops
+// out; #42 was never approved; #43 waits for a person (`ready for merge`) with its CI green, so
+// it gives up its precedence; #44 overlaps but does not conflict.
 func TestSettle_TheEarliestApprovedConflictFreePullRequestGoesFirst(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := ownReviewBuild(t, h, "")
@@ -389,8 +373,8 @@ func TestSettle_TheEarliestApprovedConflictFreePullRequestGoesFirst(t *testing.T
 	assertIn(t, config.LabelWaitingTurn, h.gh.LabelNames(pr))
 }
 
-// When the work job cannot read the open pull requests (its read-only client refused), it says so,
-// and deliver test-merges them itself with its own client: the draft still waits its turn.
+// When the work job cannot read the open pull requests (its read-only client refused), deliver
+// test-merges them itself with its own client: the draft still waits its turn.
 func TestSettle_DeliverTestMergesWhatTheWorkJobCouldNotRead(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := ownReviewBuild(t, h, "")
@@ -413,8 +397,8 @@ func TestSettle_DeliverTestMergesWhatTheWorkJobCouldNotRead(t *testing.T) {
 	assertIn(t, config.LabelWaitingTurn, h.gh.LabelNames(pr))
 }
 
-// With nothing ahead of it but pull requests that drop out, it goes ready as any clean draft does.
-// A head GitHub keeps no `refs/pull/<n>/head` for is fetched from its branch.
+// With nothing ahead of it but pull requests that drop out, it goes ready as any clean draft
+// does. A head GitHub keeps no `refs/pull/<n>/head` for is fetched from its branch.
 func TestSettle_NothingAheadOfItGoesReady(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := ownReviewBuild(t, h, "")
@@ -427,7 +411,7 @@ func TestSettle_NothingAheadOfItGoesReady(t *testing.T) {
 }
 
 // The one-run flow (Squishy's, `own_review_run` off) has no final check: its approval ships as
-// before, with no `settle` in its result, whatever overlaps it.
+// before, with no `settle` in its result.
 func TestSettle_TheOneRunFlowHasNoFinalCheck(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Machine: []string{}})
 	assertFalse(t, h.cfg.OwnReviewRun)
@@ -442,8 +426,6 @@ func TestSettle_TheOneRunFlowHasNoFinalCheck(t *testing.T) {
 	assertIn(t, fmt.Sprintf("PR_%d", pr), h.gh.AutoMerge)
 }
 
-// ---------------------------------------------------------------------------- the owned lane
-
 // settleConflicted is bot pull request #30 (issue 7's, which `muse` owns), whose head `agy`'s
 // approval shipped (its merge owner), and which `main` left conflicted.
 func settleConflicted(t *testing.T, h *flowHarness, labels ...string) {
@@ -457,8 +439,8 @@ func settleConflicted(t *testing.T, h *flowHarness, labels ...string) {
 		"by", "agy (gemini, medium)"), "merge_owner", "agy"))
 }
 
-// A conflict on a bot pull request goes to its merge owner first, the subscription whose approval
-// shipped its head, ahead of that one's new work, as a CI fix does: `bot:resolving` while it runs.
+// A conflict on a bot pull request goes to its merge owner first, the subscription whose
+// approval shipped its head, ahead of that one's new work, as a CI fix does.
 func TestSettle_AConflictRevisionGoesToTheMergeOwnersLaneFirst(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	settleConflicted(t, h)
@@ -475,10 +457,9 @@ func TestSettle_AConflictRevisionGoesToTheMergeOwnersLaneFirst(t *testing.T) {
 	assertEqual(t, crossStr(t, h.ctx.Store.Load(), "items", "30", "live"), "resolving")
 }
 
-// A bot pull request `main` conflicts with while it waits in `main`'s merge queue is taken out of
-// the queue, with `bot:merging` off, before its conflict revision is queued: a queued pull request
-// has no auto-merge left to turn off (`queue.HoldMerge`). The revision's auto-merge queues it
-// again at the back.
+// A bot pull request `main` conflicts with while it waits in `main`'s merge queue is taken out
+// of the queue, with `bot:merging` off, before its conflict revision is queued: a queued pull
+// request has no auto-merge left to turn off (`queue.HoldMerge`).
 func TestSettle_AConflictedPullRequestInTheMergeQueueIsTakenOutAndItsConflictResolved(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	settleConflicted(t, h, config.LabelMerging)
@@ -491,9 +472,9 @@ func TestSettle_AConflictedPullRequestInTheMergeQueueIsTakenOutAndItsConflictRes
 	assertEqual(t, crossStr(t, h.ctx.Store.Load(), "items", "30", "source"), "conflict")
 }
 
-// A pull request a person merges gives up its lane's ownership once its CI is green, and only then:
-// its merge owner's claim goes (`merge_owner_gave_up` keeps whose it was), so a conflict later goes
-// to the item's owner, not first to that lane.
+// A pull request a person merges gives up its lane's ownership once its CI is green, and only
+// then: its merge owner's claim goes (`merge_owner_gave_up` keeps whose it was), so a conflict
+// later goes to the item's owner.
 func TestSettle_APersonMergedPullRequestGivesUpOwnershipOnceItsCIIsGreen(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	settleConflicted(t, h, config.LabelReady)
@@ -511,18 +492,14 @@ func TestSettle_APersonMergedPullRequestGivesUpOwnershipOnceItsCIIsGreen(t *test
 	notes := plan.Housekeeping(h.ctx, h.ctx.Store.Load())
 	assertIn(t, "queued #30: it conflicts with main", notes)
 	assertEqual(t, queue.OwnerOf(h.ctx.Store.Load(), 30), "muse")
-	// An auto-merged one keeps it, green or not.
 	h2 := ownReviewHarness(t, nil)
 	settleConflicted(t, h2)
 	h2.gh.Patch.CheckRuns = rebuildPassing(h2.cfg.RequiredChecks)
 	assertEqual(t, sweep.PersonMerges(h2.ctx, h2.ctx.Now()), []string{})
 }
 
-// ---------------------------------------------------------------------------- Mergiraf
-
-// settleMergirafRepo is a repository whose `feature` branch and `main` both changed `app.ts` from
-// the same base, with the root `.gitattributes` giving `*.ts` to Mergiraf, and a worktree of
-// `feature` ready to merge `main`.
+// settleMergirafRepo is a repository whose `feature` branch and `main` both changed `app.ts`
+// from the same base, with the root `.gitattributes` giving `*.ts` to Mergiraf.
 func settleMergirafRepo(t *testing.T) (*git.Git, *git.Git) {
 	t.Helper()
 	root := t.TempDir()
@@ -545,7 +522,7 @@ func settleMergirafRepo(t *testing.T) (*git.Git, *git.Git) {
 }
 
 // settleFakeMergiraf is a stand-in for the pinned Mergiraf: it says its version, and as a merge
-// driver keeps every line of ours and then theirs' new ones, noting each call.
+// driver keeps every line of ours and then theirs' new ones.
 func settleFakeMergiraf(t *testing.T) (string, string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -558,7 +535,6 @@ func settleFakeMergiraf(t *testing.T) (string, string) {
 	return bin, filepath.Join(dir, "calls")
 }
 
-// settleEnv is the environment with `dir` first on its PATH.
 func settleEnv(dir string) map[string]string {
 	env := config.ChildEnv(nil, nil)
 	env["PATH"] = dir + string(os.PathListSeparator) + env["PATH"]
@@ -566,8 +542,8 @@ func settleEnv(dir string) map[string]string {
 }
 
 // Present, the pinned Mergiraf is found on the job's PATH and registered in the worktree's own
-// config alone, with the command Mergiraf documents; git runs it for the files `.gitattributes` gives
-// it, and the merge is clean.
+// config alone, with the command Mergiraf documents; git runs it for the files `.gitattributes`
+// gives it, and the merge is clean.
 func TestSettle_MergirafIsRegisteredWhenPresent(t *testing.T) {
 	repo, wt := settleMergirafRepo(t)
 	bin, calls := settleFakeMergiraf(t)
@@ -583,8 +559,8 @@ func TestSettle_MergirafIsRegisteredWhenPresent(t *testing.T) {
 	assertIn(t, "--git", readText(t, calls))
 }
 
-// Absent (not on PATH, not built, and no build possible), it is logged and git's own merge goes on:
-// nothing is registered, and the file is conflicted as before.
+// Absent, it is logged and git's own merge goes on: nothing is registered, and the file is
+// conflicted as before.
 func TestSettle_MergirafFallsBackWhenAbsent(t *testing.T) {
 	repo, wt := settleMergirafRepo(t)
 	install := resolve.InstallMergiraf
@@ -601,8 +577,8 @@ func TestSettle_MergirafFallsBackWhenAbsent(t *testing.T) {
 	assertIn(t, "<<<<<<< ", readText(t, filepath.Join(wt.Cwd, "app.ts")))
 }
 
-// The pinned release is built only from a download whose checksum is the pinned one, and only from
-// an archive that stays in its directory; anything else is refused, and nothing is built.
+// The pinned release is built only from a download whose checksum is the pinned one, and only
+// from an archive that stays in its directory; anything else is refused.
 func TestSettle_MergirafIsBuiltOnlyFromItsPinnedSource(t *testing.T) {
 	served := []byte("not the crate")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(served) }))
@@ -634,8 +610,8 @@ func TestSettle_MergirafIsBuiltOnlyFromItsPinnedSource(t *testing.T) {
 	assertEqual(t, []string{bin, why}, []string{"", "the run has no time left to build it"})
 }
 
-// settleMergirafWorld is a conflict revision of #30 whose only conflict is a TypeScript file the root
-// `.gitattributes` gives Mergiraf.
+// settleMergirafWorld is a conflict revision of #30 whose only conflict is a TypeScript file
+// Mergiraf is given.
 func settleMergirafWorld(t *testing.T) *resolveWorld {
 	t.Helper()
 	w := newResolveWorld(t)
@@ -651,8 +627,8 @@ func settleMergirafWorld(t *testing.T) *resolveWorld {
 	return w
 }
 
-// Through the work job: with the driver, the merge is the harness's, no builder session is spent,
-// and the reviewer hears Mergiraf merged it; without it, the builder gets the conflict as before.
+// Through the work job: with the driver, the merge is the harness's, no builder session is
+// spent, and the reviewer hears Mergiraf merged it; without it, the builder gets the conflict.
 func TestSettle_TheWorkJobUsesMergirafAndFallsBack(t *testing.T) {
 	find := resolve.FindMergiraf
 	t.Cleanup(func() { resolve.FindMergiraf = find })
@@ -685,10 +661,8 @@ func TestSettle_TheWorkJobUsesMergirafAndFallsBack(t *testing.T) {
 	assertEqual(t, result.Get("status"), "approved", result.Get("reason"))
 }
 
-// ---------------------------------------------------------------------------- the union resolver
-
-// `take: union` keeps both sides' lines of an append-only list, as git's union merge does, and stages
-// the file; a side that deleted it is left for the builder.
+// `take: union` keeps both sides' lines of an append-only list, as git's union merge does, and
+// stages the file; a side that deleted it is left for the builder.
 func TestSettle_TheUnionResolverKeepsBothSidesLines(t *testing.T) {
 	list := &config.Resolver{Path: "README.md", Take: "union", TimeoutMinutes: 10}
 	repo := resolveConflicted(t.TempDir(), map[string]string{"README.md": "hello\nfrom the branch\n"},
@@ -706,7 +680,6 @@ func TestSettle_TheUnionResolverKeepsBothSidesLines(t *testing.T) {
 	parsed := testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("resolvers",
 		[]any{pyjson.New("path", "docs/list.md", "take", "union")})}).Resolvers
 	assertEqual(t, []any{parsed[0].Path, parsed[0].Take}, []any{"docs/list.md", "union"})
-	// The committed config names no union resolver: no file here is truly an append-only list.
 	for _, r := range testsupport.MakeConfig().Resolvers {
 		assertNotEqual(t, r.Take, "union", r.Path)
 	}

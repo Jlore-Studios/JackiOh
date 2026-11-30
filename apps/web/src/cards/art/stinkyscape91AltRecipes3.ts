@@ -387,7 +387,7 @@ const FACTION_GOLDEN_ACCORD_ALT: SceneRecipe = {
   },
 };
 
-/** Scanning Probe Mk2 (Stinkyscape #167, Rare), Alt art: close-up of the probe's impatient twin antennae twitching above a frozen comet's surface as a strange shimmer rises from a crevasse; pale mint light. The kit's probe has one antenna. */
+/** Scanning Probe mk2 (Stinkyscape #167, Rare), Alt art: close-up of the probe's impatient twin antennae twitching above a frozen comet's surface as a strange shimmer rises from a crevasse; pale mint light. The kit's probe has one antenna. */
 const SCANNING_PROBE_MK2_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["green-200", "slate-100"],

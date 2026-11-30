@@ -1,8 +1,7 @@
-// The merge gates on a condition (#2986, section 1; the owner's decision of 2026-11-04, amended the
-// same day, and #3009's `UPDATE` with no `WHERE`): a migration merges itself unless it loses data,
-// changes access or edits one `main` has;
-// a lock or manifest unless a lock gains a package; `build.rs`, the server's Dockerfile and the
-// scripts but the two that deploy production merge themselves.
+// The merge gates on a condition (#2986, section 1, and #3009's `UPDATE` with no `WHERE`): a
+// migration merges itself unless it loses data, changes access or edits one `main` has; a lock
+// or manifest unless a lock gains a package; `build.rs`, the server's Dockerfile and the scripts
+// but the two that deploy production merge themselves.
 package tests
 
 import (
@@ -13,8 +12,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/mergegate"
 )
-
-// ------------------------------------------------------------------ the rules, read from the text
 
 func TestMergegate_AMigrationThatLosesDataIsFound(t *testing.T) {
 	for _, sql := range []string{
@@ -29,7 +26,6 @@ func TestMergegate_AMigrationThatLosesDataIsFound(t *testing.T) {
 		"delete from public.seasons where id = 'v0.3';",
 		"drop type public.mode;",
 		"drop function app.f() cascade;",
-		// A function's body runs too.
 		"create function app.purge() returns void language sql as $$ delete from public.logs $$;",
 		"create function app.purge() returns void language plpgsql as $body$ begin execute 'drop table x'; end $body$;",
 	} {
@@ -77,7 +73,6 @@ func TestMergegate_TheUsualDropThenRecreateAndPlainChangesMergeThemselves(t *tes
 		"drop index if exists public.season_ranks_idx;",
 		"drop view if exists public.v;",
 		"create temp table t (x int) on commit drop;",
-		// Comments are not read, nor what a comment on a table says.
 		"-- drop table public.decks; grant all to anon\n/* truncate everything */ select 1;",
 		"comment on table public.x is $$Deleting from it drops nothing: delete from x; grant none.$$;",
 		"comment on column public.x.y is 'drop table z';",
@@ -97,17 +92,16 @@ func TestMergegate_AStringOrACommentCannotHideAStatement(t *testing.T) {
 	assertTrue(t, found != nil && found.Kind == mergegate.AccessKind, found)
 }
 
-// An `UPDATE` with no `WHERE` rewrites every row of its table, so it loses data (#3009): `UPDATE …
-// FROM` too, and inside a function's or a `DO` block's body. One with a `WHERE` merges itself.
+// An `UPDATE` with no `WHERE` rewrites every row of its table, so it loses data (#3009):
+// `UPDATE … FROM` too, and inside a function's or a `DO` block's body. One with a `WHERE` merges
+// itself.
 func TestMergegate_AnUpdateWithNoWhereLosesData(t *testing.T) {
 	for _, sql := range []string{
 		"update public.profiles set allow_spectators = false;",
 		"UPDATE ONLY public.profiles AS p SET rank = 0 RETURNING p.id;",
 		"update public.profiles p set rank = s.rank from public.season_ranks s;",
-		// A subquery's `WHERE` is not the update's, nor a `WHERE` in a string or a quoted name.
 		"update public.profiles set rank = (select max(rank) from public.season_ranks where season = 'v0.5');",
 		"update public.profiles set note = 'where it was', \"where\" = 1;",
-		// Inside a `WITH`, its own parentheses end it.
 		"with moved as (update public.decks set owner = null returning id) " +
 			"select * from public.decks where id in (select id from moved);",
 		"create function app.reset() returns void language sql as $$ update public.profiles set rank = 0 $$;",
@@ -126,7 +120,6 @@ func TestMergegate_AnUpdateWithNoWhereLosesData(t *testing.T) {
 		"update public.profiles set rank = (select 1) where id in (select id from public.season_ranks);",
 		"with moved as (update public.decks set owner = null where owner = 'x' returning id) select 1;",
 		"create function app.f() returns void language sql as $$ update public.a set x = 1 where id = 2 $$;",
-		// Not an `UPDATE … SET` of a table: an upsert's, a trigger's, a lock's, a grant's word.
 		"insert into public.ranks (id, rank) values (1, 2) on conflict (id) do update set rank = excluded.rank;",
 		"create trigger t before update on public.profiles for each row execute function app.touch();",
 		"select * from public.decks for update skip locked;",
@@ -167,10 +160,8 @@ func TestMergegate_ACargoManifestsDependencies(t *testing.T) {
 		[]string{"serde", "serde_json", "indexmap", "real-name", "proptest", "libc", "tokio", "aliased"})
 }
 
-// ------------------------------------------------------------------ the pull request
-
-// mergegateBuild builds issue 12 with `files` on top of a `main` that holds `onMain`, approved, and
-// returns the pull request's number and what the bot said on the issue last.
+// mergegateBuild builds issue 12 with `files` on top of a `main` that holds `onMain`, approved,
+// and returns the pull request's number and what the bot said on the issue last.
 func mergegateBuild(t *testing.T, onMain map[string]string, files map[string]any) (*flowHarness, int, string) {
 	t.Helper()
 	h := newFlowHarness(t)
@@ -191,7 +182,6 @@ func mergegateBuild(t *testing.T, onMain map[string]string, files map[string]any
 	return h, pull.Int("number"), lastOf(t, h.gh.BotComments(12))
 }
 
-// mergegateMerges is: the pull request's auto-merge is on, and it waits for no person.
 func mergegateMerges(t *testing.T, h *flowHarness, number int, said string) {
 	t.Helper()
 	assertIn(t, h.gh.GetPull(number).Str("node_id"), h.gh.AutoMerge)
@@ -199,8 +189,8 @@ func mergegateMerges(t *testing.T, h *flowHarness, number int, said string) {
 	assertIn(t, "Auto-merge is on", said)
 }
 
-// mergegateWaits is: the pull request waits for a person, labelled `ready for merge`, and the comment
-// says why.
+// mergegateWaits is: the pull request waits for a person, labelled `ready for merge`, and the
+// comment says why.
 func mergegateWaits(t *testing.T, h *flowHarness, number int, said string, why ...string) {
 	t.Helper()
 	assertNotIn(t, h.gh.GetPull(number).Str("node_id"), h.gh.AutoMerge)
@@ -258,22 +248,18 @@ func TestMergegate_ALockThatGainsAPackageWaitsForAPerson(t *testing.T) {
 	lock := "version = 4\n\n[[package]]\nname = \"memchr\"\nversion = \"2.7.4\"\n"
 	manifest := "[package]\nname = \"x\"\n\n[dependencies]\nmemchr = \"2\"\n"
 	onMain := map[string]string{"Cargo.lock": lock, "Cargo.toml": manifest}
-	// A version change of a package the lock has merges itself.
 	h, number, said := mergegateBuild(t, onMain, map[string]any{
 		"Cargo.lock": strings.Replace(lock, "2.7.4", "2.7.5", 1)})
 	mergegateMerges(t, h, number, said)
 	assertIn(t, "`Cargo.lock`: no new package in the locks", said)
-	// A new one, direct or transitive, goes to a person.
 	h, number, said = mergegateBuild(t, onMain, map[string]any{
 		"Cargo.lock": lock + "\n[[package]]\nname = \"regex\"\nversion = \"1.0.0\"\n",
 		"Cargo.toml": manifest + "regex = \"1\"\n"})
 	mergegateWaits(t, h, number, said, "`Cargo.lock` gains the package `regex`, which `main`'s lock does "+
 		"not have: a new dependency")
-	// A manifest naming a package its lock does not hold: CI builds with no `--locked`.
 	h, number, said = mergegateBuild(t, onMain, map[string]any{"Cargo.toml": manifest + "regex = \"1\"\n"})
 	mergegateWaits(t, h, number, said, "`Cargo.toml` depends on the package `regex`, which `Cargo.lock` "+
 		"does not lock: a new dependency")
-	// A manifest that changes no dependency merges itself.
 	h, number, said = mergegateBuild(t, onMain, map[string]any{"Cargo.toml": manifest + "\n[profile.dev]\nopt-level = 1\n"})
 	mergegateMerges(t, h, number, said)
 	assertIn(t, "`Cargo.toml`: no new package in the locks", said)

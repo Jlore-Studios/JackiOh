@@ -19,7 +19,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// ClaudeCliCLI is ClaudeCli.cli.
 var ClaudeCliCLI = "claude"
 
 // ClaudeCli runs one model call through the `claude` binary.
@@ -32,7 +31,6 @@ func NewClaudeCli(claudeBin string /* = "claude" */, login *logins.Login /* = No
 	return x
 }
 
-// Env is ClaudeCli.env.
 func (x *ClaudeCli) Env() map[string]string {
 	var env map[string]string
 	if x.Login == nil {
@@ -53,7 +51,6 @@ func (x *ClaudeCli) Env() map[string]string {
 	return env
 }
 
-// Argv is ClaudeCli.argv.
 func (x *ClaudeCli) Argv(request *RunRequest, systemFile string) []string {
 	argv := []string{
 		x.Binary,
@@ -68,6 +65,9 @@ func (x *ClaudeCli) Argv(request *RunRequest, systemFile string) []string {
 		"--append-system-prompt-file", systemFile,
 		"--strict-mcp-config",
 	}
+	if tools := ToolNames(request.AllowedTools); len(tools) > 0 {
+		argv = append(argv, "--tools", strings.Join(tools, ","))
+	}
 	if len(request.DisallowedTools) > 0 {
 		argv = append(argv, "--disallowed-tools", strings.Join(request.DisallowedTools, ","))
 	}
@@ -78,7 +78,27 @@ func (x *ClaudeCli) Argv(request *RunRequest, systemFile string) []string {
 	return argv
 }
 
-// Run is ClaudeCli.run.
+// ToolNames is the built-in tools a call's session holds (`--tools`, #5337): the tools its role may
+// use (`AllowedTools`), by name (a rule such as `Bash(cargo:*)` as its tool), each once.
+// `--allowed-tools` only approves a tool; without `--tools` the session holds every built-in, and
+// each one's definition rides in every turn's prompt (Workflow, ScheduleWakeup, Cron, Monitor,
+// Task, SendMessage, WebFetch, WebSearch, Skill, none of which a role may use). Measured on Claude
+// Code 2.1.332, a reader's first request fell from 20,800 tokens to 12,700, a builder's from
+// 21,400 to 16,300, on every turn. A name the CLI does not have (`TodoWrite`, `MultiEdit` on a
+// newer CLI) is dropped; the newer to-do tools (`TaskCreate` …) stay out, since the notes file
+// (`work.NotesFile`) is the run's list and they would add 2,400 tokens a turn. An empty list
+// passes no `--tools`, which would leave the session no tool at all.
+func ToolNames(allowed []string) []string {
+	var names []string
+	for _, rule := range allowed {
+		name, _, _ := strings.Cut(rule, "(")
+		if name = strings.TrimSpace(name); name != "" && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 func (x *ClaudeCli) Run(request *RunRequest) *RunResult {
 	transcript, raw := x.paths(request)
 	systemFile := withSuffix(transcript, ".system.md")
@@ -145,7 +165,7 @@ func (x *ClaudeCli) Run(request *RunRequest) *RunResult {
 	return r
 }
 
-// LiveUsage is ClaudeCli.live_usage: a `rate_limit_event` line's reading.
+// LiveUsage is a `rate_limit_event` line's reading.
 func (x *ClaudeCli) LiveUsage(line string) *pyjson.Object {
 	if !strings.Contains(line, "rate_limit_event") {
 		return nil
@@ -156,7 +176,6 @@ func (x *ClaudeCli) LiveUsage(line string) *pyjson.Object {
 	return nil
 }
 
-// Trail is ClaudeCli.trail.
 func (x *ClaudeCli) Trail(transcript string) string {
 	var entries []string
 	for _, event := range jsonLines(py.Splitlines(Read(transcript))) {
@@ -179,7 +198,6 @@ func (x *ClaudeCli) Trail(transcript string) string {
 	return trailText(entries)
 }
 
-// CodexCliCLI is CodexCli.cli.
 var CodexCliCLI = "codex"
 
 // CodexCli is OpenAI's Codex CLI (`codex exec`), signed in with ChatGPT.
@@ -192,9 +210,8 @@ func NewCodexCli(binary string, login *logins.Login /* = None */, popen Popen /*
 	return x
 }
 
-// Argv is CodexCli.argv. Every call is a fresh session: Codex's own resume (`codex exec resume
-// <id>`, of a session it files under $CODEX_HOME/sessions) would go here, with its capture beside
-// Claude's in `work.NewSessions`; #2748 resumes only Claude's sessions for now.
+// Argv is CodexCli.argv. Every call is a fresh session: Codex's resume (`codex exec resume <id>`)
+// would go here, with its capture beside Claude's in `work.NewSessions`; #2748 resumes only Claude's.
 func (x *CodexCli) Argv(request *RunRequest, lastMessage string) []string {
 	argv := []string{x.Binary, "exec", "--json", "--skip-git-repo-check", "--cd", request.Cwd,
 		"--model", request.Model, "--sandbox", "workspace-write",
@@ -209,7 +226,6 @@ func (x *CodexCli) Argv(request *RunRequest, lastMessage string) []string {
 	return append(argv, "-")
 }
 
-// Run is CodexCli.run.
 func (x *CodexCli) Run(request *RunRequest) *RunResult {
 	transcript, raw := x.paths(request)
 	last := withSuffix(transcript, ".last.md")
@@ -288,7 +304,6 @@ func (x *CodexCli) Run(request *RunRequest) *RunResult {
 	return r
 }
 
-// Trail is CodexCli.trail.
 func (x *CodexCli) Trail(transcript string) string {
 	var entries []string
 	for _, event := range jsonLines(py.Splitlines(Read(transcript))) {
@@ -316,8 +331,8 @@ func (x *CodexCli) Trail(transcript string) string {
 	return trailText(entries)
 }
 
-// CodexUsage is the subscription's 5-hour and weekly use, from the newest `token_count` event
-// in the session logs Codex wrote since `since` (the `exec` stream itself carries none).
+// CodexUsage is the subscription's 5-hour and weekly use, from the newest `token_count` event in
+// the session logs Codex wrote since `since` (the `exec` stream carries none).
 func CodexUsage(codexHome string, since float64) *pyjson.Object {
 	sessions := filepath.Join(codexHome, "sessions")
 	var newest *pyjson.Object
@@ -369,7 +384,7 @@ func CodexUsage(codexHome string, since float64) *pyjson.Object {
 }
 
 // rglob is sorted(Path(root).rglob(pattern)): every file or directory under root whose name
-// matches, symbolic links to directories not followed, in pathlib's order (part by part).
+// matches, symbolic links to directories not followed, in pathlib's order.
 func rglob(root, pattern string) []string {
 	var found []string
 	filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -393,7 +408,7 @@ func rglob(root, pattern string) []string {
 	return found
 }
 
-// isoUTC is _ISO_UTC (Python's `$` also matches before a final line feed).
+// isoUTC: Python's `$` also matches before a final line feed.
 var isoUTC = regexp.MustCompile(`^` + py.DigitClass + `{4}-` + py.DigitClass + `{2}-` + py.DigitClass + `{2}T` + py.DigitClass +
 	`{2}:` + py.DigitClass + `{2}(?::` + py.DigitClass + `{2}(?:\.` + py.DigitClass + `+)?)?Z\n?$`)
 
@@ -406,8 +421,8 @@ var (
 // of models (`agyLine`).
 var agyEfforts = []string{"minimal", "low", "medium", "high", "xhigh", "max"}
 
-// agyLine is the words of `model`'s name that name its line of models, its family, version and
-// effort aside: "argon" for `gemini-4-argon-high`, "flash" for `gemini-3.8-flash-high`.
+// agyLine is the words of `model`'s name that name its line of models, effort aside: "argon" for
+// `gemini-4-argon-high`, "flash" for `gemini-3.8-flash-high`.
 func agyLine(model string) []string {
 	var words []string
 	for i, word := range strings.Split(strings.ToLower(model), "-") {
@@ -423,11 +438,11 @@ func agyLine(model string) []string {
 // ParseAgyUsage is agy's `/usage` table as a reading for `model`'s pool. Each row is a pool, a
 // limit, the share left and its reset, tab-separated: `Gemini Models  Weekly Limit Remaining  2%
 // 2026-10-09T17:47:52Z`. A Gemini model draws on the Gemini pool, whatever its version or line
-// (`gemini-3.8-flash-high`, agy's own, or a later line such as `gemini-4-argon-high`, which #2748
-// tried): the rows whose pool starts with "Gemini". The Claude and GPT models agy also serves
-// share the other one. Should the table list more than one Gemini pool for a window, the row
-// whose pool names the model's line (`agyLine`: "Flash") is its own; with none that does, the
-// fullest, so no cap holds on an emptier pool by mistake.
+// (`gemini-3.8-flash-high`, or a later line such as `gemini-4-argon-high`, which #2748 tried): the
+// rows whose pool starts with "Gemini". The Claude and GPT models agy serves share the other pool.
+// Should the table list more than one Gemini pool for a window, the row whose pool names the
+// model's line (`agyLine`) is its own; with none, the fullest, so no cap holds on an emptier pool
+// by mistake.
 func ParseAgyUsage(text string, model string) *pyjson.Object {
 	gemini := strings.HasPrefix(strings.ToLower(model), "gemini")
 	line := agyLine(model)
@@ -483,7 +498,6 @@ func ParseAgyUsage(text string, model string) *pyjson.Object {
 }
 
 // AgyUsage is agy's usage now, from its own `/usage` command: no model call, so it costs nothing.
-// A nil run is subprocess.run.
 func AgyUsage(binary string, model string, env map[string]string, run RunFunc /* = subprocess.run */) *pyjson.Object {
 	if run == nil {
 		run = SubprocessRun
@@ -501,19 +515,17 @@ func AgyUsage(binary string, model string, env map[string]string, run RunFunc /*
 	return ParseAgyUsage(proc.Stdout, model)
 }
 
-// AgyCliCLI is AgyCli.cli.
 var AgyCliCLI = "agy"
 
-// AgyCliPollsUsage is AgyCli.polls_usage.
 var AgyCliPollsUsage = true
 
 // AgyCli is Google's Antigravity CLI (`agy`), signed in on the machine with a Google account.
 //
-// Print mode reads the prompt from stdin. In headless mode agy refuses shell commands unless
-// told otherwise, so `--dangerously-skip-permissions` lets it run them, as the other CLIs do;
-// the job holds no write token. Its model names carry their effort (`gemini-3.8-flash-high`;
-// `agy models` lists them), and `--effort` passes the same. Its stream carries no usage, so its
-// `/usage` table is read around and during each call (`polls_usage`).
+// Print mode reads the prompt from stdin. In headless mode agy refuses shell commands unless told
+// otherwise, so `--dangerously-skip-permissions` lets it run them, as the other CLIs do; the job
+// holds no write token. Its model names carry their effort (`gemini-3.8-flash-high`; `agy models`
+// lists them), and `--effort` passes the same. Its stream carries no usage, so its `/usage` table
+// is read around and during each call (`polls_usage`).
 type AgyCli struct{ cliBase }
 
 // NewAgyCli is AgyCli(binary, login, popen); a nil popen is subprocess.Popen.
@@ -523,16 +535,14 @@ func NewAgyCli(binary string, login *logins.Login /* = None */, popen Popen /* =
 	return x
 }
 
-// PollsUsage is AgyCli.polls_usage.
 func (x *AgyCli) PollsUsage() bool { return AgyCliPollsUsage }
 
-// ReadUsage is AgyCli.read_usage.
 func (x *AgyCli) ReadUsage(model string) *pyjson.Object {
 	return AgyUsage(x.Binary, model, x.Env(), nil)
 }
 
-// Argv is AgyCli.argv. Every call is a fresh session: a resume flag, if `agy --help` on the box
-// shows one, would go here (#2748 resumes only Claude's sessions for now).
+// Argv is AgyCli.argv. Every call is a fresh session: a resume flag, if `agy --help` shows one,
+// would go here (#2748 resumes only Claude's).
 func (x *AgyCli) Argv(request *RunRequest) []string {
 	argv := []string{x.Binary, "--output-format", "stream-json", "--dangerously-skip-permissions",
 		"--disable-slash-commands", "--model", request.Model}
@@ -545,7 +555,6 @@ func (x *AgyCli) Argv(request *RunRequest) []string {
 	return argv
 }
 
-// Run is AgyCli.run.
 func (x *AgyCli) Run(request *RunRequest) *RunResult {
 	transcript, raw := x.paths(request)
 	prompt := x.prompt(request)
@@ -608,7 +617,6 @@ func (x *AgyCli) Run(request *RunRequest) *RunResult {
 	return x.withUsage(r, request)
 }
 
-// Trail is AgyCli.trail.
 func (x *AgyCli) Trail(transcript string) string {
 	var entries []string
 	said := map[string]string{}
@@ -648,7 +656,6 @@ func (x *AgyCli) Trail(transcript string) string {
 	return trailText(entries)
 }
 
-// dictKey is a JSON value as a Python dict key: equal numbers (1, 1.0 and True) are one key.
 func dictKey(v any) string {
 	switch x := v.(type) {
 	case nil:
@@ -665,7 +672,6 @@ func dictKey(v any) string {
 	return "x" + pyjson.Dumps(v)
 }
 
-// intValue is a value Python's isinstance(v, int) accepts (a bool among them), as an int.
 func intValue(v any) (int, bool) {
 	switch x := v.(type) {
 	case int:

@@ -1,5 +1,5 @@
 //! Stinkyscape #7 The Greatest Heist (SPEC §8.10 row 7). (2) Field Spell, Quest, Legendary.
-//!   Base:    "Cry: Discover an Acclaimed Unit or a Jelly Bean.
+//!   Base:    "Cry: Gain a random Acclaimed Unit and Jelly Bean.
 //!            Quest: Stage 1, Initiation. Make an Acclaimed Unit Radiant. Reward: Summon a random
 //!            Acclaimed Unit.
 //!            Quest: Stage 2, Comradery. Have 2 Acclaimed Units you control die. Reward: Do this
@@ -9,7 +9,10 @@
 //!            crystals, even past 4." — finds 3
 //!   Radiant: the Discover's options, Stage 1's Unit, Stage 2's Anomaly Found! and Resource Radiant.
 //!
-//! Staged Quest (R1854000, next_stage). Cry: Discover Acclaimed/Jelly Bean pool (R1873001, R380).
+//! Staged Quest (R1854000, next_stage). Cry: since issue #5382 (R5382012) two `addRandomFromCatalog`s into
+//! the hand, a random Acclaimed Unit and a random Jelly Bean (tokens out, R382), Radiant on the Radiant face,
+//! a full hand burning what does not fit (R4); through v0.7.0 it Discovered one of the Acclaimed and Jelly Bean
+//! pool (R1873001, R380; `script_before_5382`, R767000).
 //! Stage 1: unitsMadeRadiant (R1854002); reward summons random Acclaimed Unit (R64, R1).
 //! Stage 2: unitsDied; reward rolls Anomaly Found! or Resource (R1873002, §2.4, R1840002, R1840000). A Unit
 //! by what the card was on the field as it died (R4423000): an Acclaimed Unit set face-down by its Cloaked and
@@ -77,7 +80,17 @@ fn stages(kept: bool, by_print: bool) -> Vec<QuestStage> {
     ]))
 }
 
-/// R1873001: "Discover an Acclaimed Unit or a Jelly Bean", one pool.
+/// R5382012: "Gain a random [Radiant] Acclaimed Unit and [Radiant] Jelly Bean", one add from each pool.
+fn gains(radiant: bool) -> Vec<Effect> {
+    [json!({ "type": CardType::Unit, "tags": [Tag::Acclaimed] }), json!({ "tags": [Tag::JellyBean] })]
+        .into_iter()
+        .map(|query| {
+            add_random_from_catalog(json_as(json!({ "query": query, "radiant": radiant })))
+        })
+        .collect()
+}
+
+/// R1873001: "Discover an Acclaimed Unit or a Jelly Bean", one pool, through v0.7.0.
 fn discover() -> Effect {
     discover_from_catalog(json_as(json!({
         "step": PICKED,
@@ -148,11 +161,13 @@ fn add_the_pick(radiant: bool) -> Hook {
     })
 }
 
-fn heist(radiant: bool, kept: bool, by_print: bool) -> Script {
+/// One face: `kept` and `by_print` the older Stage rules (R767000); `discovers` the Cry through v0.7.0, a
+/// Discover, else the two gains (R5382012).
+fn heist(radiant: bool, kept: bool, by_print: bool, discovers: bool) -> Script {
     Script {
         stages: stages(kept, by_print),
         triggers: vec![rewards(radiant, kept)],
-        cry: Some(hook(|_ctx| vec![discover()])),
+        cry: Some(hook(move |_ctx| if discovers { vec![discover()] } else { gains(radiant) })),
         resume: IndexMap::from([(PICKED, add_the_pick(radiant))]),
         ..Script::default()
     }
@@ -160,8 +175,17 @@ fn heist(radiant: bool, kept: bool, by_print: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: heist(false, false, false),
-        radiant: heist(true, false, false),
+        base: heist(false, false, false, false),
+        radiant: heist(true, false, false, false),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, whose Cry Discovered an Acclaimed Unit or a Jelly Bean (issue #5382).
+/// `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: heist(false, false, false, true),
+        radiant: heist(true, false, false, true),
     }
 }
 
@@ -169,8 +193,8 @@ pub fn script() -> CardScripts {
 /// off the dead card where it lay (R4423000).
 pub fn script_v0_6_9i() -> CardScripts {
     CardScripts {
-        base: heist(false, false, true),
-        radiant: heist(true, false, true),
+        base: heist(false, false, true, true),
+        radiant: heist(true, false, true, true),
     }
 }
 
@@ -178,8 +202,8 @@ pub fn script_v0_6_9i() -> CardScripts {
 /// thief's cap (R1854003) and the Heist stayed on the field (issue #4331).
 pub fn script_v0_6_9c() -> CardScripts {
     CardScripts {
-        base: heist(false, true, true),
-        radiant: heist(true, true, true),
+        base: heist(false, true, true, true),
+        radiant: heist(true, true, true, true),
     }
 }
 
@@ -209,8 +233,9 @@ mod tests {
     /// Grounds release (#2204): its Jelly Beans #27 Hopeful Jelly Bean and #50 Glowy Jelly Bean (the
     /// snapshot of Core #26) join it; and for the Stinkyscape+ release (#3573): its Acclaimed Units #4
     /// Profe Yates, #5 Dingleberry Droat and #61 Jayaad and its Jelly Bean #69 Exotic Jellybean (not its
-    /// token #69.1 Sweet Essence).
-    const POOL: [&str; 22] = [
+    /// token #69.1 Sweet Essence); and for the Felinors vs Humans release (#5222): its Acclaimed Units #74
+    /// Yile, Acceleration Supremacist and #107 KY, Himself (not #74.1, a token).
+    const POOL: [&str; 24] = [
         "core-026",
         "core-027",
         "core-028",
@@ -233,6 +258,8 @@ mod tests {
         "stinkyscapeplus-005",
         "stinkyscapeplus-061",
         "stinkyscapeplus-069",
+        "felinorsvshumans-074",
+        "felinorsvshumans-107",
     ];
 
     /// Each turn ends when the
@@ -266,12 +293,26 @@ mod tests {
         assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P1));
     }
 
-    fn played(s: &mut Scenario) -> String {
+    /// Plays the Heist; its Cry asks nothing since issue #5382 (R5382012), and a kept script's Discover is
+    /// answered with its first option.
+    fn played(s: &mut Scenario) {
         s.play(ID, json!({ "zone": 1 }));
-        assert_discover(s);
-        let first = s.prompt_modes()[0].clone();
-        s.answer(json!(first));
-        first
+        if s.state().pending.is_some() {
+            assert_discover(s);
+            let first = s.prompt_modes()[0].clone();
+            s.answer(json!(first));
+        }
+    }
+
+    /// The cards the last step added to p1's hand.
+    fn added(s: &Scenario) -> Vec<CardInstance> {
+        s.last_events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::AddedToHand { player: P1, instance_id, .. } => Some(s.card(instance_id).clone()),
+                _ => None,
+            })
+            .collect()
     }
 
     fn stage(s: &Scenario) -> Option<u32> {
@@ -283,25 +324,39 @@ mod tests {
         s.play(TYLANNT, json!({ "zone": lane }));
     }
 
+    /// R5382012: its Cry adds a random Acclaimed Unit and a random Jelly Bean, asking nothing; over the seeds
+    /// every Jelly Bean comes.
     #[test]
-    fn r1873001_its_cry_discovers_an_acclaimed_unit_or_a_jelly_bean_into_your_hand() {
+    fn r5382012_its_cry_gains_a_random_acclaimed_unit_and_a_random_jelly_bean() {
+        let jelly_beans: IndexSet<&str> = POOL.iter().copied().filter(|id| crate::card_def(id).tags.contains(&Tag::JellyBean)).collect();
         let mut seen: IndexSet<String> = IndexSet::new();
-        // Re-pinned for the Stinkyscape release (#1884): the pool is sixteen, so more seeds see it all; and
-        // for the Stinkyscape+ release (#3573): twenty-two, so 120 seeds leave one unseen about once in
-        // two million runs.
-        for seed in 0..120 {
+        for seed in 0..60 {
             let mut s = holding(false, &format!("heist-{seed}"), &[]);
+            s.play(ID, json!({ "zone": 1 }));
+            assert!(s.state().pending.is_none(), "no Discover");
+            let cards = added(&s);
+            assert_eq!(cards.len(), 2, "{cards:?}");
+            let (unit, bean) = (crate::card_def(&cards[0].def_id), crate::card_def(&cards[1].def_id));
+            assert!(unit.type_ == CardType::Unit && unit.tags.contains(&Tag::Acclaimed), "{}", unit.id);
+            assert!(bean.tags.contains(&Tag::JellyBean) && !bean.is_token(), "{}", bean.id);
+            assert!(cards.iter().all(|card| !card.radiant));
+            seen.insert(bean.id.clone());
+        }
+        assert_eq!(seen.len(), jelly_beans.len(), "{seen:?}");
+    }
+
+    /// R767000, R1873001: the script kept for v0.7.0 and before Discovered from the Acclaimed and Jelly Bean
+    /// pool.
+    #[test]
+    fn r767000_r1873001_the_kept_script_discovers_an_acclaimed_unit_or_a_jelly_bean() {
+        crate::under_kept(ID, script_before_5382(), || {
+            let mut s = holding(false, "heist-kept", &[]);
             s.play(ID, json!({ "zone": 1 }));
             assert_discover(&s);
             let offer = s.prompt_modes();
             assert_eq!(offer.len(), DISCOVER_OPTIONS as usize, "{offer:?}");
             assert!(offer.iter().all(|id| POOL.contains(&id.as_str())), "{offer:?}");
-            seen.extend(offer.iter().cloned());
-            s.answer(json!(offer[0]));
-            let card = s.hand(P1).into_iter().find(|card| card.def_id == offer[0]).expect("the pick");
-            assert!(!card.radiant);
-        }
-        assert_eq!(seen.len(), POOL.len(), "{seen:?}");
+        });
     }
 
     #[test]
@@ -351,17 +406,36 @@ mod tests {
         assert!(def.tags.contains(&Tag::Acclaimed) && def.type_ == CardType::Unit, "{}", def.id);
     }
 
-    #[test]
-    fn r1854002_two_acclaimed_units_of_yours_dying_meet_stage_2() {
-        let mut s = holding(false, "heist-stage-2", &[TYLANNT, HIT_JOB, HIT_JOB]);
+    /// The Heist played and Tylannt in lane 1, which meets Stage 1 and summons a random Acclaimed Unit:
+    /// the game and p1's Acclaimed Units on the field.
+    fn at_stage_1(seed: &str) -> (Scenario, Vec<String>) {
+        let mut s = holding(false, seed, &[TYLANNT, HIT_JOB, HIT_JOB]);
         played(&mut s);
         tylannt(&mut s, 1);
-        assert_eq!(stage(&s), Some(COMRADERY));
         let acclaimed: Vec<String> = (1..=5)
             .filter_map(|lane| s.unit(P1, lane))
             .filter(|unit| crate::card_def(&unit.def_id).tags.contains(&Tag::Acclaimed))
             .map(|unit| unit.id)
             .collect();
+        (s, acclaimed)
+    }
+
+    #[test]
+    fn r1854002_two_acclaimed_units_of_yours_dying_meet_stage_2() {
+        // Stage 1's Unit is random, and an Indestructible one survives the Hit Job: which seed summons
+        // one that dies moves with every card joining the pool (#848), so the seed is searched.
+        let seed = seed_where("heist-stage-2", |seed| {
+            let (mut s, acclaimed) = at_stage_1(seed);
+            if acclaimed.len() != 2 {
+                return false;
+            }
+            for id in &acclaimed {
+                s.play(HIT_JOB, json!({ "targets": pick::id(id) }));
+            }
+            acclaimed.iter().all(|id| s.card(id).zone.z() == ZoneName::Graveyard)
+        });
+        let (mut s, acclaimed) = at_stage_1(&seed);
+        assert_eq!(stage(&s), Some(COMRADERY));
         assert_eq!(acclaimed.len(), 2, "Tylannt and the Unit Stage 1 summoned");
         s.play(HIT_JOB, json!({ "targets": pick::id(&acclaimed[0]) }));
         assert_eq!(stage(&s), Some(COMRADERY));
@@ -530,10 +604,10 @@ mod tests {
         });
     }
 
-    /// The Heist at Stage 3 after a round, so each side holds crystals (R1854003: no maximum mana,
-    /// nothing to steal), then an enemy Unit stolen: the game, and each side's maximum mana before it.
-    fn vaults_stolen() -> (Scenario, i32, i32) {
-        let mut s = at_the_vaults(false, "heist-vaults", &[MIND_CONTROL]);
+    /// The Heist at Stage 3 on `seed`, then a round, so each side holds crystals (R1854003: no maximum
+    /// mana, nothing to steal).
+    fn vaults_a_round_later(seed: &str) -> Scenario {
+        let mut s = at_the_vaults(false, seed, &[MIND_CONTROL]);
         // Stage 1's Unit may be a Wardrum, whose end of turn casts a copy of the Heist, asking its
         // Discover again.
         for _ in 0..2 {
@@ -544,6 +618,16 @@ mod tests {
                 s.answer(json!(first));
             }
         }
+        s
+    }
+
+    /// The Heist at Stage 3 after a round, then an enemy Unit stolen: the game, and each side's maximum
+    /// mana before it.
+    fn vaults_stolen() -> (Scenario, i32, i32) {
+        // Stage 1's Unit is random, and one may kill p2's Vanilla during the round: which seed leaves it
+        // standing moves with every card joining the pool (#848), so the seed is searched.
+        let seed = seed_where("heist-vaults", |seed| vaults_a_round_later(seed).unit(P2, 1).is_some());
+        let mut s = vaults_a_round_later(&seed);
         // Both at the cap, so the crystals p1 steals can only stand past it.
         let players = &mut s.state_mut().players;
         for side in [&mut players.p1, &mut players.p2] {
@@ -558,17 +642,13 @@ mod tests {
         (s, theirs, mine)
     }
 
-    /// The Radiant Heist on `seed`, its Discover answered with the first option, then a Tylannt played
-    /// into lane 1: the scenario and whether the picked card was Radiant when it joined the hand. The pick
-    /// may be a card the hand already holds (a Tylannt), so it is the one added last.
+    /// The Radiant Heist on `seed`, then a Tylannt played into lane 1: the scenario and whether the two cards
+    /// its Cry added were Radiant when they joined the hand (R5382012).
     fn radiant_to_stage_1(seed: &str) -> (Scenario, bool) {
         let mut s = holding(true, seed, &[TYLANNT, TYLANNT]);
         s.play(ID, json!({ "zone": 1 }));
-        assert_discover(&s);
-        let pick = s.prompt_modes()[0].clone();
-        s.answer(json!(pick));
-        let card = s.hand(P1).into_iter().rev().find(|card| card.def_id == pick).expect("the pick");
-        let radiant = card.radiant;
+        let cards = added(&s);
+        let radiant = cards.len() == 2 && cards.iter().all(|card| card.radiant);
         tylannt(&mut s, 1);
         (s, radiant)
     }

@@ -1,6 +1,6 @@
 //! SPEC §8.12 S+ #132 Great Paperclip Theory II (§6.3 Choose one; R81, R169, R275, R640, R1420, R1863000,
 //! R3535000, R3565002): (2) Spell, Quickdraw, Mindustrial, Paperclip, Mythic, a card of the Stinkyscape+ set.
-//!   Base:    "Choose one α or β;
+//!   Base:    "At random: α or β." (since issue #5347; "Choose one α or β;" before it)
 //!            Add a Dagger/Flare to your hand. The first time you play each Automa-α/β cost card, add the
 //!            subsequent cost Automa-α/β to your hand."
 //!   Radiant: "Choose one α or β;
@@ -14,6 +14,10 @@
 //! each of them, the next rung up is added to their hand, Radiant on the Radiant face. The watch's badge is
 //! the face's text and the ladder, "(α)" or "(β)" (R169). The "Radiant … cost card" of the Radiant text does
 //! not narrow which plays count (R3565002, rejecting a watch only a Radiant play answers: R275).
+//!
+//! R5347004: since issue #5347 the base face chooses nothing: it declares no modes, so its play asks
+//! nothing, and as it resolves one coin from the match rng (R60) takes α or β, a half each; the Radiant
+//! face still chooses. `script_kept_5347` keeps the base face's choice for the replays before (R767000).
 
 use jackioh_engine::effects::{WatchFirstPlaysArgs, watch_first_plays};
 use jackioh_engine::prelude::*;
@@ -72,18 +76,29 @@ fn next_rung(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     vec![add_to_hand(json_as(json!({ "defId": next, "radiant": radiant })))]
 }
 
-fn face(radiant: bool) -> Script {
+/// R5347004: the mode the base face's coin takes, β on heads, α on tails.
+fn rolled(ctx: &mut EffectContext<'_>) -> &'static str {
+    if ctx.rng.coin() { BETA_MODE } else { ALPHA_MODE }
+}
+
+/// The face; `chooses`: whether its play chooses the mode (the Radiant face's, and the base face's before
+/// issue #5347), else a coin takes it as it resolves (R5347004).
+fn face(radiant: bool, chooses: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             quickdraw: Some(true),
             ..StaticFlags::default()
         }),
-        modes: vec![ModeDecl {
-            kind: PromptKind::Mode,
-            options: vec![ALPHA_MODE.to_string(), BETA_MODE.to_string()],
-        }],
+        modes: if chooses {
+            vec![ModeDecl {
+                kind: PromptKind::Mode,
+                options: vec![ALPHA_MODE.to_string(), BETA_MODE.to_string()],
+            }]
+        } else {
+            Vec::new()
+        },
         cry: Some(hook(move |ctx| {
-            let mode = mode_of(ctx);
+            let mode = if chooses { mode_of(ctx) } else { rolled(ctx) };
             let rungs = ladder(mode);
             let kind = if radiant { FaceKind::Radiant } else { FaceKind::Base };
             let text = fill_params(def_of(Some(&*ctx.state), ID), kind, None);
@@ -106,8 +121,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, false),
+        radiant: face(true, true),
+    }
+}
+
+/// R767000: before issue #5347 both faces chose α or β; `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_kept_5347() -> CardScripts {
+    CardScripts {
+        base: face(false, true),
+        radiant: face(true, true),
     }
 }
 
@@ -169,8 +192,25 @@ mod tests {
         rungs.iter().map(|rung| rung.to_string()).collect()
     }
 
+    /// p1 casts the first Great Paperclip Theory II in hand on `mode`: the Radiant face chooses it, and for
+    /// the base face (R5347004) the rng's cursor is set where its coin takes it, which the rung it adds
+    /// proves.
     fn cast(s: &mut Scenario, mode: &str) {
-        s.play(ID, json!({ "modes": [mode] }));
+        let card = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("one in hand");
+        if card.radiant {
+            s.play(card.id.as_str(), json!({ "modes": [mode] }));
+            return;
+        }
+        let rungs = ladder(mode);
+        let before = held(s, P1, rungs[0]).len();
+        let seed = s.state().seed.clone();
+        let from = s.state().rng_cursor;
+        let cursor = cursor_where(&seed, |at| {
+            at >= from && (jackioh_engine::rng::Rng::new(&seed, at).coin() == (mode == BETA_MODE))
+        });
+        s.state_mut().rng_cursor = cursor;
+        s.play(card.id.as_str(), json!({}));
+        assert_eq!(held(s, P1, rungs[0]).len(), before + 1, "the coin took {mode}");
     }
 
     #[test]
@@ -230,6 +270,39 @@ mod tests {
             assert_eq!(watched(&s), vec![rung_ids(&BETA[..4])]);
         }
 
+        /// R5347004: the base face declares no modes, so its play asks nothing, and a coin takes α or
+        /// β as it resolves: each seed lands one, and across seeds both come.
+        #[test]
+        fn r5347004_the_base_face_chooses_nothing_and_a_coin_takes_alpha_or_beta() {
+            assert!(super::super::script().base.modes.is_empty());
+            assert!(!super::super::script().radiant.modes.is_empty(), "the Radiant face still chooses");
+            let lands = |seed: &str| -> &'static str {
+                let mut s = scenario(json!({
+                    "seed": seed,
+                    "p1": { "hand": [ID, FILLER], "library": filler(6), "mana": 10 },
+                    "p2": { "hand": [FILLER], "library": filler(6) },
+                }));
+                s.play(ID, json!({}));
+                match (held(&s, P1, ALPHA[0]).len(), held(&s, P1, BETA[0]).len()) {
+                    (1, 0) => ALPHA_MODE,
+                    (0, 1) => BETA_MODE,
+                    other => panic!("one ladder's first rung: {other:?}"),
+                }
+            };
+            seed_where("s132-coin", |seed| lands(seed) == ALPHA_MODE);
+            seed_where("s132-coin", |seed| lands(seed) == BETA_MODE);
+        }
+
+        #[test]
+        fn r767000_the_kept_script_lets_the_base_face_choose() {
+            crate::under_kept(ID, super::super::script_kept_5347(), || {
+                assert!(!super::super::script_kept_5347().base.modes.is_empty());
+                let mut s = setup(json!([ID]), json!({}));
+                s.play(ID, json!({ "modes": [BETA_MODE] }));
+                assert_eq!(held(&s, P1, BETA[0]), vec![false]);
+            });
+        }
+
         #[test]
         fn r3565002_no_mode_reads_as_alpha() {
             assert_eq!(ladder(""), &ALPHA);
@@ -244,14 +317,8 @@ mod tests {
             for (at, rung) in ALPHA[..3].iter().enumerate() {
                 assert_eq!(held(&s, P1, rung), vec![false], "rung {at} is in hand");
                 assert_eq!(rungs_held(&s), 1);
-                if at == 2 {
-                    // Fortress asks a Tribute: the stand-in pays it.
-                    let unit = s.card(STAND_IN).id.clone();
-                    s.play(STAND_IN, json!({ "zone": 1 }));
-                    s.play(*rung, json!({ "zone": 2, "tributes": [unit.as_str()] }));
-                } else {
-                    s.play(*rung, json!({ "zone": at as i32 + 3 }));
-                }
+                // Since issue #5382 no rung below Scepter asks a Tribute (R5382004).
+                s.play(*rung, json!({ "zone": at as i32 + 3 }));
             }
             assert_eq!(held(&s, P1, ALPHA[3]), vec![false], "Fortress added Scepter");
             assert_eq!(watched(&s), vec![rung_ids(&ALPHA[3..4])], "only Scepter's rung is left");

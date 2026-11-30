@@ -29,8 +29,8 @@ use jackioh_server::api::queue::try_pair;
 use jackioh_server::api::retention::purge_expired;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
-    DAILY_MAX_ACTIVE_GAMES, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_REMINDER_HOURS, MATCH_ACTION_RETENTION_DAYS,
-    MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS,
+    DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_REMINDER_HOURS,
+    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS,
 };
 use jackioh_server::daily::notify::sweep;
 use jackioh_server::db::store::{DailyNotifyRow, MatchStatus, ProfileStatus, PushSubRow};
@@ -99,6 +99,28 @@ const NO_EMAIL: u64 = 4;
 /// `account`.
 async fn person(app: &Arc<App>, n: u32, base: &str) -> Account {
     account(app, n, base).await
+}
+
+/// `account` with no email address: no email is ever sent to it, as for a Roblox sign-up (R3147000).
+async fn person_without_email(app: &Arc<App>, n: u32, base: &str) -> Account {
+    let id = crate::support::store::uuid(n);
+    let user_id = format!("user-{n}");
+    let tag = i64::from(n);
+    fake(app).lock().await.seed_profile(json!({
+        "id": id,
+        "userId": user_id,
+        "status": "active",
+        "username": base,
+        "usernameTag": tag,
+        "usernamePrompted": true,
+        "email": "",
+    }));
+    let token = add_user(app, &user_id, "", true);
+    Account {
+        id,
+        name: format!("{base}#{tag}"),
+        token,
+    }
 }
 
 /// Two friends on a fresh app.
@@ -2703,6 +2725,81 @@ async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push()
     );
 }
 
+/// R5548000 (§9.13): a sweep that started before the move passed to the player marks the push it
+/// sends with the moment its message covered, so a sweep at the present sends none. The game
+/// starts before Ada subscribes and she has no address, so the move's own task sends nothing.
+#[tokio::test]
+async fn r5548000_a_sweep_started_before_the_move_marks_the_push_it_sends() {
+    let (push_api, seen) = fake_service(StatusCode::OK).await;
+    let app = app_with(
+        None,
+        TestAppOptions {
+            push_keys: Some(vapid_pair()),
+            ..TestAppOptions::default()
+        },
+    )
+    .await;
+    let ada = person_without_email(&app, 1, "Ada").await;
+    let bo = person(&app, 2, "Bo").await;
+    befriend(&app, &ada, &bo).await;
+    let stale = app.daily.now() - 1;
+    daily_game(&app, &ada, &bo, 1).await;
+    notifier_idle(&app).await;
+    assert!(
+        seen.lock().expect("the requests").is_empty(),
+        "the move's task sent nothing: no device yet, no address"
+    );
+
+    subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
+    let swept = sweep(&app, stale).await.expect("a sweep");
+    assert_eq!(swept.pushed, 1, "{}", swept.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 1);
+
+    // The first sweep listed the game, so it counts as announced: no second push.
+    let swept = sweep(&app, app.daily.now()).await.expect("a sweep");
+    assert_eq!(swept.pushed, 0, "{}", swept.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 1);
+}
+
+/// R5548000 (§9.13): once an email has listed a game, a sweep past the email gap sends no second
+/// email while that game is the only one waiting; a game that starts waiting after it still does.
+#[tokio::test]
+async fn r5548000_an_email_lists_a_game_once_until_a_new_game_waits() {
+    // No mailer, so the move's task sends and marks nothing.
+    let (quiet, mut ada, mut bo) = two_friends().await;
+    let stale = quiet.daily.now() - 1;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+
+    // A restart over the same store with the mailer: the sweep below is the first look.
+    let (service, seen) = fake_service(StatusCode::OK).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions {
+            mail_api: Some(format!("{service}/emails")),
+            ..TestAppOptions::default()
+        },
+    )
+    .await;
+    ada.token = sign_in_again(&app, &ada);
+    bo.token = sign_in_again(&app, &bo);
+    let swept = sweep(&app, stale).await.expect("a sweep");
+    assert_eq!(swept.emailed, 2, "{}", swept.emailed);
+    assert_eq!(requests_to(&seen, "/emails"), 2);
+
+    // Past the gap the game still waits, but it was already listed: no second email.
+    app.daily
+        .set_offset(DAILY_EMAIL_MIN_GAP_HOURS * MS_PER_HOUR + MS_PER_HOUR);
+    let swept = sweep(&app, app.daily.now()).await.expect("a sweep");
+    assert_eq!(swept.emailed, 0, "{}", swept.emailed);
+    assert_eq!(requests_to(&seen, "/emails"), 2);
+
+    // A game that starts waiting after the first email still gets one, via the after-move task.
+    daily_game(&app, &ada, &bo, 3).await;
+    notifier_idle(&app).await;
+    assert_eq!(requests_to(&seen, "/emails"), 4);
+}
+
 /// §9.13: the exclusion is per profile: a stalled send for one account never delays another's.
 /// Ada's push is held; Bo's goes while it is still held, and Ada is pushed exactly once total.
 #[tokio::test]
@@ -2796,6 +2893,60 @@ async fn the_social_read_counts_the_daily_games_waiting_on_you() {
     app.daily.set_offset(MS_PER_DAY);
     let (_, mine) = api(&app, "GET", "/api/social", &on_move.token, Value::Null).await;
     assert_eq!(mine["dailyWaiting"], 0);
+}
+
+/// Ada on a fresh app, with one daily game per entry of `days` (days per move), each against a new
+/// friend: the match ids in order. Every game is at its mulligan, which both seats owe, so Ada has
+/// a move in each.
+async fn ada_with_games(days: &[i64]) -> (Arc<App>, Account, Vec<String>) {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let ada = person(&app, 1, "Ada").await;
+    let names = ["Bo", "Cy", "Di", "Em", "Fi", "Gi"];
+    let mut ids = Vec::with_capacity(days.len());
+    for (i, d) in days.iter().enumerate() {
+        let friend = person(&app, 10 + i as u32, names[i]).await;
+        befriend(&app, &ada, &friend).await;
+        ids.push(daily_game(&app, &ada, &friend, *d).await);
+    }
+    (app, ada, ids)
+}
+
+/// Ada's mulligan in `match_id`: the answer, which carries `nextGame`.
+async fn mulligan(app: &Arc<App>, ada: &Account, match_id: &str) -> Value {
+    let game = read(app, ada, match_id).await;
+    let seq = game["seq"].as_i64().expect("a seq");
+    let (status, body) = send(
+        app,
+        ada,
+        match_id,
+        seq,
+        &format!("mulligan-{match_id}"),
+        next_move(&game),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+// R3727000: a move past its deadline is lost and waits on nobody, so Next game skips it.
+#[tokio::test]
+async fn r3727000_next_game_skips_a_game_already_lost_on_time() {
+    // A lapsed game is skipped for the least time left still on the player's move.
+    let (app, ada, ids) = ada_with_games(&[3, 1, 3]).await;
+    app.daily.set_offset(MS_PER_DAY);
+    let answer = mulligan(&app, &ada, &ids[0]).await;
+    assert_eq!(answer["nextGame"], json!(ids[2]), "{answer}");
+
+    // Only a lapsed game left: no next game.
+    let (app, ada, ids) = ada_with_games(&[3, 1]).await;
+    app.daily.set_offset(MS_PER_DAY);
+    let answer = mulligan(&app, &ada, &ids[0]).await;
+    assert!(answer["nextGame"].is_null(), "{answer}");
+
+    // No lapse: the least time left first.
+    let (app, ada, ids) = ada_with_games(&[3, 7, 1]).await;
+    let answer = mulligan(&app, &ada, &ids[0]).await;
+    assert_eq!(answer["nextGame"], json!(ids[2]), "{answer}");
 }
 
 // R4039000: what the daily games write to the notification feed
@@ -3783,4 +3934,278 @@ async fn r4691000_next_due_counts_a_waiting_accounts_next_email() {
         next_due_at(&app).await,
         Some(deadline - DAILY_REMINDER_HOURS * MS_PER_HOUR)
     );
+}
+
+// R5440000: a pairing seek claims the waiting seek only with the game it writes
+
+mod r5440000_a_pairing_seek_claims_with_its_game {
+    use super::*;
+    use jackioh_server::db::fake::{CallOutcome, FakeTables};
+    use jackioh_server::db::store::{BlockRow, DailyInviteRow, DailyInviteState};
+    use std::sync::mpsc;
+    use tokio::task::JoinHandle;
+
+    /// How long a held call waits for the test before it lets go on its own.
+    const STUCK: Duration = Duration::from_secs(20);
+
+    /// Long enough for a task waiting on the fake's lock to be queued before the lock frees.
+    const QUEUED: Duration = Duration::from_millis(300);
+
+    fn seek_body() -> Value {
+        json!({ "mode": "random", "perMoveDays": 3 })
+    }
+
+    /// Ada's seek, posted: its id.
+    async fn waiting_seek(app: &Arc<App>, ada: &Account) -> String {
+        let (status, body) = api(app, "POST", "/api/daily/seeks", &ada.token, seek_body()).await;
+        assert_eq!(status, 201, "{body}");
+        body["seekId"].as_str().expect("a seek id").to_string()
+    }
+
+    /// A pairing seek held in its prepare: the card statistics' first load (what a freshly woken
+    /// server waits on) blocks, holding the fake's lock as a transaction does.
+    struct Held {
+        request: JoinHandle<(u16, Value)>,
+        release: mpsc::Sender<()>,
+        /// Ada's seek, as the tables held it at the hold: its state and id.
+        seen: Arc<StdMutex<Option<(DailyInviteState, String)>>>,
+    }
+
+    async fn hold_pairing(app: &Arc<App>, who: &Account) -> Held {
+        let (entered_tx, entered) = mpsc::channel::<()>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = StdMutex::new(release_rx);
+        let seen = Arc::new(StdMutex::new(None));
+        let slot = Arc::clone(&seen);
+        let held = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        fake_lock(app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+            if method == "statsTotals.loadRecords" && !held.swap(true, Ordering::SeqCst) {
+                *slot.lock().expect("the sample") = tables
+                    .daily
+                    .invites
+                    .first()
+                    .map(|row| (row.state, row.id.clone()));
+                entered_tx.send(()).ok();
+                release_rx
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .recv_timeout(STUCK)
+                    .ok();
+            }
+            CallOutcome::Proceed
+        }));
+        let (task_app, token) = (Arc::clone(app), who.token.clone());
+        let request =
+            tokio::spawn(
+                async move { api(&task_app, "POST", "/api/daily/seeks", &token, seek_body()).await },
+            );
+        entered
+            .recv_timeout(STUCK)
+            .expect("the pairing reached its prepare");
+        Held {
+            request,
+            release,
+            seen,
+        }
+    }
+
+    async fn list_of(app: &Arc<App>, who: &Account) -> Value {
+        let (status, list) = api(app, "GET", "/api/daily", &who.token, Value::Null).await;
+        assert_eq!(status, 200, "{list}");
+        list
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5440000_a_cut_off_pairing_seek_leaves_the_waiting_seek_listed() {
+        let (app, ada, bo) = two_friends().await;
+        let seek_id = waiting_seek(&app, &ada).await;
+        let held = hold_pairing(&app, &bo).await;
+
+        // A task queued on the fake's lock takes it the moment the held transaction ends, so the
+        // request's next store call has to wait: it yields there, and the abort lands.
+        let (task_app, (free_tx, free)) = (Arc::clone(&app), tokio::sync::oneshot::channel::<()>());
+        let queued = tokio::spawn(async move {
+            let guard = fake_lock(&task_app).await;
+            free.await.ok();
+            drop(guard);
+        });
+        tokio::time::sleep(QUEUED).await;
+        // The request is cut off, as a client's timeout or a proxy closing the connection does.
+        held.request.abort();
+        held.release.send(()).expect("the pairing waits on the test");
+        assert!(held.request.await.is_err(), "the request was not cut off");
+        free_tx.send(()).ok();
+        queued.await.expect("the queued task");
+        fake_lock(&app).await.before_call = None;
+
+        let ada_list = list_of(&app, &ada).await;
+        let seeks = ada_list["seeks"].as_array().cloned().unwrap_or_default();
+        let games = ada_list["games"].as_array().cloned().unwrap_or_default();
+        assert!(
+            !(seeks.is_empty() && games.is_empty()),
+            "Ada's seek is lost: {ada_list}"
+        );
+        assert_eq!(seeks.len(), 1, "{ada_list}");
+        assert_eq!(seeks[0]["id"], json!(seek_id), "{ada_list}");
+        assert!(games.is_empty(), "{ada_list}");
+        let bo_list = list_of(&app, &bo).await;
+        assert_eq!(bo_list["games"], json!([]), "{bo_list}");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5440000_a_seek_still_lists_as_open_while_its_pairing_is_held_in_the_prepare() {
+        let (app, ada, bo) = two_friends().await;
+        let seek_id = waiting_seek(&app, &ada).await;
+        let held = hold_pairing(&app, &bo).await;
+        assert_eq!(
+            held.seen.lock().expect("the sample").clone(),
+            Some((DailyInviteState::Open, seek_id)),
+            "the waiting seek is open while the prepare waits"
+        );
+        held.release.send(()).expect("the pairing waits on the test");
+        let (status, body) = held.request.await.expect("the request");
+        fake_lock(&app).await.before_call = None;
+        assert_eq!(status, 201, "{body}");
+        let match_id = body["matchId"].as_str().expect("a match id").to_string();
+        for who in [&ada, &bo] {
+            let list = list_of(&app, who).await;
+            assert_eq!(list["seeks"], json!([]), "{list}");
+            assert_eq!(list["games"].as_array().map(Vec::len), Some(1), "{list}");
+            assert_eq!(list["games"][0]["matchId"], json!(match_id), "{list}");
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r5440000_two_seekers_racing_for_one_waiting_seek_start_one_game() {
+        let (app, ada, bo) = two_friends().await;
+        let cy = person(&app, 3, "Cy").await;
+        waiting_seek(&app, &ada).await;
+        let ((bo_status, bo_body), (cy_status, cy_body)) = tokio::join!(
+            api(&app, "POST", "/api/daily/seeks", &bo.token, seek_body()),
+            api(&app, "POST", "/api/daily/seeks", &cy.token, seek_body()),
+        );
+        assert_eq!((bo_status, cy_status), (201, 201), "{bo_body} {cy_body}");
+        let paired = [&bo_body, &cy_body]
+            .iter()
+            .filter(|body| body["matchId"].is_string())
+            .count();
+        let opened = [&bo_body, &cy_body]
+            .iter()
+            .filter(|body| body["seekId"].is_string())
+            .count();
+        assert_eq!((paired, opened), (1, 1), "{bo_body} {cy_body}");
+        let list = list_of(&app, &ada).await;
+        assert_eq!(list["games"].as_array().map(Vec::len), Some(1), "{list}");
+    }
+
+    /// Each way the waiting seek can stop fitting between the read and the claim.
+    fn spoil(case: &'static str, ada_id: String, bo_id: String) -> impl Fn(&mut FakeTables) {
+        move |tables: &mut FakeTables| match case {
+            "canceled" => {
+                for row in tables
+                    .daily
+                    .invites
+                    .iter_mut()
+                    .filter(|row| row.from_profile == ada_id)
+                {
+                    row.state = DailyInviteState::Cancelled;
+                }
+            }
+            "blocked" => tables.social.blocks.push(BlockRow {
+                blocker: ada_id.clone(),
+                blocked: bo_id.clone(),
+                created_at: 0,
+            }),
+            _ => {
+                for profile in tables.profiles.iter_mut().filter(|p| p.id == ada_id) {
+                    profile.status = ProfileStatus::Banned;
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn r5440000_a_seek_taken_canceled_blocked_or_banned_between_the_read_and_the_claim_is_not_claimed()
+    {
+        for case in ["canceled", "blocked", "banned"] {
+            let (app, ada, bo) = two_friends().await;
+            let seek_id = waiting_seek(&app, &ada).await;
+            let spoiled = spoil(case, ada.id.clone(), bo.id.clone());
+            let fired = Arc::new(AtomicUsize::new(0));
+            let count = Arc::clone(&fired);
+            fake_lock(&app).await.before_call =
+                Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+                    if method == "daily.seekClaim" && count.fetch_add(1, Ordering::SeqCst) == 0 {
+                        spoiled(tables);
+                    }
+                    CallOutcome::Proceed
+                }));
+            let (status, body) = api(&app, "POST", "/api/daily/seeks", &bo.token, seek_body()).await;
+            fake_lock(&app).await.before_call = None;
+            assert_eq!(status, 201, "{case}: {body}");
+            assert!(
+                body["seekId"].is_string(),
+                "{case}: Bo opened their own seek: {body}"
+            );
+            assert!(fired.load(Ordering::SeqCst) >= 1, "{case}: the claim ran");
+            // A banned Ada cannot read her list: the tables say no game was written.
+            let (games, invites) = {
+                let data = fake_lock(&app).await;
+                (data.tables.daily.games.len(), data.tables.daily.invites.clone())
+            };
+            assert_eq!(games, 0, "{case}: no game for either");
+            let ada_seek = invites.iter().find(|row| row.id == seek_id).expect("Ada's seek");
+            assert_ne!(ada_seek.state, DailyInviteState::Paired, "{case}");
+            assert_eq!(ada_seek.match_id, None, "{case}");
+        }
+    }
+
+    #[tokio::test]
+    async fn r5440000_a_refused_claim_pairs_with_the_next_waiting_seek() {
+        let (app, ada, bo) = two_friends().await;
+        let dee = person(&app, 4, "Dee").await;
+        let ada_seek = waiting_seek(&app, &ada).await;
+        // Dee's seek, written beside Ada's (a posted one would pair with it), a second younger.
+        {
+            let mut tx = app.db.begin(Some(&dee.id)).await.expect("a transaction");
+            let older = tx
+                .daily_invites_get(&ada_seek)
+                .await
+                .expect("a read")
+                .expect("Ada's seek");
+            let row = DailyInviteRow {
+                id: "00000000-0000-4000-8000-000000005440".into(),
+                from_profile: dee.id.clone(),
+                created_at: older.created_at + 1,
+                ..older
+            };
+            assert!(
+                tx.daily_invites_create(&row, app.daily.now())
+                    .await
+                    .expect("a write")
+            );
+            tx.commit().await.expect("commit");
+        }
+        let spoiled = spoil("canceled", ada.id.clone(), bo.id.clone());
+        let fired = Arc::new(AtomicUsize::new(0));
+        let count = Arc::clone(&fired);
+        fake_lock(&app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+            if method == "daily.seekClaim" && count.fetch_add(1, Ordering::SeqCst) == 0 {
+                spoiled(tables);
+            }
+            CallOutcome::Proceed
+        }));
+        let (status, body) = api(&app, "POST", "/api/daily/seeks", &bo.token, seek_body()).await;
+        fake_lock(&app).await.before_call = None;
+        assert_eq!(status, 201, "{body}");
+        let match_id = body["matchId"]
+            .as_str()
+            .expect("Bo paired with Dee's seek")
+            .to_string();
+        let list = list_of(&app, &dee).await;
+        assert_eq!(list["games"].as_array().map(Vec::len), Some(1), "{list}");
+        assert_eq!(list["games"][0]["matchId"], json!(match_id), "{list}");
+        let list = list_of(&app, &ada).await;
+        assert_eq!(list["games"], json!([]), "{list}");
+    }
 }

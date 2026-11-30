@@ -27,8 +27,8 @@ use crate::script::{Effect, EffectContext, EffectPart};
 use crate::state::{CardInstance, GameState, SetAs, Slumber, find_instance, find_instance_mut, new_instance};
 use crate::stays::exit_mark;
 use crate::wire::{
-    AttackHealth, CardType, CostRange, GameEvent, Keyword, OneOrMany, PlayerId, RevealAt, Row, Tag, Zone,
-    ZoneName,
+    AttackHealth, CardType, CostRange, GameEvent, Keyword, OneOrMany, PlayerId, RevealAt, Row, SetName, Tag,
+    Zone, ZoneName,
 };
 use crate::zones::{
     PlaceOnFieldOptions, ZoneSlot, fill_board_zones, first_entry_zone, first_entry_zone_where,
@@ -61,7 +61,8 @@ pub struct SummonPlacement {
     /// Who controls the summoned card; its owner too when the card is created here (R12).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or Locked (R47).
+    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or reserved, and
+    /// enters it Locked or not (R47, R688).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
     /// §3.2: a Stack card may enter an occupied unit zone and becomes the top of the pile.
@@ -138,7 +139,8 @@ pub struct SummonArgs {
     /// Who controls the summoned card; its owner too when the card is created here (R12).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or Locked (R47).
+    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or reserved, and
+    /// enters it Locked or not (R47, R688).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
     /// §3.2: a Stack card may enter an occupied unit zone and becomes the top of the pile.
@@ -775,8 +777,9 @@ fn give_set_keywords(ctx: &mut EffectContext<'_>, card: &CardInstance, keywords:
 }
 
 /// §6.3 Summon: put a card on the field from anywhere else, with no Cry. With no lane named it takes
-/// the leftmost empty, unlocked, unreserved zone of its row (R64) and fails silently when the row
-/// has none; a named lane fails the same way when it is occupied or Locked (R47).
+/// the leftmost empty, unlocked, unreserved zone of its row (R64), else the leftmost empty Locked one
+/// (R688), and fails silently when the row has neither; a named lane fails the same way when it is
+/// occupied or reserved, and enters it Locked or not (R47).
 pub fn summon(args: SummonArgs) -> Effect {
     Effect::new("summon", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -957,6 +960,8 @@ pub fn clone_of(
     };
     // R4587000: a copy keeps the source's this-turn buff (R57).
     copy.turn_buff = source.turn_buff.clone();
+    // R5237001: and its grants for N turns, each to the same caster's turn.
+    copy.timed_buffs = source.timed_buffs.clone();
     copy.vanilla = args.vanilla == Some(true) || source.vanilla;
     if args.granted_keywords != Some(false) {
         copy.granted_keywords = source.granted_keywords.clone();
@@ -987,7 +992,7 @@ pub fn clone_of(
 }
 
 /// §6.3 Summon plus §10.7's copy semantics: "summon a copy of this unit" (#12), "summon a Vanilla copy"
-/// (#61), placed per R64 by `summon`'s path: it fizzles on a full, occupied or Locked zone and fires no
+/// (#61), placed per R64 by `summon`'s path: it fizzles on a full, occupied or reserved zone and fires no
 /// Cry (§6.2, R1), which is why #12 does not fill the board for 2 mana.
 pub fn summon_copy(args: SummonCopyArgs) -> Effect {
     Effect::new("summonCopy", move |ctx| {
@@ -1068,6 +1073,10 @@ pub struct SummonRandomWithArgs {
     /// evolved where its text prints an Evolve hook (`SummonPlacement.enters_evolved`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enters_evolved: Option<bool>,
+    /// R5239001 (FvH #97): the card drawn enters Dormant for this many of its controller's turns though
+    /// its text prints none, as `summon`'s `dormantTurns` (R3541002); absent or 0 enters awake.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dormant_turns: Option<i32>,
 }
 
 /// §6.3 Summon from a random pool (#67 Zoomerbin Oomen, #95 Call to Chaos): one `rng.pick` over
@@ -1100,6 +1109,8 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
         let at = SummonPlacement {
             giga: with.giga,
             enters_evolved: with.enters_evolved,
+            // R5239001: Dormant before it lands, as a fresh `summon` with `dormantTurns` is (R3541002).
+            dormant_turns: with.dormant_turns,
             ..args.placement()
         };
         let rows: IndexSet<Row> = pool.iter().filter_map(|def| row_of(def.type_)).collect();
@@ -1158,6 +1169,9 @@ pub struct RecruitFilter {
     pub cost_range: Option<CostRange>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub def_id: Option<OneOrMany<String>>,
+    /// R5238005: only a card whose definition is of one of these sets (`CardDef.set`). Absent: any set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub set: Option<OneOrMany<SetName>>,
 }
 
 /// No value is an empty list, one value a list of one.
@@ -1179,6 +1193,11 @@ fn matches_filter(ctx: &EffectContext<'_>, card: &CardInstance, filter: &Recruit
     }
     let def_ids = as_list(filter.def_id.as_ref());
     if !def_ids.is_empty() && !def_ids.contains(&def.id) {
+        return false;
+    }
+    // R5238005: the set its definition is filed under, as a catalog pool's `set` reads it.
+    let sets = as_list(filter.set.as_ref());
+    if !sets.is_empty() && !sets.contains(&def.set) {
         return false;
     }
     // MD-B15, R923: a granted tag is part of the card for a Recruit filter too.
@@ -1582,7 +1601,8 @@ pub struct SummonRandomFromHandArgs {
 }
 
 /// R1083 (M #63): summon one random Unit card from your hand, summoning sick, where `summon` places it
-/// (R64, R2248000). The pick is drawn only when a zone is open and a Unit is in hand (R129), the opponent
+/// (R64, R688, R2248000). The pick is drawn only when a zone may take it, an empty Locked one included
+/// (R5380002), and a Unit is in hand (R129), the opponent
 /// sees nothing until it lands (R177), and on the Radiant face the Unit is made Radiant once there.
 pub fn summon_random_from_hand(args: SummonRandomFromHandArgs) -> Effect {
     Effect::new("summonRandomFromHand", move |ctx| {
@@ -1595,13 +1615,14 @@ pub fn summon_random_from_hand(args: SummonRandomFromHandArgs) -> Effect {
             .filter(|card| !crate::state::barred_from_play(ctx.state, player, card))
             .cloned()
             .collect();
-        // R129: no open zone draws nothing — not even the pick; R2248000: with a Flying Unit in hand an
-        // open backrow zone is one, since that Unit may land there.
+        // R129: no zone to enter draws nothing — not even the pick; R5380002: an empty Locked unit zone
+        // is one, as `summon` enters it (R688); R2248000: with a Flying Unit in hand a backrow zone is
+        // one, since that Unit may land there.
         let a_flier_lands = || {
             first_entry_zone(ctx.state, player, Row::Backrow).is_some()
                 && units.iter().any(|card| summon_flies(ctx.state, card))
         };
-        if open_zones(ctx.state, player, Row::Units).is_empty() && !a_flier_lands() {
+        if first_entry_zone(ctx.state, player, Row::Units).is_none() && !a_flier_lands() {
             return;
         }
         let Some(picked) = ctx.sink.rng.pick(&units).cloned() else {
