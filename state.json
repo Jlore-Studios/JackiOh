@@ -21263,13 +21263,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "gpt"
+        ],
         "builder": "gpt",
         "built_by": "gpt",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "gpt",
+            "provider": "gpt",
+            "run": "46338914152",
+            "tier": "medium"
+          }
+        ],
         "sha": "56d6a25b4b9d097896ee560fd7efcc3bbd86621d",
-        "tiers": {}
+        "tiers": {
+          "gpt": "medium"
+        }
       }
     }
   },
