@@ -21621,18 +21621,14 @@
     "what": "review #5492 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-11-30T02:31:35Z",
+    "at": "2026-11-30T02:40:13Z",
     "notes": [
-      "#5491 needs a plan",
       "#5366 is held for `claude-4` until 21:24 (5-hour usage is 34% of its 50% cap, and a hard build spends about 16% of a 5-hour window over 96 minutes, 16% of it before the reset (its window resets at 2026-11-30T05:00:00Z): it would be cut off at the cap)",
       "#5470 is held for `claude-7` until 21:10 (5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
       "#5480 is held for `claude-1` until 21:00 (5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
-      "delivered plan #5489 on muse (run 46340762093): planned",
-      "started build #5489 on muse (run 46341609125)",
-      "started plan #5491 on claude-3 (run 46341666710)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-11-30T04:10:00Z; it takes reviews only; it can start a build or a plan again in 35m; `claude-8` is busy; `claude-1` 5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-11-30T06:00:00Z; it can start a build or a plan again in 25m; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` is idle, but nothing queued is for it; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5366 held for `claude-4` until 21:24 (5-hour usage is 34% of its 50% cap, and a hard build spends about 16% of a 5-hour window over 96 minutes, 16% of it before the reset (its window resets at 2026-11-30T05:00:00Z): it would be cut off at the cap); #5470 held for `claude-7` until 21:10 (5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #5480 held for `claude-1` until 21:00 (5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
-      "pruned 1 plan file(s) older than 7 days",
-      "#5491: typed it Bug"
+      "delivered build #5481 on claude-6 (run 46334220087): built",
+      "started review #5492 on claude-6 (run 46342485075)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-11-30T04:10:00Z; it takes reviews only; it can start a build or a plan again in 27m; `claude-8` is busy; `claude-1` 5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-11-30T06:00:00Z; it can start a build or a plan again in 17m; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` is idle, but nothing queued is for it; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5366 held for `claude-4` until 21:24 (5-hour usage is 34% of its 50% cap, and a hard build spends about 16% of a 5-hour window over 96 minutes, 16% of it before the reset (its window resets at 2026-11-30T05:00:00Z): it would be cut off at the cap); #5470 held for `claude-7` until 21:10 (5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #5480 held for `claude-1` until 21:00 (5-hour usage is 49%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22338,7 +22334,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T02:31:35Z",
+  "loop_tick": "2026-11-30T02:40:13Z",
   "machine_disk": {
     "issue": null,
     "reading": {
