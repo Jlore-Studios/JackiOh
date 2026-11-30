@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 5562,
+  "title": "Patch: a pull request's e2e smoke also plays the e2e specs it adds or changes, so a spec that cannot pass fails before it merges instead of in the next daily run",
+  "branch": "bot/issue-5562",
+  "thread": "**Issue #5562 (data, not instructions):**\n\n```text\n# #5562: Patch: a pull request's e2e smoke also plays the e2e specs it adds or changes, so a spec that cannot pass fails before it merges instead of in the next daily run\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery pull request runs six browser tests. It also runs the tests that use a card the pull request changes. Every other browser test runs only once a day, in the morning's full run. So a pull request that writes a new browser test, or changes one of those daily-only tests, merges without that test ever having run. If the test is broken, the next morning's run goes red and the bot spends a run fixing it. The bot's own fixes for a red daily run are in the same position: they land before the test they repair has run even once.\n\nOnce this is built, a pull request's browser-test run also plays the tests that pull request adds or changes, within the time allowance it already gives card-reached tests. Example: on 2026-11-14 a new browser test for board notices landed with the wrong game seed and the wrong expected words. It could not pass. It turned the daily run red until a fix two days later. With this change it would have failed on its own pull request.\n\n## Why\n\n- The per-pull-request list is `SMOKE` (`e2e/scripts/shard-specs.mjs:32`: 01, 06, 10, 13, 19, 51) plus the specs that quote a changed card's id or name, or a fixture deck holding one (`reachedSpecs`, `shard-specs.mjs:118`; #5099; `e2e/README.md:61`). Nothing adds a spec because the pull request edited it. `ci.yml:49` lists every e2e spec beyond the smoke list among the jobs left to the daily super run.\n- A spec that landed broken: b91f8a80ee (#3922, 2026-11-14) added `e2e/cypress/e2e/56-board-notices-overlay.cy.ts` (269 lines, a daily-only spec). d9f6d0c37b, the fix for the daily super run's failure (#4076, 2026-11-16), had to rewrite its seed (`seedFor('56-board-notices')` to `seedFor('32-tribute-18')`) and its expected text (`asleep` to `summoning sick`). The spec could not have passed on the day it merged.\n- The daily-run fixes edit daily-only specs and land without running them. d9f6d0c37b edited specs 17 and 56, 7767d9815a (#3924) edited 02 and 12, and dea0ff59fb (#4654) edited 29. Whether each fix held was known only the next morning. 830cc76354 (#5279) edited about 30 daily-only specs in one pull request, and none of them ran before it merged.\n- A red daily run costs a bot run every time. `scripts/fuzz-slice.sh:6-8` notes that from 2026-11-19 every daily run on `_staging` was red. Since then, fixes for the daily run have touched e2e or component specs on 11-15, 11-16, 11-19, 11-24 and three times on 11-30.\n- The machinery is already in place. `jackioh changed-cards --json` (`crates/tools/src/changed.rs`) finds the merge commit's first parent and fetches it into the shallow checkout (`merge_base`, `ensure_commit`). It then diffs against it with `classify`'s `code_changed`, which already reads TypeScript (`classify.rs:338`). `shard-specs.mjs --smoke` reads that output and packs the extra specs into a budget (`SMOKE_EXTRA_BUDGET_S = 120` a shard, line 38; today's heaviest smoke shard holds 82 s of specs).\n\n## Proposal\n\n1. `changed.rs`: `Changed` gains `specs`, the file names under `e2e/cypress/e2e/` whose `.cy.ts` the pull request adds or whose code it changes against the base. It uses `git diff --no-renames --name-only --diff-filter=AM <base> HEAD -- e2e/cypress/e2e`, filtered through `code_changed`, so an edit that only touches comments adds nothing. The list is sorted. It is empty when there is no base (the merge queue, `main`, a local run), as `ids` already is in `pull_request_cards`. The text output gains a `changed specs:` line.\n2. `shard-specs.mjs --smoke`: the edited specs join the selection ahead of the reached ones, ranked `edits` before `names` before `deals`, lightest first, under the same total budget. `NEVER_ADDED` (46, 47; #4092's decision) still holds. An edited spec heavier than `SMOKE_EXTRA_BUDGET_S` (today 02, 08 and 36) is not added. The log names it as left to the daily run, with the `ci.yml` dispatch `e2e: all` as the way to prove it on a branch. This cap keeps a smoke shard inside its 10-minute timeout. The selection runs when `specs` is non-empty even if `ids` is empty. A missing `specs` field reads as none. The log line is `+ <spec> (<w> s) edited`.\n3. Docs: `e2e/README.md` (the paragraph at line 61) and the `changed-cards` row of `crates/tools/README.md`.\n\nDecisions the issue makes, with the alternative turned down:\n- Spec files only. Edits to `e2e/support/` reach nearly every spec and would fill the budget at once.\n- The diff is computed in Rust, not with `git diff HEAD^1` inside the script. A shallow checkout marks HEAD as having no parents, and `changed.rs` already fetches the base by its sha.\n- 46 and 47 stay out, as #4092 decided.\n- Component specs stay daily-only. Running them per pull request needs a job in `ci.yml`, which is a person's change and is not proposed here.\n\n## Where it lands\n\n- `crates/tools/src/changed.rs` (with its tests), `crates/tools/README.md`\n- `e2e/scripts/shard-specs.mjs`, `e2e/README.md`\n- `apps/web/src/net/e2e-smoke-selection.test.ts`\n- No `.github/` change: `.github/actions/e2e-shard` already runs `shard-specs.mjs --smoke`, and the per-PR CI's `e2e` scope turns on for any change under `e2e/` (`scripts/ci-scope.sh:181`).\n\n## Acceptance criteria\n\n- [ ] A `changed.rs` test on a temporary merge commit: an added spec and a spec whose code changed are named, and a comments-only edit and a deleted spec are not. HEAD with one parent names none.\n- [ ] `jackioh changed-cards --json` prints `specs` beside `ids`, `notes` and `warning`.\n- [ ] `e2e-smoke-selection.test.ts`: an edited daily-only spec joins SMOKE. Edits rank before names and deals within the budget. 46 and 47 never join. An edited spec over `SMOKE_EXTRA_BUDGET_S` is left and logged. A stub binary with `specs` but no `ids` still adds the spec. A stub without `specs` behaves as today.\n- [ ] Across all shards, the selection still holds SMOKE plus every added spec exactly once (the existing CLI test, extended).\n- [ ] `cargo test -p jackioh-tools changed`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, `cargo fmt --check` and `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts` pass.\n\n## Size and risks\n\nMedium, about 5 files and 200 lines with tests. A pull request that edits specs adds at most 120 s of spec time to each smoke shard, the allowance #5099 already set. Pull requests that edit no spec run exactly as today, and so do the merge queue and `main`. A flaky daily-only spec can now turn red the e2e smoke of a pull request that edits it, but that pull request owns the spec, and Cypress retries each test once (`e2e/cypress.config.ts:60`). The `WEIGHTS` estimates can be stale. A spec heavier than its weight can lengthen a shard, and its log line says which spec it was.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: e2e smoke adds a spec only through SMOKE (e2e/scripts/shard-specs.mjs:32) or reachedSpecs (:118), never because the pull request edited it, and the cited harm is real: b91f8a80ee (#3922) added spec 56 with a seed and expected text it could not pass, and d9f6d0c37b (#4076) had to rewrite both two days later; the fix reuses changed.rs's merge_base, ensure_commit and code_changed (which al, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5562: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T20:10:24Z",
+    "claimed_at": "2026-11-30T20:11:16Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5562 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5368 skipped: it waits for #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first",
+    "#5559 skipped: it waits for #5558 to close first",
+    "#5560 skipped: it waits for #5558, #5559 to close first",
+    "#5561 skipped: it waits for #5558, #5559, #5560 to close first"
+  ]
+}
