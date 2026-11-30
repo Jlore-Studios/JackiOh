@@ -8,7 +8,8 @@
 // After every play the animations and cues (SPEC §10.11) have run, the log reads as English (`englishProblems`; a card
 // shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no id or unfilled value
 // (`noteProblems`). Each prompt a card opens is answered through the board, under the kind the view gives it
-// (`data-prompt-kind`).
+// (`data-prompt-kind`). A card counts as played once those checks pass, so a game's retry deals a card that failed them
+// again (#5001).
 
 import {
   castOnDraw,
@@ -138,8 +139,9 @@ function drive(game: Game, budget: number): void {
       if (step.kind === "play") {
         expect(step.error, `${game.label}: playing ${step.defId}`).to.eq(null);
         game.toPlay.delete(step.defId);
-        remaining.delete(step.defId);
         afterPlay(game, step);
+        // Counted as played only once its checks pass, so a retry of this game deals it again (#5001).
+        cy.then(() => remaining.delete(step.defId));
       }
       const graveyard = graveyardDefIds(handle);
       for (const def of game.arrivals) {
