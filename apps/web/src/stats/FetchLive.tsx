@@ -31,7 +31,7 @@ export function FetchLive({ reload = reloadPage }: { reload?: () => void }): Rea
   return (
     <button
       type="button"
-      className="stats-retry-btn"
+      className="stats-fetch-live"
       data-testid={statsTestid.fetchLive}
       disabled={asked === "asking"}
       onClick={fetchLive}

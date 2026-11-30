@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -69,5 +72,25 @@ describe("R5274000 Fetch live", () => {
       expect(screen.getByTestId(statsTestid.fetchLive).textContent).toBe("Couldn't fetch live. Try again");
     });
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("R5274000 Fetch live wears its own class, not the Retry button's", () => {
+    signedInAs(true);
+    render(<FetchLive reload={vi.fn()} />);
+    const { className } = screen.getByTestId(statsTestid.fetchLive);
+    expect(className).toBe("stats-fetch-live");
+    expect(className).not.toContain("stats-retry-btn");
+  });
+
+  it("R5274000 Fetch live's rule has no top margin and keeps the lacquer skin", () => {
+    const css = readFileSync(resolve(import.meta.dirname, "../routes/stats.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const body = /\.stats-fetch-live\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(body).toMatch(/margin:\s*0\s*;/);
+    expect(body).not.toMatch(/margin-top/);
+    expect(body).toMatch(/border:[^;]*--pal-lacquer-400/);
+    expect(body).toMatch(/background:[^;]*--pal-lacquer-400/);
+    const retry = /\.stats-retry-btn\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(retry).toMatch(/margin-top:\s*8px\s*;/);
+    expect(retry).toMatch(/padding:\s*6px 14px\s*;/);
   });
 });
