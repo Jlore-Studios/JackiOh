@@ -18130,7 +18130,9 @@
     "5388": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "ci_early": false,
+      "ci_fixed_head": "27850b3f5810c46b4bb36223fbcc758312871456",
       "ci_fixes": 1,
       "ci_on_head": true,
       "ci_reruns": {
@@ -18154,7 +18156,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-11-30T03:12:36Z",
+      "feedback_since": "2026-11-30T04:20:33Z",
       "forced": false,
       "handoff": {
         "at": "2026-11-30T03:55:26Z",
@@ -18182,7 +18184,7 @@
       "run_id": "46352648129",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
-      "source": "ci",
+      "source": "",
       "started_at": "2026-11-30T04:20:33Z",
       "stop_requested": false,
       "taken_asks": [],
