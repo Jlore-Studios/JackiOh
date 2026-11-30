@@ -20603,14 +20603,6 @@
         "reason": "RuntimeError: the planner on opus wrote no plan: timed out after 9000s",
         "trail": "=b[2]} END {print \\\"peak total\\\",\u2026\n- Bash: {\"command\": \"date +%H:%M:%S; pgrep -f \\\"sh /tmp/mw.sh\\\" || echo \\\"sampler dead\\\"; wc -l /tmp/mw.log\", \"description\": \"Check the memory sampler is alive\"}\n- Bash: {\"command\": \"sleep 1; awk '{split($2,a,\\\"=\\\"); split($3,b,\\\"=\\\"); if (a[2]>t) t=a[2]; if (b[2]>m) m=b[2]} END {print \\\"peak total\\\", t, \\\"MB; peak single\\\", m, \\\"MB\\\"}' /tmp/mw.log; tail -1 /tmp/mw.l\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5470/.bot-plan.md\", \"content\": \"# Draft plan #5470 (planner run 2, 2026-11-29) \\u2014 near-final; web fix pending the 6144 run result\\n\\n(Findings: se\u2026\n- tool error: <tool_use_error>File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.</tool_use_error>\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## NEAR-FINAL SHAPE (00:00)\\n- 23 files: scripts/mutants.sh (web heap/runners, SIZE_AI 50, SIZE_TOOLS 10), .cargo/mutants.toml (+6 exclusions, -5 dead dele\u2026\n- Bash: {\"command\": \"grep -rn \\\"count\\\" crates/engine/src/effects/add_to_hand.rs | grep -i \\\"unwrap_or\\\\|default\\\\|None\\\" | head -5; grep -n \\\"acceptance\\\\|fn mutants\\\\|mutants.toml\\\" crates/tools/tests/acce\u2026\n- Bash: {\"command\": \"grep -n \\\"^fn repo_root\\\\|^fn root\\\\|fn workspace_root\\\\|read_to_string(root\\\\|fn repo()\\\" crates/tools/tests/acceptance.rs | head -5; grep -n \\\"^#\\\\[test\\\\]\\\" -A1 crates/tools/tests/acc\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\.cargo\\\\|mutants\\\" scripts/ci-scope.sh | head -20; sed -n 1,40p scripts/ci-scope.sh | grep -v \\\"^$\\\" | head -40\", \"description\": \"Check ci-scope handling of .cargo files\"}\n- Bash: {\"command\": \"sed -n 45,70p scripts/ci-scope.sh; sed -n 240,260p scripts/ci-scope.sh\", \"description\": \"Read ci-scope skip list for mutants files\"}\n- Bash: {\"command\": \"sed -n 80,110p scripts/ci-scope.sh; sed -n 335,375p scripts/ci-scope.sh; grep -rn \\\"mutants.toml\\\" apps/web/src/net/ci-scope.test.ts | head -5\", \"description\": \"Read ci-scope .cargo mapp\u2026\n- Bash: {\"command\": \"sed -n 1,58p .github/workflows/mutants.yml | grep -v \\\"^#\\\" | head -40\", \"description\": \"Read mutants.yml triggers\"}\n- Bash: {\"command\": \"grep -rln \\\"mutants.sh\\\" crates apps/web/src apps/edge/src e2e bot/tests 2>/dev/null | head; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-wire-6144.log | tail -2 | cut -c1-200; tail -1 /tmp/mw.l\u2026\n- Bash: {\"command\": \"grep -n \\\"mutants.sh\\\" crates/tools/tests/acceptance.rs | head -5; date +%H:%M:%S; tail -2 /tmp/mw.log; pgrep -f \\\"sh /tmp/mw.sh\\\" | head -2\", \"description\": \"Check acceptance's mutants.\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -qiE \\\"Initial test run succeeded|exited unexpectedly|error\\\" /tmp/web-wire-6144.log; do sleep 5; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-wire-6144.log \u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -qiE \\\"Initial test run succeeded|exited unexpectedly|error\\\" /tmp/web-wire-6144.log; do sleep 5; done'; date +%H:%M:%S; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/we\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n- CONFIRMED 00:08: MUTANTS_WEB_HEAP_MB=6144 MUTANTS_WEB_RUNNERS=2 web-wire 2969: \\\"Initial test run succeeded. Ran 2438 tests in 14 minutes and 11 seconds\\\";\u2026\n- Bash: {\"command\": \"timeout 300 sh -c 'until grep -qE \\\"Done in|exit=\\\" /tmp/web-wire-6144.log; do sleep 10; done'; date +%H:%M:%S; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-wire-6144.log | grep -E \\\"Mutation te\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-wire-6144.log | grep -A6 \\\"% Mutation score\\\" | head -10; tail -5 /tmp/web-wire-6144.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g'; git status --porcelain; ls ta\u2026\n- Bash: {\"command\": \"cd apps/web && (time env NODE_OPTIONS=--max-old-space-size=3072 pnpm exec vitest run src/routes/almanac.test.tsx > /tmp/almanac-3072.log 2>&1; echo exit=$? >> /tmp/almanac-3072.log) 2>> \u2026\n- Bash: {\"command\": \"git log --format='%h %ad %s' --date=short -6 -- apps/web/src/routes/almanac.test.tsx apps/web/src/routes/almanac.tsx | cut -c1-150; wc -l apps/web/src/routes/almanac.test.tsx\", \"descript\u2026\n- Bash: {\"command\": \"grep -n \\\"AI_DECK_GATED_SETS\\\" -B3 -A3 crates/ai/src/config.rs | head -30\", \"description\": \"Check AI_DECK_GATED_SETS value\"}\n- Bash: {\"command\": \"grep -n \\\"^fn \\\\|^pub fn \\\\|^ fn \\\" crates/run/src/assault/tests.rs | head -30; grep -n \\\"^fn \\\\|^ fn \\\" crates/run/src/assault/fight_tests.rs | head -10; grep -n \\\"fn stacks_of\\\\|fn upg\u2026\n- Bash: {\"command\": \"timeout 400 sh -c 'until grep -q \\\"^exit=\\\" /tmp/almanac-3072.log; do sleep 5; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/almanac-3072.log | grep -vE \\\"^\\\\s*$|Not implemented\\\" | tail -8\", \u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/almanac-3072.log | grep -iE \\\"heap|memory|ERR_|exited|Error:\\\" | head -8\", \"description\": \"Find the almanac failure reason\"}\n- Bash: {\"command\": \"sed -n 88,104p apps/edge/src/routing.ts; sed -n 160,175p apps/edge/src/routing.ts\", \"description\": \"Read edge routing lines to rewrite\"}\n- Bash: {\"command\": \"grep -rn \\\"Stryker disable\\\" apps --include=*.ts --include=*.tsx | head -3 | cut -c1-220\", \"description\": \"Show house style of Stryker disable comments\"}\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n- CONFIRMED 00:13: almanac.test.tsx ALONE under NODE_OPTIONS=--max-old-space-size=3072: \\\"FATAL ERROR: Ineffective mark-compacts near heap limit ... JavaScri\u2026\n- Bash: {\"command\": \"cat > /tmp/plan-final.md <<'EOF'\\n## Goal\\n\\nOne pull request that `Closes #5470` for week 2969 (the run was on `main` at 584608c, and no survivor's file has changed since). It must do f\u2026\n- Bash: {\"command\": \"echo \\\"- final plan written to /tmp/plan-final.md and appended here; trimming to <2500 words for the final message\\\" >> .bot-plan.md\", \"description\": \"Note final plan status in draft\"}\n- said: ## Goal One pull request that `Closes #5470` for week 2969. The run was on `main` at 584608c, and no survivor's file has changed since, so every survivor is still there. It does five things: 1. Gives each of the 78 survivors a #3490 verdict: a test, an exclusion or Stryker disable with its reason, \u2026"
       },
-      "hold": {
-        "ends": "2026-11-30T03:58:21Z",
-        "lifted": "2026-11-30T03:10:17Z",
-        "owner": "claude-7",
-        "since": "2026-11-30T01:58:21Z",
-        "until": "2026-11-30T03:10:00Z",
-        "why": "5-hour usage is 48%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
@@ -20620,7 +20612,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "round_tier": "",
-      "run_id": "46322197060",
+      "run_id": "pending:3c5665d3-1796008290",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
@@ -20639,7 +20631,7 @@
         "provider": "claude-7",
         "run": "46322197060"
       },
-      "started_at": "2026-11-29T23:14:08Z",
+      "started_at": "2026-11-30T03:11:53Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on opus wrote no plan: timed out after 9000s"
@@ -21505,9 +21497,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T03:04:38Z",
+    "at": "2026-11-30T03:11:53Z",
     "url": "",
-    "what": "build #5480 on claude-1"
+    "what": "plan #5470 on claude-7"
   },
   "last_sweep": {
     "at": "2026-11-30T03:09:40Z",
