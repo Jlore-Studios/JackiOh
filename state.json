@@ -20359,24 +20359,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "gpt",
-        "built_by": "gpt",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse",
-            "run": "46527501907",
-            "tier": "medium"
-          }
-        ],
-        "sha": "95b8818b95785edd13e8de3d5f63cc204b1ee213",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "2b9753056a02da8fb7c9c5a47f89eef6ab8723c4",
+        "tiers": {}
       }
     },
     "5582": {
