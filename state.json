@@ -20178,6 +20178,13 @@
     "5575": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46517056409",
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-11-30T23:39:48Z",
+        "until": "2026-12-01T00:09:48Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
