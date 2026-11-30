@@ -22737,17 +22737,6 @@
   },
   "machine_memory": [
     {
-      "at": "2026-11-26T05:39:22Z",
-      "box": "b2",
-      "high_swap": 372625408,
-      "low_available": 7103569920,
-      "runner": "night-vm-muse-2-b2",
-      "stall_full": 0.0,
-      "stall_some": 0.0,
-      "swapped": 7,
-      "total": 8153948160
-    },
-    {
       "at": "2026-11-26T05:38:31Z",
       "box": "b2",
       "high_swap": 382914560,
@@ -23349,6 +23338,17 @@
       "stall_some": 64.2,
       "swapped": 4560100,
       "total": 8153948160
+    },
+    {
+      "at": "2026-11-30T04:25:13Z",
+      "box": "b2",
+      "high_swap": 6587879424,
+      "low_available": 947044352,
+      "runner": "night-vm-muse-2-b2",
+      "stall_full": 167.2,
+      "stall_some": 362.2,
+      "swapped": 20028324,
+      "total": 8153939968
     }
   ],
   "needs_decision_synced": "d4c5f9 A bot asks a person to decide: its comment explains the problem and suggests; a reply revises it",
