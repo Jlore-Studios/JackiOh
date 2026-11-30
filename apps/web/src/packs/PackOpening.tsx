@@ -97,7 +97,7 @@ import "./packs.css";
 const NO_SHAKE: FxShakeSink = { apply: () => undefined, clear: () => undefined };
 
 type PackTearPhase = "sealed" | "tracking" | "finishing" | "waiting";
-type TearDrag = { pointerId: number; lastX: number; travel: number; width: number; moved: boolean };
+type TearDrag = { pointerId: number; lastX: number; travel: number; width: number };
 
 /**
  * R3349000: a slot's cosmetic roll as a reveal item, the card wearing it where the cosmetic goes on a card
@@ -225,6 +225,8 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     };
   }, [fxOn]);
 
+  // Back to sealed for a retry or a canceled press: the gesture state and a Reveal-all bypass,
+  // which a new press asks for again.
   const resetTear = useCallback((): void => {
     if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
     finishTimer.current = null;
@@ -233,6 +235,18 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     committed.current = false;
     suppressClick.current = false;
     setSkipped(false);
+    setTearDurationMs(PACK_TEAR_MS);
+    setTearProgress(0);
+    setTearPhase("sealed");
+  }, []);
+
+  // A move that arrives after the scene spent elsewhere (Reveal all) or answered only drops the
+  // stale drag: the request state it did not set (`skipped`) outlives it, so the answer still shows.
+  const abandonDrag = useCallback((): void => {
+    drag.current = null;
+    feedbackStep.current = 0;
+    committed.current = false;
+    suppressClick.current = false;
     setTearDurationMs(PACK_TEAR_MS);
     setTearProgress(0);
     setTearPhase("sealed");
@@ -277,7 +291,8 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   }, [finishTear, opened, reduced, skipped, tearPhase]);
 
   // Refusal immediately cancels the autonomous finish. The rendered phase/progress below derive
-  // the spring-back from `error`, while the next press resets the remaining React state for retry.
+  // the spring-back from `error`, while the next press resets the remaining React state for retry,
+  // leaving the pack sealed so a later skip-all is asked for again.
   useEffect(() => {
     if (error === null) return;
     if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
@@ -391,7 +406,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     const width = object?.getBoundingClientRect().width ?? 0;
     if (!(width > 0)) return;
     if (error !== null) resetTear();
-    drag.current = { pointerId: event.pointerId, lastX: event.clientX, travel: 0, width, moved: false };
+    drag.current = { pointerId: event.pointerId, lastX: event.clientX, travel: 0, width };
     feedbackStep.current = 0;
     setTearProgress(0);
     setTearPhase("tracking");
@@ -404,14 +419,13 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     if (active === null || active.pointerId !== event.pointerId) return;
     if (busy || spendOut || opened !== null) {
       releasePackPointer(event);
-      resetTear();
+      abandonDrag();
       return;
     }
     const moved = Math.abs(event.clientX - active.lastX);
     active.lastX = event.clientX;
     if (!(moved > 0)) return;
     active.travel += moved;
-    active.moved = true;
     const progress = Math.min(1, active.travel / active.width);
     setTearProgress(progress);
 
@@ -420,7 +434,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     feedbackStep.current = step;
     playTearGrain(progress);
     if (progress >= PACK_TEAR_COMMIT_FRACTION) {
-      suppressClick.current = true;
+      // No click guard: `committed` already answers the drag's synthetic click with nothing.
       drag.current = null;
       releasePackPointer(event);
       finishTear(progress, true);
@@ -433,8 +447,11 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     const active = drag.current;
     if (active === null || active.pointerId !== event.pointerId) return;
     drag.current = null;
+    // Only a drag that tracked far enough to tick feedback swallows its synthetic click: a tap
+    // with pointer jitter never reaches the first step, so its click still opens the pack.
+    const tracked = feedbackStep.current > 0;
     if (!committed.current) resetTear();
-    if (active.moved) suppressClick.current = true;
+    if (tracked) suppressClick.current = true;
     releasePackPointer(event);
   };
 

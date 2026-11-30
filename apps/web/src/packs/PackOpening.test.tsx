@@ -299,9 +299,44 @@ describe("#1308 the pack-opening scene", () => {
     dragTear(PACK_TEAR_COMMIT_FRACTION);
     expect(given.onTear).toHaveBeenCalledTimes(1);
     fireEvent.click(pack, { detail: 1 });
-    expect(given.onTear, "the drag's synthetic click is suppressed").toHaveBeenCalledTimes(1);
+    expect(given.onTear, "the drag's synthetic click is a second spend answered with nothing").toHaveBeenCalledTimes(1);
     expect(pack).toHaveAttribute("data-state", "tearing");
     expect(screen.queryByTestId(T.slots)).toBeNull();
+  });
+
+  it("R5568000 a short drag spends nothing and a later tap with jitter still opens", () => {
+    const given = props();
+    render(<PackScene {...given} />);
+    const pack = screen.getByTestId(T.pack);
+
+    dragTear(PACK_TEAR_COMMIT_FRACTION - PACK_TEAR_FEEDBACK_STEP);
+    expect(given.onTear, "a short drag spends nothing").not.toHaveBeenCalled();
+    fireEvent.click(pack, { detail: 1 });
+    expect(given.onTear, "the short drag's synthetic click is suppressed").not.toHaveBeenCalled();
+
+    // A later tap whose pointer jitters a pixel still opens through its click.
+    setPackWidth();
+    fireEvent.pointerDown(screen.getByTestId(T.tear), { clientX: 0, pointerId: 2 });
+    fireEvent.pointerMove(pack, { clientX: 1, pointerId: 2 });
+    fireEvent.pointerUp(pack, { clientX: 1, pointerId: 2 });
+    fireEvent.click(pack, { detail: 1 });
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+    expect(pack).toHaveAttribute("data-state", "tearing");
+  });
+
+  it("R5568000 a pointermove arriving after Reveal all answered keeps the grid", () => {
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    setPackWidth();
+    fireEvent.pointerDown(screen.getByTestId(T.tear), { clientX: 0, pointerId: 1 });
+    fireEvent.pointerMove(screen.getByTestId(T.pack), { clientX: 20, pointerId: 1 });
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+
+    rerender(<PackScene {...given} busy />);
+    fireEvent.pointerMove(screen.getByTestId(T.pack), { clientX: 30, pointerId: 1 });
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
   });
 
   it("R5568000 click, Enter and Space keep the canned tear", async () => {
