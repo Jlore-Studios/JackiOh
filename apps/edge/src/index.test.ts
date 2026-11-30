@@ -743,6 +743,59 @@ describe("the Worker's routes", () => {
     }
   });
 
+  it("R5365000 answers a public stats read with a query string from the edge's cache, and an authed one from the server", async () => {
+    const held = new Map<string, Response>();
+    const cache = {
+      match: vi.fn((request: Request) => Promise.resolve(held.get(request.url)?.clone())),
+      put: vi.fn((request: Request, response: Response) => {
+        held.set(request.url, response);
+        return Promise.resolve();
+      }),
+    };
+    vi.stubGlobal("caches", { default: cache });
+    try {
+      const fetch = vi.fn((request: Request) =>
+        Promise.resolve(
+          new URL(request.url).pathname === "/api/stats/loading"
+            ? new Response("{}", { headers: { "Cache-Control": "no-store" } })
+            : new Response("{}", { headers: { "Cache-Control": "public, max-age=300" } }),
+        ),
+      );
+      const env = routedEnv(fetch);
+      const pending: Promise<unknown>[] = [];
+      const ctx = {
+        waitUntil: (promise: Promise<unknown>) => {
+          pending.push(promise);
+        },
+        passThroughOnException: vi.fn(),
+      } as unknown as ExecutionContext;
+
+      for (let n = 0; n < 2; n += 1) {
+        await worker.fetch(new Request("https://jackioh.com/api/stats/cards?mode=all&face=all"), env, ctx);
+        await worker.fetch(new Request("https://jackioh.com/api/stats/loading"), env, ctx);
+        await worker.fetch(
+          new Request("https://jackioh.com/api/stats/cards?mode=all&face=all", {
+            headers: { authorization: "test-session" },
+          }),
+          env,
+          ctx,
+        );
+        await Promise.all(pending);
+      }
+
+      const reached = fetch.mock.calls.map(([request]) => new URL(request.url).pathname);
+      expect(reached).toEqual([
+        "/api/stats/cards",
+        "/api/stats/loading",
+        "/api/stats/cards",
+        "/api/stats/loading",
+        "/api/stats/cards",
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("answers anything that is neither the server's nor the module's with 404", async () => {
     const env = routedEnv(() => Promise.resolve(new Response("unreached")));
     const answer = await worker.fetch(new Request("https://jackioh.com/login"), env, REQUEST_CTX);

@@ -266,7 +266,98 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
     expect(isEdgeCachedRead(new Request("https://jackioh.com/api/catalog/v1/x"))).toBe(false);
     expect(isEdgeCachedRead(new Request(SNAPSHOT, { method: "POST" }))).toBe(false);
     expect(isEdgeCachedRead(new Request(`${SNAPSHOT}?poison=1`))).toBe(false);
-    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/stats/play-rates"))).toBe(false);
+  });
+
+  it("R5365000 names the six public stats reads with any query string, never the excluded four", () => {
+    for (const path of [
+      "/api/stats/cards?mode=all&face=all",
+      "/api/stats/cards/x?patch=v0.6.9",
+      "/api/stats/games?patch=v0.6.9",
+      "/api/stats/versions?pilot=&mode=&scope=",
+      "/api/stats/play-rates",
+      "/api/stats/hall-of-fame?mode=all",
+    ]) {
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(true);
+    }
+    for (const path of [
+      "/api/stats/loading",
+      "/api/stats/loading?patch=v0.6.9",
+      "/api/stats/player",
+      "/api/stats/player?x=1",
+      "/api/stats/players",
+      "/api/stats/players?x=1",
+      "/api/stats/ci",
+      "/api/stats/ci?x=1",
+      "/api/stats/cards/x/y",
+      "/api/stats",
+    ]) {
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(false);
+    }
+    for (const path of ["/api/stats/cards?mode=all", "/api/stats/play-rates", "https://jackioh.com/api/catalog/v0.6.9"]) {
+      const authed = new Request(path.startsWith("https") ? path : `https://jackioh.com${path}`, {
+        headers: { Authorization: "Bearer dev-token" },
+      });
+      expect(isEdgeCachedRead(authed), path).toBe(false);
+    }
+    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/stats/cards?mode=all", { method: "POST" }))).toBe(
+      false,
+    );
+    // The catalog rule is unchanged: queryless alone.
+    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/catalog/v0.6.9"))).toBe(true);
+    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/catalog/v0.6.9?poison=1"))).toBe(false);
+  });
+
+  it("R5365000 answers a repeated public stats read with a query string from the cache", async () => {
+    const cache = mapCache();
+    const load = vi.fn(() => Promise.resolve(new Response("{\"cards\":[]}", { headers: { "Cache-Control": KEPT } })));
+    const pending: Promise<unknown>[] = [];
+    const waitUntil = (promise: Promise<unknown>) => {
+      pending.push(promise);
+    };
+
+    const url = "https://jackioh.com/api/stats/cards?mode=all&face=all";
+    const first = await edgeCachedRead(new Request(url), cache, load, waitUntil);
+    await Promise.all(pending);
+    const second = await edgeCachedRead(new Request(url), cache, load, waitUntil);
+
+    expect(load).toHaveBeenCalledOnce();
+    expect(await first.text()).toBe("{\"cards\":[]}");
+    expect(await second.text()).toBe("{\"cards\":[]}");
+  });
+
+  it("R5365000 never reads or keeps when Authorization is present", async () => {
+    const cache = mapCache();
+    const load = vi.fn(() => Promise.resolve(new Response("{\"cards\":[]}", { headers: { "Cache-Control": KEPT } })));
+    const pending: Promise<unknown>[] = [];
+    const waitUntil = (promise: Promise<unknown>) => {
+      pending.push(promise);
+    };
+
+    const authed = () => new Request("https://jackioh.com/api/stats/cards?mode=all", { headers: { Authorization: "Bearer dev-token" } });
+    await edgeCachedRead(authed(), cache, load, waitUntil);
+    await edgeCachedRead(authed(), cache, load, waitUntil);
+    await Promise.all(pending);
+
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(cache.match).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  it("R5365000 keeps no stats answer the server did not mark public", async () => {
+    for (const answer of [
+      new Response("nope", { status: 404 }),
+      new Response("{}", { headers: { "Cache-Control": "no-store" } }),
+      new Response("{}"),
+    ]) {
+      const cache = mapCache();
+      await edgeCachedRead(
+        new Request("https://jackioh.com/api/stats/games?patch=v0.6.9"),
+        cache,
+        () => Promise.resolve(answer),
+        () => undefined,
+      );
+      expect(cache.put).not.toHaveBeenCalled();
+    }
   });
 
   it("R4691002 keeps a public answer, and the next read never reaches the server", async () => {

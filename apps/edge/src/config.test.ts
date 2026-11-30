@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   EDGE_CACHED_READ,
+  STATS_CACHED_READ,
   DAILY_SWEEP_CRON,
   forServer,
   HEALTH_PATH,
@@ -136,15 +137,19 @@ describe("#4011 nothing in front caches /api/*", () => {
     expect(tf).not.toMatch(/cache/i);
   });
 
-  it("R4691002 calls the Cache API only for a shipped patch's catalog, through edgeCachedRead", () => {
+  it("R4691002 R5365000 call the Cache API only for a shipped patch's catalog and the public stats reads, through edgeCachedRead", () => {
     const index = readFileSync(join(ROOT, "apps/edge/src/index.ts"), "utf8");
     const routing = readFileSync(join(ROOT, "apps/edge/src/routing.ts"), "utf8");
     // #4011: one call site, which hands `caches.default` to the helper behind `isEdgeCachedRead`.
     expect(index.match(/\bcaches\b/g)).toHaveLength(1);
     expect(index).toMatch(/if \(isEdgeCachedRead\(request\)\) \{\s+return edgeCachedRead\(\s+request,\s+caches\.default,/u);
     expect(routing).not.toMatch(/\bcaches\b/);
-    // #4713: the one read it may keep is a versioned catalog, never /api/catalog or anything else.
+    // #4713: the catalog read it may keep is a versioned catalog, never /api/catalog or anything else.
     expect(EDGE_CACHED_READ.source).toBe(String.raw`^\/api\/catalog\/[^/]+$`);
+    // #5365: the stats reads it may keep are the six public ones, never loading, player, players or ci.
+    expect(STATS_CACHED_READ.source).toBe(
+      String.raw`^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame)$`,
+    );
     expect(`${index}\n${routing}`).not.toMatch(/cacheTtl|cacheEverything/i);
   });
 

@@ -67,6 +67,17 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   holds it (`edgeCachedRead`, the Worker's one Cache API call), and a 200 the server marked `public`
   (a day, `CATALOG_SNAPSHOT_MAX_AGE_SECONDS`) is kept for the next read. `/api/catalog` and every other
   `/api/*` read are never cached (#4011).
+- **The public card statistics come from the edge too** (R5365000, #5365). The six public
+  statistics reads — `GET /api/stats/cards`, one card's drill-down (`/api/stats/cards/:id`),
+  `games`, `versions`, `play-rates` and `hall-of-fame` — carry a query string on every call
+  (`?mode=`, `?face=`, `?patch=`), so each visit used to wake the server. With any query string
+  they are answered from the data centre's cache when it holds them (`isEdgeCachedRead`,
+  `edgeCachedRead`, the Worker's one Cache API call, keyed by the full URL), and a 200 the
+  server marked `public` is kept for the next read (`CARD_STATS_MAX_AGE_SECONDS` on five
+  routes, `PLAY_RATES_REFRESH_SECONDS` on play-rates). A request carrying `Authorization` —
+  a dev account's answer differs (R4677000) — always reaches the server and is never read
+  from the cache nor kept; `/api/stats/loading`, `/api/stats/player`, `/api/stats/players`
+  and `/api/stats/ci` are never cached.
 - **When it cannot reach the server** (#3618). A server that cannot boot, or that the Worker cannot reach,
   tells nobody itself, so the Worker raises `server.unreachable` (`src/alerts.ts`) when a request's start
   threw or outran `START_WAIT_MS`, and when the daily `/readyz` fails. It tells people as the server's own

@@ -57,17 +57,32 @@ export function precompressedModule(stored: Response): Response {
 }
 
 /**
- * #4713, R4691002: the server's one read the Worker answers from Cloudflare's cache: a shipped patch's
+ * #4713, R4691002: the server's read the Worker answers from Cloudflare's cache: a shipped patch's
  * catalog, `GET /api/catalog/<version>`, the same bytes for everybody whatever the request carries
  * (#4011's rule, held by the server's test), which the server marks `public`. Only with no query string,
  * so the cache's key is the path alone. Never `/api/catalog` itself, whose `x-deployed-commit` the
- * deploys' live check polls (CLAUDE.md rule 13), and no other `/api/*` read (#4011).
+ * deploys' live check polls (CLAUDE.md rule 13), and no other `/api/*` read but the public statistics
+ * reads `STATS_CACHED_READ` names (#5365, R5365000).
  */
 export const EDGE_CACHED_READ = /^\/api\/catalog\/[^/]+$/u;
 
+/**
+ * #5365, R5365000: the six public statistics reads the Worker answers from the data centre's cache,
+ * extending R4691002's catalog rule: `GET /api/stats/cards`, one card's drill-down
+ * (`/api/stats/cards/:id`), `games`, `versions`, `play-rates` and `hall-of-fame`, with any query
+ * string, since every one of them carries one (`?mode=`, `?face=`, `?patch=`). The cache keys a `GET`
+ * on the full URL, so the query string is the key. Never `loading`, `player`, `players` or `ci`.
+ */
+export const STATS_CACHED_READ = /^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame)$/u;
+
 export function isEdgeCachedRead(request: Request): boolean {
+  if (request.method !== "GET") return false;
+  // #5365, R5365000: a dev account's answer differs (R4677000), and one signed-in reader must never
+  // be served another's, so a request carrying the session (`Authorization: Bearer …`) is never cached.
+  if (request.headers.has("Authorization")) return false;
   const url = new URL(request.url);
-  return request.method === "GET" && url.search === "" && EDGE_CACHED_READ.test(url.pathname);
+  if (STATS_CACHED_READ.test(url.pathname)) return true;
+  return url.search === "" && EDGE_CACHED_READ.test(url.pathname);
 }
 
 /** The slice of the Workers Cache API (the data centre's default cache) `edgeCachedRead` uses. */
@@ -77,10 +92,12 @@ export interface EdgeCache {
 }
 
 /**
- * #4713, R4691002: a read `isEdgeCachedRead` names, from `cache` when this data centre holds it, so it
- * never reaches the server; else from `load` (the server), kept through `waitUntil` when the server
- * marked it `public` (a 404, or the live catalog's `no-store`, is never kept). A cache that fails is
- * passed by: the server answers as it would with no cache.
+ * #4713, R4691002, #5365, R5365000: a read `isEdgeCachedRead` names, from `cache` when this data
+ * centre holds it, so it never reaches the server; else from `load` (the server), kept through
+ * `waitUntil` when the server marked it `public` (a 404, or the live catalog's `no-store`, is never
+ * kept). A request carrying `Authorization` is never read from the cache and never kept: a dev
+ * account's answer differs (R4677000), and one signed-in reader must never be served another's. A
+ * cache that fails is passed by: the server answers as it would with no cache.
  */
 export async function edgeCachedRead(
   request: Request,
@@ -88,14 +105,18 @@ export async function edgeCachedRead(
   load: () => Promise<Response>,
   waitUntil: (promise: Promise<unknown>) => void,
 ): Promise<Response> {
+  // #5365, R5365000: fail closed — an authed request bypasses the cache both ways (above).
+  const authed = request.headers.has("Authorization");
   try {
-    const kept = await cache.match(request);
-    if (kept !== undefined) return kept;
+    if (!authed) {
+      const kept = await cache.match(request);
+      if (kept !== undefined) return kept;
+    }
   } catch (error) {
     console.warn("edge.cache_unreadable", error);
   }
   const answer = await load();
-  if (answer.status === 200 && /\bpublic\b/u.test(answer.headers.get("Cache-Control") ?? "")) {
+  if (!authed && answer.status === 200 && /\bpublic\b/u.test(answer.headers.get("Cache-Control") ?? "")) {
     waitUntil(
       cache.put(request, answer.clone()).catch((error: unknown) => {
         console.warn("edge.cache_unwritten", error);
