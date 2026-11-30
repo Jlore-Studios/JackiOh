@@ -22528,6 +22528,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5535": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -46569,6 +46572,13 @@
         "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-11-30T10:10:25Z",
+        "number": 5535,
+        "title": "Patch: a friend request or daily challenge taken back, or lapsed, stops lighting its friend's bell and leaves their toast, as a closed lobby invite does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
