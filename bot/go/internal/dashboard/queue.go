@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ the queue
-
 import (
 	"fmt"
 	"sort"
@@ -43,7 +41,6 @@ func startsOf(row *waiting.Row) *plan.Assignment {
 	return a
 }
 
-// startsText is _starts_text.
 func startsText(assignment *plan.Assignment) string {
 	var seat *providers.Seat
 	switch assignment.Action {

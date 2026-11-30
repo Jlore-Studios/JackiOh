@@ -39,7 +39,6 @@ type UsagePoller interface {
 // for argv, to be run with env. nil is subprocess.Popen itself.
 type Popen func(argv []string, env map[string]string) *exec.Cmd
 
-// launchResult is _Launch.
 type launchResult struct {
 	code     int
 	timedOut bool

@@ -102,8 +102,6 @@ var (
 	SectionEnd   = "<!-- /jackioh-bot:section -->"
 )
 
-// ------------------------------------------------------------------ the issue
-
 // Fold is fold: `lines` in a dropdown under the heading before them, so a reader can fold the
 // section away. It starts open: GitHub can draw a chart blank that sat in a closed one.
 func Fold(summary string, lines []string) []string {

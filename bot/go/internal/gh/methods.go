@@ -16,8 +16,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// ------------------------------------------------------------------ repository
-
 func (x *GitHub) RepoInfo() *pyjson.Object {
 	return obj(x.Request("GET", x.r(), nil, "", false, false))
 }
@@ -25,8 +23,6 @@ func (x *GitHub) RepoInfo() *pyjson.Object {
 func (x *GitHub) Viewer() *pyjson.Object {
 	return obj(x.Request("GET", "/user", nil, "", false, false))
 }
-
-// ------------------------------------------------------------------ issues and comments
 
 func (x *GitHub) GetIssue(number int) *pyjson.Object {
 	return obj(x.Request("GET", fmt.Sprintf("%s/issues/%d", x.r(), number), nil, "", false, false))
@@ -272,8 +268,6 @@ func (x *GitHub) DeleteLabel(name string) bool {
 	return true
 }
 
-// ------------------------------------------------------------------ pull requests
-
 func (x *GitHub) GetPull(number int) *pyjson.Object {
 	return obj(x.Request("GET", fmt.Sprintf("%s/pulls/%d", x.r(), number), nil, "", false, false))
 }
@@ -489,8 +483,6 @@ func (x *GitHub) MergePull(number int, method string, title string /* = "" */) *
 	}
 	return obj(x.Request("PUT", fmt.Sprintf("%s/pulls/%d/merge", x.r(), number), body, "", false, false))
 }
-
-// ------------------------------------------------------------------ contents and refs
 
 // GetFile is `(text, blob sha)` of a file on `ref`, or `("", "")` when it does not exist
 // (Python's `(None, None)`). A file that exists always has its sha, so a caller tells a missing
@@ -723,8 +715,6 @@ func (x *GitHub) DeleteBranch(branch string) {
 	}
 }
 
-// ------------------------------------------------------------------ actions and checks
-
 // DispatchWorkflow starts a workflow_dispatch run. A Go map has no order: the inputs go in their
 // names' order (the Python's are the caller's; GitHub reads them by name).
 func (x *GitHub) DispatchWorkflow(workflow string, ref string, inputs map[string]string) {
@@ -906,8 +896,6 @@ func (x *GitHub) DownloadArtifact(artifactID any) []byte {
 func (x *GitHub) CheckRuns(sha string) []*pyjson.Object {
 	return objs(x.Paginate(x.r()+"/commits/"+sha+"/check-runs", nil, "check_runs", 1000, false))
 }
-
-// ------------------------------------------------------------------ settings (operator only)
 
 // UpdateRepo is `update_repo(**fields)`.
 func (x *GitHub) UpdateRepo(fields *pyjson.Object) *pyjson.Object {

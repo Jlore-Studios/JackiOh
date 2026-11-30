@@ -144,7 +144,6 @@ func runningFor(ctx *hctx.Context, since time.Time) string {
 	return "running " + elapsed + " when this was written at " + written
 }
 
-// runURL is _run_url.
 func runURL(ctx *hctx.Context, runID any) string {
 	if !pyjson.Truthy(runID) || strings.HasPrefix(py.Str(runID), "pending:") {
 		return "" // the status loop started it and has not found its run yet (#1455)
@@ -219,7 +218,6 @@ type lane struct {
 	provider string
 }
 
-// lanesIn is live.items().
 func lanesIn(live *pyjson.Object) []lane {
 	var out []lane
 	live.Items(func(key string, v any) bool {
@@ -250,8 +248,6 @@ func byStart(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object) []lan
 	})
 	return lanes
 }
-
-// ------------------------------------------------------------------ what is running now
 
 // RunningTable is running_table: what each lane is doing now. The start time links to the run
 // doing it; hovering it shows how long the run had been going when the issue was written.

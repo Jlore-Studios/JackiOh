@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ the excess compute
-
 import (
 	"fmt"
 	"slices"
@@ -204,8 +202,6 @@ func plural(n int, one, many string) string {
 	}
 	return fmt.Sprintf("%d %s", n, many)
 }
-
-// ------------------------------------------------------------------ why a free lane is idle
 
 // Why a lane is free and not working (#3675). A spare lane (`plan.Spare`) is one nothing queued is
 // for, and its subscription's cell counts how the queued items fall for it, each in the first of

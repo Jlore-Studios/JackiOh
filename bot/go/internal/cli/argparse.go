@@ -40,7 +40,6 @@ const (
 	nargsParser = "A..." // PARSER: a subcommand and everything after it
 )
 
-// argAction is argparse.Action.
 type argAction struct {
 	dest     string
 	flags    []string // option strings; none for a positional
@@ -123,8 +122,6 @@ func (a *argAction) addParser(parent *ArgumentParser, name, help string) *Argume
 	a.choices = append(a.choices, name)
 	return sub
 }
-
-// ---------------------------------------------------------------------------- parsing
 
 // exitError is SystemExit from parse_args: the help (code 0, on stdout) or an error (code 2, the
 // usage and the message on stderr).
@@ -265,7 +262,6 @@ func (p *ArgumentParser) optionTuples(arg string) []optTuple {
 	return out
 }
 
-// nargsPattern is _get_nargs_pattern.
 func nargsPattern(a *argAction) string {
 	if len(a.flags) > 0 {
 		switch a.nargs {
@@ -287,7 +283,6 @@ func nargsPattern(a *argAction) string {
 	panic("cli: no positional takes nargs " + a.nargs)
 }
 
-// matchArgument is _match_argument.
 func (p *ArgumentParser) matchArgument(a *argAction, pattern string) int {
 	m := regexp.MustCompile("^" + nargsPattern(a)).FindStringSubmatch(pattern)
 	if m == nil {
@@ -296,7 +291,6 @@ func (p *ArgumentParser) matchArgument(a *argAction, pattern string) int {
 	return len(m[1])
 }
 
-// matchPartial is _match_arguments_partial.
 func matchPartial(actions []*argAction, pattern string) []int {
 	for i := len(actions); i > 0; i-- {
 		var pat strings.Builder
@@ -331,7 +325,6 @@ func removeFirst(xs []string, s string) []string {
 	return xs
 }
 
-// parseKnown is _parse_known_args.
 func (p *ArgumentParser) parseKnown(argStrings []string, ns map[string]any) []string {
 	optionIndices := map[int][]optTuple{}
 	var patternParts []byte
@@ -500,7 +493,6 @@ func (p *ArgumentParser) parseKnown(argStrings []string, ns map[string]any) []st
 	return extras
 }
 
-// getValues is _get_values.
 func (p *ArgumentParser) getValues(a *argAction, args []string) any {
 	switch {
 	case len(args) == 0 && a.nargs == nargsAny && len(a.flags) == 0:
@@ -528,7 +520,6 @@ func (p *ArgumentParser) getValue(a *argAction, s string) any {
 	return n
 }
 
-// checkValue is _check_value.
 func (p *ArgumentParser) checkValue(a *argAction, v any) {
 	if a.choices == nil {
 		return
@@ -546,7 +537,6 @@ func (p *ArgumentParser) checkValue(a *argAction, v any) {
 	p.fail(argumentError(a, fmt.Sprintf("invalid choice: %s (choose from %s)", py.Repr(s), strings.Join(quoted, ", "))))
 }
 
-// call is Action.__call__.
 func (p *ArgumentParser) call(a *argAction, ns map[string]any, values any) {
 	switch a.kind {
 	case kindHelp:
@@ -577,8 +567,6 @@ func (p *ArgumentParser) call(a *argAction, ns map[string]any, values any) {
 	}
 }
 
-// ---------------------------------------------------------------------------- help
-
 // cleanHelp is the end of HelpFormatter.format_help: runs of blank lines to one, and one newline
 // at the end.
 func cleanHelp(text string) string {
@@ -588,7 +576,6 @@ func cleanHelp(text string) string {
 	return strings.Trim(text, "\n") + "\n"
 }
 
-// formatUsage is format_usage.
 func (p *ArgumentParser) formatUsage() string {
 	return cleanHelp("usage: " + p.usage() + "\n\n")
 }
@@ -604,7 +591,6 @@ func metavar(a *argAction, def string) string {
 	return def
 }
 
-// formatArgs is _format_args.
 func formatArgs(a *argAction, def string) string {
 	m := metavar(a, def)
 	switch a.nargs {
@@ -705,7 +691,6 @@ func (p *ArgumentParser) usage() string {
 	return strings.Join(lines, "\n")
 }
 
-// invocation is _format_action_invocation.
 func invocation(a *argAction) string {
 	if len(a.flags) == 0 {
 		return metavar(a, a.dest)
@@ -725,7 +710,6 @@ func subactions(a *argAction) []*argAction {
 	return out
 }
 
-// formatHelp is format_help.
 func (p *ArgumentParser) formatHelp() string {
 	maxHelpPosition := min(24, max(helpWidth-20, 4))
 	actionMaxLength := 0
@@ -796,8 +780,6 @@ func (p *ArgumentParser) formatHelp() string {
 	text += section("options", optionals)
 	return cleanHelp("\n" + text + "\n")
 }
-
-// ---------------------------------------------------------------------------- textwrap
 
 // collapse is HelpFormatter's `_whitespace_matcher.sub(' ', text).strip()`: ASCII whitespace.
 func collapse(text string) string {

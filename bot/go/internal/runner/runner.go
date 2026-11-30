@@ -37,7 +37,6 @@ type Words struct{ re *regexp.Regexp }
 // MatchString is whether text holds any of the words.
 func (w *Words) MatchString(text string) bool { return w.re.MatchString(foldI(text)) }
 
-// RateLimitWords is RATE_LIMIT_WORDS.
 var RateLimitWords = &Words{regexp.MustCompile(
 	`(?i)(usage limit|rate limit|too many requests|limit reached|hit your (?:[` + py.WordClass + `]+ )?limit` +
 		`|quota exceeded|exhausted your (?:[` + py.WordClass + `]+ )?quota|resource_exhausted|terminalquotaerror` +
@@ -175,7 +174,6 @@ var PollSeconds float64 = 600
 // UsageTimeoutS is how long one such reading may take before it is given up.
 var UsageTimeoutS int = 90
 
-// AuthWords is AUTH_WORDS.
 var AuthWords = &Words{regexp.MustCompile(
 	`(?i)(invalid api key|authentication[_ ]error|oauth token|not logged in|please run /login` +
 		`|invalid bearer|401 unauthorized|credit balance is too low|sign in again` +
@@ -186,7 +184,6 @@ var AuthWords = &Words{regexp.MustCompile(
 		// Error: 401 OAuth access token is invalid." A model never says that on its own.
 		`|failed to authenticate|access token is invalid|api error: 401)`)}
 
-// UsageWindows is USAGE_WINDOWS.
 var UsageWindows = []string{"five_hour", "seven_day"}
 
 // CallMarker is set in every model call's environment, so the processes it leaves behind can be
@@ -201,10 +198,8 @@ var ActionsFiles = []string{"GITHUB_ENV", "GITHUB_PATH", "GITHUB_OUTPUT", "GITHU
 // nothing else.
 var QuietEnv = map[string]string{"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_AUTOUPDATER": "1"}
 
-// ExitTimeout is EXIT_TIMEOUT.
 var ExitTimeout int = 124
 
-// ExitNotFound is EXIT_NOT_FOUND.
 var ExitNotFound int = 127
 
 // defaultPark is DEFAULT_PARK: when a refusal names no reset time, try again after this long.
@@ -367,10 +362,8 @@ var TrailEntries int = 40
 // TrailChars: see TrailEntries.
 var TrailChars int = 6000
 
-// CLINote is CLI_NOTE.
 var CLINote string = "## You are running in the {cli} CLI\n\nThese instructions were written for Claude Code. Where they mention subagents, `TodoWrite`,\n`EnterWorktree` or another tool you do not have, do that work yourself, one step after another.\n`CLAUDE.md` binds you exactly as it binds Claude: read it, and `AGENTS.md`, before you change\nanything."
 
-// RunRequest is runner.RunRequest.
 type RunRequest struct {
 	Role            string
 	Prompt          string
@@ -436,7 +429,6 @@ func (x *RunResult) Infra() bool {
 	return x.InfraHint || x.ExitCode == ExitNotFound || AuthWords.MatchString(x.Error)
 }
 
-// RateLimited is RunResult.rate_limited.
 func (x *RunResult) RateLimited() bool {
 	if x.ResetAt != "" {
 		return true

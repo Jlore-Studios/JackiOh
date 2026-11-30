@@ -57,11 +57,10 @@ func PriorityTier(names map[string]bool) int {
 
 // Candidate is queue.Candidate. Build one with NewCandidate, which sets its defaults.
 type Candidate struct {
-	Number int
-	Kind   string // "build" | "revise" | "review" (a review run on a bot PR)
-	Title  string
-	Forced bool
-	// QueuedAt is queued_at.
+	Number   int
+	Kind     string // "build" | "revise" | "review" (a review run on a bot PR)
+	Title    string
+	Forced   bool
 	QueuedAt string
 	// `medium` or `hard` (`difficulty_of`): which models may plan, build and review it.
 	Difficulty string // default: DEFAULT_DIFFICULTY

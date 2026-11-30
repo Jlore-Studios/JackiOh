@@ -19,7 +19,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 )
 
-// ClaudeCliCLI is ClaudeCli.cli.
 var ClaudeCliCLI = "claude"
 
 // ClaudeCli runs one model call through the `claude` binary.
@@ -32,7 +31,6 @@ func NewClaudeCli(claudeBin string /* = "claude" */, login *logins.Login /* = No
 	return x
 }
 
-// Env is ClaudeCli.env.
 func (x *ClaudeCli) Env() map[string]string {
 	var env map[string]string
 	if x.Login == nil {
@@ -53,7 +51,6 @@ func (x *ClaudeCli) Env() map[string]string {
 	return env
 }
 
-// Argv is ClaudeCli.argv.
 func (x *ClaudeCli) Argv(request *RunRequest, systemFile string) []string {
 	argv := []string{
 		x.Binary,
@@ -103,7 +100,6 @@ func ToolNames(allowed []string) []string {
 	return names
 }
 
-// Run is ClaudeCli.run.
 func (x *ClaudeCli) Run(request *RunRequest) *RunResult {
 	transcript, raw := x.paths(request)
 	systemFile := withSuffix(transcript, ".system.md")
@@ -181,7 +177,6 @@ func (x *ClaudeCli) LiveUsage(line string) *pyjson.Object {
 	return nil
 }
 
-// Trail is ClaudeCli.trail.
 func (x *ClaudeCli) Trail(transcript string) string {
 	var entries []string
 	for _, event := range jsonLines(py.Splitlines(Read(transcript))) {
@@ -204,7 +199,6 @@ func (x *ClaudeCli) Trail(transcript string) string {
 	return trailText(entries)
 }
 
-// CodexCliCLI is CodexCli.cli.
 var CodexCliCLI = "codex"
 
 // CodexCli is OpenAI's Codex CLI (`codex exec`), signed in with ChatGPT.
@@ -234,7 +228,6 @@ func (x *CodexCli) Argv(request *RunRequest, lastMessage string) []string {
 	return append(argv, "-")
 }
 
-// Run is CodexCli.run.
 func (x *CodexCli) Run(request *RunRequest) *RunResult {
 	transcript, raw := x.paths(request)
 	last := withSuffix(transcript, ".last.md")
@@ -313,7 +306,6 @@ func (x *CodexCli) Run(request *RunRequest) *RunResult {
 	return r
 }
 
-// Trail is CodexCli.trail.
 func (x *CodexCli) Trail(transcript string) string {
 	var entries []string
 	for _, event := range jsonLines(py.Splitlines(Read(transcript))) {
@@ -526,10 +518,8 @@ func AgyUsage(binary string, model string, env map[string]string, run RunFunc /*
 	return ParseAgyUsage(proc.Stdout, model)
 }
 
-// AgyCliCLI is AgyCli.cli.
 var AgyCliCLI = "agy"
 
-// AgyCliPollsUsage is AgyCli.polls_usage.
 var AgyCliPollsUsage = true
 
 // AgyCli is Google's Antigravity CLI (`agy`), signed in on the machine with a Google account.
@@ -548,10 +538,8 @@ func NewAgyCli(binary string, login *logins.Login /* = None */, popen Popen /* =
 	return x
 }
 
-// PollsUsage is AgyCli.polls_usage.
 func (x *AgyCli) PollsUsage() bool { return AgyCliPollsUsage }
 
-// ReadUsage is AgyCli.read_usage.
 func (x *AgyCli) ReadUsage(model string) *pyjson.Object {
 	return AgyUsage(x.Binary, model, x.Env(), nil)
 }
@@ -570,7 +558,6 @@ func (x *AgyCli) Argv(request *RunRequest) []string {
 	return argv
 }
 
-// Run is AgyCli.run.
 func (x *AgyCli) Run(request *RunRequest) *RunResult {
 	transcript, raw := x.paths(request)
 	prompt := x.prompt(request)
@@ -633,7 +620,6 @@ func (x *AgyCli) Run(request *RunRequest) *RunResult {
 	return x.withUsage(r, request)
 }
 
-// Trail is AgyCli.trail.
 func (x *AgyCli) Trail(transcript string) string {
 	var entries []string
 	said := map[string]string{}

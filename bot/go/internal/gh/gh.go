@@ -71,7 +71,6 @@ func (c *ETagCache) Len() int {
 	return len(c.keys)
 }
 
-// Clear is _CACHED.clear().
 func (c *ETagCache) Clear() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -187,8 +186,6 @@ func NewGitHub(repo string, token string, dryRun bool /* = False */, opener Open
 }
 
 func timeSleep(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.Second))) }
-
-// ------------------------------------------------------------------ transport
 
 func (x *GitHub) headers(accept string /* = None */) http.Header {
 	if accept == "" {

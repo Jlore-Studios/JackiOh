@@ -38,7 +38,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// ActionsBot is ACTIONS_BOT.
 var ActionsBot = "github-actions[bot]"
 
 // CIFailed is CI_FAILED: CI conclusions that leave a bot pull request unable to merge by itself.
@@ -820,7 +819,6 @@ func OnReview(ctx *hctx.Context, payload *pyjson.Object) []string {
 	return replies
 }
 
-// OnIssueChange is on_issue_change.
 func OnIssueChange(ctx *hctx.Context, payload *pyjson.Object, isPR bool) []string {
 	var thread *pyjson.Object
 	if isPR {

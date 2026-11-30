@@ -85,7 +85,6 @@ var Roles = []string{"plan", "build", "fix", "revise", "review", "suggest"}
 // build it.
 var Tiers = []string{"weak", "medium", "strong"}
 
-// TierRank is TIER_RANK.
 var TierRank = map[string]int{"weak": 0, "medium": 1, "strong": 2}
 
 // SecretNames is SECRETS: the secrets a provider may name. The workflows can only hand a run a
@@ -124,7 +123,6 @@ var Windows = map[string]time.Duration{"five_hour": 5 * time.Hour, "seven_day": 
 // windowOrder is the order of WINDOWS's keys, wherever the Python iterates it.
 var windowOrder = []string{"five_hour", "seven_day"}
 
-// WindowNames is WINDOW_NAMES.
 var WindowNames = map[string]string{"five_hour": "5-hour", "seven_day": "7-day"}
 
 // LastHour is LAST_HOUR: the last hour of a 5-hour session (`last_hour` in providers.json): what
@@ -167,7 +165,6 @@ func (x *Schedule) Window(zoneName string) *clock.Window {
 	return nil
 }
 
-// IsOpen is is_open.
 func (x *Schedule) IsOpen(zoneName string, at time.Time) bool {
 	window := x.Window(zoneName)
 	return window == nil || window.IsOpen(at)
@@ -227,7 +224,6 @@ func (x *Limits) Budgets() *pyjson.Object {
 	return budgets
 }
 
-// Provider is providers.Provider.
 type Provider struct {
 	ID      string
 	Enabled bool
@@ -433,7 +429,6 @@ type FillIn struct {
 	Of []string
 }
 
-// ExtraModel is providers.ExtraModel.
 type ExtraModel struct {
 	Model  string
 	Effort string
@@ -464,13 +459,11 @@ func (x *Seat) Describe() string {
 	return fmt.Sprintf("`%s` (%s, `%s`, %s)", x.Provider.ID, x.Provider.CLI, x.Model, x.Tier)
 }
 
-// ToDict is to_dict.
 func (x *Seat) ToDict() *pyjson.Object {
 	return pyjson.New("provider", x.Provider.ID, "model", x.Model, "effort", x.Effort,
 		"tier", x.Tier, "self_check", x.SelfCheck)
 }
 
-// TierAtLeast is tier_at_least.
 func TierAtLeast(tier string, floor string) bool {
 	return tierRank(tier) >= tierRank(floor)
 }
@@ -484,7 +477,6 @@ func tierRank(tier string) int {
 	return rank
 }
 
-// Pool is providers.Pool.
 type Pool struct {
 	// MaxParallel is how many runs may go at once on GitHub's runners (the Claude accounts'),
 	// planning runs included (#1455): the organization runs 60 hosted jobs at once (#3740), so this
@@ -527,7 +519,6 @@ func (x *Pool) provider(providerID string) *Provider {
 	return p
 }
 
-// providerList is self.providers.values().
 func (x *Pool) providerList() []*Provider {
 	var out []*Provider
 	x.Providers.Items(func(_ string, v any) bool {
@@ -543,7 +534,6 @@ func (x *Pool) TierEntries(tier string) []*TierEntry {
 	return entries
 }
 
-// OnMachine is on_machine.
 func (x *Pool) OnMachine(providerID string) bool {
 	provider := x.Get(providerID)
 	return provider != nil && !Hosted(provider.RunsOn)

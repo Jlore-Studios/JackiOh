@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ trees, runs, Squishy
-
 import (
 	"fmt"
 	"time"
@@ -79,7 +77,6 @@ func runRow(ctx *hctx.Context, run *pyjson.Object, result string) string {
 	return "| " + when + " | " + Cell(run.Get("event"), 20) + " | " + result + " | " + link + " |"
 }
 
-// RunsTable is runs_table.
 func RunsTable(ctx *hctx.Context) []string {
 	var runs []*pyjson.Object
 	if _, failed := herr.Catch[*herr.GitHubError](func() {

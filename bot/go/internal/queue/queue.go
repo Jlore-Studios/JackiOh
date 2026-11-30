@@ -61,7 +61,6 @@ func difficultyLabel(lowered string) (string, bool) {
 	return config.LabelDifficulty(lowered)
 }
 
-// stateItem is state.item.
 func stateItem(s *pyjson.Object, number int) *pyjson.Object { return state.Item(s, number) }
 
 // recordOf is `state["items"].get(str(number), {})`.
@@ -97,7 +96,6 @@ func lowered(names map[string]bool) map[string]bool {
 var StateLabels = slices.Concat([]string{config.LabelBuild, config.LabelRevise, config.LabelCross},
 	config.HeldLabels, []string{config.LabelBlocked, config.LabelWaitingTurn})
 
-// LabelNames is queue.label_names.
 func LabelNames(thread *pyjson.Object) map[string]bool {
 	names := map[string]bool{}
 	for _, label := range thread.List("labels") {
@@ -174,7 +172,6 @@ func SetWaiting(ctx *hctx.Context, number int, current map[string]bool, waiting 
 	}
 }
 
-// BranchForIssue is queue.branch_for_issue.
 func BranchForIssue(number int) string {
 	return fmt.Sprintf("%sissue-%d", config.BranchPrefix, number)
 }
@@ -185,7 +182,6 @@ func WipBranch(number int) string {
 	return fmt.Sprintf("%swip/%d", config.BranchPrefix, number)
 }
 
-// OpenPullForBranch is queue.open_pull_for_branch.
 func OpenPullForBranch(ctx *hctx.Context, branch string) *pyjson.Object {
 	pulls := ctx.GH.ListPulls("open", branch, 200)
 	if len(pulls) > 0 {
@@ -260,7 +256,6 @@ func Owner(thread *pyjson.Object) *identity.Other {
 	return nil
 }
 
-// OwnerReply is queue.owner_reply.
 func OwnerReply(number int, other *identity.Other) string {
 	return fmt.Sprintf("#%d is %s's (@%s): it carries %s's labels or is "+
 		"assigned to it, so I leave it alone. Take its `%s…` labels off "+
@@ -359,7 +354,6 @@ func refs(numbers []int) string {
 	return strings.Join(listed, ", ")
 }
 
-// PartsReply is queue.parts_reply.
 func PartsReply(number int, parts []int) string {
 	return fmt.Sprintf("#%d's parts are still open (%s), and they land on its branch, "+
 		"`%s`; I queue its reconcile myself when they have all "+

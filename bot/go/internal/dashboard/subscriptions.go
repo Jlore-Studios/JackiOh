@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ the subscriptions
-
 import (
 	"math"
 	"slices"
@@ -20,7 +18,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
 )
 
-// nowCell is _now_cell.
 func nowCell(state *pyjson.Object, now *waiting.Now, runs []int) string {
 	if len(runs) > 0 {
 		var parts []string
@@ -47,7 +44,6 @@ func nowCell(state *pyjson.Object, now *waiting.Now, runs []int) string {
 	return now.Text
 }
 
-// SubscriptionTable is subscription_table.
 func SubscriptionTable(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	now *pyjson.Object /* = None */) []string {
 	cfg := ctx.Cfg

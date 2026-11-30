@@ -68,8 +68,6 @@ func writeText(path, text string) {
 	herr.Must(os.WriteFile(path, []byte(text), 0o666))
 }
 
-// ---------------------------------------------------------------------------- exceptions
-
 // isValueError is `isinstance(exc, ValueError)`: one this package raised, or a Go error another
 // package raised for Python's (not one of the harness's own, an OSError, or a Go runtime error,
 // which stands for a bug).
@@ -124,8 +122,6 @@ func lastLine(r any) string {
 	return name
 }
 
-// ---------------------------------------------------------------------------- subprocess
-
 // RunOptions are subprocess.run's keyword arguments as this module passes them; every call
 // captures the output as text and never checks the exit code.
 type RunOptions struct {
@@ -142,7 +138,6 @@ type Completed struct {
 	Stderr     string
 }
 
-// timeoutExpired is subprocess.TimeoutExpired.
 type timeoutExpired struct {
 	cmd     []string
 	timeout time.Duration
@@ -196,8 +191,6 @@ func subprocessRun(argv []string, opts RunOptions) (*Completed, error) {
 	return &Completed{Args: argv, Returncode: code, Stdout: py.Universal(stdout.String()),
 		Stderr: py.Universal(stderr.String())}, nil
 }
-
-// ---------------------------------------------------------------------------- values
 
 // timedelta is str(timedelta): `4:00:00`, `0:41:12.345678`, `1 day, 2:00:00`.
 func timedelta(d time.Duration) string {

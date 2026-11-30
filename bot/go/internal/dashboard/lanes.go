@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ the lanes
-
 import (
 	"fmt"
 	"slices"
@@ -33,7 +31,6 @@ var LanesMark = "<!-- jackioh-bot:lanes "
 // (`providers.SECRETS`): one account each.
 var ClaudeSecret = "CLAUDE_CODE_OAUTH_TOKEN"
 
-// lanesWhere is _lanes_where.
 func lanesWhere(pool *providers.Pool, provider *providers.Provider) string {
 	if !pool.OnMachine(provider.ID) {
 		return "GitHub's runners"
@@ -265,7 +262,6 @@ func iterStrs(v any) ([]any, bool) {
 	return out, true
 }
 
-// Open is _open.
 func Open(row *pyjson.Object) int {
 	if row.Truthy("off") {
 		return 0
@@ -273,7 +269,6 @@ func Open(row *pyjson.Object) int {
 	return max(0, row.Int("lanes")-row.Int("used")-row.Int("filled"))
 }
 
-// inUse is _in_use.
 func inUse(row *pyjson.Object) string {
 	var fills []string
 	for _, owner := range pyjson.Strings(row.Get("fills")) {

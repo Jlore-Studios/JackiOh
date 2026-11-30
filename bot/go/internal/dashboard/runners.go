@@ -1,7 +1,5 @@
 package dashboard
 
-// ------------------------------------------------------------------ every runner
-
 import (
 	"crypto/sha256"
 	"encoding/hex"
@@ -161,7 +159,6 @@ func Explanation(ctx *hctx.Context) string {
 	return strings.Join(lines, "\n")
 }
 
-// explainedURL is _explained_url.
 func explainedURL(ctx *hctx.Context, state *pyjson.Object) string {
 	kept := state.Obj("runners_explained")
 	if !kept.Truthy("issue") || !kept.Truthy("id") {
@@ -220,7 +217,6 @@ var (
 	BoxSteps = []int{12, 6, 0}
 )
 
-// RunnerLegend is RUNNER_LEGEND.
 var RunnerLegend = "🟢 in a job · ⏳ queued for a runner · ⚪ idle, waiting for a job · 💤 no job: " +
 	"idle, or its box is off · ⚫ off · ❌ its last run failed. GitHub's runners exist only while " +
 	"they hold a job."
@@ -303,7 +299,6 @@ func ReadRunners(ctx *hctx.Context) *Found {
 	return found
 }
 
-// isGather is _is_gather.
 func isGather(run *pyjson.Object) bool {
 	return strings.HasSuffix(py.OrStr(run.Get("path"), ""), "/"+GatherWorkflow)
 }

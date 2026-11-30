@@ -264,10 +264,8 @@ func MuseScreen(binary string, env map[string]string, workspace string, timeoutS
 	return ""
 }
 
-// MuseCliCLI is MuseCli.cli.
 var MuseCliCLI = "muse"
 
-// MuseCliPollsUsage is MuseCli.polls_usage.
 var MuseCliPollsUsage = true
 
 // MuseCli is Meta's Muse Code CLI (`muse exec`). Its call reports no usage, so the TUI's `/usage`
@@ -287,10 +285,8 @@ func NewMuseCli(binary string, login *logins.Login /* = None */, popen Popen /* 
 	return x
 }
 
-// PollsUsage is MuseCli.polls_usage.
 func (x *MuseCli) PollsUsage() bool { return MuseCliPollsUsage }
 
-// ReadUsage is MuseCli.read_usage.
 func (x *MuseCli) ReadUsage(model string) *pyjson.Object {
 	env := x.Env()
 	workspace := x.UsageDir
@@ -317,7 +313,6 @@ func (x *MuseCli) Argv(request *RunRequest, promptFile string) []string {
 	return argv
 }
 
-// Run is MuseCli.run.
 func (x *MuseCli) Run(request *RunRequest) *RunResult {
 	transcript, raw := x.paths(request)
 	promptFile := withSuffix(transcript, ".prompt.md")

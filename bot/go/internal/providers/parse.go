@@ -34,7 +34,6 @@ func fraction(value any, where string) *float64 {
 	return &number
 }
 
-// schedule is _schedule.
 func schedule(raw any, where string) *Schedule {
 	obj, ok := mapping(raw)
 	if !ok {
@@ -99,7 +98,6 @@ func headroom(raw any, where string) *pyjson.Object {
 	return shares
 }
 
-// limits is _limits.
 func limits(raw any, where string) *Limits {
 	obj, ok := mapping(raw)
 	if !ok {
@@ -136,14 +134,12 @@ func limits(raw any, where string) *Limits {
 	return found
 }
 
-// providerKeys is _PROVIDER_KEYS.
 var providerKeys = []string{"enabled", "cli", "family", "model", "effort", "tier", "secret", "schedule",
 	"limits", "quiet_check", "roles", "env", "note", "login", "runs_on",
 	"self_check", "extra_models", "off_from", "off_reason", "usage_since",
 	"lanes", "build_last", "off_hours", "fix_effort",
 	"review_effort", "start_headroom", "fill_in", "last_hour", "late_week", "hard_cap"}
 
-// tier is _tier.
 func tier(value any, where string) string {
 	found := ""
 	if pyjson.Truthy(value) {
@@ -155,7 +151,6 @@ func tier(value any, where string) string {
 	return found
 }
 
-// extraModels is _extra_models.
 func extraModels(raw any, effort string, where string) []*ExtraModel {
 	if raw == nil {
 		return nil
@@ -181,7 +176,6 @@ func extraModels(raw any, effort string, where string) []*ExtraModel {
 	return found
 }
 
-// fillIn is _fill_in.
 func fillIn(raw any, where string) *FillIn {
 	if raw == nil {
 		return nil
@@ -218,7 +212,6 @@ func fillIn(raw any, where string) *FillIn {
 var lateWeekFrom = regexp.MustCompile(`\A` + py.ReS + `*([A-Za-z]{3})[A-Za-z]*` + py.ReS +
 	`+(\p{Nd}{1,2}:\p{Nd}{2})` + py.ReS + `*\z`)
 
-// lateWeek is _late_week.
 func lateWeek(raw any, where string) *LateWeek {
 	if raw == nil {
 		return nil
@@ -251,7 +244,6 @@ func lateWeek(raw any, where string) *LateWeek {
 	}
 }
 
-// tiersOf is _tiers.
 func tiersOf(raw any) *pyjson.Object {
 	where := ProvidersPath + ": tiers"
 	obj, ok := mapping(raw)
@@ -291,7 +283,6 @@ func tiersOf(raw any) *pyjson.Object {
 	return found
 }
 
-// provider is _provider.
 func provider(name string, raw any) *Provider {
 	where := "providers." + name
 	obj, ok := mapping(raw)

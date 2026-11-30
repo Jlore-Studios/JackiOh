@@ -26,14 +26,12 @@ var Backends = map[string]func(binary string, login *logins.Login, popen Popen) 
 	"muse":   func(b string, l *logins.Login, p Popen) Runner { return NewMuseCli(b, l, p) },
 }
 
-// PingPrompt is PING_PROMPT.
 var PingPrompt string = "Reply with the word ok."
 
 // PingSystem is the ping's whole system prompt. With it, and no tools, skills or commands, the
 // call is a few hundred tokens of input rather than the CLI's default ~18,000.
 var PingSystem string = "Answer in one word."
 
-// PingTimeoutS is PING_TIMEOUT_S.
 var PingTimeoutS int = 180
 
 // Ping is `(result line, usage reading)` of the smallest call there is: one turn of `model` (at
@@ -295,7 +293,6 @@ func writeRedacted(source, target string) {
 // own.
 var FakePlan string = "1. **Goal.** Do what the issue asks.\n2. **Steps.** Change it, test it."
 
-// FakeRunnerName is FakeRunner.name.
 var FakeRunnerName = "fake"
 
 // Handler is one scripted call: it receives the request and returns a RunResult.
@@ -317,10 +314,8 @@ func NewFakeRunner(handlers map[string][]Handler /* = None */) *FakeRunner {
 	return x
 }
 
-// Name is FakeRunner.name.
 func (x *FakeRunner) Name() string { return FakeRunnerName }
 
-// Run is FakeRunner.run.
 func (x *FakeRunner) Run(request *RunRequest) *RunResult {
 	call := *request
 	x.Calls = append(x.Calls, &call)
@@ -340,7 +335,6 @@ func (x *FakeRunner) Run(request *RunRequest) *RunResult {
 	return handler(request)
 }
 
-// Trail is FakeRunner.trail.
 func (x *FakeRunner) Trail(transcript string) string { return "" }
 
 // GetRunner is the backend for `provider` (the first Claude account when there is none), signed

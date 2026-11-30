@@ -161,7 +161,6 @@ func withSuffix(path, suffix string) string {
 	return dir + name + suffix
 }
 
-// homeDir is Path.home().
 func homeDir() string {
 	if h, err := os.UserHomeDir(); err == nil {
 		return h
@@ -264,7 +263,6 @@ func returnCode(ps *os.ProcessState) int {
 	return ps.ExitCode()
 }
 
-// timeoutExpired is subprocess.TimeoutExpired.
 type timeoutExpired struct {
 	cmd     []string
 	timeout time.Duration

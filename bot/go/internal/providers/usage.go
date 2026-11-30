@@ -14,8 +14,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// ---------------------------------------------------------------------- the state of each one
-
 // LegacyProvider is LEGACY_PROVIDER: the first Claude account inherits the readings the state
 // file kept before there were several subscriptions (`usage`, `rate_limited_until` at the top
 // level).
@@ -180,7 +178,6 @@ func ClearInfra(state *pyjson.Object, providerID string) *int {
 	return &n
 }
 
-// streakOf is _streak.
 func streakOf(infra *pyjson.Object) int {
 	if infra.Len() == 0 {
 		return 0
@@ -444,7 +441,6 @@ func FreesAt(provider *Provider, entry *pyjson.Object, at time.Time, zoneName st
 	return time.Time{}
 }
 
-// MinutesSpent is minutes_spent.
 func MinutesSpent(entry *pyjson.Object, since time.Time) float64 {
 	total := 0.0
 	var spent any = []any{}
@@ -471,7 +467,6 @@ type Secrets struct {
 	Known   bool
 }
 
-// SecretsOf is Secrets.of.
 func SecretsOf(env map[string]string) *Secrets {
 	if set, ok := env["HARNESS_SECRETS_SET"]; ok {
 		present := map[string]bool{}
@@ -562,7 +557,6 @@ func offHours(raw any, where string) *pyjson.Object {
 	return shares
 }
 
-// lanes is _lanes.
 func lanes(raw any, where string) int {
 	n, err := py.Int(raw)
 	if err != nil {
