@@ -1,21 +1,26 @@
 {
   "title": "Patch: summoned, copied and reborn Logic Bombs count down",
   "sources": "issue #5475",
-  "notes": "Issue #5475 (R5475000): both Logic Bombs arm their In N turns countdown on arrival instead of only in the Cry, so summoned, copied and reborn bombs count down and go off. Plays claimed: felinorsvshumans-151, infiniteassault-141.",
+  "notes": "Issue #5475 (R5475000): both Logic Bombs arm their In N turns countdown on arrival instead of only in the Cry, so summoned, copied and reborn bombs count down and go off. Plays claimed: felinorsvshumans-151 (the reprint whose script changed; Infinite Assault #141 changes identically but is no shipped card, so it takes no plays claim per R1366000), meditative-010 (Double Counting's Discover no longer offers the reprint: its base face's script prints no Cry), stinkyscape-109 and stinkyscape-111 (both Bomb scripts crossed the BUSTED and complicated code-lines thresholds, moving the pools xxFreshJack casts from and Shockwave447 deals from, per R2173001), and felinorsvshumans-002 (its games diverge downstream where a summoned bomb now goes off).",
   "player": {
     "title": "Summoned Logic Bombs tick down",
     "new": [],
     "balance": [],
     "changes": [
       "Logic Bomb and its Plagiarized reprint now start their countdown however they reach the field: played, summoned, copied or returned.",
-      "A summoned or reborn bomb shows its countdown badge and destroys every enemy Unit on schedule; killing it first still defuses it."
+      "A summoned or reborn bomb shows its countdown badge and destroys every enemy Unit on schedule; killing it first still defuses it.",
+      "Double Counting's Discover no longer offers Plagiarized: Logic Bomb, since the card's text has no Cry.",
+      "xxFreshJack and Shockwave447 can now hit Logic Bomb from their random BUSTED and complicated pools."
     ],
     "text": [],
     "fixes": []
   },
   "cards": [],
   "plays": [
+    "felinorsvshumans-002",
     "felinorsvshumans-151",
-    "infiniteassault-141"
+    "meditative-010",
+    "stinkyscape-109",
+    "stinkyscape-111"
   ]
 }
