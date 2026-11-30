@@ -21044,6 +21044,13 @@
     "5480": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46332346699",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-11-30T01:08:56Z",
+        "until": "2026-11-30T01:38:56Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
