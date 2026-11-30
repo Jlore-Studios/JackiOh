@@ -81,15 +81,19 @@ function graveyardDefIds(handle: JackiOhDevHandle): Set<string> {
   return ids;
 }
 
-/** A play's own line in the log: its `cardPlayed` line's button, which opens the card it names. */
-function playLine(defId: string): string {
-  return `${ts(gameTestid.log)} .log-line[data-event="cardPlayed"] ${ts(LOG_CARD)}[data-def-id="${defId}"]`;
+/**
+ * A log line naming the card, by the button that opens it: the play's own line, or, when the play logs more lines than
+ * the log mounts (#4614; Occidentless Mandate's board of destroyed units), a later one, its "went to your graveyard". No
+ * line names it before it is played: a draw says only "drew a card".
+ */
+function namingLine(defId: string): string {
+  return `${ts(gameTestid.log)} ${ts(LOG_CARD)}[data-def-id="${defId}"]`;
 }
 
 function afterPlay(game: Game, step: Extract<PlayStep, { kind: "play" }>): void {
   cy.settled();
-  // The log follows the board a render behind (#3633), so a read straight after the play missed its own line (#5001).
-  cy.get(playLine(step.defId), { timeout: timeouts.view }).should("exist");
+  // The log follows the board a render behind (#3633), so a read straight after the play missed its lines (#5001).
+  cy.get(namingLine(step.defId), { timeout: timeouts.view }).should("exist");
   cy.get(`${ts(gameTestid.log)} .log-line`).then(($lines) => {
     const problems = [...new Set([...$lines].flatMap((line) => englishProblems(line.textContent ?? "", `${game.label}, after ${step.defId}`)))];
     expect(problems, `the log after ${step.defId}`).to.deep.equal([]);
