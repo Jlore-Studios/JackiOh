@@ -25,7 +25,10 @@
 # tables' age spread and the heaviest statements. These are the before figures #5362 asked for, and
 # the after figures #5370 needs. Every query runs in a read-only transaction under a time limit. A
 # query the connection may not run (pg_stat_statements needs its extension and a grant) says so, and
-# the rest still run. The repository is public, so the report holds sizes and counts only.
+# the rest still run. A table under row-level security reads as empty through a role no policy lets
+# in (production's read-only role, for card_totals and match_actions, on 2026-11-30), so the sections
+# that read rows print the rows they see beside the planner's estimate. Supabase's SQL editor reads
+# them whole. The repository is public, so the report holds sizes and counts only.
 name: db size
 
 on:
@@ -185,8 +188,10 @@ jobs:
             from sized, db
            where name in ('public.action_timings', 'public.emote_events', 'public.match_signals')
           SQL
-          section "card_totals by column (TOAST-compressed sizes)" <<'SQL'
-          select count(*) as rows, count(distinct patch) as versions,
+          section "card_totals by column (TOAST-compressed sizes, of the rows visible)" <<'SQL'
+          select count(*) as rows_visible,
+                 (select n_live_tup from pg_stat_user_tables where relid = 'public.card_totals'::regclass) as live_rows_est,
+                 count(distinct patch) as versions,
                  pg_size_pretty(sum(pg_column_size(turns))) as turns,
                  pg_size_pretty(sum(pg_column_size(co))) as co
             from public.card_totals
@@ -196,7 +201,8 @@ jobs:
             from (select (select count(*) from jsonb_object_keys(co)) as n from public.card_totals) per_row
           SQL
           section "the telemetry tables' age spread" <<'SQL'
-          select 'match_actions' as "table", count(*) as rows,
+          select 'match_actions' as "table", count(*) as rows_visible,
+                 (select n_live_tup from pg_stat_user_tables where relid = 'public.match_actions'::regclass) as live_rows_est,
                  min(at)::timestamp(0) as oldest, max(at)::timestamp(0) as newest
             from public.match_actions
           SQL
