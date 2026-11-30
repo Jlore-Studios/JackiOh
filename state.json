@@ -20176,15 +20176,8 @@
       }
     },
     "5575": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46517056409",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-11-30T23:39:48Z",
-        "until": "2026-12-01T00:09:48Z"
-      },
       "handoff": {
         "at": "2026-11-30T23:33:52Z",
         "family": "claude",
@@ -20194,9 +20187,8 @@
         "reason": "planned on opus",
         "trail": "crates/engine/src | head -2; grep -n \\\"fn one\\\" -A8 crates/tools/src/carried.rs | head -12; grep -n \\\"struct Played\\\" -A6 crates/tools/src/carried.rs; sed \u2026\n- Bash: {\"command\": \"timeout 420 bash -c 'until grep -q \\\"daily tools (release) exit\\\" /tmp/repro/progress.log; do sleep 20; done'; date; tail -1 /tmp/repro/progress.log; cat /tmp/repro/fuzz-progress.log; gr\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5575/.bot-plan.md\", \"content\": \"## Goal\\n\\nAll seven jobs named in #5575 pass at the builder's base. Most of them already do: super run 46503522198 te\u2026\n- Bash: {\"command\": \"date; tail -1 /tmp/repro/progress.log; grep -E \\\"^test result|FAILED|panicked at\\\" /tmp/repro/daily-tools-rel.out | head -20; grep -E \\\"^failures:\\\" -A8 /tmp/repro/daily-tools-rel.out | \u2026\n- Bash: {\"command\": \"ls crates/tools/tests/; grep -c \\\"ignore = \\\\\\\"daily\\\" crates/tools/tests/*.rs\", \"description\": \"List tools integration test targets\"}\n- Bash: {\"command\": \"cargo test --release -p jackioh-tools --test acceptance --test perf --no-fail-fast --features jackioh-engine/testkit,jackioh-engine/ts --color never -- --ignored > /tmp/repro/tools-rest.\u2026\n- Bash: {\"command\": \"grep -n \\\"^use crate::{\\\\|^use crate::CATALOG\\\\|CATALOG,\\\" crates/cards/src/history.rs | head -5; grep -n \\\" patches: Vec<DefPatch>\\\\|patches:\\\" crates/cards/src/history.rs | head -3; gr\u2026\n- Bash: {\"command\": \"grep -rn \\\"api/catalog/v\\\\|catalog_at(\\\" crates/server/tests --include=*.rs | head -5; grep -rn \\\"fn catalog_at\\\\b\\\\|pub fn catalog_at\\\" -A10 crates/cards/src/history.rs | head -14\", \"de\u2026\n- Bash: {\"command\": \"grep -rn \\\"catalog_defs_at\\\\|catalog_at(\\\" crates apps/web/src 2>/dev/null --include=*.rs | grep -v \\\"^crates/cards/src/history.rs\\\" | head -15\", \"description\": \"Find users of catalog_at\u2026\n- Bash: {\"command\": \"sed -n 2985,3010p crates/tools/src/catalog.rs; sed -n 605,625p crates/cards/src/patch_history.rs; sed -n 228,250p crates/server/src/api/catalog.rs\", \"description\": \"Read newest-version c\u2026\n- Bash: {\"command\": \"grep -n \\\"fn assert_every_held_card_contiguous\\\" -A25 crates/cards/src/patch_history.rs | head -32\", \"description\": \"Read the contiguous-versions helper\"}\n- Bash: {\"command\": \"date; cat /tmp/repro/fuzz-progress.log; tail -1 /tmp/repro/fz-plain-701.log 2>/dev/null\", \"description\": \"Check fuzz chunk progress\"}\n- Bash: {\"command\": \"pkill -f \\\"/tmp/repro/fuzz2.sh\\\"; pkill -f \\\"jackioh fuzz --from 1401\\\"; sleep 1; cat > /tmp/repro/fuzz3.sh <<'EOF'\\n#!/bin/sh\\ncd /tmp/repro\\ns=$(date +%s); ./jackioh fuzz --from 1 --se\u2026\n- tool error: Exit code 144\n- Bash: {\"command\": \"ps -o pid,cmd -u runner | grep \\\"jackioh fuzz\\\" | grep -v grep | cut -c1-80; ls /tmp/repro/fuzz3.sh 2>/dev/null || echo missing\", \"description\": \"Check fuzz processes and script\"}\n- Bash: {\"command\": \"kill 25902; printf '%s\\\\n' '#!/bin/sh' 'cd /tmp/repro' 's=$(date +%s); ./jackioh fuzz --from 1 --seeds 350 --handicap > fz-handicap-1.log 2>&1; echo \\\"handicap 1-350 exit $? $(( $(date +\u2026\n- Bash: {\"command\": \"/tmp/repro/fuzz3.sh\", \"description\": \"Run handicap and Duos fuzz samples then plain chunks\", \"timeout\": 7200000, \"run_in_background\": true}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"Fails one test, shown below. PLANNER-FILL-REST\\\",\\\"Fails one test, shown below. The other 24 ignored tests in `--b\u2026\n- Bash: {\"command\": \"grep -n \\\"PLANNER\\\" .bot-plan.md | cut -c1-200\", \"description\": \"Locate remaining placeholders\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\" PLANNER-FILL-REST\\\",\\\" The other 24 ignored tests in `--bin jackioh` pass, and so do `perf_holds_every_budget` an\u2026\n- Bash: {\"command\": \"timeout 500 bash -c 'until grep -q \\\"duos 1-100\\\" /tmp/repro/fuzz-progress.log; do sleep 10; done'; date; cat /tmp/repro/fuzz-progress.log; grep -E \\\"seeds failed|0 panic\\\" /tmp/repro/fz\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nold_f = [l for l in s.split('\\\\n') if l.startswith('- fuzz: plain seeds 1\\u2013700 pass')][0]\\ns=s.replace(old_f, \\\"- fuzz, all \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"| `crates/cards/README.md` | change | one sentence after \\\\\\\"Shipped snapshots and tables are never amended.\\\\\\\" |\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Check plan length\"}\n- Bash: {\"command\": \"timeout 590 bash -c 'until [ \\\"$(grep -c \\\"^plain from\\\" /tmp/repro/fuzz-progress.log)\\\" -ge 5 ]; do sleep 10; done'; date; cat /tmp/repro/fuzz-progress.log\", \"description\": \"Wait for mo\u2026\n- Bash: {\"command\": \"timeout 300 bash -c 'until grep -q \\\"^plain from 3501\\\" /tmp/repro/fuzz-progress.log; do sleep 10; done'; date; tail -2 /tmp/repro/fuzz-progress.log\", \"description\": \"Wait for the 3501 c\u2026\n- Bash: {\"command\": \"pkill -f \\\"/tmp/repro/fuzz3.sh\\\"; ps -o pid,cmd -u runner | grep \\\"./jackioh fuzz\\\" | grep -v grep | awk '{print $1}' | xargs -r kill; python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).r\u2026\n- tool error: Exit code 144\n- Bash: {\"command\": \"ps -o pid,cmd -u runner | grep -E \\\"fuzz3|jackioh fuzz\\\" | grep -v grep | cut -c1-80\", \"description\": \"List remaining fuzz processes\"}\n- Bash: {\"command\": \"kill 26438; python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"plain seeds 1\\u20131400 (about 200 s per 700 seeds with the 4 cores free)\\\",\\\"plain seeds 1\\u20134200 \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5575/.bot-plan.md\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"The planner ran every job's own command at `7d94e9dca6`, and one failure\\\",\\\"The planner ran the jobs' commands at\u2026\n- said: ## Goal All seven jobs named in #5575 pass at the builder's base. Most of them already do: - Super run 46503522198 tested `371e71a`. #5405 (`b01b4fed87`), which fixed #5344's findings, merged an hour after that commit. - The planner ran the jobs' commands at `7d94e9dca6` (the fuzz only in part). On\u2026"
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-11-30T21:28:06Z",
       "owner_why": "it plans it",
@@ -20207,9 +20199,9 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-1",
-      "run_id": "46517056409",
+      "run_id": "pending:fcbe8c57-1796082019",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T21:28:06Z",
+      "started_at": "2026-11-30T23:40:47Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -20611,9 +20603,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T23:19:10Z",
+    "at": "2026-11-30T23:40:47Z",
     "url": "",
-    "what": "review #5580 on muse"
+    "what": "build #5575 on claude-1"
   },
   "last_sweep": {
     "at": "2026-11-30T23:32:33Z",
