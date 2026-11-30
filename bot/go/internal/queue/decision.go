@@ -3,16 +3,16 @@ package queue
 // A question a person answers and the bot carries out (#2986, sections 2 and 3; #3009, section 1).
 //
 // A builder or reviser that stops to ask leaves its question on the item's record (`question`),
-// and deliver keeps what it asked beside it (`decision`): when, the problem, the options (each one's
-// change and trade-off), the one it suggests (`default`) and why, the subscription and model that
-// asked, the people it assigned (`assigned`), and when it goes ahead (`ends`,
-// `decision_wait_hours` after; none for a question with no suggestion, or a bot that never goes
-// ahead). It carries `needs decision` beside `bot:blocked`. `plan.SyncDecisions` takes it up again
-// on the lane that asked once a trusted person replies (`answered_at`; the reply is the decision)
-// or, past its end, on its default (`went_ahead`); it drops one a person queued or unblocked by
-// hand, and takes the label off a closed thread. A hand-over (`human required`) is never a
-// decision: the bot archives it (`archive.go`). A record from before #3009 keeps its options as
-// text and the default's trade-off in `gives_up`; `OptionsOf` reads both.
+// and deliver keeps what it asked beside it (`decision`): when, the problem, the options (change
+// and trade-off), the suggested one (`default`) and why, the subscription and model that asked,
+// the people assigned, and when it goes ahead (`ends`, `decision_wait_hours` after; none without a
+// suggestion or for a bot that never goes ahead). It carries `needs decision` beside `bot:blocked`.
+// `plan.SyncDecisions` takes it up again on the lane that asked once a trusted person replies
+// (`answered_at`; the reply is the decision) or, past its end, on its default (`went_ahead`); it
+// drops one a person queued or unblocked by hand, and takes the label off a closed thread. A
+// hand-over (`human required`) is never a decision: the bot archives it (`archive.go`). A record
+// from before #3009 keeps options as text and the default's trade-off in `gives_up`; `OptionsOf`
+// reads both.
 
 import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"

@@ -384,7 +384,6 @@ func (x *GitHub) Graphql(query string, variables *pyjson.Object) *pyjson.Object 
 
 func (x *GitHub) r() string { return "/repos/" + x.Repo }
 
-// objs is a list of GitHub's objects as the typed list the methods return.
 func objs(items []any) []*pyjson.Object {
 	out := make([]*pyjson.Object, len(items))
 	for i, item := range items {
@@ -393,5 +392,4 @@ func objs(items []any) []*pyjson.Object {
 	return out
 }
 
-// obj is an answer that should be an object (nil, which reads as empty, when it is not).
 func obj(v any) *pyjson.Object { return pyjson.Obj(v) }

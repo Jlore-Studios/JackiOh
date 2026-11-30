@@ -422,7 +422,6 @@ func counted(ctx *hctx.Context, view *View, extra []string, statsExtra func() []
 	return body, ", with the statistics counted afresh"
 }
 
-// minutes is "minute" for 1 and "N minutes" otherwise.
 func minutes(n int) string {
 	if n == 1 {
 		return "minute"

@@ -39,7 +39,6 @@ func mustStrs(v any) []string {
 	return out
 }
 
-// pyDict is dict(v): a copy of a dict, or a dict from pairs; keys are kept as str(key).
 func pyDict(v any) (*pyjson.Object, error) {
 	if o, ok := v.(*pyjson.Object); ok {
 		return o.Copy(), nil

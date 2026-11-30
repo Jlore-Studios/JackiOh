@@ -2,12 +2,11 @@
 // `agy`, `muse`), and a scripted fake.
 //
 // Every backend runs its CLI the same way (`_Cli._launch`): the prompt on stdin or in a file, the
-// output written straight to a file so a long session never sits in memory, a timeout that kills
-// the whole process group, and afterwards every process the call left behind reaped. The child's
-// environment has every secret stripped (`config.child_env`) and gets back only its own login
-// (`logins.Login.env`). What differs is the command line, how the output is read (the final text,
-// success, usage, a refusal and when it resets) and how a transcript is boiled down to a trail for
-// the next agent (`trail`).
+// output written straight to a file, a timeout that kills the whole process group, and afterwards
+// every process the call left behind reaped. The child's environment has every secret stripped
+// (`config.child_env`) and gets back only its own login (`logins.Login.env`). What differs is the
+// command line, how the output is read (final text, success, usage, a refusal and when it resets)
+// and how a transcript is boiled down to a trail for the next agent (`trail`).
 //
 // Claude Code takes the system prompt as an appended system prompt and its tool lists as flags.
 // The other CLIs get the system text at the top of the prompt, with a note that the instructions
@@ -44,7 +43,6 @@ var RateLimitWords = &Words{regexp.MustCompile(
 		// as infra and handed their items on (#2272's audit, finding 3).
 		`|quota exhausted|rate_limit_error)`)}
 
-// ResetsAt: "resets at 2026-10-26T00:00:00Z" (Muse): when a refusal ends, as a time.
 var ResetsAt = regexp.MustCompile(`(?i)resets? at[` + py.SpaceClass + `]+(` + py.DigitClass + `{4}-` + py.DigitClass +
 	py.DigitClass + `-` + py.DigitClass + py.DigitClass + `T` + py.DigitClass + py.DigitClass + `:` + py.DigitClass + py.DigitClass + `(?::` +
 	py.DigitClass + py.DigitClass + `(?:\.` + py.DigitClass + `+)?)?(?:Z|[+-]` + py.DigitClass + py.DigitClass + `:?` + py.DigitClass +
@@ -159,14 +157,12 @@ func (resetsInPattern) FindStringSubmatch(text string) []string {
 	return append([]string{string(rs[start:pos])}, groups[:]...)
 }
 
-// WatchSeconds is how often a running call's usage is looked at (`_Cli._launch`'s watcher).
 var WatchSeconds float64 = 15
 
 // PollSeconds is how often a running call's usage is read again with the CLI's own command, for a
 // CLI whose call streams none (agy, Muse): each reading starts a process.
 var PollSeconds float64 = 600
 
-// UsageTimeoutS is how long one such reading may take.
 var UsageTimeoutS int = 90
 
 var AuthWords = &Words{regexp.MustCompile(
@@ -188,7 +184,6 @@ var CallMarker string = "JACKIOH_BOT_CALL"
 // environment, path or outputs of the job's later steps, so the model never sees them.
 var ActionsFiles = []string{"GITHUB_ENV", "GITHUB_PATH", "GITHUB_OUTPUT", "GITHUB_STATE", "GITHUB_STEP_SUMMARY"}
 
-// QuietEnv: no telemetry, error reporting or update checks.
 var QuietEnv = map[string]string{"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_AUTOUPDATER": "1"}
 
 var ExitTimeout int = 124
@@ -199,7 +194,6 @@ var ExitNotFound int = 127
 // providers (providers.DefaultPark) to avoid an import cycle.
 var defaultPark = providers.DefaultPark
 
-// ErrorLines is how many of a failed CLI's last stderr lines its error keeps.
 var ErrorLines int = 20
 
 // jsonMessage is the message in a JSON error body: `message`, `error`, `detail` or
@@ -255,7 +249,6 @@ func StderrError(stderr string, fallback string) string {
 	return strings.Join(lines[max(0, len(lines)-ErrorLines):], "\n")
 }
 
-// resetsInMinutes is the minutes a "resets in 1h44m44s" names, a started minute counted whole.
 func resetsInMinutes(text string) (int, bool) {
 	match := ResetsIn.FindStringSubmatch(text)
 	if match == nil {
@@ -344,7 +337,6 @@ func daysIn(year, month int) int {
 	return time.Date(year, time.Month(month)+1, 0, 0, 0, 0, 0, time.UTC).Day()
 }
 
-// TrailEntries and TrailChars are how much of a transcript the next agent is shown (`trail`).
 var TrailEntries int = 40
 
 var TrailChars int = 6000
@@ -376,7 +368,6 @@ type RunRequest struct {
 	Resume string
 }
 
-// RunResult is runner.RunResult. Build one with NewRunResult.
 type RunResult struct {
 	OK        bool
 	Text      string
@@ -391,19 +382,16 @@ type RunResult struct {
 	// InfraHint: the backend knows the CLI could not run at all (its exit code says so).
 	InfraHint bool
 	// Tokens are this call's token counts, when its CLI reports any (#695).
-	Tokens *pyjson.Object
-	// CostUSD is this call's cost in USD, when its CLI reports one.
+	Tokens  *pyjson.Object
 	CostUSD *float64
 	// SessionID is the session the call ran in, when its CLI names it: what a later run resumes (#2748).
 	SessionID string
 }
 
-// NewRunResult is RunResult(ok, text) with its defaults; set the other fields on what it returns.
 func NewRunResult(ok bool, text string) *RunResult {
 	return &RunResult{OK: ok, Text: text, Extra: pyjson.New()}
 }
 
-// Infra is whether the CLI could not run at all: missing, or refused by authentication.
 func (x *RunResult) Infra() bool {
 	if x.OK {
 		return false
@@ -453,7 +441,6 @@ func unixISO(t float64) string {
 	return time.Unix(int64(sec), 0).UTC().Format("2006-01-02T15:04:05Z")
 }
 
-// isoOrNone is a reset time as it goes into a reading: the text, or None.
 func isoOrNone(value any) any {
 	if s, ok := epochISO(value); ok {
 		return s
@@ -494,7 +481,6 @@ func UsageFromEvent(event *pyjson.Object) *pyjson.Object {
 	return usage
 }
 
-// jsonLine is the JSON object one line holds, or nil.
 func jsonLine(line string) *pyjson.Object {
 	text := py.Strip(line)
 	if !strings.HasPrefix(text, "{") {
@@ -543,7 +529,6 @@ func (p *streamParser) add(line string) {
 	}
 }
 
-// ParseStream is `(result line, last usage reading)` from Claude's stream-json lines.
 func ParseStream(lines []string) (*pyjson.Object, *pyjson.Object) {
 	var p streamParser
 	for _, line := range lines {

@@ -39,15 +39,14 @@ func (x *GitHub) ListIssues(labels string /* = "" */, state string /* = "open" *
 	return objs(x.Paginate(x.r()+"/issues", params, "", limit, false))
 }
 
-// ListRepoComments is every issue and pull request conversation comment updated since `since`,
-// newest first, so a limit drops the oldest.
+// ListRepoComments is every conversation comment updated since `since`, newest first, so a limit
+// drops the oldest.
 func (x *GitHub) ListRepoComments(since string, limit int /* = 500 */) []*pyjson.Object {
 	return objs(x.Paginate(x.r()+"/issues/comments",
 		pyjson.New("since", since, "sort", "created", "direction", "desc"), "", limit, false))
 }
 
-// ListRepoReviewComments is every line comment on a pull request's diff updated since `since`,
-// newest first.
+// ListRepoReviewComments is every diff line comment updated since `since`, newest first.
 func (x *GitHub) ListRepoReviewComments(since string, limit int /* = 500 */) []*pyjson.Object {
 	return objs(x.Paginate(x.r()+"/pulls/comments",
 		pyjson.New("since", since, "sort", "created", "direction", "desc"), "", limit, false))
@@ -80,7 +79,6 @@ func (x *GitHub) React(commentID int, content string, reviewComment bool /* = Fa
 	if reviewComment {
 		kind = "pulls/comments"
 	}
-	// A reaction is a courtesy; its failure changes nothing.
 	herr.Catch[*herr.GitHubError](func() {
 		x.Request("POST", fmt.Sprintf("%s/%s/%d/reactions", x.r(), kind, commentID),
 			pyjson.New("content", content), "", false, false)
@@ -111,13 +109,11 @@ func (x *GitHub) Blocking(number int) []*pyjson.Object {
 	return objs(x.Paginate(fmt.Sprintf("%s/issues/%d/dependencies/blocking", x.r(), number), nil, "", 100, false))
 }
 
-// AddBlockedBy marks issue `number` blocked by the issue whose id (not number) is `blockerID`.
 func (x *GitHub) AddBlockedBy(number int, blockerID int) {
 	x.Request("POST", fmt.Sprintf("%s/issues/%d/dependencies/blocked_by", x.r(), number),
 		pyjson.New("issue_id", blockerID), "", false, false)
 }
 
-// AddSubIssue makes the issue whose id (not number) is `childID` a sub-issue of issue `parent`.
 func (x *GitHub) AddSubIssue(parent int, childID int) {
 	x.Request("POST", fmt.Sprintf("%s/issues/%d/sub_issues", x.r(), parent),
 		pyjson.New("sub_issue_id", childID), "", false, false)
@@ -181,8 +177,8 @@ func (x *GitHub) RemoveLabel(number int, name string) {
 	}
 }
 
-// Lock locks an issue's or pull request's conversation: only collaborators may comment
-// (`.github/workflows/lock-conversations.yml`). The empty body sends a Content-Length.
+// Lock locks a conversation: only collaborators may comment (`lock-conversations.yml`). The empty
+// body sends a Content-Length.
 func (x *GitHub) Lock(number int) {
 	x.Request("PUT", fmt.Sprintf("%s/issues/%d/lock", x.r(), number), pyjson.New(), "", false, false)
 }
@@ -195,7 +191,6 @@ func (x *GitHub) ListLabels() []*pyjson.Object {
 	return objs(x.Paginate(x.r()+"/labels", nil, "", 1000, false))
 }
 
-// ListIssueTypes is the owning organisation's issue types (none for a user's repository).
 func (x *GitHub) ListIssueTypes() []*pyjson.Object {
 	owner, _, _ := strings.Cut(x.Repo, "/")
 	var found []*pyjson.Object
@@ -210,7 +205,6 @@ func (x *GitHub) ListIssueTypes() []*pyjson.Object {
 	return found
 }
 
-// EnsureLabel creates the label unless it exists. True when it was created.
 func (x *GitHub) EnsureLabel(name string, color string, description string) bool {
 	quoted := quote(name, "")
 	exc, missing := herr.Catch[*herr.GitHubError](func() {
@@ -228,7 +222,7 @@ func (x *GitHub) EnsureLabel(name string, color string, description string) bool
 }
 
 // SyncLabel creates the label, or brings its colour and description to these (`harness setup`,
-// #187): "created", "updated", or "" when it matched already.
+// #187): "created", "updated", or "" when it matched.
 func (x *GitHub) SyncLabel(name string, color string, description string) string {
 	quoted := quote(name, "")
 	var found any
@@ -252,8 +246,7 @@ func (x *GitHub) SyncLabel(name string, color string, description string) string
 	return "updated"
 }
 
-// DeleteLabel deletes the label from the repository, and so from every thread. True when it was
-// there.
+// DeleteLabel deletes the label from the repository and every thread; true when it was there.
 func (x *GitHub) DeleteLabel(name string) bool {
 	if exc, ok := herr.Catch[*herr.GitHubError](func() {
 		x.Request("DELETE", x.r()+"/labels/"+quote(name, ""), nil, "", false, false)
@@ -338,10 +331,9 @@ func (x *GitHub) RequiredChecks(branch string) map[string]bool {
 	return found
 }
 
-// EnableAutoMerge turns auto-merge on, pinned to `expectedHead` when given: GitHub then refuses
-// to merge a head that moved after the approval it was turned on for. `headline` is the merge
-// commit's title; without it GitHub squashes a one-commit pull request under that commit's
-// message.
+// EnableAutoMerge turns auto-merge on, pinned to `expectedHead` when given: GitHub then refuses to
+// merge a head that moved after the approval. `headline` is the merge commit's title; without it
+// GitHub squashes a one-commit pull request under that commit's message.
 func (x *GitHub) EnableAutoMerge(nodeID string, method string, expectedHead string /* = "" */, headline string /* = "" */) {
 	params := []string{"$id: ID!", "$m: PullRequestMergeMethod!"}
 	fields := []string{"pullRequestId: $id", "mergeMethod: $m"}
@@ -413,8 +405,8 @@ func (x *GitHub) QueueRemoval(nodeID string) map[string]string {
 	}
 }
 
-// Dequeue takes a pull request out of `main`'s merge queue (infra/github.tf). GitHub answers
-// with an error when it is not in the queue.
+// Dequeue takes a pull request out of `main`'s merge queue (infra/github.tf); GitHub errors when
+// it is not in the queue.
 func (x *GitHub) Dequeue(nodeID string) {
 	x.Graphql(
 		"mutation($id: ID!) { dequeuePullRequest(input: {id: $id}) { clientMutationId } }",
@@ -422,8 +414,8 @@ func (x *GitHub) Dequeue(nodeID string) {
 	)
 }
 
-// QueueOrder is the pull requests in `branch`'s merge queue, by number, the first first (REST has
-// no merge queue). The queue evacuation reads it (`events.EvacQueue`).
+// QueueOrder is the pull requests in `branch`'s merge queue, first first (REST has no merge
+// queue); `events.EvacQueue` reads it.
 func (x *GitHub) QueueOrder(branch string) []int {
 	owner, name, _ := strings.Cut(x.Repo, "/")
 	data := x.Graphql(
@@ -445,7 +437,6 @@ func (x *GitHub) QueueOrder(branch string) []int {
 	return out
 }
 
-// PinIssue pins an issue to the top of the issue list (at most three are pinned).
 func (x *GitHub) PinIssue(nodeID string) {
 	x.Graphql(
 		"mutation($id: ID!) { pinIssue(input: {issueId: $id}) { issue { number } } }",
@@ -461,8 +452,7 @@ func (x *GitHub) MarkReady(nodeID string) {
 	)
 }
 
-// MarkDraft turns a pull request back into a draft (#3009: the bot's work on an item it handed to
-// a person).
+// MarkDraft turns a pull request back into a draft (#3009: an item handed to a person).
 func (x *GitHub) MarkDraft(nodeID string) {
 	x.Graphql(
 		"mutation($id: ID!) { convertPullRequestToDraft(input: {pullRequestId: $id})"+
@@ -528,16 +518,15 @@ func (x *GitHub) GetFile(path string, ref string) (string, string) {
 
 // Blobs is the text of the last large files `GetFile` read through the blob API, or `PutFile`
 // wrote, by blob sha (#4059). A blob is named by its content, so a read of one already here costs
-// no call: the state file the loop just wrote is here when it reads it back (183 an hour of each
-// of two calls at 15 runs before). The newest `BlobsKeep`.
+// no call (the state file the loop just wrote is here when it reads it back). The newest
+// `BlobsKeep`.
 var Blobs = &BlobCache{text: map[string]string{}}
 
-// BlobsKeep is how many files Blobs keeps: the state file's last few versions (2 MB each).
 var BlobsKeep = 4
 
 // BlobInline is the size up to which the contents API gives a file's content itself, so only a
-// larger one's blob is read (`GetFile`) and goes in Blobs: GitHub's 1 MB, read as the smaller
-// million bytes, so a file at the edge goes in too.
+// larger one's blob is read and goes in Blobs: GitHub's 1 MB, read as the smaller million bytes,
+// so a file at the edge goes in too.
 var BlobInline = 1_000_000
 
 type BlobCache struct {
@@ -570,15 +559,12 @@ func (c *BlobCache) put(sha string, text string) {
 	}
 }
 
-// Clear forgets every blob (for the tests).
 func (c *BlobCache) Clear() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.order, c.text = nil, map[string]string{}
 }
 
-// b64decode is base64.b64decode(text): characters outside the alphabet (GitHub's line breaks)
-// dropped, then decoded with its padding.
 func b64decode(text string) ([]byte, error) {
 	var clean strings.Builder
 	for _, r := range text {
@@ -692,7 +678,6 @@ func (x *GitHub) CreateOrphanBranch(branch string, path string, text string, mes
 		pyjson.New("ref", "refs/heads/"+branch, "sha", commit.GetOr("sha", "")), "", false, false)
 }
 
-// CreateBranch makes a branch at `sha` (an existing commit).
 func (x *GitHub) CreateBranch(branch string, sha string) {
 	x.Request("POST", x.r()+"/git/refs", pyjson.New("ref", "refs/heads/"+branch, "sha", sha), "", false, false)
 }
@@ -705,7 +690,6 @@ func (x *GitHub) DeleteBranch(branch string) {
 	}
 }
 
-// DispatchWorkflow starts a workflow_dispatch run; inputs go in their names' order.
 func (x *GitHub) DispatchWorkflow(workflow string, ref string, inputs map[string]string) {
 	names := make([]string, 0, len(inputs))
 	for name := range inputs {
@@ -732,13 +716,11 @@ func (x *GitHub) ListRuns(workflow string, status string /* = "" */, limit int /
 	return objs(x.Paginate(x.r()+"/actions/workflows/"+workflow+"/runs", params, "workflow_runs", limit, cached))
 }
 
-// ListRepoRuns is the runs of every workflow with `status` (`in_progress`, `queued`), newest
-// first.
+// ListRepoRuns is the runs of every workflow with `status`, newest first.
 func (x *GitHub) ListRepoRuns(status string, limit int /* = 100 */, cached bool /* = False */) []*pyjson.Object {
 	return objs(x.Paginate(x.r()+"/actions/runs", pyjson.New("status", status), "workflow_runs", limit, cached))
 }
 
-// ListCommits is the commits on the default branch, newest first, by `author` when given.
 func (x *GitHub) ListCommits(author string /* = "" */, limit int /* = 1000 */) []*pyjson.Object {
 	params := pyjson.New()
 	if author != "" {
@@ -763,24 +745,22 @@ func (x *GitHub) CancelRun(runID any) {
 }
 
 // PendingDeployments is what a run's jobs wait on for a reviewer: one entry per environment, with
-// `environment` (its `id` and `name`) and `current_user_can_approve`. The runner gate reads it
-// (`cigate`; ci.yml's `changes` job waits in `ci-runners`).
+// `environment` (`id`, `name`) and `current_user_can_approve`; the runner gate reads it (`cigate`).
 func (x *GitHub) PendingDeployments(runID any) []*pyjson.Object {
 	return objs(pyjson.List(x.Request("GET", x.r()+"/actions/runs/"+py.Str(runID)+"/pending_deployments",
 		nil, "", false, false)))
 }
 
-// ApproveDeployments approves, as one of their required reviewers, a run's jobs that wait on these
-// environments (by id), so they start (the runner gate, `cigate`).
+// ApproveDeployments approves, as a required reviewer, a run's jobs waiting on these environments
+// (by id), so they start (`cigate`).
 func (x *GitHub) ApproveDeployments(runID any, environmentIDs []any, comment string) {
 	x.Request("POST", x.r()+"/actions/runs/"+py.Str(runID)+"/pending_deployments",
 		pyjson.New("environment_ids", environmentIDs, "state", "approved", "comment", comment), "", false, false)
 }
 
-// RerunRun runs every job of an ended run again, as a new attempt: its failed, cancelled and
-// skipped jobs and the ones that passed (`rerun-failed-jobs` re-runs only the failed ones and what
-// needs them). A CI fix whose failing check passes locally asks for it, with no commit (#2948,
-// `deliver.rerunHead`).
+// RerunRun runs every job of an ended run again, as a new attempt (`rerun-failed-jobs` re-runs only
+// the failed ones and what needs them). A CI fix whose failing check passes locally asks for it,
+// with no commit (#2948, `deliver.rerunHead`).
 func (x *GitHub) RerunRun(runID any) {
 	x.Request("POST", x.r()+"/actions/runs/"+py.Str(runID)+"/rerun", nil, "", false, false)
 }
@@ -827,7 +807,6 @@ func (x *GitHub) JobLog(jobID any, tailChars int /* = 6000 */) string {
 	return redact.Redact(py.SliceFrom(py.DecodeReplace(resp.Body), -tailChars), nil)
 }
 
-// isURLOrTimeout is `except (urllib.error.URLError, TimeoutError)`, an HTTPError among them.
 func isURLOrTimeout(err error) bool {
 	var h *HTTPError
 	var u *URLError
@@ -886,7 +865,6 @@ func (x *GitHub) CheckRuns(sha string) []*pyjson.Object {
 	return objs(x.Paginate(x.r()+"/commits/"+sha+"/check-runs", nil, "check_runs", 1000, false))
 }
 
-// UpdateRepo is `update_repo(**fields)`.
 func (x *GitHub) UpdateRepo(fields *pyjson.Object) *pyjson.Object {
 	return obj(x.Request("PATCH", x.r(), fields.Copy(), "", false, false))
 }

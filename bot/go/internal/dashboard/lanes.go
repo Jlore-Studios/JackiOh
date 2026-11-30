@@ -227,7 +227,6 @@ func markedRows(data any) ([]*pyjson.Object, bool) {
 	return rows, true
 }
 
-// iterStrs is `[str(o) for o in v or []]`; false where iterating raises TypeError.
 func iterStrs(v any) ([]any, bool) {
 	out := []any{}
 	if !pyjson.Truthy(v) {

@@ -8,7 +8,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// htmlEscape is html.escape(s, quote=True), which writes `&#x27;` for `'`.
 func htmlEscape(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#x27;").
 		Replace(s)

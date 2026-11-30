@@ -111,7 +111,6 @@ func usageCell(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.Ob
 	return cell
 }
 
-// readAgo is how old a subscription's usage reading is: the bars are only as fresh as that.
 func readAgo(ctx *hctx.Context, entry *pyjson.Object) string {
 	usage, _ := entry.Get("usage").(*pyjson.Object)
 	observed := clock.ParseISOValue(usage.Get("observed_at"))

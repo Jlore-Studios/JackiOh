@@ -177,7 +177,6 @@ func transport(timeout time.Duration) *http.Transport {
 	}
 }
 
-// deadlineConn is a socket with Python's timeout: each read and write may wait that long.
 type deadlineConn struct {
 	net.Conn
 	timeout time.Duration

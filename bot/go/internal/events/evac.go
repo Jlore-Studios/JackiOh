@@ -25,25 +25,24 @@ package events
 //     build.
 //
 // Which build is current, and whose failure it is. The queue builds each pull request on top of
-// every one ahead of it, on `gh-readonly-queue/<base>/pr-<n>-<sha>`, where <sha> is the commit the
+// every one ahead of it, on `gh-readonly-queue/<base>/pr-<n>-<sha>`, <sha> being the commit the
 // build stands on: the head of the build ahead of it, or the base branch's own for the first. So
-// the current build of the first pull request is its newest build on the base branch's head, and
-// of each one after it its newest build on the head of the current build ahead of it. Any other
-// build was rebuilt (ci.yml's `queue-supersede` cancels it) and is never looked at. A job that
-// failed in the k-th pull request's build may have failed for a pull request ahead of it, whose
-// changes that build holds too, and then the queue takes that one out instead and builds the k-th
-// again without it. So a failure is the k-th's own only when every build ahead of it has already
-// passed that job (or skipped it, or passed whole). The look goes down the queue and stops at the
-// first build with a required job red: that pull request goes out when the failure is its own,
-// and otherwise the look waits, a tick at a time; nothing behind a red build is read.
+// the current build of each pull request is its newest on that commit; any other was rebuilt
+// (ci.yml's `queue-supersede` cancels it) and is never looked at. A job that failed in the k-th
+// build may have failed for a pull request ahead of it, whose changes that build holds too, and
+// then the queue takes that one out and builds the k-th again without it. So a failure is the
+// k-th's own only when every build ahead of it has already passed that job (or skipped it, or
+// passed whole). The look goes down the queue and stops at the first build with a required job
+// red: that pull request goes out when the failure is its own, otherwise the look waits, a tick at
+// a time.
 //
 // A build that ended without passing is left to the queue, which takes its pull request out within
-// seconds of a required check reporting red, for `EvacEndedAfter` (a minute). One still in the
-// queue past that waits on a required check that never reported (GitHub dropped the jobs it
-// gathers, or the check itself) and would hold every pull request behind it for its whole check
-// timeout (`EvacEndedWithin`, 240 minutes; #3505's build of 2026-11-09 ended at 18:15 and nothing
-// landed until 22:01). The look takes such a pull request out (`unstick`): as a red build's, when a
-// required job of its own failed, and otherwise straight back in at the back of the queue.
+// seconds of a required check reporting red, for `EvacEndedAfter` (a minute). One still queued
+// past that waits on a required check that never reported (GitHub dropped the jobs it gathers, or
+// the check itself) and would hold every pull request behind it for the whole check timeout
+// (`EvacEndedWithin`, 240 minutes; #3505's build of 2026-11-09 ended at 18:15 and nothing landed
+// until 22:01). The look takes such a pull request out (`unstick`): as a red build's when a
+// required job of its own failed, otherwise straight back in at the back of the queue.
 
 import (
 	"fmt"
@@ -313,7 +312,6 @@ func unstick(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 	return []string{note + " and put it back at the back of it"}
 }
 
-// otherBot is the other bot (`config.Others`) whose pull request carries these labels, or "".
 func otherBot(names map[string]bool) string {
 	for _, other := range config.Others {
 		if names[other.LabelPrefix+"pr"] {

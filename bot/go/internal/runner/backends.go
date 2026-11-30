@@ -656,7 +656,6 @@ func (x *AgyCli) Trail(transcript string) string {
 	return trailText(entries)
 }
 
-// dictKey is a JSON value as a Python dict key: equal numbers (1, 1.0 and True) are one key.
 func dictKey(v any) string {
 	switch x := v.(type) {
 	case nil:
@@ -673,7 +672,6 @@ func dictKey(v any) string {
 	return "x" + pyjson.Dumps(v)
 }
 
-// intValue is a value Python's isinstance(v, int) accepts (a bool among them), as an int.
 func intValue(v any) (int, bool) {
 	switch x := v.(type) {
 	case int:

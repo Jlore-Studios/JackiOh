@@ -48,7 +48,6 @@ func fold(r rune) rune {
 
 func isAZ(r rune) bool { f := fold(r); return f >= 'a' && f <= 'z' }
 
-// foldI is text with ı and İ as i: RE2's (?i) matches neither to an i, Python's matches both.
 func foldI(text string) string {
 	if !strings.ContainsAny(text, "ıİ") {
 		return text
@@ -176,7 +175,6 @@ func recoverThread(name string) {
 	}
 }
 
-// osError is an OSError as Python prints it: "[Errno 2] No such file or directory: 'claude'".
 type osError struct {
 	errno    syscall.Errno
 	filename string
@@ -193,7 +191,6 @@ func (e *osError) Error() string {
 
 func (e *osError) Unwrap() error { return e.errno }
 
-// pyOSError is a Go error from opening a file or starting a program as the OSError Python raised.
 func pyOSError(err error, program string) error {
 	var mine *osError
 	if errors.As(err, &mine) {

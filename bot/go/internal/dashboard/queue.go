@@ -32,7 +32,6 @@ func DifficultyLegend(pool *providers.Pool) string {
 
 var Step = map[string]string{"plan": "plan", "build": "build", "revise": "revise", "review": "review run"}
 
-// startsOf is a row's `starts`: the assignment that takes it at the next run, or nil.
 func startsOf(row *waiting.Row) *plan.Assignment {
 	var starts any = row.Starts
 	a, _ := starts.(*plan.Assignment)

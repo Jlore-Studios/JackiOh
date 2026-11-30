@@ -74,7 +74,6 @@ var EveryMinutes = 2
 // (`fit`). A variable the tests replace.
 var MaxBody = 65_000
 
-// defaultRoom is `runners_section`'s default `room`: MAX_BODY as the Python defined the function.
 var defaultRoom = MaxBody
 
 var (
@@ -140,7 +139,6 @@ func Cell(text any, limit int /* = 70 */) string {
 	return py.SliceTo(flat, limit-1) + "…"
 }
 
-// Bar is `▰▰▰▱▱▱▱▱▱▱ 30%`, or a dash with no reading (nil).
 func Bar(fraction *float64, cells int /* = BAR_CELLS */) string {
 	if fraction == nil {
 		return "—"
@@ -179,8 +177,6 @@ func windowReading(ctx *hctx.Context, provider *providers.Provider, entry *pyjso
 	return read, time.Time{}, read, true
 }
 
-// doing is what a held lane is doing: its verb (`building`), the item (`#37`, or `survey`), and
-// since when.
 func doing(state *pyjson.Object, number int) (string, string, time.Time) {
 	record := status.Record(state, number)
 	if plan.IsSurveyLane(number) {
@@ -189,7 +185,6 @@ func doing(state *pyjson.Object, number int) (string, string, time.Time) {
 	return status.DoingOf(record), "#" + strconv.Itoa(number), clock.ParseISOValue(record.Get("started_at"))
 }
 
-// lane is one live lane: the item's number (0 or less for a suggestion survey, #4026), its provider's id.
 type lane struct {
 	number   int
 	provider string
@@ -225,7 +220,6 @@ func byStart(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object) []lan
 	return lanes
 }
 
-// RunningTable is what each lane is doing now. The start time links to the run doing it.
 func RunningTable(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 	issues []*pyjson.Object) []string {
 	if live.Len() == 0 {
@@ -348,7 +342,6 @@ func Timeline(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object) []st
 	return append(lines, "```")
 }
 
-// BoxStyles are the boxes' colours: their own text colour, so they read in both GitHub themes.
 var BoxStyles = []string{
 	"    classDef busy fill:#1f883d,stroke:#116329,color:#ffffff",
 	"    classDef next fill:#0969da,stroke:#0550ae,color:#ffffff",
@@ -361,8 +354,7 @@ var BoxStyles = []string{
 
 var styleUse = regexp.MustCompile(`:::(\w+)`)
 
-// Styles is the `classDef`s of `BOX_STYLES` and `extra` that `lines` use: declaring the rest only
-// spends the issue's room.
+// Styles is the `classDef`s of `BOX_STYLES` and `extra` that `lines` use (the rest only spend room).
 func Styles(lines []string, extra []string /* = () */) []string {
 	used := map[string]bool{}
 	for _, m := range styleUse.FindAllStringSubmatch(strings.Join(lines, "\n"), -1) {
@@ -386,7 +378,6 @@ var Legend = "🟢 working · ▶️ takes queued work at the next run · ⚪ id
 	"after a run that could not work (a login or the CLI) · ⚫ off or suspended. Usage is " +
 	"the last reading (5h: the 5-hour session, 7d: the week), against its cap now."
 
-// miniUsage is a box's usage lines: `5h ▰▰▱▱▱ 42% · cap 40%`, one per window with a reading or cap.
 func miniUsage(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.Object) []string {
 	caps := provider.CapsAt(ctx.Now(), ctx.Cfg.Timezone, providers.CurrentUsage(provider, entry),
 		time.Time{})
@@ -439,7 +430,6 @@ func nowFor(now *pyjson.Object, providerID string) *waiting.Now {
 	panic(fmt.Errorf("dashboard: %T is not a waiting.Now", v))
 }
 
-// box is one subscription's box: its name, what it is doing or why not, and its usage.
 func box(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, now *waiting.Now,
 	runs []int, name string) string {
 	runLine := func(number int) string {
@@ -537,7 +527,6 @@ func TrainingBoxes(ctx *hctx.Context) []string {
 	return append(lines, "    end")
 }
 
-// chain is a row of invisible links: `" ~~~ ".join(...)`.
 func chain(prefix string, n int) string {
 	nodes := make([]string, n)
 	for i := range nodes {

@@ -168,7 +168,6 @@ func resolvers(raw any) []*Resolver {
 	return out
 }
 
-// areas is `suggestions.areas` (#4026): a list of objects, each a unique `id` and its `focus`.
 func areas(raw any) []SuggestionArea {
 	list, ok := raw.([]any)
 	if !ok {
@@ -195,7 +194,6 @@ func areas(raw any) []SuggestionArea {
 	return out
 }
 
-// autoApprove is `suggestions.auto_approve`: an object whose keys are all optional.
 func autoApprove(raw any) AutoApprove {
 	o, ok := raw.(*pyjson.Object)
 	if !ok {
@@ -296,7 +294,6 @@ func quiet(raw any) *Quiet {
 	}
 }
 
-// orNoList is `v or []`.
 func orNoList(v any) any {
 	if !pyjson.Truthy(v) {
 		return []any{}
@@ -334,7 +331,6 @@ func reviewCycles(raw any) *pyjson.Object {
 	return cycles
 }
 
-// parseIdentity is identity.parse(raw), whose ValueError is the config's error.
 func parseIdentity(raw any) {
 	err := herr.Try(func() {
 		_, perr := identity.Parse(raw, true)
@@ -537,7 +533,6 @@ func Load(root string /* = None */, env map[string]string /* = None */) *Config 
 	return Parse(o, base, env, nil)
 }
 
-// environ is os.environ as a mapping.
 func environ() map[string]string {
 	out := map[string]string{}
 	for _, kv := range os.Environ() {

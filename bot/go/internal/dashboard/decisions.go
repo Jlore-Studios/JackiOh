@@ -69,7 +69,6 @@ func DecisionRows(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Obje
 	return rows
 }
 
-// goesAhead is when a stop goes ahead on its default, or why it never does.
 func goesAhead(ctx *hctx.Context, decision *pyjson.Object) string {
 	ends := clock.ParseISOValue(decision.Get("ends"))
 	switch {

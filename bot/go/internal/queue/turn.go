@@ -3,20 +3,20 @@ package queue
 // Waiting its turn (#2948, section 2; `own_review_run`).
 //
 // A change's own review run approves its draft, and its final check test-merges it with `main` and
-// after each open pull request whose changed files overlap it (`work.Worker.finalCheck`). When it
-// conflicts once a pull request ahead of it has landed (approved earlier and conflict-free), deliver
-// keeps it waiting its turn rather than ready: `bot:waiting-turn` goes on, and its record holds
-// `waiting_turn` (the subscription and model that approved it, since when, until when at most
-// (`hold_minutes`), the pull requests it waits behind and the head it approved). No lane is held
-// meanwhile. When each it waits behind has closed, or the wait runs out, it is taken up again
-// (`plan.TakeTurn`): a conflict revision (`source: conflict`, `bot:resolving`) owned by the same
-// subscription, on the same model, whose lane is kept for it (`turn`, for
-// `own_review_reserve_minutes`). Its clearance carries across a resolution that changes only the
-// conflicted files (`deliver.Carry`), so it then goes ready and auto-merges with no further review.
+// each open pull request whose changed files overlap it (`work.Worker.finalCheck`). When it
+// conflicts once a pull request ahead of it has landed, deliver keeps it waiting its turn rather
+// than ready: `bot:waiting-turn` goes on and its record holds `waiting_turn` (the subscription and
+// model that approved it, since when, until when at most (`hold_minutes`), the pull requests it
+// waits behind and the head it approved). No lane is held meanwhile. When each it waits behind has
+// closed, or the wait runs out, it is taken up again (`plan.TakeTurn`): a conflict revision
+// (`source: conflict`, `bot:resolving`) owned by the same subscription, on the same model, whose
+// lane is kept for it (`turn`, for `own_review_reserve_minutes`). Its clearance carries across a
+// resolution that changes only the conflicted files (`deliver.Carry`), so it then goes ready and
+// auto-merges with no further review.
 //
 // A pull request a person merges (`ready for merge`, `person merges`) gives up its precedence once
-// its CI is green (`PersonMerges`, `deliver.ahead`): no other waits behind it then, and its merge
-// owner gives up its lane's claim on it (`sweep`'s `person_merges`).
+// its CI is green (`PersonMerges`, `deliver.ahead`): no other waits behind it, and its merge owner
+// gives up its lane's claim on it (`sweep`'s `person_merges`).
 
 import (
 	"time"

@@ -51,7 +51,6 @@ type backend interface {
 	ReadUsage(model string) *pyjson.Object
 }
 
-// cliBase is _Cli: what every CLI backend shares: the environment, the launch, the transcript.
 type cliBase struct {
 	Binary string
 	Login  *logins.Login
@@ -97,7 +96,6 @@ func (x *cliBase) paths(request *RunRequest) (string, string) {
 	return transcript, withSuffix(transcript, ".raw")
 }
 
-// process is a started CLI, waited for once by its own goroutine.
 type process struct {
 	cmd    *exec.Cmd
 	pid    int

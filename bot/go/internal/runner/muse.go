@@ -29,7 +29,6 @@ var MuseTrust string = "Do you trust this workspace"
 
 var MusePrompt string = "❯"
 
-// museWindows are the panel `/usage` draws: each window and the label of its row.
 var museWindows = [][2]string{{"five_hour", "Current"}, {"seven_day", "Weekly"}}
 
 // museRow is _MUSE_ROW for a label, without its leading `\b` (findAfterBoundary checks that):
@@ -43,7 +42,6 @@ func museRow(label string) *regexp.Regexp {
 
 var museRows = map[string]*regexp.Regexp{"Current": museRow("Current"), "Weekly": museRow("Weekly")}
 
-// museWeekly is `\bWeekly\s+[\d.]+%\s+used`, without its `\b`.
 var museWeekly = regexp.MustCompile(`Weekly[` + py.SpaceClass + `]+[` + py.DigitClass + `.]+%[` + py.SpaceClass + `]+used`)
 
 var months = []string{"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"}

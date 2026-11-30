@@ -13,12 +13,12 @@ import (
 )
 
 // What a run costs, and whether the 5-hour window it starts in can hold it (#5337). A hard plan on
-// Opus spends about 22% of a window and a survey about 47% (the 75th percentile of the runs that
-// ran alone in November, from `_bot-usage`); runs that started inside their window's last fifth
-// were cut off at the cap and most lost their session (14% of November's Claude usage).
-// `run_costs` says what each kind of run spends, and a run starts only where its window has that
-// room before it resets (`Unfit`). Near the reset a long run needs only what it spends before the
-// window turns over. A survey takes only what no work would (`Excess`).
+// Opus spends about 22% of a window and a survey about 47% (75th percentile of November's runs
+// alone, from `_bot-usage`); runs that started inside their window's last fifth were cut off at
+// the cap and most lost their session (14% of November's Claude usage). `run_costs` says what each
+// kind of run spends, and a run starts only where its window has that room before it resets
+// (`Unfit`); near the reset a long run needs only what it spends before the window turns over. A
+// survey takes only what no work would (`Excess`).
 
 // RunCost is what one kind of run typically spends of its subscription's 5-hour window: Share of
 // the window, over Minutes of model time.
@@ -177,12 +177,11 @@ func FitsAt(provider *Provider, entry *pyjson.Object, at time.Time, zoneName str
 var WeekPaceSlack = 0.05
 
 // Excess is why the excess compute on `provider` cannot hold a survey of `survey` now, or "" when
-// it can (#5337): what no work would use. The 5-hour window must hold the survey and, after it,
-// the dearest run any queued item could still need before the reset (`RunCosts.Dearest`); its
-// weekly usage, where read, must be at or under the week's even pace (plus `WeekPaceSlack`). Near
-// the reset the work's share shrinks (`RunCost.Need`), and the end of a window that would go
-// unused goes to a survey. Lanes are the caller's: a survey runs only on a lane nothing queued can
-// take (`plan.Spare`).
+// it can (#5337): what no work would use. The 5-hour window must hold the survey and then the
+// dearest run any queued item could still need before the reset (`RunCosts.Dearest`); weekly
+// usage, where read, must be at or under the week's even pace (plus `WeekPaceSlack`). Near the
+// reset the work's share shrinks (`RunCost.Need`). Lanes are the caller's: a survey runs only on a
+// lane nothing queued can take (`plan.Spare`).
 func Excess(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string, costs *RunCosts) string {
 	survey, ok := costs.Of(provider, "suggest", RunCostAny)
 	if !ok {

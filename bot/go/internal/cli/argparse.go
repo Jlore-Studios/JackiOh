@@ -17,7 +17,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// helpWidth is HelpFormatter's width: 80 columns without a terminal, less 2.
 const helpWidth = 78
 
 type actionKind int
@@ -81,7 +80,6 @@ func (p *ArgumentParser) add(a *argAction) *argAction {
 	return a
 }
 
-// destOf is the dest argparse gives an option: its first long flag, dashes to underscores.
 func destOf(flag string) string {
 	return strings.ReplaceAll(strings.TrimLeft(flag, "-"), "-", "_")
 }
@@ -113,14 +111,12 @@ func (a *argAction) addParser(parent *ArgumentParser, name, help string) *Argume
 	return sub
 }
 
-// exitError is SystemExit from parse_args: the help (code 0, stdout) or an error (code 2, stderr).
 type exitError struct {
 	code   int
 	stdout string
 	stderr string
 }
 
-// unrecognized is `_UNRECOGNIZED_ARGS_ATTR`: what a subparser left, for the top parser to report.
 const unrecognized = "\x00unrecognized"
 
 func (p *ArgumentParser) parse(argv []string) (ns map[string]any, exit *exitError) {
@@ -548,7 +544,6 @@ func (p *ArgumentParser) call(a *argAction, ns map[string]any, values any) {
 	}
 }
 
-// cleanHelp is the end of HelpFormatter.format_help: runs of blank lines to one, one final newline.
 func cleanHelp(text string) string {
 	for strings.Contains(text, "\n\n\n") {
 		text = strings.ReplaceAll(text, "\n\n\n", "\n\n")
@@ -757,7 +752,6 @@ func (p *ArgumentParser) formatHelp() string {
 	return cleanHelp("\n" + text + "\n")
 }
 
-// collapse is HelpFormatter's `_whitespace_matcher.sub(' ', text).strip()`: ASCII whitespace.
 func collapse(text string) string {
 	return strings.Join(strings.FieldsFunc(text, isTextWrapSpace), " ")
 }

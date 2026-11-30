@@ -4,13 +4,13 @@ package events
 //
 // CI's `workflow_run: completed` (`OnCI`) comes only once the whole run is over, often twenty
 // minutes after a required job went red. So the status loop looks at the CI runs still going on
-// the bot's pull requests at each tick (the runners refresh, every two minutes, reads them:
-// `dashboard.RefreshRunners`; the sweep, every five, reads them too, which is where Squishy's are
-// looked at, `StopRedRuns`). When a required job (`config.RequiredJob`) has failed on a bot pull
-// request's current head, on the bot's own branch:
+// the bot's pull requests at each tick (the runners refresh, every two minutes:
+// `dashboard.RefreshRunners`; the sweep, every five, which is where Squishy's are looked at:
+// `StopRedRuns`). When a required job (`config.RequiredJob`) has failed on a bot pull request's
+// current head, on the bot's own branch:
 //
-//  1. it notes when it first saw that (`ci_red_seen`), and waits up to `CIEarlyMinutes` from when
-//     the job failed for the run's other early jobs to report, or less when no job is still going;
+//  1. it notes when it first saw that (`ci_red_seen`), and waits up to `CIEarlyMinutes` from the
+//     failure for the run's other early jobs to report, or less when none is still going;
 //  2. it records the run (this attempt) in `ci_stopped` first, then turns the pull request's
 //     auto-merge off when it was on (a run cancelled before its summary jobs leaves them skipped,
 //     which counts as passing), then cancels the rest of the run;
@@ -19,11 +19,9 @@ package events
 //     is queued: that run reads the head's CI as it ends.
 //
 // `OnCI` ignores the completed event of a run in `ci_stopped`, whatever its conclusion: the bot's
-// own cancellation is never a red run, a re-run or a second fix, until an approval ships its head
-// with nothing fixed (`shippedOver`, #5484), when the sweep's replay of it is red CI again. A
-// person's branch, `main` and the merge queue's builds (`gh-readonly-queue/*`, `OnQueueCI`) are
-// never stopped, nor a run on a head the pull request has moved on from.
-
+// own cancellation is never a red run, re-run or second fix, until an approval ships its head with
+// nothing fixed (`shippedOver`, #5484). A person's branch, `main`, the merge queue's builds
+// (`OnQueueCI`) and a run on a head the pull request has moved on from are never stopped.
 import (
 	"fmt"
 	"strconv"

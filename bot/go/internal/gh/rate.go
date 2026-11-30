@@ -44,7 +44,6 @@ type RateBook struct {
 	free  map[rateKey]int
 }
 
-// resource is the limit `header` says an answer counted against, REST's when it names none.
 func resource(header http.Header) string {
 	if r := header.Get("X-RateLimit-Resource"); r != "" {
 		return r
@@ -52,7 +51,6 @@ func resource(header http.Header) string {
 	return REST
 }
 
-// note keeps what `header` says of `token`'s limit, when it says it.
 func (b *RateBook) note(token string, header http.Header) {
 	if header == nil {
 		return

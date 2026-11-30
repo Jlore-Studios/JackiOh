@@ -74,7 +74,6 @@ var Sweep = sweep.Sweep
 
 var GithubEnv = config.GithubEnv
 
-// saying keeps one line whole: the status loop's goroutines say theirs at once (#3675).
 var saying sync.Mutex
 
 func say(line string) {
@@ -205,7 +204,6 @@ func ctxFor(cfg *config.Config, write bool /* = True */) *hctx.Context {
 	return build(cfg, &token)
 }
 
-// build is `context_mod.build(cfg[, token=token])`; a nil `token` is Python's None.
 func build(cfg *config.Config, token *string) *hctx.Context {
 	t := ""
 	if token != nil {

@@ -49,7 +49,6 @@ func modeLabels() []modeLabel {
 	return out
 }
 
-// difficultyLabel reads a lowercased label name as a difficulty, a retired one as what it became.
 func difficultyLabel(lowered string) (string, bool) {
 	return config.LabelDifficulty(lowered)
 }

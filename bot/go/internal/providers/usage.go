@@ -18,10 +18,8 @@ import (
 // were several subscriptions (`usage`, `rate_limited_until` at the top level).
 var LegacyProvider string = "claude-1"
 
-// SpentKeep is how many past runs' minutes a provider keeps, for `*_minutes` budgets.
 var SpentKeep int = 200
 
-// Record is the state file's record for one provider, created empty when missing.
 func Record(state *pyjson.Object, providerID string) *pyjson.Object {
 	providers := pyjson.Obj(state.SetDefault("providers", pyjson.New()))
 	entry := pyjson.Obj(providers.SetDefault(providerID, pyjson.New()))
@@ -34,7 +32,6 @@ func Record(state *pyjson.Object, providerID string) *pyjson.Object {
 	return entry
 }
 
-// PeekRecord is `record` without creating anything.
 func PeekRecord(state *pyjson.Object, providerID string) *pyjson.Object {
 	entry := state.Obj("providers").Obj(providerID).Copy()
 	if providerID == LegacyProvider {
@@ -101,7 +98,6 @@ func NoteUsage(state *pyjson.Object, providerID string, usage *pyjson.Object, re
 	}
 }
 
-// NearFull: a window at least this full in the last reading is taken to be why a refusal came.
 var NearFull float64 = 0.85
 
 // NearFullReset is when the latest-resetting window the reading had nearly full resets (zero when none).
@@ -194,7 +190,6 @@ func InfraBackoff(infra *pyjson.Object) time.Duration {
 	return InfraBackoffs[min(max(streakOf(infra), 1), len(InfraBackoffs))-1]
 }
 
-// durationPattern is `\+?PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?`, with Python's Unicode `\d`.
 var durationPattern = regexp.MustCompile(`\A\+?PT(?:(\p{Nd}+)H)?(?:(\p{Nd}+)M)?(?:(\p{Nd}+)S)?\z`)
 
 // Duration is `+PT90M`, `+PT2H`, `+PT1H30M`: how long a relative refusal lasts (30 minutes if unread).
@@ -280,10 +275,9 @@ func Refusal(provider *Provider, entry *pyjson.Object, at time.Time, zoneName st
 // goes first. A reading is only as fresh as the last run, so a closer split means nothing.
 var BalanceStep float64 = 0.1
 
-// Room is how much of its allowance this provider has free now, 0 to 1: its tightest window, each
-// the share of its cap (1 where none) its last reading leaves free, and of its minute budgets. As
-// in `refusal`, a window that has reset since the reading is all free, and a refusal not yet over
-// leaves nothing.
+// Room is how much of its allowance this provider has free now, 0 to 1: its tightest window (the
+// share of its cap its last reading leaves free, and its minute budgets). As in `refusal`, a
+// window that has reset since the reading is all free, and a refusal not yet over leaves nothing.
 func Room(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string /* = None */) float64 {
 	until := clock.ParseISOValue(entry.Get("refused_until"))
 	if !until.IsZero() && until.After(at) {
@@ -330,7 +324,6 @@ func Room(provider *Provider, entry *pyjson.Object, at time.Time, zoneName strin
 	return least
 }
 
-// StartUnder is the usage a build, a revision or a plan must be under to start, under `cap`.
 func StartUnder(provider *Provider, window string, cap_ float64) float64 {
 	return pyMax(0.0, cap_-py.MustFloat(provider.Limits.Headroom.GetOr(window, 0.0)))
 }
@@ -474,7 +467,6 @@ func SecretsOf(env map[string]string) *Secrets {
 	return &Secrets{Present: present, Known: false}
 }
 
-// Has is true or false, or nil (None) when nothing can be told.
 func (x *Secrets) Has(name string) *bool {
 	yes, no := true, false
 	if x.Present[name] {
@@ -594,7 +586,6 @@ func CurrentUsage(provider *Provider, entry *pyjson.Object) *pyjson.Object {
 	return usage
 }
 
-// SwitchedOffByDate is whether `provider`'s `off_from` day has come, in the bot's time zone.
 func SwitchedOffByDate(provider *Provider, at time.Time, zoneName string) bool {
 	if provider.OffFrom.IsZero() {
 		return false
@@ -603,7 +594,6 @@ func SwitchedOffByDate(provider *Provider, at time.Time, zoneName string) bool {
 	return !time.Date(year, month, day, 0, 0, 0, 0, time.UTC).Before(provider.OffFrom)
 }
 
-// Availability is why `provider` may not start a run now, or None ("") when it may.
 func Availability(provider *Provider, state *pyjson.Object, at time.Time, zoneName string, secrets *Secrets, forced bool /* = False */, starting bool /* = False */) string {
 	if !provider.Enabled {
 		return "switched off in providers.json"
@@ -664,9 +654,8 @@ func UsageFreesAt(provider *Provider, state *pyjson.Object, at time.Time, zoneNa
 }
 
 // StartReason is why `provider` may not start a build, revision or plan now, or None ("") when it
-// may: what an idle subscription waits for, and what `plan` holds it to (`start_headroom` under
-// each cap). One its usage holds says whether it still takes reviews, which go up to the cap, and
-// when it may start one again.
+// may: what an idle subscription waits for, held to `start_headroom` under each cap. One its usage
+// holds says whether it still takes reviews, which go up to the cap, and when it may start one again.
 func StartReason(provider *Provider, state *pyjson.Object, at time.Time, zoneName string, secrets *Secrets) string {
 	reason := Availability(provider, state, at, zoneName, secrets, false, true)
 	entry := PeekRecord(state, provider.ID)

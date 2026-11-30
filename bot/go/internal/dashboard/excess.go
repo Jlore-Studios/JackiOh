@@ -165,7 +165,6 @@ func othersOnGitHub(others []string) int {
 	return held
 }
 
-// openSuggestions is how many of `issues` are suggestions (`bot:suggestion`), pull requests aside.
 func openSuggestions(issues []*pyjson.Object) int {
 	n := 0
 	for _, issue := range issues {
@@ -176,7 +175,6 @@ func openSuggestions(issues []*pyjson.Object) int {
 	return n
 }
 
-// headroomText is each start headroom the pool sets (`start_headroom`) as "5%", or "".
 func headroomText(pool *providers.Pool) string {
 	var found []string
 	for _, p := range pool.Ordered() {
@@ -292,7 +290,6 @@ func Idle(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained,
 	return found
 }
 
-// idleCounts is how the queued items `rows` fall for `p`, whose lanes are spare.
 func idleCounts(pool *providers.Pool, p *providers.Provider, rows []*waiting.Row) []IdleCount {
 	order := []string{IdleOnHold, IdleHeldFor, IdleStarts, IdleTooHard, IdleNotItsKind, IdleWaits}
 	counts := map[string]*IdleCount{}
@@ -332,7 +329,6 @@ func idleCounts(pool *providers.Pool, p *providers.Provider, rows []*waiting.Row
 	return found
 }
 
-// idleText is a spare subscription's cell: each state its queued items fall in, with how many.
 func idleText(counts []IdleCount) string {
 	if len(counts) == 0 {
 		return IdleNothingQueued
