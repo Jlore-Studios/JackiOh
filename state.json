@@ -21725,7 +21725,7 @@
       "taken_asks": []
     },
     "5498": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -21763,11 +21763,13 @@
       },
       "interruptions": 0,
       "issue": 5480,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T08:44:43Z",
         "from_run": "46373788580",
         "gates": [
           {
@@ -21834,11 +21836,11 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "46373788580",
+      "run_id": "pending:04357f2d-1796028253",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "",
-      "started_at": "2026-11-30T07:26:51Z",
+      "started_at": "2026-11-30T08:44:43Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -22520,9 +22522,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T08:35:18Z",
+    "at": "2026-11-30T08:44:43Z",
     "url": "",
-    "what": "review #5523 on muse"
+    "what": "review #5498 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T08:31:16Z",
