@@ -145,8 +145,11 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
   const [report, setReport] = useState<Report | null>(null);
   const [reportAttempt, setReportAttempt] = useState(0);
   const over = controllerState.phase === "over";
+  // R5474000: a fight a Glitch voided never happened (R4999000): it has no result, so no report
+  // is asked for, as the dungeon's voided fight asks for none (R4852000).
+  const voided = over && controllerState.snapshot?.view.result?.reason === "voided";
   useEffect(() => {
-    if (controller === null || !over) return;
+    if (controller === null || !over || voided) return;
     let canceled = false;
     controller.assaultReport().then(
       (action) => {
@@ -159,7 +162,7 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
     return () => {
       canceled = true;
     };
-  }, [controller, over, reportAttempt]);
+  }, [controller, over, voided, reportAttempt]);
   const shownReport = report !== null && report.controller === controller ? report : null;
   const action = shownReport !== null && "action" in shownReport ? shownReport.action : null;
 
@@ -275,7 +278,20 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
     );
   }
 
-  const resultActions = (
+  // R5474000: a fight a Glitch voided never happened, so its panel shows why there is no
+  // result and deals the same fight fresh, as the dungeon's panel does (R4852000). No Continue,
+  // no report error with its Retry, and no replay: the fight never happened.
+  const resultActions = voided ? (
+    <>
+      <p className="result-overlay__note" data-testid={assaultFightTestid.voided} role="status">
+        {t("A Glitch voided this fight, so it never happened. Your attempt stands where it was.")}
+      </p>
+      <button type="button" className="button-primary" data-testid={assaultFightTestid.redeal} onClick={onRetryFight}>
+        {t("Deal it again")}
+      </button>
+      <MainMenuButton testid={assaultFightTestid.resultMenu} onClick={onMenu} />
+    </>
+  ) : (
     <>
       {shownReport !== null && "error" in shownReport ? (
         <>

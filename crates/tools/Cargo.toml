@@ -27,6 +27,8 @@ indexmap = { workspace = true }
 anyhow = { workspace = true }
 clap = { workspace = true }
 rayon = { workspace = true }
+# comments diff compares two Rust files' tokens with comments stripped (#5312).
+proc-macro2 = { workspace = true }
 
 [dev-dependencies]
 # export_card_text.rs: crates/cards/card-text.yaml, parsed (#2498).
