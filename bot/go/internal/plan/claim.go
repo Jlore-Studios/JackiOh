@@ -22,26 +22,24 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/threads"
 )
 
-// UsageFacts is where a claim puts in the plan what the run's row in the usage history reads when
-// it is delivered (#2749, `usage.RunOf`): `queued_at` and `claimed_at`, `previous_provider` (the
-// subscription the thread's last run was on) and `handed_off` (its item's `owner_why` when the
-// claim took it from another owner, "" when it did not). Only with `usage_history`.
+// UsageFacts is where a claim puts in the plan what the run's row in the usage history reads at delivery
+// (#2749, `usage.RunOf`): `queued_at`, `claimed_at`, `previous_provider` and `handed_off` (the item's
+// `owner_why` when the claim took it from another owner). Only with `usage_history`.
 var UsageFacts = "usage_facts"
 
-// providerFields is what the model job needs to know about the subscription it runs on. The
-// secret's value is never here: the workflow hands the model job only the secret named.
+// providerFields is what the model job needs to know about the subscription it runs on. The secret's value is
+// never here: the workflow hands the model job only the secret named.
 func providerFields(ctx *hctx.Context, provider *providers.Provider) *pyjson.Object {
 	vault, _ := ctx.GH.GetFile(VaultPath(provider.ID), config.StateBranch)
-	// `shared` names the run's model step "Build, check and review", which the partner bot
-	// reads as this bot spending the shared subscription, so it excuses the rise. claude-1 is
-	// that subscription whether or not this bot waits for it to be quiet (`quiet_check`).
+	// `shared` names the run's model step "Build, check and review", which the partner bot reads as this bot
+	// spending the shared subscription, so it excuses the rise. claude-1 is that subscription whether or not this
+	// bot waits for it to be quiet (`quiet_check`).
 	shared := provider.QuietCheck || provider.ID == "claude-1"
 	return pyjson.New("provider", provider.ID, "cli", provider.CLI, "secret", provider.Secret,
 		"family", provider.Family, "shared", shared, "vault", vault,
 		"login", provider.Login, "runs_on", provider.RunsOn)
 }
 
-// startMessage is what a build or revision run says it does, by who runs each role.
 func startMessage(assignment *Assignment, cfg *config.Config, chained bool) string {
 	var steps []string
 	if assignment.Plan != nil {
@@ -59,8 +57,6 @@ func startMessage(assignment *Assignment, cfg *config.Config, chained bool) stri
 	}
 	var end string
 	if assignment.Review != nil && chained {
-		// Its own review run on this subscription reviews it (#2748, 2026-11-02), on the model that
-		// built it (#2903).
 		reviewer := assignment.Review
 		if assignment.Build != nil {
 			reviewer = assignment.Build
@@ -82,12 +78,10 @@ func startMessage(assignment *Assignment, cfg *config.Config, chained bool) stri
 	return fmt.Sprintf("I %s and %s. %s", strings.Join(steps[:len(steps)-1], ", "), steps[len(steps)-1], end)
 }
 
-// Claim builds the plan for one queued thread on one subscription, and marks it with its run's
-// live label (`config.LiveRun`: `bot:planning`, `bot:building`, `bot:fixing-ci`, …, #2748), which
-// its record keeps as `live`. A planning run, a build or a revision makes its subscription the
-// item's owner (`takeOver`, #2748), and ends any hold on it (its `bot:waiting` goes with the
-// queue's label). nil when the thread is closed, or a pull request from a fork. An after-merge
-// spot-check, of a pull request closed by its merge, is claimed apart (`claimSpotCheck`).
+// Claim builds the plan for one queued thread on one subscription, and marks it with its run's live label
+// (`config.LiveRun`, #2748), which its record keeps as `live`. A planning run, a build or a revision makes its
+// subscription the item's owner (`takeOver`) and ends any hold on it. nil when the thread is closed, or a pull
+// request from a fork.
 func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment) *pyjson.Object {
 	if candidate.SpotCheck {
 		return claimSpotCheck(ctx, candidate, assignment)
@@ -103,8 +97,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		return nil
 	}
 	if queue.ArchivedOf(recordOf(ctx.Store.Load(), strconv.Itoa(number))) != nil {
-		// Handed to a person, and queued again by one (#3009): the bot has it back, and starts from
-		// its issue and its branch's history.
+		// Handed to a person, and queued again by one (#3009): the bot has it back, and starts from its issue and
+		// its branch's history.
 		ctx.Store.Update(func(s *pyjson.Object) any {
 			queue.Unarchive(s, number)
 			return nil
@@ -112,8 +106,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 	}
 	record := recordOf(ctx.Store.Load(), strconv.Itoa(number))
 	if kind == "build" && candidate.Mode == "" && !candidate.Part {
-		// A queued parent with open sub-issues is a fullsend tree's (#2748, section 2), however it
-		// was queued: a label an issue form or triage put on reaches the queue with no event.
+		// A queued parent with open sub-issues is a fullsend tree's (#2748, section 2), however it was queued: a
+		// label an issue form or triage put on reaches the queue with no event.
 		children, unread := queue.QueuedParent(ctx, thread, record)
 		if unread != "" {
 			return nil // its sub-issues could not be read: the next plan asks again
@@ -124,10 +118,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			return nil
 		}
 	}
-	// (The Python's `who = provider.describe()` is never read, so it is left out.)
 	var planned *pyjson.Object
 	var message string
-	// A run that changes code hands its lane to its own review run (#2748, 2026-11-02).
 	chains := false
 	if kind == "build" {
 		planned = pyjson.New(
@@ -141,22 +133,18 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		)
 		switch decision := queue.DecisionOf(record); queue.Resumes(decision) {
 		case "answer":
-			// A trusted person answered its question (#3009): this build carries the answer out.
 			planned.Set("on_answer", decision)
 			planned.Set("previous_question", "")
 			planned.Set("answer_note", AnswerNote(decision))
 		case "default":
-			// Nobody answered its question in time (#2986): this build goes ahead on its default.
 			planned.Set("on_default", decision)
 			planned.Set("previous_question", "")
 			planned.Set("default_note", DefaultNote(decision))
 		}
 		written := issueplan.PlanOf(py.OrStr(thread.Get("body"), ""))
 		if written != "" && assignment.Action == "build" {
-			// A person may have edited the plan in the description: the builder starts from that.
 			planned.Set("plan_in_issue", written)
 		}
-		// Who rated it, for the planner's prompt and for deliver (#317 part 8).
 		by := record.Obj("difficulty_by")
 		planned.Set("rating", pyjson.New("difficulty", candidate.Difficulty,
 			"source", queue.RatingSource(names, record),
@@ -168,14 +156,12 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 				planned.Set("builders", SplitBuilders(candidate.Mode))
 			}
 			if candidate.Mode == "fullsend" {
-				// The parts its reconcile merges first: those that could not land (#505).
 				parked := []any{}
 				for _, b := range pyjson.List(py.Or(record.Get("parked"), nil)) {
 					parked = append(parked, py.Str(b))
 				}
 				planned.Set("parked", parked)
 				if planned.Truthy("children") {
-					// The parts its reconcile may send back to their builders (#2748).
 					planned.Set("send_backs", SendBackable(ctx, number))
 					planned.Set("send_back_cap", cfg.FullsendSendBacks)
 				}
@@ -187,7 +173,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			planned.Set("onto", py.Str(record.Get("onto")))
 			planned.Set("part_of", py.MustInt(py.Or(record.Get("part_of"), 0)))
 			if record.Truthy("sent_back") {
-				// Its tree's reconcile sent it back to its builder, with its findings (#2748).
 				planned.Set("sent_back", record.Get("sent_back"))
 			}
 		}
@@ -230,7 +215,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 				"and branch, reconciled against tests written from the spec. %s",
 				RunLink(cfg), assignment.Build.Describe(), startMessage(assignment, cfg, chains))
 		case assignment.Action == "plan" && assignment.InLane:
-			// In a lane of its own subscription (#2903): its build follows there, on the same model.
 			planned.Set("build_next", true)
 			message = fmt.Sprintf("Planning this now%s, on %s (`%s`), in a lane of `%s`: it is "+
 				"difficulty:%s. The plan goes into this issue's description, under **Plan**; then this "+
@@ -313,10 +297,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			decision := queue.DecisionOf(record)
 			switch queue.Resumes(decision) {
 			case "answer":
-				// A trusted person answered its question (#3009): this revision carries the answer out.
 				feedback += "\n\n" + AnswerNote(decision)
 			case "default":
-				// Nobody answered its question in time (#2986): this revision goes ahead on its default.
 				feedback += "\n\n" + DefaultNote(decision)
 			default:
 				decision = nil
@@ -350,17 +332,12 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 				planned.Set("on_"+queue.Resumes(decision), decision) // `on_answer` or `on_default`
 			}
 			if rerunsLeft >= 0 {
-				// The fix run runs the failing check first (#2948): a pass re-runs CI with no
-				// commit while the head has re-runs left (`ci_reruns`).
 				planned.Set("ci_reruns_left", rerunsLeft)
 			}
 			if candidate.TurnNext {
-				// Its turn came after it waited behind another pull request (#2948): a merge of `main`
-				// the harness settles, cleanly or with no conflict left, needs no builder.
 				planned.Set("turn", true)
 			}
 			if names[labelPR] && queue.Carries(record) {
-				// The work job tells its builder and reviewer; deliver decides from git alone.
 				planned.Set("cleared", queue.Cleared(record))
 				if assignment.Review != nil {
 					message += " The reviews had cleared it before `main` moved, so if this " +
@@ -379,7 +356,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 	planned.Set("routing", pyjson.ListOf(assignment.Notes))
 	planned.Set("assignment", assignment.Describe())
 	if kind == "build" || kind == "revise" || candidate.OwnReview {
-		// Verdict rounds the item already used in its current owner's hands (#725), across runs.
 		planned.Set("rounds_used", candidate.RoundsUsed)
 		planned.Set("round_tier", candidate.RoundTier)
 	}
@@ -394,21 +370,19 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 	}
 	if record.Truthy("session") && !candidate.OwnReview && !candidate.TurnNext && !planned.Has("on_default") &&
 		!planned.Has("on_answer") {
-		// The Claude session the item's last run kept, which a run on its subscription resumes
-		// (#2748): the record only; the work job fetches the sealed file itself. Not an own review
-		// run's: it reviews and fixes in fresh sessions, never its build's (#2903); nor a turn's
-		// resolution, a fresh session too (#2948); nor a go-ahead on a question's default (#2986), nor
-		// a run that carries a person's answer out (#3009).
+		// The Claude session the item's last run kept, which a run on its subscription resumes (#2748): the record
+		// only; the work job fetches the sealed file itself. Not an own review run's (fresh sessions, #2903), nor a
+		// turn's resolution (#2948), nor a go-ahead on a question's default (#2986), nor a run that carries a
+		// person's answer out (#3009).
 		planned.Set("session", record.Get("session"))
 	}
-	// Every earlier run on the item, for the work job to put in its worktree (#342).
 	journalOf := journal.Key(planned)
 	if journalOf == 0 {
 		journalOf = number
 	}
 	text := journal.Read(ctx.GH, journalOf, journal.ReadChars)
-	// And the handoffs people's Claude sessions left on the issue or its pull request (CLAUDE.md
-	// rule 14, #2748 section 10), which no session can write to the journal's branch.
+	// And the handoffs people's Claude sessions left on the issue or its pull request (CLAUDE.md rule 14, #2748
+	// section 10), which no session can write to the journal's branch.
 	if handoffs := journal.SessionHandoffs(ctx.GH, journal.TrustedAuthor(ctx.Trust), journalOf, number); handoffs != "" {
 		if text != "" {
 			text = strings.TrimRight(text, "\n") + "\n\n"
@@ -461,7 +435,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		}
 		handedOff := ""
 		if kind != "review" {
-			// The subscription that takes it up owns it (#2748); a held item waits no more.
 			was := queue.OwnerOf(state, number)
 			takeOver(state, number, provider.ID, assignment, ctx.Now())
 			why := recordOf(state, strconv.Itoa(queue.OwnerItem(state, number))).Str("owner_why")
@@ -471,13 +444,10 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			entry.Pop("hold")
 		}
 		if cfg.RecordsUsage() {
-			// What the run's row in the usage history reads at delivery (#2749): how long it was
-			// queued, the subscription its last run was on, and why it changed hands, if it did.
 			planned.Set(UsageFacts, pyjson.New("queued_at", candidate.QueuedAt,
 				"claimed_at", clock.ISO(ctx.Now()), "previous_provider", previous, "handed_off", handedOff))
 		}
 		if reserved := queue.OwnReviewOf(entry); candidate.OwnReview && reserved != nil {
-			// Its own review run takes it up (#2748): the lane its build reserved is this run's now.
 			reserved.Set("claimed", true).Set("claimed_at", clock.ISO(ctx.Now()))
 			entry.Pop("hold")
 		}
@@ -491,8 +461,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 	return planned
 }
 
-// SplitBuilders is who builds a split's sub-issues (#60): this bot for `split` and `fullsend`,
-// the other bot for `split-bot`.
+// SplitBuilders is who builds a split's sub-issues (#60): this bot for `split` and `fullsend`, the other bot
+// for `split-bot`.
 func SplitBuilders(mode string) string {
 	if mode == "split-bot" && len(Others) > 0 {
 		return fmt.Sprintf("%s (@%s)", Others[0].Name, Others[0].Login)
@@ -500,8 +470,8 @@ func SplitBuilders(mode string) string {
 	return "me"
 }
 
-// TreeText is the sub-issues an issue already has, for a split that closes its tree out: what
-// was done and what is still open. Fenced as data; "" when it has none.
+// TreeText is the sub-issues an issue already has, for a split that closes its tree out. Fenced as data; ""
+// when it has none.
 func TreeText(ctx *hctx.Context, number int) string {
 	var children []*pyjson.Object
 	if _, failed := herr.Catch[*herr.GitHubError](func() { children = ctx.GH.ListSubIssues(number) }); failed {
@@ -518,12 +488,11 @@ func TreeText(ctx *hctx.Context, number int) string {
 	return prompts.Data(strings.Join(lines, "\n"), fmt.Sprintf("The sub-issues #%d has already", number))
 }
 
-// SendBackable is the parts of fullsend tree `number` that its reconcile may send back to the
-// subscription that built each (#2748, section 2): every closed sub-issue the bot landed (or
-// parked) as a part of this tree (`part_of`, `onto`, `landed`), whose builder is on record
-// (`queue.PartBuilder`), and that was sent back fewer times than `fullsend_send_backs`.
-// `[{"part", "title", "built_by", "sent_backs"}]`, in the sub-issues' order; none when the cap is
-// 0 (Squishy's) or the sub-issues could not be read. Past the cap the reconcile fixes it itself.
+// SendBackable is the parts of fullsend tree `number` that its reconcile may send back to the subscription
+// that built each (#2748, section 2): every closed sub-issue the bot landed (or parked) as a part of this tree
+// (`part_of`, `onto`, `landed`), whose builder is on record (`queue.PartBuilder`), and that was sent back
+// fewer times than `fullsend_send_backs`. `[{"part", "title", "built_by", "sent_backs"}]`, in the sub-issues'
+// order; none when the cap is 0 or they could not be read.
 func SendBackable(ctx *hctx.Context, number int) []any {
 	out := []any{}
 	limit := ctx.Cfg.FullsendSendBacks
@@ -554,15 +523,15 @@ func SendBackable(ctx *hctx.Context, number int) []any {
 	return out
 }
 
-// CIEarlyNote is what a CI fix of a run the status loop stopped early is told of it (#2948): on the
-// pull request's head (`events.StopRedCI`) or on the merge queue's build (`events.EvacQueue`).
+// CIEarlyNote is what a CI fix of a run the status loop stopped early is told (#2948): on the pull request's
+// head (`events.StopRedCI`) or on the merge queue's build (`events.EvacQueue`).
 var CIEarlyNote = "The harness stopped this CI run early, once a required job had failed (#2948; on " +
 	"the merge queue's build, once the queue no longer held it): the rest of its jobs were cancelled, " +
 	"not failed, so only the failed ones are below, and the required checks that did not run yet run " +
 	"in full on whatever you push."
 
-// ciLogs is the tails of the failed jobs of one CI run, fenced as data; `early` is a run the status loop stopped once a required job had failed
-// (`events.StopRedCI`): its cancelled jobs say nothing, so only the failed ones are given.
+// ciLogs is the tails of the failed jobs of one CI run, fenced as data; `early` is a run the status loop
+// stopped once a required job had failed (`events.StopRedCI`): its cancelled jobs say nothing.
 func ciLogs(ctx *hctx.Context, runID any, early bool) string {
 	if !pyjson.Truthy(runID) {
 		return prompts.Data("(no CI run was recorded)", "CI failure")
@@ -576,8 +545,7 @@ func ciLogs(ctx *hctx.Context, runID any, early bool) string {
 		jobs = filter(ctx.GH.ListJobs(runID, false), func(j *pyjson.Object) bool {
 			return py.In(j.Get("conclusion"), red...)
 		})
-		// The failed first: a merge-queue build cancels the rest of its run once a required check
-		// failed (ci.yml's `queue-cancel-*`), and those cancelled jobs say nothing.
+		// The failed first: a merge-queue build cancels the rest of its run once a required check fails.
 		jobs = py.SortedBy(jobs, func(j *pyjson.Object) []any { return []any{eqStr(j.Get("conclusion"), "cancelled")} })
 	}); failed {
 		return prompts.Data(fmt.Sprintf("(could not read the CI run: %s)", exc.Error()), "CI failure")
@@ -607,11 +575,9 @@ func ciLogs(ctx *hctx.Context, runID any, early bool) string {
 	return prompts.Data(text, "CI run "+py.Str(runID))
 }
 
-// CILocalNote is what a CI fix of a pull request's own head is told to do first (#2948, the
-// owner's decision of 2026-11-03: no flake re-run before the fix; the fix run judges): run the
-// failing check itself. With re-runs of the head left (`ci_reruns`), a pass changes nothing and
-// says so, and CI runs again with no commit, which costs none of its CI fixes; with none left, a
-// pass is not enough.
+// CILocalNote is what a CI fix of a pull request's own head is told to do first (#2948: no flake re-run before
+// the fix): run the failing check itself. With re-runs of the head left (`ci_reruns`), a pass changes nothing
+// and says so, and CI runs again with no commit; with none left, a pass is not enough.
 func CILocalNote(rerunsLeft int) string {
 	first := "Before you change anything, run the failing check locally: the failed jobs' steps as " +
 		"`.github/workflows/ci.yml` runs them (CLAUDE.md's Commands name most of them), on this branch " +
@@ -629,14 +595,11 @@ func CILocalNote(rerunsLeft int) string {
 		"that. A revision that changes nothing counts as a CI fix that failed."
 }
 
-// Chains is whether the run `assignment` makes of `candidate` hands its lane to the change's own
-// review run (#2748, the owner's decision of 2026-11-02; `own_review_run`): a build or a revision
-// on a subscription with a reviewer of its own, of a bot pull request (a revision a person asked
-// for, an auditor's fix, a CI fix, a conflict), whose deliver opens or pushes the pull request and
-// reserves the lane for that run. A fullsend tree's reconcile (`reconcile`) chains as any hard
-// build does. Not a fullsend part (no review per part), a split (no pull request), a person's pull
-// request (its reviewer must be in the run), or a conflict on a cleared change, whose own run's
-// review carries its clearance (`deliver.Carry`).
+// Chains is whether the run `assignment` makes of `candidate` hands its lane to the change's own review run
+// (#2748; `own_review_run`): a build or a revision on a subscription with a reviewer of its own, of a bot pull
+// request, whose deliver opens or pushes the pull request and reserves the lane for that run. Not a fullsend
+// part, a split, a person's pull request (its reviewer must be in the run), or a conflict on a cleared change,
+// whose own run's review carries its clearance (`deliver.Carry`).
 func Chains(cfg *config.Config, candidate *queue.Candidate, assignment *Assignment, names map[string]bool,
 	record *pyjson.Object, reconcile bool) bool {
 	if !cfg.OwnReviewRun || assignment.Review == nil || candidate.Part {
@@ -654,8 +617,6 @@ func Chains(cfg *config.Config, candidate *queue.Candidate, assignment *Assignme
 	return false
 }
 
-// ownReviewPlan puts into an own review run's plan what its build left on the pull request's record
-// (`own_review`): the head it pushed, the checks it ran on it, who built it, and why it ran.
 func ownReviewPlan(planned *pyjson.Object, record *pyjson.Object) {
 	reserved := queue.OwnReviewOf(record)
 	planned.Set("own_review", true)
@@ -663,7 +624,5 @@ func ownReviewPlan(planned *pyjson.Object, record *pyjson.Object) {
 	planned.Set("built_gates", py.Or(reserved.Get("gates"), []any{}))
 	planned.Set("built_by", reserved.Str("provider"))
 	planned.Set("source", py.OrStr(reserved.Get("source"), "build"))
-	// The CI fixes the pull request has had (#2948): its final check fixes red CI in the run only
-	// while they are not used up (`max_failures`).
 	planned.Set("ci_fixes", py.MustInt(py.Or(record.Get("ci_fixes"), 0)))
 }

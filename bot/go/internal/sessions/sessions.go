@@ -1,23 +1,20 @@
 // Package sessions keeps a Claude run's own Claude Code session for the next run of its item on
 // the same subscription (#2748, section 9).
 //
-// Claude Code files every session of a `claude --print` call under its config directory, as
-// `projects/<the working directory, every character but a letter or digit made ->/<id>.jsonl`
-// (with whatever it keeps beside it in `<id>/`), and resumes one headless with `--resume <id>`.
-// A runner is thrown away after its job, so the model job packs the last builder's (or a cut-off
-// planner's) session, redacted, gzipped and sealed under the subscription's own vault key
-// (`vault.SealBlob`), into `session.enc` in its output: it holds every tool output of the run, so
-// it never leaves the job readable. The job's `work` artifact carries it (for its retention, 14
-// days in bot-night.yml), and that artifact is the store: nothing session-sized is ever committed.
-// `deliver`, which holds the bot's token but no key, checks its shape and records only a pointer
-// in the item's state (`session`: the run and artifact that hold it, and what it is), and clears
-// the pointer when the item closes or a run of it on another subscription delivers. The next run
-// on the same subscription downloads that artifact (`actions: read`), takes `session.enc` alone out
-// of it, restores the session to the same path and resumes it; if anything fails (the artifact
-// expired among the reasons) it goes on as before, in a fresh session that reads the handoff.
+// Claude Code files every session of a `claude --print` call under its config directory
+// (`projects/<working directory, non-alphanumerics made ->/<id>.jsonl`) and resumes one headless
+// with `--resume <id>`. A runner is thrown away after its job, so the model job packs the last
+// builder's (or a cut-off planner's) session, redacted, gzipped and sealed under the subscription's
+// own vault key (`vault.SealBlob`), into `session.enc` in the job's `work` artifact (14 days in
+// bot-night.yml), which is the store: it holds every tool output of the run, so it never leaves the
+// job readable, and nothing session-sized is ever committed. `deliver`, which holds the bot's token
+// but no key, checks its shape and records only a pointer in the item's state (`session`), cleared
+// when the item closes or a run of it on another subscription delivers. The next run on the same
+// subscription downloads that artifact, restores the session to the same path and resumes it; if
+// anything fails it goes on in a fresh session that reads the handoff.
 //
-// Only Claude resumes for now. Codex (`codex exec resume`), Muse and agy would each need their own
-// capture and resume flag: `work.NewSessions` and each backend's `Argv` are where they go.
+// Only Claude resumes for now: `work.NewSessions` and each backend's `Argv` are where Codex, Muse
+// and agy would go.
 package sessions
 
 import (
@@ -46,36 +43,33 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/vault"
 )
 
-// OutFile is the sealed session in the model job's output directory, which the `work` artifact
-// carries beside `result.json` and `vault.enc`, and the one entry taken out of that artifact.
+// OutFile is the sealed session in the model job's output directory, and the one entry taken out of
+// the `work` artifact.
 var OutFile = "session.enc"
 
-// Artifact is the model job's upload that holds it (bot-night.yml's and squishy-run.yml's `work`,
-// `controller.WorkArtifact`).
+// Artifact is the model job's upload that holds it (`controller.WorkArtifact`).
 var Artifact = "work"
 
-// LegacyDir is where an earlier draft of this kept sessions on the state branch, which no run
-// reads and the daily prune deletes.
+// LegacyDir is where an earlier draft kept sessions on the state branch; no run reads it and the
+// daily prune deletes it.
 var LegacyDir = "sessions"
 
-// MaxBytes caps a sealed session, in characters of its text: one over it is not kept (the run's
-// log and journal say so), and an artifact's `session.enc` over it is not taken out.
+// MaxBytes caps a sealed session, in characters of its text: one over it is not kept, and an
+// artifact's `session.enc` over it is not taken out.
 var MaxBytes = 4_000_000
 
-// ArtifactMaxBytes caps the artifact the next run downloads to take the session out of (its
-// bundle and its transcripts come with it).
+// ArtifactMaxBytes caps the artifact the next run downloads to take the session out of.
 var ArtifactMaxBytes = 500_000_000
 
 // UnpackedMaxBytes caps what a sealed session may unpack to.
 var UnpackedMaxBytes int64 = 200_000_000
 
-// Kinds are the sessions a run keeps and resumes: a builder's (its first pass, a fix, a
-// revision) and a planner's that keeps a draft. Reviews, self checks, splits and surveys run in a
-// fresh session by design and are never kept.
+// Kinds are the sessions a run keeps and resumes: a builder's and a planner's that keeps a draft.
+// Reviews, self checks, splits and surveys run in a fresh session by design.
 var Kinds = []string{"build", "plan"}
 
-// Families are the Claude model families: a session resumes only on its own family, whose
-// prompt cache it can use.
+// Families are the Claude model families: a session resumes only on its own family, whose prompt
+// cache it can use.
 var Families = []string{"opus", "sonnet", "haiku"}
 
 // Family is a model's family (`opus` for `opus` and `claude-opus-4-7`), or its own name lowered.
@@ -91,7 +85,6 @@ func Family(model string) string {
 
 var nonAlnum = regexp.MustCompile(`[^A-Za-z0-9]`)
 
-// Project is the directory Claude Code files the sessions of a call in `cwd` under.
 func Project(cwd string) string {
 	return nonAlnum.ReplaceAllString(cwd, "-")
 }
@@ -103,23 +96,19 @@ var (
 	validCwd     = regexp.MustCompile(`^/[A-Za-z0-9._/-]{0,500}$`)
 )
 
-// ValidCwd is whether `path` can be the working directory a kept session ran in: an absolute
-// path of plain characters, since a resumed session is told it.
+// ValidCwd is whether `path` can be the working directory a kept session ran in: an absolute path
+// of plain characters.
 func ValidCwd(path string) bool { return validCwd.MatchString(path) }
 
 // ValidID is whether `id` can be a session id: it names a file, so nothing that is not one passes.
 func ValidID(id string) bool { return validID.MatchString(id) }
 
-// ValidProject is whether `name` can be a project directory Claude Code made.
 func ValidProject(name string) bool { return validProject.MatchString(name) }
 
-// ValidHead is whether `sha` is a full commit sha, or "" for none.
 func ValidHead(sha string) bool { return sha == "" || validHead.MatchString(sha) }
 
-// projects is the directory Claude Code files every project's sessions in.
 func projects(configDir string) string { return filepath.Join(configDir, "projects") }
 
-// Transcript is where session `id` of `project` lives under `configDir`.
 func Transcript(configDir, project, id string) string {
 	return filepath.Join(projects(configDir), project, id+".jsonl")
 }
@@ -138,8 +127,7 @@ func Find(configDir, id string) string {
 }
 
 // Pack is session `id` of `project` as a gzipped tar: its transcript and what Claude Code keeps
-// beside it in `<id>/`, but not its subagents' own transcripts (`<id>/subagents/`, which resuming
-// does not read), each file redacted.
+// beside it in `<id>/`, but not its subagents' transcripts, each file redacted.
 func Pack(configDir, project, id string) ([]byte, error) {
 	dir := filepath.Join(projects(configDir), project)
 	names := []string{id + ".jsonl"}
@@ -240,8 +228,7 @@ func Unpack(data []byte, configDir, project, id string) error {
 	return nil
 }
 
-// Seal is session `id` of `project` packed and sealed under `secret`, at most MaxBytes long; a
-// larger one is a *vault.TooLarge.
+// Seal is session `id` of `project` packed and sealed under `secret`, at most MaxBytes long.
 func Seal(configDir, project, id, secret string) (string, error) {
 	data, err := Pack(configDir, project, id)
 	if err != nil {
@@ -250,8 +237,7 @@ func Seal(configDir, project, id, secret string) (string, error) {
 	return vault.SealBlob(data, secret, MaxBytes)
 }
 
-// Restore opens a sealed session with `secret` and unpacks it into `project` under `configDir`,
-// where `claude --resume <id>` run in that project's working directory finds it.
+// Restore opens a sealed session and unpacks it into `project` under `configDir`.
 func Restore(sealed, secret, configDir, project, id string) error {
 	data, err := vault.OpenBlob(sealed, secret, MaxBytes)
 	if err != nil {
@@ -259,8 +245,6 @@ func Restore(sealed, secret, configDir, project, id string) error {
 	}
 	return Unpack(data, configDir, project, id)
 }
-
-// ------------------------------------------------------------------ the run's artifact
 
 // WorkArtifact is the newest `work` artifact among a run's that has not expired, or nil.
 func WorkArtifact(artifacts []*pyjson.Object) *pyjson.Object {
@@ -278,8 +262,8 @@ func WorkArtifact(artifacts []*pyjson.Object) *pyjson.Object {
 	return found
 }
 
-// FromZip is the sealed session in an artifact's zip: its `session.enc` and nothing else, at most
-// MaxBytes long. A zip with an entry outside it (an absolute path, `..`) is refused whole.
+// FromZip is the sealed session in an artifact's zip: its `session.enc` and nothing else. A zip
+// with an entry outside it (an absolute path, `..`) is refused whole.
 func FromZip(data []byte) (string, error) {
 	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
@@ -323,8 +307,7 @@ func FromZip(data []byte) (string, error) {
 
 // Fetch is the sealed session a kept record points at, out of its run's `work` artifact
 // (`GET /actions/artifacts/<id>/zip`, which needs `actions: read`). Its error says why it could
-// not be had: a record with no run, an artifact expired or deleted (404, 410), a download that
-// failed, or an artifact that does not hold one.
+// not be had.
 func Fetch(client gh.Client, record *pyjson.Object) (string, error) {
 	run := py.Str(py.Or(record.Get("run"), ""))
 	if !py.IsDecimal(run) {
@@ -365,10 +348,7 @@ func Fetch(client gh.Client, record *pyjson.Object) (string, error) {
 	return FromZip(data)
 }
 
-// ------------------------------------------------------------------ the pointer in the state
-
-// Remove clears item `number`'s kept session in `state` (its pointer: the session itself is its
-// run's artifact, which expires by itself). Whether there was one. For a store update.
+// Remove clears item `number`'s kept session pointer in `state`, and says whether there was one.
 func Remove(s *pyjson.Object, number int) bool {
 	record := s.Obj("items").Obj(strconv.Itoa(number))
 	if !record.Has("session") {
@@ -379,7 +359,6 @@ func Remove(s *pyjson.Object, number int) bool {
 }
 
 // DropItem clears the session kept for item `number`: the item closed, or its work moved on.
-// Returns what it did, for a log; nothing here raises.
 func DropItem(ctx *hctx.Context, number int, why string) []string {
 	notes := []string{}
 	if exc := herr.Try(func() {
@@ -398,10 +377,9 @@ func DropItem(ctx *hctx.Context, number int, why string) []string {
 	return notes
 }
 
-// Prune, once a day with the state file's own prune: clear the kept session of every item that
-// closed (`open` holds the open items' numbers; each other one is asked first), and delete any
-// session file an earlier draft left on the state branch (`LegacyDir`), which no run reads.
-// Returns what it did; nothing here raises.
+// Prune, once a day with the state file's own prune, clears the kept session of every item that
+// closed (`open` holds the open items' numbers; each other one is asked first), and deletes any
+// session file an earlier draft left on the state branch (`LegacyDir`).
 func Prune(ctx *hctx.Context, open map[int]bool) []string {
 	notes := []string{}
 	if exc := herr.Try(func() {

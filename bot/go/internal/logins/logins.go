@@ -9,8 +9,7 @@
 //
 // A **secret** login: the workflow hands the model job one secret, its provider's, as
 // `HARNESS_PROVIDER_SECRET`. `prepare` turns it into what that CLI reads, under a private directory
-// outside every worktree, and returns the environment the CLI needs; the CLI's own home stays
-// untouched.
+// outside every worktree, and returns the environment the CLI needs.
 //
 // | CLI | The secret holds | Written as |
 // |---|---|---|
@@ -42,39 +41,34 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/vault"
 )
 
-// FileHints is FILE_HINTS: what a secret must look like for each CLI that takes a login file, for
-// the error a person reads.
+// FileHints is what a secret must look like for each CLI that takes a login file, for the error a
+// person reads.
 var FileHints = map[string]string{
 	"codex": "the contents of ~/.codex/auth.json after `codex login` (Sign in with ChatGPT)",
 	"muse":  "the contents of ~/.config/muse/auth.json after `muse login`, or a META_API_KEY",
 }
 
-// CLIEnv is CLI_ENV: environment each CLI gets on top of its login, either way.
+// CLIEnv is the environment each CLI gets on top of its login, either way.
 var CLIEnv = map[string]map[string]string{
 	"muse": {"MUSE_NO_AUTO_UPDATE": "1"},
 }
 
-// Login is logins.Login.
 type Login struct {
 	Provider string
 	CLI      string
 	Home     string
 	Env      map[string]string
-	// Files are the files that make the login, by name (each value a path string): what `seal`
-	// keeps when the CLI changes them.
-	Files   *pyjson.Object    // default: field(default_factory=dict)
-	Initial map[string]string // default: field(default_factory=dict, repr=False)
-	Secret  string            // default: field(default="", repr=False)
+	// Files are the files that make the login, by name: what `seal` keeps when the CLI changes them.
+	Files   *pyjson.Object
+	Initial map[string]string
+	Secret  string
 }
 
-// newLogin is Login(provider, cli, home, env, secret=secret), its other fields at their defaults.
 func newLogin(provider, cli, home string, env map[string]string, secret string) *Login {
 	return &Login{Provider: provider, CLI: cli, Home: home, Env: env, Files: pyjson.New(),
 		Initial: map[string]string{}, Secret: secret}
 }
 
-// jsonText is _json_text: the secret as JSON text: as pasted, or base64-decoded. False when it is
-// neither.
 func jsonText(secret string) (string, bool) {
 	text := strings.TrimSpace(secret)
 	candidates := []string{text}
@@ -91,9 +85,6 @@ func jsonText(secret string) (string, bool) {
 	return "", false
 }
 
-// b64decode is base64.b64decode(text, validate=True).decode("utf-8"): the standard alphabet with
-// its padding and nothing else (Go's decoder would skip a line break; Python's refuses it), and
-// the bytes valid UTF-8.
 func b64decode(text string) (string, bool) {
 	if strings.ContainsAny(text, "\r\n") {
 		return "", false
@@ -105,7 +96,6 @@ func b64decode(text string) (string, bool) {
 	return string(data), true
 }
 
-// leaves is _leaves: every string inside a JSON document: the tokens a transcript must never show.
 func leaves(text string) []string {
 	found := []string{}
 	var walk func(node any)
@@ -130,15 +120,12 @@ func leaves(text string) []string {
 	return found
 }
 
-// write is _write.
 func write(path string, text string) {
 	mkdir(filepath.Dir(path), 0o700)
 	herr.Must(os.WriteFile(path, []byte(text), 0o666))
 	herr.Must(os.Chmod(path, 0o600))
 }
 
-// mkdir is Path.mkdir(parents=True, exist_ok=True, mode=mode): the missing parents with the
-// default permissions (as `mkdir -p` makes them), only the directory itself with `mode`.
 func mkdir(dir string, mode os.FileMode) {
 	herr.Must(os.MkdirAll(filepath.Dir(dir), 0o777))
 	if err := os.Mkdir(dir, mode); err != nil {
@@ -148,7 +135,6 @@ func mkdir(dir string, mode os.FileMode) {
 	}
 }
 
-// readText is Path.read_text(encoding="utf-8"): strict UTF-8, with universal newlines.
 func readText(path string) string {
 	data, err := os.ReadFile(path)
 	herr.Must(err)
@@ -158,14 +144,13 @@ func readText(path string) string {
 	return py.Universal(string(data))
 }
 
-// isFile is Path.is_file().
 func isFile(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.Mode().IsRegular()
 }
 
-// Prepare writes `provider`'s login under `home`, or for a machine login, only its environment.
-// Raises `LoginError` when the secret is unusable.
+// Prepare writes `provider`'s login under `home`, or for a machine login, only its environment. It
+// raises `LoginError` when the secret is unusable.
 func Prepare(provider *providers.Provider, secret string, vaultText string, home string) *Login {
 	if provider.Login == "machine" {
 		env := map[string]string{}
@@ -239,7 +224,6 @@ func Prepare(provider *providers.Provider, secret string, vaultText string, home
 	return login
 }
 
-// Install is _install.
 func Install(login *Login, name string, path string, saved map[string]string, secret string) {
 	text := saved[name]
 	if text == "" {
@@ -254,7 +238,6 @@ func Install(login *Login, name string, path string, saved map[string]string, se
 	login.Initial[name] = text
 }
 
-// fileHint is FILE_HINTS[cli], which raises KeyError for a CLI with none.
 func fileHint(cli string) string {
 	hint, ok := FileHints[cli]
 	if !ok {
@@ -263,8 +246,7 @@ func fileHint(cli string) string {
 	return hint
 }
 
-// Seal is the login's files sealed for the vault when the CLI changed them during the job, else
-// None ("": nothing new to keep).
+// Seal is the login's files sealed for the vault when the CLI changed them during the job, else "".
 func Seal(login *Login) string {
 	current := pyjson.New()
 	login.Files.Items(func(name string, path any) bool {
@@ -288,7 +270,6 @@ func Seal(login *Login) string {
 	return sealed
 }
 
-// same is `current == initial` between two dicts of text.
 func same(current *pyjson.Object, initial map[string]string) bool {
 	if current.Len() != len(initial) {
 		return false

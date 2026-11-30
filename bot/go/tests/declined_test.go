@@ -1,6 +1,6 @@
 // #797: a survey once lanes stand spare (since #3659, `suggestions.spare_lanes` of them, at one
 // sweep tick and the next), and a log of the suggestions that came to nothing, which no survey
-// offers again. (bot/tests/test_declined.py)
+// offers again (bot/tests/test_declined.py).
 package tests
 
 import (
@@ -19,7 +19,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// declinedSurvey is survey(*titles): a survey call that suggests `titles`.
 func declinedSurvey(titles ...string) *runner.FakeRunner {
 	items := []string{}
 	for _, title := range titles {
@@ -29,20 +28,16 @@ func declinedSurvey(titles ...string) *runner.FakeRunner {
 	return runner.NewFakeRunner(map[string][]runner.Handler{"suggest": {workReviewer(text)}})
 }
 
-// declinedPlanRunner is FakeRunner({"plan": lambda r: RunResult(True, text)}).
 func declinedPlanRunner(text string) *runner.FakeRunner {
 	return runner.NewFakeRunner(map[string][]runner.Handler{"plan": {workReviewer(text)}})
 }
 
-// ---------------------------------------------------------------------------- IdleTests
-
 func TestDeclined_QueuedWorkThatWaitsForAnotherSubscriptionNoLongerStopsASurvey(t *testing.T) {
 	// By day only Muse is free, and a hard item needs a strong model: Muse has nothing it can
-	// start, so its lanes are spare (its four and the two it fills while gpt and agy are off: the
-	// night box's six), though the queue is not empty. Muse's seat is medium, and a survey runs
-	// on Opus alone (#5337), so none starts there; forced, it does. Six spare lanes start a
-	// survey in each of the five areas (#4026), so the first takes a fifth of the ten
-	// suggestions' room.
+	// start, so its lanes are spare (its four and the two it fills while gpt and agy are off),
+	// though the queue is not empty. Muse's seat is medium, and a survey runs on Opus alone (#5337),
+	// so none starts there; forced, it does. Six spare lanes start a survey in each of the five
+	// areas (#4026), so the first takes a fifth of the ten suggestions' room.
 	h := ratingDayHarness(t, "muse")
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:hard"}})
 	look := plan.Peek_(h.ctx, false, nil, "auto")
@@ -55,8 +50,8 @@ func TestDeclined_QueuedWorkThatWaitsForAnotherSubscriptionNoLongerStopsASurvey(
 		[]any{"suggest", "muse", 2})
 }
 
-// A survey claimed before #4026 (`suggest.provider`, lane 0) was given all the room there was, so
-// no other starts while it runs, unless forced.
+// A survey claimed before #4026 (`suggest.provider`, lane 0) was given all the room there was,
+// so no other starts while it runs, unless forced.
 func TestDeclined_NoSecondSurveyWhileOneRuns(t *testing.T) {
 	h := newFlowHarness(t)
 	testsupport.IdleFor(h.ctx, 45)
@@ -92,8 +87,6 @@ func TestDeclined_AnUnfinishedSurveyGivesTheClockBack(t *testing.T) {
 	assertEqual(t, h.ctx.Store.Load().Obj("suggest").Get("idle_since"), before)
 }
 
-// ---------------------------------------------------------------------------- LogTests
-
 func TestDeclined_ARejectVoteIsLogged(t *testing.T) {
 	h := newFlowHarness(t)
 	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
@@ -109,7 +102,6 @@ func TestDeclined_ARejectVoteIsLogged(t *testing.T) {
 func TestDeclined_TheSurveyReadsEveryOneAndARepeatIsNotOpened(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll}) // every account's lanes spare
 	h.ctx.Cfg.AutoApprove.Votes = true                     // a test of people's votes, which #5483 turned off
-	// Closed by hand long ago (#777's way), and rejected by a vote.
 	h.gh.AddIssue(30, fakes.Issue{Title: "Architecture: a fuzz monitor for piles", State: "closed",
 		Labels: []string{config.LabelSuggestion}})
 	h.gh.Threads.Item(30).Set("state_reason", "not_planned")

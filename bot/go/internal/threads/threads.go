@@ -23,18 +23,13 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// MAX_CHARS
 var MaxChars int = 60000
 
-// key is `entry[k]`: a KeyError when the entry is no object holding it.
 func key(entry any, k string) any { return py.Item(pyjson.Obj(entry), k) }
 
-// closes is `_CLOSES.search(text)` and its group 1:
-// `(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b`.
 func closes(text string) (int, bool) {
 	rs := []rune(text)
 	sOrD := func(i int) bool { return i < len(rs) && (py.FoldEq(rs[i], 's') || py.FoldEq(rs[i], 'd')) }
-	// Each alternative's ends, the optional part taken first.
 	stems := []func(p int) []int{
 		func(p int) []int { // close[sd]?
 			end, ok := py.FoldAt(rs, p, "close")
@@ -67,7 +62,6 @@ func closes(text string) (int, bool) {
 			return []int{end}
 		},
 	}
-	// \s+#(\d+)\b after a stem ending at e.
 	rest := func(e int) (int, bool) {
 		i := e
 		for i < len(rs) && py.IsSpace(rs[i]) {
@@ -108,8 +102,7 @@ func isBot(entry *pyjson.Object, botLogin string) bool {
 
 func trusted(entry *pyjson.Object, tr *trust.Trust) bool {
 	user := entry.Obj("user")
-	// Trust.level reads the id as int(user_id), and only against a line that pins one; GitHub's
-	// ids are numbers.
+	// Trust.level reads the id as int(user_id), and only against a line that pins one.
 	var userID *int
 	if n, ok := pyjson.AsInt(user.Get("id")); ok {
 		userID = &n
@@ -125,7 +118,6 @@ func clip(text string) string {
 	return py.SliceTo(text, MaxChars) + "\n\n(cut here: too long)"
 }
 
-// IssueThread is threads.issue_thread.
 func IssueThread(gh gh.Client, trust *trust.Trust, number int, botLogin string) string {
 	issue := gh.GetIssue(number)
 	author := py.Str(issue.Obj("user").GetOr("login", "?"))
@@ -154,7 +146,6 @@ func IssueThread(gh gh.Client, trust *trust.Trust, number int, botLogin string) 
 	return prompts.Data(clip(strings.Join(parts, "\n")), fmt.Sprintf("Issue #%d", number))
 }
 
-// LinkedIssue is threads.linked_issue: the issue the pull request's body says it closes, or nil.
 func LinkedIssue(pull *pyjson.Object) *int {
 	if n, ok := closes(py.OrStr(pull.Get("body"), "")); ok {
 		return &n
@@ -162,7 +153,6 @@ func LinkedIssue(pull *pyjson.Object) *int {
 	return nil
 }
 
-// PullText is threads.pull_text.
 func PullText(pull *pyjson.Object) string {
 	body := py.OrStr(pull.Get("body"), "")
 	if body == "" {
@@ -173,12 +163,11 @@ func PullText(pull *pyjson.Object) string {
 	return prompts.Data(clip(text), fmt.Sprintf("Pull request #%s", py.Str(pull.Get("number"))))
 }
 
-// NO_FEEDBACK: what `pull_feedback` says when no trusted person wrote anything new
-// (`work.Worker._merge_only`).
+// NO_FEEDBACK: what `pull_feedback` says when no trusted person wrote anything new.
 var NoFeedback string = "(no new comments from trusted people)"
 
-// `text` is what `pull_feedback` gives #`number` when nobody trusted wrote anything new (or
-// nothing at all): equal to it, never merely holding its words, which a comment could quote.
+// `text` is what `pull_feedback` gives when nobody trusted wrote anything new: equal to it, never
+// merely holding its words, which a comment could quote.
 func NoFeedback_(text string, number int) bool {
 	return py.Strip(text) == "" ||
 		py.Strip(text) == py.Strip(prompts.Data(NoFeedback, fmt.Sprintf("Feedback on #%d", number)))
@@ -195,7 +184,6 @@ func PullFeedback(gh gh.Client, trust *trust.Trust, number int, botLogin string,
 	cutoff := clock.ParseISO(since)
 	var entries []entry
 	if issue != nil && *issue != 0 {
-		// The PR's own feedback still goes through whatever this raises.
 		herr.Try(func() {
 			for _, comment := range gh.ListComments(*issue, 300) {
 				at := clock.ParseISO(py.OrStr(comment.Get("created_at"), ""))

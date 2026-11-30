@@ -28,7 +28,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/trust"
 )
 
-// Root = config_mod.REPO_ROOT
 var Root = config.RepoRoot
 
 // 2026-09-30 03:00 UTC is 22:00 CDT on the 29th: inside the night window.
@@ -37,38 +36,32 @@ var Night = time.Date(2026, 9, 30, 3, 0, 0, 0, time.UTC)
 // 2026-09-29 17:00 UTC is 12:00 CDT: outside it.
 var Day = time.Date(2026, 9, 29, 17, 0, 0, 0, time.UTC)
 
-// Only the first Claude account's secret is set, as before there were several subscriptions;
-// tests of the others set `HARNESS_SECRETS_SET` themselves.
+// Only the first Claude account's secret is set; tests of the others set `HARNESS_SECRETS_SET`.
 var TestEnv = map[string]string{"GITHUB_RUN_ID": "777", "GITHUB_REPOSITORY": "jgoetzmann/JackiOh",
 	"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN"}
 
-// RawConfig is `.harness/config.json`'s JSON.
 func RawConfig() *pyjson.Object {
 	return loadObject(filepath.Join(Root, config.ConfigPath))
 }
 
-// RawProviders is `.harness/providers.json`'s JSON.
 func RawProviders() *pyjson.Object {
 	return loadObject(filepath.Join(Root, providers.ProvidersPath))
 }
 
-// A weak subscription for the tests alone (#2129): no committed one is weak any more, and since
-// `difficulty:easy` went (#2748) a weak seat takes no work, which the tests hold it to. It is what
-// the weak seat was: on the machine, any hour, no caps, six lanes, last in the usage order, its
-// builds checking themselves (`self_check`).
+// A weak subscription for the tests alone (#2129): no committed one is weak any more, and a weak
+// seat takes no work since `difficulty:easy` went (#2748). On the machine, any hour, no caps, six
+// lanes, last in the usage order, its builds checking themselves (`self_check`).
 var Weak = "lite"
 
-// WeakModel = "lite-1"
 var WeakModel = "lite-1"
 
-// WeakProvider is the weak subscription's entry in providers.json.
 var WeakProvider = pyjson.New(
 	"note", "The tests' weak subscription (tests/support.py).", "enabled", true, "cli", "codex",
 	"family", "lite", "model", WeakModel, "effort", "", "tier", "weak", "self_check", true,
 	"login", "machine", "runs_on", "night-vm-"+Weak, "lanes", 6,
 	"schedule", pyjson.New("mode", "always"), "limits", pyjson.New("mode", "none"), "quiet_check", false)
 
-// `raw` (providers.json's JSON) with the tests' weak subscription (`WEAK`), last in the usage
+// WithWeak is `raw` (providers.json's JSON) with the tests' weak subscription, last in the usage
 // order, its model the weak tier's.
 func WithWeak(raw *pyjson.Object) *pyjson.Object {
 	pyjson.Obj(item(raw, "providers")).Set(Weak, pyjson.DeepCopy(WeakProvider))
@@ -77,12 +70,10 @@ func WithWeak(raw *pyjson.Object) *pyjson.Object {
 	return raw
 }
 
-// The machine subscriptions the tests switch on by default: no secret switches them on or off.
-// The weak one (`WEAK`, behind them in `priority`) is named by the tests about it, so the tests
-// of the others stay about them.
+// The machine subscriptions the tests switch on by default: no secret switches them on or off. The
+// weak one is named by the tests about it.
 var Machine = []string{"gpt", "agy", "muse"}
 
-// Every subscription logged in on the machine, the weak one's included.
 var AllMachine = allMachine()
 
 func allMachine() []string {
@@ -99,8 +90,7 @@ func allMachine() []string {
 // The hours every Claude account has in tests unless a test asks for the committed ones.
 var NightWindow = pyjson.New("mode", "window", "start", "21:00", "end", "07:00")
 
-// Config is MakeConfig's keyword arguments, and TestPool's (Machine, CommittedHours and the plan
-// lanes); a zero field is the default.
+// Config is MakeConfig's and TestPool's options; a zero field is the default.
 type Config struct {
 	Root           string            // root = None: Root
 	Env            map[string]string // env = None
@@ -119,19 +109,15 @@ func (o Config) planLanes() *int {
 	return &o.PlanLanes
 }
 
-// The committed subscriptions and the tests' weak one (`WEAK`), with the machine's
-// (`"login": "machine"`) switched off
-// unless named in `machine`, and on when named. A machine login has no secret to be missing, so it counts as set
-// up in every run; tests start, as before the machine, with only the subscriptions whose
-// secrets `HARNESS_SECRETS_SET` names.
+// TestPool is the committed subscriptions and the tests' weak one (`WEAK`), with the machine's
+// switched off unless named in `machine`. A machine login has no secret to be missing, so it counts
+// as set up in every run; tests start with only the subscriptions whose secrets
+// `HARNESS_SECRETS_SET` names.
 //
 // Every Claude account keeps to the night window, whatever hours the owner commits for it
-// (`claude-3` runs all day), so a test of the other subscriptions by day stays about them;
-// `committed_hours` keeps the committed ones.
-//
-// The planning lane (`plan_lanes`) is off, so a test of building finds the builder planning in
-// its own run as before; a test of the Needs plan stage turns it on (`plan_lanes=None` keeps the
-// committed number).
+// (`claude-3` runs all day); `committed_hours` keeps the committed ones. The planning lane
+// (`plan_lanes`) is off, so a test of building finds the builder planning in its own run; a test
+// of the Needs plan stage turns it on (`plan_lanes=None` keeps the committed number).
 func TestPool(opts ...Config) *providers.Pool {
 	o := one(opts, "TestPool")
 	if o.Root != "" || o.Env != nil || o.Overrides != nil {
@@ -148,8 +134,7 @@ func testPool(machine []string, committedHours bool, planLanes *int) *providers.
 	pyjson.Obj(item(raw, "providers")).Items(func(name string, p any) bool {
 		provider := pyjson.Obj(p)
 		if pyjson.Equal(provider.Get("login"), "machine") {
-			// Named ones are on whatever the owner commits, so a test of a machine subscription
-			// stays about it.
+			// Named ones are on whatever the owner commits, so a test of a machine subscription stays about it.
 			provider.Set("enabled", slices.Contains(machine, name))
 		}
 		if pyjson.Equal(provider.Get("cli"), "claude") && !committedHours {
@@ -161,8 +146,8 @@ func testPool(machine []string, committedHours bool, planLanes *int) *providers.
 	return providers.Parse(raw)
 }
 
-// `cfg` with other run limits, for a test about lanes filling up. `machineParallel` defaults to
-// `maxParallel`.
+// WithLanes is `cfg` with other run limits, for a test about lanes filling up. `machineParallel`
+// defaults to `maxParallel`.
 func WithLanes(cfg *config.Config, maxParallel int, machineParallel ...int) *config.Config {
 	machine := optional(machineParallel, "WithLanes", maxParallel)
 	pool := *cfg.Pool
@@ -172,14 +157,13 @@ func WithLanes(cfg *config.Config, maxParallel int, machineParallel ...int) *con
 	return &replaced
 }
 
-// `provider` logged in from a secret on GitHub's runners instead of on the machine.
+// SecretLogin is `provider` logged in from a secret on GitHub's runners instead of the machine.
 func SecretLogin(provider *providers.Provider, secret string) *providers.Provider {
 	replaced := *provider
 	replaced.Login, replaced.Secret, replaced.RunsOn = "secret", secret, "ubuntu-latest"
 	return &replaced
 }
 
-// MakeConfig is the committed config with Config's changes, parsed with TestEnv and TestPool.
 func MakeConfig(opts ...Config) *config.Config {
 	o := one(opts, "MakeConfig")
 	raw := RawConfig()
@@ -198,19 +182,16 @@ type Clock struct {
 	At time.Time
 }
 
-// NewClock is Clock(at=NIGHT).
 func NewClock(at ...time.Time) *Clock {
 	return &Clock{At: optional(at, "NewClock", Night)}
 }
 
-// Call is Clock.__call__: the time it reads.
 func (c *Clock) Call() time.Time { return c.At }
 
-// clocks is the Clock behind each context MakeCtx built, for ClockOf.
 var clocks sync.Map
 
-// ClockOf is `ctx.clock_fn` of a context MakeCtx built, the Clock a test moves:
-// `ctx.clock_fn.at = DAY` is `ClockOf(ctx).At = Day`. hctx.Context holds only the func.
+// ClockOf is `ctx.clock_fn` of a context MakeCtx built, the Clock a test moves
+// (`ClockOf(ctx).At = Day`).
 func ClockOf(ctx *hctx.Context) *Clock {
 	found, _ := clocks.Load(ctx)
 	c, ok := found.(*Clock)
@@ -220,7 +201,6 @@ func ClockOf(ctx *hctx.Context) *Clock {
 	return c
 }
 
-// Ctx is MakeCtx's keyword arguments; a zero field is the default.
 type Ctx struct {
 	At        time.Time      // at = NIGHT (the zero time is Night)
 	Cfg       *config.Config // cfg = None: MakeConfig()
@@ -259,8 +239,8 @@ func MakeCtx(gh *fakes.FakeGitHub, opts ...Ctx) *hctx.Context {
 	return ctx
 }
 
-// Lanes have stood spare with nothing to start for `minutes` (#797, #3659; default 31): a survey
-// is due once that is `suggestions.idle_minutes` (0) or more and they are spare still.
+// IdleFor makes lanes stand spare with nothing to start for `minutes` (#797, #3659; default 31): a
+// survey is due once that is `suggestions.idle_minutes` or more.
 func IdleFor(ctx *hctx.Context, minutes ...int) {
 	m := optional(minutes, "IdleFor", 31)
 	ctx.Store.Update(func(s *pyjson.Object) any {
@@ -269,12 +249,8 @@ func IdleFor(ctx *hctx.Context, minutes ...int) {
 	}, "state")
 }
 
-// ---------------------------------------------------------------------------- helpers
-
-// sleep is time.sleep, StateStore's default.
 func sleep(seconds float64) { time.Sleep(time.Duration(seconds * float64(time.Second))) }
 
-// loadObject is json.loads(path.read_text(encoding="utf-8")), a JSON object.
 func loadObject(file string) *pyjson.Object {
 	text, err := os.ReadFile(file)
 	if err != nil {
@@ -291,7 +267,6 @@ func loadObject(file string) *pyjson.Object {
 	return o
 }
 
-// item is d[key]: a KeyError when absent.
 func item(o *pyjson.Object, key string) any {
 	v, ok := o.Lookup(key)
 	if !ok {
@@ -300,7 +275,6 @@ func item(o *pyjson.Object, key string) any {
 	return v
 }
 
-// one is the options struct a function was given, or the zero one (every default).
 func one[T any](given []T, fn string) T {
 	var zero T
 	switch len(given) {
@@ -312,7 +286,6 @@ func one[T any](given []T, fn string) T {
 	panic(fmt.Sprintf("testsupport.%s takes one options struct, got %d", fn, len(given)))
 }
 
-// optional is a trailing positional argument with a default: the one given, or `def`.
 func optional[T any](given []T, fn string, def T) T {
 	switch len(given) {
 	case 0:

@@ -2,17 +2,15 @@ package work
 
 // A Claude run's own session, kept and resumed (#2748, section 9; `internal/sessions`).
 //
-// After each builder or planner call the run notes the session the CLI named; whenever it writes
-// `result.json` (its end and every checkpoint) it seals that session's file with the
-// subscription's vault key into the output directory, which the job's `work` artifact carries;
-// deliver records a pointer to it. The item's next run on the same subscription and model family
-// gets the pointer in its plan (`session`): its first builder pass, or its planner, takes the
-// session out of that artifact, restores it to where Claude Code files it and resumes it with a
-// short continuation prompt instead of the whole first prompt and the handoff. Anything that
-// fails on the way (an expired artifact, a key that does not open it, the CLI refusing the id,
-// the resumed call failing before it did anything) leaves the call to a fresh
-// session with the first prompt and the handoff, as before; `result.json`'s `session` and the
-// journal say which happened, and the resumed call's minutes and tokens.
+// After each builder or planner call the run notes the session the CLI named; whenever it writes `result.json`
+// it seals that session's file with the subscription's vault key into the output directory, which the job's
+// `work` artifact carries; deliver records a pointer to it. The item's next run on the same subscription and
+// model family gets the pointer in its plan (`session`): its first builder pass, or its planner, takes the
+// session out of that artifact, restores it where Claude Code files it and resumes it with a short
+// continuation prompt instead of the whole first prompt and the handoff. Anything that fails on the way (an
+// expired artifact, a key that does not open it, the CLI refusing the id, the resumed call failing before it
+// did anything) leaves the call to a fresh session with the first prompt and the handoff; `result.json`'s
+// `session` and the journal say which happened, and the resumed call's minutes and tokens.
 
 import (
 	"fmt"
@@ -35,20 +33,14 @@ import (
 
 // Sessions is what a run needs to keep its own session and resume a kept one.
 type Sessions struct {
-	// Secret is the subscription's own secret, from which the vault key comes.
-	Secret string
-	// ConfigDir is the CLI's CLAUDE_CONFIG_DIR, under which Claude Code files every session.
+	Secret    string
 	ConfigDir string
-	// Fetch is the sealed session a kept record points at, out of its run's `work` artifact
-	// (`sessions.Fetch`), or why it could not be had.
-	Fetch func(record *pyjson.Object) (string, error)
+	Fetch     func(record *pyjson.Object) (string, error)
 }
 
-// NewSessions is a run's Sessions, or nil when it keeps and resumes none: `resume_sessions` is
-// off, or the subscription's CLI is not Claude, or its login gave no secret or config directory.
-//
-// Only Claude resumes for now. Codex (`codex exec resume <id>`), Muse and agy would each need
-// their session captured here, and their resume flag in their backend's Argv (`runner`).
+// NewSessions is a run's Sessions, or nil when it keeps and resumes none: `resume_sessions` is off, or the
+// subscription's CLI is not Claude, or its login gave no secret or config directory. Only Claude resumes for
+// now: the others would each need their session captured here and a resume flag in their backend's Argv.
 func NewSessions(cfg *config.Config, provider *providers.Provider, secret string, configDir string,
 	fetch func(record *pyjson.Object) (string, error)) *Sessions {
 	if !cfg.ResumeSessions || provider == nil || provider.CLI != "claude" || secret == "" ||
@@ -58,30 +50,20 @@ func NewSessions(cfg *config.Config, provider *providers.Provider, secret string
 	return &Sessions{Secret: secret, ConfigDir: configDir, Fetch: fetch}
 }
 
-// sessionState is what the run knows of sessions as it goes.
 type sessionState struct {
-	// seen is the last builder's or planner's session, the one the run keeps.
-	seen *seenSession
-	// sealed is what the output's sealed session was made from, so an unchanged one is not
-	// sealed again at every checkpoint.
-	sealed string
-	// decided holds the kinds of call that already decided whether to resume: once a run each.
-	decided map[string]bool
-	// settled: a call of this run resumed the kept session or tried to, which no later call's
-	// decision (a call of the other kind, say) then overwrites.
-	settled bool
-	// conflicts are the files the merge of `main` left conflicted (`FirstPrompt`).
+	seen      *seenSession
+	sealed    string
+	decided   map[string]bool
+	settled   bool
 	conflicts []string
 }
 
 type seenSession struct{ id, model, kind, role, cwd string }
 
-// ResumeHead is the start of what a resumed session is told.
 var ResumeHead = "## Resuming your own session\n\nThe harness resumed this, your own session from " +
 	"an earlier run on `{provider}` ({when}), rather than start a fresh one: everything you read, " +
 	"ran and wrote then is above. That run ended: {ended}."
 
-// ResumeBuild is what a resumed builder is told of its worktree and its task.
 var ResumeBuild = "\n\nYour worktree is `{cwd}`, checked out afresh at `{head}`: your commits are " +
 	"in it, nothing you left uncommitted is, and `" + NotesFile + "` holds the notes you kept.{moved} " +
 	"What has changed since is below. Check it against the diff, re-run the checks you need " +
@@ -89,20 +71,18 @@ var ResumeBuild = "\n\nYour worktree is `{cwd}`, checked out afresh at `{head}`:
 	"and go on from where you stopped. Your final message is the report your first prompt in " +
 	"this session asked for, its first line the `<!-- bot: ... -->` comment."
 
-// ResumePlan is what a resumed planner is told.
 var ResumePlan = "\n\nYou were planning this and were cut off before the plan was finished. Your " +
 	"draft is `" + PlanDraftFile + "` at the top of your worktree (`{cwd}`), as you left it.{moved} " +
 	"Check the branch below if it moved, finish the plan, keep the draft up to date as you go, and " +
 	"end, as before, with the whole plan as your final message, in the shape your first prompt in " +
 	"this session asked for."
 
-// ResumeMoved is what a resumed session is told when its worktree is not where it was.
 var ResumeMoved = " The earlier run worked in `{old}`: what your session says is there is now " +
 	"under `{cwd}`."
 
-// sessionKind is what a call's session is, for keeping and resuming: a builder's (its first
-// pass, a fix, a revision), a planner's that keeps a draft, or neither ("": reviews, self checks,
-// splits and surveys run in a fresh session by design).
+// sessionKind is what a call's session is, for keeping and resuming: a builder's (its first pass, a fix, a
+// revision), a planner's that keeps a draft, or neither ("": reviews, self checks, splits and surveys run
+// fresh by design).
 func sessionKind(reader, drafting bool) string {
 	switch {
 	case drafting:
@@ -113,7 +93,6 @@ func sessionKind(reader, drafting bool) string {
 	return ""
 }
 
-// kindName is who a kind of session is.
 func kindName(kind string) string {
 	if kind == "plan" {
 		return "planner"
@@ -121,23 +100,19 @@ func kindName(kind string) string {
 	return "builder"
 }
 
-// resumable is whether a call may go on in a kept session: a builder's first pass (a fix goes on
-// from a review this run made, which a kept session never saw) and a planner's call.
 func resumable(role, kind string) bool {
 	return kind == "plan" || (kind == "build" && (role == "build" || role == "revise"))
 }
 
-// resumes is whether this run may go on in a kept session at all: not a change's own review run
-// (#2903, the owner's decision of 2026-11-03), whose reviews and fixes are new instances of the
-// model that built it, never its build's session. A run that continues one cut off part-way (a
-// build, a revision or a plan), and a CI fix after the merge queue took a change out, may.
+// resumes is whether this run may go on in a kept session at all: not a change's own review run (#2903), whose
+// reviews and fixes are new instances of the model that built it. A run that continues one cut off part-way,
+// and a CI fix after the merge queue took a change out, may.
 func (x *Worker) resumes() bool {
 	return x.Sessions != nil && !x.OwnReviewRun()
 }
 
-// runCall is one model call and its tally on `step`, resumed when it may be: when the resume
-// fails before the call did anything, the same call runs again in a fresh session, as its own
-// step. Returns the result and the step that has it.
+// runCall is one model call and its tally on `step`, resumed when it may be: when the resume fails before the
+// call did anything, the same call runs again in a fresh session, as its own step.
 func (x *Worker) runCall(request *runner.RunRequest, step *pyjson.Object, reader, drafting bool) (*runner.RunResult, *pyjson.Object) {
 	kind := sessionKind(reader, drafting)
 	fresh := *request
@@ -188,7 +163,6 @@ func (x *Worker) runCall(request *runner.RunRequest, step *pyjson.Object, reader
 	return result, step
 }
 
-// sessionRecord is the result's `session`, made on first use.
 func (x *Worker) sessionRecord() *pyjson.Object {
 	if found, ok := x.Result.Get("session").(*pyjson.Object); ok && found != nil {
 		return found
@@ -198,9 +172,8 @@ func (x *Worker) sessionRecord() *pyjson.Object {
 	return record
 }
 
-// resumeFrom restores the session the item's last run here kept, when this call may go on in
-// it, and returns its id and the continuation prompt; ("", "") for a fresh session, with why in
-// the result's `session`.
+// resumeFrom restores the session the item's last run here kept, when this call may go on in it, and returns
+// its id and the continuation prompt; ("", "") for a fresh session, with why in the result's `session`.
 func (x *Worker) resumeFrom(kind string, request *runner.RunRequest) (string, string) {
 	record := x.sessionRecord()
 	stored := x.Plan.Obj("session")
@@ -240,7 +213,6 @@ func (x *Worker) resumeFrom(kind string, request *runner.RunRequest) (string, st
 	case head != "" && !x.holds(head):
 		return fresh(fmt.Sprintf("the branch no longer holds `%s`, where it stopped", first12(head)), false)
 	}
-	// Out of the run's `work` artifact, which may have expired since (a fallback like any other).
 	text := ""
 	var problem error
 	if exc := herr.Try(func() { text, problem = x.Sessions.Fetch(stored) }); exc != nil {
@@ -265,9 +237,9 @@ func (x *Worker) resumeFrom(kind string, request *runner.RunRequest) (string, st
 	return id, x.continuation(stored, kind, request)
 }
 
-// holds is whether the worktree's history has `head`, where the kept session stopped: a branch
-// built again from `main`, or a revision whose pull request moved past its unfinished work, does
-// not, and the session would describe work that is gone.
+// holds is whether the worktree's history has `head`, where the kept session stopped: a branch built again
+// from `main`, or a revision whose pull request moved past its unfinished work, does not, and the session
+// would describe work that is gone.
 func (x *Worker) holds(head string) bool {
 	if x.Wt == nil {
 		return true
@@ -276,8 +248,6 @@ func (x *Worker) holds(head string) bool {
 	return code == 0
 }
 
-// worktreeNow is the worktree's head and what it holds uncommitted (a conflict revision starts
-// with the merge's files), for telling whether a call changed anything.
 func (x *Worker) worktreeNow() string {
 	if x.Wt == nil {
 		return ""
@@ -285,9 +255,9 @@ func (x *Worker) worktreeNow() string {
 	return x.Wt.Head() + "\n" + strings.Join(x.Wt.Dirty(), "\n")
 }
 
-// resumeFailed is why a resumed call failed before it did anything ("" when it did not): the
-// CLI refused the id, or the resumed session failed at once. A usage limit, a broken login and a
-// call that timed out, worked a while or changed the worktree are the call's own outcome.
+// resumeFailed is why a resumed call failed before it did anything ("" when it did not): the CLI refused the
+// id, or the resumed session failed at once. A usage limit, a broken login and a call that timed out, worked a
+// while or changed the worktree are the call's own outcome.
 func (x *Worker) resumeFailed(result *runner.RunResult, before string) string {
 	if result.OK || result.TimedOut || result.RateLimited() || result.Infra() ||
 		result.Extra.Truthy("usage_stop") {
@@ -302,8 +272,6 @@ func (x *Worker) resumeFailed(result *runner.RunResult, before string) string {
 	return py.SliceTo(redact.Redact(or(strings.TrimSpace(result.Error), "it failed and said nothing"), nil), 200)
 }
 
-// noteResumedCall puts the resumed call's minutes, tokens and cost in the result's `session`,
-// for the usage history to set against fresh sessions (#2749), and says when it fell back.
 func (x *Worker) noteResumedCall(step *pyjson.Object, result *runner.RunResult, failed string) {
 	record := x.sessionRecord()
 	call := pyjson.New("n", step.Get("n"), "role", step.Get("role"), "model", step.Get("model"),
@@ -320,7 +288,6 @@ func (x *Worker) noteResumedCall(step *pyjson.Object, result *runner.RunResult, 
 	}
 }
 
-// continuation is what a resumed session is told: what it lacks, not what it already read.
 func (x *Worker) continuation(stored *pyjson.Object, kind string, request *runner.RunRequest) string {
 	when := strings.Replace(py.SliceTo(stored.Str("at"), 16), "T", " ", 1) + " UTC"
 	if stored.Str("at") == "" {
@@ -383,9 +350,8 @@ func (x *Worker) continuation(stored *pyjson.Object, kind string, request *runne
 	return text + "\n\n## What changed since\n\n" + strings.Join(parts, "\n\n")
 }
 
-// keepSession seals the run's last builder or planner session into the output directory, where
-// the `work` artifact carries it to deliver (`sessions.OutFile`), and says in the result's
-// `session` what it kept or why it kept nothing. It never stops the run.
+// keepSession seals the run's last builder or planner session into the output directory (`sessions.OutFile`),
+// and says in the result's `session` what it kept or why it kept nothing. It never stops the run.
 func (x *Worker) keepSession() {
 	seen := x.session.seen
 	if x.Sessions == nil || seen == nil {

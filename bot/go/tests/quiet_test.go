@@ -1,5 +1,5 @@
-// quiet_test.go is bot/tests/test_quiet.py: starting only when the subscription is quiet, and never
-// mistaking the partner bot for a person.
+// quiet_test.go is bot/tests/test_quiet.py: starting only when the subscription is quiet, and
+// never mistaking the partner bot for a person.
 package tests
 
 import (
@@ -20,23 +20,18 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// T0
 var quietT0 = time.Date(2026, 9, 30, 3, 0, 0, 0, time.UTC)
 
-// SETTINGS
 var quietSettings = &config.Quiet{Enabled: true, IntervalMinutes: 10, MaxWaitMinutes: 40, PingModel: "haiku",
 	Partners: []*config.Partner{}}
 
-// PARTNER
 var quietPartner = &config.Partner{Repo: "jgoetzmann/bright-bots-harness", Workflows: pyjson.New(
 	"implement.yml", []any{"Run planned items"}, "discover.yml", []any{"Discover and propose"})}
 
-// quietUsage is usage(five, seven=0.5, resets="2026-09-30T05:00:00Z", status="allowed").
 func quietUsage(five float64, opts ...string) *pyjson.Object {
 	return quietUsageOf(five, 0.5, opts...)
 }
 
-// quietUsageOf is usage() with `seven` given; `opts` are resets then status.
 func quietUsageOf(five, seven float64, opts ...string) *pyjson.Object {
 	resets, status := "2026-09-30T05:00:00Z", "allowed"
 	if len(opts) > 0 && opts[0] != "" {
@@ -80,7 +75,6 @@ func (w *quietWorld) ping() *pyjson.Object {
 	return first
 }
 
-// quietVerdict is verdict(readings, partner=lambda t1, t2: None).
 func quietVerdict(readings []*pyjson.Object, partner func(t1, t2 time.Time) string) (*quiet.Verdict, *quietWorld) {
 	if partner == nil {
 		partner = func(t1, t2 time.Time) string { return "" }
@@ -89,9 +83,6 @@ func quietVerdict(readings []*pyjson.Object, partner func(t1, t2 time.Time) stri
 	return quiet.WaitForQuiet(quietSettings, world.ping, partner, world.now, world.sleep), world
 }
 
-// ------------------------------------------------------------------ CompareTests
-
-// quietS is CompareTests.s(five, seven=0.5, resets="r1", status="allowed").
 func quietS(five, seven float64, resets, status string) *quiet.Sample {
 	return &quiet.Sample{At: quietT0, FiveHour: &five, SevenDay: &seven, FiveResets: resets, SevenResets: "w",
 		Status: status}
@@ -104,8 +95,6 @@ func TestQuiet_Cases(t *testing.T) {
 	assertEqual(t, quiet.Compare(quietS(0.40, 0.5, "r1", "allowed"), quietS(0.02, 0.5, "r2", "allowed")), "inconclusive")
 	assertEqual(t, quiet.Compare(quietS(0.10, 0.5, "r1", "allowed"), quietS(0.10, 0.5, "r1", "rejected")), "refused")
 }
-
-// ------------------------------------------------------------------ WaitTests
 
 func TestQuiet_QuietAfterOneInterval(t *testing.T) {
 	result, world := quietVerdict([]*pyjson.Object{quietUsage(0.10), quietUsage(0.10)}, nil)
@@ -164,7 +153,6 @@ func TestQuiet_RefusedAndUnreadable(t *testing.T) {
 	assertTrue(t, result.Quiet) // a reading missing later is skipped, not a verdict
 }
 
-// quietReader is FakeReader.
 type quietReader struct {
 	runs map[string][]*pyjson.Object
 	jobs map[any][]*pyjson.Object
@@ -188,7 +176,6 @@ func (r *quietReader) ListJobs(runID any) []*pyjson.Object {
 	return []*pyjson.Object{}
 }
 
-// quietISO is the step's `iso`: the zero time is None.
 func quietISO(d time.Time) any {
 	if d.IsZero() {
 		return nil
@@ -196,7 +183,6 @@ func quietISO(d time.Time) any {
 	return d.Format("2006-01-02T15:04:05Z")
 }
 
-// quietStep is step(name, started, ended=None); the zero time is None.
 func quietStep(name string, started time.Time, ended ...time.Time) *pyjson.Object {
 	var end time.Time
 	if len(ended) > 0 {
@@ -205,12 +191,8 @@ func quietStep(name string, started time.Time, ended ...time.Time) *pyjson.Objec
 	return pyjson.New("name", name, "started_at", quietISO(started), "completed_at", quietISO(end))
 }
 
-// ------------------------------------------------------------------ PartnerTests
-
-// PartnerTests.t1, t2
 var quietT1, quietT2 = quietT0, quietT0.Add(10 * time.Minute)
 
-// quietSpending is PartnerTests.spending(steps, status="in_progress", updated=None).
 func quietSpending(steps []*pyjson.Object, status string, updated time.Time) string {
 	if status == "" {
 		status = "in_progress"
@@ -259,7 +241,6 @@ func TestQuiet_AnOldFinishedRunIsNotReadAndErrorsExcuseNothing(t *testing.T) {
 	assertEqual(t, failing, "")
 }
 
-// quietClient is the reader's Client: a token refuses, no token answers.
 type quietClient struct{ token string }
 
 func (c *quietClient) ListRuns(workflow string, status string, limit int, cached bool) []*pyjson.Object {
@@ -284,8 +265,6 @@ func TestQuiet_TheReaderFallsBackToNoToken(t *testing.T) {
 	assertEqual(t, made, []string{"actions-token", ""})
 }
 
-// ------------------------------------------------------------------ PingTests
-
 func TestQuiet_ThePingIsOneTurnOfTheSmallModelInAnEmptyDirectory(t *testing.T) {
 	var argv []string
 	var cwd string
@@ -307,11 +286,8 @@ func TestQuiet_ThePingIsOneTurnOfTheSmallModelInAnEmptyDirectory(t *testing.T) {
 	assertNotIn(t, "BOT_GITHUB_TOKEN", env)
 }
 
-// ------------------------------------------------------------------ PeekTests
-//
 // `peek` reads what `make` would do, without doing it.
 
-// quietLabels is json.dumps({n: t["labels"] for n, t in gh.threads.items()}, sort_keys=True).
 func quietLabels(gh *fakes.FakeGitHub) string {
 	all := pyjson.New()
 	for n, thread := range gh.Threads.All() {
@@ -320,7 +296,6 @@ func quietLabels(gh *fakes.FakeGitHub) string {
 	return pyjson.DumpsWith(all, pyjson.Options{SortKeys: true})
 }
 
-// quietAgree is PeekTests.agree: peek and make agree, and peek changes no label.
 func quietAgree(t *testing.T, gh *fakes.FakeGitHub, at time.Time) (bool, string, bool) {
 	t.Helper()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: at})
@@ -358,7 +333,6 @@ func TestQuiet_AForcedItemSkipsTheQuietCheck(t *testing.T) {
 			"`claude-1` (claude, `opus`, strong); build on `claude-1` (claude, " +
 			"`sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
 			true, ""})
-	// Forced, the accounts' lanes count as spare outside their hours too (#3659).
 	idle := testsupport.MakeCtx(fakes.NewFakeGitHub(), testsupport.Ctx{At: testsupport.Day,
 		Cfg: testsupport.MakeConfig(testsupport.Config{Env: crossAll})})
 	testsupport.IdleFor(idle)

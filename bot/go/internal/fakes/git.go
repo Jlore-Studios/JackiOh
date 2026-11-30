@@ -14,8 +14,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// ---------------------------------------------------------------------- git helpers
-
 // GitEnv = {"GIT_AUTHOR_NAME": "Test", ...}
 var GitEnv = map[string]string{
 	"GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.com",
@@ -59,7 +57,6 @@ func Git(cwd string, args ...string) string {
 	return strings.TrimSpace(stdout.String())
 }
 
-// gitEnv is {**os.environ, **GIT_ENV}.
 func gitEnv() []string {
 	var env []string
 	for _, kv := range os.Environ() {
@@ -115,8 +112,6 @@ func PushBranch(origin, root, branch string, files map[string]string, base ...st
 	return Git(work, "rev-parse", "HEAD")
 }
 
-// writeFiles is `target.parent.mkdir(parents=True, exist_ok=True); target.write_text(text)` for
-// each file (in sorted order: a Go map has no other).
 func writeFiles(dir string, files map[string]string) {
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		target := filepath.Join(dir, name)
@@ -129,7 +124,6 @@ func writeFiles(dir string, files map[string]string) {
 	}
 }
 
-// mkdirNew is path.mkdir(parents=True): a FileExistsError when it is there already.
 func mkdirNew(path string) {
 	if _, err := os.Lstat(path); err == nil {
 		panic(&PyError{Type: "FileExistsError", Msg: fmt.Sprintf("[Errno 17] File exists: %s", py.Repr(path))})
@@ -139,7 +133,6 @@ func mkdirNew(path string) {
 	}
 }
 
-// optional is a trailing positional argument with a default: the one given, or `def`.
 func optional[T any](given []T, fn string, def T) T {
 	switch len(given) {
 	case 0:

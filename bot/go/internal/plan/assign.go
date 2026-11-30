@@ -28,24 +28,21 @@ type Assignment struct {
 	// The reviewer: in a build or revise run, its own adversarial reviewer (None hands the change
 	// to a review run); in a review run, the one reviewing.
 	Review *providers.Seat // default: None
-	// What the router decided that a reader should know: a step up in tier, and why.
-	Notes []string // default: field(default_factory=list)
-	// The runner label it takes (`runner_for`): "" is its subscription's own (`runs_on`).
-	RunsOn string // default: ""
+	Notes  []string        // default: field(default_factory=list)
+	RunsOn string          // default: ""
 	// Why the item leaves its owner for this subscription, when it does (`Owning`'s `Gone`): the
 	// claim records it as the new owner's `owner_why` (#2748).
 	OwnerWhy string // default: ""
-	// A review run that is the change's own review (#2748, 2026-11-02): on the subscription whose
-	// run built it, the model that built it reviews it (`Review`) and fixes what it finds (`Build`),
-	// in the same run (#2903).
+	// A review run that is the change's own review (#2748, 2026-11-02): the model that built it reviews it
+	// (`Review`) and fixes what it finds (`Build`), in the same run (#2903).
 	OwnReview bool // default: False
-	// A planning run in a lane of its own subscription, not the planning lane (#2903, `InLanePlanners`):
-	// its delivery keeps the lane for the item's build on the same model (`queue.BuildNextKey`).
+	// A planning run in a lane of its own subscription, not the planning lane (#2903, `InLanePlanners`): its
+	// delivery keeps the lane for the item's build on the same model (`queue.BuildNextKey`).
 	InLane bool // default: False
 }
 
-// LaneAction is what the run counts as in the lanes (`Lanes.WithRun`): a planning run in a lane of
-// its own subscription (`InLane`) holds that lane as a build does; any other run is its action.
+// LaneAction is what the run counts as in the lanes (`Lanes.WithRun`): a planning run in a lane of its own
+// subscription (`InLane`) holds that lane as a build does.
 func (x *Assignment) LaneAction() string {
 	if x.Action == "plan" && x.InLane {
 		return "build"
@@ -126,13 +123,9 @@ func (b Balance) place(providerID string) [2]int {
 	return Level
 }
 
-// Balance_ is plan.balance: the load balancer (`balance` in providers.json): each
-// subscription's key, so that among seats the router would otherwise order by the usage order
-// alone, the one with the most room under its caps goes first (`providers.room`, in steps of
-// `BALANCE_STEP`), then the one holding the fewest runs, and only then the usage order. Work
-// spreads over a tier's subscriptions instead of spending the first in `priority` to its cap
-// (claude-3 took 168 runs in a week to claude-5's 13) while the rest sit idle. Empty when it is
-// off.
+// Balance_ is plan.balance: the load balancer (`balance` in providers.json). Among seats the usage order alone
+// would rank, the subscription with the most room under its caps (`providers.room`, in steps of
+// `BALANCE_STEP`) goes first, then the one holding the fewest runs. Empty when it is off.
 func Balance_(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) Balance {
 	pool := ctx.Cfg.Pool
 	if !pool.Balance {
@@ -151,7 +144,6 @@ func Balance_(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) Balance {
 // Ranked is `seats` in the order the router tries them: the load balancer's (`spread`), then
 // the usage order (`priority`), then the tier's own preference order.
 func Ranked(pool *providers.Pool, seats []*providers.Seat, spread Balance /* = None */) []*providers.Seat {
-	// {name: i for i, name in enumerate(pool.priority)}: a name given twice keeps its last place.
 	order := map[string]int{}
 	for i, name := range pool.Priority {
 		order[name] = i
@@ -168,11 +160,9 @@ func Ranked(pool *providers.Pool, seats []*providers.Seat, spread Balance /* = N
 // seatKey is `(TIER_RANK[s.tier], s.rank)`.
 func seatKey(seat *providers.Seat) []any { return []any{tierRank[seat.Tier], seat.Rank} }
 
-// SentBackSeat is the seat a fullsend part its tree's reconcile sent back is built on again, by the
-// subscription that built it (`own`): its seat at the item's own floor when it has one, so a Claude
-// account rebuilds a hard part on Opus, not on the Sonnet that built it and was sent back (a hard part
-// is built on Sonnet first, 2026-11-09), and the part seat (`BuilderSeat`'s `part`) when it has none,
-// so Muse rebuilds what Muse built (#2748, section 2).
+// SentBackSeat is the seat a fullsend part its tree's reconcile sent back is rebuilt on, by the subscription
+// that built it (`own`): its seat at the item's floor when it has one, else the part seat (`BuilderSeat`'s
+// `part`), so Muse rebuilds what Muse built (#2748, section 2).
 func SentBackSeat(pool *providers.Pool, own []*providers.Provider, difficulty string, planMeets bool, spread Balance /* = None */) (*providers.Seat, string) {
 	if seat, note := BuilderSeat(pool, own, difficulty, false, "", "", spread); seat != nil {
 		return seat, note
@@ -180,25 +170,15 @@ func SentBackSeat(pool *providers.Pool, own []*providers.Provider, difficulty st
 	return BuilderSeat(pool, own, difficulty, planMeets, "", "", spread)
 }
 
-// BuilderSeat is who builds an item of `difficulty`: the first free seat in the lane's tier
-// order (#695: Muse before agy before GPT before Sonnet), on its weakest seat that meets
-// the tier; with a note when that seat is above the tier, saying why (none of that tier is
-// free, or the tier order puts this one first). Among subscriptions whose seat is the same
-// model (the Claude accounts' Sonnet or Opus), the load balancer (`spread`) goes before the
-// usage order. One lane, one owner (#725, #2748): an item stays with the subscription that owns
-// it (`avoid`: the one that planned it or took it up last, `queue.OwnerOf`) when that one can
-// build it. A revision that answers a final audit (`audit_tier`) is the auditor's own fix: the
-// audit made the auditor's subscription its owner (`deliver.SecondReview`, #2748 section 4), which
-// fixes it on its seat of the audit's tier. Handed off (its owner cannot take it, and no hold keeps
-// it, `Owning`), it goes to the item's own tier or above, as any owner's work does.
-//
-// A fullsend `part` (#505), whose plan is on record by now, goes first to the subscriptions
-// whose strongest seat is weakest, and one with no seat of its tier may build it on a seat of
-// `PART_FLOOR`: Muse builds a hard part from Opus's plan, and the strong models keep to the
-// planning and to the reconcile that checks and reviews every part.
+// BuilderSeat is who builds an item of `difficulty`: the first free seat in the lane's tier order (#695), on
+// its weakest seat that meets the tier, with a note when that seat is above it. One lane, one owner (#725,
+// #2748): an item stays with the subscription that owns it (`avoid`, `queue.OwnerOf`) when that one can build
+// it. A revision that answers a final audit (`audit_tier`) is the auditor's own fix (`deliver.SecondReview`,
+// #2748 section 4), on its seat of the audit's tier. A fullsend `part` (#505), whose plan is on record, goes
+// first to the subscriptions whose strongest seat is weakest, and one with no seat of its tier may build it on
+// a seat of `PART_FLOOR`: the strong models keep to planning and the reconcile.
 func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty string, part bool /* = False */, avoid string /* = "" */, auditTier string /* = "" */, spread Balance /* = None */) (*providers.Seat, string) {
 	floor := config.MinTier[config.AsDifficulty(difficulty)]
-	// The owner's own floor: an audit's tier, when it answers an audit that tier gave (#2748).
 	ownFloor := floor
 	if auditTier != "" && rankOr(auditTier, -1) > rankOr(floor, -1) {
 		ownFloor = auditTier
@@ -213,18 +193,14 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 		if providers.TierAtLeast(seat.Tier, floorOf(provider)) {
 			return true
 		}
-		// A part whose plan meets its floor (an Opus plan for a hard one) may be built on any seat
-		// at `PartFloor`, a Claude account's Sonnet beside Muse: the tree's reconcile (Opus) checks
-		// and reviews it, and the hard item's own review is Opus too. Until 2026-11-09 only a
-		// subscription with no seat at the item's floor (Muse) could, so a Claude account built a
-		// hard part on Opus.
+		// A part whose plan meets its floor may be built on any seat at `PartFloor`, a Claude account's Sonnet
+		// beside Muse: the tree's reconcile (Opus) checks and reviews it.
 		return part && providers.TierAtLeast(seat.Tier, config.PartFloor)
 	}
 	buildingSeats := func(provider *providers.Provider) []*providers.Seat {
 		return filter(pool.Seats(provider), func(seat *providers.Seat) bool { return builds(provider, seat) })
 	}
 
-	// Its weakest seat that may build this item, as (tier, tier-rank): the lane order.
 	weakestKey := func(provider *providers.Provider) []any {
 		seats := buildingSeats(provider)
 		if len(seats) == 0 {
@@ -239,9 +215,6 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 		}
 		return 0
 	}
-	// One lane, one owner (#725, #2748): an item stays with the subscription that owns it when
-	// that one can build it (an auditor its fix at its audit's tier), and a `build_last` one
-	// (claude-2) goes after the rest.
 	ownerFirst := !part &&
 		slices.ContainsFunc(offered, func(p *providers.Provider) bool {
 			return p.ID == avoid && !p.BuildLast && len(buildingSeats(p)) > 0
@@ -317,20 +290,13 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 	return nil, ""
 }
 
-// LanePlanners is the planning lane's planners: every seat of at least medium of each subscription
-// that may plan now (a Claude account offers its Sonnet and its Opus), the strong ones first, and
-// within a tier the one holding the fewest plans first, then the load balancer's and the usage
-// order. `Pairs` gives each item the weakest that meets its plan floor (`queue.plan_floor`), so a
-// medium or unrated item goes to a medium planner first (Muse, agy, GPT, Sonnet, in the tier
-// order; #2748) and to a strong one only when none can take it now, and a hard item to a strong
-// one only. A planning run takes none of its subscription's lanes, so a subscription plans while
-// it builds, as many items at once as the lanes in force for it (`Lanes.lanes_of`), but it takes
-// a runner: a slot on the machine (`machine_full`), or one of GitHub's lanes (`Lanes.free`,
-// #1455). One the quiet check guards, or one with caps, counts its planning runs against its own
-// lanes (`Lanes.used`), as its builds do: with one lane in force (a Claude account at 50% or
-// under, `lanes_by_cap`) it plans only while it holds nothing else, and Muse plans while a lane of
-// its four is free. A plan is no short call (an Opus planner spent 20 minutes on #37), so like a build
-// it starts only `start_headroom` under each cap.
+// LanePlanners is the planning lane's planners: every seat of at least medium of each subscription that may
+// plan now, strong ones first, within a tier the one holding the fewest plans first, then the load balancer's
+// and the usage order. `Pairs` gives each item the weakest that meets its plan floor (`queue.plan_floor`): a
+// medium or unrated item goes to a medium planner first (#2748), a hard item to a strong one only. A planning
+// run takes none of its subscription's lanes, but it takes a runner (`machine_full`, `Lanes.free`, #1455). A
+// plan is no short call (an Opus planner spent 20 minutes on #37), so it starts only `start_headroom` under
+// each cap.
 func LanePlanners(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, forced bool, quietOK string) []*providers.Seat {
 	if lanes.PlanFree() <= 0 {
 		return nil
@@ -370,15 +336,10 @@ func LanePlanners(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, forced 
 	})
 }
 
-// InLanePlanners is the planners that may plan an item in a lane of their own subscription (#2903,
-// the owner's decision of 2026-11-03), so that its build, and then its own review run, follow in
-// that lane on the same model: every seat of at least medium of each subscription that plans and
-// builds, may start a build now (`Usable`: its usage under each cap less `start_headroom`, its
-// hours, its quiet check, a runner where it runs) and has a lane of its own free (`Lanes.Full`; not
-// a fill-in lane), in the load balancer's and the usage order. Not a `build_last` subscription
-// (claude-2), which builds only after every other: it plans on the planning lane, as before. None
-// unless the night bot chains its runs (`own_review_run`) and keeps a planning lane (`plan_lanes`):
-// with that off a builder plans in its own run, as before.
+// InLanePlanners is the planners that may plan an item in a lane of their own subscription (#2903), so its
+// build and own review run follow in that lane on the same model: every seat of at least medium of each
+// subscription that plans and builds, may start a build now (`Usable`) and has a lane of its own free
+// (`Lanes.Full`), in the load balancer's and the usage order. Not a `build_last` subscription (claude-2).
 func InLanePlanners(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, forced bool, quietOK string) []*providers.Seat {
 	cfg := ctx.Cfg
 	if !cfg.OwnReviewRun || lanes.PlanLimit <= 0 {
@@ -397,19 +358,16 @@ func InLanePlanners(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 	return Ranked(cfg.Pool, seats, Balance_(ctx, state, lanes))
 }
 
-// PlanChains is: an item planned now may be planned in its planner's own lane and built there next
-// on the same model (#2903): a plain build of the night bot's (`own_review_run`). Not a fullsend
-// part (Muse builds those from a strong plan, `PartFloor`), nor a split or a fullsend tree, whose
-// mode plans for itself, nor an item planned in its description (`plan_in_issue`), which needs no
-// planning run: those keep their routing.
+// PlanChains is: an item planned now may be planned in its planner's own lane and built there next on the same
+// model (#2903): a plain build of the night bot's (`own_review_run`). Not a fullsend part, a split or a
+// fullsend tree, nor an item planned in its description (`plan_in_issue`).
 func PlanChains(cfg *config.Config, c *queue.Candidate) bool {
 	return cfg.OwnReviewRun && c.Kind == "build" && c.Mode == "" && !c.Part
 }
 
-// inLanePlan is the planning run `c` gets in a lane of its own subscription (#2903), or nil: the
-// weakest of `seats` (`InLanePlanners`) that meets both its plan floor and the tier that builds it,
-// since that model builds it next, in the tier's own order (Muse before agy before Codex before
-// Sonnet); its owner's first when it has one (a plan it was cut off in goes on there).
+// inLanePlan is the planning run `c` gets in a lane of its own subscription (#2903), or nil: the weakest of
+// `seats` (`InLanePlanners`) that meets both its plan floor and the tier that builds it, in the tier's own
+// order; its owner's first when it has one.
 func inLanePlan(c *queue.Candidate, seats []*providers.Seat, owner string) *Assignment {
 	build := config.MinTier[config.AsDifficulty(c.Difficulty)]
 	fitting := py.SortedBy(filter(seats, func(s *providers.Seat) bool {
@@ -431,11 +389,9 @@ func inLanePlan(c *queue.Candidate, seats []*providers.Seat, owner string) *Assi
 			"on the same model", c.Number, seat.Describe(), what, seat.Provider.ID)}}
 }
 
-// plannersSeat is the seat a build of `c` runs on when its planner's subscription builds it (#2903):
-// the model whose planning run wrote its plan (`queue.PlanModelKey`), on `builder`'s subscription,
-// when that is the subscription that planned it and owns it and the model may build it; nil
-// otherwise (a handed-off item, a plan from before, a model it no longer runs), and the build keeps
-// `builder`. Only where `PlanChains` holds.
+// plannersSeat is the seat a build of `c` runs on when its planner's subscription builds it (#2903): the model
+// that wrote its plan (`queue.PlanModelKey`), on `builder`'s subscription, when that subscription planned and
+// owns it and the model may build it; else nil. Only where `PlanChains` holds.
 func plannersSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Seat) *providers.Seat {
 	if !PlanChains(cfg, c) || c.PlanModel == "" || c.PlannedBy == "" || builder.Provider.ID != c.PlannedBy ||
 		c.Owner != c.PlannedBy || !queue.PlanMeets(c) {
@@ -448,9 +404,6 @@ func plannersSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Sea
 	return seat
 }
 
-// turnSeat is the seat a pull request whose turn came is resolved on (#2948): the model that approved
-// it (`queue.TurnOf`'s `model`), on `builder`'s subscription when that is its owner, and only at the
-// item's tier; nil otherwise.
 func turnSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Seat) *providers.Seat {
 	if c.Kind != "revise" || !c.TurnNext || c.TurnModel == "" || builder.Provider.ID != c.Owner {
 		return nil
@@ -462,9 +415,6 @@ func turnSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Seat) *
 	return seat
 }
 
-// askedSeat is the seat a question's item runs on once it is taken up again (#2986, #3009): the
-// model that asked (`queue.Candidate.AskedModel`), on `builder`'s subscription when that is its
-// owner, and only at the item's tier; nil otherwise (handed off, or a model it no longer runs).
 func askedSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Seat) *providers.Seat {
 	if c.Resumes == "" || c.AskedModel == "" || builder.Provider.ID != c.Owner {
 		return nil
@@ -476,9 +426,8 @@ func askedSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Seat) 
 	return seat
 }
 
-// RunReviewer is a build or revise run's own adversarial reviewer: its strongest seat of at
-// least medium, or None, and the change goes to a review run. (`difficulty` does not change it:
-// a hard item's builder is strong, so its own reviewer is too.)
+// RunReviewer is a build or revise run's own adversarial reviewer: its strongest seat of at least medium, or
+// None, and the change goes to a review run. (A hard item's builder is strong, so its own reviewer is too.)
 func RunReviewer(pool *providers.Pool, provider *providers.Provider, difficulty string) *providers.Seat {
 	if !slices.Contains(provider.Roles, "review") {
 		return nil
@@ -486,18 +435,14 @@ func RunReviewer(pool *providers.Pool, provider *providers.Provider, difficulty 
 	return pool.BestSeat(provider, "medium")
 }
 
-// ReviewSeat is a review run's reviewer: the lane's final audit (#725), which an item gets only
-// when its own run's reviewer did not approve it. It tries the tiers whose approval ships the head
-// (`review_rule.tiers`), weakest first: a medium item takes a medium seat first (Muse, agy, GPT,
-// Sonnet), then a strong one; a hard item waits for a strong seat (Opus). No weak review runs go
-// out: a weak approval never ships. Any subscription's approval ships the head (2026-11-02,
-// #2748), so the one whose run built it (`candidate.built_by`) may review it, but within a tier
-// every other subscription goes first; then a family that has not approved the head yet before
-// one that has (the same model may review it twice), then the tier's own order (Muse before agy
-// before GPT before Sonnet, as builds go), then the load balancer's order (`spread`, `ranked`).
-// An after-merge spot-check (`candidate.spot_check`, its tiers strong alone) never goes to the
-// builder's subscription, and puts the one whose approval shipped the head (`approved_by`) after
-// every other.
+// ReviewSeat is a review run's reviewer: the lane's final audit (#725), which an item gets only when its own
+// run's reviewer did not approve it. It tries the tiers whose approval ships the head (`review_rule.tiers`),
+// weakest first: a medium item takes a medium seat, then a strong one; a hard item waits for a strong seat.
+// Any subscription's approval ships the head (2026-11-02, #2748), so the one whose run built it
+// (`candidate.built_by`) may review it, but within a tier every other subscription goes first; then a family
+// that has not approved the head yet, then the tier's own order, then the load balancer's. An after-merge
+// spot-check (`candidate.spot_check`, strong alone) never goes to the builder's subscription, and puts the one
+// whose approval shipped the head (`approved_by`) last.
 func ReviewSeat(pool *providers.Pool, offered []*providers.Provider, candidate *queue.Candidate, spread Balance /* = None */) *providers.Seat {
 	var seats []*providers.Seat
 	for _, provider := range offered {
@@ -537,8 +482,8 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 	pool := ctx.Cfg.Pool
 	forced := force || candidate.Forced
 
-	// Free now, and with the room in its 5-hour window that this run spends there (`Fits`,
-	// #5337): one too full for it is left to a run that fits, a review or a medium item.
+	// Free now, with the room in its 5-hour window that this run spends there (`Fits`, #5337): one too full for
+	// it is left to a run that fits, a review or a medium item.
 	free := func(role string) []*providers.Provider {
 		return filter(FreeProviders(ctx, state, lanes, role, forced, quietOK), func(p *providers.Provider) bool {
 			return Fits(ctx, state, p, candidate.Difficulty, forced, CostRoles(candidate)...)
@@ -546,7 +491,6 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 	}
 
 	if Reserves(candidate) && !candidate.OwnReview {
-		// The lane its planning run kept for it (#2903), or the lane kept for its turn (#2948).
 		lanes = lanes.Without(candidate.Number)
 	}
 	spread := Balance_(ctx, state, lanes)
@@ -564,25 +508,20 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 	builders := free(RoleOf[candidate.Kind])
 	floor := queue.PlanFloor(candidate)
 	if candidate.Kind == "build" && !queue.PlanMeets(candidate) {
-		// It has no plan its difficulty may build from (#317 part 6): the planning lane writes one
-		// (the Needs plan stage), or a builder whose own seat meets the plan floor plans it first
-		// in its run. A builder that cannot plan waits for the plan.
+		// It has no plan its difficulty may build from (#317 part 6): the planning lane writes one (the Needs plan
+		// stage), or a builder whose own seat meets the plan floor plans it first in its run.
 		builders = filter(builders, func(p *providers.Provider) bool {
 			return slices.Contains(p.Roles, "plan") && pool.BestSeat(p, floor) != nil
 		})
 	}
 	if candidate.Kind == "revise" && (!candidate.BotPR || candidate.Conflict) {
-		// A person's pull request never gets a review run: its reviewer must be in this run. A
-		// conflict with `main` lands in SPEC §11 and the rulings index nearly every time, which a
-		// weak builder resolved badly (#203, #214, #287): only a builder with a real reviewer
-		// in its own run takes one (a findings-only self check does not count, #317 part 2), and
-		// none at all may wait for one.
+		// A person's pull request never gets a review run: its reviewer must be in this run. A conflict with `main`
+		// lands in SPEC §11 and the rulings index nearly every time, which a weak builder resolved badly (#203,
+		// #214, #287): only a builder with a real reviewer in its own run takes one (#317 part 2).
 		builders = filter(builders, func(p *providers.Provider) bool {
 			return RunReviewer(pool, p, candidate.Difficulty) != nil
 		})
 	}
-	// Its owner first (#2748): a build's or a revision's; a fullsend part keeps its planner's, as
-	// before owners.
 	avoid, auditTier := "", ""
 	if candidate.Kind == "build" && candidate.Part {
 		avoid = candidate.PlannedBy
@@ -595,8 +534,6 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 	var builder *providers.Seat
 	var note string
 	if candidate.Kind == "build" && candidate.SentBack && candidate.Owner != "" {
-		// A part its tree's reconcile sent back goes to the subscription that built it first, its
-		// owner (#2748, section 2): Muse rebuilds what Muse built.
 		own := filter(builders, func(p *providers.Provider) bool { return p.ID == candidate.Owner })
 		if builder, note = SentBackSeat(pool, own, candidate.Difficulty, queue.PlanMeets(candidate),
 			spread); builder != nil {
@@ -612,22 +549,18 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 		return nil
 	}
 	if seat := plannersSeat(ctx.Cfg, candidate, builder); seat != nil {
-		// One model from plan to own review (#2903): the model that planned it builds it.
 		note = py.Strip(fmt.Sprintf("%s its planner builds it on %s, the model that planned it: one lane, one "+
 			"model.", note, seat.Describe()))
 		builder = seat
 	} else if seat := turnSeat(ctx.Cfg, candidate, builder); seat != nil {
-		// Its turn came (#2948): the model that approved it merges `main` and resolves it.
 		note = py.Strip(fmt.Sprintf("%s its turn came: %s, the model that approved it, merges `main` and "+
 			"resolves it.", note, seat.Describe()))
 		builder = seat
 	} else if seat := askedSeat(ctx.Cfg, candidate, builder); seat != nil {
 		if candidate.Resumes == "answer" {
-			// A trusted person answered its question (#3009): the model that asked carries it out.
 			note = py.Strip(fmt.Sprintf("%s a person answered its question: %s, the model that asked, "+
 				"carries the answer out.", note, seat.Describe()))
 		} else {
-			// Nobody answered its question in time (#2986): the model that asked goes ahead on its default.
 			note = py.Strip(fmt.Sprintf("%s nobody answered its question in time: %s, the model that asked, "+
 				"goes ahead on its default.", note, seat.Describe()))
 		}
@@ -648,8 +581,6 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 			"now, on `%s`", candidate.Number, builder.Provider.ID, strings.Join(owners, ", "), runsOn))
 	}
 	if candidate.Kind == "build" && !queue.PlanMeets(candidate) {
-		// No planner was free on the planning lane: the builder plans it first in its own run,
-		// on its strongest model, which meets the item's plan floor.
 		var own *providers.Seat
 		if slices.Contains(builder.Provider.Roles, "plan") {
 			own = pool.BestSeat(builder.Provider, floor)
@@ -664,21 +595,15 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 		Build: builder, Review: reviewer, Notes: notes, RunsOn: runsOn}
 }
 
-// ownReviewer is who takes `candidate`'s own review run (#2748, 2026-11-02): the subscription whose
-// run built the change (`candidate.Owner`), when it may start a run as long as a revision now
-// (`RoleFor`), in the lane its build reserved for it (`lanes` has let that go). The model that built
-// the head (`candidate.BuiltOn`, its reservation's) fixes what the review finds (#2903, the owner's
-// decision of 2026-11-03: one model fixes, not the subscription's strongest seat): Sonnet what Sonnet
-// built, Opus a hard item. A reservation from before names no model, and its weakest seat at the item's
-// tier does both, as its builds go.
+// ownReviewer is who takes `candidate`'s own review run (#2748, 2026-11-02): the subscription whose run built
+// the change (`candidate.Owner`), when it may start a run as long as a revision now (`RoleFor`), in the lane
+// its build reserved (`lanes` has let that go). The model that built the head (`candidate.BuiltOn`) fixes what
+// the review finds (#2903): Sonnet what Sonnet built, Opus a hard item; a reservation from before names no
+// model, and its weakest seat at the item's tier does both.
 //
-// The review is the subscription's strongest seat at or above the item's tier (`RunReviewer`), as a
-// build's in-run review was before #2903: Opus on a Claude account, so a medium item Sonnet built is
-// approved by Opus, in the same run and on the same lane, as a fresh session of its own. The review
-// never shares a session with the fix (each is a new instance, `work.Worker.resumes`), so a different
-// model reviewing than fixing rereads nothing. A subscription with one seat (Muse, agy, Codex) reviews
-// on it, as before. nil when the run cannot start (`Owning` then holds it for its owner or hands it
-// off to a final audit).
+// The review is the subscription's strongest seat at or above the item's tier (`RunReviewer`), in the same run
+// and lane but never the fix's session (`work.Worker.resumes`). nil when the run cannot start (`Owning` then
+// holds it for its owner or hands it off to a final audit).
 func ownReviewer(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate, lanes *Lanes, forced bool, quietOK string) *Assignment {
 	pool := ctx.Cfg.Pool
 	provider := pool.Get(candidate.Owner)
@@ -714,25 +639,18 @@ type Pair struct {
 	Assignment *Assignment
 }
 
-// Pairs is every queued item that a subscription can take now, with who takes it on which
-// seats, most urgent first. (`skipped` is the queue's: the items labelled `human`.)
-//
-// The Python is a generator, but one that works out every pair before it yields the first, so
-// a slice is the same.
+// Pairs is every queued item that a subscription can take now, with who takes it on which seats, most urgent
+// first. (`skipped` is the queue's: the items labelled `human`.) The Python is a generator that works out
+// every pair before it yields the first, so a slice is the same.
 func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes *Lanes, force bool, quietOK string, skipped []string /* = None */) []Pair {
-	// Reviews and revisions finish work already begun, so they go before new builds; among the
-	// builds the harder first, since only the stronger models can take them.
-	// A review run unblocks a merge and is short, so it goes before every build or revision,
-	// whatever their priority (#317 part 9); then the priority tier and the usual order. An
-	// after-merge spot-check unblocks nothing, so it goes after every other review run, and still
-	// before the builds (#2748, section 5).
+	// Reviews and revisions finish work already begun, so they go before new builds; among builds the harder
+	// first, since only the stronger models can take them. A review run unblocks a merge and is short, so it goes
+	// before every build or revision (#317 part 9); an after-merge spot-check unblocks nothing, so it goes after
+	// every other review run, before the builds (#2748, section 5).
 	order := py.SortedBy(q, func(c *queue.Candidate) []any {
 		return []any{!(force || c.Forced), c.Kind != "review", c.SpotCheck, c.Priority,
 			queue.KindOrder[c.Kind], -difficultyIndex(c.Difficulty), c.QueuedAt, c.Number}
 	})
-	// Who owns each item, and whether it waits for its owner (#2748, `Owning`): an item held for
-	// its owner goes to nobody else, and one that carries `bot:waiting` to its owner alone, until
-	// the hold is lifted or released (`SyncHolds`, which the plan runs first).
 	owning := map[int]*Ownership{}
 	for _, c := range order {
 		owning[c.Number] = Owning(ctx, state, c, lanes, force, quietOK)
@@ -744,10 +662,6 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 	elsewhere := func(c *queue.Candidate, a *Assignment) bool {
 		return c.Waiting && a.Provider.ID != owning[c.Number].Owner
 	}
-	// An item that will be built is planned in a lane of its planner's own subscription when one
-	// has room (#2903), so its build and its own review run follow there on the same model: those
-	// plans take a lane as builds do, and go in the builds' order below. The rest go to the planning
-	// lane.
 	inLane := map[int]*Assignment{}
 	if seats := InLanePlanners(ctx, state, lanes, force, quietOK); len(seats) > 0 {
 		for _, candidate := range order {
@@ -762,10 +676,9 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 			}
 		}
 	}
-	// The Needs plan stage first: a planner on the planning lane, which takes no build lane,
-	// plans the fullsend parts a medium subscription (Muse) builds from their plans before the
-	// rest, each by a model that meets its plan floor (medium for a medium or unrated item,
-	// strong for a hard one).
+	// The Needs plan stage first: a planner on the planning lane, which takes no build lane, plans the fullsend
+	// parts a medium subscription (Muse) builds from their plans before the rest, each by a model that meets its
+	// plan floor.
 	var planning []Pair
 	planners := LanePlanners(ctx, state, lanes, force, quietOK)
 	if len(planners) > 0 {
@@ -775,9 +688,6 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 			return []any{!(force || c.Forced), !c.Part}
 		})
 		for _, candidate := range needing {
-			// The lane's weakest planner that meets its floor (#695, #2748): a medium seat plans
-			// a medium or unrated item, a strong one only when no medium one can now, and a
-			// strong one a hard item.
 			fitting := py.SortedBy(filter(planners, func(s *providers.Seat) bool {
 				return providers.TierAtLeast(s.Tier, queue.PlanFloor(candidate)) &&
 					Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced, "plan")
@@ -788,7 +698,6 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 				continue
 			}
 			seat := fitting[0]
-			// Its owner plans it when it may (a plan it was cut off in goes on there, #2748).
 			if owner := owning[candidate.Number].Owner; owner != "" {
 				if own := filter(fitting, func(s *providers.Seat) bool { return s.Provider.ID == owner }); len(own) > 0 {
 					seat = own[0]
@@ -818,7 +727,6 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 		}
 		room := lanes
 		if Reserves(candidate) {
-			// The lane its build reserved for it (#2748), its planning run (#2903), or its turn (#2948).
 			room = lanes.Without(candidate.Number)
 		}
 		if room.Free() <= 0 && room.MachineFree() <= 0 {
@@ -831,13 +739,10 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 		}
 	}
 	planning = py.SortedBy(planning, func(pair Pair) []any { return []any{!(force || pair.Candidate.Forced)} })
-	// Own lane first (#2748): a subscription's own work, a continuation of an item paused or cut
-	// off, a revision of its pull request, an item held for it, or the build its planning run kept
-	// its lane for (#2903), goes before new work on it:
-	// after the forced plans, ahead of the other plans, of review runs (#317 part 9 put those
-	// before every build and revision) and of every other build or revision, so a lane that a run
-	// just freed takes its own next, while its session can still be resumed, and its item does not
-	// change hands because a review took the lane first.
+	// Own lane first (#2748): a subscription's own work (a paused or cut-off item, a revision of its pull
+	// request, an item held for it, or the build its planning run kept its lane for, #2903) goes before new work
+	// on it, after the forced plans, so a lane that a run just freed takes its own next while its session can
+	// still be resumed.
 	ownWork := func(pair Pair) bool {
 		c, own := pair.Candidate, owning[pair.Candidate.Number]
 		return own.Owner != "" && pair.Assignment.Provider.ID == own.Owner &&
@@ -864,8 +769,6 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 	return slices.Concat(out, own, plans, rest)
 }
 
-// handedOff notes an item going to a subscription other than its owner (`Owning`): why, for the
-// claim (`OwnerWhy`) and for the run's routing.
 func handedOff(c *queue.Candidate, assignment *Assignment, own *Ownership) {
 	if own == nil || own.Owner == "" || assignment.Provider.ID == own.Owner {
 		return
@@ -879,19 +782,13 @@ func handedOff(c *queue.Candidate, assignment *Assignment, own *Ownership) {
 		"`%s` owns it from this run", c.Number, own.Owner, why, assignment.Provider.ID))
 }
 
-// SurveyProvider is the subscription a survey runs on (#4026): one with a lane spare (`spare`, from
-// `Spare`: free on a subscription that may start a build or a plan now, inside its `start_headroom`
-// of each cap, with a runner free), a strong seat's before a medium one's, and among them the one
-// with the most room under its caps and the fewest runs first (the load balancer's order,
-// `Balance_`), then the pool's order. A survey once took the first subscription in the pool that
-// could run one at all, so it started on accounts nearly out of usage and half of them were cut
-// off. Only a forced one (`/harness suggest --force`) still takes the pool's first.
+// SurveyProvider is the subscription a survey runs on (#4026): one with a lane spare (`spare`, from `Spare`),
+// a strong seat's before a medium one's, then the one with the most room and the fewest runs (`Balance_`),
+// then the pool's order. Only a forced one (`/harness suggest --force`) still takes the pool's first.
 //
-// A survey runs on excess compute alone (#5337): on a subscription whose survey seat (its main
-// one, which its judge reviews on too) is strong, Opus on a Claude account, and whose 5-hour window
-// holds the survey and, after it, the dearest run work could still need there before the reset,
-// with its week at or under its even pace (`providers.Excess`). In the two weeks to 2026-11-28
-// surveys were a third of the Claude usage, and accounts sat at their caps with work queued.
+// A survey runs on excess compute alone (#5337): on a subscription whose survey seat is strong, and whose
+// 5-hour window holds the survey and, after it, the dearest run work could still need there before the reset,
+// with its week at or under its even pace (`providers.Excess`).
 func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force bool, quietOK string,
 	spare []SpareLanes) *providers.Provider {
 	spread := Balance_(ctx, state, lanes)
@@ -919,9 +816,9 @@ func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 	return nil
 }
 
-// SurveyExcess is why `provider` may not run a survey on its excess compute now, or "" when it may
-// (#5337): its survey seat is not strong, or its windows have no room that work would leave unused
-// (`providers.Excess`, by `run_costs`; with no cost for a survey, its spare lanes alone decide).
+// SurveyExcess is why `provider` may not run a survey on its excess compute now, or "" when it may (#5337):
+// its survey seat is not strong, or its windows have no room that work would leave unused (`providers.Excess`,
+// by `run_costs`; with no cost for a survey, its spare lanes alone decide).
 func SurveyExcess(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider) string {
 	pool := ctx.Cfg.Pool
 	if seats := pool.Seats(provider); len(seats) == 0 || !providers.TierAtLeast(seats[0].Tier, "strong") {
@@ -931,10 +828,8 @@ func SurveyExcess(ctx *hctx.Context, state *pyjson.Object, provider *providers.P
 		pool.RunCosts)
 }
 
-// MachineFull is: `provider` runs on the bot's machine (the night box), and its
-// `machine_parallel` slots are all held. GitHub's runners have `max_parallel` of their own. (The
-// AI's training lanes run on a box of their own, outside the harness, so no slot is kept for
-// them.)
+// MachineFull is: `provider` runs on the bot's machine (the night box), and its `machine_parallel` slots are
+// all held. GitHub's runners have `max_parallel` of their own.
 func MachineFull(pool *providers.Pool, provider *providers.Provider, lanes *Lanes) bool {
 	if !pool.OnMachine(provider.ID) {
 		return false
@@ -957,8 +852,8 @@ func WhyNone(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) string {
 			parts = append(parts, fmt.Sprintf("`%s` is busy", provider.ID))
 			continue
 		}
-		// What an idle subscription waits for is a build, a revision or a plan, which start only
-		// `start_headroom` under each cap (`_usable`, `lane_planners`).
+		// An idle subscription waits for a build, a revision or a plan, which start only `start_headroom` under each
+		// cap (`_usable`, `lane_planners`).
 		reason := providers.StartReason(provider, state, ctx.Now(), cfg.Timezone, cfg.Secrets)
 		if reason == "" && MachineFull(cfg.Pool, provider, lanes) {
 			reason = fmt.Sprintf("waits for room on the machine (%d at once)", cfg.Pool.MachineParallel)
@@ -978,8 +873,6 @@ func WhyNone(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) string {
 	return strings.Join(parts, "; ")
 }
 
-// queueOf is plan._queue. `skipped` is extended with the items the queue passes over, when not
-// nil.
 func queueOf(ctx *hctx.Context, state *pyjson.Object, item *int, mode string, skipped *[]string) []*queue.Candidate {
 	q := queue.Candidates(ctx, state, skipped, nil)
 	if item != nil {
@@ -992,9 +885,8 @@ func queueOf(ctx *hctx.Context, state *pyjson.Object, item *int, mode string, sk
 	return q
 }
 
-// QuietWaiting is true when another `bot-night` run is waiting for the shared subscription to
-// be quiet, so this one should not wait too (each waiting gate reads the usage every ten
-// minutes).
+// QuietWaiting is true when another `bot-night` run is waiting for the shared subscription to be quiet, so
+// this one should not wait too (each waiting gate reads the usage every ten minutes).
 func QuietWaiting(ctx *hctx.Context) bool {
 	waiting := false
 	if _, failed := herr.Catch[*herr.GitHubError](func() {

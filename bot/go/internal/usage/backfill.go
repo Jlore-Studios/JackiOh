@@ -23,9 +23,9 @@ import (
 // BackfillSince is the first day the backfill reads from the journal: the baseline's (#2749).
 var BackfillSince = time.Date(2026, 10, 6, 0, 0, 0, 0, time.UTC)
 
-// MarkerPath is the backfill's marker on the branch (`usage/backfill.json`): what it read and
-// when. The loop backfills a branch that has none, once (`Recorder`); `harness usage backfill`
-// reads the journal again whenever a person asks, and adds only the rows the branch lacks.
+// MarkerPath is the backfill's marker on the branch (`usage/backfill.json`): what it read and when. The loop
+// backfills a branch that has none, once (`Recorder`); `harness usage backfill` reads the journal again
+// whenever a person asks, and adds only the rows the branch lacks.
 var MarkerPath = filepath.Join(Dir, "backfill.json")
 
 // HasMarker is: the history under `root` was backfilled.
@@ -43,9 +43,9 @@ func WriteMarker(root string, marker *pyjson.Object) error {
 	return os.WriteFile(path, []byte(pyjson.DumpsIndent(marker, 2)+"\n"), 0o666)
 }
 
-// FetchJournal is the journal branch's files (`<issue>.md` to its text), read from a shallow fetch
-// of the branch's tip into a new directory under `parent` (removed after), not file by file through
-// the Contents API; and the commit read. `token` ("" for none) is handed to git for GitHub.
+// FetchJournal is the journal branch's files (`<issue>.md` to its text), read from a shallow fetch of the
+// branch's tip into a new directory under `parent` (removed after), not file by file through the Contents API;
+// and the commit read. `token` ("" for none) is handed to git for GitHub.
 func FetchJournal(parent, remote, branch, token string) (map[string]string, string, error) {
 	if err := os.MkdirAll(parent, 0o777); err != nil {
 		return nil, "", err
@@ -85,9 +85,9 @@ func FetchJournal(parent, remote, branch, token string) (map[string]string, stri
 	return files, sha, err
 }
 
-// Backfill is every run in `files` (the journal's, name to text) that a section dated at or after
-// `since` records, and a reading for each cut-off whose line names the reading and its reset (or a
-// refusal and its end); and the marker that says what was read (`commit`, at `now`).
+// Backfill is every run in `files` that a section dated at or after `since` records, and a reading for each
+// cut-off whose line names the reading and its reset (or a refusal and its end); and the marker that says what
+// was read.
 func Backfill(files map[string]string, pool *providers.Pool, since time.Time, branch, commit string,
 	now time.Time) ([]Row, *pyjson.Object) {
 	var rows []Row
@@ -107,8 +107,8 @@ func Backfill(files map[string]string, pool *providers.Pool, since time.Time, br
 	return rows, marker
 }
 
-// The lines of a journal section (`journal.Section`) the backfill reads. An older section lacks
-// some (no tokens, no steps, no session): their cells stay empty.
+// The lines of a journal section (`journal.Section`) the backfill reads. An older section lacks some: their
+// cells stay empty.
 var (
 	headingLine = regexp.MustCompile("^## (\\d{4}-\\d{2}-\\d{2}) (\\d{2}):(\\d{2}) UTC · (\\S+) #(\\d+) · `([^`]+)` · (\\S+)\\s*$")
 	endedLine   = regexp.MustCompile("^(?:\\[run\\]\\(([^)]*)\\)|a run) on `[^`]+` \\((.*?)\\)\\. It ended \\*\\*([^*]+)\\*\\*(?:: (.*))?$")

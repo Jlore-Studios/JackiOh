@@ -7,9 +7,9 @@
 // kept. Runners are thrown away, and the state branch is public, so the refreshed files are
 // encrypted before they leave the model job, and `deliver` (which holds the bot's token but no key)
 // stores the ciphertext on `_bot-state` as `vault/<provider>.enc`. The next run's `plan` passes it
-// back, and the model job decrypts it with a key derived from that provider's own secret. A run
-// can therefore open only its own provider's vault, never another's, and a new secret (a fresh
-// login pasted in) makes the old vault unreadable, so the fresh login wins.
+// back, and the model job decrypts it with a key derived from that provider's own secret. A run can
+// therefore open only its own provider's vault, and a new secret (a fresh login pasted in) makes
+// the old vault unreadable, so the fresh login wins.
 //
 // The cipher is AES-256-CBC through the `openssl` command (the standard library has none), with a
 // SHA-256 HMAC over the ciphertext so a tampered or truncated vault is refused, not half-used.
@@ -36,16 +36,13 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// Version = "v1"
 var Version string = "v1"
 
 // MaxBytes: a vault larger than this is refused rather than stored or opened.
 var MaxBytes int = 200000
 
-// Pbkdf2Iter = "200000"
 var Pbkdf2Iter string = "200000"
 
-// opensslTimeout is subprocess.run's timeout=60.
 const opensslTimeout = 60 * time.Second
 
 func keys(secret string) (string, []byte) {
@@ -55,13 +52,12 @@ func keys(secret string) (string, []byte) {
 	return hex.EncodeToString(cipher[:]), mac[:]
 }
 
-// timeoutError is subprocess.TimeoutExpired, which seal lets through and open_ catches.
 type timeoutError struct{ msg string }
 
 func (e *timeoutError) Error() string { return e.msg }
 
-// opensslRun is _openssl: its error is the ValueError (a failed run) or OSError (no `openssl`)
-// Python raises, with Python's message, or a *timeoutError.
+// opensslRun's error is the ValueError (a failed run) or OSError (no `openssl`) Python raises, or a
+// *timeoutError.
 func opensslRun(args []string, data []byte, password string) ([]byte, error) {
 	// The vault's own reading of the environment, as the Python's: only PATH, for the child.
 	path, ok := os.LookupEnv("PATH")
@@ -96,9 +92,6 @@ func opensslRun(args []string, data []byte, password string) ([]byte, error) {
 	return stdout.Bytes(), nil
 }
 
-// lookPath finds `openssl` as subprocess does with an `env`: each directory of that PATH in turn
-// (an empty one is the working directory), the first file it may execute. The error is Python's
-// FileNotFoundError, or PermissionError when only a file it may not execute was there.
 func lookPath(path string) (string, error) {
 	denied := false
 	for _, dir := range strings.Split(path, ":") {
@@ -122,9 +115,8 @@ func lookPath(path string) (string, error) {
 	return "", errors.New("[Errno 2] No such file or directory: 'openssl'")
 }
 
-// Seal is `payload` (JSON-able) encrypted under a key from `secret`, as one line of text. Its
-// error is the ValueError or OSError Python raises (`openssl` failed or is missing, or the vault
-// is too large); openssl running past its 60 seconds raises (panics with) Python's
+// Seal is `payload` encrypted under a key from `secret`, as one line of text. Its error is the
+// ValueError or OSError Python raises; openssl running past its 60 seconds panics with Python's
 // TimeoutExpired, which no caller catches.
 func Seal(payload *pyjson.Object, secret string) (string, error) {
 	plain := pyjson.DumpsWith(payload, pyjson.Options{SortKeys: true})
@@ -151,8 +143,8 @@ func hmacHex(key, body []byte) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// Open is the payload sealed in `text`, or None (nil) when it is missing, tampered with, or
-// sealed under another secret.
+// Open is the payload sealed in `text`, or nil when it is missing, tampered with, or sealed under
+// another secret.
 func Open(text string, secret string) *pyjson.Object {
 	if text == "" || py.Len(text) > MaxBytes || secret == "" {
 		return nil
@@ -172,9 +164,8 @@ func Open(text string, secret string) *pyjson.Object {
 	cipherKey, macKey := keys(secret)
 	for _, r := range tag {
 		if r > 0x7f {
-			// hmac.compare_digest raises TypeError on a str that is not ASCII, and open_ does
-			// not catch it (a Python quirk kept: a tag with such a character is an error, not
-			// None).
+			// hmac.compare_digest raises TypeError on a str that is not ASCII, and open_ does not catch it (a
+			// Python quirk kept).
 			panic(errors.New("comparing strings with non-ASCII characters is not supported"))
 		}
 	}
@@ -210,8 +201,6 @@ func LooksSealed(text string) bool {
 	return ok
 }
 
-// b64decode is base64.b64decode(s, validate=True): standard base64, padded as it must be,
-// nothing outside the alphabet (Go's decoder would skip newlines).
 func b64decode(s string) ([]byte, bool) {
 	for i := 0; i < len(s); i++ {
 		if s[i] >= 0x80 || s[i] == '\r' || s[i] == '\n' {
@@ -222,9 +211,6 @@ func b64decode(s string) ([]byte, bool) {
 	return body, err == nil
 }
 
-// hexInt is whether int(s, 16) reads `s`: Unicode whitespace around it, a sign, a `0x` prefix
-// (with one underscore after it), hex digits (a Unicode decimal digit counts as its value) with
-// single underscores between them.
 func hexInt(s string) bool {
 	var b strings.Builder
 	for _, r := range s {

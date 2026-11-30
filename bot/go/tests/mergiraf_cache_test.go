@@ -1,8 +1,8 @@
-// mergiraf_cache_test.go: #2948 section 3. Mergiraf, the merge driver a conflict's merge uses, is
-// built once from main by bot-cache.yml into its own cache entry, keyed on the version
-// `resolve/mergiraf.go` pins, and the model jobs only restore it, as they do the Rust cache: nothing
-// a model ran reaches a later job through it. `harness mergiraf` says the entry's version and
-// directory, and builds it with `--install`.
+// mergiraf_cache_test.go: #2948 section 3. Mergiraf, the merge driver a conflict's merge uses,
+// is built once from main by bot-cache.yml into its own cache entry, keyed on the version
+// `resolve/mergiraf.go` pins, and the model jobs only restore it, as they do the Rust cache:
+// nothing a model ran reaches a later job through it. `harness mergiraf` says the entry's
+// version and directory, and builds it with `--install`.
 package tests
 
 import (
@@ -14,10 +14,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/resolve"
 )
 
-// mergirafCacheKey is the entry's key, alike in the job that saves it and the jobs that restore it.
 const mergirafCacheKey = "key: mergiraf-${{ runner.os }}-${{ runner.arch }}-${{ steps.mergiraf.outputs.version }}"
 
-// mergirafCachePath is the entry's path, `harness mergiraf`'s `dir=` line's.
 const mergirafCachePath = "path: ${{ steps.mergiraf.outputs.dir }}/bin"
 
 func TestMergirafCache_MainAloneBuildsAndSavesIt(t *testing.T) {
@@ -38,7 +36,6 @@ func TestMergirafCache_MainAloneBuildsAndSavesIt(t *testing.T) {
 	assertTrue(t, workflowsLinted(t, "bot-cache.yml"))
 }
 
-// A model ran in those jobs: they restore the entry and never save it.
 func TestMergirafCache_TheModelJobsRestoreItAndNeverSave(t *testing.T) {
 	night := workflowsJob(t, workflowsNight(t), "work")
 	squishy := workflowsJob(t, workflowsRead(t, "squishy-run.yml"), "work")
@@ -50,11 +47,9 @@ func TestMergirafCache_TheModelJobsRestoreItAndNeverSave(t *testing.T) {
 		assertNotIn(t, "harness mergiraf --install", work, name) // a miss builds it in the run, when a merge needs it
 		assertLess(t, strIndex(t, work, "name: The pinned Mergiraf"), strIndex(t, work, "secrets["), name)
 	}
-	// On the machine each user's build stays in that user's cache: GitHub's runners alone restore it.
 	assertIn(t, "if: startsWith(env.PLAN_RUNS_ON, 'ubuntu-')", workflowsStep(t, night, "name: The pinned Mergiraf"))
 }
 
-// `harness mergiraf` says the version and the directory, for GITHUB_OUTPUT.
 func TestMergirafCache_TheCommandSaysTheVersionAndTheDirectory(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -64,7 +59,6 @@ func TestMergirafCache_TheCommandSaysTheVersionAndTheDirectory(t *testing.T) {
 	assertEqual(t, out.String(), "version="+resolve.MergirafVersion+"\ndir="+dir+"\n")
 }
 
-// `--install` finds it there, or builds it; it fails when it can do neither.
 func TestMergirafCache_InstallFindsOrBuildsIt(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

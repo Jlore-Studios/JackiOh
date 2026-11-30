@@ -8,44 +8,41 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// SettleAfter is how long after its reset a session or a week is derived: a run's readings reach
-// the history only once it is delivered and the loop next drains the spool, and a run lasts up to
-// its job budget (`job_budget_minutes`, 330), so a window waits this long to collect them.
+// SettleAfter is how long after its reset a session or a week is derived: a run's readings reach the history
+// only once it is delivered and the loop next drains the spool, and a run lasts up to its job budget
+// (`job_budget_minutes`, 330).
 var SettleAfter = 6 * time.Hour
 
-// DeriveLookback is how far back a loop's first derivation looks for windows to derive (the
-// backfill's reach back to `BackfillSince` among them): one that reset longer ago was derived
-// before, or has nothing to derive from. DeriveRecent is how far back each later flush of the
-// loop looks: the windows that closed since its last one, with a margin, so a flush reads days of
-// rows, not weeks.
+// DeriveLookback is how far back a loop's first derivation looks for windows to derive (the backfill's reach
+// among them); DeriveRecent is how far back each later flush looks: the windows closed since its last one,
+// with a margin.
 var (
 	DeriveLookback = 40 * 24 * time.Hour
 	DeriveRecent   = 2 * 24 * time.Hour
 )
 
-// ResetSlack is how far apart two readings' 5-hour resets may be and still name one session:
-// Claude names its reset to the second, but Muse's and agy's `/usage` say "resets in 2h 13m", so
-// their reset moves by a minute or so between readings.
+// ResetSlack is how far apart two readings' 5-hour resets may be and still name one session: Claude names its
+// reset to the second, but Muse's and agy's `/usage` say "resets in 2h 13m", so their reset moves by a minute
+// or so between readings.
 var ResetSlack = 10 * time.Minute
 
 // WeekSlack is the same for the weekly window, whose `/usage` reset is coarser still.
 var WeekSlack = 3 * time.Hour
 
-// SessionSpan and WeekSpan are how long a window lasts: a session starts this long before its
-// reset (`providers.Windows`).
+// SessionSpan and WeekSpan are how long a window lasts: a session starts this long before its reset
+// (`providers.Windows`).
 var (
 	SessionSpan = providers.Windows["five_hour"]
 	WeekSpan    = providers.Windows["seven_day"]
 )
 
-// Unused at a reset (`unused_at_reset`, sessions and weeks alike) is 100 minus the last reading
-// before the reset: the share of the whole window that was never spent, whatever cap held it.
-// The share under the cap left unspent is `cap_max - util_last_read`, from the same row.
+// Unused at a reset (`unused_at_reset`, sessions and weeks alike) is 100 minus the last reading before the
+// reset: the share of the whole window never spent, whatever cap held it. The share under the cap left unspent
+// is `cap_max - util_last_read`.
 
-// Derive appends every session and week that reset within `lookback` of `now` and at least
-// `SettleAfter` before it that the history does not hold yet, from the readings, ticks and runs it
-// holds. Running it again adds nothing: a window is known by its subscription and its reset,
-// within `ResetSlack` (`WeekSlack`). Returns how many sessions and weeks it added.
+// Derive appends every session and week that reset within `lookback` of `now` and at least `SettleAfter`
+// before it that the history does not hold yet. Running it again adds nothing: a window is known by its
+// subscription and its reset, within `ResetSlack` (`WeekSlack`).
 func (h *History) Derive(now time.Time, lookback time.Duration) (int, int, error) {
 	from := now.Add(-lookback)
 	reach := from.Add(-WeekSpan) // a week that reset at `from` began this long before
@@ -89,18 +86,16 @@ func (h *History) Derive(now time.Time, lookback time.Duration) (int, int, error
 	return added[0], added[1], nil
 }
 
-// window is one window of one subscription, as its readings name it: its reset and the readings
-// whose reset is that one.
 type window struct {
 	subscription string
 	reset        time.Time
 	readings     []*Reading
 }
 
-// windows groups each subscription's readings by the reset they name (`resets` of each, zero for
-// none): readings whose resets lie within `slack` of the first of a group are one window, which
-// takes the reset most of them name (the earliest, on a tie). A reading taken at or after its own
-// reset, or before its window began, names no window.
+// windows groups each subscription's readings by the reset they name (`resets` of each, zero for none):
+// readings whose resets lie within `slack` of the first of a group are one window, which takes the reset most
+// of them name (the earliest, on a tie). A reading taken at or after its own reset, or before its window
+// began, names no window.
 func windows(readings []*Reading, resets func(*Reading) time.Time, span, slack time.Duration) []*window {
 	bySub := map[string][]*Reading{}
 	var subs []string
@@ -147,7 +142,6 @@ func windows(readings []*Reading, resets func(*Reading) time.Time, span, slack t
 	return out
 }
 
-// known is: `have` holds a window of `sub` that resets within `slack` of `reset`.
 func known[T any](have []*T, sub string, reset time.Time, slack time.Duration, of func(*T) (string, time.Time)) bool {
 	for _, row := range have {
 		s, at := of(row)
@@ -165,13 +159,13 @@ func absDuration(d time.Duration) time.Duration {
 	return d
 }
 
-// DeriveSessions is the 5-hour sessions `readings` name that reset at least `SettleAfter` before
-// `now` and `have` does not hold, each from its readings, the ticks and the runs of its five hours:
+// DeriveSessions is the 5-hour sessions `readings` name that reset at least `SettleAfter` before `now` and
+// `have` does not hold, each from its readings, the ticks and the runs of its five hours:
 //
 //   - cap_min and cap_max: the lowest and highest 5-hour cap in force in its readings and ticks;
 //   - peak_util, util_last_read and unused_at_reset (100 minus the last reading);
-//   - hit_cap_at: its first reading at or over the cap in force then (100 where it had none), a
-//     refusal, or a tick of it at or over its cap now;
+//   - hit_cap_at: its first reading at or over the cap in force then (100 where none), a refusal, or a tick
+//     of it at or over its cap now;
 //   - minutes_capped: its ticks' minutes in `capped` (each tick standing until the next, at most
 //     `TickCovers`), and minutes_capped_with_work_queued those with work queued it may take;
 //   - last_hour_used: how many points its usage rose in its last hour (`providers.LastHour`);
@@ -266,12 +260,11 @@ func DeriveSessions(readings []*Reading, ticks []*Tick, runs []*Run, have []*Ses
 	return out
 }
 
-// DeriveWeeks is the weeks `readings` name that reset at least `SettleAfter` before `now` and
-// `have` does not hold: peak_util, util_at_reset and unused_at_reset (100 minus it), first_capped_at
-// (its first reading at or over its weekly cap in force, 100 where it had none, or a tick of it at
-// or over its cap now), days_refused (the days, to a tenth, between a refusal and its end, from its
-// readings and ticks, within the week), and runs, model_hours, tokens (in and out) and
-// usd_reported of the runs that ended in it.
+// DeriveWeeks is the weeks `readings` name that reset at least `SettleAfter` before `now` and `have` does not
+// hold: peak_util, util_at_reset and unused_at_reset (100 minus it), first_capped_at (its first reading at or
+// over its weekly cap in force, 100 where none, or a tick at or over its cap now), days_refused (the days, to
+// a tenth, between a refusal and its end, within the week), and runs, model_hours, tokens and usd_reported of
+// the runs that ended in it.
 func DeriveWeeks(readings []*Reading, ticks []*Tick, runs []*Run, have []*Week, now time.Time) []*Week {
 	var out []*Week
 	for _, w := range windows(readings, func(r *Reading) time.Time { return r.Resets7d }, WeekSpan, WeekSlack) {
@@ -346,7 +339,6 @@ func DeriveWeeks(readings []*Reading, ticks []*Tick, runs []*Run, have []*Week, 
 	return out
 }
 
-// in is: `at` falls in [from, to).
 func in(at, from, to time.Time) bool { return !at.IsZero() && !at.Before(from) && at.Before(to) }
 
 func maxNum(a, b Num) Num {
@@ -356,7 +348,6 @@ func maxNum(a, b Num) Num {
 	return a
 }
 
-// ticksOf is `sub`'s ticks, oldest first.
 func ticksOf(ticks []*Tick, sub string) []*Tick {
 	var out []*Tick
 	for _, t := range ticks {
@@ -368,9 +359,6 @@ func ticksOf(ticks []*Tick, sub string) []*Tick {
 	return out
 }
 
-// cappedMinutes is the minutes within [from, to) that `ticks` (one subscription's, oldest first)
-// stood in `capped`, each until the next or `TickCovers`, and of them those with work queued that
-// it may take.
 func cappedMinutes(ticks []*Tick, from, to time.Time) (float64, float64) {
 	capped, queued := 0.0, 0.0
 	for i, t := range ticks {
@@ -397,9 +385,6 @@ func cappedMinutes(ticks []*Tick, from, to time.Time) (float64, float64) {
 	return capped, queued
 }
 
-// lastHourRise is how many points a session's usage rose in its last hour (`providers.LastHour`
-// before `reset`): its highest reading there over its last one before it (or its lowest there,
-// when none came before); unknown when nothing was read in that hour.
 func lastHourRise(readings []*Reading, reset time.Time) Num {
 	from := reset.Add(-providers.LastHour)
 	var base, low, high Num
@@ -425,7 +410,6 @@ func lastHourRise(readings []*Reading, reset time.Time) Num {
 	return N(round1(max(0, high.V-base.V)))
 }
 
-// covered is how much of [from, to) the `spans` cover, overlaps counted once.
 func covered(spans [][2]time.Time, from, to time.Time) time.Duration {
 	sort.SliceStable(spans, func(i, j int) bool { return spans[i][0].Before(spans[j][0]) })
 	var total time.Duration

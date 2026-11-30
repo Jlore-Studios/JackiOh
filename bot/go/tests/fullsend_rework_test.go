@@ -2,11 +2,11 @@ package tests
 
 // Fullsend as #2748 (section 2) reworked it, for the night bot: a queued parent with open
 // sub-issues is adopted as a fullsend tree by itself; the split is hard, goes first among the
-// builds as `priority:high` would, and nothing reviews or revises it; the reconcile may send a part
-// it finds largely wrong back to the subscription that built it, up to `fullsend_send_backs`, and
-// runs again once the part has landed; and the reconcile, hard, ships on a strong approval, its own
-// lane's Opus's included (2026-11-02).
-// They use fullsend_test.go's world. Squishy's cases are in squishy_cases_test.go.
+// builds as `priority:high` would, and nothing reviews or revises it; the reconcile may send a
+// part it finds largely wrong back to the subscription that built it, up to
+// `fullsend_send_backs`, and runs again once the part has landed; and the reconcile, hard, ships
+// on a strong approval, its own lane's Opus's included. They use fullsend_test.go's world;
+// Squishy's cases are in squishy_cases_test.go.
 
 import (
 	"fmt"
@@ -41,7 +41,6 @@ func fullsendParentOf(t *testing.T, gh *fakes.FakeGitHub, parent int, labels ...
 	}
 }
 
-// fullsendAdopted checks that `parent` was adopted as a fullsend tree by itself, `said` the reply.
 func fullsendAdopted(t *testing.T, world *fullsendWorld, parent int, said string) {
 	t.Helper()
 	assertIn(t, fmt.Sprintf("#%d was queued with open sub-issues, so I adopted it as a fullsend tree by itself",
@@ -62,9 +61,9 @@ func fullsendAdopted(t *testing.T, world *fullsendWorld, parent int, said string
 	assertIn(t, [2]string{fmt.Sprintf("bot/issue-%d", parent), "head-of-main"}, world.gh.CreatedBranches)
 }
 
-// A queued parent with open sub-issues is a fullsend tree's, however it was queued: by its label,
-// by `/harness build`, by an assignment, or by a label an issue form's triage put on with no
-// event, which the claim of the queued build finds.
+// A queued parent with open sub-issues is a fullsend tree's, however it was queued: by its
+// label, by `/harness build`, by an assignment, or by a label an issue form's triage put on with
+// no event, which the claim of the queued build finds.
 func TestFullsendRework_AQueuedParentWithOpenSubIssuesIsAdoptedAsFullsend(t *testing.T) {
 	world := newFullsendWorld(t)
 	gh := world.gh
@@ -94,8 +93,8 @@ func TestFullsendRework_AQueuedParentWithOpenSubIssuesIsAdoptedAsFullsend(t *tes
 		[]any{91, "bot/issue-90", 90})
 }
 
-// A `tracking` issue, a `human` one, Squishy's, and a sub-issue (some tree's part, or a tracker's
-// piece) are built as they are asked, never adopted: trees never nest.
+// A `tracking` issue, a `human` one, Squishy's, and a sub-issue (some tree's part, or a
+// tracker's piece) are built as they are asked, never adopted: trees never nest.
 func TestFullsendRework_ATrackingHumanSquishysOrSubIssueParentIsNeverAdopted(t *testing.T) {
 	world := newFullsendWorld(t)
 	gh := world.gh
@@ -121,7 +120,6 @@ func TestFullsendRework_ATrackingHumanSquishysOrSubIssueParentIsNeverAdopted(t *
 		assertNotIn(t, "onto", crossItems(t, world.ctx).Obj(strconv.Itoa(p+1)))
 	}
 	assertEqual(t, len(gh.CreatedBranches), 0)
-	// Its claim builds the sub-issue as asked: a plain build, from `main`.
 	planned := world.claim()
 	assertEqual(t, []any{planned.Get("number"), planned.Get("action"), planned.Get("mode")}, []any{79, "build", nil})
 	assertNotIn(t, "onto", planned)
@@ -157,7 +155,7 @@ func TestFullsendRework_TheSplitIsHardAndGoesFirstAmongBuildsAsHigh(t *testing.T
 }
 
 // A split opens sub-issues, not a pull request: its one call reads and answers, nothing reviews
-// its answer, and no revision or review run of it is queued after.
+// its answer, and no revision or review run of it is queued.
 func TestFullsendRework_NothingReviewsOrRevisesASplit(t *testing.T) {
 	world := newFullsendWorld(t)
 	world.gh.AddIssue(fullsendParent, fakes.Issue{Title: "A big project", Body: "Do it all.",
@@ -178,13 +176,12 @@ func TestFullsendRework_NothingReviewsOrRevisesASplit(t *testing.T) {
 		[]any{fullsendRules, "build", fullsendOnto})
 }
 
-// fullsendSendBack is the reconcile's answer that sends #41 back.
 var fullsendSendBack = `<!-- bot: {"status": "send_back", "send_back": [{"part": 41, "findings": ` +
 	`"It writes the client, not the rules: src/rules.txt holds the client's screens."}]} -->` +
 	"\nPart 1 built the wrong thing; part 2 is fine."
 
-// fullsendLandedWorld is tree #40, split on Opus, whose two parts Muse built and landed; the sweep
-// has queued its reconcile.
+// fullsendLandedWorld is tree #40, split on Opus, whose two parts Muse built and landed; the
+// sweep has queued its reconcile.
 func fullsendLandedWorld(t *testing.T, env map[string]string) *fullsendWorld {
 	t.Helper()
 	world := newFullsendWorld(t, fullsendWorldOpts{Env: env, Machine: []string{"muse"}})
@@ -221,13 +218,11 @@ func TestFullsendRework_TheReconcileSendsAPartBackToItsBuilderAndRunsAgain(t *te
 	assertIn(t, "## First, judge each part", r.Calls[0].Prompt)
 	assertIn(t, "- #41 (Part 1: the rules), built by `muse`", r.Calls[0].Prompt)
 	assertIn(t, "A part goes back at most 1 time(s)", r.Calls[0].Prompt)
-	// The run ends at the send-back: no checks, no review, nothing pushed, no pull request.
 	assertEqual(t, workRoles(r), []string{"build"})
 	assertEqual(t, result.Get("status"), "sent_back")
 	assertEqual(t, dig(t, result, "send_back", 0, "part"), fullsendRules)
 	assertEqual(t, world.tip(fullsendOnto), before)
 	assertEqual(t, len(world.gh.ListPulls("all", "", 200)), 0)
-	// #41 is reopened and queued, owned by Muse, the subscription that built it.
 	assertEqual(t, world.gh.GetIssue(fullsendRules).Get("state"), "open")
 	assertIn(t, config.LabelBuild, world.gh.LabelNames(fullsendRules))
 	assertEqual(t, world.gh.GetIssue(fullsendClient).Get("state"), "closed")
@@ -238,7 +233,6 @@ func TestFullsendRework_TheReconcileSendsAPartBackToItsBuilderAndRunsAgain(t *te
 	said := lastOf(t, world.gh.BotComments(fullsendRules))
 	assertIn(t, "sent this one back to `muse`, the subscription that built it (send-back 1 of 1)", said)
 	assertIn(t, "src/rules.txt holds the client's screens", said)
-	// The parent waits for its parts again.
 	assertEqual(t, world.gh.LabelNames(fullsendParent), setOf(config.LabelTree))
 	assertIn(t, "sent them back to the subscriptions that built them, with its findings: #41 to `muse`",
 		lastOf(t, world.gh.BotComments(fullsendParent)))
@@ -246,7 +240,6 @@ func TestFullsendRework_TheReconcileSendsAPartBackToItsBuilderAndRunsAgain(t *te
 	for _, kept := range []string{"handoff", "session"} {
 		assertNotIn(t, kept, crossItems(t, world.ctx).Obj(strconv.Itoa(fullsendParent))) // the next one starts afresh
 	}
-	// Muse rebuilds #41 onto the branch, the findings in its prompt.
 	prompts := []string{}
 	planned, result = world.run(workFake(map[string]runner.Handler{
 		"build": fullsendBuilder(map[string]string{"src/rules.txt": "the rules\n"}, &prompts)}))
@@ -262,7 +255,6 @@ func TestFullsendRework_TheReconcileSendsAPartBackToItsBuilderAndRunsAgain(t *te
 	record = crossObj(t, world.ctx.Store.Load(), "items", strconv.Itoa(fullsendRules))
 	assertEqual(t, []any{record.Get("built_by"), record.Get("send_backs")}, []any{"muse", 1})
 	assertNotIn(t, "sent_back", record)
-	// Its parts have all closed again: the reconcile is queued again, and only #42 may go back now.
 	assertEqual(t, sweep.Trees(world.ctx, testsupport.Night),
 		[]string{fmt.Sprintf("#%d: its parts have all closed; queued its reconcile", fullsendParent)})
 	again := world.claim()
@@ -273,8 +265,8 @@ func TestFullsendRework_TheReconcileSendsAPartBackToItsBuilderAndRunsAgain(t *te
 }
 
 // A part goes back at most `fullsend_send_backs` times (1 for the night bot): a reconcile that
-// names one past it is told so, and fixes it itself in the same run, which then goes through its
-// checks and hands its lane to its own review run as any reconcile does (#2748, 2026-11-02). With 0
+// names one past it is told so, and fixes it itself in the same run, which then goes through
+// its checks and hands its lane to its own review run as any reconcile does (#2748). With 0
 // none goes back at all.
 func TestFullsendRework_APartGoesBackOnlyUpToTheCap(t *testing.T) {
 	assertEqual(t, testsupport.MakeConfig().FullsendSendBacks, 1)
@@ -298,17 +290,15 @@ func TestFullsendRework_APartGoesBackOnlyUpToTheCap(t *testing.T) {
 	assertEqual(t, world.gh.GetIssue(fullsendRules).Get("state"), "closed")
 	assertEqual(t, dig(t, world.ctx.Store.Load(), "items", strconv.Itoa(fullsendRules), "send_backs"), 1)
 	assertEqual(t, crossInt(t, lastOf(t, world.gh.ListPulls("all", fullsendOnto, 200)), "number") > 0, true)
-	// A bot whose cap is 0 sends no part back: its reconcile is told to fix every part itself.
 	none := *world.ctx
 	none.Cfg = testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("fullsend_send_backs", 0)})
 	assertEqual(t, plan.SendBackable(&none, fullsendParent), []any{})
 }
 
-// The reconcile's pull request is hard, so it ships only on a strong approval: its own review run's
-// reviewer, Opus on the reconcile's own Claude account in a fresh adversarial session, gives it
-// (2026-11-02, #2748): the reconcile builds and checks, hands its lane to that run, and auto-merge
-// turns on once it approves, with no final audit. A medium approval of it would ship nothing, and a
-// review run of it, should one be asked for, is strong.
+// The reconcile's pull request is hard, so it ships only on a strong approval: its own review
+// run's reviewer, Opus on the reconcile's own Claude account in a fresh adversarial session,
+// gives it (#2748): the reconcile builds and checks, hands its lane to that run, and auto-merge
+// turns on once it approves, with no final audit. A medium approval of it would ship nothing.
 func TestFullsendRework_TheReconcileShipsOnItsOwnLanesOpusApproval(t *testing.T) {
 	world := fullsendLandedWorld(t, crossAll)
 	planned, built := world.run(workFake(map[string]runner.Handler{
@@ -331,7 +321,6 @@ func TestFullsendRework_TheReconcileShipsOnItsOwnLanesOpusApproval(t *testing.T)
 	assertNotIn(t, config.LabelCross, world.gh.LabelNames(pr))
 	assertEqual(t, []any{dig(t, record, "cleared", "built_by"), dig(t, record, "cleared", "approver", "provider"),
 		dig(t, record, "cleared", "approver", "tier")}, []any{reconciler, reconciler, "strong"})
-	// No review run is queued for it; one asked for would be strong, its own lane's last.
 	for _, c := range queue.Candidates(world.ctx, world.ctx.Store.Load(), nil, nil) {
 		assertNotEqual(t, c.Number, pr)
 	}

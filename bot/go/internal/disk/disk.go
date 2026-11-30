@@ -4,13 +4,11 @@
 // room it makes before it starts, and the one issue that tells people while it is filling up.
 //
 // Every subscription on the machine shares its one disk, and a full one fails whichever job writes
-// next: on 2026-10-04 a revision of #206 died on `OSError: [Errno 28] No space left on device`,
-// with 66 MB free when its job began, and it counted as that item's failure. So a model job there
-// (`work.Worker`):
+// next: on 2026-10-04 a revision of #206 died on `No space left on device`, with 66 MB free when
+// its job began, and it counted as that item's failure. So a model job there (`work.Worker`):
 //
 //   - reads the disk as it starts and as it ends, into `result.json`'s `disk`;
-//   - with less than `CLEAN_BELOW` free at its start, runs `bot/machine/clean.sh` first, as the
-//     machine does after every job and every ten minutes;
+//   - with less than `CLEAN_BELOW` free at its start, runs `bot/machine/clean.sh` first;
 //   - with less than `FLOOR` free after that, does no work: the result is `infra` on the machine's
 //     account (`infra_scope: "machine"`), so the item stays queued and nothing counts against it;
 //   - and when the disk fills up during the work anyway, it pauses (`interrupted`, `disk`) and keeps
@@ -19,8 +17,8 @@
 // The deliver job keeps the newest reading in the state file (`machine_disk`, `note`), and `alert`
 // opens one issue for people when a reading is `ALERT_PERCENT` full or has less than `FLOOR` free,
 // rewrites it as readings come in, and closes it once one is back at `CLEAR_PERCENT` or under. The
-// status loop (`bot-status.yml`, every ten minutes) runs `alert` again on the kept reading, so an
-// issue that a deliver job could not open or close is settled within ten minutes.
+// status loop runs `alert` again on the kept reading every ten minutes, so an issue that a deliver
+// job could not open or close is settled.
 package disk
 
 import (
@@ -40,51 +38,40 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// Gib is GIB.
 var Gib int = 1 << 30
 
-// CleanBelow is CLEAN_BELOW: a job that starts with less free than this cleans first (`clean`).
+// CleanBelow is CLEAN_BELOW: a job that starts with less free than this cleans first.
 var CleanBelow int = 8 * Gib
 
 // Floor is FLOOR: a job that has less free than this after cleaning does no work: one job's
-// worktrees, install and builds take about 1 to 2 GB (its Rust builds keep no incremental cache
-// or debug info, `bot-night.yml`), and every other job going needs room to finish.
+// worktrees, install and builds take about 1 to 2 GB, and every other job going needs room.
 var Floor int = 3 * Gib
 
-// AlertPercent is ALERT_PERCENT: the issue opens at this share of the disk used (or under
-// `FLOOR` free) and closes at `CLEAR_PERCENT` or under, so a disk that hovers near one line does
-// not open and close it.
+// AlertPercent is ALERT_PERCENT: the issue opens at this share of the disk used (or under `FLOOR`
+// free) and closes at `CLEAR_PERCENT` or under, so a disk near one line does not flap it.
 var AlertPercent int = 80
 
-// ClearPercent is CLEAR_PERCENT; see AlertPercent.
 var ClearPercent int = 70
 
-// CleanScript is CLEAN_SCRIPT: the clean-up, in the checkout every job has (setup.sh installs
-// the same file on the machine).
+// CleanScript is the clean-up, in the checkout every job has (setup.sh installs it on the machine).
 var CleanScript string = "bot/machine/clean.sh"
 
-// CleanSeconds is CLEAN_SECONDS.
 var CleanSeconds int = 300
 
-// FullText is how a full disk reads in an error from a command (git, a CLI) rather than an
-// `OSError`.
+// FullText is how a full disk reads in an error from a command rather than an `OSError`.
 var FullText string = "No space left on device"
 
-// Title is TITLE.
 var Title string = "Night bot: the machine's disk is filling up"
 
-// Marker is MARKER.
 var Marker string = "<!-- jackioh-bot:disk -->"
 
-// Labels is LABELS.
 var Labels = []string{"night bot", config.LabelHuman}
 
 // Readings is the order a job's readings are taken in; the last one there is the newest.
 var Readings = []string{"start", "after_clean", "end"}
 
-// Reading is how full the filesystem holding `path` is. `percent` is as `df` counts it: used
-// over what an ordinary user can have (the blocks kept for root left out). It raises the
-// *fs.PathError of a path it cannot read, as Python raised OSError.
+// Reading is how full the filesystem holding `path` is. `percent` is as `df` counts it: used over
+// what an ordinary user can have. It raises the *fs.PathError of a path it cannot read.
 func Reading(path string, at time.Time) *pyjson.Object {
 	total, free, used := diskUsage(path)
 	room := used + free
@@ -95,7 +82,6 @@ func Reading(path string, at time.Time) *pyjson.Object {
 	return pyjson.New("total", int(total), "free", int(free), "percent", percent, "at", clock.ISO(at))
 }
 
-// diskUsage is shutil.disk_usage(path): its total, free (to an ordinary user) and used bytes.
 func diskUsage(path string) (total, free, used uint64) {
 	var st syscall.Statfs_t
 	if err := syscall.Statfs(path, &st); err != nil {
@@ -108,7 +94,6 @@ func diskUsage(path string) (total, free, used uint64) {
 	return st.Blocks * frsize, st.Bavail * frsize, (st.Blocks - st.Bfree) * frsize
 }
 
-// IsFull is whether `exc` is a full disk.
 func IsFull(exc error) bool {
 	if exc == nil {
 		return false
@@ -116,32 +101,25 @@ func IsFull(exc error) bool {
 	return errors.Is(exc, syscall.ENOSPC) || strings.Contains(exc.Error(), FullText)
 }
 
-// TooFull is disk.too_full.
 func TooFull(found *pyjson.Object) bool {
 	return py.MustInt(found.Get("percent")) >= AlertPercent || py.MustInt(found.Get("free")) < Floor
 }
 
-// Recovered is disk.recovered.
 func Recovered(found *pyjson.Object) bool {
 	return py.MustInt(found.Get("percent")) <= ClearPercent && py.MustInt(found.Get("free")) >= Floor
 }
 
-// Size is `17.3 GB`.
 func Size(n int) string {
 	return fmt.Sprintf("%.1f GB", float64(n)/float64(Gib))
 }
 
-// Describe is `83% full, 5.1 GB free of 30.0 GB`.
 func Describe(found *pyjson.Object) string {
 	return py.Str(found.Get("percent")) + "% full, " + Size(py.MustInt(found.Get("free"))) + " free of " +
 		Size(py.MustInt(found.Get("total")))
 }
 
-// Clean is disk.clean; a variable so the tests can replace it.
 var Clean = clean
 
-// clean runs the machine's clean-up as this job's user, and returns the end of what it said. It
-// never fails the job: a script that is missing or stuck is only reported.
 func clean(root string, env map[string]string) string {
 	script := filepath.Join(root, CleanScript)
 	stdout, stderr, err := run([]string{"bash", script}, env, time.Duration(CleanSeconds)*time.Second)
@@ -154,8 +132,6 @@ func clean(root string, env map[string]string) string {
 	return py.SliceFrom(py.Strip(stdout+stderr), -2000)
 }
 
-// valid is _valid: a reading from a model job's result, checked: that job's files are not
-// trusted.
 func valid(found any) *pyjson.Object {
 	obj, ok := found.(*pyjson.Object)
 	if !ok || obj == nil {
@@ -186,7 +162,6 @@ func valid(found any) *pyjson.Object {
 	return pyjson.New("total", total, "free", free, "percent", percent, "at", shown)
 }
 
-// Newest is the newest valid reading a model job's result carries, if any.
 func Newest(result *pyjson.Object) *pyjson.Object {
 	readings := result.Obj("disk")
 	for i := len(Readings) - 1; i >= 0; i-- {
@@ -212,8 +187,6 @@ func Note(state *pyjson.Object, found *pyjson.Object, runner string, runURL stri
 	state.Set("machine_disk", entry)
 }
 
-// findOpen is the open disk issue: the one the state names, or one with the title and the
-// marker.
 func findOpen(ctx *hctx.Context, number any) *pyjson.Object {
 	if pyjson.Truthy(number) {
 		var issue *pyjson.Object
@@ -235,7 +208,6 @@ func findOpen(ctx *hctx.Context, number any) *pyjson.Object {
 	return nil
 }
 
-// closedSince is whether the issue the state names was closed after `found` was read.
 func closedSince(ctx *hctx.Context, number any, found *pyjson.Object) bool {
 	if !pyjson.Truthy(number) {
 		return false
@@ -250,7 +222,6 @@ func closedSince(ctx *hctx.Context, number any, found *pyjson.Object) bool {
 	return !closed.IsZero() && !at.IsZero() && !closed.Before(at)
 }
 
-// body is _body: the issue for people.
 func body(entry *pyjson.Object) string {
 	found := entry.Obj("reading")
 	run := ""
@@ -284,8 +255,7 @@ func body(entry *pyjson.Object) string {
 	}, "\n")
 }
 
-// Alert opens, rewrites or closes the disk issue for the newest kept reading. Returns what it
-// did ("" for None).
+// Alert opens, rewrites or closes the disk issue for the newest kept reading; returns what it did.
 func Alert(ctx *hctx.Context) string {
 	state := ctx.Store.Load()
 	entry := state.Obj("machine_disk")
@@ -338,8 +308,7 @@ func Alert(ctx *hctx.Context) string {
 	return ""
 }
 
-// Line is the status issue's line about the disk, or "" (None) before any machine job reported
-// one.
+// Line is the status issue's line about the disk, or "" before any machine job reported one.
 func Line(state *pyjson.Object) string {
 	entry := state.Obj("machine_disk")
 	found := valid(entry.Get("reading"))

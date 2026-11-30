@@ -1,8 +1,8 @@
 package tests
 
 // The usage issue (#2749, section 2, internal/usage/issue.go): "Night bot usage", drawn by the
-// status loop from the usage history at each flush, with sixteen sections, its tuning suggestions
-// and GitHub's limit on an issue's body; #148 links to it.
+// status loop from the usage history at each flush, with sixteen sections, its tuning
+// suggestions and GitHub's limit on an issue's body; #148 links to it.
 
 import (
 	"fmt"
@@ -26,11 +26,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/usage"
 )
 
-// usageIssueAt is a time on the fixture's days, UTC.
 func usageIssueAt(day, h, m int) time.Time { return time.Date(2026, 11, day, h, m, 0, 0, time.UTC) }
 
-// usageIssueCtx is a context at the tests' clock (`usageAt`, Monday 2026-11-02 12:00 UTC, 06:00 in
-// the bot's time zone) on a fresh fake GitHub, with the machine's subscriptions switched on.
+// usageIssueCtx is a context at the tests' clock (`usageAt`, Monday 2026-11-02 12:00 UTC) on a
+// fresh fake GitHub, with the machine's subscriptions switched on.
 func usageIssueCtx(t *testing.T) (*fakes.FakeGitHub, *hctx.Context) {
 	t.Helper()
 	gh := fakes.NewFakeGitHub()
@@ -43,8 +42,8 @@ func usageIssueCtx(t *testing.T) (*fakes.FakeGitHub, *hctx.Context) {
 //
 //   - claude-4: three sessions (two at its cap), its readings of the last two days, the ticks of
 //     its session that reset Sunday 10:00 UTC (capped 08:05 to 09:05, work queued for the first
-//     half, held for it 30 minutes, two lanes held), and three runs: 41 cut off at its cap one
-//     point past it, 42 building item 7 (handed off, resumed), 43 approving it;
+//     half, held 30 minutes, two lanes held), and three runs: 41 cut off one point past its cap,
+//     42 building item 7 (handed off, resumed), 43 approving it;
 //   - claude-8: an hour idle with nothing queued;
 //   - claude-1, the shared account: 15 points that rose between two of its runs;
 //   - agy: two weeks of weekly readings, its last week closed on day 4 at its cap;
@@ -119,7 +118,6 @@ func usageIssueFixture() *usage.Facts {
 	return f
 }
 
-// usageIssueSection is section `n` of a body: from its heading to the next one's.
 func usageIssueSection(t *testing.T, body string, n int) string {
 	t.Helper()
 	start := strings.Index(body, fmt.Sprintf("## %d. ", n))
@@ -133,7 +131,6 @@ func usageIssueSection(t *testing.T, body string, n int) string {
 	return rest
 }
 
-// usageIssueRow is the table row of `section` that starts with `start`.
 func usageIssueRow(t *testing.T, section, start string) string {
 	t.Helper()
 	for _, line := range strings.Split(section, "\n") {
@@ -145,7 +142,6 @@ func usageIssueRow(t *testing.T, section, start string) string {
 	return ""
 }
 
-// usageIssueChart is the chart titled `title` in `section`, its lines.
 func usageIssueChart(t *testing.T, section, title string) string {
 	t.Helper()
 	i := strings.Index(section, `title "`+title)
@@ -156,7 +152,6 @@ func usageIssueChart(t *testing.T, section, title string) string {
 	return chart[:strings.Index(chart, "```")]
 }
 
-// usageIssueSeries is the values of a chart's `kind` series, the `nth` of that kind (0 the first).
 func usageIssueSeries(t *testing.T, chart, kind string, nth int) []string {
 	t.Helper()
 	found := regexp.MustCompile(`(?m)^    `+kind+` \[(.*)\]$`).FindAllStringSubmatch(chart, -1)
@@ -166,10 +161,7 @@ func usageIssueSeries(t *testing.T, chart, kind string, nth int) []string {
 	return strings.Split(found[nth][1], ", ")
 }
 
-// ------------------------------------------------------------------ the sections
-
-// Each of the sixteen sections draws from the history's rows: one number of each, as the fixture
-// makes it.
+// Each of the sixteen sections draws from the history's rows: one number of each.
 func TestUsageIssue_EachSectionDrawsFromTheHistorysRows(t *testing.T) {
 	_, ctx := usageIssueCtx(t)
 	body := usage.Render(ctx, usageIssueFixture(), usage.Shrinks[0], 0)
@@ -185,57 +177,41 @@ func TestUsageIssue_EachSectionDrawsFromTheHistorysRows(t *testing.T) {
 	assertIn(t, "85", usageIssueSeries(t, five, "line", 0))
 	assertIn(t, "70", usageIssueSeries(t, five, "line", 1))
 	assertIn(t, "claude-4's resets: Sun 04:00.", section(2))
-	// 3: agy's week, at 100% before its reset on Friday.
 	assertIn(t, "100", usageIssueSeries(t, usageIssueChart(t, section(3), "agy: weekly usage"), "line", 0))
 	assertIn(t, "agy's weeks reset: Fri 10-30 17:00.", section(3))
-	// 4: claude-4's cut-off at 02:10, the most in any hour.
 	cuts := section(4)[strings.Index(section(4), "**Cut-offs"):]
 	assertTrue(t, strings.HasPrefix(usageIssueRow(t, cuts, "| `claude-4` |"), "| `claude-4` | · | · | █ | · |"))
 	assertTrue(t, strings.HasSuffix(usageIssueRow(t, cuts, "| `claude-4` |"), "| 1 |"))
-	// 5: claude-4's sessions unused at their resets, day by day (5%, 60%, 15%).
 	left := usageIssueSeries(t, usageIssueChart(t, section(5), "claude-4: unused"), "bar", 0)
 	assertEqual(t, left[len(left)-4:], []string{"5", "60", "15", "0"})
-	// 6: claude-4's 30 minutes at its cap with work queued, on Sunday.
 	capped := usageIssueSeries(t, usageIssueChart(t, section(6), "claude-4: minutes"), "bar", 0)
 	assertEqual(t, capped[len(capped)-2:], []string{"30", "0"})
-	// 7: claude-8's hour idle with nothing queued, on Sunday.
 	idle := usageIssueChart(t, section(7), "claude-8: minutes idle")
 	assertEqual(t, usageIssueSeries(t, idle, "bar", 0)[12], "60")
 	assertEqual(t, usageIssueSeries(t, idle, "bar", 1)[12], "0")
-	// 8: claude-4's two lanes held, of two allowed.
 	assertIn(t, "2", usageIssueSeries(t, usageIssueChart(t, section(8), "claude-4: lanes"), "line", 0))
 	assertIn(t, "8", usageIssueSeries(t, usageIssueChart(t, section(8), "GitHub runner slots"), "line", 1))
-	// 9: three medium builds queued; the builds' median wait.
 	assertIn(t, "3", usageIssueSeries(t, usageIssueChart(t, section(9), "Queued to build"), "line", 0))
 	assertIn(t, "| build | 2 | 30 min | 40 min |", section(9))
-	// 10: claude-4's 90 model minutes on Sunday; item 7 built by it, at 50 minutes and $3.
 	assertTrue(t, strings.HasSuffix(usageIssueRow(t, section(10), "| `claude-4` |"), "| 90 | · |"))
 	assertIn(t, "| `claude-4` | 1 | 50 | $3.00 |", section(10))
-	// 11: run 41 stopped a point past claude-4's cap.
 	assertIn(t, "| `claude-4` | 1 | 1 point | 1 point | 0 | — | — |", section(11))
-	// 12: claude-1 rose 15 points between its two runs.
 	assertIn(t, "`claude-1` rose 15 points outside the bot's runs in the last 14 days", section(12))
-	// 13: agy's last week, at its cap on day 4 and refused 3.9 days; this week so far.
 	assertIn(t, "| `agy` | to Fri 10-30 17:00 | 100% | day 4, Mon 10-26 20:00 | 3.9 |", section(13))
 	assertIn(t, "| `agy` | this one, to Fri 11-06 16:00 | 45% | not yet |", section(13))
-	// 14: claude-4's 30-minute hold, run 42's handoff and its resumed session.
 	assertIn(t, "| `claude-4` | 1 | 30 | 30 | 0 |", section(14))
 	assertIn(t, "| cap | 1 | 40 min |", section(14))
 	assertIn(t, "| resumed | 1 | 30 | 30 |", section(14))
-	// 15: claude-6's raise, with the anchor section 1 links.
 	assertIn(t, `| <a name="usage-suggestion-claude-6"></a>`+"`claude-6` | `limits.five_hour` | 70% | 80% | hit its cap "+
 		"with work queued in 4 of its 4 sessions over 14 days", section(15))
-	// 16: the raw links, and a spreadsheet's import.
 	raw := "https://raw.githubusercontent.com/jgoetzmann/JackiOh/_bot-usage/usage/sessions-2026-11.csv"
 	assertIn(t, "[raw]("+raw+")", section(16))
 	assertIn(t, `=IMPORTDATA("`+raw+`")`, section(16))
 	assertIn(t, "File → Import", section(16))
-	// Every section folds under its heading, and no chart is a pie.
 	assertEqual(t, strings.Count(body, "<details open><summary>"), 16)
 	assertNotIn(t, "pie", body)
 }
 
-// A section with nothing to draw yet says so in a line.
 func TestUsageIssue_ASectionWithNothingYetSaysSo(t *testing.T) {
 	_, ctx := usageIssueCtx(t)
 	body := usage.Render(ctx, &usage.Facts{Now: usageAt}, usage.Shrinks[0], 0)
@@ -260,9 +236,6 @@ func TestUsageIssue_AnHourThatRepeatsIsLabelledApart(t *testing.T) {
 	assertEqual(t, local.Labels(zone, "Mon 15h"), []string{"Sun 01h", "Sun 01h CST", "Sun 02h", "Sun 03h"})
 }
 
-// ------------------------------------------------------------------ the suggestions
-
-// usageIssueRule is `rule`'s suggestion for subscription `id` on `f`.
 func usageIssueRule(t *testing.T, ctx *hctx.Context, f *usage.Facts, id string,
 	rule func(*hctx.Context, *usage.Facts, *providers.Provider) *usage.Suggestion) *usage.Suggestion {
 	t.Helper()
@@ -305,13 +278,12 @@ func TestUsageIssue_ACapMayGoUpWhenItsReserveWentUnused(t *testing.T) {
 		{ObservedAt: usageAt.Add(-2 * time.Hour), Subscription: "claude-6", RunID: "2", Util5h: usage.N(41), Resets5h: usageAt.Add(time.Hour)}}}
 	assertTrue(t, usageIssueRule(t, ctx, used, "claude-6", usage.SuggestRaiseCap) == nil, "a point rose outside")
 	assertEqual(t, usage.RisesOutside(used.Readings, nil), []usage.Rise{{At: usageAt.Add(-2 * time.Hour), Points: 1}})
-	// claude-3 has no cap to raise.
 	assertTrue(t, usageIssueRule(t, ctx, &usage.Facts{Now: usageAt, Sessions: usageIssueSessions("claude-3", 4,
 		func(int) bool { return true })}, "claude-3", usage.SuggestRaiseCap) == nil)
 }
 
-// usageIssueWeek is a week's readings of `id`, from 36 hours before the clock at 50% to the clock
-// at 70%, resetting `left` after it, against a weekly cap of 90%, with a 5-hour reading or not.
+// usageIssueWeek is a week's readings of `id`, from 36 hours before the clock at 50% to the
+// clock at 70%, resetting `left` after it, against a weekly cap of 90%.
 func usageIssueWeek(id string, left time.Duration, fiveHour bool) []*usage.Reading {
 	read := func(ago time.Duration, util float64) *usage.Reading {
 		r := &usage.Reading{ObservedAt: usageAt.Add(-ago), Subscription: id, Util7d: usage.N(util),
@@ -324,10 +296,10 @@ func usageIssueWeek(id string, left time.Duration, fiveHour bool) []*usage.Readi
 	return []*usage.Reading{read(36*time.Hour, 50), read(18*time.Hour, 60), read(0, 70)}
 }
 
-// A 5-hour cap should come down when the last three days' trend takes the week past its weekly cap
-// before its reset (claude-2: 70% rising 0.56 points an hour, 72 hours to go, past 90%); a reset
-// sooner than the trend reaches the cap says nothing. A subscription with no 5-hour reading gets a
-// budget of model minutes instead.
+// A 5-hour cap should come down when the last three days' trend takes the week past its weekly
+// cap before its reset (claude-2: 70% rising 0.56 points an hour, 72 hours to go, past 90%); a
+// reset sooner than the trend reaches the cap says nothing. A subscription with no 5-hour
+// reading gets a budget of model minutes instead.
 func TestUsageIssue_ACapComesDownWhenTheWeekIsOnCourseToPassItsCap(t *testing.T) {
 	_, ctx := usageIssueCtx(t)
 	s := usageIssueRule(t, ctx, &usage.Facts{Now: usageAt, Readings: usageIssueWeek("claude-2", 72*time.Hour, true)},
@@ -345,7 +317,7 @@ func TestUsageIssue_ACapComesDownWhenTheWeekIsOnCourseToPassItsCap(t *testing.T)
 }
 
 // usageIssueOvershoots is `count` sessions of claude-3 in the last week, each `past` points past
-// its cap with two lanes held in it.
+// its cap with two lanes held.
 func usageIssueOvershoots(count int, past float64) *usage.Facts {
 	f := &usage.Facts{Now: usageAt}
 	for _, s := range usageIssueSessions("claude-3", count, func(int) bool { return true }) {
@@ -357,8 +329,8 @@ func usageIssueOvershoots(count int, past float64) *usage.Facts {
 	return f
 }
 
-// Two lanes may be too many when three sessions in a week went more than `LastHourSlack` past the
-// cap with two runs going; not at two sessions, nor at the slack itself.
+// Two lanes may be too many when three sessions in a week went more than `LastHourSlack` past
+// the cap with two runs going; not at two sessions, nor at the slack itself.
 func TestUsageIssue_TwoLanesMayBeTooMany(t *testing.T) {
 	_, ctx := usageIssueCtx(t)
 	s := usageIssueRule(t, ctx, usageIssueOvershoots(3, 1.5), "claude-3", usage.SuggestFewerLanes)
@@ -410,7 +382,6 @@ func usageIssueLastHours(count int) *usage.Facts {
 	return f
 }
 
-// `last_hour` is being wasted when three sessions let its lift go unused with work queued; not two.
 func TestUsageIssue_LastHourIsWastedWhenItsLiftGoesUnusedWithWorkQueued(t *testing.T) {
 	_, ctx := usageIssueCtx(t)
 	s := usageIssueRule(t, ctx, usageIssueLastHours(3), "claude-4", usage.SuggestLastHour)
@@ -421,8 +392,7 @@ func TestUsageIssue_LastHourIsWastedWhenItsLiftGoesUnusedWithWorkQueued(t *testi
 }
 
 // usageIssueHolds is four holds for claude-4 a day apart, each `minutes` long (a tick each
-// `usage.TickEvery` while it lasts, as the loop takes them), and a run handed off that waited
-// `wait` minutes (none when it is 0).
+// `usage.TickEvery`), and a run handed off that waited `wait` minutes (none when it is 0).
 func usageIssueHolds(minutes []float64, wait float64) *usage.Facts {
 	f := &usage.Facts{Now: usageAt}
 	for i, m := range minutes {
@@ -440,11 +410,10 @@ func usageIssueHolds(minutes []float64, wait float64) *usage.Facts {
 	return f
 }
 
-// `hold_minutes` needs moving when holds last longer than a handoff's wait, or more than half of
-// them run out; not when a handoff waits longer, nor at half run out.
+// `hold_minutes` needs moving when holds last longer than a handoff's wait, or more than half
+// of them run out; not when a handoff waits longer, nor at half run out.
 func TestUsageIssue_HoldMinutesNeedsMoving(t *testing.T) {
 	_, ctx := usageIssueCtx(t)
-	// The committed hold (120 since #2903): a hold that lasts all of it ran out.
 	hold := float64(ctx.Cfg.HoldMinutes)
 	assertEqual(t, ctx.Cfg.HoldMinutes, 120)
 	s := usage.SuggestHoldMinutes(ctx, usageIssueHolds([]float64{30, 30, 30, 30}, 10))
@@ -459,7 +428,6 @@ func TestUsageIssue_HoldMinutesNeedsMoving(t *testing.T) {
 	assertTrue(t, usage.SuggestHoldMinutes(ctx, usageIssueHolds([]float64{hold, hold, 20, 20}, 0)) == nil, "2 of 4 ran out")
 }
 
-// usageIssueWalls is gpt's two closed weeks, at its cap on the given days of each.
 func usageIssueWalls(days ...int) *usage.Facts {
 	f := &usage.Facts{Now: usageAt}
 	for i, day := range days {
@@ -482,7 +450,6 @@ func TestUsageIssue_ThePlanLoadMayMoveOffAMediumSubscriptionThatHitsItsWall(t *t
 	assertTrue(t, usageIssueRule(t, ctx, usageIssueWalls(4, 5), "claude-2", usage.SuggestPlanLoad) == nil, "not medium")
 }
 
-// usageIssueSnapshot is every file under `dirs`, by path, to its bytes.
 func usageIssueSnapshot(t *testing.T, dirs ...string) map[string]string {
 	t.Helper()
 	files := map[string]string{}
@@ -499,8 +466,7 @@ func usageIssueSnapshot(t *testing.T, dirs ...string) map[string]string {
 	return files
 }
 
-// No suggestion writes a file: the history and the committed config are as they were after the
-// issue is drawn with suggestions in it.
+// No suggestion writes a file: the history and the committed config are as they were.
 func TestUsageIssue_NoSuggestionWritesAFile(t *testing.T) {
 	_, ctx := usageIssueCtx(t)
 	root := t.TempDir()
@@ -522,9 +488,6 @@ func TestUsageIssue_NoSuggestionWritesAFile(t *testing.T) {
 	assertEqual(t, usageIssueSnapshot(t, root, harness), before)
 }
 
-// ------------------------------------------------------------------ the issue
-
-// usageIssueRoot is a history on disk holding the fixture's readings.
 func usageIssueRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
@@ -537,7 +500,6 @@ func usageIssueRoot(t *testing.T) string {
 	return root
 }
 
-// usageIssueOpened is the open issues titled as the usage issue.
 func usageIssueOpened(gh *fakes.FakeGitHub) []int {
 	numbers := []int{}
 	for n, thread := range gh.Threads.All() {
@@ -548,9 +510,9 @@ func usageIssueOpened(gh *fakes.FakeGitHub) []int {
 	return numbers
 }
 
-// The loop opens the usage issue once, labelled `night bot` and `tracking` and pinned, keeps its
-// number in the state file, rewrites it after, and finds it again by its marker when the state
-// file loses it.
+// The loop opens the usage issue once, labelled `night bot` and `tracking` and pinned, keeps
+// its number in the state file, rewrites it after, and finds it again by its marker when the
+// state file loses it.
 func TestUsageIssue_OpenedOnceLabelledPinnedAndFoundAgainByItsMarker(t *testing.T) {
 	gh, ctx := usageIssueCtx(t)
 	root := usageIssueRoot(t)
@@ -605,8 +567,7 @@ func TestUsageIssue_APinThatFailsIsTriedAgainWhenAPinIsFree(t *testing.T) {
 	assertEqual(t, usage.DrawIssue(ctx, root), fmt.Sprintf("rewrote #%d", number))
 }
 
-// The status issue (#148) gains one line linking the usage issue, from the state file, and
-// nothing else.
+// The status issue (#148) gains one line linking the usage issue, and nothing else.
 func TestUsageIssue_TheStatusIssueLinksItAndNothingElse(t *testing.T) {
 	_, ctx := dashboardSetUp()
 	before := dashboardRender(ctx, nil, "")
@@ -621,9 +582,9 @@ func TestUsageIssue_TheStatusIssueLinksItAndNothingElse(t *testing.T) {
 	assertEqual(t, strings.Replace(after, line+"\n\n", "", 1), before)
 }
 
-// usageIssueMonth is a month of eleven subscriptions' history: a tick every five minutes, a reading
-// every fifteen, a run every hour and a session every five, with values that move so every chart
-// draws.
+// usageIssueMonth is a month of eleven subscriptions' history: a tick every five minutes, a
+// reading every fifteen, a run every hour and a session every five, with values that move so
+// every chart draws.
 func usageIssueMonth() *usage.Facts {
 	f := &usage.Facts{Now: usageAt}
 	ids := []string{"claude-1", "claude-2", "claude-3", "claude-4", "claude-5", "claude-6", "claude-7", "claude-8",
@@ -679,8 +640,8 @@ func usageIssueMonth() *usage.Facts {
 	return f
 }
 
-// A month of ticks for eleven subscriptions does not fit at full detail: the issue shrinks in its
-// order and stays under GitHub's limit, with the raw links.
+// A month of ticks for eleven subscriptions does not fit at full detail: the issue shrinks in
+// its order and stays under GitHub's limit, with the raw links.
 func TestUsageIssue_AMonthOfElevenSubscriptionsStaysUnderTheLimit(t *testing.T) {
 	_, ctx := usageIssueCtx(t)
 	f := usageIssueMonth()
@@ -724,8 +685,7 @@ func TestUsageIssue_PastTheLastShrinkSectionsGoFromTheBottom(t *testing.T) {
 	assertEqual(t, usage.Cuts(), []int{14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1})
 }
 
-// The issue is drawn at a flush only: the loop's first tick and every 30 minutes after, never on
-// the five-minute ticks between.
+// The issue is drawn at a flush only: the loop's first tick and every 30 minutes after.
 func TestUsageIssue_NothingIsDrawnOnATickThatDoesNotFlush(t *testing.T) {
 	w := newUsageWorld(t)
 	drawn := 0
@@ -752,7 +712,6 @@ func TestUsageIssue_NothingIsDrawnOnATickThatDoesNotFlush(t *testing.T) {
 	assertEqual(t, w.rec.Problem, "")
 }
 
-// slicesContainsPart is: some line of `lines` holds `part`.
 func slicesContainsPart(lines []string, part string) bool {
 	for _, line := range lines {
 		if strings.Contains(line, part) {
@@ -762,7 +721,6 @@ func slicesContainsPart(lines []string, part string) bool {
 	return false
 }
 
-// A bot that keeps no usage history draws no usage issue.
 func TestUsageIssue_ABotWithoutAHistoryDrawsNothing(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	off := testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("usage_history", false)})

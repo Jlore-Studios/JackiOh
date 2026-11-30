@@ -1,12 +1,9 @@
-// #317 part 2: no path from the model job to a push carries a conflict marker.
-//
-// A weak builder committed nested conflict markers in SPEC §11 and the rulings index on #203,
-// #214 and #287, more than once each: its self checks ran out with them still open, the run
-// ended `built`, and deliver pushed it. Review runs then spent themselves finding them. Since
-// #2748 no weak seat builds, but a self-checking builder with no reviewer in its run still ends
-// `built`, so the tests hold one to it: agy, made so.
-//
-// bot/tests/test_markers.py, ported (#467).
+// #317 part 2: no path from the model job to a push carries a conflict marker. A weak builder
+// committed nested conflict markers in SPEC §11 and the rulings index on #203, #214 and #287,
+// more than once each: its self checks ran out with them still open, the run ended `built`, and
+// deliver pushed it. Since #2748 no weak seat builds, but a self-checking builder with no
+// reviewer in its run still ends `built`, so the tests hold one to it: agy, made so
+// (bot/tests/test_markers.py, ported, #467).
 package tests
 
 import (
@@ -24,15 +21,13 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// markersMarked is MARKED: a file left with conflict markers.
 var markersMarked = "<<<<<<< HEAD\nrules v2\n=======\nrules from main\n>>>>>>> origin/main\n"
 
-// markersPlan is PLAN: an issue body carrying a plan.
 var markersPlan = "<!-- jackioh-bot:plan -->\n## Plan\n1. Edit src/game.txt.\n" +
 	"<!-- /jackioh-bot:plan -->"
 
 // markersWeakHarness is weak_harness(test): one subscription alone, agy, checking its own builds
-// with no reviewer in its run (it may not review), as the weak one did, and #12 with its plan.
+// with no reviewer in its run, and #12 with its plan.
 func markersWeakHarness(t *testing.T) *flowHarness {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": ""},
 		Machine: []string{"agy"}})
@@ -46,8 +41,6 @@ func markersWeakHarness(t *testing.T) *flowHarness {
 	h.gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild), Body: markersPlan})
 	return h
 }
-
-// ---------------------------------------------------------------------------- WorkTests
 
 func TestMarkers_MarkersThatSurviveTheSelfChecksAndOneFixEndUnapproved(t *testing.T) {
 	h := markersWeakHarness(t)
@@ -73,8 +66,6 @@ func TestMarkers_AFixThatClearsThemLetsItGoToReview(t *testing.T) {
 	assertEqual(t, result.Get("status"), "built")
 	assertEqual(t, fakes.Git(h.origin, "show", result.Str("head")+":src/game.txt"), "rules v2, with main's")
 }
-
-// ---------------------------------------------------------------------------- DeliverTests
 
 // markersBundle is DeliverTests.bundle(h, files): a bundle of `bot/issue-12` changing `files`,
 // and the result that names it.

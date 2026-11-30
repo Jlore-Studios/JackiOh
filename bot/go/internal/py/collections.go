@@ -23,7 +23,6 @@ type Count struct {
 	N   int
 }
 
-// NewCounter is Counter().
 func NewCounter() *Counter { return &Counter{n: map[string]int{}} }
 
 // Get is c[key].

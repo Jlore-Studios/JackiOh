@@ -1,9 +1,7 @@
-// Which set's cards win most, in the status issue's statistics (bot/harness/cardsets.py, #148):
-// the last three patches with 1,000 games or more, each read at its newest version from
-// production's `/api/stats/cards`, each set's pooled, mean and median card win rate over them,
-// read once a day and kept in the issue between reads.
-//
-// bot/tests/test_cardsets.py, ported (#467).
+// Which set's cards win most, in the status issue's statistics (bot/harness/cardsets.py, #148;
+// bot/tests/test_cardsets.py, ported, #467): the last three patches with 1,000 games or more,
+// each read at its newest version from production's `/api/stats/cards`, each set's pooled, mean
+// and median card win rate over them, read once a day and kept in the issue between reads.
 package tests
 
 import (
@@ -22,13 +20,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// cardsetsCard is one card of a payload: (id, name, set, wins, games).
 type cardsetsCard struct {
 	ID, Name, Set string
 	Wins, Games   int
 }
 
-// cardsetsPayload is payload: one `/api/stats/cards` response. A nil `previous` is None.
 func cardsetsPayload(version string, previous any, cleared bool, games int,
 	cards []cardsetsCard) *pyjson.Object {
 	rows := []any{}
@@ -44,7 +40,6 @@ func cardsetsPayload(version string, previous any, cleared bool, games int,
 		"gate", pyjson.New("cleared", cleared), "minSample", 20, "totalGames", games, "cards", rows)
 }
 
-// cardsetsWith is (*CORE, wins, games) and the like: a card of CORE's or CLASSIC's with figures.
 func cardsetsWith(card [3]string, wins, games int) cardsetsCard {
 	return cardsetsCard{card[0], card[1], card[2], wins, games}
 }
@@ -56,14 +51,13 @@ var (
 	cardsetsClassic = [3]string{"classic-001", "Palantir", "Classic"}
 )
 
-// cardsetsVersion is one entry of HISTORY: a version, its live figures and its dev figures (nil:
-// None).
+// cardsetsVersion is one entry of HISTORY: a version, its live figures and its dev figures
+// (nil: None).
 type cardsetsVersion struct {
 	Version   string
 	Live, Dev *pyjson.Object
 }
 
-// cardsetsHistory is HISTORY (a fresh copy each time: the payloads are dicts).
 func cardsetsHistory() []cardsetsVersion {
 	core, classic := cardsetsCore, cardsetsClassic
 	return []cardsetsVersion{
@@ -86,14 +80,12 @@ func cardsetsHistory() []cardsetsVersion {
 	}
 }
 
-// cardsetsProduction is Production: a fake `/api/stats/cards`, recording what it was asked.
 type cardsetsProduction struct {
 	by     map[string]cardsetsVersion
 	newest string
 	asked  [][2]string
 }
 
-// newCardsetsProduction is Production(history=HISTORY); no argument is HISTORY.
 func newCardsetsProduction(history ...[]cardsetsVersion) *cardsetsProduction {
 	h := cardsetsHistory()
 	if len(history) > 0 {
@@ -106,7 +98,6 @@ func newCardsetsProduction(history ...[]cardsetsVersion) *cardsetsProduction {
 	return p
 }
 
-// call is Production.__call__, a cardsets.Fetch.
 func (p *cardsetsProduction) call(address string) any {
 	parsed, err := url.Parse(address)
 	if err != nil {
@@ -136,19 +127,16 @@ func (p *cardsetsProduction) call(address string) any {
 	return entry.Live
 }
 
-// cardsetsDraw is cardsets.draw(ctx, *cardsets.read(fetch)).
 func cardsetsDraw(ctx *hctx.Context, fetch cardsets.Fetch) string {
 	patches, minSample, oldest := cardsets.Read(fetch, cardsets.API)
 	return cardsets.Draw(ctx, patches, minSample, oldest)
 }
 
-// ---------------------------------------------------------------------------- ReadTests
-
 func TestCardsets_TheLastThreePatchesWith1000GamesEachReadAtItsNewestVersion(t *testing.T) {
 	api := newCardsetsProduction()
 	patches, minSample, oldest := cardsets.Read(api.call, cardsets.API)
-	// v0.4.2 at v0.4.2b (its micro), v0.4.1 skipped at 700 games, v0.4.0 at v0.4.0c with its
-	// AI games (200 live + 900), v0.3.5; the walk stops there.
+	// v0.4.2 at v0.4.2b (its micro), v0.4.1 skipped at 700 games, v0.4.0 at v0.4.0c with its AI
+	// games (200 live + 900), v0.3.5; the walk stops there.
 	var got [][]any
 	for _, p := range patches {
 		got = append(got, []any{p.Name, p.Live, p.Games})
@@ -177,7 +165,6 @@ func TestCardsets_SetsPoolEveryCardAndTakeMeanAndMedianOverTheSampledOnes(t *tes
 	assertEqual(t, names, []string{"Core", "Classic"}) // highest pooled first
 	core, classic := rows["Core"], rows["Classic"]
 	assertEqual(t, []int{core.Cards, core.Games, core.Wins}, []int{1, 3800, 2000})
-	// classic-002's 10 games count in the pool but not in the mean or median (under 20).
 	assertEqual(t, []int{classic.Cards, classic.Games, classic.Wins}, []int{2, 3810, 1855})
 	assertEqual(t, classic.Rates, []float64{1850.0 / 3800.0})
 	assertAlmostEqual(t, core.ByPatch.Get("v0.4.2"), 700.0/1200.0)
@@ -195,7 +182,6 @@ func TestCardsets_TheSectionNamesTheHighestSetAndTheCardsFarFromHalf(t *testing.
 	assertIn(t, "| Core | 1 | 3,800 | 52.6% ±0.8 | 52.6% | 52.6% | 58.3% | 50.0% | 50.0% |",
 		text)
 	assertIn(t, "Highest pooled: **Core**; mean: **Core**; median: **Core**.", text)
-	// Stockpile, 2000 of 3800, is 3.2 standard errors over half.
 	assertIn(t, "| Stockpile (`core-001`) | Core | 52.6% | 3,800 | +3.2 |", text)
 	assertNotIn(t, "nearer 50%", text)
 }
@@ -204,7 +190,6 @@ func TestCardsets_TheSectionNamesTheHighestSetAndTheCardsFarFromHalf(t *testing.
 // furthest first, and a line for the rest.
 func TestCardsets_OnlyTheCardsFurthestFromHalfAreListed(t *testing.T) {
 	extra := cardsets.OutliersShown + 3
-	// Card n wins 600 + n of 1,000: z grows with n, so the last are the furthest.
 	cards := []cardsetsCard{}
 	for n := 0; n < extra; n++ {
 		cards = append(cards, cardsetsCard{fmt.Sprintf("core-%03d", n), fmt.Sprintf("Card %d", n), "Core",
@@ -236,8 +221,6 @@ func TestCardsets_NoPatchWithEnoughGamesSaysSo(t *testing.T) {
 		"games)._", one)
 }
 
-// ---------------------------------------------------------------------------- OnceADayTests
-
 func TestCardsets_ReadOnceADayAndAFailedReadKeepsTheLastWithANote(t *testing.T) {
 	ctx := testsupport.MakeCtx(nil, testsupport.Ctx{At: testsupport.Day})
 	gh := ctx.GH.(*fakes.FakeGitHub)
@@ -245,11 +228,9 @@ func TestCardsets_ReadOnceADayAndAFailedReadKeepsTheLastWithANote(t *testing.T) 
 	first := cardsets.Section(ctx, ctx.Store.Load(), "", api.call)
 	assertIn(t, "Highest pooled", first)
 	assertEqual(t, ctx.Store.Load().Obj("card_sets").Get("ok"), true)
-	// Within the day the section is kept, unread.
 	soon := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day.Add(23 * time.Hour)})
 	assertEqual(t, cardsets.Section(soon, soon.Store.Load(), first, api.call), first)
 	assertEqual(t, len(api.asked), 8)
-	// No fetcher (a test, Squishy's loop): kept as it is.
 	assertEqual(t, cardsets.Section(soon, soon.Store.Load(), first, nil), first)
 
 	down := func(string) any {
@@ -260,15 +241,12 @@ func TestCardsets_ReadOnceADayAndAFailedReadKeepsTheLastWithANote(t *testing.T) 
 	assertIn(t, "> ⚠️ The read at 2026-09-30 12:00 failed (URLError: <urlopen error timed "+
 		"out>); it is tried again in 60 minutes.", failed)
 	assertIn(t, "Highest pooled", failed) // the last good figures stay
-	// A second failure an hour on replaces the note, never stacks it.
 	hour := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day.Add(25 * time.Hour)})
 	again := cardsets.Section(hour, hour.Store.Load(), failed, down)
 	assertEqual(t, strings.Count(again, "> ⚠️"), 1)
 	assertEqual(t, strings.ReplaceAll(again, "13:00", "12:00"), failed)
-	// A good read clears it.
 	back := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day.Add(26 * time.Hour)})
 	assertNotIn(t, "⚠️", cardsets.Section(back, back.Store.Load(), again, api.call))
-	// A first read that fails still draws the section, saying so.
 	bare := cardsets.Section(testsupport.MakeCtx(nil, testsupport.Ctx{At: testsupport.Day}), pyjson.New(),
 		"", down)
 	assertEqual(t, cardsets.Kept(bare), bare)
@@ -294,13 +272,11 @@ func TestCardsets_TheStatusIssueCarriesItInTheStatistics(t *testing.T) {
 	assertIn(t, section, stats.Kept(body))
 	assertLess(t, strIndex(t, body, "### The last two weeks"), strIndex(t, body, cardsets.Start))
 	assertLess(t, strIndex(t, body, cardsets.End), strIndex(t, body, "### Per window"))
-	// The statistics are counted again in 51 minutes; the section is kept, not read again.
 	asked := len(api.asked)
 	later := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day.Add(51 * time.Minute)})
 	dashboard.Update(later, nil, true, nil, false, api.call)
 	assertEqual(t, len(api.asked), asked)
 	assertEqual(t, cardsets.Kept(gh.Threads.Get(number).Str("body")), section)
-	// A day on, the next count reads it afresh.
 	tomorrow := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day.Add(24 * time.Hour)})
 	dashboard.Update(tomorrow, nil, true, nil, false, api.call)
 	assertEqual(t, len(api.asked), 2*asked)
