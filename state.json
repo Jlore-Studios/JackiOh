@@ -40690,42 +40690,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-7",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-10T09:11:53Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 3637,
-        "head": "4b53b80ba6f67fb1f006adca06ca862375ba974e",
-        "issue": 3496,
-        "merged_at": "2026-11-10T08:43:33Z",
-        "n": 185,
-        "pr": 3531,
-        "queued_at": "2026-11-10T08:43:33Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42786771943",
-        "sha": "f811a74c33ffa1db7ee489ce3d30f0dc2d70c4e1",
-        "started_at": "2026-11-10T08:58:02Z",
-        "status": "done",
-        "title": "Patch: a dungeon run in progress survives a card patch",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
@@ -44219,7 +44183,9 @@
           "provider": "muse"
         },
         "difficulty": "medium",
+        "done_at": "2026-11-30T01:51:30Z",
         "every": 5,
+        "findings": 0,
         "head": "2c9e7e673d00b44ef361c573a6efc7fe3de138da",
         "issue": 5474,
         "merged_at": "2026-11-30T01:37:09Z",
@@ -44232,12 +44198,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:690332eb-1796003054",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46336677613",
         "sha": "8075189f646f29a67da61f9eb99c1ac3adebcf13",
         "started_at": "2026-11-30T01:44:36Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: an Infinite Assault fight a Glitch voided offers Deal it again, as a dungeon fight does, instead of a Retry that always fails",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 685
