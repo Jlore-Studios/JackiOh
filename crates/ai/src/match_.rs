@@ -1,4 +1,4 @@
-//! Whole games and whole AI turns, for the gates, the sweep and the puzzles (docs/polish/3-ai.md).
+//! Whole games and whole AI turns, for the gates, the sweep and the puzzles (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md).
 //!
 //! Both runners are deterministic: the game rng lives in the state (`reduce` takes none, so it
 //! resumes from `(seed, rngCursor)` exactly as `fold` does), every controller draws from its own

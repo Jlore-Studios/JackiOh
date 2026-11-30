@@ -1,4 +1,4 @@
-//! A face's text as spans (docs/polish/6-cards.md, B10; SPEC §10.10): the one place that decides what rides
+//! A face's text as spans (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B10; SPEC §10.10): the one place that decides what rides
 //! on a card's plain words, so every surface prints them the same way:
 //! - glossary terms in bold (`Keyword`, `glossary.rs`);
 //! - on a Radiant face, what its base face lacks (`marks`, R277);

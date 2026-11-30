@@ -1,4 +1,4 @@
-// A session that changes under a request (docs/polish/5-sign-in.md, R194, after the second panel): the
+// A session that changes under a request (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, R194, after the second panel): the
 // device can sign out or switch account while a renewal is out; a refresh token renews whoever owns it,
 // whatever access token came with it; and a page restored from the back/forward cache must not keep
 // showing an account that has since signed out. Real modules over a stubbed `fetch`.

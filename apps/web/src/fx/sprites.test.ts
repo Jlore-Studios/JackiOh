@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md, behavior B27: procedural sprites drawn once per (preset, color, dpr),
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, behavior B27: procedural sprites drawn once per (preset, color, dpr),
 // and no image asset anywhere in the effects layer.
 
 import { readFileSync, readdirSync } from "node:fs";

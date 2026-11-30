@@ -1,5 +1,5 @@
 /**
- * The pooled particle system (docs/polish/1-animations.md, S5; B23–B26). Particles live in a struct of arrays
+ * The pooled particle system (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S5; B23–B26). Particles live in a struct of arrays
  * sized to the capacity, so a busy board allocates nothing after construction; a full pool overwrites the oldest.
  * Every random draw comes from the injected `FxRng`, so one seed gives the same particles.
  */

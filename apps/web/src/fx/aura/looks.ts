@@ -1,4 +1,4 @@
-// R2787000: the standing looks a card's `aura` may wear (docs/polish/9-card-animations.md, Auras), and
+// R2787000: the standing looks a card's `aura` may wear (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md, Auras), and
 // the scopes it may cover. Each look is a tint, a slow drift of motes and an edge glow, drawn in the
 // card's palette (FLAVOR_LOOKS); these numbers are the look's motion and weight (CLAUDE.md rule 9).
 // R3400000: a Unit's aura may stand on its own `tile`, its unit zone, the nearest scope; and three looks

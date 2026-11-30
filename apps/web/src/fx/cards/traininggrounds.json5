@@ -1,4 +1,4 @@
-// R2784000: the signature animation of every Training Grounds card (docs/polish/9-card-animations.md).
+// R2784000: the signature animation of every Training Grounds card (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md).
 // One line per catalog card, tokens included, in catalog order, its name in a comment after it
 // (tables.test.ts holds the file to the catalog). An entry is one of:
 //   "none: <reason>"                        the card's event rows alone ("none: pending" until its set's pass);

@@ -245,7 +245,7 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `POST`, `DELETE` | `/api/queue` | active | enqueue `{ mode: "bo1", deckId }`, `{ mode: "bo3", trioId }` or `{ mode: "random" }` (R257, R253), or leave; a ticket unheard from for `QUEUE_TICKET_STALE_MS` is canceled before it can pair (R897000); a ticket stamped with an earlier catalog version, one that waited through a card patch, is canceled at the next sweep, fenced by the seat epoch (R5159000); 409 `already_in_match` in a live match, a series or a co-op match (R264, R1065000); 409 `already_queued` for a caller already queued, its open ticket's id as `details.ticketId`; a pair's start fails, through its failed-start cleanup, for a seat the ledger finds taken, and a sweep on an older epoch claims no pair, leaving both tickets open (R1523000); the pairing sweep an enqueue runs is on its own task, so a cut-off request still ends with each claimed pair started or undone (R5418000) |
 | `GET` | `/api/queue/population` | user | the queue readout: each mode's expected wait and the last hour's games (R640002), counted at most once per `QUEUE_READOUT_CACHE_TTL_SECONDS` and kept for every caller (R1996000) |
 | `GET`, `POST`, `DELETE` | `/api/rooms`, `/api/rooms/:code`, `/api/rooms/:code/join` | active | a room code in a mode, and its atomic claim (R264); 409 `already_in_match` for a caller in a match, a series or a co-op match, `conflict` for a host in one (R264, R1065000), the ledger's answer to a join racing another door (R1523000); 503 `unavailable` while a newer server holds the seats (R1523000); the caller's open rooms, newest first, never a challenge's; the host's cancel of a room nobody has joined, `200 {cancelled}`, idempotent, 404 for another's room and 409 for a challenge's (R1075000); a code past R4008000's allowance is 429 `rate_limited`; a join runs on its own task from its claim on, so a cut-off request still ends with the game started or the join undone (R5352000) |
-| `GET`, `POST` | `/api/series/:id`, `/pick`, `/forfeit` | active | a Conquest series as its player may see it, a sealed pick, a forfeit (R330–R336) |
+| `GET`, `POST` | `/api/series/:id`, `/pick`, `/forfeit` | active | a Conquest series as its player may see it, a sealed pick, a forfeit (R330–R336); the game's id is named only once the caller's in-match flag names it, and the game's start outlives the pick's request (R5417000) |
 | `GET` | `/api/matches/:matchId/series`, `/ranks` | active | a match's series; both seats' ranks, each with its `profileId`, `username` and win `streak` (R604, R612, R1436, R2101000), and once a ranked match's rated record is written its `rankBefore` and `rankAfter` off it, a ranked series' on its last game (R2388000) |
 | `GET`, `POST` | `/api/matches/:matchId/rematch` | active | rematch offers (R672), which swap the finished match's seats: its P2 takes P1 (R1989000); 409 `update_required` for a match played on another catalog version (R1638000); an offer past `REMATCH_OFFER_TTL_MS` of the match's end lapses silently, recording nothing (R2685000); the made game's id is answered only once both seats are flagged in it, and the create outlives its request (R5296000) |
 | `GET` | `/api/ranked`, `/api/leaderboard` | active | the caller's season and rank; the ladder; every player shown with their `profileId` and `username` (R608, R612, R1436). R2778000: each on `?ladder=` (`constructed`, the default, or `random`), named in the body's `ladder` |
@@ -553,7 +553,7 @@ Each signed-in tab holds one socket at `/ws/social` (`social::live`, R3214000), 
 what changed instead of the tab polling `GET /api/social` every `SOCIAL_POLL_MS` and an open conversation every
 `CHAT_POLL_MS`; the tab polls only while it is down, and older tabs poll as before. It signs in as `/ws/match`
 does (the subprotocol, R1379000; one request against the account's budget, 4429 past it, R2478000; §9.4's gate,
-4403), with every refusal one `error forbidden` frame and a close. It is sent six frames, each only what its own
+4403), with every refusal one `error forbidden` frame and a close. It is sent seven frames, each only what its own
 account may read:
 
 - `social {incoming, outgoing, unread, dailyWaiting, notificationsUnread}`: exactly what that account's `GET
@@ -568,6 +568,8 @@ account may read:
   setting, the Start, the lobby closed; R3730000); the tab reads `GET /api/lobbies/:code` itself;
 - `lobbyInvite {code, format, from}`: a friend invites it into their lobby's empty seat (R3730005), a toast; the
   feed keeps a `lobbyInvite` row of it too;
+- `lobbyInviteGone {code}`: a lobby whose invite the account holds closed or started (R5476000), so the tab
+  drops the invite's toast, bell and inbox row;
 - `notification {notification}`: a row of its notification feed, as `GET /api/notifications` lists it, as it is
   written (R4039000), with a `social` frame after it.
 
@@ -578,9 +580,10 @@ recipient) and a read that marked one (`social` to the reader alone); a friend r
 or canceled (`friends` to both); a friendship ended (`friends` and `social` to both); a block (`friends` to the
 blocker, and to the blocked with a `social` to both only when the block ended a friendship, a request or a
 challenge between them, so a blocked stranger is told nothing) and an unblock (`friends` to the blocker); a feed
-row written (`notification` and `social` to its recipient) and a read of the feed marked (`social` to the reader). An
-account with no social socket costs no read; a read that fails is logged as `social.live.read_failed` and
-dropped.
+row written (`notification` and `social` to its recipient) and a read of the feed marked (`social` to the reader);
+a lobby closed or its game started (`lobbyInviteGone` and a new-count `social` to every invited friend who is
+not a member, R5476000). An account with no social socket costs no read; a read that fails is logged as
+`social.live.read_failed` and dropped.
 
 The socket takes one frame, `{type: "hello"}`, answered with a `social` frame at most once a
 `WATCH_HELLO_INTERVAL_MS`, so the tab's wake probe (R1441) hears a live socket; anything else is answered

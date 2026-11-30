@@ -1,4 +1,4 @@
-// R1437000: which flavor a card draws, the one lookup every flavor effect reads (docs/polish/8-flavor.md,
+// R1437000: which flavor a card draws, the one lookup every flavor effect reads (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md,
 // #1436). A transient or custom definition (fused, crafted, custom) carries none, so it draws Physical,
 // and a fused one the first ingredient's.
 

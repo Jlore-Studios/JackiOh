@@ -1,4 +1,4 @@
-// Polish 6, slice C: the card settings store (docs/polish/6-cards.md, B28). A page load is tested on a
+// Polish 6, slice C: the card settings store (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B28). A page load is tested on a
 // freshly imported module (`vi.resetModules()`), so the answer does not depend on whether the store
 // caches what it read; storage failures are a `Storage.prototype` stub that throws. This file is .ts,
 // so the one component it renders is built with `createElement`.

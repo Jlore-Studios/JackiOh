@@ -329,6 +329,7 @@ mod r942 {
             brittle: None,
         })
         .apply)(&mut ctx);
+        drop(ctx);
         // Both backrows filled for their owners, the Locked zone skipped.
         for lane in 1..=5 {
             let well = s.backrow(P1, lane).expect("p1's well");

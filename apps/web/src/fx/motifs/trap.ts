@@ -1,4 +1,4 @@
-// R2784000: the trap motif (docs/polish/9-card-animations.md): snap. Like the damage motifs
+// R2784000: the trap motif (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md): snap. Like the damage motifs
 // (damage.ts) it plays in the entry's phases (build.ts) and plans nothing without an event it
 // reads. It replaces the generic trap reveal, and still looks the same for every Trap until the
 // view names the card (R154, R202).

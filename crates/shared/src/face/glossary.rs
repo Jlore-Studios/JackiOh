@@ -1,5 +1,5 @@
 //! The keyword glossary, and rules text as tokens: plain text, and glossary terms the face prints in
-//! bold (docs/polish/6-cards.md, Surface B "Tokenizer"; R2098000 for the tooltips).
+//! bold (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B "Tokenizer"; R2098000 for the tooltips).
 //!
 //! Every `rule` is reviewed data in a player's words (#133, `data/glossary.json`); each entry names its
 //! spec `section` (§6.1 unit keywords, §6.2 triggers, §6.3 verbs, §5.2 Radiant) and, if the spec row is

@@ -1,4 +1,4 @@
-// R2784000: what every motif is built from (docs/polish/9-card-animations.md). A motif is a pure planner,
+// R2784000: what every motif is built from (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md). A motif is a pure planner,
 // `(spec, entry, view, env) => FxCue[]`, over the cue kinds and builders the event rows already use
 // (`../build.ts`): no new rendering. Its four phases are fractions of the entry's D (FX_MOTIF_PHASES), so
 // every cue starts inside the entry and its tail is an existing one (R200), and D carries the effects
