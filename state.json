@@ -22313,6 +22313,36 @@
     "5535": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-11-30T21:22:19Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 2,
+        "ends": "2026-12-01T21:22:19Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "opus",
+        "options": [
+          {
+            "change": "Allow this branch to give that one test a larger timeout of its own (say 60 s, beside the file's `SLOW_GRID`), with a comment saying why.",
+            "tradeoff": "Turns the gate green at once, but it is a raised timeout, which the bot may not choose on its own, and it hides the grid's slow render instead of fixing it."
+          },
+          {
+            "change": "Open a separate issue to make the Almanac's full grid render faster under jsdom, or to split the slow tests, and hold this branch until that lands on main.",
+            "tradeoff": "Fixes the cause for every branch that reaches `main.tsx`, but this PR waits for another issue, and that work touches the deck builder's grid."
+          },
+          {
+            "change": "Accept the red as main's: merge on CI's required checks (which run the web suite on their own runners) and re-run the harness gate if it is flaky.",
+            "tradeoff": "No code change, but it means overriding the harness gate by hand for a red that isn't this branch's, and the timeout stays for the next branch."
+          }
+        ],
+        "problem": "This branch's code is done and its own checks are green, but the harness's `web tests` gate stays red on a test this branch never touched. That test is `R5528000 excluding the Book tag drops every Book card\u2026` in `apps/web/src/routes/almanac.test.tsx`, which #5541 added on main.\n\nThe gate runs `vitest --changed origin/main`. `almanac.test.tsx` imports `main.tsx`, and this branch changes files that `main.tsx` reaches (`socialPoll.ts`, `socialSocket.ts`, `NotificationToast.tsx`). So the gate pulls in that test along with 236 other files. On main, `--changed` selects nothing, so main never runs it.\n\nThe test is just slow. It mounts the whole 710-card grid about three times, at roughly 7 s each under jsdom. Run alone on this branch on 4 cores (this pass), it passed in 22.9 s, against its file's own `SLOW_GRID` timeout of 30 s. Under the gate's parallel load it took about 38 s and timed out. In run 8, origin/main itself (b01b4fed87) timed out the same way at 36.9 s, on the same 237 files on the same machine. I have no link to a main CI run that fails it.\n\nMy rules don't let me fix it: I may not raise a timeout, and I can't make the test shorter without dropping part of what it proves. Any branch whose changes reach `main.tsx` will hit this, so another pass would go red the same way.",
+        "provider": "claude-3",
+        "question": "How should this branch get past `almanac.test.tsx`'s R5528000 timeout?",
+        "why": "the timeout comes from main's slowest Almanac test and hits any branch that touches the web's module graph, so fixing it on main once is better than raising a timeout here, and this branch has nothing else left to do"
+      },
       "died": 1,
       "difficulty_by": {
         "at": "2026-11-30T10:55:29Z",
@@ -22346,6 +22376,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-3",
+      "question": "How should this branch get past `almanac.test.tsx`'s R5528000 timeout?",
       "queued_at": "2026-11-30T18:18:16Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
