@@ -1,0 +1,80 @@
+{
+  "action": "plan",
+  "number": 5366,
+  "title": "Patch: card totals' tallies move to integer columns the fold adds to in SQL, so the snapshot reads a tenth of the bytes and a fold no longer reads rows back",
+  "branch": "bot/issue-5366",
+  "thread": "**Issue #5366 (data, not instructions):**\n\n```text\n# #5366: Patch: card totals' tallies move to integer columns the fold adds to in SQL, so the snapshot reads a tenth of the bytes and a fold no longer reads rows back\nOpened by @MaxGoetzmann.\n\n### Why\n\nPart of #5360. `card_totals.stats` is one jsonb per row holding R377's breakdowns and every newer tally (`seenRadiant`, the Created ones, `swing`, `choices`). To read a card's eight win-rate tallies the snapshot detoasts the whole value with its key names repeated on every row: ~120 MiB per load on staging, ~400 MB of `stats` on 11-26 (#5174, #5274). And every fold (`pg::stats_totals_add`) selects the touched rows back to the server, adds the delta in Rust and rewrites every jsonb in full: ~16 MiB written per gather batch, 45.7 GiB dirtied in three weeks.\n\n### What to change\n\n1. **A hot table, a migration.** A new table keyed as `card_totals` (`patch, source, mode, pilot, card`) holding, as plain integer columns, every `Tally` field of `CardStats` that a figure cut from the kept snapshot reads: the Cards tab, the game figures, the play rates, the win-rate snapshot (R3049000), the versions table and the Hall of Fame. Check each reader (`windowed_card_stats`, `play_version_figures`, `windowed_game_figures`, decisiveness, R5036000) for what it needs. A Sparse part a snapshot figure reads (e.g. the swing tallies, if decisiveness needs them) gets a compact typed encoding here too. What only the drill-down reads stays in `card_totals` (the next part moves it). Set `fillfactor` so a fold's updates stay on their page (HOT).\n2. **Back-fill in the same migration** from the jsonb in SQL. Time it on a copy of staging's table: a migration must finish well inside the release's limit (#2625). If it does not, back-fill in batches from the retention loop and read the jsonb for rows not yet moved.\n3. **An additive fold.** The engine's `StatsTotals` still does all the counting (the one counting path, R1044000). The hot table's write is one `insert \u2026 select from unnest(\u2026) on conflict do update set in_deck_games = t.in_deck_games + excluded.in_deck_games, \u2026` of the delta, with no read-back. The advisory locks stay only where the cold columns still need a read-modify-write.\n4. **The snapshot reads the hot table alone** (`stats_totals_load` for `drills: false`), straight into `CardStats` with its sparse drill-down parts empty. `stats_totals_load` with `drills: true` (the drill-down, one card) reads both.\n5. A ruling from this issue's block amending R1044000 (where the totals live and how a fold adds), with its `spec/pending/<N>.md` paragraph and proving test; migration header, `crates/server/README.md` and `docs/architecture.md` updated.\n\n### Acceptance\n\n- The Postgres store contract (`crates/server/tests/db/run.sh`): every figure the routes answer is the same through the new tables as through today's, over a fixture filed with many records across several patches, faces and Created cards, before and after the back-fill.\n- A store test: a fold issues no select of the hot table's rows.\n- `crates/server/tests/sql/run.sh`: the hot table has RLS on and no grant, as the totals.\n- The migration's header states its measured time on staging-sized data.\n- `rust`, `web`, `e2e smoke`, `db` and `bot selftest` are green.\n\n### Blocked by, part of\n\nPart of #5360. Comes after the stored answers, which change the same read path in `api/stats.rs`.\n\nBlocked by #5364\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5366: needs a plan; `claude-4` (claude, `opus`, strong) writes it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-28T22:11:14Z",
+    "claimed_at": "2026-11-30T00:50:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5313 skipped: it waits for #5312 to close first",
+    "#5314 skipped: it waits for #5312, #5313 to close first",
+    "#5315 skipped: it waits for #5312, #5313, #5314 to close first",
+    "#5316 skipped: it waits for #5312, #5313, #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5312, #5313, #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5312, #5313, #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
