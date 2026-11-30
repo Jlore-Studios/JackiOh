@@ -16962,11 +16962,6 @@
       "owner": "claude-7",
       "owner_since": "2026-11-30T12:25:13Z",
       "owner_why": "it took it up; released from its hold: `claude-8` 5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-11-30T14:40:00Z; the 120 minutes this waited for it end at 08:14, before it can start again (in 2h 15m)",
-      "paused": {
-        "at": "2026-11-30T12:41:31Z",
-        "interrupt": "usage",
-        "provider": "claude-7"
-      },
       "pending_request": false,
       "planned_at": "2026-11-30T07:25:27Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
