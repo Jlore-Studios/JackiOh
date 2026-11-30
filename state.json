@@ -21020,14 +21020,26 @@
       }
     },
     "5479": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "gpt",
+      "owner_since": "2026-11-30T01:00:36Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "gpt",
       "queued_at": "2026-11-30T00:53:50Z",
       "requested_by": "jgoetzmann",
-      "stop_requested": false
+      "run_id": "pending:80d162bd-1796000411",
+      "runs_on": "night-vm-gpt",
+      "started_at": "2026-11-30T01:00:36Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "5480": {
       "failures": 0,
@@ -21052,9 +21064,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T00:59:59Z",
+    "at": "2026-11-30T01:00:36Z",
     "url": "",
-    "what": "revise #5471 on claude-3"
+    "what": "plan #5479 on gpt"
   },
   "last_sweep": {
     "at": "2026-11-30T00:47:33Z",
