@@ -4748,3 +4748,8 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-11-30T08:35:24Z,46373788580,muse,muse-spark-1.3-contributor,revise,5498,medium,built,,56.2,0,0,0,,1,3,5,6,2.9,muse,none,,1
 2026-11-30T08:45:09Z,46382992237,muse,muse-spark-1.3-contributor,review,5523,medium,approved,,9.1,0,0,0,,4,4,6,6,2,,none,,1
 2026-11-30T08:49:40Z,46379514379,muse,muse-spark-1.3-contributor,review,5492,medium,approved,,36.5,0,0,0,,3,5,6,6,1.1,muse,none,,1
+2026-11-30T09:06:51Z,46384328397,muse,muse-spark-1.3-contributor,review,5498,medium,approved,,21.3,0,0,0,,4,5,6,6,1,muse,none,,1
+2026-11-30T09:05:26Z,46370862504,claude-7,opus,build,5470,hard,built,,79.9,102,27777,15168263,25.2143,50,60,,,529,claude-7,resumed,,1
+2026-11-30T09:15:57Z,46388487694,muse,muse-spark-1.3-contributor,plan,5528,medium,planned,,2.1,0,0,0,,5,5,6,6,7.6,,none,,1
+2026-11-30T09:14:48Z,46386752340,claude-6,opus,build,5314,hard,interrupted,5-hour cap,7.8,0,0,0,16.8978,56,100,,,2428.5,claude-6,resumed,,1
+2026-11-30T09:19:14Z,46371133032,claude-4,opus,build,5497,hard,built,,78.4,222,44017,11431643,4.4192,7,15,,,14.5,claude-8,fresh,other,1
