@@ -41719,41 +41719,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-10T17:36:57Z",
-        "every": 5,
-        "findings": 0,
-        "head": "9209e8a92a1f6771dcc9b221c33b371cc6871546",
-        "issue": 3350,
-        "merged_at": "2026-11-10T17:21:28Z",
-        "n": 195,
-        "pr": 3635,
-        "queued_at": "2026-11-10T17:21:28Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/42864677465",
-        "sha": "48f21c55aa77b723f0805ce5210399fea40e926c",
-        "started_at": "2026-11-10T17:24:40Z",
-        "status": "done",
-        "title": "Patch: quasi-3D models for the Mythics: each Mythic a diorama of its own, turned by a drag in inspect, with an idle loop of its own and its takeover flown through it",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -45249,7 +45214,10 @@
           "provider": "muse"
         },
         "difficulty": "medium",
+        "done_at": "2026-11-30T07:00:08Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 5508,
         "head": "984f8d1bbde44b7ecade62459431e7befab166c6",
         "issue": 5313,
         "merged_at": "2026-11-30T06:46:06Z",
@@ -45262,12 +45230,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:115369ff-1796021506",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46369464603",
         "sha": "501dd72d434e17c98d39f201355358713456b518",
         "started_at": "2026-11-30T06:52:15Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: archive finished reports and audits out of the tree",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 695
