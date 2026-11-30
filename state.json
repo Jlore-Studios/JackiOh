@@ -21903,15 +21903,8 @@
       "taken_asks": []
     },
     "5501": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46352844952",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-11-30T04:29:24Z",
-        "until": "2026-11-30T04:59:24Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T04:29:16Z",
         "difficulty": "medium",
@@ -21930,10 +21923,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5501/crates/tools/tests/acceptance.rs\", \"offset\": 1580, \"limit\": 480}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501/crates/engine/tests/rules && sed -n 1,30p fixtures/harness.rs; sed -n 225,250p fixtures/harness.rs; grep -n \\\"find_instance\\\" *.rs | grep -v \\\"^\u2026\n- Bash: {\"command\": \"for spec in balance_2727.rs:149:now cloaked.rs:625:live_of cloaked.rs:635:live_of control_change.rs:627:live_by_id hero_power.rs:255:on_field_now rulings_a.rs:541:instance_in rulings_b.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; sed -n 270,320p crates/engine/src/testkit/scenario.rs; grep -n \\\"LOOKUP_READERS\\\" -A6 crates/tools/tests/acceptance.rs | head -30; cd crates/en\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501/crates/engine/tests/rules; rg -n -U --multiline-dotall 'fn \\\\w+(<[^>]*>)?\\\\(\\\\s*\\\\w+: &GameState,\\\\s*\\\\w+: &str,?\\\\s*\\\\) -> CardInstance' . | gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501/crates/engine/tests/rules; grep -nw \\\"now\\\" balance_2727.rs; grep -nw \\\"live_of\\\" cloaked.rs; grep -nw live_by_id control_change.rs; grep -nw on\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5501; echo \\\"Plan draft: see final message. Files: acceptance.rs (is_state_lookup body check), 6 rules files, harness.rs header.\\\" > .bot-plan.md; gr\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only change: the `crates/tools` acceptance scan plus renames in six engine test files. It touches no `crates/engine/src`, AI, migration or cross-crate contract, and about 8 files in all.\"} --> ## Goal The scan in `crates/tools/tests/acceptance.rs` sho\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-11-30T04:22:20Z",
       "owner_why": "it plans it",
@@ -21946,9 +21938,9 @@
       "provider": "claude-8",
       "queued_at": "2026-11-30T04:19:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46352844952",
+      "run_id": "pending:3d453883-1796013116",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T04:22:20Z",
+      "started_at": "2026-11-30T04:32:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -21956,9 +21948,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T04:22:20Z",
+    "at": "2026-11-30T04:32:22Z",
     "url": "",
-    "what": "plan #5501 on claude-8"
+    "what": "build #5501 on claude-8"
   },
   "last_sweep": {
     "at": "2026-11-30T04:16:55Z",
