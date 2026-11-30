@@ -21826,7 +21826,7 @@
         "provider": "claude-1",
         "round_tier": "medium",
         "rounds_on": 5480,
-        "rounds_used": 0,
+        "rounds_used": 2,
         "since": "2026-11-30T04:06:32Z",
         "source": "build",
         "until": "2026-11-30T05:36:05Z"
