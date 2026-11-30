@@ -1,0 +1,80 @@
+{
+  "action": "plan",
+  "number": 5563,
+  "title": "Patch: muting the practice AI's emotes lasts one game, not every later game it is dealt the same seat in",
+  "branch": "bot/issue-5563",
+  "thread": "**Issue #5563 (data, not instructions):**\n\n```text\n# #5563: Patch: muting the practice AI's emotes lasts one game, not every later game it is dealt the same seat in\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a practice game a player can click the AI's portrait and mute its emotes. Today that mute is kept per seat for as long as the player stays on the practice page, not for one game. Press Play again and, whenever the AI is dealt the same seat (about half the time), it says nothing for the whole new game. Its portrait menu reads \"Emotes muted\" and offers no way back until the player leaves practice. The other half of the time the mute quietly disappears. The \"Mute opponent emotes\" setting has the same flaw: turn it off between games and the AI can stay silent in the next one anyway. Once this is fixed, every practice game starts fresh, as every online match already does: the AI's emotes are on, or muted if the setting is on.\n\n## Why\n\n- `apps/web/src/emotes/useEmotes.ts:50-51`: `if (sessionRef.current === null) sessionRef.current = createEmoteSession();` creates one session per mount. Its mutes are a set of seats (`emotes/session.ts:40`; `mute` at `:72-75`).\n- `/practice` renders `<PracticeRoute />` with no key (`apps/web/src/main.tsx:731-735`). Play again launches a new game in the same mount (`routes/practice.tsx:801-816`) with a fresh random seat (`routes/practice.tsx:237`, `humanSeat: params.seat ?? randomSeat()`). `usePracticeEmotes` deals new portraits and hands each game but keeps the same session (`practice/emotes.ts:173-180`).\n- The setting's effect only adds mutes (`useEmotes.ts:131-137`, \"Off only stops muting NEW emotes; a menu mute lasts the match\"). A seat the setting muted therefore stays muted after the setting is turned off, into the next game.\n- Once a seat is muted, the menu item is disabled (`emotes/ui.tsx`, `disabled={muted}` and \"Emotes muted\"), so the player cannot unmute.\n- R643: the menu item silences that player \"for the rest of the match\", and the device setting \"mutes every opponent in every match\". Online matches get this right because each mounts under `<Gated key={path}>` (`main.tsx:865`), which gives every match a fresh session.\n- This is the same class of bug as #5533 / #5538, fixed today in this hook: an AI emote queued in one game popped up in the next, and each pending emote now belongs to its deal. The mutes were left per mount.\n- No test covers it. `practice/emotes.test.ts:65-77` mocks `useEmotes` with `muted: () => false`, and `emotes/useEmotes.test.tsx` and `session.test.ts` each cover a single match.\n\n## Proposal\n\nGive `useEmotes` an optional `match` value, compared by identity. When it changes, the hook starts a fresh `createEmoteSession()`, so mutes, the rate-limit history and any bubble on show belong to that match. Leaving it out keeps today's one session per mount. `usePracticeEmotes` passes the current deal (or config) as `match`. The setting's effect already lists `session` among its dependencies, so with the setting on, the new game's AI seat is muted again at once. Online matches and the hotseat pass nothing and stay as they are. Because the hook is shared, the dungeon and Infinite Assault fight screens (`dungeon/fight/FightScreen.tsx:128`, `assault/fight/FightScreen.tsx:139`) also get one session per game.\n\n## Where it lands\n\n- `apps/web/src/emotes/useEmotes.ts`, `apps/web/src/practice/emotes.ts`\n- Tests: `apps/web/src/emotes/useEmotes.test.tsx` (on the real session), and a practice-level case that renders the real `useEmotes` across two configs\n- SPEC: R643 (\u00a79.5, \u00a710.10), R5269000. No rules change, since R643 already ties a mute to its match. If the builder thinks the spec must say that a practice game is a match, that takes a ruling in the issue's block.\n\n## Acceptance criteria\n\n- [ ] Within one practice game, muting the AI from its menu still silences it for the rest of that game.\n- [ ] After Play again (a new config on the same mount), the AI seat is not muted whichever seat it is dealt, and its menu offers \"Mute emotes\" again. The same-seat case fails on today's code.\n- [ ] With \"Mute opponent emotes\" on, a new practice game's AI is muted from its first emote. If the setting is turned off between games, the next game's AI is not muted.\n- [ ] A mute from one game never marks the human's seat in the next (the case where the seats swap).\n- [ ] Online matches and the hotseat keep one session per mount, and their existing tests pass unchanged.\n- [ ] `pnpm --dir apps/web test src/emotes/useEmotes.test.tsx src/practice/emotes.test.ts` passes, with typecheck and eslint.\n\n## Size and risks\n\nSmall: about ten lines in two files, plus tests. When a new game starts, a bubble still showing from the old one is dropped, which is intended. The local rate-limit history also resets per game, which R643 already scopes to the match, and the limit only guards a local practice game. Hide timers left from the old session call `expire` on that old session, which nothing reads any more, so they are harmless.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: `useEmotes.ts:50-51` makes one session per mount and keeps mutes as a set of seats (`emotes/session.ts:40`, `:72-75`), `/practice` renders `PracticeScreen` without a key (`main.tsx:731-735`, `practice.tsx:1250-1256`) and Play again launches in the same mount with a random seat (`practice.tsx:237`, `:801-816`), so a mute from one game silences the AI in the next whenever it gets the same, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5563: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T20:19:59Z",
+    "claimed_at": "2026-11-30T20:21:53Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5368 skipped: it waits for #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first",
+    "#5559 skipped: it waits for #5558 to close first",
+    "#5560 skipped: it waits for #5558, #5559 to close first",
+    "#5561 skipped: it waits for #5558, #5559, #5560 to close first"
+  ]
+}
