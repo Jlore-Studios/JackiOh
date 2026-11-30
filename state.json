@@ -20829,6 +20829,9 @@
         "sha": "7918ac020b250627c2efc123da3f1ae301cfab43",
         "tiers": {}
       }
+    },
+    "5474": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -44689,6 +44692,13 @@
         "at": "2026-11-29T19:22:52Z",
         "number": 5460,
         "title": "Patch: the AI counts the Starship Pieces Kethspiracy makes in the turn it plans, so it casts Kethspiracy",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-30T00:06:57Z",
+        "number": 5474,
+        "title": "Patch: an Infinite Assault fight a Glitch voided offers Deal it again, as a dungeon fight does, instead of a Retry that always fails",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
