@@ -22956,6 +22956,7 @@
       "run_id": "46414954786",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "spot_check_n": 706,
       "started_at": "2026-11-30T12:03:29Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -46160,7 +46161,7 @@
         "tries": 0
       }
     ],
-    "count": 705
+    "count": 706
   },
   "statistics": {
     "at": "2026-11-30T13:48:43Z"
