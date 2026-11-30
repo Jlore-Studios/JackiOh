@@ -46260,7 +46260,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5562": {
+        "at": "2026-11-30T20:10:18Z",
+        "why": "Confirmed: e2e smoke adds a spec only through SMOKE (e2e/scripts/shard-specs.mjs:32) or reachedSpecs (:118), never because the pull request edited it, and the cited harm is real: b91f8a80ee (#3922) added spec 56 with a seed and expected text it could not pass, and d9f6d0c37b (#4076) had to rewrite both two days later; the fix reuses changed.rs's merge_base, ensure_commit and code_changed (which al"
+      }
+    },
     "auto_approved": [
       "2026-11-29T17:21:23Z",
       "2026-11-29T18:23:12Z",
