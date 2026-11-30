@@ -1,0 +1,80 @@
+{
+  "action": "plan",
+  "number": 5564,
+  "title": "Patch: the Collection's Filters button counts an excluded cost chip",
+  "branch": "bot/issue-5564",
+  "thread": "**Issue #5564 (data, not instructions):**\n\n```text\n# #5564: Patch: the Collection's Filters button counts an excluded cost chip\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a phone or tablet, the Collection's card filters sit behind a \"Filters\" button that shows how many are on, for example \"Filters \u00b7 2\". Since yesterday, clicking a chip a second time hides the cards it names instead of keeping only those. The button counts that for every chip row except Cost. If a player excludes the 6+ cost chip, every card costing 6 or more is still hidden, but the button reads plain \"Filters\", so the closed sheet gives no sign that anything is filtered. Clicking an included cost chip a second time turns \"Filters \u00b7 1\" into \"Filters\" while cards are still hidden. Once fixed, an excluded cost chip counts like any other.\n\n## Why\n\n- `apps/web/src/collection/OwnedCards.tsx:192-204`: the count adds `filter.costs.size` and five of the six exclusion sets (`excludedSets`, `excludedTypes`, `excludedTags`, `excludedKeywords`, `excludedRarities`) but leaves out `filter.excludedCosts.size`. Yet the cost chips do cycle into exclusion (`game/deckbuilder/FilterBar.tsx:166-167`), and an excluded cost hides cards (`game/deckbuilder/filters.ts:352`).\n- At 1024 px and under, the cost chips sit inside the sheet behind this button (`collection/BrowsePanel.tsx:46-77`). `collection/collection.test.tsx:412-427` shows the cost chip absent until the sheet opens and checks \"Filters \u00b7 1\" for an included chip, but no test excludes one.\n- R3734000: \"at 1024 px and under a Filters button, with the number of chips on, opens them in the Dialog's sheet\". R5528000 makes an excluded chip a filter.\n- #5541 (merged yesterday) introduced this. It added the exclusion terms to both hand-kept sums, here and in `FilterBar.tsx:209-219`, and missed this one term. The deck builder's sum leaves out both cost sets on purpose, because its cost row never folds away (`game/deckbuilder/deckbuilder.css:1352-1363`).\n\n## Proposal\n\nAdd `filter.excludedCosts.size` to the Collection's count. Recommended, so the two sums cannot drift apart again: move the count into one exported helper in `game/deckbuilder/filters.ts` (for example `chipsOn(filter, { costs })`, which counts each group's include and exclude sets). `OwnedCards.tsx` would call it with costs and `FilterBar.tsx` without. The one-term fix alone is enough if the builder prefers it.\n\n## Where it lands\n\n- `apps/web/src/collection/OwnedCards.tsx` (and `game/deckbuilder/filters.ts` and `FilterBar.tsx` if the helper is shared)\n- Test: `apps/web/src/collection/collection.test.tsx`, beside the R3734000 sheet test, and `filters.test.ts` for a shared helper\n- SPEC: R3734000, R5528000 (\u00a710.10). No rules or wire change; presentation only (CLAUDE.md rule 7).\n\n## Acceptance criteria\n\n- [ ] At 1024 px and under, excluding a cost chip in the Collection's sheet makes the button read \"Filters \u00b7 1\", and that test fails on today's code.\n- [ ] Clicking an included cost chip again (include to exclude) keeps \"Filters \u00b7 1\"; a third click (off) returns \"Filters\".\n- [ ] Clear filters returns the button to \"Filters\".\n- [ ] The deck builder's own Filters toggle still leaves the cost chips out of its count.\n- [ ] `pnpm --dir apps/web test src/collection/collection.test.tsx` passes (plus `src/game/deckbuilder/filters.test.ts` if a helper is shared), with typecheck and eslint.\n\n## Size and risks\n\nTiny: one term, or one helper and two call sites, plus a test. The only risk is changing the deck builder's count if a shared helper counts costs there by mistake; the fourth acceptance item guards that.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the Collection's Filters count (`collection/OwnedCards.tsx:192-204`, passed to `BrowsePanel` at `:237`) adds `costs` and five exclusion sets but not `excludedCosts`, which #5541 (f41428bc08) missed, though the cost chips cycle to exclude (`FilterBar.tsx:165-167`), an excluded cost hides cards (`filters.ts:352`) and at 1024 px or less they sit inside the sheet behind that button (`Filter, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5564: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T20:20:09Z",
+    "claimed_at": "2026-11-30T20:22:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5368 skipped: it waits for #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first",
+    "#5559 skipped: it waits for #5558 to close first",
+    "#5560 skipped: it waits for #5558, #5559 to close first",
+    "#5561 skipped: it waits for #5558, #5559, #5560 to close first"
+  ]
+}
