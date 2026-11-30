@@ -23138,15 +23138,8 @@
       "taken_asks": []
     },
     "5563": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46505304958",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-11-30T20:42:01Z",
-        "until": "2026-11-30T21:12:01Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T20:41:52Z",
         "difficulty": "medium",
@@ -23165,10 +23158,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- matchRef.current = match;\n- sessionRef.current = createEmoteSession();\n- }\n- const session = sessionRef.current;\n- ```\n- Change nothing else: the `session.subscribe(bump)` effect, `armExpiry`, `mute`, `gate` and the `useMemo` api all key off `session`, so a swap resubscribes and re-renders consumers. The `globalMute` effect (:132-137) already lists `session`, so with the setting on the new game's AI seat is muted at \u2026\n- 3. **`apps/web/src/practice/emotes.ts`, `useEmotes` call (:173-180).** Add one line: `match: config`. Pass `config`, not `deal`: `config` is the per-game object (Play again builds a fresh one in `configFor`/`onPlayAgain`, and `state.config === game` is already the game key), stable within a game; `\u2026\n- 4. **`apps/web/src/emotes/useEmotes.test.tsx`.** Add `match?: unknown` to the local `Options` type. Add `describe(\"R643 one session per match\", ...)` with stable sentinel identities (`const GAME_A = {}; const GAME_B = {};` \u2014 never inline `match: {}` in `rerender`, or every render is a new match):\n- - `it(\"R643 a new match starts unmuted and bubble-free on every seat\")`: mute `p2`, `receive` a show on `p2`, rerender same props with `match: GAME_B`; expect `muted(\"p1\")` and `muted(\"p2\")` false and `visible(\"p2\")` null (same-seat case). Then mute works again in the new game (`receive` dropped). \u2026\n- - `it(\"R643 a new match re-applies the device mute, and dropping the setting frees the next game\")`: `globalMute: true`, new match \u2192 opponent muted at once and `receive` dropped; rerender `globalMute: false` with another new match \u2192 not muted.\n- - `it(\"R643 a new match resets the shared limiter\")`: close `p1`'s gate (two `send`s), new match \u2192 `gate(\"p1\").ok` true.\n- Copy the file's existing `hook()`/`act`/`rerender` pattern.\n- 5. **New `apps/web/src/practice/emotesMatch.test.ts`.** Do not mock `../emotes/useEmotes` (the existing `practice/emotes.test.ts` mocks it file-wide, so this case needs its own file). Copy only that file's `bots` persona mock (stub `dealPersona`, empty `personaEvents`) so no persona emote fires; us\u2026\n- - Same-seat: `CONFIG_A` (`humanSeat: \"p1\"`, aiSeat `\"p2\"`), `act` `mute(\"p2\")`, rerender with new object `CONFIG_B` (same seats) \u2192 `muted(\"p2\")` false, `visible(\"p2\")` null, `receive(\"p2\", \u2026)` admitted again.\n- - Seat-swap: rerender with `CONFIG_C` (`humanSeat: \"p2\"`, aiSeat `\"p1\"`) \u2192 `muted(\"p1\")` false and `muted(\"p2\")` false (old mute marks neither the new AI seat nor the human seat).\n- - Setting: `writeSettings({ muteOpponentEmotes: true })`, new config \u2192 AI muted and its first `receive` dropped; `writeSettings({ muteOpponentEmotes: false })`, another new config \u2192 not muted.\n- 6. **Run the checks** (Tests below), plus `cargo jackioh spec check` to confirm the R643 cites still line up (no new ruling, so no `proven_in` change).\n- ## Tests\n- - `apps/web/src/emotes/useEmotes.test.tsx`: the three new `R643 one session per match` cases above; each fails on today's code (mute/limiter persist because the session never resets).\n- - `apps/web/src/practice/emotesMatch.test.ts` (new): same-seat, seat-swap and setting on/off cases above; the same-seat case fails on today's code.\n- - `apps/web/src/practice/emotes.test.ts` and `apps/web/src/game/emotes.test.tsx`: unchanged, must stay green (online/hotseat path).\n- - Commands: `pnpm --dir apps/web test src/emotes/useEmotes.test.tsx src/practice/emotes.test.ts src/practice/emotesMatch.test.ts src/game/emotes.test.tsx`; `pnpm --dir apps/web typecheck`; `pnpm exec eslint` on the four touched files; `cargo jackioh spec check`.\n- ## Done when\n- - [ ] Menu-muting the AI silences it for the rest of that practice game.\n- - [ ] Play again (new config, same mount) starts every seat unmuted with \"Mute emotes\" offered again, including the same-seat and seat-swap cases.\n- - [ ] Setting on: new game's AI muted from its first emote; setting turned off between games: next game unmuted.\n- - [ ] Online matches and hotseat keep one session per mount; their tests pass unchanged.\n- - [ ] The four test files pass, plus typecheck, eslint on touched files, and `cargo jackioh spec check`.\n- ## Risks\n- - **Stale expiry timers** from the replaced session: they call `expire` on an unread object; harmless by construction (no cleanup added on purpose).\n- - **StrictMode double render**: the `matchRef` guard is idempotent \u2014 the second render sees the ref already updated and reuses the fresh session.\n- - **Config identity churn within one game**: `practice.tsx` treats `state.config` object identity as the game key throughout (e.g. `claimedFor.current === game`), so passing it as `match` cannot split one game into two sessions.\n- - **Dungeon/Assault inheritance**: those screens pass their fight config through `usePracticeEmotes`; a new fight is a new config object (new controller on `seed`/`restart`), so each fight gets a fresh session with no code change there.\n- - **Replay/determinism/hidden info**: emotes are cosmetic and never enter `reduce`, the action log or the replay hash (R643); the session holds no hidden game data.\n- ## Open questions\n- None. No ruling is needed: R643 already scopes a menu mute to \"the rest of the match\" and the setting to \"every opponent in every match\", and a practice game is a match under R643 (\"Practice and hotseat run the same limit locally\").\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5563 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5563/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T20:21:53Z",
       "owner_why": "it plans it",
@@ -23181,9 +23173,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T20:19:59Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46505304958",
+      "run_id": "pending:76058382-1796071355",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-11-30T20:21:53Z",
+      "started_at": "2026-11-30T20:43:01Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23242,9 +23234,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T20:33:35Z",
+    "at": "2026-11-30T20:43:01Z",
     "url": "",
-    "what": "plan #5368 on claude-4"
+    "what": "build #5563 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T20:29:26Z",
