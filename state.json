@@ -21614,6 +21614,7 @@
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 705,
       "started_at": "2026-11-30T12:04:19Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -46129,9 +46130,33 @@
         "title": "Patch: no deck holds the Dormant Starship: the save and queue checks refuse a card only a rule makes, as its ruling says",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "843f24c95790ea564d1a1a819e7946fad53c3954",
+        "issue": 5475,
+        "merged_at": "2026-11-30T13:38:27Z",
+        "n": 705,
+        "pr": 5496,
+        "queued_at": "2026-11-30T13:38:27Z",
+        "sha": "c9312bf1804f1864365563dfe8a1cf3be83abf5d",
+        "status": "queued",
+        "title": "Patch: a Logic Bomb that is summoned, copied or brought back counts down and goes off, as a played one does",
+        "tries": 0
       }
     ],
-    "count": 704
+    "count": 705
   },
   "statistics": {
     "at": "2026-11-30T13:36:02Z"
