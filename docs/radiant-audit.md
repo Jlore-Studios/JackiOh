@@ -1031,7 +1031,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-037 | Scorch | Meets | Since issue #3951 the stats double 1/5 → 2/10 and the Burn its hits add doubles 5 → 10, so both halves meet R275; neither face has Cloaked or ten attacks a turn any more. |
 | stinkyscapeplus-038 | Arc | Meets | 0 attack stays 0 and health doubles 4 → 8 (5 → 10 through v0.6.7k, issue #4285). The Activate's uses per turn rise 2 → 5 (2.5×); each chain still deals 2 damage. |
 | stinkyscapeplus-039 | Mindustrial Cross-over | Meets | It discovers a Radiant Mindustrial Unit instead of a plain one, and the pick costs (1) less: two riders on an effect with no number. |
-| stinkyscapeplus-040 | Mender | Meets | Besides healing the adjacent Units to full at End of turn, the Radiant face gives them Divine Shield: a rider. |
+| stinkyscapeplus-040 | Mender | Meets | Besides healing its Units in this lane and adjacent lanes to full at End of turn, the Radiant face gives them Divine Shield: a rider. |
 | stinkyscapeplus-041 | Mend Projector | Meets | Both faces heal your Units to full at End of turn (every Unit until issue #4665, R4665001) and then give them Health, +1 → +2 (2×) since issue #4353, and the Radiant face gives them Divine Shield too: a rider. |
 | stinkyscapeplus-042 | Force Projector | Meets | The damage nullified per turn rises 5 → 10 (2×), its one upgrade; its Armor 2 went in issue #4292, so its aura lends its Units none (R4292001). |
 | stinkyscapeplus-043 | Segment | Meets | The base counters only the first enemy Ranged attack or Activate each turn; the Radiant face counters all of them: a broader scope. |
