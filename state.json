@@ -20290,6 +20290,14 @@
         "sha": "70778389027a412da304797ef2e93b14f7296cb6",
         "tiers": {}
       }
+    },
+    "5580": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-11-30T21:27:23Z",
+      "issue": 5568,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
