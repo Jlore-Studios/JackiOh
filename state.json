@@ -23204,12 +23204,12 @@
     "what": "plan #5558 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-11-30T19:53:22Z",
+    "at": "2026-11-30T20:01:37Z",
     "notes": [
-      "started suggest on claude-8 (run 46500331910)",
-      "started suggest on claude-8 (run 46500442886)",
+      "#5558 needs a plan",
+      "started plan #5558 on claude-7 (run 46501824490)",
       "nothing more to start: nothing is queued",
-      "pruned 9 plan file(s) older than 7 days"
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23915,7 +23915,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T19:53:22Z",
+  "loop_tick": "2026-11-30T20:01:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
