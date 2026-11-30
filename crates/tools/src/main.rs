@@ -13,6 +13,7 @@ mod catalog;
 mod changed;
 mod claims;
 mod classify;
+mod comments;
 mod duos_fuzz;
 mod duos_gate;
 mod fork_screen;
@@ -104,6 +105,8 @@ enum Command {
     Names(names::Args),
     /// `format-json [--check]`: the card data JSON laid out a record per line (R5289000).
     FormatJson(format_json::Args),
+    /// `comments diff`, `comments report`: whether a change is only comments, and how much of each crate is comment (#5312).
+    Comments(comments::Args),
     /// The training arena (part 29).
     Arena(arena::Args),
     /// The agent protocol on stdin and stdout (part 29).
@@ -141,6 +144,7 @@ fn main() -> ExitCode {
         Command::Spec(args) => spec::run(args),
         Command::Names(args) => names::run(args),
         Command::FormatJson(args) => format_json::run(args),
+        Command::Comments(args) => comments::run(args),
         Command::Arena(args) => arena::run(args),
         Command::Agent(args) => agent::run(args),
         Command::Selfplay(args) => selfplay::run(args),

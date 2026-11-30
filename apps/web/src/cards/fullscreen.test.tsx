@@ -793,6 +793,7 @@ describe("#4714 the full-screen view's intro", () => {
         stops += 1;
       },
       playSting: () => undefined,
+      stopSting: () => undefined,
       preloadIntros: () => undefined,
       intro: () => intros.at(-1) ?? null,
       resetResume: () => undefined,

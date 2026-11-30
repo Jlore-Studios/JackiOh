@@ -1,7 +1,8 @@
 //! A hero that starts the game with Armor (SPEC §4.4 step 2, §6.1, §9.9; R2922000): the handicap's
 //! `heroArmor`, which a dungeon run's fight sets for its human (R2922001). The Armor is the hero's own,
-//! as any it gains later: it takes its amount off every hit and is never spent. It is absent from every
-//! game that does not set it above 0, which hashes as before the field existed.
+//! as any it gains later: it takes its amount off every hit, and each hit it takes anything off wears 1
+//! off it (R5183000). It is absent from every game that does not set it above 0, which hashes as
+//! before the field existed.
 //!
 //! Fixtures: the vanilla catalog (`fx-1` up), and effects run through `make_context` and settled, as
 //! `hero_floor.rs` runs them.

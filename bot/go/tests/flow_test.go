@@ -774,8 +774,9 @@ func TestFlow_SuggestionsOpenIssuesUpToTheCap(t *testing.T) {
 		}
 	}
 	assertEqual(t, len(made), 9)
-	assertIn(t, "Comment `approve` to have it built", made[0].Str("body"))
-	assertIn(t, "Comment `reject` to close it", made[0].Str("body"))
+	// #5483: no one votes on a suggestion, so its footer asks for no vote.
+	assertIn(t, "The judge decides it as it opens", made[0].Str("body"))
+	assertNotIn(t, "Comment `approve`", made[0].Str("body"))
 }
 
 // flowThreadLabels is {l["name"] for l in thread["labels"]}.
@@ -896,6 +897,7 @@ func TestFlow_ASuggestRequestIsAnsweredByTheSurvey(t *testing.T) {
 
 func TestFlow_AnApproveCommentQueuesASuggestionForBuild(t *testing.T) {
 	h := newFlowHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(20, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
 	flowAsk(h, 20, "approve", 41)
 	assertFalse(t, h.gh.LabelNames(20)[config.LabelSuggestion], h.gh.LabelNames(20))
@@ -908,6 +910,7 @@ func TestFlow_AnApproveCommentQueuesASuggestionForBuild(t *testing.T) {
 
 func TestFlow_ARejectCommentClosesASuggestion(t *testing.T) {
 	h := newFlowHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(21, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
 	flowAsk(h, 21, "Reject.", 42)
 	issue := h.gh.GetIssue(21)
@@ -920,6 +923,7 @@ func TestFlow_ARejectCommentClosesASuggestion(t *testing.T) {
 
 func TestFlow_ARejectAfterTheBotsNameClosesItInsteadOfBuildingIt(t *testing.T) {
 	h := newFlowHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(24, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
 	flowAsk(h, 24, "@jgoetzmann-bot reject", 45)
 	assertEqual(t, h.gh.GetIssue(24).Get("state"), "closed")
@@ -949,6 +953,7 @@ func TestFlow_AQuotedVoteCastsNothing(t *testing.T) {
 
 func TestFlow_AVoteFromSomeoneOffTheTrustListDoesNothing(t *testing.T) {
 	h := newFlowHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(26, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
 	out := events.Handle(h.ctx, "issue_comment", pyjson.New(
 		"action", "created", "sender", fakes.Stranger.Copy(), "issue", pyjson.New("number", 26),
@@ -961,6 +966,7 @@ func TestFlow_AVoteFromSomeoneOffTheTrustListDoesNothing(t *testing.T) {
 
 func TestFlow_AnEditedVoteCommentIsAnsweredOnce(t *testing.T) {
 	h := newFlowHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(23, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
 	payload := func(action string) *pyjson.Object {
 		return pyjson.New("sender", fakes.Operator.Copy(), "issue", pyjson.New("number", 23),

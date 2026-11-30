@@ -55,7 +55,7 @@ use crate::notifications::store::NotificationKind;
 use crate::notifications::{Notice, mark_subject, notify};
 use crate::seats::Taken;
 use crate::social::friends::are_friends;
-use crate::social::live::{nudge_lobby, send_lobby_invite};
+use crate::social::live::{nudge_lobby, push_social, send_lobby_invite, send_lobby_invite_gone};
 use crate::social::presence::{Standing, standings};
 use crate::social::{PlayerRef, no_content, not_found};
 use jackioh_engine::config::Difficulty;
@@ -408,6 +408,32 @@ async fn write(app: &App, read: &Lobby, next: Lobby, also: &[&str]) -> Result<Lo
     Ok(next)
 }
 
+/// R5476000: every profile whose feed holds a `lobbyInvite` for `code` and who is not in
+/// `members` is told the invite is gone, with their social frame after it so the bell's dot
+/// follows the count. Runs after the lobby closed or its game started, on the success path only;
+/// a failure is logged and never fails the caller, as `mark_subject` behaves.
+async fn tell_invite_gone(app: &App, code: &str, members: &[&str]) {
+    let invitees = match one_tx!(app.db, |t| t.notifications_invitees(code).await?) {
+        Ok(invitees) => invitees,
+        Err(error) => {
+            tracing::warn!(event = "lobby.invite_gone_failed", code = %code, message = %error);
+            return;
+        }
+    };
+    let ids: Vec<&str> = invitees
+        .iter()
+        .map(String::as_str)
+        .filter(|id| !members.contains(id))
+        .collect();
+    if ids.is_empty() {
+        return;
+    }
+    for id in &ids {
+        send_lobby_invite_gone(app, id, code);
+    }
+    push_social(app, &ids).await;
+}
+
 /// R3730000: every member of `lobbies`, and `also`, is told the lobby changed.
 pub(crate) fn tell(app: &App, lobbies: &[&Lobby], also: &[&str]) {
     let mut ids: Vec<&str> = lobbies.iter().flat_map(|lobby| members(lobby)).collect();
@@ -710,6 +736,7 @@ pub async fn leave(app: &Arc<App>, req: Req) -> ApiResult {
         let deleted = one_tx!(app.db, |t| t.lobbies_delete(&lobby.code).await?)?;
         if deleted {
             tell(app, &[&lobby], &[]);
+            tell_invite_gone(app, &lobby.code, &members(&lobby)).await;
             tracing::info!(event = "lobby.closed", code = %lobby.code, reason = "host_left");
         }
         return Ok(no_content());
@@ -998,6 +1025,8 @@ pub(crate) fn lineup<'a>(
 /// reserved and the game starts as a room's does (unranked, R604), the catalog, every player's
 /// games and the ledger checked again. A refusal takes the Start back off. A 2v2's starts the Duos
 /// match its seed's coin lines up (R3731001), which takes an end-to-end server's `seed` (R143).
+/// R5296000: everything after the Start's write runs on its own task (`begin_game`), which outlives the
+/// request.
 pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -1036,7 +1065,30 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         &[],
     )
     .await?;
-    let host_id = profile.id.clone();
+    // R5296000: from the Start's write on, the game's start runs on its own task, so a request cut off
+    // midway still ends with the lobby holding its game or back to not started.
+    let (match_id, series_id) = crate::app::spawn_start(
+        app,
+        begin_game(Arc::clone(app), lobby, starting, seated, seed, profile.id.clone()),
+    )
+    .await
+    .map_err(|error| ApiError::internal(format!("the lobby's start stopped: {error}")))??;
+    Ok(ok(json!({ "matchId": match_id, "seriesId": series_id })))
+}
+
+/// R3730002: the game a lobby's Start begins, from its `starting` write on: the seats reserved and the game
+/// started, the Start taken back off on a refusal, and the game's ids recorded on the lobby. R5296000: it
+/// runs on its own task (`app::spawn_start`), so a Start whose request is cut off still ends with the lobby
+/// holding its game or back to not started.
+async fn begin_game(
+    app: Arc<App>,
+    lobby: Lobby,
+    starting: Lobby,
+    seated: Vec<(String, LobbyPick)>,
+    seed: Option<String>,
+    host_id: String,
+) -> Result<(Option<String>, Option<String>), ApiError> {
+    let app = &app;
     let others_word = if two_v_two(&lobby) {
         "A player is playing another game right now."
     } else {
@@ -1136,11 +1188,15 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         // The game has started; a guest's next read of the lobby misses only where it is.
         tracing::error!(event = "lobby.start_record_failed", code = %lobby.code, message = %error.message);
     }
+    // R5476000: the game is recorded, so every invited friend not seated hears the invite is
+    // gone. A refused Start returned above, with the lobby given back (R3730002).
+    let seated_ids: Vec<&str> = seated.iter().map(|(id, _)| id.as_str()).collect();
+    tell_invite_gone(app, &lobby.code, &seated_ids).await;
     tracing::info!(
         event = "lobby.started",
         code = %lobby.code,
         matchId = ?match_id,
         seriesId = ?series_id,
     );
-    Ok(ok(json!({ "matchId": match_id, "seriesId": series_id })))
+    Ok((match_id, series_id))
 }

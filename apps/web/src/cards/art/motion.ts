@@ -444,7 +444,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["felinorsvshumans-004", "spell", "bubble"], // KY's Unification Mandate
   ["felinorsvshumans-016", "spell", "bubble"], // Travertine
   ["felinorsvshumans-016-1", "spell", "bubble"], // Travertine Stack
-  ["felinorsvshumans-016-2", "unit", "ember"], // Travertine Golem
+  ["felinorsvshumans-016-2", "unit", "ember"], // Living Travertine
   ["felinorsvshumans-031", "spell", "bubble"], // Desperate Plea
   ["felinorsvshumans-034", "spell", "bubble"], // Half-True Craft a Card
   ["felinorsvshumans-037", "unit", "ember"], // Old Grum
@@ -457,8 +457,8 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["felinorsvshumans-060-2", "field", "ember"], // Tools of Cremation
   ["felinorsvshumans-070", "unit", "heart"], // Felinor Commander
   ["felinorsvshumans-073", "unit", "ember"], // Bloodforged Crusader
-  ["felinorsvshumans-074", "unit", "ember"], // Yile, Acceleration Supremist
-  ["felinorsvshumans-074-1", "unit", "ember"], // Yile, Acceleration Supremist Prime
+  ["felinorsvshumans-074", "unit", "ember"], // Yile, Acceleration Supremacist
+  ["felinorsvshumans-074-1", "unit", "ember"], // Yile, Acceleration Supremacist Prime
   ["felinorsvshumans-075", "unit", "ember"], // Illinois Jones
   ["felinorsvshumans-078", "unit", "ember"], // Human Harbinger
   ["felinorsvshumans-078-1", "unit", "ember"], // Human Harbinger Prime

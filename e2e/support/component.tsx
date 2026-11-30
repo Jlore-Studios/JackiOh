@@ -1,9 +1,10 @@
-// Component specs load the production global CSS for real layout.
+// Component specs load the production global CSS for real layout. The support installs the engine module and
+// what apps/web's test/setup.ts installs, through test/lazyTables.ts, so a new lazy table goes there once.
 
 import { mount } from "cypress/react";
 
 import "../../apps/web/src/index.css";
-import { loadSceneData } from "../../apps/web/src/cards/art/sceneLoader.ts";
+import { installLazyTablesForTests } from "../../apps/web/src/test/lazyTables.ts";
 import { loadWasm } from "../../apps/web/src/wasm/index.ts";
 
 declare global {
@@ -18,13 +19,17 @@ declare global {
 
 Cypress.Commands.add("mount", mount);
 
-// A card face is worked out in Rust (jackioh-shared, #3106) and read through the WebAssembly module, so every
-// component spec that draws one needs the module loaded; `loadWasm()` is idempotent, and a spec that loads it
-// itself waits on the same promise. The face's picture comes from the scene tables, which load lazily beside
-// the module (#4222), and `sceneRecipeOf` throws until they have (#4265): `loadSceneData()` is idempotent too.
+// The await at the foot of this file is the load; a spec that loads the module itself waits on the same
+// idempotent `loadWasm()` promise. This waits on it too, so a stalled download fails with a named timeout if a
+// spec ever starts before the await has settled.
 before(() => {
-  cy.wrap(Promise.all([loadWasm(), loadSceneData()]), { timeout: 60_000 });
+  cy.wrap(loadWasm(), { timeout: 60_000 });
 });
 
 // An uncaught error fails the spec: the default, made explicit as support/e2e.ts does.
 Cypress.on("uncaught:exception", () => true);
+
+// Cypress's Vite server imports this file before the spec, so the engine module (a card face is worked out in
+// Rust and read through it, #3106) and every lazy table are in before the spec module is evaluated: a spec that
+// reads one as it loads finds it there. The hooks above are registered without waiting on the download.
+await Promise.all([installLazyTablesForTests(), loadWasm()]);

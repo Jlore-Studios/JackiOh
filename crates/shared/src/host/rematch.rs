@@ -8,6 +8,10 @@
 //! R2685000: an offer counts only within `REMATCH_OFFER_TTL_MS` of the finished match's `finished_at`,
 //! as a co-op Play again's does (R1398000). Past it an offer lapses silently, recording nothing, and any
 //! entry that has not made a game is dropped.
+//!
+//! R5296000: a pair of equal offers claims the create and names no game: the host publishes the game's id
+//! ([`RematchBook::made`]) only once it exists with both seats in it, and gives the claim back
+//! ([`RematchBook::release`]) however the create ends. An offer that lands meanwhile waits with no id.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -115,8 +119,13 @@ pub struct RematchEntry {
     /// offer is still under the TTL.
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub finished_at: Option<i64>,
-    /// The game equal stakes made, once made.
+    /// The game equal stakes made, once made: only [`RematchBook::made`] sets it (R5296000), so no seat
+    /// is ever told an id for a game it cannot join yet, or whose create then fails.
     pub match_id: Option<String>,
+    /// R5296000: whether a pair's create is in flight, from its claim until [`RematchBook::made`] or
+    /// [`RematchBook::release`]. An offer landing meanwhile waits and claims nothing, and the entry outlives
+    /// the TTL and the window.
+    pub creating: bool,
     /// Which entry this is: a swept-and-remade entry must not be mistaken for it after a failed create.
     pub generation: u32,
 }
@@ -135,8 +144,9 @@ pub enum OfferOutcome {
     Lapsed { answered: Option<String> },
     /// The offer is in and meets no equal one yet (or meets a game already made: `answered`).
     Waiting { answered: Option<String> },
-    /// Both seats offered equal stakes: the host makes this game, from these offers' leans, and tells
-    /// the book if it fails ([`RematchBook::release`]).
+    /// Both seats offered equal stakes: the host makes this game, from these offers' leans. It calls
+    /// [`RematchBook::made`] once the game exists with both seats in it, and [`RematchBook::release`]
+    /// however the create ends (R5296000).
     Claimed {
         match_id: String,
         generation: u32,
@@ -186,20 +196,23 @@ impl RematchBook {
     /// (`live`), and answers how many went.
     pub fn sweep(&mut self, now: i64, live: impl Fn(&str) -> bool) -> usize {
         let before = self.entries.len();
-        self.entries
-            .retain(|match_id, entry| now - entry.at <= REMATCH_OFFER_TTL_MS || live(match_id));
+        // R5296000: an entry whose create is in flight stays until the host calls `made` or `release`.
+        self.entries.retain(|match_id, entry| {
+            now - entry.at <= REMATCH_OFFER_TTL_MS || entry.creating || live(match_id)
+        });
         before - self.entries.len()
     }
 
     /// The live entry for a match, sweeping one whose offers went stale. An entry that already made a
-    /// game is never swept here: the id is how a late poller finds the game, until the sweep. An
-    /// unmet entry is stale past the finished match's window (R2685000) as well as past the TTL on
-    /// its latest offer's `at`; the window an offer is taken in is the finished match's, which
-    /// [`RematchBook::offer`] checks first.
+    /// game, or is making one (R5296000), is never swept here: the id is how a late poller finds the
+    /// game, until the sweep. An unmet entry is stale past the finished match's window (R2685000) as
+    /// well as past the TTL on its latest offer's `at`; the window an offer is taken in is the finished
+    /// match's, which [`RematchBook::offer`] checks first.
     fn live_entry(&mut self, match_id: &str, now: i64) -> Option<&mut RematchEntry> {
         let stale = {
             let entry = self.entries.get(match_id)?;
             entry.match_id.is_none()
+                && !entry.creating
                 && (now - entry.at > REMATCH_OFFER_TTL_MS || !in_rematch_window(entry.finished_at, now))
         };
         if stale {
@@ -245,10 +258,12 @@ impl RematchBook {
         // R2685000: the window is the finished match's, not an offer's. A finished row with no end is
         // outside it, as it is for its socket (R1285000). The offer lapses silently, recording nothing,
         // telling no host and making no game; an entry that already made one keeps its id, so a seat
-        // that offers or polls late still learns where to go, and any other entry is dropped.
+        // that offers or polls late still learns where to go, and any other entry is dropped but one whose
+        // create is in flight (R5296000), which the host's `made` or `release` still names.
         if !in_rematch_window(finished_at, now) {
             let answered = match self.entries.get(match_id) {
                 Some(entry) if entry.match_id.is_some() => entry.match_id.clone(),
+                Some(entry) if entry.creating => None,
                 _ => {
                     self.entries.shift_remove(match_id);
                     None
@@ -268,6 +283,7 @@ impl RematchBook {
                     at: now,
                     finished_at,
                     match_id: None,
+                    creating: false,
                     generation,
                 },
             );
@@ -279,8 +295,11 @@ impl RematchBook {
         entry.finished_at = finished_at;
         entry.offers.insert(seat, stakes);
         entry.leans.insert(seat, lean);
-        if entry.offers.get(&seat.opponent()) == Some(&stakes) && entry.match_id.is_none() {
-            entry.match_id = Some(new_match_id.to_string());
+        // R5296000: the claim names no game until the host's `made`, and an offer landing while it is in
+        // flight waits with no id.
+        if entry.offers.get(&seat.opponent()) == Some(&stakes) && entry.match_id.is_none() && !entry.creating
+        {
+            entry.creating = true;
             let lean_of = |at: PlayerId| entry.leans.get(&at).copied().flatten();
             let leans = (lean_of(PlayerId::P1), lean_of(PlayerId::P2));
             OfferOutcome::Claimed {
@@ -295,12 +314,26 @@ impl RematchBook {
         }
     }
 
-    /// A failed create clears the claim, so the seats can re-offer: only the entry that made it.
+    /// R5296000: the claimed create of `generation` made the game `id`, which exists with both seats in
+    /// it: every read and offer answers it from now on. Only the entry that claimed it, while its create is
+    /// in flight.
+    pub fn made(&mut self, match_id: &str, generation: u32, id: &str) {
+        if let Some(entry) = self.entries.get_mut(match_id)
+            && entry.generation == generation
+            && entry.creating
+        {
+            entry.creating = false;
+            entry.match_id = Some(id.to_string());
+        }
+    }
+
+    /// The claimed create of `generation` ended, made or not: the claim is given back, so the seats can
+    /// re-offer if it made nothing (R5296000). Only the entry that claimed it; a made game keeps its id.
     pub fn release(&mut self, match_id: &str, generation: u32) {
         if let Some(entry) = self.entries.get_mut(match_id)
             && entry.generation == generation
         {
-            entry.match_id = None;
+            entry.creating = false;
         }
     }
 }

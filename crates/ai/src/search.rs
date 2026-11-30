@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::{
-    ActionBody, GameState, OffFieldZone, Phase, PlayerId, find_instance, play_cost, zone_cards,
+    ActionBody, GameState, OffFieldZone, Phase, PlayerId, find_instance, play_cost, printed_cost, zone_cards,
 };
 
 use crate::candidates::{
@@ -20,7 +20,7 @@ use crate::evaluate::{NextSwing, Prices, evaluate_priced};
 use crate::reply::reply_score;
 use crate::simulate::{
     AnswersTried, LineStatus, best_auto_answer, close_line, create_sub_counter, lane_free_signature,
-    line_status, own_prompt_score, search_signature, simulate, static_score, unit_lanes,
+    line_status, own_prompt_answered, own_prompt_score, search_signature, simulate, static_score, unit_lanes,
 };
 use crate::types::{NodeCounter, SearchBudget};
 
@@ -43,7 +43,10 @@ struct OpenLine {
 }
 
 /// R4595002: whether `action` played an `AI_SEARCH.discount_def_ids` card and `next` prices some card
-/// of `seat`'s hand that `before` also held below what `before` priced it (`play_cost`).
+/// of `seat`'s hand that `before` also held below what `before` priced it (`play_cost`), or, R5224002, one
+/// `before` did not hold below its own printed cost (`printed_cost`): the card the play added at a
+/// discount, Half-True Craft a Card's fused card at (0). A step that waits on the seat's own prompt is read
+/// where its answers lead (`own_prompt_answered`), since the card comes once its Discovers are answered.
 fn discount_played(
     before: &GameState,
     action: Option<&ActionBody>,
@@ -60,9 +63,10 @@ fn discount_played(
     }
     let held = zone_cards(before, seat, OffFieldZone::Hand);
     zone_cards(next, seat, OffFieldZone::Hand).iter().any(|card| {
-        held.iter()
-            .find(|old| old.id == card.id)
-            .is_some_and(|old| play_cost(next, card) < play_cost(before, old))
+        match held.iter().find(|old| old.id == card.id) {
+            Some(old) => play_cost(next, card) < play_cost(before, old),
+            None => play_cost(next, card) < printed_cost(next, card),
+        }
     })
 }
 
@@ -230,10 +234,16 @@ pub fn beam_search(
                     }
                     continue;
                 }
-                // #1112: a child waiting on the seat's own prompt is ranked where its answers lead.
-                let score = own_prompt_score(&next, seat, counter, prices)
-                    .unwrap_or_else(|| evaluate_priced(&next, seat, NextSwing::Enemy, &AI_EVAL, prices));
-                let discounted = line.discounted || discount_played(&line.state, actions.last(), &next, seat);
+                // #1112: a child waiting on the seat's own prompt is ranked where its answers lead, and
+                // R5224002: its discount read there.
+                let answered = own_prompt_answered(&next, seat, counter, prices);
+                let score = answered.as_ref().map_or_else(
+                    || evaluate_priced(&next, seat, NextSwing::Enemy, &AI_EVAL, prices),
+                    |(_, score)| *score,
+                );
+                let reached = answered.as_ref().map_or(&next, |(state, _)| state);
+                let discounted =
+                    line.discounted || discount_played(&line.state, actions.last(), reached, seat);
                 children.push(OpenLine {
                     state: next,
                     actions,

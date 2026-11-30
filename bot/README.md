@@ -101,9 +101,9 @@ when that is):
   it to people instead ([Triage](#triage)). On one of the bot's suggestions (`bot:suggestion`) any
   of these is your yes to it, and the queue takes `bot:suggestion` off. So is a comment that says
   only **`approve`**, while **`reject`** closes the suggestion unbuilt (as not planned), which
-  makes room for the next survey (#760). Say why on the lines after `reject`, or in a comment
-  after it: the surveys and the judge read the reasons. One the judge would approve goes ahead by
-  itself as it opens (#5104), so a vote is for the ones it leaves to a person
+  makes room for the next survey (#760), but only while `suggestions.auto_approve.votes` is on.
+  It is off as committed (#5483): the judge decides every suggestion as it opens, approve or
+  reject, with no person's vote, and a bare `approve` or `reject` on one does nothing
   ([Suggestions that approve themselves](#suggestions-that-approve-themselves));
 - **assign** `@jgoetzmann-bot`;
 - comment **`/harness build`**, or **`@jgoetzmann-bot <what you want>`**. Your words become part
@@ -309,9 +309,11 @@ people on the trust list, `CLAUDE.md` and `SPEC.md`. Comments from anyone else a
 
 ### Suggestions that approve themselves
 
-Most of the bot's suggestions are approved (575 of the 671 people decided by 2026-11-23), so
-`suggestions.auto_approve` in `.harness/config.json` lets the clear ones go ahead without
-waiting for a person, and keeps the rest for one:
+`suggestions.auto_approve` in `.harness/config.json` has the judge decide each of the bot's
+suggestions as it opens. As committed (`votes: false`, #5483), its word is final and no person
+votes: one it would approve is queued to build, one it rejects is closed, and neither waits for
+anyone. With `votes` on, a person's `approve` or `reject` decides one too, and a comment or 👎
+holds one back from approving itself:
 
 1. **The reasons are kept.** The rest of a `reject` comment (its lines after the vote, without
    quotes or anything after a `---` rule), or else the first comment a trusted person leaves on the
@@ -324,26 +326,24 @@ waiting for a person, and keeps the rest for one:
    a decision made on purpose, overlap) and the evidence that clears a guard or a speed-up.
 2. **An adversarial judge reads each new suggestion.** After a survey, a second model call
    (`prompts/judge.md`; the subscription's review seat where it has one, else the survey's) argues
-   against each of the survey's suggestions, standing in for the maintainer who would vote on it
-   (#5104): it tries to refute the claim each rests on in the code, looks for the same work among
+   against each of the survey's suggestions and decides it (#5104, #5483): it tries to refute the claim each rests on in the code, looks for the same work among
    the open issues and pull requests the survey read (`existing`) and the other suggestions, reads
    the rulings it would undo, and tests it against `prompts/judge.md`'s lists of what gets rejected
    and what gets approved. It also reads the latest `window` (100) decisions on suggestions, newest
    first, with their reasons (`suggest.decided`: each one a person approved, and each that came to
    nothing, rejected, closed unbuilt, handed to people or failed for good, as it ended). Those
    decisions are its rolling window of what people want now: where they disagree with the prompt's
-   lists, they win. It says of each suggestion `approve` or `person`, and why, and the issue's
-   footer says so. A judge call that fails or stops leaves every suggestion to a person and loses
-   none.
+   lists, they win. It says of each suggestion `approve` or `reject`, and why, and the issue's
+   footer says so. A judge call that fails or stops loses no suggestion: it opens unjudged and a
+   later survey judges it (item 5).
 3. **One it would approve goes ahead by itself, as it opens.** With `wait_hours` at 0, as
    committed (#5104), delivery queues each suggestion the judge would approve as soon as it opens
    it (`plan.AutoApprove`, called at the end of the survey's delivery), with no wait for a person.
    With `wait_hours` above 0, the sweep (`plan.AutoApprove`) queues it instead once it has waited
-   that many hours with no one taking it up: a vote, a comment that is not the bot's, or a 👎 on the
-   issue leaves it to a person, for good. Either way it is queued as a person's `approve` queues
+   that many hours (with `votes` on, a vote, a comment that is not the bot's, or a 👎 on the issue
+   holds it back for a person, for good). Either way it is queued as a person's `approve` queues
    it, so it is planned, built, reviewed and merged under every gate, and `/harness stop` takes it
-   back out; the bot says so on it. One the judge leaves to a person waits for a person's vote, as
-   any suggestion does.
+   back out; the bot says so on it. One the judge rejects is closed (item 6).
 4. **At `priority:low`, with no daily cap.** Each goes ahead at `priority:low`, whatever its class
    opened it with, so it waits behind everything a person asked for. `per_day` caps how many go
    ahead in any 24 hours (`suggest.auto_approved`, the times they did; one past the cap waits for the
@@ -357,10 +357,20 @@ waiting for a person, and keeps the rest for one:
    ones it left unanswered (`work.JudgeAttempts`, 2), and leaves a step that says which failure it
    was. One still unanswered opens with no `**Judge:**` line, and the next survey, usually on
    another subscription, judges it again before its own work (`plan.Unjudged`, the plan's
-   `rejudge`: at most `plan.RejudgeMax`, 3, oldest first; never one a person commented on or 👎'd).
+   `rejudge`: at most `plan.RejudgeMax`, 3, oldest first; never one a person commented on or 👎'd,
+   nor one another running survey has claimed: its record keeps the numbers it took until its
+   delivery, `plan.RejudgeClaimed`, and delivery posts nothing on one another run judged meanwhile).
    Delivery puts the verdict on the issue as a comment carrying `<!-- jackioh-judge -->`, and one
    it would approve is queued as any other (#5104). After `plan.RejudgeTries` (3) surveys that could
-   not answer it, a comment leaves it to a person (`suggest.judge_tries`).
+   not answer it, it is closed (`suggest.judge_tries`).
+6. **One the judge rejects is closed as it opens** (#5483). The judge's word is `approve` or
+   `reject` (`prompts/judge.md`: when in doubt, reject, and name in `why` any part worth building
+   alone). `plan.CloseRejected` comments with the reason, closes the suggestion as not planned, and
+   logs it as `auto-rejected` (`declined.AutoRejected`), with the reason in the log of suggestions
+   that came to nothing, which every survey reads, so a narrower part the judge named can come back
+   as a suggestion of its own. The judge's window shows `auto-rejected` but counts it as no person's
+   decision, as it does `auto-approved`. The sweep (`plan.AutoReject`) closes the suggestions still
+   open from before, whose word left them to a person.
 
 `enabled: false`, or no `auto_approve` at all, judges nothing and approves nothing. Squishy makes no
 suggestions.
@@ -508,8 +518,9 @@ Every way of asking either gets an answer at once, or is found again later:
   - an assignment nothing queued;
   - a review asking for changes on a bot pull request, newer than anything the bot acted on;
   - a failed, cancelled or broken CI run (`bot selftest` among its jobs) on a bot pull request's head
-    (not one it stopped itself), and a CI run still going there with a required job red, which it
-    stops ([Stopping red CI early](#stopping-red-ci-early), #2948);
+    (not one it stopped itself, unless an approval shipped that head with nothing fixed, #5484), and
+    a CI run still going there with a required job red, which it stops ([Stopping red CI
+    early](#stopping-red-ci-early), #2948);
   - a label the bot uses (`config.Labels`) that the repository does not have. It checks each
     time that list changes, so a new label exists within ten minutes of its merge, without
     `harness setup` (the method labels shipped in #328 without existing); and one it retired
@@ -579,7 +590,7 @@ code blocks are ignored, so quoting the bot back at it runs nothing.
 | `stop` | take it out of the queue; a running job gives up at its next checkpoint | issue or PR | 2 |
 | `handoff [medium\|hard\|human]` | release this item from the subscription that owns it, and from any hold for it (`bot:waiting`): the next subscription that may build it takes it and owns it; with `medium` or `hard`, at that difficulty, as your label, which the bot never changes; with `human`, to people (`human` on, the bot's labels off, the bot unassigned), as a person's `human` label does. On a bot pull request it is its issue's item. A run working on it keeps it, and the handoff follows its delivery ([Ownership and the hold](#ownership-and-the-hold)) | issue or PR | 2 |
 | `suggest` | ask for a suggestion survey the next time a lane is free (without waiting for three lanes spare) | anywhere | 2 |
-| `approve`, `reject` | alone on a line, no prefix needed, on one of the bot's open suggestions: `approve` queues it to build, `reject` closes it unbuilt (#760) | suggestion | 2 |
+| `approve`, `reject` | alone on a line, no prefix needed, on one of the bot's open suggestions: `approve` queues it to build, `reject` closes it unbuilt (#760); only while `suggestions.auto_approve.votes` is on, and it is off as committed (#5483), so the judge decides every suggestion | suggestion | 2 |
 | `status` | halt state; which subscriptions are running what, for how long, with each run's link; each subscription's hours and usage; the queue | anywhere | 1 |
 | `help [verb]` | the commands, or one of them in detail with an example | anywhere | 1 |
 | `halt [reason]` | stop all model work until `start` | anywhere | 3 |
@@ -656,7 +667,7 @@ in place of the `bot:*` ones.
 | `bot:stuck` | beside `bot:blocked`: a hard build or revision used every review round (`max_review_cycles`, 10 for hard) without an approval. Its comment says why, round by round (`go/internal/failures/`): the builder's sessions, the checks that were red, the reviewer's verdicts and the findings that kept coming back. A person reads it before anyone tries again; an approval takes the label off |
 | `bot:pr-open` | the issue has an open bot pull request |
 | `bot:pr` | a pull request the bot opened |
-| `bot:suggestion` | an improvement the bot proposes; comment `approve` (or add `bot:build`, assign the bot, or `/harness build`) to have it built, which takes this label off and leaves its `priority:*` label on; comment `reject` (or close it) to say no. It opens with the priority its class sets ([One night](#one-night-step-by-step), step 1). One the judge would approve goes ahead by itself, at `priority:low`, as it opens (`wait_hours` 0, #5104; above 0, after that many hours with no one's vote, comment or 👎) ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
+| `bot:suggestion` | an improvement the bot proposes. The judge decides it as it opens, with no person's vote (#5483): one it would approve goes ahead by itself at `priority:low` (`wait_hours` 0, #5104), which takes this label off and leaves its `priority:*` label on, and one it rejects is closed as not planned with its reason. It opens with the priority its class sets ([One night](#one-night-step-by-step), step 1). With `suggestions.auto_approve.votes` on, comment `approve` or `reject` to decide one yourself ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
 | `ready for merge` | the reviews approved the pull request's head, but auto-merge could not turn on (a review-only path, a migration that loses data (an `UPDATE` with no `WHERE` counts), changes access or edits one `main` has, a new package in a lock, `main`'s protection, GitHub refusing it, or `auto_merge` off; its comment names which), so the bot @-mentions the operator to merge it. It comes off when the pull request goes back into the queue (a revision, a review run, a run that holds it, `bot:blocked`); triage never adds it |
 | `tracking` | a tracker or status issue, a type label: the bot comments on it and rewrites its own, but never queues, plans, builds or splits it ([above](#priority-and-human)) |
 | `difficulty:medium`, `difficulty:hard` | the weakest tier that may plan, build and approve it: medium, strong. A person may set one; otherwise the planner rates the item, by [how hard it is](#how-hard-it-is), and the bot labels it; three failures of its own raise it a step ([below](#rating-strikes-and-the-step-up)). With none it counts as medium, and with several the hardest counts. `difficulty:easy` is retired (#2748): the sweep moves it to `difficulty:medium` on every open thread, then deletes it (`config.Relabelled`), and until then it reads as medium |
@@ -813,6 +824,19 @@ once its secret is in `providers.SecretNames` and the workflow's `HARNESS_SECRET
     the planner's summary say so (⏸️, "starts under 45%; reviews only") with the time it can
     start a build or a plan again: its reset, or its window opening if that comes first
     (`providers.StartReason`, `providers.FreesAt`).
+  - **Room for the run (#5337).** The headroom is the least any long run leaves; a run of one
+    kind starts only where its 5-hour window has what that kind spends before the reset
+    (`run_costs`, the Claude accounts': the 75th percentile of the November runs that ran alone on
+    their account and were not cut off, a hard plan 22% of a window over 25 minutes, a hard build
+    16% over 96, a review 4 to 6%, a survey 47% over 21). A run that would outlast the window needs
+    only what it spends before the reset, at an even rate, so the end of a window still goes to a
+    long run that carries on in the next one (`providers.Unfit`, `plan.Fits`). One that does not
+    fit is left to a run that does, a review or a medium item; an item whose owner's window cannot
+    hold it waits for it until it can (`providers.FitsAt`, within `hold_minutes`), rather than go to
+    a subscription that would start it afresh; forced runs (`--force`) start all the same. In
+    November 14% of the Claude usage went on runs the 5-hour cap or a refusal cut off whose next run
+    started fresh, most on another account. The usage issue suggests new costs when the history
+    moves away from these ([The usage issue](#the-usage-issue)).
   - **Lanes by the 5-hour cap in force** (`lanes_by_cap`, #2748): a Claude account's lanes are
     decided when a run starts, from the 5-hour cap in force at that moment (its hours' cap or its
     `off_hours` one, raised in its late week, lifted in its session's last hour): above 50% it
@@ -1273,7 +1297,12 @@ required job went red in its third, so the harness does not wait for it on a bot
 - **Its own cancellations** are never a red run: `events.OnCI` ignores the completed event of a
   run (that attempt of it) in `ci_stopped`, whatever its conclusion, so it re-runs nothing and
   queues no second fix. A blocked or stopped pull request, and one handed to people, is left alone,
-  as `OnCI` leaves it.
+  as `OnCI` leaves it. The exception is a run whose head an approval then shipped with nothing
+  fixed: the pull request is `bot:merging` with auto-merge on at that head (`events.shippedOver`).
+  Say the run that held it spent its rounds and handed it to a final audit, which reads no CI and
+  approved. No CI event comes for that head again, so the sweep's replay of the red run (`failed_ci`)
+  queues its CI fix, marked early, for the merge owner (#5484: #5388 and #5423 sat a day with
+  auto-merge on and no merge queue build).
 - **No flake re-run first**, for any red CI on a bot pull request's head (stopped early or
   completed red): the fix run judges. Its builder runs the failing check locally first, the failed
   jobs' steps as `ci.yml` runs them (the harness knows its own checks, `gates`, not each CI job's
@@ -2030,10 +2059,20 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    subscription, the run, its area, its count and the asks it took) holds lane −slot until its
    delivery or housekeeping ends it, which gives the area, the room and the asks back. A survey runs
    on a subscription with a lane spare (`plan.SurveyProvider`, #4026): inside its `start_headroom`,
-   a strong seat before a medium one, and among them the load balancer's order (the most room under
-   its caps, then the fewest runs). It once took the first subscription in `priority` that could
-   run one at all, and half of November's surveys were cut off at a cap or refused; only a forced
-   one (`/harness suggest --force`) still does. The sweep keeps the clock (`suggest.idle_since`:
+   and among them the load balancer's order (the most room under its caps, then the fewest runs).
+   It runs on excess compute alone (#5337, `plan.SurveyExcess`, `providers.Excess`): on a
+   strong seat (Opus, which its judge reviews on too; a medium one never surveys), in a 5-hour
+   window that holds the survey (47%) and, after it, the dearest run queued work could still need
+   there before the reset (a hard plan's 22%, less near the reset), and with its week, where a
+   reading has it, at or under its even pace (its weekly cap times the share of the week gone, plus
+   `WeekPaceSlack`, 5 points). So a survey takes the end of a window that would go unused, or a
+   window on an account nothing needs, and never the room a build could use: in the two weeks to
+   2026-11-28 surveys were a third of the Claude usage while accounts sat at their caps with work
+   queued, and 119 of the 251 November surveys were cut off. Its prompt keeps it cheap: searches
+   before reads, two subagents at most, no workspace-wide suite. It once took the first
+   subscription in `priority` that could run one at all, and half of November's surveys were cut
+   off at a cap or refused; only a forced one (`/harness suggest --force`) still does, on any seat
+   and whatever the excess. The sweep keeps the clock (`suggest.idle_since`:
    when a tick first saw them spare, cleared when they are not), and each survey starts it again; a
    survey is due once it has run `suggestions.idle_minutes` (0, so at the tick after the one that
    saw them). Every survey also reads the log of suggestions that came to nothing (`suggest.declined`:
@@ -2182,7 +2221,8 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
   paths (`forbidden_paths`). They are enforced twice: in the work job, which puts such a change
   back and tells the next builder, and in the deliver job, which refuses to push a bundle that
   has one. Untracked Claude settings and `.mcp.json` are deleted before every model call, and the
-  calls run with `--strict-mcp-config`.
+  calls run with `--strict-mcp-config` and hold only their role's tools (`--tools`, the same list
+  `--allowed-tools` approves), so no session has Workflow, the scheduling tools or the web.
 - **The model never holds a GitHub write token.** The `work` job has one model secret, the
   chosen subscription's (picked by name, `secrets[...]`), and a read-only Actions token, and the
   model's own environment has neither GitHub token nor any other subscription's login. Pushing,
@@ -2519,6 +2559,7 @@ in [`go/internal/usage/suggest.go`](go/internal/usage/suggest.go), its threshold
 | `last_hour` is being wasted | `last_hour` | in 3 or more sessions over 14 days its last hour lifted the cap with work queued and no run of it, and its usage rose less than a point there: a routing problem, not a cap | `LastHourWastedSessions` 3 |
 | `hold_minutes` needs moving | `hold_minutes` (config.json) | over at least 4 holds in 14 days, the median hold lasted longer than a handed-off item's median wait to start (down to that), or more than half ran out (down to the median of the ones lifted); rounded up to 5 minutes | `HoldMinHolds` 4, `HoldRanOutShare` 0.5, `HoldStep` 5 |
 | the plan load may move | `roles` | a medium subscription reached its weekly cap before day 6 of its week in its last 2 closed weeks (its plans back to Opus), or, planning nothing, left at least 50% of each unused (plans to it) | `PlanLoadDay` 6, `PlanLoadWeeks` 2, `PlanLoadSpare` 50 |
+| a run's cost has moved | `run_costs.<role>.<difficulty>` | at least 10 runs of it over 14 days ran alone on their account and were not cut off, and the 75th percentile of the 5-hour share they spent is 5 points or more from the entry; their minutes at the same percentile go with it (#5337) | `RunCostMinRuns` 10, `RunCostPercentile` 0.75, `RunCostStepPoints` 5 |
 
 **Under GitHub's limit.** An issue's body holds 65,536 characters; the issue keeps under #148's
 `dashboard.MaxBody` (65,000). It is drawn at full detail, and while it would not fit it shrinks in

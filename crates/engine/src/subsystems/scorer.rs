@@ -94,56 +94,64 @@ fn face_for(def: &CardDef, radiant: bool) -> &CardFace {
     if radiant { &def.radiant } else { &def.base }
 }
 
-/// §4.4 steps 2 and 3: what one hit of `amount` takes off that hero (R44), by the pipeline's own Armor
-/// (stored plus every backrow grant, #84, summed per R124), so the score and the hit never disagree.
-fn hero_hit(state: &GameState, player: PlayerId, amount: i32, pierce: bool) -> i32 {
-    // R346: Pierce skips step 2; B5 E6: divisors included.
-    crate::damage::hero_hit_amount(state, player, amount, pierce)
+/// Each hit the viewer's board can send at the enemy hero this turn, `(attack, pierces)`, from every
+/// unit `can_attack_in` lets attack it now (R44, R346).
+fn board_hits(auras: &AuraTable<'_>, viewer: PlayerId) -> Vec<(i32, bool)> {
+    let state = auras.state();
+    let at_hero = DamageTarget::Hero {
+        player: opponent_of(viewer),
+    };
+    crate::zones::active_units_of(state, viewer)
+        .iter()
+        .filter(|unit| crate::combat::can_attack_in(auras, unit, &at_hero))
+        .map(|unit| {
+            (
+                auras.unit_view(unit).attack,
+                crate::damage::pierces(state, Some(unit), None),
+            )
+        })
+        .collect()
 }
 
 /// Damage the viewer's board can already send at the enemy hero this turn, after Armor and the cap
-/// (R44), from every unit `can_attack_in` lets attack it now: a board that cannot reach it projects 0.
+/// (R44), its hits taken smallest first, each wearing the hero's own Armor as the pipeline does
+/// (R5183000), from every unit `can_attack_in` lets attack it now: a board that cannot reach it
+/// projects 0. The pipeline's own reading of steps 2 and 3 (`damage::hero_hits_wearing`): the Armor
+/// stored plus every backrow grant (#84, R124), Pierce (R346) and the divisors (B5 E6).
 pub fn projected_board_damage(state: &GameState, viewer: PlayerId) -> i32 {
     projected_board_damage_in(&AuraTable::new(state), viewer)
 }
 
 /// `projected_board_damage` read through a sweep's `AuraTable` (#892).
 pub fn projected_board_damage_in(auras: &AuraTable<'_>, viewer: PlayerId) -> i32 {
-    let state = auras.state();
-    let enemy = opponent_of(viewer);
-    let at_hero = DamageTarget::Hero { player: enemy };
-    let mut sum = 0;
-    for unit in crate::zones::active_units_of(state, viewer).iter() {
-        if crate::combat::can_attack_in(auras, unit, &at_hero) {
-            sum += hero_hit(
-                state,
-                enemy,
-                auras.unit_view(unit).attack,
-                crate::damage::pierces(state, Some(unit), None),
-            );
-        }
-    }
-    sum
+    crate::damage::hero_hits_wearing(auras.state(), opponent_of(viewer), &board_hits(auras, viewer))
 }
 
 /// §10.7 priority 1: a Unit with Charge, the only printed sign a card can hit the hero the turn it
-/// arrives (§6.1; Rush may not), affordable, with a zone to land in, a clear path and damage of its
-/// own. A damage spell, a Taunt-remover or a buff that makes the swing lethal is text, out of reach.
-fn lethal_contribution(auras: &AuraTable<'_>, viewer: PlayerId, def: &CardDef, face: &CardFace) -> i32 {
+/// arrives (§6.1; Rush may not), affordable, with a zone to land in, and a clear path: its hit on the
+/// enemy hero, `(attack, pierces)`, which `score_parts` counts in one series with the board's
+/// (R5183000). A damage spell, a Taunt-remover or a buff that makes the swing lethal is text, out of
+/// reach.
+fn charge_hit(
+    auras: &AuraTable<'_>,
+    viewer: PlayerId,
+    def: &CardDef,
+    face: &CardFace,
+) -> Option<(i32, bool)> {
     let state = auras.state();
     if def.type_ != CardType::Unit {
-        return 0;
+        return None;
     }
     if !has_keyword(&face.keywords, KeywordKind::Charge) {
-        return 0;
+        return None;
     }
     // R1223, R3548004: lethal may be bought on borrowed mana, or on infinite mana.
     if !crate::credit::can_pay(state, viewer, crate::catalog::query_cost(def)) {
-        return 0;
+        return None;
     }
     // It must reach the field this turn (§3.2; Stack onto an occupied zone, #92).
     if !has_room_to_play(state, viewer, face) {
-        return 0;
+        return None;
     }
     // And it must reach the hero: §4.2 step 3 makes any enemy Taunt unit the only legal target.
     let enemy = opponent_of(viewer);
@@ -151,14 +159,13 @@ fn lethal_contribution(auras: &AuraTable<'_>, viewer: PlayerId, def: &CardDef, f
         .iter()
         .any(|unit| auras.unit_has(unit, KeywordKind::Taunt));
     if taunted {
-        return 0;
+        return None;
     }
-    hero_hit(
-        state,
-        enemy,
+    // R346: Pierce skips step 2.
+    Some((
         face.attack.unwrap_or(0),
         has_keyword(&face.keywords, KeywordKind::Pierce),
-    )
+    ))
 }
 
 /// §3.2: whether a Unit with this face could be played into the viewer's unit row now.
@@ -791,17 +798,22 @@ fn score_parts(
 
     // With a dry run, a Charge body's swing is the one it plays (`may_act_now`); the printed attack
     // stands in only when the viewer cannot play now.
-    let contribution = if has_base {
-        0
+    let charge = if has_base {
+        None
     } else {
-        lethal_contribution(auras, viewer, def, face)
+        charge_hit(auras, viewer, def, face)
     };
+    // R2201000: no lethal against a seat that cannot lose. R5183000: the board's hits and the Charge
+    // body's are one series against the Armor, and the body must add to what the board deals.
     let lethal = played.lethal
-        || (contribution > 0
-            // R2201000: no lethal against a seat that cannot lose.
-            && crate::state::can_lose(state, enemy)
-            && projected_board_damage_in(auras, viewer) + contribution
-                >= crate::duos_life::effective_life(state, enemy));
+        || (crate::state::can_lose(state, enemy)
+            && charge.is_some_and(|hit| {
+                let mut hits = board_hits(auras, viewer);
+                let board = crate::damage::hero_hits_wearing(state, enemy, &hits);
+                hits.push(hit);
+                let total = crate::damage::hero_hits_wearing(state, enemy, &hits);
+                total > board && total >= crate::duos_life::effective_life(state, enemy)
+            }));
 
     let kills = killable_units(auras, &enemy_units, face);
     let clears = played.clears || (!enemy_units.is_empty() && kills >= enemy_units.len() as i32);

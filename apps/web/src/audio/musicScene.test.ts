@@ -2,23 +2,39 @@
 // tests prove it through a mounted `Game`, which holds the menu theme itself (`useGameAudio` →
 // `retainAppAudio`); this file proves it on `musicScene.ts` alone, with no board and no incidental hold.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { setMusicPlayerForTests, type MusicPlayer, type MusicRequest } from "./music.ts";
-import { MENU_TRACK } from "./musicData.ts";
+import { MUSIC_INTRO_CUT_FADE_S, MUSIC_LEAD_S, MUSIC_STING_S } from "./constants.ts";
+import { createAudioEngine } from "./engine.ts";
+import { createMusicPlayer, setMusicPlayerForTests, type MusicPlayer, type MusicRequest } from "./music.ts";
+import { MENU_TRACK, musicUrl } from "./musicData.ts";
 import { enterGameMusic, gameMusicClaims, holdMenuMusic } from "./musicScene.ts";
+import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
+import { FakeFetch, fakeContextFactory, settle, type FakeNode } from "./test/fakeAudio.ts";
+import type { MusicManifest } from "./types.ts";
 
 /** A player that records what it is asked for and plays nothing. */
-function recordingPlayer(): MusicPlayer & { requests: MusicRequest[] } {
+function recordingPlayer(): MusicPlayer & { requests: MusicRequest[]; stingStops: number; stings: string[] } {
   const requests: MusicRequest[] = [];
+  const stings: string[] = [];
+  const counter = { stingStops: 0 };
   return {
     requests,
+    stings,
+    get stingStops() {
+      return counter.stingStops;
+    },
     request: (r: MusicRequest) => {
       requests.push(r);
     },
     playIntro: () => undefined,
     stopIntro: () => undefined,
-    playSting: () => undefined,
+    playSting: (id: string) => {
+      stings.push(id);
+    },
+    stopSting: () => {
+      counter.stingStops += 1;
+    },
     preloadIntros: () => undefined,
     intro: () => null,
     resetResume: () => undefined,
@@ -40,7 +56,7 @@ async function flushMicrotasks(): Promise<void> {
   await Promise.resolve();
 }
 
-let player: MusicPlayer & { requests: MusicRequest[] };
+let player: ReturnType<typeof recordingPlayer>;
 
 afterEach(() => {
   setMusicPlayerForTests(null);
@@ -92,5 +108,102 @@ describe("R4606000 a board leaving hands the music back on a microtask", () => {
     expect(player.requests.length).toBe(before);
     await flushMicrotasks();
     expect(player.requests.slice(before)).toEqual([SILENCE]);
+  });
+});
+
+describe("R3332002 a board leaving stops the sting it started", () => {
+  const MANIFEST: MusicManifest = {
+    version: 1,
+    format: "test",
+    files: {
+      "intro-a": { hash: "x", bytes: 1, bpm: 120, beatsPerBar: 4, loop: false, intro: 4, duration: 5, loopStart: null, loopEnd: null, handoff: 4 },
+    },
+  };
+
+  function rampsTo(gain: FakeNode, value: number): number[] {
+    return gain
+      .param("gain")
+      .events.filter((e) => e.method === "linearRampToValueAtTime" && Math.abs(e.value - value) < 1e-9)
+      .map((e) => ("time" in e ? e.time : Number.NaN));
+  }
+
+  const factory = fakeContextFactory({ decodedSeconds: 30 });
+  let fetch = new FakeFetch();
+  let live: { dispose(): void; engineDispose(): void } | null = null;
+
+  /** A real player on a fake context: with no track requested, the only started source with a gain is the sting. */
+  async function realRig(): Promise<void> {
+    const engine = createAudioEngine({ createContext: factory.create, speech: null, visibility: () => "visible" });
+    fetch = new FakeFetch();
+    const real = createMusicPlayer({ engine: () => engine, manifest: MANIFEST, fetchBytes: fetch.fetchBytes, focus: null });
+    live = { dispose: () => real.dispose(), engineDispose: () => engine.dispose() };
+    setMusicPlayerForTests(real);
+    engine.unlock();
+    await settle();
+  }
+
+  const gainOf = (n: FakeNode): FakeNode | undefined => n.connections.find((c): c is FakeNode => "kind" in c && c.kind === "gain");
+  // The engine's unlock plays one silent sample straight to the destination: a sting has a gain of its own.
+  const sources = (): FakeNode[] => factory.last().startedSources().filter((n) => n.kind === "bufferSource" && gainOf(n) !== undefined);
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetAudioSettingsForTests();
+    writeAudioSettings({ muted: false, music: 0.5 });
+  });
+
+  afterEach(() => {
+    live?.dispose();
+    live?.engineDispose();
+    live = null;
+  });
+
+  it("R3332002 a board that leaves while its sting plays ramps the sting to 0 within MUSIC_INTRO_CUT_FADE_S and stops its source", async () => {
+    await realRig();
+    const board = enterGameMusic();
+    board.playSting("intro-a");
+    await settle();
+    const audio = factory.last();
+    audio.advance(0.5);
+    board.leave();
+    await settle();
+    const [source] = sources();
+    if (source === undefined) throw new Error("no sting");
+    const gain = gainOf(source);
+    if (gain === undefined) throw new Error("a sting with no gain");
+    expect(rampsTo(gain, 0).at(-1)).toBeCloseTo(0.5 + MUSIC_INTRO_CUT_FADE_S, 9);
+    expect(source.stopTime).toBeLessThan(MUSIC_LEAD_S + MUSIC_STING_S);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R3332002 a sting still loading when the board leaves never starts", async () => {
+    await realRig();
+    fetch.modes.set(musicUrl("intro-a", "x"), "hang");
+    const board = enterGameMusic();
+    board.playSting("intro-a");
+    await settle();
+    board.leave();
+    fetch.release(musicUrl("intro-a", "x"));
+    await settle();
+    expect(sources()).toEqual([]);
+  });
+
+  it("R3332002 a board that is not on top when it leaves stops no sting of the board above it", async () => {
+    player = recordingPlayer();
+    setMusicPlayerForTests(player);
+    const older = enterGameMusic();
+    older.playSting("a");
+    const newer = enterGameMusic();
+    newer.playSting("b");
+    older.leave();
+    expect(player.stingStops).toBe(0);
+    newer.leave();
+    expect(player.stingStops).toBe(1);
+    // A board that never stung leaves without asking.
+    const quiet = enterGameMusic();
+    quiet.leave();
+    expect(player.stingStops).toBe(1);
+    expect(player.stings).toEqual(["a", "b"]);
+    await flushMicrotasks();
   });
 });

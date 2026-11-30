@@ -82,6 +82,17 @@
   backdrop-filter: none !important;
 }
 
+/* R5389000: the shared loop budget (cards/motionSlots.ts). A host whose looping decorations hold no slot holds them still
+   where they stand, the drawing kept; one that takes a slot back runs them on from there. Every budgeted loop rule reads
+   `animation-play-state: var(--loop-play, …)`, and a descendant inherits its host's. */
+[data-loop-motion="held"] {
+  --loop-play: paused;
+}
+
+[data-loop-motion="on"] {
+  --loop-play: running;
+}
+
 /* #1954: the glove on a fine pointer only; every former pointer, grab or grabbing names one of these.
    #2103: while a mouse button is held the pointing glove is the pressed one, its finger curled and
    the hand shrunk toward the fingertip, which stays the hotspot; release brings the pointing glove

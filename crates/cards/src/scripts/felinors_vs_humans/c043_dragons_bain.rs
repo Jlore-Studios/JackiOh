@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #43 Dragons Bain ((2) Unit, Epic, 3/5 → 6/10), a card of the held Felinors vs Humans set
+//! SPEC §8.14 FvH #43 Dragon's Bane ((2) Unit, Epic, 3/5 → 6/10), a card of the held Felinors vs Humans set
 //! (R5235000).
 //!   Base:    "End of turn: Deal {damage} damage to a random enemy." (damage 5)
 //!   Radiant: "Pierce\nEnd of turn: Deal {damage} damage to a random enemy, twice." (damage 5)
@@ -32,7 +32,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #43 Dragons Bain — SPEC §8.14 row 43 (R62, R60, R346).
+// FvH #43 Dragon's Bane — SPEC §8.14 row 43 (R62, R60, R346).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P2;
@@ -43,7 +43,7 @@ mod tests {
 
     const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
-    /// Dragons Bain (`radiant` its face) stands on p1's side, the enemy side empty, the enemy hero with
+    /// Dragon's Bane (`radiant` its face) stands on p1's side, the enemy side empty, the enemy hero with
     /// `armor`.
     fn standing(radiant: bool, armor: i32) -> Scenario {
         scenario(json!({

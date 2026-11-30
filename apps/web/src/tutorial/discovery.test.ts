@@ -345,6 +345,38 @@ describe("R2205000 the Field guide", () => {
     }
   });
 
+  it("R2205000 Armor is found when it takes part of a hit: a damage event that carries absorbed", () => {
+    resetIds();
+    const view = baseView({ opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), null, null] }) });
+    const hit: GameEvent = { type: "damage", sourceId: "u1", targetId: "e1", amount: 1, combat: true, absorbed: 1 };
+    expect(found(view, [hit])).toEqual(["armor"]);
+  });
+
+  it("R2205000 Armor is not found by a damage event that carries no absorbed, or absorbed 0", () => {
+    resetIds();
+    const view = baseView({ opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), null, null] }) });
+    const hit: GameEvent = { type: "damage", sourceId: "u1", targetId: "e1", amount: 2, combat: true };
+    expect(found(view, [hit])).toEqual([]);
+    expect(found(view, [{ ...hit, absorbed: 0 } as GameEvent])).toEqual([]);
+  });
+
+  it("R2205000 Armor is still found when it takes the whole hit: damageAbsorbed", () => {
+    resetIds();
+    const view = baseView({ opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), null, null] }) });
+    const whole: GameEvent = { type: "damageAbsorbed", sourceId: "u1", targetId: "e1", absorbed: 2, combat: true };
+    expect(found(view, [whole])).toEqual(["armor"]);
+  });
+
+  it("R2205000 no tutorial sentence says Armor soaks up damage", () => {
+    for (const entry of FIELD_GUIDE) expect(entry.rule, entry.id).not.toMatch(/soak/i);
+    const script = scriptFor("keywords");
+    if (script === undefined) throw new Error("no keywords script");
+    for (const step of script.steps) {
+      if (typeof step.text === "string") expect(step.text, step.id).not.toMatch(/soak/i);
+      for (const hint of step.hints ?? []) expect(hint, step.id).not.toMatch(/soak/i);
+    }
+  });
+
   it("R2205000 recognizes each entry from the human's view and its fresh events alone", () => {
     resetIds();
     const mine = unit("p1", { instanceId: "u1", defId: "rusher", keywords: [{ kind: "Rush" }] });

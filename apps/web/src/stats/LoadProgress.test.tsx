@@ -12,7 +12,7 @@ import {
   STATS_LOADING_SHARE_MAX,
   STATS_LOADING_TICK_MS,
 } from "./config.ts";
-import { askAgain, clockOf, loadShare, loadWords, StatsLoadProgress } from "./LoadProgress.tsx";
+import { askAgain, clockOf, type LoadCarry, loadShare, loadWords, StatsLoadProgress } from "./LoadProgress.tsx";
 
 /** Halfway through the time to expect, on the card totals. */
 const HALFWAY: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 31_000, expectedMs: 62_000 };
@@ -43,6 +43,24 @@ async function wait(ms: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
+}
+
+/** A server that never answers the bar's asks, each given up when its request is cancelled; how many it was sent. */
+function unansweredAsks(): { sent: () => number } {
+  let sent = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          sent += 1;
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("cancelled", "AbortError")), {
+            once: true,
+          });
+        }),
+    ),
+  );
+  return { sent: () => sent };
 }
 
 describe("R5219000 the card statistics' load progress always moves", () => {
@@ -95,7 +113,7 @@ describe("R5219000 the card statistics' load progress always moves", () => {
           }),
       ),
     );
-    render(<StatsLoadProgress />);
+    render(<StatsLoadProgress carryRef={{ current: null }} />);
     expect(screen.queryByRole("progressbar")).toBeNull();
     await wait(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
     expect(screen.getByText(/^Loading card statistics… · 0:0\d so far$/u)).toBeTruthy();
@@ -119,7 +137,7 @@ describe("R5219000 the card statistics' load progress always moves", () => {
         return Promise.resolve(new Response(JSON.stringify(asked === 1 ? HALFWAY : AT_REST), { status: 200 }));
       }),
     );
-    render(<StatsLoadProgress />);
+    render(<StatsLoadProgress carryRef={{ current: null }} />);
     await wait(STATS_LOADING_AFTER_MS);
     await vi.waitFor(() => {
       expect(screen.getByText(/^Step 2 of 3: Reading the card totals · 0:3\d of about 1:02$/u)).toBeTruthy();
@@ -131,5 +149,69 @@ describe("R5219000 the card statistics' load progress always moves", () => {
       expect(screen.getByText(/^Loading card statistics… · /u)).toBeTruthy();
     }, SLOW);
     expect(drawn()).toBeGreaterThanOrEqual(high);
+  }, SLOW.timeout);
+
+  it("R5219000 a failed ask leaves the bar on its own clock and the poll goes on", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let asked = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        asked += 1;
+        return Promise.reject(new TypeError("Failed to fetch"));
+      }),
+    );
+    render(<StatsLoadProgress carryRef={{ current: null }} />);
+    await wait(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
+    expect(asked).toBe(1);
+    const widths = [drawn()];
+    for (let poll = 2; poll <= 3; poll += 1) {
+      await wait(STATS_LOADING_POLL_MS);
+      expect(asked).toBe(poll);
+      widths.push(drawn());
+    }
+    expect(screen.getByText(/^Loading card statistics… · 0:0\d so far$/u)).toBeTruthy();
+    widths.forEach((width, i) => {
+      if (i > 0) expect(width).toBeGreaterThan(widths[i - 1] ?? Infinity);
+    });
+  }, SLOW.timeout);
+
+  it("R5186000 the bar asks nothing more once it leaves", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const asks = unansweredAsks();
+    const shown = render(<StatsLoadProgress carryRef={{ current: null }} />);
+    await wait(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
+    expect(asks.sent()).toBe(1);
+    shown.unmount();
+    await wait(3 * STATS_LOADING_POLL_MS);
+    expect(asks.sent()).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+
+    // A bar that leaves before its wait is up asks nothing at all.
+    const early = unansweredAsks();
+    const brief = render(<StatsLoadProgress carryRef={{ current: null }} />);
+    await wait(STATS_LOADING_AFTER_MS - STATS_LOADING_TICK_MS);
+    brief.unmount();
+    await wait(STATS_LOADING_AFTER_MS + STATS_LOADING_POLL_MS);
+    expect(early.sent()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  }, SLOW.timeout);
+
+  it("R5219000 the bar draws no less, and at once, when it mounts again while the page's read still waits", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    unansweredAsks();
+    const carryRef: { current: LoadCarry | null } = { current: null };
+    const first = render(<StatsLoadProgress carryRef={carryRef} />);
+    await wait(STATS_LOADING_AFTER_MS + 5 * STATS_LOADING_TICK_MS);
+    const before = drawn();
+    first.unmount();
+    // The page's tab is left for a while, then opened again: the same read still waits.
+    await wait(2 * STATS_LOADING_POLL_MS);
+    render(<StatsLoadProgress carryRef={carryRef} />);
+    await wait(0);
+    const again = drawn();
+    expect(again).toBeGreaterThanOrEqual(before);
+    await wait(STATS_LOADING_TICK_MS);
+    expect(drawn()).toBeGreaterThan(again);
   }, SLOW.timeout);
 });

@@ -1,7 +1,7 @@
 //! The Lock variants and Unlock (docs/classic-sets.md B5 E20; SPEC §3.2 Lock). A Lock lives on the zone
-//! and outlives every occupant: it evicts nothing, and the zone takes no summon, play or return until an
-//! Unlock opens it again. `effects/counters.rs` keeps the single `lock` and `unlock`; these are the
-//! forms the cards name.
+//! and outlives every occupant: it evicts nothing, and the zone takes no play until an Unlock opens it
+//! again, while a summon, a move or a return still enters it (R688, R5380000). `effects/counters.rs`
+//! keeps the single `lock` and `unlock`; these are the forms the cards name.
 
 use serde::{Deserialize, Serialize};
 

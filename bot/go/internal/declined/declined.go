@@ -46,6 +46,7 @@ var ReasonChars int = 500
 const (
 	VerdictApproved      = "approved"      // a person queued it
 	VerdictAutoApproved  = "auto-approved" // it went ahead by itself (`plan.AutoApprove`): no person's decision
+	VerdictAutoRejected  = "auto-rejected" // it closed by itself (`plan.AutoReject`, #5483): no person's decision
 	VerdictCameToNothing = "came to nothing"
 )
 
@@ -85,6 +86,16 @@ func Note(state *pyjson.Object, number int, title string, why string, at string)
 	suggest.Set("declined", pyjson.ListOf(log))
 	decide(state, number, title, VerdictCameToNothing, why, at)
 	return true
+}
+
+// AutoRejected logs suggestion `number`, which closed by itself after the judge left it to a person
+// and no one voted (`plan.AutoReject`, #5483): it came to nothing, with the judge's `reason`, so no
+// survey offers it again and every survey reads why, and its decision is `auto-rejected`, which the
+// judge's window shows but counts as no person's.
+func AutoRejected(state *pyjson.Object, number int, title string, why string, reason string, at string) {
+	Note(state, number, title, why, at)
+	decide(state, number, title, VerdictAutoRejected, why, at)
+	Reason(state, number, reason)
 }
 
 // Entry is the log's entry for suggestion `number`, or nil.

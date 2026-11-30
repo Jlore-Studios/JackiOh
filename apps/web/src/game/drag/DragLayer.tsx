@@ -1,4 +1,4 @@
-// Pointer drag and targeting (docs/polish/7-mobile-ux.md S9, B36-B39; R384, R510, R658).
+// Pointer drag and targeting (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S9, B36-B39; R384, R510, R658).
 // A press below the threshold stays a click; a drag lifts its interaction and releases through the
 // usual target path. Window capture always sees pointer press/release, while bubble keys and menus
 // let dialogs handle them. Nothing here decides a rule (CLAUDE.md rule 7) or sends until release.

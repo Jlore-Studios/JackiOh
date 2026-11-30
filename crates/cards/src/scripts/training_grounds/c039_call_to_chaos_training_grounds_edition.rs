@@ -4,7 +4,7 @@
 //!   Base:    "One random effect: Summon 2 Rush Tokens, then give your Units on the field, in your hand
 //!            and in your deck Taunt and Divine Shield; fill your hand with Goetzmann Game Designs and
 //!            replenish 2 mana; add 3 random Training Grounds cards to your hand, which cost (1), and gain
-//!            2 mana; gain 5 mana and draw 2 cards; summon 4 random Training Grounds permanents; add 2
+//!            2 mana; gain 4 mana and draw 2 cards; summon 3 random Training Grounds permanents; add 2
 //!            random Radiant Training Grounds cards to your hand, which cost (1), and gain 1 mana; summon
 //!            2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce; summon
 //!            a Training-Grounds Golem; at the start of every turn of yours for the rest of the game, add
@@ -17,6 +17,10 @@
 //! cut entries 1, 2, 3, 4, 5 and 7 a step each (R4154304); through v0.6.6h the fortify and the army summoned 3
 //! Rush Tokens, the designs replenished 3, the cards were 4, the mana 6 and the permanents 5, which
 //! `script_v0_6_6h` keeps by rolling the engine's v0.6.6h table (`CHAOS_TG_EFFECTS_V0_6_6H`, R767000).
+//! Issue #5347 cut the entries that stood out about a fifth (R5347013): entry 4's mana 5 → 4 and entry 5's
+//! permanents 4 → 3, and entry 8's Training-Grounds Golem, a catalog token, from 10/10 with Armor 10 to 8/8
+//! with Armor 8 (Radiant 16/16, Armor 16); `script_kept_5347` rolls the table before it
+//! (`CHAOS_TG_EFFECTS_BEFORE_5347`, R767000).
 //!
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_TG_EFFECTS`,
 //! `subsystems/call_to_chaos_training_grounds.rs`): the roll, the announcement both players read (R436),
@@ -47,6 +51,12 @@ fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
 
 pub fn script() -> CardScripts {
     rolling(subsystems::CHAOS_TG_EFFECTS)
+}
+
+/// R767000, R5347013: what it rolled before issue #5347 cut entries 4 and 5; `KEPT_SCRIPTS` folds those
+/// replays under it.
+pub fn script_kept_5347() -> CardScripts {
+    rolling(subsystems::CHAOS_TG_EFFECTS_BEFORE_5347)
 }
 
 /// R767000, R4154304: what it rolled through v0.6.6h, before issue #4154 cut six of its entries.
@@ -211,8 +221,8 @@ mod tests {
                 "Summon 2 Rush Tokens, then give your Units on the field, in your hand and in your deck Taunt and Divine Shield",
                 "Fill your hand with Goetzmann Game Designs and replenish 2 mana",
                 "Add 3 random Training Grounds cards to your hand, which cost (1), and gain 2 mana",
-                "Gain 5 mana and draw 2 cards",
-                "Summon 4 random Training Grounds permanents",
+                "Gain 4 mana and draw 2 cards",
+                "Summon 3 random Training Grounds permanents",
                 "Add 2 random Radiant Training Grounds cards to your hand, which cost (1), and gain 1 mana",
                 "Summon 2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce",
                 "Summon a Training-Grounds Golem",
@@ -222,7 +232,7 @@ mod tests {
         );
         assert_eq!(
             (CHAOS_TG_RUSH_TOKENS, CHAOS_TG_REFRESH, CHAOS_TG_CARDS, CHAOS_TG_MANA, CHAOS_TG_PERMANENTS, CHAOS_TG_ARMY_TOKENS),
-            (2, 2, 3, 5, 4, 2)
+            (2, 2, 3, 4, 3, 2)
         );
         // The printed text carries the same words, base and Radiant.
         crate::register_all();
@@ -230,6 +240,25 @@ mod tests {
         for text in [&def.base.text, &def.radiant.text] {
             assert!(!text.contains("(0)") && !text.contains("second turn") && !text.contains("now and"), "{text}");
         }
+    }
+
+    /// R767000, R5347013: the script kept for the replays before issue #5347 rolls the table it had then:
+    /// entry 4's 5 mana and entry 5's 4 permanents, every other entry as now.
+    #[test]
+    fn r767000_r5347013_the_kept_script_rolls_the_table_before_issue_5347() {
+        let labels = |table: &[subsystems::ChaosEffectDef]| -> Vec<&str> { table.iter().map(|entry| entry.label).collect() };
+        let kept = labels(subsystems::CHAOS_TG_EFFECTS_BEFORE_5347);
+        let now = labels(subsystems::CHAOS_TG_EFFECTS);
+        assert_eq!(kept[3], "Gain 5 mana and draw 2 cards");
+        assert_eq!(kept[4], "Summon 4 random Training Grounds permanents");
+        assert_eq!((now[3], now[4]), ("Gain 4 mana and draw 2 cards", "Summon 3 random Training Grounds permanents"));
+        for at in [0, 1, 2, 5, 6, 7, 8, 9] {
+            assert_eq!(kept[at], now[at], "entry {}", at + 1);
+        }
+        crate::under_kept(ID, script_kept_5347(), || {
+            let s = chaos("mana", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + 5);
+        });
     }
 
     /// R767000, R4154304: the script kept for v0.6.6h rolls the table it had then, the six entries issue #4154
@@ -405,25 +434,26 @@ mod tests {
             }
         }
 
+        /// R5347013: entry 4 gains 4 mana (5 before issue #5347, 6 through v0.6.6h, R4154304) and draws 2.
         #[test]
-        fn r4154304_entry_mana_gains_five_past_max_and_draws_two() {
+        fn r5347013_r4154304_entry_mana_gains_four_and_draws_two() {
             let s = chaos("mana", side(false, json!([])), json!({ "hand": [VANILLA] }));
             let mana = &s.state().players.p1.mana;
-            assert_eq!((CHAOS_TG_MANA, CHAOS_TG_DRAW), (5, 2));
-            assert_eq!(mana.current, 10 - CALL_PRICE + 5);
-            assert!(mana.current > mana.max);
+            assert_eq!((CHAOS_TG_MANA, CHAOS_TG_DRAW), (4, 2));
+            assert_eq!(mana.current, 10 - CALL_PRICE + 4);
             assert_eq!(s.state().players.p1.library.len(), 6 - 2);
         }
 
+        /// R5347013: entry 5 summons 3 random Training Grounds permanents (4 before issue #5347).
         #[test]
-        fn r2200000_r4154304_entry_permanents_summons_four_training_grounds_permanents_by_type() {
-            assert_eq!(CHAOS_TG_PERMANENTS, 4);
+        fn r2200000_r5347013_entry_permanents_summons_three_training_grounds_permanents_by_type() {
+            assert_eq!(CHAOS_TG_PERMANENTS, 3);
             let mut most = 0;
             for n in 0..GAMES {
                 let s = chaos_seeded(&format!("{SEED}-permanents-{n}"), "permanents");
                 let summoned = events_of(&s, "summoned");
                 assert!(!summoned.is_empty());
-                assert!(summoned.len() <= 4, "{}", summoned.len());
+                assert!(summoned.len() <= 3, "{}", summoned.len());
                 most = most.max(summoned.len());
                 for event in &summoned {
                     let def_id = event["defId"].as_str().unwrap_or("");
@@ -442,7 +472,7 @@ mod tests {
                     }
                 }
             }
-            assert_eq!(most, 4, "four picks, each in an open zone, are all summoned");
+            assert_eq!(most, 3, "three picks, each in an open zone, are all summoned");
         }
 
         #[test]
@@ -750,8 +780,8 @@ mod tests {
             assert_eq!(added.len(), 3 + 2);
             assert!(added.iter().all(|card| cost_of(&s, card) == CARD_PRICE));
             assert_eq!(added.iter().filter(|card| card.radiant).count(), 2);
-            // 10 less this card's 4, then +2, +5 and +1 in list order.
-            assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + 2 + 5 + 1);
+            // 10 less this card's 4, then +2, +4 (R5347013) and +1 in list order.
+            assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + 2 + 4 + 1);
             assert_eq!(s.state().players.p1.library.len(), 6 - 2);
         }
 

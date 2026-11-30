@@ -620,6 +620,9 @@ type AutoApprove struct {
 	WaitHours int // how long a suggestion the judge would approve waits for a person first
 	PerDay    int // the most suggestions approved by themselves in any 24 hours; 0 caps none
 	Window    int // how many of the latest decisions on suggestions the judge reads
+	// Votes is whether people vote on suggestions (`approve`, `reject`, #760). Off (#5483), the judge's
+	// word on each is final: a vote is ignored, and no comment or 👎 holds one back.
+	Votes bool
 }
 
 // SuggestionClasses are the classes a suggestion survey files each suggestion under

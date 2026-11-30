@@ -424,6 +424,20 @@ describe("R3214000 the social socket", () => {
     }
   });
 
+  it("R5476000 a lobbyInviteGone frame parses, and one without a string code is null", () => {
+    expect(parseSocialPush(JSON.stringify({ type: "lobbyInviteGone", code: "K7Q2XM" }))).toEqual({
+      kind: "lobbyInviteGone",
+      code: "K7Q2XM",
+    });
+    for (const other of [
+      JSON.stringify({ type: "lobbyInviteGone" }),
+      JSON.stringify({ type: "lobbyInviteGone", code: 7 }),
+      JSON.stringify({ type: "lobbyInviteGone", code: null }),
+    ]) {
+      expect(parseSocialPush(other), other).toBeNull();
+    }
+  });
+
   it("R3731000 an invite to a 2v2 lobby parses", () => {
     const from = { profileId: "f-ann", username: "Ann#1" };
     expect(parseSocialPush(JSON.stringify({ type: "lobbyInvite", code: "K7Q2XM", format: "2v2", from }))).toEqual({

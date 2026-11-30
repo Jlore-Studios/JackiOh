@@ -1,4 +1,4 @@
-// Polish 6, slice D: the deck builder's filter and sort semantics, pure (docs/polish/6-cards.md,
+// Polish 6, slice D: the deck builder's filter and sort semantics, pure (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
 // B31–B36; the DOM half is browse.test.tsx). The inline catalog has every cost shape the Surface
 // names and all five types.
 
@@ -248,6 +248,7 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Paperclip",
       "Plagiarized",
       "Roblox-Tool",
+      "Losecon",
     ]);
     // Only the ten AI tokens carry "AI", the Prime tokens "Prime", Otherworldly Removal's three
     // tokens "Other-Origins" (R1837000) and the six Resource tokens "Resource" (#2521), and the pool

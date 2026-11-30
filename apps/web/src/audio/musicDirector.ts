@@ -31,6 +31,8 @@ export type MusicSink = {
   playIntro(id: string): void;
   /** R3332002: a card's intro cut to its opening, the card's sting, on the effects bus. */
   playSting(id: string): void;
+  /** R3332002: the sting playing, or loading, is cut (the board leaving). */
+  stopSting(): void;
   /** R1351: the intro playing is cut short. */
   stopIntro(): void;
   /** R1350: intros the viewer may soon play, fetched ahead. */

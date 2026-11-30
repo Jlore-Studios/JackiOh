@@ -615,9 +615,22 @@ func WaitsFor(ctx *hctx.Context, s *pyjson.Object, c *queue.Candidate, step stri
 	var soonestAt time.Time
 	soonestID, haveSoonest := "", false
 	var busy, taking, idle []string
+	roles := plan.CostRoles(c)
+	if step == "plan" {
+		roles = []string{"plan"}
+	}
 	for _, provider := range able {
 		held, _ := now.Get(provider.ID).(*Now)
 		if held == nil {
+			continue
+		}
+		if held.Kind == "idle" && plan.Unfit(ctx, s, provider, c.Difficulty, roles...) != "" {
+			// Free, but its 5-hour window cannot hold this run until nearer its reset (#5337).
+			cost, _ := plan.RunCostOf(pool, provider, c.Difficulty, roles...)
+			if at := providers.FitsAt(provider, providers.PeekRecord(s, provider.ID), ctx.Now(),
+				ctx.Cfg.Timezone, cost); !at.IsZero() && (!haveSoonest || at.Before(soonestAt)) {
+				soonestAt, soonestID, haveSoonest = at, provider.ID, true
+			}
 			continue
 		}
 		switch {

@@ -1,6 +1,6 @@
 // The deck builder's browse semantics: which pool cards a filter keeps, the sort order, the deck's mana curve and
 // its list tiles' order. Pure and the only place these live: components render what this returns
-// (docs/polish/6-cards.md, Surface D). No rule lives here: ownership comes from `poolFrom` (which drops Tokens,
+// (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface D). No rule lives here: ownership comes from `poolFrom` (which drops Tokens,
 // L3), deck legality is `@jackioh/validator`'s alone; a filter only hides. The workshop saves its filter and sort
 // per device (`savedBrowse.ts`, #263).
 // The Card Almanac (R630) browses with the same filter and sort over `almanacPool` (every catalog card, tokens
@@ -91,9 +91,13 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Automa-Ω",
   "Paperclip",
   // R5235002: the Felinors vs Humans set's: its 82 Plagiarized reprints (FvH #116 to #197) and its two
-  // Roblox-Tool Field Spells (FvH #19 and #20). "Golem" is left out: only its two Golem tokens carry it.
+  // Roblox-Tool Field Spells (FvH #19 and #20). "Golem" is left out: only Golem tokens carry it, the set's
+  // two and since issue #5382 the earlier sets' seven.
   "Plagiarized",
   "Roblox-Tool",
+  // R5382000: the cards that lose their controller the game, Wincon's mirror: FvH #82 The Last Meow, which a
+  // deck may hold (S #4.4 Last Word and S+ Alnilam, its tokens, carry it too).
+  "Losecon",
 ];
 
 /** R4596000: the Infinite Assault's tags, its eight doctrines then its Commanders' (docs/infinite-assault.md IA11). */
@@ -105,7 +109,7 @@ export const ASSAULT_TAGS: readonly Tag[] = ["Hallucination", "Overclock", "Batc
  * "Resource" (issue #2521), "Starship" (the Dormant Starship, which only a rule makes, R3038000), "Automa-ζ"
  * (Stinkyscape+'s five Automa-ζ tokens, R3572000), the Infinite Assault's eight doctrines and "Commander"
  * (R4596000: a single-player set's, which no deck holds, R1846001), "Golem" (Felinors vs Humans #100.1 and
- * #100.2, tokens both, R5235002) and "Token".
+ * #100.2, tokens both, R5235002, and the earlier sets' Golem tokens, R5382000) and "Token".
  * Every tag a catalog card carries.
  */
 export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Resource", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"];

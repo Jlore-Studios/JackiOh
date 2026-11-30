@@ -537,8 +537,12 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 	pool := ctx.Cfg.Pool
 	forced := force || candidate.Forced
 
+	// Free now, and with the room in its 5-hour window that this run spends there (`Fits`,
+	// #5337): one too full for it is left to a run that fits, a review or a medium item.
 	free := func(role string) []*providers.Provider {
-		return FreeProviders(ctx, state, lanes, role, forced, quietOK)
+		return filter(FreeProviders(ctx, state, lanes, role, forced, quietOK), func(p *providers.Provider) bool {
+			return Fits(ctx, state, p, candidate.Difficulty, forced, CostRoles(candidate)...)
+		})
 	}
 
 	if Reserves(candidate) && !candidate.OwnReview {
@@ -679,7 +683,8 @@ func ownReviewer(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candi
 	pool := ctx.Cfg.Pool
 	provider := pool.Get(candidate.Owner)
 	if provider == nil || cannotTake(pool, provider, candidate) != "" ||
-		!Usable(ctx, state, provider, lanes, RoleFor(candidate), forced, quietOK) {
+		!Usable(ctx, state, provider, lanes, RoleFor(candidate), forced, quietOK) ||
+		!Fits(ctx, state, provider, candidate.Difficulty, forced, CostRoles(candidate)...) {
 		return nil
 	}
 	floor := config.MinTier[config.AsDifficulty(candidate.Difficulty)]
@@ -749,7 +754,10 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 			if !queue.NeedsPlan(candidate) || !PlanChains(ctx.Cfg, candidate) {
 				continue
 			}
-			if a := inLanePlan(candidate, seats, owning[candidate.Number].Owner); a != nil && !elsewhere(candidate, a) {
+			fitting := filter(seats, func(s *providers.Seat) bool {
+				return Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced, "plan")
+			})
+			if a := inLanePlan(candidate, fitting, owning[candidate.Number].Owner); a != nil && !elsewhere(candidate, a) {
 				inLane[candidate.Number] = a
 			}
 		}
@@ -771,7 +779,8 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 			// a medium or unrated item, a strong one only when no medium one can now, and a
 			// strong one a hard item.
 			fitting := py.SortedBy(filter(planners, func(s *providers.Seat) bool {
-				return providers.TierAtLeast(s.Tier, queue.PlanFloor(candidate))
+				return providers.TierAtLeast(s.Tier, queue.PlanFloor(candidate)) &&
+					Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced, "plan")
 			}), func(s *providers.Seat) []any {
 				return []any{tierRank[s.Tier], s.Rank, lanes.PlanningBy(s.Provider.ID)}
 			})
@@ -877,6 +886,12 @@ func handedOff(c *queue.Candidate, assignment *Assignment, own *Ownership) {
 // `Balance_`), then the pool's order. A survey once took the first subscription in the pool that
 // could run one at all, so it started on accounts nearly out of usage and half of them were cut
 // off. Only a forced one (`/harness suggest --force`) still takes the pool's first.
+//
+// A survey runs on excess compute alone (#5337): on a subscription whose survey seat (its main
+// one, which its judge reviews on too) is strong, Opus on a Claude account, and whose 5-hour window
+// holds the survey and, after it, the dearest run work could still need there before the reset,
+// with its week at or under its even pace (`providers.Excess`). In the two weeks to 2026-11-28
+// surveys were a third of the Claude usage, and accounts sat at their caps with work queued.
 func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force bool, quietOK string,
 	spare []SpareLanes) *providers.Provider {
 	spread := Balance_(ctx, state, lanes)
@@ -888,7 +903,8 @@ func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 		return []any{tier, spread.place(s.Provider.ID)}
 	})
 	for _, s := range ranked {
-		if Usable(ctx, state, s.Provider, lanes, "suggest", force, quietOK) {
+		if Usable(ctx, state, s.Provider, lanes, "suggest", force, quietOK) &&
+			(force || SurveyExcess(ctx, state, s.Provider) == "") {
 			return s.Provider
 		}
 	}
@@ -901,6 +917,18 @@ func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 		}
 	}
 	return nil
+}
+
+// SurveyExcess is why `provider` may not run a survey on its excess compute now, or "" when it may
+// (#5337): its survey seat is not strong, or its windows have no room that work would leave unused
+// (`providers.Excess`, by `run_costs`; with no cost for a survey, its spare lanes alone decide).
+func SurveyExcess(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider) string {
+	pool := ctx.Cfg.Pool
+	if seats := pool.Seats(provider); len(seats) == 0 || !providers.TierAtLeast(seats[0].Tier, "strong") {
+		return "its survey seat is not strong: surveys run on Opus, as their judge does"
+	}
+	return providers.Excess(provider, providers.PeekRecord(state, provider.ID), ctx.Now(), ctx.Cfg.Timezone,
+		pool.RunCosts)
 }
 
 // MachineFull is: `provider` runs on the bot's machine (the night box), and its

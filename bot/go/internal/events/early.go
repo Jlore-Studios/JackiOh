@@ -20,9 +20,10 @@ package events
 //     label) or one is queued: that run reads the head's CI as it ends.
 //
 // `OnCI` ignores the completed event of a run in `ci_stopped`, whatever its conclusion: the bot's
-// own cancellation is never a red run, a re-run or a second fix. A person's branch, `main` and the
-// merge queue's builds (`gh-readonly-queue/*`, `OnQueueCI`) are never stopped, nor a run on a head
-// the pull request has moved on from.
+// own cancellation is never a red run, a re-run or a second fix, until an approval ships its head
+// with nothing fixed (`shippedOver`, #5484), when the sweep's replay of it is red CI again. A
+// person's branch, `main` and the merge queue's builds (`gh-readonly-queue/*`, `OnQueueCI`) are
+// never stopped, nor a run on a head the pull request has moved on from.
 
 import (
 	"fmt"

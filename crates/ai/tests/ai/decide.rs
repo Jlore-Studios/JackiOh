@@ -1,5 +1,5 @@
 //! decide's short-circuits: forced moves, not its turn, the mulligan and draw offers
-//! (SPEC §9.9, R188; docs/polish/3-ai.md B16, B20, B21).
+//! (SPEC §9.9, R188; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B16, B20, B21).
 //!
 //! B16: one candidate is played without searching (no node, no draw from the AI's rng), and a seat
 //! that owes nothing gets null. B20: the mulligan returns the cards costing more than
@@ -738,6 +738,26 @@ mod the_mulligans_curve {
                 mulligan_keep_bound(&on(&state, handicap), PlayerId::P2, AI_MULLIGAN.keep_max_cost),
                 bound,
                 "{handicap:?}"
+            );
+        }
+    }
+
+    /// R5223000: the bound's cap is the engine's `mana_cap_of`, so a cap raised for the rest of the game (FvH
+    /// #18, `PlayerState.mana_cap_bonus`) lifts it as the handicap's own cap would. A seat with 3 bonus
+    /// crystals at a cap of `MAX_MANA` opens at `keep_max_cost` + 3, which the cap holds to `MAX_MANA` until a
+    /// raise lets it through.
+    #[test]
+    fn r5223000_the_bound_reads_a_cap_raised_for_the_rest_of_the_game() {
+        costs_hold();
+        let state = on(&dealt_game("decide-r5223000-raised"), Some(mana(3, MAX_MANA)));
+        let open = AI_MULLIGAN.keep_max_cost + 3;
+        for raised in [None, Some(1), Some(2), Some(5)] {
+            let mut state = state.clone();
+            state.players[PlayerId::P2].mana_cap_bonus = raised;
+            assert_eq!(
+                mulligan_keep_bound(&state, PlayerId::P2, AI_MULLIGAN.keep_max_cost),
+                open.min(MAX_MANA + raised.unwrap_or(0)),
+                "{raised:?}"
             );
         }
     }

@@ -179,14 +179,15 @@ fn armor_wears(state: &GameState, player: PlayerId) -> bool {
 /// R5183000, §4.4 step 2: a hit on a hero that its Armor took something off (`absorbed` above 0, a
 /// hit it took whole included) wears 1 off the Armor the hero holds itself (`hero.armor`: what it
 /// gained and what its seat started with, R2922000), when it holds any; a backrow grant's (#84, R124)
-/// and a modifier's never wear, and a hero immune to damage (a cap of 0, step 3) wears nothing.
-/// Reported by `armorWorn`, the badge's number after, withheld from the trigger loop as
-/// `armorGained` is (R3857000).
-fn wear_hero_armor(sink: &mut DamageSink<'_>, target: &DamageTarget, absorbed: i32) {
+/// and a modifier's never wear, and a hero immune to damage (a cap of 0, step 3) wears nothing; `wears` is
+/// `armor_wears` read before step 5 lowers the hero's health, so a floor's cap (R2201000) is the one the
+/// hit met, not the 0 it left. Reported by `armorWorn`, the badge's number after, withheld from the
+/// trigger loop as `armorGained` is (R3857000).
+fn wear_hero_armor(sink: &mut DamageSink<'_>, target: &DamageTarget, absorbed: i32, wears: bool) {
     let DamageTarget::Hero { player } = target else {
         return;
     };
-    if absorbed <= 0 || !armor_wears(sink.state, *player) {
+    if absorbed <= 0 || !wears {
         return;
     }
     sink.state.players[*player].hero.armor -= 1;
@@ -328,6 +329,19 @@ pub(crate) fn hero_hit_wearing(
         *worn += 1;
     }
     dealt
+}
+
+/// R5183000, R5228000: what the hits `hits`, each `(amount, pierces)`, deal `player`'s hero together,
+/// taken smallest first (the attacker's best order under the wear) through `hero_hit_wearing`, so the
+/// hero's own Armor wears hit by hit as `land` wears it and a grant's and a modifier's stay whole.
+pub(crate) fn hero_hits_wearing(state: &GameState, player: PlayerId, hits: &[(i32, bool)]) -> i32 {
+    let mut ordered = hits.to_vec();
+    ordered.sort_by_key(|&(amount, _)| amount);
+    let mut worn = 0;
+    ordered
+        .iter()
+        .map(|&(amount, pierce)| hero_hit_wearing(state, player, amount, pierce, &mut worn))
+        .sum()
 }
 
 /// E6, §4.4 step 0: a player's Spell Damage, summed as Armor sums (a numbered keyword, §10.4): every
@@ -642,6 +656,12 @@ fn land(
         }
         (DamageTarget::Unit { .. }, None) => {}
     }
+    // R5183000: whether the Armor this hit meets wears, read before step 5 lowers the hero's health, so a
+    // hit that takes a floored hero (R2201000) to its floor wears it, as `project_hit` reads it.
+    let wears = match target {
+        DamageTarget::Hero { player } => armor_wears(sink.state, *player),
+        DamageTarget::Unit { .. } => false,
+    };
 
     // Whether the target is an Indestructible Unit, read once past step 3's caps: 3a gives it no Burn or
     // Toxic, 3b spends no pool on it, and step 4 stops the hit at it. Only a hit with something left asks.
@@ -664,7 +684,7 @@ fn land(
             crate::afflictions::afflict(sink, target, kind, amount);
         }
         // R5183000: Armor met the hit at step 2, so it wears.
-        wear_hero_armor(sink, target, absorbed);
+        wear_hero_armor(sink, target, absorbed, wears);
         return Landed::default();
     }
 
@@ -702,7 +722,7 @@ fn land(
             crate::triggers::withhold_report(sink, at);
         }
         // R5183000: a hit Armor took part of, or the whole of, wears it.
-        wear_hero_armor(sink, target, absorbed);
+        wear_hero_armor(sink, target, absorbed, wears);
         return Landed::default();
     }
 
@@ -792,7 +812,7 @@ fn land(
     });
     // R5183000: the hit went on past step 4a, so the Armor it met wears; a hit 4a canceled or moved
     // returned above and wore nothing here, as it spent no pool (R4022000).
-    wear_hero_armor(sink, target, absorbed);
+    wear_hero_armor(sink, target, absorbed, wears);
 
     // Step 6 (on-damage triggers) is dispatched by the trigger loop from the `damage` event (§10.3).
 

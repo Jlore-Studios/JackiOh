@@ -23,6 +23,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/runner"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/sweep"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
@@ -167,6 +168,40 @@ func TestCIEarly_OnCIIgnoresTheBotsOwnCancelledRun(t *testing.T) {
 	w.gh.Runs.Obj("900").Set("run_attempt", 2).Set("conclusion", "failure")
 	assertEqual(t, events.Handle(w.ctx, "workflow_run", ciEarlyCompleted(w.gh, 900)), []string{"#9: queued a CI fix"})
 	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes"), 2)
+}
+
+// A run the bot stopped while a run held the pull request (its own review run: `bot:reviewing`)
+// stays ignored while nothing ships its head. Once an approval ships that head with nothing fixed
+// (a final audit reads no CI) and auto-merge is on (`bot:merging`), no CI event comes for it again,
+// so the sweep's replay of it queues its CI fix, marked early (#5484: #5388 and #5423 sat merging
+// with no merge queue build for a day).
+func TestCIEarly_AHeadShippedOverItsStoppedRedGetsItsCIFix(t *testing.T) {
+	w := newSweepBase(t)
+	w.gh.AddPull(9, "bot/issue-5", fakes.Pull{Labels: []string{config.LabelPR, config.LabelReviewing,
+		"difficulty:medium"}, SHA: "s1"})
+	ciEarlyRun(w.gh, 900, "bot/issue-5", "s1", 9, ciEarlyRed(1, "rust (test engine)", w.ctx.Now()))
+	assertIn(t, "the run that holds it, or is queued for it, reads its CI", strings.Join(events.StopRedRuns(w.ctx), "\n"))
+	w.gh.Runs.Obj("900").Set("status", "completed").Set("conclusion", "cancelled").
+		Set("created_at", sweepAnHourAgo).Set("updated_at", sweepAnHourAgo)
+	ignored := []string{"ignored: the bot stopped run 900 itself, once a required job had failed"}
+	assertEqual(t, events.Handle(w.ctx, "workflow_run", ciEarlyCompleted(w.gh, 900)), ignored)
+	// Its run ended with no fix, and nothing has shipped the head: still ignored, by the sweep too.
+	w.gh.RemoveLabel(9, config.LabelReviewing)
+	assertEqual(t, events.Handle(w.ctx, "workflow_run", ciEarlyCompleted(w.gh, 900)), ignored)
+	sweep.Sweep(w.ctx)
+	assertNotIn(t, config.LabelRevise, w.gh.LabelNames(9))
+	// A final audit approves the same head, and auto-merge goes on.
+	w.gh.EnableAutoMerge("PR_9", "merge", "s1", "")
+	w.gh.AddLabels(9, []string{config.LabelMerging})
+	sweep.Sweep(w.ctx)
+	assertIn(t, config.LabelRevise, w.gh.LabelNames(9))
+	assertEqual(t, []any{dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes"),
+		dig(t, w.ctx.Store.Load(), "items", "9", "ci_early")}, []any{1, true})
+	assertIn(t, "I stopped that run early, but an approval later shipped this head with nothing fixed", w.lastReply(9))
+	assertEqual(t, w.gh.Reruns, []any{})
+	comments := len(w.replies(9))
+	sweep.Sweep(w.ctx) // queued: no second fix, no second comment
+	assertEqual(t, []any{len(w.replies(9)), dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes")}, []any{comments, 1})
 }
 
 // The state file keeps the runs it stopped for `CIStoppedDays` and at most `CIStoppedKeep` of them.

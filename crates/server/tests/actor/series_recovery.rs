@@ -440,7 +440,8 @@ mod r263_a_series_survives_a_restart {
         fail_on(&a.app, "matches.create", "the process exited").await;
         let view = pick_both(&a, [2, 2]).await;
         assert_eq!(view["status"], "playing");
-        assert_eq!(view["currentMatchId"], FIRST_MATCH);
+        // R5417000: a game that failed to start is not named.
+        assert_eq!(view["currentMatchId"], Value::Null);
         assert!(logs.has("series.start_failed"));
         assert!(store!(a.app, t => t.matches_get(FIRST_MATCH).await.expect("matches.get")).is_none());
 

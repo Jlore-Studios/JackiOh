@@ -24,8 +24,11 @@ const BUILD: &str = "v-n+1";
 /// R3882000: the cards whose scripts read the win rates of record (the tier pools and KPIs, as
 /// `card_lists.rs` pins them). The version N this test makes up ships no record, so a game that played
 /// one folds otherwise under it than it played on the build, which reads the build's: such a game proves
-/// nothing here.
-const RECORD_READERS: [&str; 5] = [
+/// nothing here. Core #97 Zephrys reads them too: its Discover ranks every card by a dry run of it
+/// (§10.7, R29), KPIs among them, so its three picks under N are not the build's (issue #5382's merge
+/// with #5347 dealt a seed that plays it).
+const RECORD_READERS: [&str; 6] = [
+    "core-097",
     "stinkyscape-109",
     "stinkyscapeplus-095",
     "stinkyscapeplus-096",

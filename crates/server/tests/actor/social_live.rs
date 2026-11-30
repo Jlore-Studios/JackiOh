@@ -813,6 +813,257 @@ mod r3730000_lobbies {
     }
 }
 
+mod r5476000_invite_gone {
+    //! R5476000: closing a lobby, or starting its game, tells every invited friend who is not a
+    //! member that the invite is gone (`lobbyInviteGone`), then their social frame with the new
+    //! count. A refused Start sends nothing.
+    use super::*;
+
+    /// `who`'s first `type` frame from index `from` on.
+    async fn next_of(client: &WsClient, from: usize, kind: &str, who: &str) -> Value {
+        client
+            .wait_for(from, PROMPTLY, |frame| frame["type"] == kind)
+            .await
+            .unwrap_or_else(|| panic!("{who}: no {kind} frame: {:?}", client.frames()))
+            .2
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5476000_a_close_sends_lobby_invite_gone_and_a_new_count() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
+        // Befriending left Bob an unread row; mark the feed read so the invite is the only
+        // unread row, as the lobby tests do, waiting out the read's own social frame first.
+        let from_bob = bob_ws.received();
+        let (status, body) = api(&app, "POST", "/api/notifications/read", &bob.token, Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
+        let (status, body) = api(
+            &app,
+            "POST",
+            "/api/lobbies",
+            &ana.token,
+            json!({ "format": "duel", "mode": "random" }),
+        )
+        .await;
+        assert_eq!(status, 201, "{body}");
+        let code = body["code"].as_str().expect("a lobby code").to_string();
+        let from_bob = bob_ws.received();
+
+        // Ana invites Bob, whose socket is live and who never enters: the frame and the count.
+        let (status, body) = api(
+            &app,
+            "POST",
+            &format!("/api/lobbies/{code}/invite"),
+            &ana.token,
+            json!({ "profileId": bob.id }),
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        assert_eq!(
+            next_of(&bob_ws, from_bob, "lobbyInvite", "Bob").await,
+            json!({
+                "type": "lobbyInvite",
+                "code": code,
+                "format": "duel",
+                "from": { "profileId": ana.id, "username": ana.name },
+            })
+        );
+        assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 1);
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+
+        // Ana leaves, closing the lobby: Bob hears the invite is gone, then the count of none.
+        let (status, body) = api(
+            &app,
+            "POST",
+            &format!("/api/lobbies/{code}/leave"),
+            &ana.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        assert_eq!(
+            next_of(&bob_ws, from_bob, "lobbyInviteGone", "Bob").await,
+            json!({ "type": "lobbyInviteGone", "code": code }),
+        );
+        assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
+        assert!(
+            ana_ws.of_type_since(from_ana, "lobbyInviteGone").is_empty(),
+            "Ana was told {:?}",
+            ana_ws.frames()
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5476000_a_start_sends_it_to_the_unseated_invitee_alone() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws, cy_ws) = (
+            connected(&served, &ana).await,
+            connected(&served, &bob).await,
+            connected(&served, &cy).await,
+        );
+        // Mark Cy's feed read first, as the close test does for Bob, waiting out the read's
+        // own social frame.
+        let from_cy = cy_ws.received();
+        let (status, body) = api(&app, "POST", "/api/notifications/read", &cy.token, Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(next_social(&cy_ws, from_cy).await["notificationsUnread"], 0);
+        let (status, body) = api(
+            &app,
+            "POST",
+            "/api/lobbies",
+            &ana.token,
+            json!({ "format": "coop", "difficulty": "medium" }),
+        )
+        .await;
+        assert_eq!(status, 201, "{body}");
+        let code = body["code"].as_str().expect("a lobby code").to_string();
+        let from_cy = cy_ws.received();
+
+        // Ana invites Cy while the guest seat is still empty, then Bob fills it.
+        let (status, body) = api(
+            &app,
+            "POST",
+            &format!("/api/lobbies/{code}/invite"),
+            &ana.token,
+            json!({ "profileId": cy.id }),
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        assert_eq!(
+            next_of(&cy_ws, from_cy, "lobbyInvite", "Cy").await,
+            json!({
+                "type": "lobbyInvite",
+                "code": code,
+                "format": "coop",
+                "from": { "profileId": ana.id, "username": ana.name },
+            })
+        );
+        assert_eq!(next_social(&cy_ws, from_cy).await["notificationsUnread"], 1);
+        let (status, body) = api(
+            &app,
+            "POST",
+            &format!("/api/lobbies/{code}/enter"),
+            &bob.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 200, "{body}");
+        for who in [&ana, &bob] {
+            let (status, body) = api(
+                &app,
+                "POST",
+                &format!("/api/lobbies/{code}/pick"),
+                &who.token,
+                json!({ "random": true }),
+            )
+            .await;
+            assert_eq!(status, 204, "{body}");
+            let (status, body) = api(
+                &app,
+                "POST",
+                &format!("/api/lobbies/{code}/ready"),
+                &who.token,
+                json!({ "ready": true }),
+            )
+            .await;
+            assert_eq!(status, 204, "{body}");
+        }
+        let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
+
+        // Ana starts: Cy hears the invite is gone, then the count of none, and neither seated
+        // member hears a gone frame.
+        let (status, body) = api(
+            &app,
+            "POST",
+            &format!("/api/lobbies/{code}/start"),
+            &ana.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(
+            next_of(&cy_ws, from_cy, "lobbyInviteGone", "Cy").await,
+            json!({ "type": "lobbyInviteGone", "code": code }),
+        );
+        assert_eq!(next_social(&cy_ws, from_cy).await["notificationsUnread"], 0);
+        assert!(
+            ana_ws.of_type_since(from_ana, "lobbyInviteGone").is_empty(),
+            "Ana was told {:?}",
+            ana_ws.frames()
+        );
+        assert!(
+            bob_ws.of_type_since(from_bob, "lobbyInviteGone").is_empty(),
+            "Bob was told {:?}",
+            bob_ws.frames()
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5476000_a_refused_start_sends_nothing() {
+        let app = empty_test_app().await;
+        let (ana, _bob, cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (ana_ws, cy_ws) = (connected(&served, &ana).await, connected(&served, &cy).await);
+        // Mark Cy's feed read first, waiting out the read's own social frame, so the invite's
+        // own frames are the last thing Cy's socket heard before the refused Start.
+        let from_cy = cy_ws.received();
+        let (status, body) = api(&app, "POST", "/api/notifications/read", &cy.token, Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(next_social(&cy_ws, from_cy).await["notificationsUnread"], 0);
+        let (status, body) = api(
+            &app,
+            "POST",
+            "/api/lobbies",
+            &ana.token,
+            json!({ "format": "duel", "mode": "random" }),
+        )
+        .await;
+        assert_eq!(status, 201, "{body}");
+        let code = body["code"].as_str().expect("a lobby code").to_string();
+        let from_cy = cy_ws.received();
+
+        let (status, body) = api(
+            &app,
+            "POST",
+            &format!("/api/lobbies/{code}/invite"),
+            &ana.token,
+            json!({ "profileId": cy.id }),
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        assert_eq!(
+            next_of(&cy_ws, from_cy, "lobbyInvite", "Cy").await,
+            json!({
+                "type": "lobbyInvite",
+                "code": code,
+                "format": "duel",
+                "from": { "profileId": ana.id, "username": ana.name },
+            })
+        );
+        let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
+
+        // The guest seat is empty, so the Start is refused and the lobby is given back: Cy hears
+        // nothing new, and neither does Ana.
+        let (status, body) = api(
+            &app,
+            "POST",
+            &format!("/api/lobbies/{code}/start"),
+            &ana.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["error"]["details"]["reason"], "not_ready", "{body}");
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+        assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+    }
+}
+
 mod r4039000_frames {
     //! R4039000: a row of an account's notification feed reaches every one of its sockets as a
     //! `notification` frame, with its social read after it, and no other account's.

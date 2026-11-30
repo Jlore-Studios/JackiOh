@@ -370,8 +370,8 @@ mod swap_s6_3_r73_m3_t1 {
     }
 
     #[test]
-    fn r88_a_card_whose_destination_is_locked_bounces_to_its_owners_hand_as_r14_does_for_a_rotation() {
-        // R88: R73 is silent on a swap into a Locked zone; read by §3.2's "accepts no summons" and R14.
+    fn r5380000_a_card_whose_destination_is_locked_lands_there_with_its_damage_and_buffs_kept() {
+        // R5380000 (over R88's Locked clause): a Lock refuses plays only (R688), so the swap enters it.
         let mut state = game();
         let blocked = put(
             &mut state,
@@ -391,6 +391,53 @@ mod swap_s6_3_r73_m3_t1 {
             json!({}),
         );
         lock_zone(&mut state, slot(PlayerId::P2, Row::Units, 3));
+
+        let events = run(
+            &mut state,
+            swap(SwapArgs {
+                what: Some(SwapWhat::Board),
+            }),
+            HookOptions::default(),
+        );
+
+        assert_eq!(where_is(&state, &blocked), "p2 units 3");
+        // It never left the field, so R78's reset never ran (R14).
+        let landed = live(&state, &blocked.id);
+        assert_eq!(landed.damage, 2);
+        assert_eq!(landed.buffs, AttackHealth { attack: 1, health: 1 });
+        assert_eq!(landed.controller, PlayerId::P2);
+        assert!(bounced_ids(&events).is_empty());
+        assert_eq!(where_is(&state, &other), "p2 units 2");
+        assert_eq!(
+            control_changed_ids(&events),
+            vec![other.id.clone(), blocked.id.clone()]
+        );
+        // The Lock stayed with its zone (R73).
+        assert!(is_locked(&state, slot(PlayerId::P2, Row::Units, 3)));
+    }
+
+    #[test]
+    fn r88_a_card_whose_destination_is_reserved_still_bounces_to_its_controllers_hand() {
+        // R88: a zone held for a dying Reborn unit's return (R64) takes nothing, so the card goes home.
+        let mut state = game();
+        let blocked = put(
+            &mut state,
+            &combat_fx::plain.id,
+            slot(PlayerId::P1, Row::Units, 3),
+            json!({}),
+        );
+        {
+            let card = live_mut(&mut state, &blocked.id);
+            card.damage = 2;
+            card.buffs = AttackHealth { attack: 1, health: 1 };
+        }
+        let other = put(
+            &mut state,
+            &combat_fx::plain.id,
+            slot(PlayerId::P1, Row::Units, 2),
+            json!({}),
+        );
+        reserve_zone(&mut state, slot(PlayerId::P2, Row::Units, 3));
 
         let events = run(
             &mut state,
@@ -523,7 +570,8 @@ mod swap_s6_3_r73_m3_t1 {
     fn r11_a_unit_token_that_cannot_land_ceases_to_exist_instead_of_reaching_a_hand() {
         let mut state = game();
         let token = put(&mut state, TOKEN_ID, slot(PlayerId::P1, Row::Units, 4), json!({}));
-        lock_zone(&mut state, slot(PlayerId::P2, Row::Units, 4));
+        // R88: a reserved destination bounces it (a Locked one takes it, R5380000).
+        reserve_zone(&mut state, slot(PlayerId::P2, Row::Units, 4));
 
         let events = run(
             &mut state,

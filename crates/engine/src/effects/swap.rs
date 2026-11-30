@@ -6,8 +6,9 @@
 //! - Board: a swapped card never leaves the field, so R78's reset never runs and everything on it
 //!   comes along (R14). The new `controller` is an entry (R171): this turn's `summonedTurn` and a fresh
 //!   exertion, a dormant Stack card's too. `owner` stays (R12). Locks stay with their zones (R73,
-//!   §3.2). A face-down trap stays face-down, readable by its new controller only: `view_for` keys that
-//!   on `controller`, so `faceUp` is untouched (R33).
+//!   §3.2), and a Locked zone takes the card bound for it (R5380000). A face-down trap stays
+//!   face-down, readable by its new controller only: `view_for` keys that on `controller`, so `faceUp`
+//!   is untouched (R33).
 
 use serde::{Deserialize, Serialize};
 
@@ -17,8 +18,8 @@ use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{GameEvent, PlayerId, Row, Zone, opponent_of};
 use crate::zones::{
-    PlaceOnFieldOptions, RemoveFromFieldOptions, ZoneSlot, carried_at, is_empty, is_locked, is_reserved,
-    place_on_field, place_standing_on_field, remove_from_field, slots_of, zone_contents,
+    PlaceOnFieldOptions, RemoveFromFieldOptions, ZoneSlot, carried_at, is_empty, is_reserved, place_on_field,
+    place_standing_on_field, remove_from_field, slots_of, zone_contents,
 };
 
 use super::choose::chosen_options;
@@ -56,11 +57,12 @@ fn mirror_of(slot: &ZoneSlot) -> ZoneSlot {
     }
 }
 
-/// R88 (after R14): a card whose destination is Locked, or reserved for a dying Reborn unit (R64),
-/// bounces to its controller's hand instead, #87's override of R688.
+/// R5380000 (over R88's Locked clause, as R831000 did a rotation's): a Locked destination takes the
+/// card, since a Lock refuses only plays (R688); one reserved for a dying Reborn unit (R64) bounces it
+/// to its controller's hand instead (R88).
 fn can_accept(state: &GameState, slot: &ZoneSlot) -> bool {
     // R3554002: a void destination bounces the card instead of panicking in `place_contents`.
-    !is_locked(state, slot) && !is_reserved(state, slot) && !crate::geometry::is_void(state, *slot)
+    !is_reserved(state, slot) && !crate::geometry::is_void(state, *slot)
 }
 
 /// A pile is rebuilt from the bottom up, so the same card is on top, acting for the zone (§3.2).
@@ -84,8 +86,8 @@ fn place_contents(state: &mut GameState, cards: &[CardInstance], carried: Option
     }
 }
 
-/// R88's bounce, to the controller's hand as §6.3 Bounce's (R747): a full hand burns it (§2.4, R4), and
-/// a unit token ceases to exist on the way (R11).
+/// R88's bounce at a reserved or void destination, to the controller's hand as §6.3 Bounce's (R747): a
+/// full hand burns it (§2.4, R4), and a unit token ceases to exist on the way (R11).
 fn bounce_home(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     bounce_card(ctx, card);
 }

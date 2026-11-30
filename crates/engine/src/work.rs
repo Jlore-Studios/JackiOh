@@ -650,6 +650,32 @@ pub fn can_resume(state: &GameState, resume: &Resume) -> bool {
 /// card's own script has that step (R113). When neither knows the hook this panics: an item that
 /// cannot be resumed is a lost sequence and must never be dropped in silence.
 pub fn run_work_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
+    // R5432000: an owed item of a game step is that step's, in the fuzz monitor's run record.
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    run_owed_item(sink, item);
+    #[cfg(feature = "testkit")]
+    if let Some(step) = game_step_of(&item.resume.hook) {
+        crate::testkit::seams::close_game_span(sink, run_from, step);
+    }
+}
+
+/// R5432000: the game step an owed item continues, `None` for one that runs a card's list or the play's.
+#[cfg(feature = "testkit")]
+fn game_step_of(hook: &str) -> Option<crate::testkit::seams::GameStep> {
+    use crate::testkit::seams::GameStep;
+    match hook {
+        "@deaths" => Some(GameStep::StateCheck),
+        "@attackWindow" | "@attackSummon" | "@forcedRun" | "@forcedRandom" | "@whenAttacks"
+        | "@afterAttack" | "@combatCopies" | "@afterAttacked" | "@allyAttacked" | "@allyAttack"
+        | "@melee" => Some(GameStep::Combat),
+        "@startOfTurn" | "@endOfTurn" => Some(GameStep::Turn),
+        "@aiTurn" => Some(GameStep::Playout),
+        _ => None,
+    }
+}
+
+fn run_owed_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
     match item.resume.hook.as_str() {
         "@setup" => crate::setup::run_owed_setup(sink, item),
         "@deaths" => crate::state_check::run_owed_deaths(sink, item),

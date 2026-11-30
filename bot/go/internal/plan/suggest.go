@@ -137,6 +137,13 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 	if free := freeAreas(cfg, state, surveys); len(free) > 0 {
 		area = &free[0]
 	}
+	// The open suggestions an earlier judge never answered, which this survey judges first, less
+	// those a running survey has taken already (#5104, `Unjudged`): its record keeps their numbers.
+	leftovers := Unjudged(ctx, RejudgeClaimed(surveys))
+	claims := []any{}
+	for _, l := range leftovers {
+		claims = append(claims, l.Int("number"))
+	}
 	var taken []string
 	state = ctx.Store.Update(func(s *pyjson.Object) any {
 		declined.Sync(s, closed, clock.ISO(ctx.Now()))
@@ -146,7 +153,7 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 			"idle_since", clock.ISO(ctx.Now())))
 		taken = asks.PopWaiting(suggest)
 		record := pyjson.New("provider", provider.ID, "run_id", cfg.RunID, "count", count,
-			"last_run", clock.ISO(ctx.Now()), "taken_asks", pyjson.ListOf(taken))
+			"last_run", clock.ISO(ctx.Now()), "taken_asks", pyjson.ListOf(taken), "rejudge", claims)
 		if area != nil {
 			record.Set("area", area.ID)
 			suggest.Set("last_area", area.ID)
@@ -175,7 +182,7 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 		// The judge's rolling window (`suggestions.auto_approve.window`, `prompts/judge.md`).
 		"decided", prompts.Data(declined.DecidedLines(state, cfg.AutoApprove.Window), "Recent decisions on suggestions"),
 		// The open suggestions an earlier judge never answered, judged first (#5104, `Unjudged`).
-		"rejudge", pyjson.ListOf(Unjudged(ctx)),
+		"rejudge", pyjson.ListOf(leftovers),
 		"forced", force,
 		"was_requested", wasRequested,
 		"previous_last_run", previous.Get("last_run"),

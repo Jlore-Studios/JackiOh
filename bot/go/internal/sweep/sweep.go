@@ -129,7 +129,7 @@ func Sweep(ctx *hctx.Context) []string {
 	parts := []part{
 		{"labels", Labels}, {"comments", comments}, {"reviews", reviews},
 		{"assignments", assignments}, {"early_ci", earlyCI}, {"failed_ci", failedCI}, {"needs_plan", needsPlan}, {"holds", holds},
-		{"turns", turns}, {"decisions", decisions}, {"auto_approve", autoApprove}, {"green_heads", GreenHeads}, {"person_merges", PersonMerges}, {"trees", Trees},
+		{"turns", turns}, {"decisions", decisions}, {"auto_approve", autoApprove}, {"auto_reject", autoReject}, {"green_heads", GreenHeads}, {"person_merges", PersonMerges}, {"trees", Trees},
 		{"deliveries", Deliveries},
 		{"night_run", func(ctx *hctx.Context, since time.Time) []string { return NightRun(ctx, since) }},
 		{"issue_types", issueTypes}, {"difficulty_labels", difficultyLabels},
@@ -368,6 +368,12 @@ func turns(ctx *hctx.Context, since time.Time) []string {
 // comment or 👎 (`suggestions.auto_approve`, `plan.AutoApprove`).
 func autoApprove(ctx *hctx.Context, since time.Time) []string {
 	return plan.AutoApprove(ctx)
+}
+
+// autoReject closes the suggestions the judge left to a person that no one voted on, commented on or
+// 👎'd within `reject_after_hours` (`plan.AutoReject`, #5483).
+func autoReject(ctx *hctx.Context, since time.Time) []string {
+	return plan.AutoReject(ctx)
 }
 
 // decisions keeps the stops for a decision (#2986, #3009, `plan.SyncDecisions`): a question a trusted

@@ -1,4 +1,4 @@
-<!-- version: 7 -->
+<!-- version: 8 -->
 # Suggest improvements to JackiOh
 
 A lane of the night bot of `$repo` has had nothing it could start for a while. Your job is to propose up to $count
@@ -67,8 +67,22 @@ players hit in normal use needs no more than the bug.
 
 The reasons people gave for the suggestions that came to nothing (below, after "Why:") say more.
 
-Use subagents to survey different parts of your area in parallel, then keep only the strongest ideas. Fewer,
-better suggestions beat $count weak ones; zero is a fine answer.
+## How to survey
+
+You run on compute the bot's work left over, and a survey's reading is what spends it: every file
+you read stays in your context and is read again on each turn after. So:
+
+- Look before you read: `git log --oneline -30 -- <dir>`, `grep -rn`, `wc -l` and file listings
+  first, then read only the sections they point to (a long file by its headings, not whole). Never
+  read `spec/11-rulings.md`, `spec/INDEX.md`, `spec/08-catalog.md` or `BUILD.md` whole: search them.
+- Start at most two subagents, and only for a part of your area you cannot cover with a search:
+  give each one directory or one question, and ask for a report under 300 words that names files
+  and line numbers. Never one a file, and never one that reads what you have already read.
+- Run no workspace-wide test suite or build. A measurement a suggestion needs comes from one
+  targeted command, or from a file or an issue that already holds it.
+- Stop as soon as you have your best few ideas. Fewer, better suggestions beat $count weak ones;
+  zero is a fine answer. A judge on your model argues against each one next, reading its claims
+  against the code, so a claim you could not point at only gets it left to a person.
 
 ## Issues that already exist
 

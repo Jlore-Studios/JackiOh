@@ -1,4 +1,4 @@
-// Where the hover preview goes (docs/polish/6-cards.md, B27). The spec fixes the side order (left,
+// Where the hover preview goes (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B27). The spec fixes the side order (left,
 // right, above, below; #912 put the left first) and the PREVIEW_MARGIN_PX clamp, not the offset from
 // the anchor or the alignment beside it, so each case has room to spare and asserts only what a side means.
 

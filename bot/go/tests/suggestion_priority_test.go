@@ -114,6 +114,7 @@ func TestSuggestionPriority_TheConfigAloneSetsThePriority(t *testing.T) {
 
 func TestSuggestionPriority_ApprovingKeepsThePriority(t *testing.T) {
 	h := newFlowHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(20, fakes.Issue{Labels: flowLabels(config.LabelSuggestion, "priority:low")})
 	flowAsk(h, 20, "approve", 41)
 	assertEqual(t, h.gh.LabelNames(20), setOf(config.LabelBuild, "priority:low"))
@@ -165,7 +166,7 @@ func TestSuggestionPriority_TheSurveyListsEveryClass(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := template.Template
-	assertTrue(t, strings.HasPrefix(text, "<!-- version: 7 -->"), text[:min(len(text), 40)])
+	assertTrue(t, strings.HasPrefix(text, "<!-- version: 8 -->"), text[:min(len(text), 40)])
 	for _, kind := range config.SuggestionClasses {
 		assertIn(t, "- `"+kind+"`: ", text)
 	}

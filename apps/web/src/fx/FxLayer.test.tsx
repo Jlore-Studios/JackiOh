@@ -1,4 +1,4 @@
-// Polish 1 (docs/polish/1-animations.md, S9): the effects layer, B36 to B38.
+// Polish 1 (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S9): the effects layer, B36 to B38.
 // The layer renders as `Game` renders it, a direct child of `.game`, next to a real animation
 // runner whose `schedule` the test fires by hand; every browser API comes in through `seams`.
 
@@ -191,6 +191,8 @@ function fakeSeams() {
     element: () => null,
     // R4493001: a desktop, which holds no layer budget.
     device: () => ({ width: 1280, height: 800, dpr: 1, memoryGb: null }),
+    // R5390000: no steady window opens here (a timer that never fires), so the pumped frames are the cues' alone.
+    timers: { set: () => 0, clear: () => undefined },
   };
   function runFrames(): void {
     const due = [...pending.values()];

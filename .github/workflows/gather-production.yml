@@ -1,0 +1,100 @@
+# R5335000: files each finished gather run (gather.yml) into JackiOh-Production's card statistics once a
+# day, as one batch named for the run (training/file-production.sh). gather.yml files its games into
+# JackiOh-Staging's as they are played. Until 2026-11-28 it filed every file into production's as well:
+# about ten batches an hour, each reading and rewriting most of a version's card totals, which was
+# much of the organization's Supabase egress. Production's development figures are now a day behind
+# at most (R1933001: they pad a patch's live games below PUBLIC_STATS_MIN_LIVE_GAMES).
+#
+# It reads nothing from staging's database: a run's record files, kept as its artifacts
+# (`gather-<run>-<part>`, GATHER_RETENTION_DAYS), are the export. It takes every gather run that
+# finished in the last LOOKBACK_DAYS days and files each into production; the database claims a run's
+# name once (`game_record_batches`), so a run filed before folds nothing, and a day this missed is made
+# up by the next. A run whose own gather.yml still filed into production (PRODUCTION_STATS_IMPORT_DATABASE_URL
+# in it: the runs before this workflow) is skipped, since production has its games.
+#
+# A dispatch (Actions -> gather production -> Run workflow) files the same runs now.
+name: gather production
+
+on:
+  # Once a day, after the night's gather runs have finished.
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # How far back it looks for finished gather runs: a week of days this missed, inside the 30 days
+  # gather keeps a run's files.
+  LOOKBACK_DAYS: "7"
+
+concurrency:
+  group: gather-production
+  cancel-in-progress: false
+
+jobs:
+  file:
+    name: file finished gather runs into production
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # Main's whole history, to read the gather.yml each run played under.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node: "false"
+      - name: build
+        run: cargo build --release -q -p jackioh-server
+      - name: file each finished gather run production has not taken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PRODUCTION_STATS_IMPORT_DATABASE_URL: ${{ secrets.PRODUCTION_STATS_IMPORT_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PRODUCTION_STATS_IMPORT_DATABASE_URL" ]; then
+            echo "::notice::PRODUCTION_STATS_IMPORT_DATABASE_URL is not set, so production's statistics get no gather games"
+            exit 0
+          fi
+          since=$(date -u -d "$LOOKBACK_DAYS days ago" +%Y-%m-%d)
+          echo "## gather runs finished since $since, into production's statistics" >> "$GITHUB_STEP_SUMMARY"
+          gh api -X GET "repos/$REPO/actions/workflows/gather.yml/runs" --paginate \
+            -f status=completed -f created=">=$since" -f per_page=100 \
+            --jq '.workflow_runs[] | "\(.id) \(.run_number) \(.head_sha)"' | sort -n > "$RUNNER_TEMP/runs"
+          failed=0
+          while read -r id number sha; do
+            # The runs before this workflow filed each file into production themselves.
+            if ! git cat-file -e "$sha^{commit}" 2> /dev/null; then
+              git fetch -q origin "$sha" || true
+            fi
+            if ! workflow=$(git show "$sha:.github/workflows/gather.yml" 2> /dev/null); then
+              echo "- run $number: its commit $sha is not in main's history, so it is skipped" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if grep -q PRODUCTION_STATS_IMPORT_DATABASE_URL <<< "$workflow"; then
+              echo "- run $number: filed into production as it played" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            dir="$RUNNER_TEMP/gather-$id"
+            if ! gh run download "$id" -R "$REPO" -p 'gather-*' -D "$dir" > /dev/null 2>&1; then
+              echo "- run $number: no record files kept" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if out=$(sh training/file-production.sh target/release/jackioh-server "$id" "$dir" 2>&1); then
+              echo "- run $number: $out" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::gather run $number ($id) was not filed into production: $out"
+              echo "- run $number: not filed: $out" >> "$GITHUB_STEP_SUMMARY"
+              failed=$(( failed + 1 ))
+            fi
+            rm -rf "$dir"
+          done < "$RUNNER_TEMP/runs"
+          if [ "$failed" -gt 0 ]; then
+            echo "::error::$failed gather runs were not filed into production (above); the next run of this tries them again"
+            exit 1
+          fi

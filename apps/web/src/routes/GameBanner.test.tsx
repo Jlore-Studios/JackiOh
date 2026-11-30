@@ -2,13 +2,19 @@
 // and the "Match found!" notice a pairing shows on any screen; R3729001: that notice names the opponent and their rank.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
-import { MATCH_FOUND_STATUS } from "../net/liveGame.ts";
+import { setReducedMotion } from "../test/setup.ts";
+import { MATCH_FOUND_STATUS, useLiveGame } from "../net/liveGame.ts";
+import { __resetWalletForTests } from "../economy/wallet.ts";
+import JlorePill, { jlorePillTestid } from "../economy/JlorePill.tsx";
+import type { AbandonableGame } from "../net/abandon.ts";
+import type { Account } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { settle } from "../test/settle.ts";
 import { refusal, signIn, stubServer, type Reply } from "../test/stubServer.ts";
+import type { MeResponse } from "../net/api.ts";
 import { GameBanner, LiveGameBanner, OpponentLine, QueueFound, gameBannerTestid } from "./GameBanner.tsx";
 
 vi.mock("../net/navigate.ts", async (importOriginal) => {
@@ -104,9 +110,186 @@ describe("R765 the menus' game banner", () => {
       practiceResume: "practice-resume",
       live: "live-game-banner",
       rejoin: "live-game-rejoin",
+      abandon: "live-game-abandon",
+      abandonDialog: "live-game-abandon-dialog",
+      abandonConfirm: "live-game-abandon-confirm",
+      abandonCancel: "live-game-abandon-cancel",
+      abandonFailed: "live-game-abandon-failed",
       queueFound: "queue-found",
       queueFoundOpponent: "queue-found-opponent",
     });
+  });
+});
+
+describe("R5381000 Abandon beside Rejoin", () => {
+  const MATCH = { kind: "match", id: "m-1", path: paths.match("m-1") } as const;
+  const SERIES = { kind: "series", id: "s-1", path: paths.series("s-1") } as const;
+
+  it("R5381000 a match's and a series' banner offer Abandon before Rejoin; a co-op game's keeps Rejoin alone", () => {
+    const { rerender } = render(<LiveGameBanner game={MATCH} abandon={vi.fn()} />);
+    const abandon = screen.getByTestId(gameBannerTestid.abandon);
+    expect(abandon.tagName).toBe("BUTTON");
+    expect(abandon).toHaveTextContent("Abandon");
+    expect(abandon.compareDocumentPosition(screen.getByTestId(gameBannerTestid.rejoin)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    rerender(<LiveGameBanner game={SERIES} abandon={vi.fn()} />);
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toBeInTheDocument();
+    rerender(<LiveGameBanner game={{ kind: "duos", id: "d-1", path: paths.duos("d-1") }} abandon={vi.fn()} />);
+    expect(screen.queryByTestId(gameBannerTestid.abandon)).toBeNull();
+    expect(screen.getByTestId(gameBannerTestid.rejoin)).toBeInTheDocument();
+  });
+
+  it("R5381000 Abandon asks first, Stay is the default, and Stay sends nothing and gives Abandon the focus back", () => {
+    const abandon = vi.fn(() => Promise.resolve());
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    // A press focuses the button it presses, as a browser's click or a keyboard's Enter does.
+    screen.getByTestId(gameBannerTestid.abandon).focus();
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    const dialog = screen.getByTestId(gameBannerTestid.abandonDialog);
+    expect(dialog).toHaveTextContent("Abandon this game?");
+    expect(dialog).toHaveTextContent("You concede it, and your opponent wins.");
+    expect(screen.getByTestId(gameBannerTestid.abandonCancel)).toHaveFocus();
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonCancel));
+    expect(screen.queryByTestId(gameBannerTestid.abandonDialog)).toBeNull();
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toHaveFocus();
+    expect(abandon).not.toHaveBeenCalled();
+  });
+
+  it("R5381000 confirmed, it gives the game up, waits for the server, and the banner goes", async () => {
+    let finish: () => void = () => undefined;
+    const abandon = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = () => {
+            resolve();
+          };
+        }),
+    );
+    render(<LiveGameBanner game={SERIES} abandon={abandon} />);
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    expect(screen.getByTestId(gameBannerTestid.abandonDialog)).toHaveTextContent("Abandon this series?");
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
+    expect(abandon).toHaveBeenCalledWith(SERIES);
+    const waiting = screen.getByTestId(gameBannerTestid.abandon);
+    expect(waiting).toBeDisabled();
+    expect(waiting).toHaveAttribute("aria-busy", "true");
+    expect(waiting).toHaveTextContent("Abandoning…");
+    finish();
+    await waitFor(() => {
+      expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+    });
+  });
+
+  it("R5381000 when it could not be given up the banner stays, with Rejoin, and says the game is still on", async () => {
+    const abandon = vi.fn(() => Promise.reject(new Error("The server did not end the match in time.")));
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
+    const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
+    expect(failed).toHaveAttribute("role", "alert");
+    expect(failed).toHaveTextContent("It could not be abandoned, and it is still on.");
+    expect(screen.getByTestId(gameBannerTestid.rejoin)).toHaveAttribute("href", "/match/m-1");
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toBeEnabled();
+  });
+});
+
+describe("R5489000 Abandon pays onto the menus", () => {
+  const TOKEN = "tok-5489";
+
+  /** The balance the stubbed server holds; a test moves it to say what the next read answers. */
+  let balance = 120;
+
+  function me(currentMatchId: string | null): MeResponse {
+    return {
+      profile: { id: "p1", status: "active" },
+      needsInviteCode: false,
+      emailVerified: true,
+      currentMatchId,
+      email: "player@example.com",
+    };
+  }
+
+  /** The menus as the test holds them: the live-game hook feeding the banner, beside the Jlore pill. */
+  function Menus({
+    answer,
+    abandon,
+  }: {
+    answer: MeResponse;
+    abandon: (game: AbandonableGame) => Promise<void>;
+  }) {
+    const account: Account = { kind: "ready", token: TOKEN, me: answer };
+    const game = useLiveGame(account);
+    return (
+      <>
+        <LiveGameBanner game={game} abandon={abandon} />
+        <JlorePill />
+      </>
+    );
+  }
+
+  function serve() {
+    signIn(TOKEN);
+    return stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore: balance } };
+      return undefined;
+    });
+  }
+
+  beforeEach(() => {
+    balance = 120;
+    setReducedMotion(true);
+    __resetWalletForTests();
+  });
+
+  afterEach(() => {
+    setReducedMotion(false);
+  });
+
+  it("R5489000 confirmed Abandon whose next account read names no game shows the new pill balance with no navigation", async () => {
+    const server = serve();
+    const abandon = vi.fn(() => Promise.resolve());
+    const { rerender } = render(<Menus answer={me("m-1")} abandon={abandon} />);
+    expect(await screen.findByTestId(jlorePillTestid)).toHaveTextContent("120");
+    expect(screen.getByTestId(gameBannerTestid.live)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
+    await waitFor(() => {
+      expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+    });
+
+    // The gate's read after `announceAccountChange()` no longer names the match: it paid.
+    balance = 175;
+    rerender(<Menus answer={me(null)} abandon={abandon} />);
+    await waitFor(() => {
+      expect(screen.getByTestId(jlorePillTestid)).toHaveTextContent("175");
+    });
+    expect(server.to("GET", "/api/wallet")).toHaveLength(2);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("R5489000 a failed Abandon announces nothing", async () => {
+    serve();
+    const abandon = vi.fn(() => Promise.reject(new Error("The server did not end the match in time.")));
+    render(<Menus answer={me("m-1")} abandon={abandon} />);
+    expect(await screen.findByTestId(jlorePillTestid)).toBeInTheDocument();
+
+    let announced = 0;
+    const onChanged = (): void => {
+      announced += 1;
+    };
+    window.addEventListener("jackioh:wallet-changed", onChanged);
+    try {
+      fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+      fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
+      expect(await screen.findByTestId(gameBannerTestid.abandonFailed)).toHaveTextContent(
+        "It could not be abandoned, and it is still on.",
+      );
+      await settle();
+      expect(announced).toBe(0);
+    } finally {
+      window.removeEventListener("jackioh:wallet-changed", onChanged);
+    }
+    expect(screen.getByTestId(gameBannerTestid.rejoin)).toHaveAttribute("href", "/match/m-1");
   });
 });
 

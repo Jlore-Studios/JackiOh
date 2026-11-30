@@ -614,7 +614,7 @@ describe("R2784000 the per-set effects tables", () => {
     }
   });
 
-  it("R5264500 the Felinors vs Humans table draws shared motifs only, and each Plagiarized reprint takes its Infinite Assault original's entry but a signature's", () => {
+  it("R5264500 R5382009 the Felinors vs Humans table draws shared motifs only, and each Plagiarized reprint takes its Infinite Assault original's entry but a signature's and Spark Plug's", () => {
     const fvh = [...FX_CARD_TABLE].filter(([defId]) => CATALOG[defId]?.set === "Felinors vs Humans");
     expect(fvh).toHaveLength(232);
     for (const [defId, entry] of fvh) {
@@ -625,11 +625,15 @@ describe("R2784000 the per-set effects tables", () => {
     const reprints = fvh.filter(([defId]) => CATALOG[defId]?.name.startsWith("Plagiarized: ") === true);
     expect(reprints).toHaveLength(82);
     const signatures: string[] = [];
+    // R5382009: Plagiarized: Spark Plug gains its mana as it attacks since issue #5382, where its original dies for
+    // it, so it draws no Death.
+    const changed = ["felinorsvshumans-116"];
     for (const [defId, entry] of reprints) {
       const source = original.get(CATALOG[defId]?.name.slice("Plagiarized: ".length));
       if (source === undefined) throw new Error(`${defId} names no Infinite Assault card`);
       const theirs = FX_CARD_TABLE.get(source);
-      if (isSignature(theirs)) signatures.push(defId);
+      if (changed.includes(defId)) expect(entry.kind, defId).toBe("none");
+      else if (isSignature(theirs)) signatures.push(defId);
       else expect(entry, `${defId} as ${source}`).toEqual(theirs);
     }
     // Ego Death, Bastion.exe, Eternal Return, Loopback and Model Collapse: their originals' recipes and boots are theirs alone.

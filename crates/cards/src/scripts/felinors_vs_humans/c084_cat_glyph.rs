@@ -1,5 +1,5 @@
-//! SPEC §8.14 FvH #84 𓃠 ((2) Unit, Felinor, Common, 1/1 → 2/2), a card of the held Felinors vs Humans set
-//! (R5235000). Its name is the Egyptian cat hieroglyph, U+130E0, so its slug is `cat_glyph` (FV1).
+//! SPEC §8.14 FvH #84 𓃠 ((2) Unit, Felinor, Common, 3/1 → 6/2; 1/1 → 2/2 until issue #5482, card data), a
+//! card of the Felinors vs Humans set (R5235000). Its name is the Egyptian cat hieroglyph, U+130E0, so its slug is `cat_glyph` (FV1).
 //!   Base:    "Reborn\nDeath: Gain {jade} Jade." (jade 1)
 //!   Radiant: "Flashback, Reborn\nDeath: Gain {jade} Jade." (jade 1)
 //!

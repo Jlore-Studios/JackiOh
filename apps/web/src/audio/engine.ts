@@ -1,4 +1,4 @@
-// The Web Audio engine (docs/polish/2-sound.md, "engine.ts"; B1–B11, B46–B53), created inside a user
+// The Web Audio engine (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "engine.ts"; B1–B11, B46–B53), created inside a user
 // gesture for autoplay. Music ducks under voice and selected effects (R631); voice ducks effects and lane
 // cues pan (R669). Nothing is scheduled on an inactive context: its frozen clock would start every cue on
 // resume. `setBusy(true)` holds background voice work outside animation bursts (B58), avoiding R82's
@@ -1213,7 +1213,11 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       };
     },
     musicOutput: () => (ctx === null || buses === null || disposed ? null : { context: ctx, input: buses.music }),
-    sfxOutput: () => (ctx === null || buses === null || disposed ? null : { context: ctx, input: buses.sfx }),
+    // R3332002, R4512000: the effects bus is closed while the page is hidden, as every effect and voice is.
+    sfxOutput: () =>
+      ctx === null || buses === null || disposed || visibility() === "hidden"
+        ? null
+        : { context: ctx, input: buses.sfx },
     // R4512000: the crowd bus is closed while the page is hidden, as effects and voices are.
     crowdOutput: () =>
       ctx === null || buses === null || disposed || visibility() === "hidden"

@@ -1,16 +1,20 @@
 //! S #114 Arctic Citadel (SPEC §8.10 row 114): (4) Unit, Human, Epic, 4/4 → 8/8, of the Stinkyscape set.
-//!   Base:    "Cry: Fuse every card in your exile into this."
-//!   Radiant: "Cry: Fuse every card in both exiles into this."
-//! Engine: Cry (R1): `fuse_cards` (R77, R102): every card in its controller's exile pile, oldest first,
-//! fused into this card in one Fuse, this card kept: summed stats, the union of keywords, the scripts
-//! concatenated, its cost R77's. The exiled cards cease to exist (R77), the exile counter unchanged (R55).
-//! An empty exile, nothing. The Radiant face reads both exiles, its controller's first.
+//!   Base:    "Cry: Fuse {cards|random card|random cards} in your exile into this." (cards 5)
+//!   Radiant: "Cry: Fuse {cards|random card|random cards} in both exiles into this." (cards 5)
+//! Engine: Cry (R1): `fuse_cards` (R77, R102): since issue #5382 (R5382001) the declared `cards` of the cards in
+//! its controller's exile pile (the Radiant face: both exiles, its controller's first), drawn at random inside
+//! the effect (`ingredient_count`) and kept oldest first, fused into this card in one Fuse, this card kept:
+//! summed stats, the union of keywords, the scripts concatenated, its cost R77's; with that many or fewer
+//! there, every one of them, with no draw. The exiled cards cease to exist (R77), the exile counter unchanged
+//! (R55). An empty exile, nothing. Through v0.7.0 it fused every card there (`script_before_5382`, R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-114";
 
-fn citadel(both: bool) -> Script {
+/// One face: `both` reads both exiles; `every` fuses every card there, as through v0.7.0, else the declared
+/// `cards` at random (R5382001).
+fn citadel(both: bool, every: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let Some(me) = ctx.self_.as_ref().map(|me| me.id.clone()) else {
@@ -31,6 +35,7 @@ fn citadel(both: bool) -> Script {
             vec![fuse_cards(FuseCardsArgs {
                 instance_ids: Some(ingredients),
                 target_instance_id: Some(me),
+                ingredient_count: (!every).then(|| param(&*ctx, "cards")),
                 ..FuseCardsArgs::default()
             })]
         })),
@@ -40,8 +45,17 @@ fn citadel(both: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: citadel(false),
-        radiant: citadel(true),
+        base: citadel(false, false),
+        radiant: citadel(true, false),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, which fused every exiled card (issue #5382). `KEPT_SCRIPTS` folds those
+/// replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: citadel(false, true),
+        radiant: citadel(true, true),
     }
 }
 
@@ -60,7 +74,12 @@ mod tests {
     const FILLER: &str = "core-005";
 
     fn exiles(radiant: bool, mine: Value, theirs: Value) -> Scenario {
+        seeded("s114", radiant, mine, theirs)
+    }
+
+    fn seeded(seed: &str, radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
+            "seed": seed,
             "p1": {
                 "hand": [{ "def": ID, "radiant": radiant }, FILLER],
                 "exile": mine,
@@ -94,6 +113,25 @@ mod tests {
         assert_eq!(me.def_id, ID);
         s.expect_stats(&me, json!({ "attack": 4, "health": 4 }));
         assert_eq!(s.pile(P2, "exile").len(), 1);
+    }
+
+    /// R5382001: with more than `cards` (5) there, five of them, drawn at random, are fused and the rest stay.
+    #[test]
+    fn r5382001_with_more_than_five_it_fuses_five_and_the_rest_stay() {
+        let exiled = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, TIMMY]);
+        let mut seen_timmy = [false; 2];
+        for seed in 0..20 {
+            let mut s = seeded(&format!("s114-five-{seed}"), false, exiled.clone(), json!([MENACE]));
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(s.pile(P1, "exile").len(), 2, "two of the seven stay");
+            let fused = citadel(&s);
+            let timmy_in = unit_has(s.state(), &fused, KeywordKind::FirstStrike);
+            seen_timmy[usize::from(timmy_in)] = true;
+            // Citadel 4, then five of the six Mr. Vanillas (4 each) and Tempo Timmy (3).
+            let attack = if timmy_in { 4 + 4 * 4 + 3 } else { 4 + 5 * 4 };
+            assert_eq!(s.stats(&fused).attack, attack, "seed {seed}");
+        }
+        assert_eq!(seen_timmy, [true, true], "the draw varies");
     }
 
     #[test]

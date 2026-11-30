@@ -1,13 +1,13 @@
 // Which music the page plays (SPEC §10.11 "Music", R631): the menu theme on every screen without a
 // board (`appAudio.ts` holds it), and the newest mounted board's music (`useGameAudio`) otherwise. A
 // card's intro (R1350) is the newest board's alone too: an older board asks for none, and a board that
-// leaves cuts the one it started (R1351). So is a card's sting cut from it (R3332002).
+// leaves cuts the one it started (R1351), and the sting it started too (R3332002).
 
 import { getMusicPlayer, type MusicRequest } from "./music.ts";
 import type { MusicSink } from "./musicDirector.ts";
 import { MENU_TRACK } from "./musicData.ts";
 
-type Claim = { request: MusicRequest | null; intro: boolean };
+type Claim = { request: MusicRequest | null; intro: boolean; sting: boolean };
 
 let menuHolders = 0;
 const claims: Claim[] = [];
@@ -57,7 +57,7 @@ export function holdMenuMusic(): () => void {
 
 /** A mounted board's way to the music; `leave()` hands it back. */
 export function enterGameMusic(): MusicSink & { leave(): void } {
-  const claim: Claim = { request: null, intro: false };
+  const claim: Claim = { request: null, intro: false, sting: false };
   claims.push(claim);
   const holds = (): boolean => claims[claims.length - 1] === claim;
   return {
@@ -72,7 +72,14 @@ export function enterGameMusic(): MusicSink & { leave(): void } {
     },
     playSting(id) {
       // R3332002: an older board stings no more than it plays intros.
-      if (holds()) getMusicPlayer().playSting(id);
+      if (!holds()) return;
+      claim.sting = true;
+      getMusicPlayer().playSting(id);
+    },
+    stopSting() {
+      if (!holds() || !claim.sting) return;
+      claim.sting = false;
+      getMusicPlayer().stopSting();
     },
     stopIntro() {
       if (!holds() || !claim.intro) return;
@@ -91,7 +98,10 @@ export function enterGameMusic(): MusicSink & { leave(): void } {
     leave() {
       const at = claims.indexOf(claim);
       if (at < 0) return;
-      if (holds() && claim.intro) getMusicPlayer().stopIntro();
+      if (holds()) {
+        if (claim.intro) getMusicPlayer().stopIntro();
+        if (claim.sting) getMusicPlayer().stopSting();
+      }
       claims.splice(at, 1);
       scheduleApply();
     },

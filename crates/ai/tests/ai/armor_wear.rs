@@ -6,6 +6,9 @@
 //! `reduce` in the order the walk reads it, and the hero damage the engine deals is the read. `GREEDY_EVAL`
 //! reads every board as before.
 //!
+//! R5310000, #5310: the reply's and the move order's price of a hit on a hero (`face_value`) wears the Armor
+//! too, so a hit the Armor takes whole is worth the wear and the reply chips at an armored hero hit by hit.
+//!
 //! The units are the testkit's `stand-in` bodies, so a balance patch cannot move them, Mr. Vanilla (Core #8)
 //! to draw, and Going Long (Core #84), face up in the AI's backrow: an aura of Armor 2 on the AI's hero.
 
@@ -317,4 +320,33 @@ fn r5228000_a_hero_immune_to_damage_wears_nothing() {
 fn r5228000_the_flag_is_on_in_ai_eval_and_off_in_greedy_eval() {
     const { assert!(AI_EVAL.armor_wear_read) };
     const { assert!(!GREEDY_EVAL.armor_wear_read) };
+}
+
+/// R5310000: the AI at 20 with Armor 3 of its own passes into four ready 3/3s. Each hit wears the Armor, so the
+/// reply's price of a hit the Armor takes whole is the wear, more than nothing: it attacks the hero four times,
+/// 0 + 1 + 2 + 3, and ends its turn with the AI at 14 and no Armor, as the engine deals it, where it ranked no
+/// attack and ended its turn at 20 and 3.
+#[test]
+fn r5310000_the_reply_chips_at_an_armored_hero_hit_by_hit() {
+    let s = board(
+        "ai-armor-wear-reply",
+        json!({ "health": 20, "armor": 3 }),
+        json!({ "field": field(&ATTACKERS) }),
+    );
+    let passed = act(&s, AI, ActionBody::EndTurn);
+    let reply = simulate_reply(
+        &passed,
+        AI,
+        &create_node_counter(AI_BUDGET.nodes, None),
+        &hidden_card_ids(&passed, AI),
+        Prices::NONE,
+    )
+    .expect("a reply");
+    assert_eq!(reply.players[AI].hero.health, 14);
+    assert_eq!(reply.players[AI].hero.armor, 0);
+    assert_eq!(reply.active, AI);
+
+    let after = at_hero(&passed, &ATTACKERS);
+    assert_eq!(after.players[AI].hero.health, 14);
+    assert_eq!(after.players[AI].hero.armor, 0);
 }

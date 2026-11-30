@@ -146,7 +146,7 @@ Artifacts start at level 1, and a shop raises them, at `RUN_LEVEL_TICKETS` times
 
 Max HP is `RUN_MAX_HP`, plus the run's own permanent changes (each won fight's `RUN_WIN_MAX_HP` ([[§15.6]], [[R3584000]]), each campfire's `RUN_CAMPFIRE_MAX_HP` ([[§15.8]]) and each event option's `max_hp` ([[§15.8]], [[R3584001]])), plus the max-HP effects. A rise heals by the rise, and HP never stays above the max.
 
-**Fight effects** (a Combat artifact's): more cards in the opening hand, or Armor the hero starts each fight with ([[R2922000]]).
+**Fight effects** (a Combat artifact's): more cards in the opening hand, or Armor the hero starts each fight with ([[R2922000]]), which wears with each hit it meets ([[R5183000]]): Thick Skin gives 3 a level and the Crown 6 ([[R5243000]]).
 
 No run holds an artifact twice. Every roll (reward, chest, event, shop) deals a Combat or Economic artifact that is neither Unobtainable nor held, and a boss drop already held is replaced by another ([[§15.7]], [[R3286000]]).
 
@@ -194,7 +194,7 @@ A mini-boss always drops its content's artifact, or else one of `RUN_MINI_BOSS_D
 
 A win of any kind adds `RUN_WIN_MAX_HP` to the max for the rest of the run, then refills HP to the new max, whatever the hero's final health was ([[R3584000]]). Any other end but a void drops HP to zero and ends the run. A fight a Glitch voids never happened ([[R679]]): it reports nothing, and the run, its HP as it was, deals it again fresh from the same seed ([[R4852000]]).
 
-**Curses and Combat artifacts** change the two handicaps after the tier's row ([[R2922001]]). Each curse taken changes the enemy's once: more hero health, more opening cards, or more crystals every turn, bonus and cap together ([[R181]]). Each Combat artifact held changes the human's once per level: more opening cards ([[R182]]) or starting Armor ([[R2922000]]). A negative amount counts as none, and an enemy's own artifacts change nothing. The placeholders' numbers are strawmen ([[§15.13]]).
+**Curses and Combat artifacts** change the two handicaps after the tier's row ([[R2922001]]). Each curse taken changes the enemy's once: more hero health, more opening cards, or more crystals every turn, bonus and cap together ([[R181]]). Each Combat artifact held changes the human's once per level: more opening cards ([[R182]]) or starting Armor ([[R2922000]], [[R5243000]]). A negative amount counts as none, and an enemy's own artifacts change nothing. The placeholders' numbers are strawmen ([[§15.13]]).
 
 ### 15.7 After a fight
 

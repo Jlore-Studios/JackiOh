@@ -517,8 +517,8 @@ impl<'a> AuraTable<'a> {
 }
 
 /// §6.1: a unit's keywords are "computed as a set per unit", so a keyword two sources give is had once
-/// and the view hands the client one entry for it (§10.8). Armor sums across its sources (§10.4) and
-/// Lucky X stacks, so every entry of theirs is kept.
+/// and the view hands the client one entry for it (§10.8). Armor sums across its sources (§10.4), Lucky X
+/// stacks and a granted Durability adds to the card's (R5359004), so every entry of theirs is kept.
 fn as_set(keywords: &[Keyword]) -> Vec<Keyword> {
     let mut seen: Vec<KeywordKind> = Vec::new();
     keywords
@@ -526,7 +526,7 @@ fn as_set(keywords: &[Keyword]) -> Vec<Keyword> {
         .filter(|keyword| {
             let kind = keyword.kind();
             // B5 E6: Spell Damage is numbered too, and sums across its sources like Armor; R5236020:
-            // so does Unlucky. R5236000: Durability counts once, a fused card's first entry its one counter.
+            // so does Unlucky; R5359004: and Durability, its entries summed into the card's one counter.
             if crate::tuning::sums_across_sources(kind) || kind == KeywordKind::SpellDamage {
                 return true;
             }

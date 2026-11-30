@@ -1,19 +1,18 @@
 //! SPEC §8.12 S+ #124 Sei, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
 //! 5/12
-//! **Tribute 2**
+//! **Tribute 1**
 //! **Ranged**
-//! **Taunt**
 //! **Armor 5**
 //! **Activate 1:** Deal 2 **Pierce Cleave** damage
 //! \~\~\~
 //! 10/24
-//! **Tribute 2**
+//! **Tribute 1**
 //! **Ranged**
-//! **Taunt**
 //! **Armor 10**
 //! **Activate 2:** Deal 2 **Pierce Cleave** damage
 //!
-//! Tribute 2 is the script's `tribute` (R101). R3560008: the Activate aims at one declared enemy
+//! Tribute 1 (Tribute 2 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
+//! `tribute` (R101). R3560008: the Activate aims at one declared enemy
 //! Unit (R1862000); Pierce is `ignoreArmor`, Cleave the same hit on each Unit beside it (R346).
 //! Once a turn on the base face, twice on the Radiant face (R384).
 
@@ -24,8 +23,10 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-124";
 
-/// "Tribute 2" (R101).
-const TRIBUTE: i32 = 2;
+/// "Tribute 1" (R101).
+const TRIBUTE: i32 = 1;
+/// "Tribute 2", through v0.7.0 (issue #5382).
+const TRIBUTE_BEFORE_5382: i32 = 2;
 
 /// "Activate 1" on the base face.
 const USES: i32 = 1;
@@ -57,10 +58,10 @@ fn shot(ctx: &EffectContext<'_>) -> Vec<Effect> {
     hits
 }
 
-fn sei(uses: i32) -> Script {
+fn sei(uses: i32, tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         activations: vec![ActivationDecl {
@@ -84,8 +85,16 @@ fn sei(uses: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: sei(USES),
-        radiant: sei(RADIANT_USES),
+        base: sei(USES, TRIBUTE),
+        radiant: sei(RADIANT_USES, TRIBUTE),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, Tribute 2 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: sei(USES, TRIBUTE_BEFORE_5382),
+        radiant: sei(RADIANT_USES, TRIBUTE_BEFORE_5382),
     }
 }
 

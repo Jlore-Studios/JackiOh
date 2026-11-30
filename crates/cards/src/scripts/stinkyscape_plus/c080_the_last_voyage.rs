@@ -2,7 +2,7 @@
 //! Launch; R3539000–R3539002): (4) Spell, Terminus, Mythic.
 //!   Base:    "Exile your hand, deck and board, Dormant cards included. Summon {starships|random
 //!            Terminus Starship|random Terminus Starships}. They can't be launched by hand. Launch a
-//!            random one now and at the end of each of your turns after this one."
+//!            random one now and at the start of each of your turns."
 //!   Radiant: "Exile your hand, deck and board and your opponent's board, Dormant cards included.
 //!            Summon … They can't be launched by hand. Launch a random one now and at the end of each
 //!            of your turns."
@@ -17,6 +17,10 @@
 //! Issue #4783 gave the base face its launch at once back and has its end-of-turn launches begin at the
 //! end of its caster's next turn, not the turn it is cast on (R4783030); `script_v0_6_13h` keeps the
 //! base face after v0.6.9n through v0.6.13h, which launched none at once and one at the end of the cast turn.
+//! Issue #5482 (Felinors vs Humans Balance Changes II, R5482002) moved the base face's rest-of-game launch
+//! to the start of each of its caster's turns, from the next on, beside its launch at once; the Radiant
+//! face's stays at the end of each, the turn it is cast on included. `script_before_5482` keeps the base
+//! face of issue #4783 through issue #5482 for those replays.
 //! Issue #4440 moved the launch from the start of each of its caster's turns from the next on to the end
 //! of each; `script_v0_6_9n` keeps the start for the replays of v0.6.9n and before. Issue #4154 took the
 //! base face's launch at once out; `script_v0_6_6h` keeps it for the replays of v0.6.6h and before
@@ -132,15 +136,17 @@ pub fn terminus_hull() -> CardScripts {
 
 /// The badge its caster carries for the rest of the game, since issue #4440.
 const BADGE: &str = "End of turn: Launch a random Terminus Starship.";
-/// The badge through v0.6.9n, when the launch came at the start of each of its caster's turns.
+/// The badge of a launch at the start of each of its caster's turns: the base face's since issue #5482
+/// (R5482002), and both faces' through v0.6.9n.
 const BADGE_V0_6_9G: &str = "Start of turn: Launch a random Terminus Starship.";
 
 /// R4783030: the key of the turn the base face was cast on, carried in its rest-of-game launch's data.
 const CAST_TURN: &str = "castTurn";
 
-/// When the rest-of-game launch comes: at the end of each of its caster's turns (since issue #4440), at
-/// the end of each after the turn it is cast on (the base face since issue #4783, R4783030), or at the
-/// start of each from the next on (through v0.6.9n).
+/// When the rest-of-game launch comes: at the end of each of its caster's turns (the Radiant face since
+/// issue #4440), at the end of each after the turn it is cast on (the base face from issue #4783 through
+/// issue #5482, R4783030), or at the start of each from the next on (both faces through v0.6.9n, and the
+/// base face since issue #5482, R5482002).
 #[derive(Clone, Copy)]
 enum Launches {
     EndOfTurn,
@@ -206,6 +212,17 @@ fn voyage(
 
 pub fn script() -> CardScripts {
     CardScripts {
+        // R5482002: the base face launches one now and one at the start of each of its caster's turns.
+        base: voyage(false, true, Launches::StartOfTurn, blueprints),
+        radiant: voyage(true, true, Launches::EndOfTurn, blueprints),
+    }
+}
+
+/// R767000: after v0.6.13h through issue #5482 the base face launched one at once and one at the end of
+/// each of its caster's turns after the turn it was cast on (issue #4783, R4783030). `KEPT_SCRIPTS` folds
+/// those replays under it.
+pub fn script_before_5482() -> CardScripts {
+    CardScripts {
         base: voyage(false, true, Launches::EndOfLaterTurns, blueprints),
         radiant: voyage(true, true, Launches::EndOfTurn, blueprints),
     }
@@ -253,7 +270,7 @@ pub fn script_v0_6_4c() -> CardScripts {
     }
 }
 
-// S+ #80 The Last Voyage — SPEC §8.12 row S+ #80 (R3539000–R3539002).
+// S+ #80 The Last Voyage — SPEC §8.12 row S+ #80 (R3539000–R3539002, R5482002).
 /// R3539001: the shared proof of the ten Terminus Starships, run from each token's file: a ship
 /// summoned holding `pieces` is Dormant, sealed against a launch by hand, and Radiant holding
 /// Radiant pieces on its Radiant face.
@@ -298,7 +315,10 @@ pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
 
 #[cfg(test)]
 mod tests {
-    use super::{BADGE, ID, TERMINUS_STARSHIPS, blueprints, script_v0_6_6h, script_v0_6_9n, script_v0_6_13h};
+    use super::{
+        BADGE, BADGE_V0_6_9G, ID, TERMINUS_STARSHIPS, blueprints, script_before_5482, script_v0_6_6h, script_v0_6_9n,
+        script_v0_6_13h,
+    };
     use crate::built_starship;
     use jackioh_engine::testkit::*;
 
@@ -445,21 +465,41 @@ mod tests {
         })
     }
 
-    /// R4783030: since issue #4783 the base face launches one now and then one at the end of each of its
-    /// caster's turns after the one it is cast on, and none at the opponent's; its badge is the Radiant
-    /// face's.
+    /// R5482002: since issue #5482 the base face launches one now and then one at the start of each of its
+    /// caster's turns from the next on, and none at the opponent's or at any end of turn; its badge says so.
     #[test]
-    fn r4783030_the_base_face_launches_one_now_and_skips_the_end_of_the_turn_it_is_cast_on() {
+    fn r5482002_the_base_face_launches_one_now_and_one_at_the_start_of_each_of_its_casters_turns() {
         let (mut s, _, _, _, _, _, _) = voyaging(false);
         s.play(VOYAGE, json!({}));
         assert_eq!(launched_count(&s), 1, "one as it is cast");
-        assert_eq!(badge(&s), Some((BADGE.to_string(), Some(true))));
+        assert_eq!(badge(&s), Some((BADGE_V0_6_9G.to_string(), None)));
         s.end_turn();
-        assert_eq!(launched_count(&s), 1, "none at the end of the turn it was cast on");
+        assert_eq!(launched_count(&s), 1, "none at the end of the turn it was cast on, or at the opponent's start");
         s.end_turn();
-        assert_eq!(launched_count(&s), 1, "none at the opponent's end of turn, or at its caster's start");
+        assert_eq!(launched_count(&s), 2, "one at its caster's next start");
         s.end_turn();
-        assert_eq!(launched_count(&s), 2, "one at its caster's next end of turn");
+        assert_eq!(launched_count(&s), 2, "none at its caster's end of turn, or at the opponent's start");
+        s.end_turn();
+        assert_eq!(launched_count(&s), 3, "and another at its caster's start after that");
+    }
+
+    /// R767000, R4783030: from issue #4783 through issue #5482 the base face launched one now and then one at
+    /// the end of each of its caster's turns after the one it is cast on, and none at the opponent's; its
+    /// badge was the Radiant face's.
+    #[test]
+    fn r767000_r4783030_the_script_kept_from_before_issue_5482_skips_the_end_of_the_turn_it_is_cast_on() {
+        crate::under_kept(ID, script_before_5482(), || {
+            let (mut s, _, _, _, _, _, _) = voyaging(false);
+            s.play(VOYAGE, json!({}));
+            assert_eq!(launched_count(&s), 1, "one as it is cast");
+            assert_eq!(badge(&s), Some((BADGE.to_string(), Some(true))));
+            s.end_turn();
+            assert_eq!(launched_count(&s), 1, "none at the end of the turn it was cast on");
+            s.end_turn();
+            assert_eq!(launched_count(&s), 1, "none at the opponent's end of turn, or at its caster's start");
+            s.end_turn();
+            assert_eq!(launched_count(&s), 2, "one at its caster's next end of turn");
+        });
     }
 
     /// R4440053, R1861002: since issue #4440 the rest-of-game launch comes at the end of each of its

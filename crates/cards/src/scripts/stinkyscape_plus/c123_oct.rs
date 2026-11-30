@@ -1,6 +1,6 @@
 //! SPEC §8.12 S+ #123 Oct, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
 //! 4/16
-//! **Tribute 3**
+//! **Tribute 2**
 //! **Can’t attack**
 //! **Can’t defend**
 //! **Flying**
@@ -8,14 +8,15 @@
 //! **Aura:** The first 5 damage allies would take per turn is nullified *{5 left}*
 //! \~\~\~
 //! 8/32
-//! **Tribute 3**
+//! **Tribute 2**
 //! **Can’t attack**
 //! **Can’t defend**
 //! **Flying**
 //! **End of turn:** Heal all allies 16 hp
 //! The first 10 damage allies would take per turn is nullified *{10 left}*
 //!
-//! Tribute 3 is the script's `tribute` (R101); the pool is E6's per-turn damage pool
+//! Tribute 2 (Tribute 3 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
+//! `tribute` (R101); the pool is E6's per-turn damage pool
 //! (`StaticFlags.damage_pool`, R3550004), read through the declared `pool` (R386), after Armor. Issue #4292
 //! took the Radiant face's Armor 2, catalog data (R767000), so the pool soaks a hit's whole damage.
 
@@ -23,8 +24,10 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-123";
 
-/// "Tribute 3" (R101).
-const TRIBUTE: i32 = 3;
+/// "Tribute 2" (R101).
+const TRIBUTE: i32 = 2;
+/// "Tribute 3", through v0.7.0 (issue #5382).
+const TRIBUTE_BEFORE_5382: i32 = 3;
 
 /// "The first 5 damage allies would take per turn".
 const POOL: i32 = 5;
@@ -52,10 +55,10 @@ fn pool_preview() -> PreviewHook {
     })
 }
 
-fn face(pool: i32) -> Script {
+fn face(pool: i32, tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             damage_pool: Some(pool),
             ..StaticFlags::default()
         }),
@@ -88,8 +91,16 @@ fn face(pool: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(POOL),
-        radiant: face(RADIANT_POOL),
+        base: face(POOL, TRIBUTE),
+        radiant: face(RADIANT_POOL, TRIBUTE),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, Tribute 3 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: face(POOL, TRIBUTE_BEFORE_5382),
+        radiant: face(RADIANT_POOL, TRIBUTE_BEFORE_5382),
     }
 }
 
@@ -124,7 +135,7 @@ mod tests {
     }
 
     #[test]
-    fn tribute_3_is_paid() {
+    fn r5382005_tribute_2_is_paid() {
         for radiant in [false, true] {
             let mut s = in_hand(radiant);
             assert_eq!(
@@ -132,7 +143,7 @@ mod tests {
                 TRIBUTE,
                 "radiant {radiant}"
             );
-            let fodder: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
+            let fodder: Vec<String> = (1..=TRIBUTE).map(|lane| s.unit_at(P1, lane).id).collect();
             s.play(ID, json!({ "zone": 1, "tributes": fodder }));
             assert_eq!(s.unit_at(P1, 1).def_id, ID, "radiant {radiant}");
         }

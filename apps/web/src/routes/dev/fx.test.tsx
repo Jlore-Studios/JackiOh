@@ -86,7 +86,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // gallery plays 1033. R4596000: Bastion.exe, which was `none`, boots onto the board now: 1034. #4783:
     // Meltdown, whose only hook left is an attack's, which marks nothing, is `none` (R4783023): 1033.
     // R5264500: the held Felinors vs Humans set's 190 (its 232 entries less the 42 that are `none`): 1223.
-    expect(cards).toHaveLength(1223);
+    // R5382009: Plagiarized: Spark Plug's mana comes as it attacks, which takes no hook marker, so it is `none`: 1222.
+    expect(cards).toHaveLength(1222);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });

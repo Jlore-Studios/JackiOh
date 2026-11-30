@@ -1,4 +1,4 @@
-// Card sound data access (docs/polish/2-sound.md, "voiceData.ts"; R655, #4130).
+// Card sound data access (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "voiceData.ts"; R655, #4130).
 //
 // Pure lookup helpers for card audio tables. Tables load lazily in `soundTables.ts` through
 // `soundTablesLoader.ts`.
@@ -119,15 +119,6 @@ export function effectsFor(
     if (effect !== undefined) found.push({ name, effect });
   }
   return found;
-}
-
-/** R655: the hook's first effect, with its bank name, or null when the hook has none. */
-export function effectFor(
-  table: CardAudioTable,
-  defId: string,
-  hook: CardHook,
-): { name: string; effect: CardEffect } | null {
-  return effectsFor(table, defId, hook)[0] ?? null;
 }
 
 /** `emote-vanilla` -> `vanilla`; anything else -> itself (only emote keys carry the prefix). */

@@ -72,14 +72,17 @@ mod tests {
     /// Flesh, #153 Stimmycheck, #166 and #167 (the Scanning Probes) and #53, #57 and #61 (the Flaks, whose
     /// Radiant faces print Lucky 1, #2521); Training Grounds' #49 Reoccurring Dream (#2204), the snapshot of
     /// Core #23; and Stinkyscape+'s #20 B-Patch (it flips a coin), #25 Snom Bunny and #55 Thorium Reactor
-    /// (whose Radiant faces print Lucky 1, #3573); and Felinors vs Humans' #93 Twin Tyrant (#5222).
-    const SHIPPED_POOL: [&str; 26] = [
+    /// (whose Radiant faces print Lucky 1, #3573); and Felinors vs Humans' #93 Twin Tyrant (#5222); and since
+    /// #5382 Stinkyscape's #64 to #66, the Miners v3 to v5, which print Lucky.
+    const SHIPPED_POOL: [&str; 30] = [
         "core-004",
         "core-023",
         "classic-065",
         "classicplus-016",
         "classicplus-025",
         "classicplus-053",
+        // R5482001: C+ #54 Book of Books, Lucky 1 on its Radiant face since issue #5482.
+        "classicplus-054",
         "classicplus-065",
         "classicplus-066",
         "meditative-036",
@@ -89,6 +92,9 @@ mod tests {
         "stinkyscape-053",
         "stinkyscape-057",
         "stinkyscape-061",
+        "stinkyscape-064",
+        "stinkyscape-065",
+        "stinkyscape-066",
         "stinkyscape-077",
         "stinkyscape-112",
         "stinkyscape-145",

@@ -140,13 +140,14 @@ mod tests {
             }
 
             #[test]
-            fn r1221_the_tribute_query_holds_the_forty_three_shipped_tribute_cost_cards() {
+            fn r1221_the_tribute_query_holds_the_thirty_nine_shipped_tribute_cost_cards() {
                 crate::register_all();
                 // A pool that names no set draws from the sets that ship (R1420), as SPEC §8.8 row 88
                 // lists them, M #25 and #91, S #74, #80, #85, #86, #113 and #115 (#1884), S #96 (#3837),
                 // S #26 (#3996), M #7, S #18 and S #109 (#4154),
-                // TG #25 and #54 (Core #66's snapshot, #2204), S+ #21, #52, #72, #112 to #114, #117 to
-                // #119, #122 to #127, #130, #131, #159 and #160 (#3573), S+ #4 (#4440), S+ #7 (#4665) and FvH #2 and #40 (#5222). Turtinator's Tribute is an
+                // TG #25 and #54 (Core #66's snapshot, #2204), S+ #21, #52, #72, #113, #114, #118, #119,
+                // #122 to #127, #159 and #160 (#3573; S+ #112, #117, #130 and #131 ask none since #5382), S+ #4
+                // (#4440), S+ #7 (#4665) and FvH #2 and #40 (#5222). Turtinator's Tribute is an
                 // Activate's cost, not a play cost, M #97's Tribute buildings are tokens, and S+ #129's,
                 // #138's and #139's "Tribute" is the one a card they add has or lacks, so none of them is
                 // one of them.
@@ -188,10 +189,8 @@ mod tests {
                         "stinkyscapeplus-021",
                         "stinkyscapeplus-052",
                         "stinkyscapeplus-072",
-                        "stinkyscapeplus-112",
                         "stinkyscapeplus-113",
                         "stinkyscapeplus-114",
-                        "stinkyscapeplus-117",
                         "stinkyscapeplus-118",
                         "stinkyscapeplus-119",
                         "stinkyscapeplus-122",
@@ -200,8 +199,6 @@ mod tests {
                         "stinkyscapeplus-125",
                         "stinkyscapeplus-126",
                         "stinkyscapeplus-127",
-                        "stinkyscapeplus-130",
-                        "stinkyscapeplus-131",
                         "stinkyscapeplus-159",
                         "stinkyscapeplus-160",
                         "felinorsvshumans-002",

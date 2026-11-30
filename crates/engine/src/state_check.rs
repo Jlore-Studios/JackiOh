@@ -146,6 +146,9 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
             if let Some(card) = find_instance_mut(sink.state, &unit.id) {
                 card.marked_destroyed = Some(false);
             }
+            // R5432000: no later death of it is the mark's, in the fuzz monitor's run record.
+            #[cfg(feature = "testkit")]
+            crate::testkit::seams::forget_destroy_mark(sink, &unit.id);
             // R91: the event is §10.10's 90° turn, so a unit already in Attack Position reports none.
             if view.position != Position::Atk {
                 if let Some(card) = find_instance_mut(sink.state, &unit.id) {
@@ -190,6 +193,8 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
             if let Some(live_card) = find_instance_mut(sink.state, &card.id) {
                 live_card.marked_destroyed = Some(false);
             }
+            #[cfg(feature = "testkit")]
+            crate::testkit::seams::forget_destroy_mark(sink, &card.id);
         }
     }
 }
@@ -1179,6 +1184,15 @@ pub(crate) fn permanents_in_play(state: &GameState) -> Vec<CardInstance> {
 }
 
 pub fn state_check(sink: &mut EngineSink<'_>) {
+    // R5432000: what the check pushes is the game's, in the fuzz monitor's run record.
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    state_check_now(sink);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::StateCheck);
+}
+
+fn state_check_now(sink: &mut EngineSink<'_>) {
     // R3925000: at the loop cap the check collects the dead with their text off.
     if crate::loop_cap::capped(sink) {
         capped_check(sink);
@@ -1229,6 +1243,15 @@ pub fn state_check(sink: &mut EngineSink<'_>) {
                 .collect()
         };
         if !tributes.is_empty() {
+            // R5453000: I18 learns each Tribute that held (testkit::seams).
+            #[cfg(feature = "testkit")]
+            for card in &tributes {
+                crate::testkit::seams::record_hook_run(
+                    sink,
+                    &card.id,
+                    crate::testkit::seams::HookRunKind::TributeWhen,
+                );
+            }
             sacrifice_together(sink, &tributes);
             if sink.state.result.is_some() || sink.state.pending.is_some() {
                 return;

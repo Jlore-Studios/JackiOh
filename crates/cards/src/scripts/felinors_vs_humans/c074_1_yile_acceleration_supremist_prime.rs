@@ -1,4 +1,4 @@
-//! FvH #74.1 Yile, Acceleration Supremist Prime (SPEC §8.14 row 74.1): (2) Unit, Human, Prime, Acclaimed,
+//! FvH #74.1 Yile, Acceleration Supremacist Prime (SPEC §8.14 row 74.1): (2) Unit, Human, Prime, Acclaimed,
 //! Token (printed Mythic), 9/5 → 18/10; the card FvH #74's Death shuffles in. Built by S08 (#5258).
 //!   Base:    "Cry: Overload ({mana}). Discover 2 Human Units and 2 Felinor Units. Fuse the four and add
 //!            the result to your hand. It costs ({setCost})." — mana 4, setCost 2
@@ -107,7 +107,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #74.1 Yile, Acceleration Supremist Prime — SPEC §8.14 row 74.1.
+// FvH #74.1 Yile, Acceleration Supremacist Prime — SPEC §8.14 row 74.1.
 #[cfg(test)]
 mod tests {
     use super::*;

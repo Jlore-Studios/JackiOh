@@ -92,7 +92,7 @@ The tavern home alone may be two screens tall (#1576). e2e spec `46` visits ever
 size and fails when the page is taller or wider than its allowance.
 
 Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/MenuShell.tsx`,
-`docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
+`https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
 board's (`isBoardPath`), the series screen and the dev screens. The shell draws the screen's column, then its
 navigation, Home, Play, Collection, Shop and Friends, in one place on every menu: a rail with labels at 1025
 px and wider, the same rail with icons alone from 601 to 1024 px, a tab bar at the foot of the window at 600
@@ -309,8 +309,8 @@ opens, and a card opens its inspect detail at `/almanac?card=<id>`. Presentation
 `subscribeTouchOnly` for `TOUCH_ONLY_QUERY`. `shortcuts/Kbd.tsx` draws them: `useShortcutHints`,
 `Kbd` (one keycap) and `ShortcutHint` (a sentence around some, `t("Focus the card, then press {keys} to inspect")`).
 They show in the hover preview of a card (`keyHint` on `useInspectTrigger`, "Focus the card, then press I to inspect"),
-in the Undo, Redo and replay step and turn buttons' tooltips, in the command menu (Enter on the
-selected entry, a legend of its keys) and in the site footer (Ctrl/⌘+K). A touch-only device
+in the Undo, Redo and replay step and turn buttons' tooltips and in the command menu (Enter on the
+selected entry, a legend of its keys); the site footer names none (R5373000). A touch-only device
 (`(hover: none) and (pointer: coarse)`) shows no hint, though `aria-keyshortcuts` stays. A widget's
 own keys (Enter, Space, Escape in a dialog) are unhinted, and no hint adds a key:
 `shortcuts/shortcuts.test.tsx`'s `BOARD_KEY_HANDLERS` freezes the key handlers of the board's sources,
@@ -610,6 +610,8 @@ generated `.d.ts`, so run one of them (or the script) once first.
 `frameBudgets.ts` names every budget and duration (CLAUDE.md rule 9), `frameStats.ts` the pure
 summarize-and-judge the e2e spec shares. The probe itself runs as e2e spec 50
 (`pnpm --dir e2e probe:frames`).
+`layerBudgets.ts` names how many animations one looping effect may run, a portrait, a keyword treatment and a
+mark's aura each (issue #5391, R5391000); `perf/layerBudgets.test.tsx` holds each to it.
 
 Both deployed builds are `production` mode, so neither serves the dev-only routes; `build:staging`
 puts `.env.staging` in the build's environment (`node --env-file`), where Vite never overwrites a
@@ -624,6 +626,10 @@ styles and requests (`connect-src` names it beside Supabase). `scripts/check-pro
 
 The tests share their support in `src/test/`: `setup.ts` patches jsdom's gaps (`matchMedia`,
 `scrollTo` and a `PointerEvent` that keeps `pointerType`) and loads the engine before any test file;
+`lazyTables.ts` holds `installLazyTablesForTests`, which installs every lazily loaded table (the Chinese
+card tables, the scene tables, the cosmetic offers and the sound-effect recipes): `setup.ts` awaits it before
+any test file loads, and the component specs' support (`e2e/support/component.tsx`) awaits it before any spec
+loads, so a table the client starts loading lazily is added there once (#5437);
 `fixtures.ts` holds the fixture `PlayerView`s; `stubServer.ts` the stubbed `fetch`, `must` and sign-in;
 `settle.ts` the one wait for the page to settle, whose depth (`ticks`, `macrotasks`) and fake-timer
 mode (`advance`, `runAllTimers`) are named options; `history.ts` the browser's Back and Forward
@@ -644,7 +650,7 @@ browser and exposes `window.__jackioh = { state, dispatch, seed, … }` whenever
 `import.meta.env.MODE !== "production"`, which is what the Cypress specs drive (BUILD M5-T3).
 
 `/dev/fx` (`routes/dev/fx.tsx`, development only, as `/dev/hotseat`) is the card-animation gallery
-(R2784000, `docs/polish/9-card-animations.md`): over the fixture board it plays any drawn motif
+(R2784000, `https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`): over the fixture board it plays any drawn motif
 (`fx/motifs/`) in any flavor's palette or sub-look (#2792) at any gallery scale, and every entry of its set's
 effects table (`fx/cards/<set>.json5`, #2793, #2796, #2798, #2799, R2794000) other than `none` (`galleryPlayOf`): a cast,
 a cry, a card recipe or Flourish (over its fixture, `RECIPE_FIXTURES` in `fx/motifs/gallery.ts`), a set piece or an aura

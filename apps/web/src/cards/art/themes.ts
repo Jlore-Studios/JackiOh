@@ -1,4 +1,4 @@
-// Card art (docs/polish/6-cards.md, Surface A): themes select palette, emblem and motes; type
+// Card art (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface A): themes select palette, emblem and motes; type
 // selects composition. Presentation only (CLAUDE.md rule 7).
 //
 // R503: Book, Pancake and AI tag themes override Token.

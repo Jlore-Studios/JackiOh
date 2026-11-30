@@ -7,11 +7,11 @@
 //! a zone's point is its center. The caster chooses any zone (`choose_cell`, B5 E18). The unit square
 //! mapped through the Jacobian of F at that point, J = [[2x, −1], [y, x]], with its corner at the zone,
 //! is the parallelogram of the points (x, y) + s·(2x, y) + t·(−1, x), s and t in 0 to 1, edges included
-//! (`covers`; at (1, −2) J is singular and it is a segment). Each unit zone whose point lies in it, open
-//! and not Locked, gets one random Starship Piece Unit (`query::starship_pieces()`, R1878000, narrowed to
-//! Units as S #26's is, so S #131 Spacerace Stimulus, a Field Trap, is never one) summoned
-//! for the player whose zone it is (`summon_random`: no Cry, R1; R387), the caster's zones first, each
-//! lane upward.
+//! (`covers`; at (1, −2) J is singular and it is a segment). Each unit zone whose point lies in it, empty,
+//! Locked or not (R5380002; until issue #5380 a Locked one was passed by), gets one random Starship Piece
+//! Unit (`query::starship_pieces()`, R1878000, narrowed to Units as S #26's is, so S #131 Spacerace
+//! Stimulus, a Field Trap, is never one) summoned for the player whose zone it is (`summon_random`: no
+//! Cry, R1; R387), the caster's zones first, each lane upward.
 
 use jackioh_engine::prelude::*;
 
@@ -57,10 +57,10 @@ fn covers(corner: (i32, i32), point: (i32, i32)) -> bool {
     on_line && (ab.min(0)..=aa + ab.max(0)).contains(&along)
 }
 
-/// R1877000: the unit zones a choice of `chosen` covers that take a piece now (open zones are
-/// `summon_random`'s to find; a Locked one is passed by), the caster's first, each lane upward; on the
-/// Radiant face only the caster's.
-fn piece_zones(ctx: &EffectContext<'_>, chosen: &ZoneRef, radiant: bool) -> Vec<ZoneRef> {
+/// R1877000: the unit zones a choice of `chosen` covers (empty ones are `summon_random`'s to find, a
+/// Locked one among them, R5380002; the kept script's `skip_locked` passes it by), the caster's first,
+/// each lane upward; on the Radiant face only the caster's.
+fn piece_zones(ctx: &EffectContext<'_>, chosen: &ZoneRef, radiant: bool, skip_locked: bool) -> Vec<ZoneRef> {
     let caster = ctx.controller;
     let corner = point_of(caster, chosen);
     let mut sides = vec![caster];
@@ -76,11 +76,12 @@ fn piece_zones(ctx: &EffectContext<'_>, chosen: &ZoneRef, radiant: bool) -> Vec<
                 lane,
             })
         })
-        .filter(|zone| covers(corner, point_of(caster, zone)) && !is_locked(&*ctx.state, zone))
+        .filter(|zone| covers(corner, point_of(caster, zone)))
+        .filter(|zone| !skip_locked || !is_locked(&*ctx.state, zone))
         .collect()
 }
 
-fn tricknology(radiant: bool) -> Script {
+fn tricknology(radiant: bool, skip_locked: bool) -> Script {
     Script {
         cry: Some(hook(|_ctx| {
             vec![choose_cell(json_as(
@@ -95,7 +96,7 @@ fn tricknology(radiant: bool) -> Script {
                 };
                 let mut query = crate::query::starship_pieces();
                 query.type_ = Some(OneOrMany::One(CardType::Unit));
-                piece_zones(&*ctx, &chosen, radiant)
+                piece_zones(&*ctx, &chosen, radiant, skip_locked)
                     .into_iter()
                     .map(|zone| {
                         summon_random(SummonRandomArgs {
@@ -119,8 +120,17 @@ fn tricknology(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: tricknology(false),
-        radiant: tricknology(true),
+        base: tricknology(false, false),
+        radiant: tricknology(true, false),
+    }
+}
+
+/// R767000: the scripts before issue #5380, a Locked zone passed by; `KEPT_SCRIPTS` folds those
+/// versions' replays under them.
+pub fn script_kept_5380() -> CardScripts {
+    CardScripts {
+        base: tricknology(false, true),
+        radiant: tricknology(true, true),
     }
 }
 
@@ -276,13 +286,15 @@ mod tests {
     }
 
     #[test]
-    fn r1877000_an_occupied_or_locked_zone_gets_none() {
+    fn r1877000_r5380002_an_occupied_zone_gets_none_and_a_locked_one_gets_its_piece() {
         crate::register_all();
         let mut s = board(false, "tricknology-full", json!([{ "def": VANILLA, "lane": 3 }]), json!([]));
-        lock_zone(s.state_mut(), ZoneRef { player: P2, row: Row::Units, lane: 4 });
+        let locked = ZoneRef { player: P2, row: Row::Units, lane: 4 };
+        lock_zone(s.state_mut(), locked);
         choose(&mut s, enemy_unit_lane(3));
         let places: Vec<(PlayerId, i32)> = summoned(&s).iter().map(|(player, lane, ..)| (*player, *lane)).collect();
-        assert_eq!(places, vec![(P1, 4), (P1, 5), (P2, 3), (P2, 5)]);
+        assert_eq!(places, vec![(P1, 4), (P1, 5), (P2, 3), (P2, 4), (P2, 5)]);
+        assert!(is_locked(s.state(), locked), "the Lock outlasts the piece");
     }
 
     #[test]

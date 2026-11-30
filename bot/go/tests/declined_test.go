@@ -39,15 +39,18 @@ func declinedPlanRunner(text string) *runner.FakeRunner {
 func TestDeclined_QueuedWorkThatWaitsForAnotherSubscriptionNoLongerStopsASurvey(t *testing.T) {
 	// By day only Muse is free, and a hard item needs a strong model: Muse has nothing it can
 	// start, so its lanes are spare (its four and the two it fills while gpt and agy are off: the
-	// night box's six), and once a tick has seen them it surveys, though the queue is not empty.
-	// Six spare lanes start a survey in each of the five areas (#4026), so the first takes a fifth
-	// of the ten suggestions' room.
+	// night box's six), though the queue is not empty. Muse's seat is medium, and a survey runs
+	// on Opus alone (#5337), so none starts there; forced, it does. Six spare lanes start a
+	// survey in each of the five areas (#4026), so the first takes a fifth of the ten
+	// suggestions' room.
 	h := ratingDayHarness(t, "muse")
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:hard"}})
 	look := plan.Peek_(h.ctx, false, nil, "auto")
 	assertEqual(t, []any{look.Work, look.Idle, look.Spare}, []any{false, true, 6})
 	testsupport.IdleFor(h.ctx, 0)
 	planned := plan.Make(h.ctx, false, nil, "auto", nil)
+	assertEqual(t, planned.Get("action"), "none")
+	planned = plan.Make(h.ctx, false, nil, "suggest", nil)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider"), planned.Get("count")},
 		[]any{"suggest", "muse", 2})
 }
@@ -93,6 +96,7 @@ func TestDeclined_AnUnfinishedSurveyGivesTheClockBack(t *testing.T) {
 
 func TestDeclined_ARejectVoteIsLogged(t *testing.T) {
 	h := newFlowHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(21, fakes.Issue{Title: "Patch v0.3.Y: shinier coins", Labels: []string{config.LabelSuggestion}})
 	flowAsk(h, 21, "reject", 61)
 	entries := declined.Entries(h.ctx.Store.Load())
@@ -104,6 +108,7 @@ func TestDeclined_ARejectVoteIsLogged(t *testing.T) {
 
 func TestDeclined_TheSurveyReadsEveryOneAndARepeatIsNotOpened(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll}) // every account's lanes spare
+	h.ctx.Cfg.AutoApprove.Votes = true                     // a test of people's votes, which #5483 turned off
 	// Closed by hand long ago (#777's way), and rejected by a vote.
 	h.gh.AddIssue(30, fakes.Issue{Title: "Architecture: a fuzz monitor for piles", State: "closed",
 		Labels: []string{config.LabelSuggestion}})
@@ -135,6 +140,7 @@ func TestDeclined_TheSurveyReadsEveryOneAndARepeatIsNotOpened(t *testing.T) {
 
 func TestDeclined_AnApprovedSuggestionTheBotCannotBuildIsLogged(t *testing.T) {
 	h := ratingDayHarness(t)
+	h.ctx.Cfg.AutoApprove.Votes = true // a test of people's votes, which #5483 turned off
 	h.gh.AddIssue(12, fakes.Issue{Title: "Night bot: tune the sweep", Labels: []string{config.LabelSuggestion}})
 	flowAsk(h, 12, "approve", 63)
 	h.night(declinedPlanRunner(ratingRatedPlan("medium", []string{"bot/harness/sweep.py"}, "")))

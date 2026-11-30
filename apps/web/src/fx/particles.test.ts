@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md, behaviors B23 to B26: the pooled particle system (S5).
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, behaviors B23 to B26: the pooled particle system (S5).
 // No canvas is needed: `inspect()`, `alive()`, `capacity()` and `stats()` are the observable surface.
 
 import { describe, expect, it, vi } from "vitest";

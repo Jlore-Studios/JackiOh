@@ -1,5 +1,5 @@
 //! What the AI's seat may know (R185, SPEC §9.9). Redacts hidden opponent information from
-//! `GameState` before determinization and search, preserving public history (docs/polish/3-ai.md).
+//! `GameState` before determinization and search, preserving public history (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md).
 
 use std::cmp::Ordering;
 
@@ -843,6 +843,14 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
             .and_then(|log| log.last_face_up_play.as_ref())
         {
             referenced.insert(record.def_id.clone());
+        }
+        // R5224000: the recursion log (R4589000) is public history too: no view carries it, but it holds
+        // only face-up plays and Unit deaths, which both seats are shown as they happen. Its Recursion
+        // cards summon and copy by the ids it keeps, a fused Unit's that died among them, so a
+        // definition it names stays though no card shows it.
+        if let Some(log) = &next.players[player].recursion {
+            referenced.extend(log.played.iter().map(|play| play.def_id.clone()));
+            referenced.extend(log.deaths.iter().map(|death| death.def_id.clone()));
         }
     }
     // A kept continuation runs by the definition it names (`Resume.defId`), which outlives its card: a

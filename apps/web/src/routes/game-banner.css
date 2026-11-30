@@ -50,8 +50,10 @@
 
 /* The way back: the tavern's gold call to action, sized for a notice rather than a screen. Its skin
    is `button-primary`'s (buttons.css); the extra element and classes outrank tavern.css's size rule
-   for `.tavern.app-shell button.button-primary`, on the practice menu and the landing alike. */
-.tavern section.game-banner > .game-banner__action.button-primary {
+   for `.tavern.app-shell button.button-primary`, on the practice menu and the landing alike.
+   R5381000: Abandon, before it, is the same size in `button-secondary`'s quieter skin. */
+.tavern section.game-banner > .game-banner__action.button-primary,
+.tavern section.game-banner > .game-banner__action.button-secondary {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -72,20 +74,38 @@
 }
 
 .tavern section.game-banner > .game-banner__action.button-primary:active,
-.tavern section.game-banner > .game-banner__action.button-primary:active:not(:disabled) {
+.tavern section.game-banner > .game-banner__action.button-primary:active:not(:disabled),
+.tavern section.game-banner > .game-banner__action.button-secondary:active:not(:disabled) {
   transform: translateY(2px);
 }
 
-.tavern section.game-banner > .game-banner__action.button-primary:focus-visible {
+.tavern section.game-banner > .game-banner__action.button-secondary:disabled {
+  cursor: progress;
+}
+
+.tavern section.game-banner > .game-banner__action.button-primary:focus-visible,
+.tavern section.game-banner > .game-banner__action.button-secondary:focus-visible {
   outline: 2px solid var(--tavern-gold-pale);
   outline-offset: 3px;
 }
 
-/* On a phone the way back takes the whole width under the words, an easy thumb target. */
+/* On a phone the way back takes the whole width under the words, an easy thumb target; with Abandon
+   beside it (R5381000), the two share that row. */
 @media (max-width: 600px) {
   .tavern section.game-banner > .game-banner__action.button-primary {
     flex: 1 1 100%;
   }
+
+  .tavern section.game-banner > .game-banner__action.button-secondary,
+  .tavern section.game-banner > .game-banner__action.button-secondary + .game-banner__action.button-primary {
+    flex: 1 1 0;
+  }
+}
+
+/* R5381000: the line Abandon leaves when the game could not be given up. */
+.tavern .game-banner .game-banner__failed {
+  color: var(--tavern-gold-pale);
+  font-weight: 700;
 }
 
 /* ---- "Match found!" over any screen ------------------------------------------------------ */

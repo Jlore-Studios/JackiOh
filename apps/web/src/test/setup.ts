@@ -3,7 +3,8 @@
 // (docs/v0.3.0/SURFACE.md §10.3) loads synchronously from the bytes `scripts/build-wasm.sh` (run by
 // `pretest`) writes, as jsdom cannot fetch a file URL, before any test file is imported. A test imports
 // from here the page-state switches (`setReducedMotion`, `setVisibility`, `resetVisibility`) and
-// `readSheet` (a stylesheet as text).
+// `readSheet` (a stylesheet as text). The lazily loaded tables install through `lazyTables.ts`, which the
+// component specs' support shares.
 
 import "@testing-library/jest-dom/vitest";
 import { existsSync, readFileSync } from "node:fs";
@@ -11,36 +12,18 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach } from "vitest";
 
-import { installSceneData } from "../cards/art/scene.ts";
-import { ALT_SCENE_RECIPES, drawFigure, SCENE_KIT, SCENE_RECIPES } from "../cards/art/sceneData.ts";
-import { setSfxForTests } from "../audio/sfxLoader.ts";
-import * as sfxRecipes from "../audio/sfx.ts";
-import { loadCardTables } from "../cards/chinese.ts";
-import { installCosmeticOffers } from "../cards/versions.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { loadWasmSync } from "../wasm/index.ts";
-import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
+import { installLazyTablesForTests } from "./lazyTables.ts";
 
 // A path, not `new URL(…, import.meta.url)`: Vite rewrites that into an asset URL against the page's
 // origin, which `readFileSync` refuses.
 loadWasmSync(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../wasm/pkg/jackioh_wasm_bg.wasm")));
 
-// #4180: the Chinese card tables load on demand in the client, but every test reads them as already
-// there, the way the engine module is: the setup awaits them before any test file is imported.
-await loadCardTables();
-
-// #4222: the scene tables load beside the engine module in the client, but every art test reads them
-// as already installed, the way the module is: the setup installs them before any test file imports.
-installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES });
-
-// #4714: the cosmetic offers load beside the scene tables in the client, but every test reads them as already
-// installed, the way the scene tables are.
-installCosmeticOffers(COSMETIC_OFFERS);
-
-// #4428: the sound-effect recipes load lazily in the client, but every test reads them as already
-// there, the way the scene tables are: the setup installs them before any test file imports. A test
-// that needs them missing (an early sound's skip) empties them itself with `deferSfxForTests()`.
-setSfxForTests(sfxRecipes);
+// The lazily loaded tables (the Chinese card tables, the scene tables, the cosmetic offers and the sound-effect
+// recipes) install right after the engine module, before any test file is imported. A test that needs one
+// missing empties it itself (`deferSfxForTests()`, `clearCosmeticOffersForTests()`, `resetCardTablesForTests()`).
+await installLazyTablesForTests();
 
 let reducedMotion = false;
 

@@ -147,8 +147,29 @@ fn owed_of<T: OwedHook>(data: &IndexMap<String, Value>) -> Option<T> {
 
 /// R113: `card`'s attack hook, run as `controller` with `facts` as its `ctx.data`; a question parks the
 /// rest beside `owed`. A split hook (`paused`) gets back only `exits_from` and `summoned`, as the five
-/// runners always did; `prompts::run_resume` restores more, which is left as it was (#3503).
+/// runners always did; `prompts::run_resume` restores more, which is left as it was (#3503). Under the
+/// testkit the run is first reported to the fuzz's I18 (R5453000), since no marker shows an attack hook
+/// (R2783000).
 fn run_engine_hook<T: OwedHook>(
+    sink: &mut EngineSink<'_>,
+    hook: Hook,
+    card: &CardInstance,
+    controller: PlayerId,
+    owed: &T,
+    facts: IndexMap<String, Value>,
+    paused: Option<PausedStep>,
+) -> crate::prompts::ListStatus {
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::record_hook_run(
+        sink,
+        &card.id,
+        crate::testkit::seams::HookRunKind::AttackHook(T::WORK),
+    );
+    run_engine_hook_unreported(sink, hook, card, controller, owed, facts, paused)
+}
+
+/// `run_engine_hook`'s run with no report, which Frenzy's own step takes alone (R3543003).
+fn run_engine_hook_unreported<T: OwedHook>(
     sink: &mut EngineSink<'_>,
     hook: Hook,
     card: &CardInstance,
@@ -1514,6 +1535,20 @@ pub(crate) fn force_attack_with(
     target: &AttackTarget,
     allies: bool,
 ) {
+    // R5432000: what an attack pushes is the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    force_attack_with_now(sink, attacker, target, allies);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn force_attack_with_now(
+    sink: &mut EngineSink<'_>,
+    attacker: &CardInstance,
+    target: &AttackTarget,
+    allies: bool,
+) {
     if sink.state.result.is_some() {
         return;
     }
@@ -1671,6 +1706,20 @@ pub fn force_attacks_on(
     target: &AttackTarget,
     since: Option<u32>,
 ) {
+    // R5432000: the attacks' events are the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    force_attacks_on_now(sink, attackers, target, since);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn force_attacks_on_now(
+    sink: &mut EngineSink<'_>,
+    attackers: &[CardInstance],
+    target: &AttackTarget,
+    since: Option<u32>,
+) {
     let since = since.unwrap_or_else(|| crate::stays::exit_mark(sink.state));
     for (at, attacker) in attackers.iter().enumerate() {
         if sink.state.result.is_some() {
@@ -1808,6 +1857,21 @@ pub fn force_attacks_random(
     times: i32,
     since: Option<u32>,
 ) {
+    // R5432000: the attacks' events are the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    force_attacks_random_now(sink, attacker, among, times, since);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn force_attacks_random_now(
+    sink: &mut EngineSink<'_>,
+    attacker: &CardInstance,
+    among: AttackAmong,
+    times: i32,
+    since: Option<u32>,
+) {
     let since = since.unwrap_or_else(|| crate::stays::exit_mark(sink.state));
     let mut made = 0;
     while made < times {
@@ -1877,6 +1941,15 @@ pub fn run_owed_forced_random(sink: &mut EngineSink<'_>, item: &WorkItem) {
 /// compulsion with the one change R173 never allows elsewhere. A hero never strikes back (§4.3), the
 /// combat has its own state check, and the unit restrictions still hold.
 pub fn force_attack_own_hero(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
+    // R5432000: the attack's events are the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    force_attack_own_hero_now(sink, attacker);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn force_attack_own_hero_now(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
     if sink.state.result.is_some() {
         return;
     }
@@ -1908,6 +1981,15 @@ pub fn force_attack_own_hero(sink: &mut EngineSink<'_>, attacker: &CardInstance)
 /// on the field (`active_units_of`, active player's first; none beneath a Stack, R13, nor carried,
 /// R446), never a hero. Each is its own combat and state check; a question owes the rest (R113).
 pub fn run_melee(sink: &mut EngineSink<'_>, attacks: i32) {
+    // R5432000: the melee's attacks are the game's, in the fuzz monitor's run record (R4508002).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    run_melee_now(sink, attacks);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+}
+
+fn run_melee_now(sink: &mut EngineSink<'_>, attacks: i32) {
     let mut left = attacks;
     while left > 0 {
         if sink.state.result.is_some() {
@@ -2536,6 +2618,8 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
     if hook.is_none() && !frenzy {
         return;
     }
+    // R5453000: a step running Frenzy's "may attack again" alone runs no text of the card's.
+    let own_text = hook.is_some();
     // R2285001, R2396000 (above): an "After this attacks" for a gone attacker does nothing and owes no
     // check; a "Whenever this attacks" runs as the snapshot it fought with, as `run_after_attacked` runs
     // a dead defender; a Reborn body is not it, so it runs once.
@@ -2578,7 +2662,11 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
         }
         effects
     });
-    let status = run_engine_hook(sink, hook, &self_card, controller, &judged, data, paused);
+    let status = if own_text {
+        run_engine_hook(sink, hook, &self_card, controller, &judged, data, paused)
+    } else {
+        run_engine_hook_unreported(sink, hook, &self_card, controller, &judged, data, paused)
+    };
     match status {
         crate::prompts::ListStatus::Done => crate::state_check::state_check(sink),
         // The hook's last effect asked: the hook is done, and the check after it waits for the answer.

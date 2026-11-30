@@ -25,6 +25,7 @@ function recordingPlayer(): MusicPlayer & { requests: MusicRequest[] } {
     playIntro: () => undefined,
     stopIntro: () => undefined,
     playSting: () => undefined,
+    stopSting: () => undefined,
     preloadIntros: () => undefined,
     intro: () => null,
     resetResume: () => undefined,

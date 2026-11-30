@@ -95,6 +95,11 @@ pub struct FuseCardsArgs {
     /// library card ceases to exist, so its id never reaches a view.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub random_ingredient: Option<crate::effects::card_scope::CardScope>,
+    /// R5382001 (Stinkyscape #114 Arctic Citadel's "Fuse 5 random cards in your exile into this"): only
+    /// this many of the ingredients that resolve go in, drawn at random inside `apply` and kept in the
+    /// order given; every one of them, with no draw, when they are this many or fewer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ingredient_count: Option<i32>,
 }
 
 /// §6.3 Fuse per R77, wrapped. Cards that already exist (`instanceIds`, #85) go in before definitions
@@ -129,6 +134,17 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
         for def_id in args.def_ids.iter().flatten() {
             let phantom = phantom_ingredient(ctx, def_id, args.to_hand);
             ingredients.push(phantom);
+        }
+        // R5382001: a count draws which of them go in, from the match rng inside `apply` (§10.7).
+        if let Some(count) = args.ingredient_count {
+            let keep = usize::try_from(count).unwrap_or(0);
+            if ingredients.len() > keep {
+                let mut picked: Vec<usize> =
+                    ctx.sink.rng.shuffle(&(0..ingredients.len()).collect::<Vec<_>>());
+                picked.truncate(keep);
+                picked.sort_unstable();
+                ingredients = picked.into_iter().map(|at| ingredients[at].clone()).collect();
+            }
         }
 
         let target_ids: Vec<String> = match (&args.target_instance_ids, &args.target_instance_id) {

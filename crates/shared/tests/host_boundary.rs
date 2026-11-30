@@ -174,7 +174,8 @@ fn the_rematch_calls_are_the_books_functions() {
     let seen = call(
         json!({ "call": "seen", "book": second["book"], "matchId": "m1", "seat": "p1", "now": NOW + 3 }),
     );
-    assert_eq!(seen["seen"]["matchId"], "g2");
+    // R5296000: no id until the host's `made`.
+    assert_eq!(seen["seen"]["matchId"], Value::Null);
     let released = call(json!({
         "call": "release", "book": seen["book"], "matchId": "m1",
         "generation": second["outcome"]["generation"],
@@ -183,6 +184,33 @@ fn the_rematch_calls_are_the_books_functions() {
         call(json!({ "call": "sweep", "book": released["book"], "now": NOW + 2_000_000, "live": [] }));
     assert_eq!(swept["removed"], 1);
     let _ = PlayerId::P1;
+}
+
+/// R5296000: `made` is how a host publishes the game a claimed pair's create made.
+#[test]
+fn r5296000_made_is_the_boundary_call_that_publishes_a_claimed_game() {
+    let book = serde_json::to_value(jackioh_shared::host::rematch::RematchBook::default()).expect("book");
+    let first = call(json!({
+        "call": "offer", "book": book, "matchId": "m1", "finishedAt": NOW, "seat": "p1", "stakes": 1,
+        "lean": Value::Null, "now": NOW + 1, "newMatchId": "g1",
+    }));
+    let second = call(json!({
+        "call": "offer", "book": first["book"], "matchId": "m1", "finishedAt": NOW, "seat": "p2", "stakes": 1,
+        "lean": Value::Null, "now": NOW + 2, "newMatchId": "g2",
+    }));
+    assert_eq!(second["outcome"]["outcome"], "claimed");
+    let midway = call(
+        json!({ "call": "seen", "book": second["book"], "matchId": "m1", "seat": "p2", "now": NOW + 3 }),
+    );
+    assert_eq!(midway["seen"]["matchId"], Value::Null);
+    let made = call(json!({
+        "call": "made", "book": midway["book"], "matchId": "m1",
+        "generation": second["outcome"]["generation"], "id": "g2",
+    }));
+    assert_eq!(made["answer"], "book");
+    let seen =
+        call(json!({ "call": "seen", "book": made["book"], "matchId": "m1", "seat": "p2", "now": NOW + 4 }));
+    assert_eq!(seen["seen"]["matchId"], "g2");
 }
 
 #[test]

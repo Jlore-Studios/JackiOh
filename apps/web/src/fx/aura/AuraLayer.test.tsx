@@ -13,7 +13,7 @@ import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts"
 import { parseFxCardTable } from "../cards/tables.ts";
 import { AURA_FADE_IN_MS, AURA_FADE_OUT_MS, AURA_PARTICLE_SHARE, FX_PARTICLE_CAP_MOBILE } from "../constants.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../settings.ts";
-import { resetShedForTests, setShedLevel, setShedPointer } from "../shed.ts";
+import { resetShedForTests, setShedLevel, setShedPointer, SHED_AURAS, SHED_FULL } from "../shed.ts";
 import type { FxSurface } from "../surface.ts";
 import type { FxBox, FxFrameSource, FxVisibility } from "../types.ts";
 import AuraLayer, { AURA_CANVAS_TESTID, AURA_LAYER_TESTID, type AuraSeams } from "./AuraLayer.tsx";
@@ -431,7 +431,7 @@ describe("R3337003 an Anomaly's backdrop", () => {
 });
 
 describe("R3351000 the living game's shared shed order", () => {
-  it("R3351000 at shed stage 2 the auras far from the pointer halve their motes and the one under it keeps them", () => {
+  it("R3351000 at the far auras stage the auras far from the pointer halve their motes and the one under it keeps them", () => {
     resetIds();
     resetShedForTests();
     // Two auras in different boxes: the zone aura near, the side aura far.
@@ -444,9 +444,9 @@ describe("R3351000 the living game's shared shed order", () => {
     expect(m.auras()).toHaveLength(2);
     // Each aura draws its whole budget of 24 motes (AURA_MOTES_PER_AURA at normal intensity).
     expect(m.layer()).toHaveAttribute("data-aura-motes", "48");
-    // Shed to stage 2 with the pointer over the zone aura: the side aura halves.
+    // Shed to the far auras stage with the pointer over the zone aura: the side aura halves.
     act(() => {
-      setShedLevel(2);
+      setShedLevel(SHED_AURAS);
       setShedPointer({ x: 50, y: 50 });
     });
     expect(m.layer()).toHaveAttribute("data-aura-motes", "36");
@@ -457,12 +457,12 @@ describe("R3351000 the living game's shared shed order", () => {
     expect(m.layer()).toHaveAttribute("data-aura-motes", "24");
     // Recovery draws whole again.
     act(() => {
-      setShedLevel(0);
+      setShedLevel(SHED_FULL);
     });
     expect(m.layer()).toHaveAttribute("data-aura-motes", "48");
   });
 
-  it("R3351000 pointer moves below stage 2 re-render and re-measure nothing", () => {
+  it("R3351000 pointer moves below the far auras stage re-render and re-measure nothing", () => {
     resetIds();
     resetShedForTests();
     // Two auras in different boxes: the zone aura near, the side aura far.
@@ -507,7 +507,7 @@ describe("R3351000 the living game's shared shed order", () => {
     };
     const m = mount(board([field("p1", "core-014")], [field("p2", "classic-042")]), fx);
     act(() => {
-      setShedLevel(2);
+      setShedLevel(SHED_AURAS);
       setShedPointer({ x: 50, y: 50 });
     });
     expect(m.layer()).toHaveAttribute("data-aura-motes", "36");
@@ -545,7 +545,7 @@ describe("R3351000 the living game's shared shed order", () => {
     fx.seams.measure = () => box;
     const m = mount(board([field("p1", "core-014")], [field("p2", "classic-042")]), fx);
     act(() => {
-      setShedLevel(2);
+      setShedLevel(SHED_AURAS);
       setShedPointer({ x: 50, y: 50 });
     });
     expect(m.layer()).toHaveAttribute("data-aura-motes", "48");

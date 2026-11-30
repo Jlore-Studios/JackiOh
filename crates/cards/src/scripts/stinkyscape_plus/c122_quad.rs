@@ -1,19 +1,20 @@
 //! SPEC §8.12 S+ #122 Quad, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 3/12
-//! **Tribute 2**
+//! 3/9 (3/12 until issue #5482)
+//! **Tribute 1**
 //! **Can’t attack**
 //! **Can’t defend**
 //! **Flying**
 //! **End of turn:** Heal all allies 3 hp and deal 3 damage to all enemies
 //! \~\~\~
-//! 6/24
-//! **Tribute 2**
+//! 6/18 (6/24 until issue #5482)
+//! **Tribute 1**
 //! **Can’t attack**
 //! **Can’t defend**
 //! **Flying**
 //! **End of turn:** Heal all allies 6 hp and deal 6 damage to all enemies
 //!
-//! Tribute 2 is the script's `tribute` (R101, R366); the other keywords are catalog data. Issue #4285 cut
+//! Tribute 1 (Tribute 2 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
+//! `tribute` (R101, R366); the other keywords are catalog data. Issue #4285 cut
 //! `heal` 6 → 3 (Radiant 12 → 6) and took the Radiant face's Armor 2, both catalog data (R767000).
 //! End of turn (R62) heals first (R1860003), then damages (R1862001).
 
@@ -21,13 +22,15 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-122";
 
-/// "Tribute 2" (R101).
-const TRIBUTE: i32 = 2;
+/// "Tribute 1" (R101).
+const TRIBUTE: i32 = 1;
+/// "Tribute 2", through v0.7.0 (issue #5382).
+const TRIBUTE_BEFORE_5382: i32 = 2;
 
-fn face() -> Script {
+fn face(tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         end_of_turn: Some(hook(|ctx| {
@@ -64,8 +67,16 @@ fn face() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(),
-        radiant: face(),
+        base: face(TRIBUTE),
+        radiant: face(TRIBUTE),
+    }
+}
+
+/// R767000: the scripts through v0.7.0, Tribute 2 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5382() -> CardScripts {
+    CardScripts {
+        base: face(TRIBUTE_BEFORE_5382),
+        radiant: face(TRIBUTE_BEFORE_5382),
     }
 }
 

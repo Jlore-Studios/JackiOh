@@ -11,7 +11,7 @@ import type { CardMark } from "@jackioh/shared";
 
 import { Icon } from "../icons/Icon.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
-import { MARK_MOTES, markColorOf, markWords, paletteFor, type MarkColor } from "./marks.ts";
+import { MARK_MOTE_PHASES, MARK_MOTES, markColorOf, markWords, paletteFor, type MarkColor } from "./marks.ts";
 import "./marks.css";
 
 /** The aura's testid: `marks-<instanceId>` (never `card-…`, so no board selector resolves to it). */
@@ -24,14 +24,21 @@ function paletteStyle(color: string): CSSProperties {
   return { "--mark-rim": palette.rim, "--mark-core": palette.core, "--mark-glow": palette.glow } as CSSProperties;
 }
 
-/** The corruption aura over the card: the vignette, the crackling edge and the drifting motes (marks.css). */
+/** The corruption aura over the card: the vignette, the crackling edge and the drifting motes, which drift in
+ * `MARK_MOTE_PHASES` groups, one animated layer each (marks.css, R5391000). */
 function MarkAura(): ReactElement {
   return (
     <span className="card-marks__aura" aria-hidden="true">
       <span className="card-marks__vignette" />
       <span className="card-marks__edge" />
-      {Array.from({ length: MARK_MOTES }, (_unused, index) => (
-        <span key={index} className="card-marks__mote" data-mote={index} />
+      {Array.from({ length: MARK_MOTE_PHASES }, (_unused, phase) => (
+        <span key={phase} className="card-marks__motes" data-phase={phase}>
+          {Array.from({ length: MARK_MOTES }, (_mote, index) => index)
+            .filter((index) => index % MARK_MOTE_PHASES === phase)
+            .map((index) => (
+              <span key={index} className="card-marks__mote" data-mote={index} />
+            ))}
+        </span>
       ))}
     </span>
   );

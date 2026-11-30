@@ -47,7 +47,8 @@
       "enabled": true,
       "wait_hours": 0,
       "per_day": 0,
-      "window": 100
+      "window": 100,
+      "votes": false
     },
     "priorities": {
       "fuzz": "low",

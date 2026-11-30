@@ -515,6 +515,10 @@ type Pool struct {
 	// 5-hour cap in force when a run starts (`LanesAt`). nil: every subscription has its own
 	// `lanes` (Squishy's pool).
 	LanesByCap *LanesByCap // default: None
+	// RunCosts is `run_costs` (#5337): what each kind of run spends of a 5-hour window on the
+	// subscriptions it matches, so a run starts only where its window can hold it (`Unfit`) and a
+	// survey only on what no work would use (`Excess`). nil: `start_headroom` alone, as before.
+	RunCosts *RunCosts // default: None
 }
 
 // provider is self.providers.get(provider_id).

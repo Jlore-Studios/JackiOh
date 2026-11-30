@@ -40,6 +40,9 @@ import {
   IMMERSIVE_TILT_RANGE_DEG,
   IMMERSIVE_TILT_REST_DEG,
   MINION_ART_FOOT_SHARE,
+  MOTION_LOOP_COSTS,
+  MOTION_LOOP_MAX,
+  MOTION_LOOP_SHED_MAX,
   NAME_TIER_MAX,
   OUT_OF_FRAME_SUBJECT_PCT,
   OUT_OF_FRAME_SUBJECT_SINK_PCT,
@@ -90,6 +93,24 @@ describe("cards constants", () => {
     expect(ART_NEAR_MARGIN_PX).toBe(600);
     expect(ART_DWELL_MS).toBe(150);
     expect(COSMETIC_FOIL_ANIMATED_MAX).toBe(6);
+    expect(MOTION_LOOP_MAX).toBe(16);
+    // R5390000: the loops stage keeps some decorations moving: fewer than the whole budget, more than none (the still stage's).
+    expect(MOTION_LOOP_SHED_MAX).toBe(8);
+    expect(MOTION_LOOP_SHED_MAX).toBeGreaterThan(0);
+    expect(MOTION_LOOP_SHED_MAX).toBeLessThan(MOTION_LOOP_MAX);
+    expect(MOTION_LOOP_COSTS).toEqual({
+      glow: 1,
+      shield: 1,
+      aura: 2,
+      spent: 1,
+      sick: 1,
+      mythicHand: 1,
+      faceDown: 2,
+      veil: 1,
+      countered: 2,
+      dormant: 2,
+      portraitBreath: 1,
+    });
   });
 
   it("pins the finish, Extended and Out-of-frame numbers", () => {
