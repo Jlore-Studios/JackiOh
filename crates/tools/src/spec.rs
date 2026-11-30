@@ -42,7 +42,8 @@
 //! 7's and rule 8's markers (#133). `index` rewrites `spec/INDEX.md` from the notes and `spec/CARDS.md`
 //! from the catalog and its named pools (`spec_cards.rs`, #3804); `fold` files each pending
 //! paragraph under `spec/history/<n>.md`, after what its issue has there already, deletes it from
-//! `spec/pending/` and runs `index` (`spec-fold.yml`, on `main` daily).
+//! `spec/pending/`, rewrites every history note a line for each fold (R5325000) and runs `index`
+//! (`spec-fold.yml`, on `main` daily).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -1863,6 +1864,243 @@ fn filed(history: &str, paragraphs: &str) -> String {
     out
 }
 
+/// One fold in `spec/history/<n>.md`'s short form (R5325000): an issue, the day it was folded for
+/// (or, with no date in its paragraph, the patch it names) and the rulings it filed, as inclusive
+/// spans of numbers (`[[R1010000]] to [[R1010002]]`).
+#[derive(Debug, Clone, PartialEq)]
+struct Fold {
+    issue: u64,
+    when: String,
+    spans: Vec<(u64, u64)>,
+}
+
+/// A `[[R<n>]]` at the start of `s`: `n` and what follows it.
+fn ruling_link(s: &str) -> Option<(u64, &str)> {
+    let rest = s.strip_prefix("[[R")?;
+    let (digits, after) = rest.split_once("]]")?;
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some((digits.parse().ok()?, after))
+}
+
+/// The rulings a paragraph's header opens with: one link, or links joined by `to` (a range), `and`
+/// or commas.
+fn leading_spans(header: &str) -> Option<Vec<(u64, u64)>> {
+    let (first, mut rest) = ruling_link(header)?;
+    let mut spans = vec![(first, first)];
+    loop {
+        if let Some((last, after)) = rest.strip_prefix(" to ").and_then(ruling_link) {
+            let span = spans.last_mut()?;
+            if last < span.1 {
+                return None;
+            }
+            span.1 = last;
+            rest = after;
+            continue;
+        }
+        let joined = [", and ", ", ", " and "]
+            .iter()
+            .find_map(|joiner| rest.strip_prefix(joiner).and_then(ruling_link));
+        match joined {
+            Some((n, after)) => {
+                spans.push((n, n));
+                rest = after;
+            }
+            None => return Some(spans),
+        }
+    }
+}
+
+/// The fold a §11 paragraph is, when it is of the form `**[[R<n>]] <title> (issue #<n>, <date>)**: …`
+/// (what the notes of `history/` close their header with) and both ends of every span have a ruling
+/// note under `root`; `None` for any other text, which stays as written.
+fn paragraph_fold(root: &Path, paragraph: &str) -> Option<Fold> {
+    let header = paragraph.strip_prefix("**")?;
+    let header = &header[..header.find("**")?];
+    let spans = leading_spans(header)?;
+    let inner = header[header.rfind("(issue #")? + "(issue #".len()..].strip_suffix(')')?;
+    if inner.contains(['(', ')', ';']) {
+        return None;
+    }
+    let mut parts = inner.split(", ");
+    let issue: u64 = parts.next()?.parse().ok()?;
+    let rest: Vec<&str> = parts.collect();
+    let is_date = |part: &str| {
+        part.len() == 10
+            && part.bytes().enumerate().all(|(i, b)| {
+                if i == 4 || i == 7 {
+                    b == b'-'
+                } else {
+                    b.is_ascii_digit()
+                }
+            })
+    };
+    let when = rest
+        .iter()
+        .find(|part| is_date(part))
+        .map_or_else(|| rest.join(", "), |date| (*date).to_string());
+    let noted = |n: u64| {
+        root.join("spec")
+            .join("rulings")
+            .join(format!("R{n:04}.md"))
+            .is_file()
+    };
+    spans
+        .iter()
+        .all(|&(a, b)| noted(a) && noted(b))
+        .then_some(Fold { issue, when, spans })
+}
+
+/// `[[R1]] to [[R3]], [[R5]]`: the spans as the short form writes them.
+fn render_spans(spans: &[(u64, u64)]) -> String {
+    spans
+        .iter()
+        .map(|&(a, b)| {
+            if a == b {
+                format!("[[R{a}]]")
+            } else {
+                format!("[[R{a}]] to [[R{b}]]")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn render_fold(fold: &Fold) -> String {
+    let when = if fold.when.is_empty() {
+        String::new()
+    } else {
+        format!(", {}", fold.when)
+    };
+    format!("Issue #{}{when}: {}", fold.issue, render_spans(&fold.spans))
+}
+
+/// A line `render_fold` wrote, read back (what keeps `normalized` idempotent).
+fn line_fold(line: &str) -> Option<Fold> {
+    let rest = line.strip_prefix("Issue #")?;
+    let (head, mut text) = rest.split_once(": ")?;
+    let (issue, when) = match head.split_once(", ") {
+        Some((issue, when)) => (issue, when.to_string()),
+        None => (head, String::new()),
+    };
+    let mut spans = Vec::new();
+    loop {
+        let (a, after) = ruling_link(text)?;
+        let (b, after) = after
+            .strip_prefix(" to ")
+            .and_then(ruling_link)
+            .unwrap_or((a, after));
+        spans.push((a, b));
+        match after.strip_prefix(", ") {
+            Some(next) => text = next,
+            None if after.is_empty() => break,
+            None => return None,
+        }
+    }
+    Some(Fold {
+        issue: issue.parse().ok()?,
+        when,
+        spans,
+    })
+}
+
+/// `folds` with each fold that follows another of the same issue and day joined to it, and a span
+/// that starts where the one before it ends joined to that.
+fn merged(folds: Vec<Fold>) -> Vec<Fold> {
+    let mut out: Vec<Fold> = Vec::new();
+    for fold in folds {
+        match out.last_mut() {
+            Some(last) if last.issue == fold.issue && last.when == fold.when => {
+                for span in fold.spans {
+                    match last.spans.last_mut() {
+                        Some(end) if span.0 == end.1 + 1 => end.1 = span.1,
+                        Some(end) if span.0 >= end.0 && span.1 <= end.1 => {}
+                        _ => last.spans.push(span),
+                    }
+                }
+            }
+            _ => out.push(fold),
+        }
+    }
+    out
+}
+
+/// A history note with every §11 paragraph that is a fold (`paragraph_fold`) as one line of the short
+/// form (R5325000), the lines of one issue and day joined; every other block (a paragraph that is
+/// not of that form, a heading, a list) as it was. The note itself when nothing in it changes, so a
+/// note already short comes back byte for byte.
+fn normalized(root: &Path, text: &str) -> String {
+    enum Block {
+        Folds(Vec<Fold>),
+        Text(String),
+    }
+    let mut blocks: Vec<Block> = Vec::new();
+    let mut converted = false;
+    let mut lines: Vec<&str> = Vec::new();
+    for line in text.lines().map(Some).chain([None]) {
+        if let Some(line) = line.filter(|line| !line.trim().is_empty()) {
+            lines.push(line);
+            continue;
+        }
+        if lines.is_empty() {
+            continue;
+        }
+        let joined = lines.join("\n");
+        let short: Option<Vec<Fold>> = lines.iter().map(|line| line_fold(line)).collect();
+        blocks.push(match (short, paragraph_fold(root, &joined)) {
+            (Some(folds), _) => Block::Folds(folds),
+            (None, Some(fold)) => {
+                converted = true;
+                Block::Folds(vec![fold])
+            }
+            (None, None) => Block::Text(joined),
+        });
+        lines.clear();
+    }
+    if !converted {
+        return text.to_string();
+    }
+    let flush = |run: &mut Vec<Fold>, out: &mut Vec<String>| {
+        if !run.is_empty() {
+            let folds = merged(std::mem::take(run));
+            out.push(folds.iter().map(render_fold).collect::<Vec<_>>().join("\n"));
+        }
+    };
+    let mut out: Vec<String> = Vec::new();
+    let mut run: Vec<Fold> = Vec::new();
+    for block in blocks {
+        match block {
+            Block::Folds(folds) => run.extend(folds),
+            Block::Text(block) => {
+                flush(&mut run, &mut out);
+                out.push(block);
+            }
+        }
+    }
+    flush(&mut run, &mut out);
+    out.join("\n\n") + "\n"
+}
+
+/// Rewrite every `spec/history/<n>.md` in the short form (`normalized`): how many notes changed and
+/// the bytes they held before and after.
+fn shorten_history(root: &Path) -> Result<(usize, usize, usize)> {
+    let mut files = Vec::new();
+    walk(&root.join("spec").join(HISTORY_DIR), &mut files);
+    let (mut changed, mut before, mut after) = (0, 0, 0);
+    for path in files {
+        let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        let short = normalized(root, &text);
+        if short != text {
+            fs::write(&path, &short).with_context(|| format!("writing {}", path.display()))?;
+            changed += 1;
+            before += text.len();
+            after += short.len();
+        }
+    }
+    Ok((changed, before, after))
+}
+
 fn fold(root: &Path) -> Result<()> {
     let mut pending = Vec::new();
     for (path, number, text) in read_pending(root)? {
@@ -1887,6 +2125,11 @@ fn fold(root: &Path) -> Result<()> {
         };
         fs::write(&path, filed(&before, text)).with_context(|| format!("writing {}", path.display()))?;
         fs::remove_file(file).with_context(|| format!("removing {}", file.display()))?;
+    }
+    // R5325000: every note, the ones just filed among them, in the short form.
+    let (changed, before, after) = shorten_history(root)?;
+    if changed > 0 {
+        println!("spec fold: {changed} history note(s) in the short form, {before} bytes to {after}");
     }
     let numbers: Vec<String> = pending
         .iter()
@@ -2102,6 +2345,67 @@ mod tests {
         fs::write(root.join("spec").join("pending").join("temp-spec-2198.md"), "x").unwrap();
         assert!(fold(&root).is_err());
         assert_eq!(read_pending(&root).unwrap().len(), 1);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn r5325000_a_history_note_is_one_line_a_fold_and_stays_so() {
+        let root = std::env::temp_dir().join(format!("jackioh-spec-short-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let rulings = root.join("spec").join("rulings");
+        fs::create_dir_all(&rulings).unwrap();
+        for id in [58, 1006000, 1010000, 1010001, 1010002] {
+            fs::write(rulings.join(format!("R{id:04}.md")), "x").unwrap();
+        }
+        let missing = 1010009;
+        let long = format!(
+            "**[[R1010000]] to [[R1010002]] put the learned evaluation behind a switch (issue #1010, part 5 of #466, 2026-10-17)**: the paragraph\nrestating them over two lines ([[R1010001]]).\n\n\
+                    **[[R1006000]] is later (issue #1010, 2026-10-17)**: more.\n\n\
+                    **[[R58]] and [[R1006000]] are patched (issue #1010, patch v0.3.Y)**: undated.\n\n\
+                    **An unlinked ruling has no link (issue #1010, 2026-10-18)**: kept as written.\n\n\
+                    **[[R{missing}]] has no note (issue #1010, 2026-10-18)**: kept as written.\n\n\
+                    - **[[R1010000]] a list item (issue #1010, 2026-10-18)**: kept as written.\n"
+        );
+        let short = normalized(&root, &long);
+        assert_eq!(
+            short,
+            format!(
+                "Issue #1010, 2026-10-17: [[R1010000]] to [[R1010002]], [[R1006000]]\n\
+             Issue #1010, patch v0.3.Y: [[R58]], [[R1006000]]\n\n\
+             **An unlinked ruling has no link (issue #1010, 2026-10-18)**: kept as written.\n\n\
+             **[[R{missing}]] has no note (issue #1010, 2026-10-18)**: kept as written.\n\n\
+             - **[[R1010000]] a list item (issue #1010, 2026-10-18)**: kept as written.\n"
+            )
+        );
+        assert!(
+            !short.contains("restating"),
+            "a fold's paragraph is not written again"
+        );
+        // Idempotent, and what a later fold files after a short note joins it.
+        assert_eq!(normalized(&root, &short), short);
+        let later = filed(
+            &short,
+            "**[[R1010001]] is again (issue #1010, 2026-10-18)**: more.",
+        );
+        assert!(normalized(&root, &later).contains("**An unlinked"));
+        assert!(normalized(&root, &later).contains("\nIssue #1010, 2026-10-18: [[R1010001]]\n"));
+        // A note with nothing to shorten is returned byte for byte.
+        let kept = "# Pending\n\n\n- not a fold\n";
+        assert_eq!(normalized(&root, kept), kept);
+
+        // `fold` shortens the notes already filed, with nothing pending.
+        fs::create_dir_all(root.join("spec").join(HISTORY_DIR)).unwrap();
+        fs::create_dir_all(root.join("spec").join("pending")).unwrap();
+        let path = root.join("spec").join(HISTORY_DIR).join("1010.md");
+        fs::write(&path, &long).unwrap();
+        let (changed, before, after) = shorten_history(&root).unwrap();
+        assert_eq!(
+            (changed, before, after),
+            (1, long.len(), fs::read_to_string(&path).unwrap().len())
+        );
+        assert!(after < before);
+        assert_eq!(fs::read_to_string(&path).unwrap(), short);
+        assert_eq!(shorten_history(&root).unwrap().0, 0);
         let _ = fs::remove_dir_all(&root);
     }
 
