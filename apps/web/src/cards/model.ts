@@ -1,4 +1,4 @@
-// What a card face shows (docs/polish/6-cards.md, Surface B), worked out in Rust: `jackioh-shared`'s `face`
+// What a card face shows (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B), worked out in Rust: `jackioh-shared`'s `face`
 // module (#3106), which the web reaches through the WebAssembly module's `face` body (`wasm/index.ts`). The
 // model is final: its name, text, glossary, badges and words are in the reader's language already, and its
 // text is spans a component draws. Nothing here is a rule or a wording (CLAUDE.md rule 7); the web lays the

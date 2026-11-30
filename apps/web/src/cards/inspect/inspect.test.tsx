@@ -1,4 +1,4 @@
-// Inspecting a card (docs/polish/6-cards.md, B22–B26): hover opens a preview after HOVER_DELAY_MS. A
+// Inspecting a card (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B22–B26): hover opens a preview after HOVER_DELAY_MS. A
 // touch held LONG_PRESS_MS is the hover (R2617000): the same preview while the finger is down, or with
 // previews off a sheet. The I key opens the sheet. Overlays are portals, so they are queried through `screen`.
 

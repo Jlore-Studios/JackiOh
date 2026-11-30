@@ -1,7 +1,7 @@
 // A hand (BUILD M5-T1). `SideView.hand` is `CardView[] | { count: number }`, the privacy boundary (SPEC §10.8):
 // the viewer's hand is full cards (`hand-card-<instanceId>`), the opponent's a number drawn as that many
 // identical backs; the `Array.isArray` narrowing leaves no branch where a count renders as cards.
-// The fan (docs/polish/7-mobile-ux.md S6, S11, B26, B27): `.hand-slot` carries its index as `--i`, `.hand-cards`
+// The fan (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S6, S11, B26, B27): `.hand-slot` carries its index as `--i`, `.hand-cards`
 // the size as `--n`, so board.css lays it out without measuring. On the viewer's own hand a tap lifts a card
 // (`data-lifted`) to read it, legal or not: local view state, not an action. Drag to play is
 // game/drag/DragLayer.tsx; the card a drop just played is `data-landing` (drag/landing.ts), out of the fan

@@ -1,4 +1,4 @@
-// Feature-owned settings, each store mounted in its section (docs/polish/7-mobile-ux.md S8).
+// Feature-owned settings, each store mounted in its section (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S8).
 // Hover and motion keep their panel-level switches.
 
 import { createElement, type ReactNode } from "react";

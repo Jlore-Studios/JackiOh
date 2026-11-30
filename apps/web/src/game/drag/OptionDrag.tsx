@@ -1,4 +1,4 @@
-// R658: a prompt's options are dragged as well as clicked (docs/polish/7-mobile-ux.md S9).
+// R658: a prompt's options are dragged as well as clicked (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S9).
 //
 // A press on an open picker's option that travels DRAG_THRESHOLD_PX lifts it. Released outside the
 // picker's panel the option is clicked, so the drop does exactly what a click does; released over

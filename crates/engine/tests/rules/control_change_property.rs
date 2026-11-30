@@ -1,4 +1,4 @@
-//! R171 over random boards (SPEC §4.1, §11; docs/polish/4-edge-cases.md "fast-check properties"):
+//! R171 over random boards (SPEC §4.1, §11; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md "fast-check properties"):
 //! one to three random control changes for either player, the inactive one too, on a random board.
 //! P1: only a crossed card takes this turn and a fresh exertion, an uncovered one (R1829000) this
 //! turn and its own; P2: the §6.1 sickness oracle; P3: `legalActions` agrees with `reduce`; P4 R53: a

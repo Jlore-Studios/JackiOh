@@ -1,4 +1,4 @@
-// Polish 6, slice D: browsing and building in the deck editor (docs/polish/6-cards.md, B30–B41;
+// Polish 6, slice D: browsing and building in the deck editor (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B30–B41;
 // the pure half is filters.test.ts, the pixel half e2e/cypress/component/deckbuilder-layout.cy.tsx).
 // Since R250 the editor is one saved deck of the deck workshop, so every test mounts `DeckWorkshop`.
 // Every validator sentence is computed with the validator, never typed: messages.test.ts fails any

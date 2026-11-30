@@ -1,4 +1,4 @@
-// Session renewal at the gate (docs/polish/5-sign-in.md, B32, B33, R194): a near-expiry or refused
+// Session renewal at the gate (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B32, B33, R194): a near-expiry or refused
 // token renews once; refusal ends the session, network failure keeps it, and fixtures never renew.
 
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";

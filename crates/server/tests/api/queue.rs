@@ -831,6 +831,35 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
         let (_, after) = request(&app, "GET", "/api/auth/me", &token, None).await;
         assert_eq!(after["queued"], false);
     }
+
+    /// A restarted server judges nothing until it has listened one window: a ticket enqueued long before it
+    /// started, that it has never heard from, stays open through its first window, and the first sweep after
+    /// the window cancels it.
+    #[tokio::test(start_paused = true)]
+    async fn r897000_a_restarted_server_cancels_no_ticket_before_it_has_listened_one_window() {
+        let app = test_app().await;
+        seed_ticket(
+            &app,
+            SeedTicket {
+                id: "t-before",
+                profile_id: "before",
+                rating: 1000,
+                waited_ms: 3 * QUEUE_TICKET_STALE_MS,
+                mode: "bo1",
+            },
+        )
+        .await;
+        assert!(!app.queue_presence.expiry_due(now_ms()));
+        assert_eq!(app.queue_presence.last_heard("before"), None);
+
+        try_pair(&app).await.expect("a sweep");
+        assert_eq!(ticket(&app, "t-before").await["status"], "open");
+
+        tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
+        try_pair(&app).await.expect("a sweep");
+        assert_eq!(ticket(&app, "t-before").await["status"], "cancelled");
+        assert_eq!(open_count(&app).await, 0);
+    }
 }
 
 // SPEC §11 R5159000 — a ticket opened before a card patch ends at the next sweep

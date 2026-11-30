@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md, behavior B28: the DPR-aware canvas surface (S5).
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, behavior B28: the DPR-aware canvas surface (S5).
 //
 // jsdom has no 2D context (and logs "Not implemented" if asked), so `createSurface` must refuse to
 // run there without calling `getContext`; the rest runs on stubs with a browser's user agent.

@@ -1,6 +1,6 @@
 # Classic+'s card animations (#2795)
 
-Classic+'s pass over its animation table, `classicplus.json5` (`docs/polish/9-card-animations.md`, "A
+Classic+'s pass over its animation table, `classicplus.json5` (`https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`, "A
 set's pass"; R2795000): one row per Classic+ card, tokens included, in catalog order. `classicplus.test.ts`
 holds every row's name, type, entry and scale to the catalog and the table, and the table to the pass's
 floor.

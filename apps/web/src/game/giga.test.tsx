@@ -57,9 +57,9 @@ describe("R3546004 a GIGA permanent drawn across its four zones", () => {
     expect(gigaOf(board, "opponent", "units", 3)).toBeNull();
   });
 
-  // R3572000 (#3572) since gave GIGA a glyph and a treatment, drawn on the field where it acts,
-  // so the unit now wears its chip where this test once pinned none.
-  it("R3546004 a unit holding the GIGA keyword renders, wearing GIGA's chip and treatment", () => {
+  // R3572000 (#3572) once drew a GIGA unit's glyph and chip; R5357000 (#5357) took them off the board, the four-zone
+  // frame already showing the keyword, and the badge stays in the DOM, hidden.
+  it("R3546004 R5357000 a unit holding the GIGA keyword renders with GIGA's badge hidden and no GIGA treatment", () => {
     const board = renderBoard(
       baseView({
         you: {
@@ -68,9 +68,9 @@ describe("R3546004 a GIGA permanent drawn across its four zones", () => {
         },
       }),
     );
-    // No throw above, and the kind draws as R3572000's keyword visuals say: a visible chip and its treatment.
-    expect(board.querySelector('.keywords > [data-keyword="GIGA"]:not([data-chip="hidden"])')).not.toBeNull();
-    expect(board.querySelector('[data-keyword-fx="GIGA"]')).not.toBeNull();
+    // No throw above, and the kind draws as R5357000 says: no visible chip and no treatment.
+    expect(board.querySelector('.keywords > [data-keyword="GIGA"]')?.getAttribute("data-chip")).toBe("hidden");
+    expect(board.querySelector('[data-keyword-fx="GIGA"]')).toBeNull();
   });
 });
 

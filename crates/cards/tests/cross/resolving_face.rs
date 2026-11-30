@@ -1,6 +1,6 @@
 //! #64 Gifted Program's first cheap card, and the face a play's choices answer (SPEC §8 #64, §10.5
 //! steps 1 and 3, R56, R81, R90, R213, R214). Found by the polish-4 edge-case hunt, round 3
-//! (docs/polish/4-edge-cases.md, lenses L1, L2 and L9); every case here failed before its fix, except
+//! (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lenses L1, L2 and L9); every case here failed before its fix, except
 //! the third R213 case, which pins the reading the fix adopts.
 //!  - R213: "the first card costing 1 or less you play each turn" counts the player's plays that turn,
 //!    so a Gifted Program that changes hands, or leaves and comes back, neither uses up another

@@ -1,5 +1,5 @@
 //! A play, and a cast, from §10.5 step 1 to step 8 (SPEC §2.3, §2.4, §4.5, §6.3 Sacrifice and
-//! Tribute, §10.5, R17, R34, R57, R59, R65, R70, R210); see docs/polish/4-edge-cases.md.
+//! Tribute, §10.5, R17, R34, R57, R59, R65, R70, R210); see https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md.
 //!  - R70: a cast is a play, so it runs §10.5's steps — Gifted Program's hook, Quickstriker's and
 //!    /fullsend's granted Combos, its Echo repeats — and a cast-on-draw cast is whole, and the state
 //!    check has run (§4.5, R59), before the draw repeats (§2.4).

@@ -1,4 +1,4 @@
-// Every number the effects layer uses (CLAUDE.md rule 9; docs/polish/1-animations.md, Surface S2), binding:
+// Every number the effects layer uses (CLAUDE.md rule 9; https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, Surface S2), binding:
 // other slices test against them. Recipe counts live in `cues.ts`'s `TUNING`, preset physics in `presets.ts`.
 
 export const FX_MAX_TAIL_MS = 900;            // T: nothing an entry starts outlives entry end + T

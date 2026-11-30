@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md, behaviors B8 to B22: the cue planner (S6) and its recipe table (S7).
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, behaviors B8 to B22: the cue planner (S6) and its recipe table (S7).
 // R200 (the effects layer paces nothing) and R202 (effects draw from the redacted stream only) are
 // named here; the rulings index points at this file for both.
 // Burst `count` and `power` come from `cues.ts`'s own TUNING table, so recipe comparisons drop them (B9

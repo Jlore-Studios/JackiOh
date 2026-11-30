@@ -4,7 +4,7 @@
 
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, act_ok, act_result, apply_now, put, slot};
+use super::fixtures::harness::{act, act_ok, act_result, apply_now, live, put, slot};
 use super::fixtures::keywords_783::{
     REVEAL_ECHO, board_783 as playing, cloak_spells, cloak_units, cloaked_asker, cloaked_bolt,
     cloaked_charger, cloaked_echo, cloaked_field, cloaked_field_trap, cloaked_mourner, cloaked_rusher,
@@ -574,7 +574,7 @@ mod r783006_cloaked_reveal {
             jackioh_engine::faces::card_type_of(&state, &revealed),
             CardType::FieldSpell
         );
-        assert_eq!(unit_view(&state, &live_of(&state, &ally.id)).attack, 4);
+        assert_eq!(unit_view(&state, &live(&state, &ally.id)).attack, 4);
         assert!(!reveal_offered(&state, &set.id, P1));
     }
 
@@ -621,20 +621,12 @@ mod r783006_cloaked_reveal {
             assert!(!reveal_offered(&old, &set.id, P1), "{timing:?}");
         }
     }
-
-    fn live_of(state: &GameState, id: &str) -> CardInstance {
-        must(find_instance(state, id).cloned(), "the card")
-    }
 }
 
 /// R4237000 (issue #4237): a Unit revealed from Cloaked enters its unit zone on its reveal turn, whatever
 /// turn it was set on, so it is summoning sick then unless it has Rush or Charge (§4.1, R83, R171).
 mod r4237000_a_revealed_unit_is_summoning_sick {
     use super::*;
-
-    fn live_of(state: &GameState, id: &str) -> CardInstance {
-        must(find_instance(state, id).cloned(), "the card")
-    }
 
     fn attack_body(attacker: &str, target: &str) -> Value {
         json!({ "type": "attack", "attackerId": attacker, "targetId": target, "playerId": "p1" })
@@ -674,7 +666,7 @@ mod r4237000_a_revealed_unit_is_summoning_sick {
     fn r4237000_a_unit_revealed_a_turn_after_its_set_is_sick_that_turn_and_attacks_the_next() {
         let (mut state, set, enemy) = revealed_later("r4237000-sick", &cloaked_unit().id);
         assert_eq!(answer_keys(&mut state, &["hero:p2"]).error, None);
-        assert_eq!(live_of(&state, &set.id).summoned_turn, Some(state.turn));
+        assert_eq!(live(&state, &set.id).summoned_turn, Some(state.turn));
 
         // `legalActions` offers no attack by it, and the reducer refuses one at either target.
         assert_eq!(attack_count(&state, &set.id), 0);
@@ -700,7 +692,7 @@ mod r4237000_a_revealed_unit_is_summoning_sick {
             &state,
             json!({ "type": "switchPosition", "instanceId": set.id, "playerId": "p1" }),
         );
-        assert_eq!(live_of(&switched, &set.id).position, Some(Position::Def));
+        assert_eq!(live(&switched, &set.id).position, Some(Position::Def));
 
         // On its controller's next turn it is awake and attacks.
         state = end_turn(&state, "p1");
@@ -719,7 +711,7 @@ mod r4237000_a_revealed_unit_is_summoning_sick {
             let (state, set, enemy) = revealed_later(&format!("r4237000-{}", def.id), &def.id);
             assert!(state.pending.is_none(), "{}: no Cry, no prompt", def.id);
             assert_eq!(
-                live_of(&state, &set.id).summoned_turn,
+                live(&state, &set.id).summoned_turn,
                 Some(state.turn),
                 "{}",
                 def.id

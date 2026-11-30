@@ -1,4 +1,4 @@
-// Sound tables (docs/polish/2-sound.md; #4130, R655, R631).
+// Sound tables (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md; #4130, R655, R631).
 //
 // `card-audio.json5` (the voices bank, the effects bank, every card's hooks, and the portraits' emote voices),
 // `voice-text.json` (the words those hooks and portraits speak), `voice-manifest.json` (rendered voice files),
@@ -110,7 +110,7 @@ const ASSIGNMENT_FIELDS = ["voice", "text", "lines", "effect"] as const;
 /** The file's sections, in the order it keeps them. */
 const SECTIONS = ["voices", "effects", "cards"] as const;
 
-/** docs/polish/2-sound.md: Unit -> unit; Spell and Field Spell -> spell; Trap and Field Trap -> trap. */
+/** https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md: Unit -> unit; Spell and Field Spell -> spell; Trap and Field Trap -> trap. */
 const KIND_OF_TYPE: Readonly<Record<string, CardKind>> = {
   Unit: "unit",
   Spell: "spell",

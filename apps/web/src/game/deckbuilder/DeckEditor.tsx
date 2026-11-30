@@ -1,4 +1,4 @@
-// Deck editor: saved deck, card pool and actions (SPEC §9.4, R250–R255; docs/polish/6-cards.md, Surface D).
+// Deck editor: saved deck, card pool and actions (SPEC §9.4, R250–R255; https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface D).
 // Validator messages avoid a second source of truth (messages.test.ts). `addCard` rejects duplicates,
 // full decks (D2, D4), and compared cards (R251); existing clashes stay visible. The store autosaves
 // (R256); completing a deck saves immediately.

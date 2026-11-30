@@ -1,4 +1,4 @@
-// Test helper for the audio suite (docs/polish/2-sound.md, "Tests"). It is not a test file.
+// Test helper for the audio suite (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Tests"). It is not a test file.
 // `FakeAudio` implements only the permitted Web Audio subset (see CONTEXT_KEYS, PARAM_KEYS and
 // `createNode`), plus the engine's compressor, decoding, lifecycle, panner and convolver (R669). Every
 // object is a Proxy: unsupported or invalid Web Audio calls throw and record a violation.

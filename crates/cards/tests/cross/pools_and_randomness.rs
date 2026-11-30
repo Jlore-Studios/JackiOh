@@ -1,5 +1,5 @@
 //! Random pools and the draws they take (SPEC §5.1, §10.7, R60, R129). Found by the polish-4
-//! edge-case hunt, round 4 (docs/polish/4-edge-cases.md, lens "card by card").
+//! edge-case hunt, round 4 (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lens "card by card").
 //!  - §5.1: a random pool never offers the card that generated it, unless the card names the pool
 //!    itself. #95's "add 3 random cards" named no pool; and a card's own exclusion (§8 #54's "pool
 //!    excluding #54") holds when a fused card runs that text, whose own definition is a transient id.

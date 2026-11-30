@@ -1,5 +1,5 @@
 //! What a play may choose, what choices do, and legalActions (SPEC §2.5, §8, §10.2, R43, R81, R90,
-//! R102, R151, R211; CLAUDE.md rule 7; docs/polish/4-edge-cases.md lenses L7, L9).
+//! R102, R151, R211; CLAUDE.md rule 7; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md lenses L7, L9).
 
 use std::sync::atomic::{AtomicU32, Ordering};
 

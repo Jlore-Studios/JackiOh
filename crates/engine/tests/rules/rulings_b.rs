@@ -6,7 +6,7 @@
 //! card will call and name the card test that proves the rest.
 //!
 //! Surface contract: SURFACE §4.1, §8. A card a helper hands back is a copy: write through `edit`,
-//! re-read with `instance_in`.
+//! re-read with `live`.
 
 use std::borrow::Borrow;
 use std::collections::BTreeSet;
@@ -21,8 +21,8 @@ use jackioh_engine::subsystems::{
 use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{
-    act, act_result, both, events_json, ids, in_hand, json_of, new_game, play_random_game, put, set_library,
-    sink_for, slot, spread,
+    act, act_result, both, events_json, ids, in_hand, json_of, live, new_game, play_random_game, put,
+    set_library, sink_for, slot, spread,
 };
 
 const P1: PlayerId = PlayerId::P1;
@@ -636,10 +636,6 @@ fn hand_card(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInsta
     only(&in_hand(state, def_id, player, 1))
 }
 
-fn instance_in(state: &GameState, id: &str) -> CardInstance {
-    must(find_instance(state, id).cloned(), &format!("instance {id}"))
-}
-
 /// A write to the card under that id in the state, not to the caller's copy.
 fn edit(state: &mut GameState, card: &CardInstance, change: impl FnOnce(&mut CardInstance)) {
     change(must(
@@ -738,7 +734,7 @@ fn delayed_resume(def_id: &str, instance_id: Option<&str>, data: Value) -> Resum
 }
 
 fn price_now(state: &GameState, card: &CardInstance) -> i32 {
-    effective_cost(state, &instance_in(state, &card.id), Default::default())
+    effective_cost(state, &live(state, &card.id), Default::default())
 }
 
 /// A refusal's message, or `None` when the call succeeded (SURFACE §4.4.9).
@@ -811,26 +807,26 @@ mod spec_11_rulings_r43_r84_m3_gate {
         sink.state.players.p1.mana.current = 3;
 
         // The power lives on the instance, and one that arrives without a power rolls as it arrives.
-        assert!(instance_in(sink.state, &card.id).memory.get("power").is_none());
-        let mut live = instance_in(sink.state, &card.id);
-        let rolled = ensure_power(&mut sink, &mut live);
-        put_back(sink.state, &live);
+        assert!(live(sink.state, &card.id).memory.get("power").is_none());
+        let mut held = live(sink.state, &card.id);
+        let rolled = ensure_power(&mut sink, &mut held);
+        put_back(sink.state, &held);
         assert!(rolled.is_some());
         let rolled_name = rolled.as_ref().map(|power| json_of(power.name));
         assert_eq!(
-            instance_in(sink.state, &card.id).memory.get("power").cloned(),
+            live(sink.state, &card.id).memory.get("power").cloned(),
             rolled_name
         );
-        let mut live = instance_in(sink.state, &card.id);
-        let again = ensure_power(&mut sink, &mut live);
-        put_back(sink.state, &live);
+        let mut held = live(sink.state, &card.id);
+        let again = ensure_power(&mut sink, &mut held);
+        put_back(sink.state, &held);
         assert_eq!(again.map(|power| json_of(power.name)), rolled_name);
 
         // R752: the card costs (0); the power's X is the price of each use.
         edit(sink.state, &card, |live| {
             live.memory.insert("power".to_string(), json!("recruit"));
         });
-        let recruiting = instance_in(sink.state, &card.id);
+        let recruiting = live(sink.state, &card.id);
         assert_eq!(power_of(&recruiting).map(|power| power.x), Some(2));
         assert_eq!(effective_cost(sink.state, &recruiting, Default::default()), 0);
 
@@ -960,7 +956,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         }
 
         assert_eq!(id_at(&state, slot(P1, UNITS, 1)), Some(warded.id.clone()));
-        let warded_now = instance_in(&state, &warded.id);
+        let warded_now = live(&state, &warded.id);
         assert_eq!(warded_now.marked_destroyed, Some(false));
         assert_eq!(warded_now.position, Some(Position::Atk));
         assert_eq!(warded_now.taunt_suppressed_turn, Some(state.turn));
@@ -970,7 +966,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         ));
 
         assert_eq!(id_at(&state, slot(P1, BACKROW, 1)), Some(field.id.clone()));
-        assert_eq!(instance_in(&state, &field.id).marked_destroyed, Some(false));
+        assert_eq!(live(&state, &field.id).marked_destroyed, Some(false));
     }
 
     #[test]
@@ -1047,18 +1043,18 @@ mod spec_11_rulings_r43_r84_m3_gate {
             refusal(declare_attack(&mut sink, &duel, &unit_target(&victim))),
             None
         );
-        let duel_now = instance_in(sink.state, &duel.id);
+        let duel_now = live(sink.state, &duel.id);
         assert!(duel_now.exertion.attacked);
         assert!(has_exertion(sink.state, &duel_now, ExertionKind::Switch));
         assert_eq!(
             refusal(switch_position(&mut sink, &duel_now, Default::default())),
             None
         );
-        assert_eq!(instance_in(sink.state, &duel.id).position, Some(Position::Def));
+        assert_eq!(live(sink.state, &duel.id).position, Some(Position::Def));
 
         let ordinary = put(sink.state, PLAIN, slot(P1, UNITS, 2), json!({}));
         assert_eq!(refusal(declare_attack(&mut sink, &ordinary, &hero(P2))), None);
-        let ordinary_now = instance_in(sink.state, &ordinary.id);
+        let ordinary_now = live(sink.state, &ordinary.id);
         assert!(!has_exertion(sink.state, &ordinary_now, ExertionKind::Switch));
         assert_eq!(
             refusal(switch_position(&mut sink, &ordinary_now, Default::default())),
@@ -1070,9 +1066,9 @@ mod spec_11_rulings_r43_r84_m3_gate {
         edit(sink.state, &gifted, |card| {
             card.granted_keywords.push(json_as(json!({ "kind": "Deft" })))
         });
-        let gifted_now = instance_in(sink.state, &gifted.id);
+        let gifted_now = live(sink.state, &gifted.id);
         assert_eq!(refusal(declare_attack(&mut sink, &gifted_now, &hero(P2))), None);
-        let gifted_now = instance_in(sink.state, &gifted.id);
+        let gifted_now = live(sink.state, &gifted.id);
         assert!(has_exertion(sink.state, &gifted_now, ExertionKind::Switch));
         assert_eq!(
             refusal(switch_position(&mut sink, &gifted_now, Default::default())),
@@ -1155,7 +1151,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         });
         let target = put(&mut state, PLAIN, slot(P2, UNITS, 1), json!({})); // 3/3
 
-        let attacker = instance_in(&state, &attacker.id);
+        let attacker = live(&state, &attacker.id);
         assert!(refusal(why_cannot_attack(&state, &attacker, &unit_target(&target))).is_some());
 
         let mut sink = sink_for(&mut state);
@@ -1166,7 +1162,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             vec![json!(target.id)]
         );
         // The target still struck back, through the Armor 1 that Defense Position grants (§4.1).
-        let struck = instance_in(sink.state, &attacker.id);
+        let struck = live(sink.state, &attacker.id);
         assert_eq!(struck.damage, 2);
         assert_eq!(
             json_of(struck.exertion),
@@ -1184,9 +1180,9 @@ mod spec_11_rulings_r43_r84_m3_gate {
             None,
         );
 
-        assert_ne!(instance_in(sink.state, &victim.id).zone.z(), ZoneName::Field);
-        assert_eq!(instance_in(sink.state, &second.id).damage, 1);
-        assert_eq!(instance_in(sink.state, &third.id).damage, 0);
+        assert_ne!(live(sink.state, &victim.id).zone.z(), ZoneName::Field);
+        assert_eq!(live(sink.state, &second.id).damage, 1);
+        assert_eq!(live(sink.state, &third.id).damage, 0);
     }
 
     #[test]
@@ -1298,7 +1294,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
                 attacks: None,
             };
         });
-        let me = instance_in(&state, &me.id);
+        let me = live(&state, &me.id);
 
         let mut sink = sink_for(&mut state);
         let mut ctx = make_context(&mut sink, Some(&me), controlled(P1));
@@ -1416,8 +1412,8 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let spell = new_instance(&mut *sink.state, SPLITTER, P1, Zone::Resolving { player: P1 });
         run_hook(&mut sink, &spell, HookName::Cry, HookOptions::default());
 
-        assert!(unit_view(sink.state, &instance_in(sink.state, &first.id)).health <= 0);
-        assert!(unit_view(sink.state, &instance_in(sink.state, &second.id)).health <= 0);
+        assert!(unit_view(sink.state, &live(sink.state, &first.id)).health <= 0);
+        assert!(unit_view(sink.state, &live(sink.state, &second.id)).health <= 0);
         assert!(events_json(sink.events, GameEventType::Destroyed).is_empty());
 
         state_check(&mut sink);
@@ -1483,9 +1479,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             &mut ctx,
         );
         // Fewer non-Radiant cards than the pick: both change, and they are different cards.
-        assert!(
-            instance_in(ctx.sink.state, &first.id).radiant && instance_in(ctx.sink.state, &second.id).radiant
-        );
+        assert!(live(ctx.sink.state, &first.id).radiant && live(ctx.sink.state, &second.id).radiant);
         let set = events_json(&ctx.sink.events[from..], GameEventType::RadiantSet);
         let picked: BTreeSet<String> = set
             .iter()
@@ -1645,13 +1639,13 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let tramp = put(sink.state, TRAMPLER, slot(P1, UNITS, 1), json!({})); // 6/4 Trample
         let blocker = put(sink.state, SMALL, slot(P2, UNITS, 1), json!({})); // 1/2
         deal_damage(&mut sink, attack_hit(Some(tramp.clone()), unit_hit(&blocker), 6));
-        assert_eq!(instance_in(sink.state, &blocker.id).damage, 2);
+        assert_eq!(live(sink.state, &blocker.id).damage, 2);
         assert_eq!(sink.state.players.p2.hero.health, HERO_HEALTH - 4);
 
         // A hit of 0 before step 1 is not a damage instance, so Divine Shield stays.
         let shield = put(sink.state, SHIELDED, slot(P2, UNITS, 2), json!({}));
         assert_eq!(deal_damage(&mut sink, hit(None, unit_hit(&shield), 0)), 0);
-        assert_eq!(instance_in(sink.state, &shield.id).divine_shield_spent, None);
+        assert_eq!(live(sink.state, &shield.id).divine_shield_spent, None);
 
         // A hit reduced to 0 by Armor emits no `damage` and triggers nothing: R1361's report alone.
         let armor = put(sink.state, ARMORED, slot(P2, UNITS, 3), json!({})); // Armor 5
@@ -1669,7 +1663,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let right = put(cleave_sink.state, PLAIN, slot(P2, UNITS, 3), json!({}));
         force_attack(&mut cleave_sink, &cleaver_unit, &unit_target(&defender));
         assert_eq!(
-            instance_in(cleave_sink.state, &defender.id).divine_shield_spent,
+            live(cleave_sink.state, &defender.id).divine_shield_spent,
             Some(true)
         );
         let cleaves: Vec<Value> = events_json(cleave_sink.events, GameEventType::Damage)
@@ -1685,11 +1679,8 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let striker = put(zero_sink.state, SHIELDED, slot(P1, UNITS, 1), json!({}));
         let dummy = put(zero_sink.state, ZERO_ATTACK, slot(P2, UNITS, 1), json!({}));
         force_attack(&mut zero_sink, &striker, &unit_target(&dummy));
-        assert_eq!(
-            instance_in(zero_sink.state, &striker.id).divine_shield_spent,
-            None
-        );
-        assert_eq!(instance_in(zero_sink.state, &dummy.id).damage, 2);
+        assert_eq!(live(zero_sink.state, &striker.id).divine_shield_spent, None);
+        assert_eq!(live(zero_sink.state, &dummy.id).damage, 2);
 
         // Lifesteal heals the total of a Trample hit once, not the unit's share twice.
         let mut leech_game = game("r63-lifesteal");
@@ -1708,10 +1699,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let poison = put(poison_sink.state, POISONER, slot(P1, UNITS, 1), json!({}));
         let victim = put(poison_sink.state, BIG_BODY, slot(P2, UNITS, 1), json!({}));
         deal_damage(&mut poison_sink, hit(Some(poison.clone()), unit_hit(&victim), 1));
-        assert_eq!(
-            instance_in(poison_sink.state, &victim.id).marked_destroyed,
-            Some(true)
-        );
+        assert_eq!(live(poison_sink.state, &victim.id).marked_destroyed, Some(true));
         deal_damage(
             &mut poison_sink,
             hit(Some(poison.clone()), DamageTarget::Hero { player: P2 }, 1),
@@ -1759,7 +1747,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         drop(ctx);
         state_check(&mut sink);
         assert_eq!(id_at(sink.state, slot(P2, UNITS, 3)), Some(rb.id.clone()));
-        assert_eq!(unit_view(sink.state, &instance_in(sink.state, &rb.id)).health, 1);
+        assert_eq!(unit_view(sink.state, &live(sink.state, &rb.id)).health, 1);
         assert!(!is_reserved(sink.state, slot(P2, UNITS, 3)));
     }
 
@@ -1796,7 +1784,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let emb = hand_card(sink.state, EMBIGGEN_CARD, P1);
         assert_eq!(printed_cost(sink.state, &emb), 2);
         edit(sink.state, &emb, |live| live.embiggened = Some(true));
-        assert_eq!(printed_cost(sink.state, &instance_in(sink.state, &emb.id)), 4);
+        assert_eq!(printed_cost(sink.state, &live(sink.state, &emb.id)), 4);
     }
 
     #[test]
@@ -1828,9 +1816,9 @@ mod spec_11_rulings_r43_r84_m3_gate {
         add_modifier(&mut sink, P1, ModifierExpiry::Never, cost_discount(2, None));
 
         // R70: a cast is a play, counted at §10.5 step 4 — the one under way included.
-        let resolving = instance_in(sink.state, &card.id);
+        let resolving = live(sink.state, &card.id);
         cast_card(&mut sink, &resolving, CastOptions::default());
-        let played = instance_in(sink.state, &card.id);
+        let played = live(sink.state, &card.id);
         assert_eq!(times_played_of(&played), 1);
 
         // R429: the index is the plays + 1 (Radiant + 3); the cost reads nowhere in it (R67).
@@ -2082,10 +2070,10 @@ mod spec_11_rulings_r43_r84_m3_gate {
         // is repeated, since the hand card is hidden from the opponent (R177).
         let held = hand_card(ctx.sink.state, PLAIN, P1);
         apply_effects(&[set_radiant(&held)], &mut ctx);
-        assert!(instance_in(ctx.sink.state, &held.id).radiant);
+        assert!(live(ctx.sink.state, &held.id).radiant);
         assert_eq!(events_json(ctx.sink.events, GameEventType::RadiantSet).len(), 1);
         apply_effects(&[set_radiant(&held)], &mut ctx);
-        assert!(instance_in(ctx.sink.state, &held.id).radiant);
+        assert!(live(ctx.sink.state, &held.id).radiant);
         assert_eq!(events_json(ctx.sink.events, GameEventType::RadiantSet).len(), 2);
 
         // On the field: the base-stat layer swaps at once, damage and buffs stay, no Cry re-fires.
@@ -2095,15 +2083,15 @@ mod spec_11_rulings_r43_r84_m3_gate {
             card.buffs = AttackHealth { attack: 1, health: 0 };
         });
         assert_eq!(
-            unit_view(ctx.sink.state, &instance_in(ctx.sink.state, &unit.id)).attack,
+            unit_view(ctx.sink.state, &live(ctx.sink.state, &unit.id)).attack,
             3
         );
         apply_effects(&[set_radiant(&unit)], &mut ctx);
         assert_eq!(
-            unit_view(ctx.sink.state, &instance_in(ctx.sink.state, &unit.id)).attack,
+            unit_view(ctx.sink.state, &live(ctx.sink.state, &unit.id)).attack,
             5
         ); // 4 printed radiant + 1 buff
-        assert_eq!(instance_in(ctx.sink.state, &unit.id).damage, 1);
+        assert_eq!(live(ctx.sink.state, &unit.id).damage, 1);
         assert_eq!(ctx.sink.state.players.p2.hero.health, HERO_HEALTH);
 
         // A card an effect generates "Radiant" is Radiant.
@@ -2128,7 +2116,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         // Core card is one (R276); the engine still reads such a face, as this fixture shows.
         let formless = put(ctx.sink.state, SAME_FACE, slot(P1, UNITS, 2), json!({}));
         apply_effects(&[set_radiant(&formless)], &mut ctx);
-        let formless_now = instance_in(ctx.sink.state, &formless.id);
+        let formless_now = live(ctx.sink.state, &formless.id);
         assert!(formless_now.radiant);
         assert_eq!(unit_view(ctx.sink.state, &formless_now).attack, 2);
     }
@@ -2243,8 +2231,8 @@ mod spec_11_rulings_r43_r84_m3_gate {
             card.buffs = AttackHealth { attack: 0, health: 2 }
         });
 
-        let target_now = instance_in(sink.state, &target.id);
-        let food_now = instance_in(sink.state, &food.id);
+        let target_now = live(sink.state, &target.id);
+        let food_now = live(sink.state, &food.id);
         let result = fuse(
             &mut sink,
             json_as(json!({ "ingredients": [target_now, food_now], "target": target_now })),
@@ -2254,7 +2242,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             Some(target.id.clone())
         );
 
-        let kept = instance_in(sink.state, &target.id);
+        let kept = live(sink.state, &target.id);
         let def = def_of(Some(&*sink.state), &kept.def_id).clone();
         assert_eq!(def.base.attack, Some(3));
         assert_eq!(def.base.health, Some(4));
@@ -2330,10 +2318,10 @@ mod spec_11_rulings_r43_r84_m3_gate {
             card.cost_override = Some(2);
         });
 
-        let mut leaving = instance_in(sink.state, &unit.id);
+        let mut leaving = live(sink.state, &unit.id);
         move_to_zone(sink.state, &mut leaving, OffFieldZone::Hand, Default::default());
 
-        let unit_now = instance_in(sink.state, &unit.id);
+        let unit_now = live(sink.state, &unit.id);
         assert_matches(
             json_of(&unit_now),
             json!({
@@ -2371,7 +2359,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             card.damage = 99;
         });
         state_check(&mut sink);
-        let rb_now = instance_in(sink.state, &rb.id);
+        let rb_now = live(sink.state, &rb.id);
         assert_eq!(unit_view(sink.state, &rb_now).health, 1);
         assert!(!unit_has(sink.state, &rb_now, KeywordKind::Reborn));
         assert_eq!(rb_now.buffs, AttackHealth { attack: 0, health: 0 });
@@ -2683,13 +2671,13 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(refusal(declare_attack(&mut sink, &rb, &unit_target(&wall))), None);
 
         assert_eq!(id_at(sink.state, slot(P1, UNITS, 1)), Some(rb.id.clone()));
-        let back = instance_in(sink.state, &rb.id);
+        let back = live(sink.state, &rb.id);
         assert_eq!(unit_view(sink.state, &back).health, 1);
         assert!(!unit_has(sink.state, &back, KeywordKind::Reborn));
 
         // It entered the field again this turn, so it is sick and cannot take a second attack.
         assert_eq!(back.summoned_turn, Some(sink.state.turn));
-        let wall_now = instance_in(sink.state, &wall.id);
+        let wall_now = live(sink.state, &wall.id);
         assert_eq!(
             refusal(why_cannot_attack(sink.state, &back, &unit_target(&wall_now))),
             says("that unit is summoning sick")
@@ -2701,7 +2689,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             refusal(switch_position(&mut sink, &back, Default::default())),
             None
         );
-        assert_eq!(instance_in(sink.state, &rb.id).position, Some(Position::Def));
+        assert_eq!(live(sink.state, &rb.id).position, Some(Position::Def));
     }
 
     #[test]

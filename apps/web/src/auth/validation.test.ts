@@ -1,4 +1,4 @@
-// Sign-up and reset validation (docs/polish/5-sign-in.md, B24): a problem is a sentence, null means
+// Sign-up and reset validation (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B24): a problem is a sentence, null means
 // send. The bounds mirror the provider's limits (AUTH_PASSWORD_MIN_LENGTH, AUTH_PASSWORD_MAX_LENGTH).
 
 import { describe, expect, it } from "vitest";

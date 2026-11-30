@@ -7,7 +7,7 @@
 
    The board is a grid whose children keep their DOM order (opponent seat, opponent hand, field,
    your seat, your hand, controls, log); only their grid placement changes per screen
-   (docs/polish/7-mobile-ux.md S11):
+   (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S11):
      - desktop (1025px and up, and a tablet held landscape): the play area on the left, and a
        sidebar on the right holding the opponent's hand (top), End turn at the height of the center
        line, and the log (bottom);

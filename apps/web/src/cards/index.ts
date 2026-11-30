@@ -1,4 +1,4 @@
-// The card presentation module's barrel (docs/polish/6-cards.md, Surface): only the names code outside
+// The card presentation module's barrel (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface): only the names code outside
 // `src/cards/` takes through it, which may also import a `cards/` module by path. Inside `src/cards/`,
 // files import each other by path, never through this barrel, so it cannot create an import cycle.
 

@@ -1,5 +1,5 @@
 /**
- * Seeded randomness for the effects layer (docs/polish/1-animations.md, S5). Every random draw the
+ * Seeded randomness for the effects layer (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S5). Every random draw the
  * canvas engine makes comes from an `FxRng` built here, so one seed and one sequence of calls always
  * draw the same picture: the particle tests stay exact and two runs of one game look the same.
  */

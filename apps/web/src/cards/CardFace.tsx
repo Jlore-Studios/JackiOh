@@ -1,4 +1,4 @@
-// The tall card (docs/polish/6-cards.md, Surface B "CardFace DOM"): cost gem, art window, name ribbon, rarity gem,
+// The tall card (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B "CardFace DOM"): cost gem, art window, name ribbon, rarity gem,
 // type line, rules box, tag badges, and sword and drop for units. `layout="compact"` is a face-up backrow card:
 // cost, art, name, rarity gem and type line only.
 //

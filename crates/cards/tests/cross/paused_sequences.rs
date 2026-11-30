@@ -1,5 +1,5 @@
 //! Sequences a prompt interrupts, and the state check around them (SPEC §2.4, §4.5, §9.3, §10.3,
-//! §10.6, R17, R53, R59, R89, R113, R127, R156, R158, R174, #94; docs/polish/4-edge-cases.md lens L7).
+//! §10.6, R17, R53, R59, R89, R113, R127, R156, R158, R174, #94; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md lens L7).
 //! Transient fixture card prompts for delayed effects, cast-on-draw, trap lists, and Death hooks.
 
 use jackioh_cards::register_all;

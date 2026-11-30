@@ -2316,7 +2316,7 @@ mod nfkc {
 
 #[cfg(test)]
 mod tests {
-    //! R191, docs/polish/5-sign-in.md B1-B3: the one shared reading of a typed or pasted code (B4,
+    //! R191, https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md B1-B3: the one shared reading of a typed or pasted code (B4,
     //! finding one in pasted text, is the client's alone: `apps/web/src/wire/codes.test.ts`).
     //!
     //! The client's code field and the server's redemption both read a code through

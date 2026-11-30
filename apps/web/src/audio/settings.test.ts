@@ -1,4 +1,4 @@
-// B12 and B13 (docs/polish/2-sound.md): the audio settings store. Reading is total (any stored
+// B12 and B13 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md): the audio settings store. Reading is total (any stored
 // value, or a storage that throws, gives valid settings), and writing clamps, persists under
 // "jackioh.audio.v1", notifies every subscriber once, and survives a storage that refuses writes.
 

@@ -2,9 +2,15 @@
 // this tab joined, followed off `/play`, and the live game the menus' banner offers the way back to.
 
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { LIVE_GAME_POLL_SECONDS, MATCH_FOUND_NAV_DELAY_MS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
+import {
+  resetProficiencySyncForTests,
+  useProficiencyAccountSync,
+  type ProficiencyAccountApi,
+} from "../cards/proficiencySync.ts";
+import { __resetWalletForTests } from "../economy/wallet.ts";
 import type { MeResponse } from "./api.ts";
 import { callWithRenewal, type Account } from "./gate.ts";
 import {
@@ -77,6 +83,9 @@ async function advance(ms: number): Promise<void> {
 
 beforeEach(() => {
   vi.mocked(navigate).mockReset();
+  // R5489000: the paid-game announcement dedupes by game id for the page's lifetime; a new test is a new page.
+  __resetWalletForTests();
+  resetProficiencySyncForTests();
 });
 
 afterEach(() => {
@@ -551,6 +560,161 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
     expect(silent).toHaveBeenCalled();
     expect(readQueued()).toBe("random");
   });
+
+describe("R5489000 the menus announce a game that paid", () => {
+  /** `announceGamePaid`'s wallet event, counted: the pill reads the wallet again for each. */
+  function watchWallet(): () => number {
+    let count = 0;
+    const onChanged = (): void => {
+      count += 1;
+    };
+    window.addEventListener("jackioh:wallet-changed", onChanged);
+    onTestFinished(() => {
+      window.removeEventListener("jackioh:wallet-changed", onChanged);
+    });
+    return () => count;
+  }
+
+  /** The shared proficiency sync, as every gated screen mounts it, loading through `load`. */
+  function syncProficiency(load: () => Promise<{ cards: never[] }>): void {
+    const api: ProficiencyAccountApi = { load, put: vi.fn(() => Promise.resolve({ cards: [] })) };
+    const account: Account = {
+      kind: "ready",
+      token: "tok-1",
+      me: me(null),
+    };
+    renderHook(() => {
+      useProficiencyAccountSync(account, api);
+    });
+  }
+
+  it("R5489000 a match that leaves the account read announces the wallet and the proficiency once", async () => {
+    const announced = watchWallet();
+    const load = vi.fn(() => Promise.resolve({ cards: [] }));
+    syncProficiency(load);
+    await flush();
+    expect(load).toHaveBeenCalledTimes(1);
+
+    const read = vi.fn<(token: string) => Promise<MeResponse>>();
+    const { rerender } = renderHook(({ account }: { account: Account }) => useLiveGame(account, read), {
+      initialProps: { account: ready(me("m-1")) },
+    });
+    expect(announced()).toBe(0);
+
+    rerender({ account: ready(me(null)) });
+    await flush();
+    expect(announced()).toBe(1);
+    expect(load).toHaveBeenCalledTimes(2);
+
+    // A further match-less read announces nothing more.
+    rerender({ account: ready(me(null)) });
+    await flush();
+    expect(announced()).toBe(1);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("R5489000 a match giving way to its series screen announces once; a series giving way to none announces nothing", async () => {
+    const announced = watchWallet();
+    const load = vi.fn(() => Promise.resolve({ cards: [] }));
+    syncProficiency(load);
+    await flush();
+
+    const read = vi.fn<(token: string) => Promise<MeResponse>>();
+    const { rerender } = renderHook(({ account }: { account: Account }) => useLiveGame(account, read), {
+      initialProps: { account: ready(me("m-1", "s-1")) },
+    });
+    expect(announced()).toBe(0);
+
+    // Between Conquest games the account names the series: the match paid.
+    rerender({ account: ready(me(null, "s-1")) });
+    await flush();
+    expect(announced()).toBe(1);
+    expect(load).toHaveBeenCalledTimes(2);
+
+    // The series screen lingering announces nothing more, and the forfeited-nothing series leaving neither.
+    rerender({ account: ready(me(null, "s-1")) });
+    await flush();
+    rerender({ account: ready(me(null, null)) });
+    await flush();
+    expect(announced()).toBe(1);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("R5489000 a co-op game that leaves announces; a sign-out or account change announces nothing", async () => {
+    const announced = watchWallet();
+    const load = vi.fn(() => Promise.resolve({ cards: [] }));
+    syncProficiency(load);
+    await flush();
+
+    const read = vi.fn<(token: string) => Promise<MeResponse>>();
+    const { rerender } = renderHook(({ account }: { account: Account }) => useLiveGame(account, read), {
+      initialProps: { account: ready(me(null, null, "d-1")) },
+    });
+    rerender({ account: ready(me(null)) });
+    await flush();
+    expect(announced()).toBe(1);
+    expect(load).toHaveBeenCalledTimes(2);
+
+    // Signing out forgets the game without announcing.
+    rerender({ account: { kind: "anonymous" } });
+    await flush();
+    expect(announced()).toBe(1);
+
+    // Another account signing in forgets it too, and its own game is a first sighting.
+    rerender({ account: ready(me("m-9"), "tok-2") });
+    await flush();
+    expect(announced()).toBe(1);
+    rerender({ account: ready(me("m-9"), "tok-2") });
+    await flush();
+    expect(announced()).toBe(1);
+  });
+
+  it("R5489000 two mounted menus announce one game once", async () => {
+    const announced = watchWallet();
+    const load = vi.fn(() => Promise.resolve({ cards: [] }));
+    syncProficiency(load);
+    await flush();
+
+    const read = vi.fn<(token: string) => Promise<MeResponse>>();
+    const first = renderHook(({ account }: { account: Account }) => useLiveGame(account, read), {
+      initialProps: { account: ready(me("m-1")) },
+    });
+    const second = renderHook(({ account }: { account: Account }) => useLiveGame(account, read), {
+      initialProps: { account: ready(me("m-1")) },
+    });
+    expect(announced()).toBe(0);
+
+    first.rerender({ account: ready(me(null)) });
+    second.rerender({ account: ready(me(null)) });
+    await flush();
+    expect(announced()).toBe(1);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("R5489000 the hook's own poll catches a game the next account read still named", async () => {
+    vi.useFakeTimers();
+    const announced = watchWallet();
+    const load = vi.fn(() => Promise.resolve({ cards: [] }));
+    syncProficiency(load);
+    await flush();
+    expect(load).toHaveBeenCalledTimes(1);
+
+    // The account read after Abandon still names the match: the pay write has not committed yet.
+    const read = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue(me(null));
+    const account = ready(me("m-1"));
+    const { result } = renderHook(() => useLiveGame(account, read));
+    expect(announced()).toBe(0);
+
+    await advance(BANNER_MS);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith("tok-1");
+    expect(result.current).toBeNull();
+    await flush();
+    expect(announced()).toBe(1);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+});
 
   // #3899 (`docs/implicit-states.md`, state 5, L10): the count of gone reads belongs to one wait.
   it("R897000 a new wait counts its own reads: a gone read the last wait left never ends it early", async () => {

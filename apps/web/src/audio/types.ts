@@ -1,4 +1,4 @@
-// Shared audio types (docs/polish/2-sound.md, Surface). Every audio module and test reads these, so
+// Shared audio types (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Surface). Every audio module and test reads these, so
 // they are a cross-slice boundary: do not rename or reshape them.
 
 import type { VoiceEmoteId } from "@jackioh/shared";

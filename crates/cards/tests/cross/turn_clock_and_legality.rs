@@ -1,7 +1,7 @@
 //! The clock, the draw offer, Heroic Power's action, and "this turn" on the opponent's turn: what
 //! `legalActions` offers and `reduce` accepts must agree with SPEC and with each other (§2.3, §2.5,
 //! §8 #98, §9.3, §10.2, R36, R43, R79, R103, R123, R221). Found by the polish-4 edge-case hunt
-//! (docs/polish/4-edge-cases.md). No Core card declares a Tribute with an amount or one declaration
+//! (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md). No Core card declares a Tribute with an amount or one declaration
 //! whose two picks are made in a public order, so those cases build the card as a fixture.
 
 use std::sync::atomic::{AtomicU32, Ordering};

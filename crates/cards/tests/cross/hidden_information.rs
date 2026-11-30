@@ -1,5 +1,5 @@
 //! What `viewFor` hands each seat about cards it may not read (SPEC §9.1, §10.8, R33, R35, R60,
-//! R97, R119, R177, R222, R223, R224, R242, R243; docs/polish/4-edge-cases.md lens L10).
+//! R97, R119, R177, R222, R223, R224, R242, R243; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md lens L10).
 //! Test paths: SURFACE §4.1, §8.
 
 use std::sync::atomic::{AtomicU32, Ordering};

@@ -42,6 +42,7 @@ import {
   type SavedDeck,
   type SavedTrio,
 } from "../net/api.ts";
+import { onWalletAnnounced } from "../economy/wallet.ts";
 import { Dialog } from "../game/Dialog.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { collectionFrom } from "../game/deckbuilder/loadout.ts";
@@ -645,7 +646,12 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     };
   }, [refreshPopulation, waiting]);
 
+  // R5489000: a game that paid while the player was on the menus, announced on the wallet event.
+  const [paidRound, setPaidRound] = useState(0);
+  useEffect(() => onWalletAnnounced(() => setPaidRound((round) => round + 1)), []);
+
   // R2778000, R3729000: both ladders' ranks, read at mount, for the cards and the panel.
+  // R5489000: read again once a game has paid (`paidRound`), since a rated game moves the rating.
   useEffect(() => {
     let canceled = false;
     for (const ladder of LADDERS) {
@@ -659,7 +665,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     return () => {
       canceled = true;
     };
-  }, [token]);
+  }, [token, paidRound]);
 
   // Persist the displayed IDs so stale saved choices are replaced.
   const deckShown = deck?.id;

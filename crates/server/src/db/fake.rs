@@ -1484,14 +1484,27 @@ pub fn matches_mode_of(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<Queu
 /// No `open` rows here: a reserved match id is only an id until the registry creates it (R263);
 /// discarding it forgets its claim time (R1450). A room claimed for that id whose match never
 /// started goes with it (R890000): Postgres deletes the claimed `open` row, which frees its code, so
-/// the fake drops the room row too. A started room's row stays, still joined.
+/// the fake drops the room row too. A started room's row stays, still joined. The delete lets go of
+/// what pointed at the `open` row, as `on delete set null` (0004) does there and `matches_reap_open`
+/// does here: every ticket's match and every profile's seat in it.
 pub fn matches_discard_open(f: &mut FakeTx<'_>, match_id: &str) -> Result<(), StoreError> {
     call(f, "matches.discardOpen")?;
-    keep_only(&mut f.tables().reserved, |reserved| reserved.match_id != match_id);
-    if !f.tables().matches.iter().any(|row| row.id == match_id) {
-        keep_only(&mut f.tables().rooms, |room| {
+    let tables = f.tables();
+    keep_only(&mut tables.reserved, |reserved| reserved.match_id != match_id);
+    if !tables.matches.iter().any(|row| row.id == match_id) {
+        keep_only(&mut tables.rooms, |room| {
             room.match_id.as_deref() != Some(match_id)
         });
+        for profile in tables.profiles.iter_mut() {
+            if profile.in_match_id.as_deref() == Some(match_id) {
+                profile.in_match_id = None;
+            }
+        }
+        for ticket in tables.tickets.iter_mut() {
+            if ticket.match_id.as_deref() == Some(match_id) {
+                ticket.match_id = None;
+            }
+        }
     }
     Ok(())
 }

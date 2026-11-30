@@ -1,4 +1,4 @@
-//! Simulation through the real reducer (docs/polish/3-ai.md, SPEC §9.9). Every engine `reduce`
+//! Simulation through the real reducer (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md, SPEC §9.9). Every engine `reduce`
 //! costs one node of the decision's counter, ensuring deterministic search budgets.
 //!
 //! Node counters use interior mutability (`&dyn NodeCounter`, `types.rs`). Engine panics are

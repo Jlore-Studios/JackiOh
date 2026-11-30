@@ -1,4 +1,4 @@
-// Where an effect plays, measured the moment it fires (docs/polish/1-animations.md, S8).
+// Where an effect plays, measured the moment it fires (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S8).
 //
 // Every anchor resolves against the rendered DOM and nothing caches a rectangle: the board re-lays
 // itself out between entries, so a stale box lands in the wrong place. A 0×0 rect (not laid out, and

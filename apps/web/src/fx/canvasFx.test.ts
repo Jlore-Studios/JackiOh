@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md, behavior B31: projectiles, cracks and rings (S5 `canvasFx.ts`).
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, behavior B31: projectiles, cracks and rings (S5 `canvasFx.ts`).
 // A projectile's head is observed through the trail it leaves in a real `ParticleSystem`: clearing
 // the system and stepping a few frames leaves only particles emitted near the head at that moment.
 

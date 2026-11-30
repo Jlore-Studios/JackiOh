@@ -1,4 +1,4 @@
-// docs/polish/1-animations.md S8: `anchors.ts`, where an effect plays and how the shake reaches the
+// https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md S8: `anchors.ts`, where an effect plays and how the shake reaches the
 // board (the board half of B35). jsdom lays nothing out, so each test gives the elements it needs a
 // rect of its own; an element left alone is exactly the "not laid out" case S8 names.
 

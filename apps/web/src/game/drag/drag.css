@@ -1,4 +1,4 @@
-/* Drag to play (docs/polish/7-mobile-ux.md S7, S9). Imported by DragLayer.tsx only.
+/* Drag to play (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S7, S9). Imported by DragLayer.tsx only.
  *
  * Two halves. The board rules stop the browser from panning, selecting text or opening the iOS
  * callout under a finger that is dragging a card. The overlay rules draw the drag itself: a card

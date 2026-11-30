@@ -1,4 +1,4 @@
-// The shell's gate (docs/polish/5-sign-in.md, B40, R193, R194): one gate per screen, so a move re-reads
+// The shell's gate (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B40, R193, R194): one gate per screen, so a move re-reads
 // the account; a long check offers a way out; the error panel waits out a stated rate limit; an emailed
 // link on any path is scrubbed and handed to `/login`. `main.tsx` mounts itself outside vitest, hence
 // `await import`; a session is seeded under an older build's `localStorage` key (R632 moves it).

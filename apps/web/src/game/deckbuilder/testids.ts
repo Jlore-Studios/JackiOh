@@ -265,7 +265,7 @@ export const TRIO_IMPORT_CANCEL = "trio-import-cancel";
 
 export const TRIO_IMPORT_ERROR = "trio-import-error";
 
-// Browse: filters, sort, the pool grid and its inspect control (docs/polish/6-cards.md, Surface D).
+// Browse: filters, sort, the pool grid and its inspect control (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface D).
 // `e2e/support/testids.ts` block A14 mirrors these name for name.
 // No new name starts with `card-` or `hand-card-`: `cy.fieldCardByName` and `cy.handCardByName`
 // select on those prefixes, and a new id carrying one would hijack them.

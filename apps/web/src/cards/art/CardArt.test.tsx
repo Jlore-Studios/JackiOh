@@ -1,4 +1,4 @@
-// `<CardArt>`'s DOM contract (docs/polish/6-cards.md, Surface A, B6). The injected `manifest` prop
+// `<CardArt>`'s DOM contract (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface A, B6). The injected `manifest` prop
 // exercises real art without any file in apps/web/public/art/.
 
 import { cleanup, fireEvent, render } from "@testing-library/react";

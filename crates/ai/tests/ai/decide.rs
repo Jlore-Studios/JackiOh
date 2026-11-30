@@ -1,5 +1,5 @@
 //! decide's short-circuits: forced moves, not its turn, the mulligan and draw offers
-//! (SPEC §9.9, R188; docs/polish/3-ai.md B16, B20, B21).
+//! (SPEC §9.9, R188; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B16, B20, B21).
 //!
 //! B16: one candidate is played without searching (no node, no draw from the AI's rng), and a seat
 //! that owes nothing gets null. B20: the mulligan returns the cards costing more than

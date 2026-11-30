@@ -1,4 +1,4 @@
-// The settings barrel (`./index.ts`, docs/polish/7-mobile-ux.md S8): every slice imports
+// The settings barrel (`./index.ts`, https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S8): every slice imports
 // from here. The integration that proves the wiring is `wiring.test.tsx`; here the barrel's
 // own re-exports are pinned, so a dropped export fails colocated with the source.
 

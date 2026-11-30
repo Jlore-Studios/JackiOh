@@ -1,4 +1,4 @@
-// The fixed effects overlay (docs/polish/1-animations.md, S9) decorates the runner's in-flight entry
+// The fixed effects overlay (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S9) decorates the runner's in-flight entry
 // but never paces it (R200). `--anim-squeeze` preserves the runner's actual duration (R201). Its
 // layout-effect subscription exists before `Game` enqueues the first entry; it reads only the redacted
 // stream (R202). R502: `latest` supplies #21 Hinder's `env.next` and marks the next refresh's empty crystals.

@@ -1,4 +1,4 @@
-// Open deck sidebar: count, curve, tiles, comparison, verdict and actions (docs/polish/6-cards.md,
+// Open deck sidebar: count, curve, tiles, comparison, verdict and actions (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
 // Surface D; SPEC §9.4, R250–R251). Tile order is display-only; the deck's order is saved. R251
 // conflicts are marked, never removed for the player; a card the validator's verdict names (L3, L5,
 // L6) wears the same flag, with the verdict's words. On phones the list folds but stays mounted

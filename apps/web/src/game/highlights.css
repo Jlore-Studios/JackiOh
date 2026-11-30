@@ -1,5 +1,5 @@
 /*
- * The two Hearthstone glows (docs/polish/7-mobile-ux.md S7). Board.tsx imports this file after
+ * The two Hearthstone glows (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S7). Board.tsx imports this file after
  * board.css, so at equal specificity these rules win.
  *
  * Green, `data-glow="ready"`: the element's testid is in `Highlight.glow`, which `highlightFor`

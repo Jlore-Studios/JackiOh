@@ -1,4 +1,4 @@
-//! R192, docs/polish/5-sign-in.md B7, B8, B9, B13: redemption feedback and rate limits (§9.4, R145, R109).
+//! R192, https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md B7, B8, B9, B13: redemption feedback and rate limits (§9.4, R145, R109).
 //! R104's alphabet; SURFACE §11.2.
 
 use std::sync::Arc;

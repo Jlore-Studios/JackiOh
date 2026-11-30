@@ -1,4 +1,4 @@
-// The audio settings store (docs/polish/2-sound.md, Surface; B12, B13): one cached `AudioSettings`,
+// The audio settings store (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Surface; B12, B13): one cached `AudioSettings`,
 // persisted as JSON under `localStorage["jackioh.audio.v1"]`. Every storage access sits inside try/catch:
 // private windows, blocked site data and quota errors must never break the game. The cached object is
 // frozen and replaced on each change, so `useSyncExternalStore` compares snapshots by identity. A

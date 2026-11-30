@@ -1,4 +1,4 @@
-// B36 (docs/polish/5-sign-in.md): no source file under apps/web/src renders raw HTML, so a crafted
+// B36 (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md): no source file under apps/web/src renders raw HTML, so a crafted
 // `error_description` or code can never become markup. Sources are read as `?raw` (the web tsconfig has
 // no Node types); the patterns are built from pieces so this file does not match itself.
 

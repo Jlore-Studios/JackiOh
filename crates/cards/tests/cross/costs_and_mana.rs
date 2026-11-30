@@ -1,5 +1,5 @@
 //! What a card costs outside play, and what the refresh gives (SPEC §2.3, §6.3 Cost and Mana, R24,
-//! R48, R65, R66, R78). Found by the polish-4 edge-case hunt, round 4 (docs/polish/4-edge-cases.md,
+//! R48, R65, R66, R78). Found by the polish-4 edge-case hunt, round 4 (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md,
 //! lenses "keywords and layers" and L8).
 //!  - R65 is one cost calculation for an instance, in play and out: #69's Recruit filter and #51's
 //!    brackets read it off the library card, as #30 Archivist and #94 Genn's Greed already did (R24,

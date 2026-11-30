@@ -1,7 +1,7 @@
 // A Dormant card's binding seal (#2435, R1839000), drawn on a minion the view says is Dormant
 // (`FaceModel.dormant`, faces.ts). MinionFace mounts this right before the state rail, so the veil's
 // `backdrop-filter` greys only what is painted before it and the rail stays in color on top.
-// Each part is an aria-hidden SVG with no <text> or <title> (docs/polish/6-cards.md B12); a looping
+// Each part is an aria-hidden SVG with no <text> or <title> (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md B12); a looping
 // part carries `cf-dormant-anim`, which dormant.css never runs under reduced motion. A card beneath
 // a Stack (R1839003) is not drawn. The release is animations.css's and game/awakening.ts's: on
 // `awakened` (R1839002) the ribbons burst, and `data-awakening` holds the seal gone through a

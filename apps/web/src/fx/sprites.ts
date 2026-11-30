@@ -1,5 +1,5 @@
 /**
- * Procedural particle sprites (docs/polish/1-animations.md, S5). Each sprite is a radial-gradient disc
+ * Procedural particle sprites (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S5). Each sprite is a radial-gradient disc
  * painted once into a small offscreen canvas per (preset, color, dpr) and reused for every particle
  * after that, the cheap way to draw soft glowing dots (MDN, "Optimizing canvas"). No image assets.
  * Paper, leaf, circuit, crumb and star are flat shapes drawn with paths (#2792).

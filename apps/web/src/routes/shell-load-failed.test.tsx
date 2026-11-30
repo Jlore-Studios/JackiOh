@@ -1,4 +1,4 @@
-// A screen whose code fails to load (docs/polish/5-sign-in.md, B40): every route but the landing page
+// A screen whose code fails to load (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B40): every route but the landing page
 // is a lazy chunk, whose import fails on a flaky network and after a deploy for a tab left open.
 
 import { act, cleanup, render, screen } from "@testing-library/react";

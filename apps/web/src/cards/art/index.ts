@@ -1,4 +1,4 @@
-// The art slice's public surface (docs/polish/6-cards.md, Surface A). Code inside `cards/` imports
+// The art slice's public surface (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface A). Code inside `cards/` imports
 // by path; code outside goes through `cards/index.ts`, which re-exports from here.
 
 export type { ArtThemeId, Composition } from "./themes.ts";
