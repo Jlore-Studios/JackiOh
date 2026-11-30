@@ -20328,13 +20328,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "gpt",
         "built_by": "gpt",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse",
+            "run": "46527501907",
+            "tier": "medium"
+          }
+        ],
         "sha": "95b8818b95785edd13e8de3d5f63cc204b1ee213",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     }
   },
