@@ -23202,6 +23202,8 @@
       "taken_asks": []
     },
     "5566": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-11-30T20:31:28Z",
@@ -23215,8 +23217,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the site Worker serves the public card statistics from its cache, so a /stats visit does not wake the game server\"} -->\n- ## What changed and why\n- Every `/api/stats/*` read carries a query string, so the queryless-only edge rule never held them and each `/stats` visit woke the sleeping container. The Worker now answers the six public statistics reads from the data centre's cache, keyed by full URL:\n- - [routing.ts](apps/edge/src/routing.ts): new `STATS_CACHED_READ` matching `GET /api/stats/cards`, `cards/:id`, `games`, `versions`, `play-rates`, `hall-of-fame` with any query string; `isEdgeCachedRead` returns false for any request carrying `Authorization`; `edgeCachedRead` skips both `cache.matc\u2026\n- - Ruling [R5365000.md](spec/rulings/R5365000.md) (extends R4691002), [pending/5365.md](spec/pending/5365.md), a \u00a79.11 sentence, and an [apps/edge/README.md](apps/edge/README.md) bullet.\n- - Tests: four new `R5365000` cases in [routing.test.ts](apps/edge/src/routing.test.ts) (matching/exclusions, second-call-from-cache with query string, `Authorization` bypass, `no-store` not kept), one Worker-routing test in [index.test.ts](apps/edge/src/index.test.ts), updated `#4011` call-site tes\u2026\n- - Merge: `main` had moved, leaving one conflict in \u00a79.11. Resolved keeping both sides \u2014 main's new iteration-sort sentences (R5479) plus the R5365000 edge-caching sentence. Main-side changes to `routing.ts`/`routing.test.ts` (Stryker comment, `nextDueOf` tweak, new R4691000/R4691002 tests) left unt\u2026\n- ## How it was tested\n- - `pnpm exec vitest run --project edge`: 4 files, 178/178 passed (post-merge tree).\n- - `pnpm --dir apps/edge typecheck`: clean.\n- - `cargo jackioh spec check`: ok \u2014 2965 rulings, 7032 proofs, 86056 citations in 5394 files, 40850 links.\n- - No Rust, web, or e2e files touched, so those suites stay with CI per the run's scope rules.\n- ## Decisions the issue did not settle\n- - The `Authorization` guard lives in **both** `isEdgeCachedRead` and `edgeCachedRead` (fail closed both ways), so even a future direct caller of `edgeCachedRead` can never read or keep an authed answer. Rejected: guarding only the match path.\n- - No custom cache key: `cache.match`/`put` on the request already key a `GET` on the full URL including the query. Rejected: a normalized key, which could collide across queries.\n- - One fail-closed rule for the catalog too: an authed catalog read now also reaches the server (one extra hit on a rare fetch) rather than a per-family rule. Rejected: exempting the catalog from the guard.\n- - Conflict resolution: main's deletion of \", never sorted\" kept as deliberate (replaced by the precise sort description); keeping both would contradict.\n- ## For the reviewer\n- - The drill-down arm `cards(?:/[^/]+)?` accepts any single segment; an unknown id gets the server's 404, which the `public`-only keep rule never stores. The `players`/`player` vs `play-rates` non-match is pinned by the new test.\n- - The earlier `R4691002` test asserting `/api/stats/play-rates` is uncached was replaced \u2014 it now must be `true`; its replacement lives in the `R5365000` matching test.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5365 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5365/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5365,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-11-30T20:52:28Z",
         "from_run": "46507043844",
         "gates": [
           {
@@ -23286,8 +23291,15 @@
         "source": "build",
         "until": "2026-11-30T21:21:24Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-11-30T20:51:24Z",
+      "run_id": "pending:2a0c460b-1796071920",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-11-30T20:52:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -23301,9 +23313,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T20:43:42Z",
+    "at": "2026-11-30T20:52:28Z",
     "url": "",
-    "what": "build #5564 on muse"
+    "what": "review #5566 on muse"
   },
   "last_sweep": {
     "at": "2026-11-30T20:40:11Z",
