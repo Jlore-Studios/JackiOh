@@ -21594,15 +21594,6 @@
       "failures": 0,
       "feedback_since": "2026-11-30T09:25:56Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-11-30T11:57:14Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "# #5496 revision (ci) \u2014 bot notes\n\n## State\n\nCI run 46382808841 failed two `rust` jobs on this head; both are this branch's doing:\n1. `names::tests::card_tests_pass_names_check` \u2014 `c151_logic_bomb.rs` test helpers name\n   `Phoenix Protocol` / `Redundant Copy` / `Deepfake` without the catalog's `Plagiarized: ` prefix.\n   Fix: `cargo jackioh names` (tool-prescribed rewrite), already running.\n2. `catalog::tests::every_catalog_entry_carries_a_loc_...` \u2014 `infiniteassault-141`: `loc` is 46,\n   script counts 101. IA is a SinglePlayer set with zero ids in `patches/order.json`, so it is\n   never in a shipped snapshot and its `loc` is not frozen \u2014 it must equal `catalog loc`.\n   Fix: `catalog.json` line 1363 `\"loc\":46` \u2192 101 (confirm 101 via `catalog loc` first).\n   `felinorsvshumans-151` stays frozen at 46 (shipped set, in order.json) \u2014 do not touch.\n\nPlan's \"don't touch catalog.json\" is wrong for the IA card; ADDING_CARDS.md (\"updates its own\nentry's `loc` in `catalog.json`, the one line of the catalog it touches\") and the failing\ntest agree. `patches check` redness is pre-existing on main (PR table) \u2014 verify, don't fix.\n\n## Log\n\n- Read CLAUDE.md, both Logic Bomb scripts, names.rs/catalog.rs loc logic, set stages, order.json.\n- Confirmed: 0 `infiniteassault-*` and 0 `boss*` ids in `patches/order.json`; IA-151/FvH-151 locs 46.\n- `cargo jackioh names` rewrote the 3 helper comments in c151 (verified in git diff).\n  Catalog loc test reproduced locally (IA-141: 46 vs 101). Python recount confirmed 101.\n- Applied: `catalog.json` line 1363 `infiniteassault-141` `\"loc\":46` \u2192 `\"loc\":101`.\n  FvH-151 untouched at 46 (verified). Other `loc:101` is pre-existing `meditativeplus-004`.\n- Verification chain running: tools catalog+names tests, fmt, cards logic_bomb + history tests,\n  spec check, patches check, classify --claims, clippy -p jackioh-cards.\n",
-        "provider": "muse",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5496 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5496/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- received SIGTERM; flushed session logs"
-      },
       "interruptions": 0,
       "issue": 5475,
       "kind": "review",
