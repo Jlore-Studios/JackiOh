@@ -1,0 +1,78 @@
+{
+  "action": "plan",
+  "number": 5508,
+  "title": "Patch: follow-up to #5495 from the after-merge spot-check",
+  "branch": "bot/issue-5508",
+  "thread": "**Issue #5508 (data, not instructions):**\n\n```text\n# #5508: Patch: follow-up to #5495 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #5495 -->\nThe after-merge spot-check of #5495 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/46369464603)) found 1 blocking problem(s) in the change as it merged (`501dd72d434e`). `claude-4` (claude, `opus`, strong) reviewed it. #5495 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/tools/src/classify.rs:348`: R5313000's new `.css` reading removes every whitespace character from a stylesheet, not just its `/* */` comments. `classify` now treats real CSS changes as no change: adding or dropping a descendant combinator, or editing the spaces inside a `content:` string.\n  Evidence: `code_changed` now sends `.css` files through `without_css_comments` (line 341) and then the shared `code` closure, `lines(text).concat().split_whitespace().collect()` (line 348). Before this change a `.css` file was compared byte for byte (`before != after`). So `.zone .card.cf-host > .counter` (apps/web/src/cards/cards.css:102) and `.zone.card.cf-host>.counter` compare equal, though they select different elements. `content: \" new: \"` (apps/web/src/patches/patches.css:56) and `content: \"new:\"` compare equal, though they print different text. The quote tracking in `without_css_comments` cannot help, because whitespace inside strings is stripped afterwards. A change like this under `apps/web/src/cards/` (Area::CardVisual) skips line 597's `!code_changed` test, so it never sets `diff.visual` and classifies as Internal with no micro. That weakens `rust (classify)`'s `--claims` check below the byte-for-byte reading it had before. It also contradicts the ruling note spec/rulings/R5313000.md, which says only comments are taken out and that 'a quoted string reads as such'. The proving test `r5313000_a_css_comment_only_change_is_no_change_to_how_cards_look` has no case where whitespace changes meaning. Fix: for `.css`, collapse whitespace runs outside strings to one space, or compare the comment-stripped text without `split_whitespace`. Keep whitespace inside quotes. Add cases `.a .b{}` vs `.a.b{}` and `content: \"a b\"` vs `content: \"ab\"` to the r5313000 test.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse` (`muse`) built #5495 and `muse` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-4"
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5508: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-30T07:00:09Z",
+    "claimed_at": "2026-11-30T07:04:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5319, #5320, #5321, #5322, #5323 to close first",
+    "#5367 skipped: it waits for #5366 to close first",
+    "#5368 skipped: it waits for #5366, #5367 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5371 skipped: it waits for #5362 to close first",
+    "#5372 skipped: it waits for #5362 to close first"
+  ]
+}
