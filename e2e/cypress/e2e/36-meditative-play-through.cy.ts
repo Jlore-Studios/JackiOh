@@ -5,11 +5,11 @@
 // (`cy.seedGame`'s `preview`), and played by that file's driver. A card cast as it is drawn (Meditative #37 CN in a
 // Bottle, R58) is done once it lands in a graveyard. Prestige (Meditative #53, R1851003) De-Radiants a Radiant card, so
 // its seat is dealt CN in a Bottle too, which leaves a Radiant card in hand.
-// After every play the animations and cues (SPEC §10.11) have run, the log reads as English (`englishProblems`; a card
-// shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no id or unfilled value
-// (`noteProblems`). Each prompt a card opens is answered through the board, under the kind the view gives it
-// (`data-prompt-kind`). A card counts as played once those checks pass, so a game's retry deals a card that failed them
-// again (#5001).
+// After every play the animations and cues (SPEC §10.11) have run, the log reads as English once the play's own line is
+// in it (`englishProblems`; a card shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no
+// id or unfilled value (`noteProblems`). Each prompt a card opens is answered through the board, under the kind the view
+// gives it (`data-prompt-kind`). A card counts as played once those checks pass, so a game's retry deals a card that
+// failed them again (#5001).
 
 import {
   castOnDraw,
@@ -26,7 +26,7 @@ import {
   type PlayStep,
 } from "../../support/playthrough.ts";
 import { constants, timeouts } from "../../support/config.ts";
-import { GAME, cardId, handCardId, handRegionId, ts } from "../../support/testids.ts";
+import { GAME, LOG_CARD, cardId, handCardId, handRegionId, ts } from "../../support/testids.ts";
 import type { JackiOhDevHandle } from "../../support/types.ts";
 import { INSPECT_HOVER } from "../../../apps/web/src/cards/inspect/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
@@ -81,8 +81,15 @@ function graveyardDefIds(handle: JackiOhDevHandle): Set<string> {
   return ids;
 }
 
+/** A play's own line in the log: its `cardPlayed` line's button, which opens the card it names. */
+function playLine(defId: string): string {
+  return `${ts(gameTestid.log)} .log-line[data-event="cardPlayed"] ${ts(LOG_CARD)}[data-def-id="${defId}"]`;
+}
+
 function afterPlay(game: Game, step: Extract<PlayStep, { kind: "play" }>): void {
   cy.settled();
+  // The log follows the board a render behind (#3633), so a read straight after the play missed its own line (#5001).
+  cy.get(playLine(step.defId), { timeout: timeouts.view }).should("exist");
   cy.get(`${ts(gameTestid.log)} .log-line`).then(($lines) => {
     const problems = [...new Set([...$lines].flatMap((line) => englishProblems(line.textContent ?? "", `${game.label}, after ${step.defId}`)))];
     expect(problems, `the log after ${step.defId}`).to.deep.equal([]);
