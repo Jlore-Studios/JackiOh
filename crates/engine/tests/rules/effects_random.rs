@@ -426,7 +426,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         assert_eq!(draws(&ran), 5);
     }
 
-    /// R1440, R2652001: under Lucky 1 a coin reports both draws, keeping the first heads or face.
+    /// R1440, R2652001: heads or face.
     #[test]
     fn r2652001_with_lucky_1_each_coin_reports_both_draws_and_keeps_the_first_heads() {
         let mut state = game("coins-known");

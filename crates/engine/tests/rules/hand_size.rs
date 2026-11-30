@@ -154,7 +154,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         assert_eq!(room_in(&state, P1, OffFieldZone::Exile), i32::MAX);
     }
 
-    /// §2.4, R1143 (#3514): a set hand size is held to `HAND_CAP_MAX`, below, at and past it.
+    /// §2.4, R1143 (#3514).
     #[test]
     fn r1143_a_hand_size_is_held_to_hand_cap_max_below_at_and_past_it() {
         let mut state = board("hand-size-max");
@@ -168,7 +168,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         }
     }
 
-    /// §2.4, R4, R1143 (#3514): a hand at `HAND_CAP_MAX` burns the next card drawn.
+    /// §2.4, R4, R1143 (#3514).
     #[test]
     fn r1143_a_hand_at_hand_cap_max_burns_the_next_card() {
         let mut state = board("hand-size-at-max");
@@ -181,7 +181,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         assert_eq!(events_of_type(&events, GameEventType::Burned).len(), 1);
     }
 
-    /// R3514000 (§2.4, R4, R1143; #3514): a hand size set at or below 0 is 0: no room, every arrival burns.
+    /// R3514000 (§2.4, R4, R1143; #3514): no room.
     #[test]
     fn r3514000_a_hand_size_set_at_or_below_0_is_0_and_burns_every_card_arriving() {
         let mut state = board("hand-size-zero");

@@ -919,8 +919,7 @@ mod r783008_leaving_unrevealed {
         events
     }
 
-    /// R4423000: destroyed Cloaked-set, it died as its set Field Trap (R3777000) by `destroyed` and the
-    /// rules.
+    /// R4423000, R3777000: by `destroyed` and the rules.
     #[test]
     fn r4423000_a_set_cloaked_unit_destroyed_unrevealed_died_as_a_field_trap() {
         let mut state = playing("r4423000-destroy");

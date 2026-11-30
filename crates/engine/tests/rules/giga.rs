@@ -822,8 +822,7 @@ mod r391_r3546000_tribute_a_giga {
         assert!(in_graveyard(&s, &giga), "the tributed GIGA is in the graveyard");
     }
 
-    /// R391, R3546000: a non-GIGA Tribute card may enter either lane a tributed GIGA covered, unless Locked
-    /// or the GIGA has Reborn (zone reserved, R64).
+    /// R391, R3546000: not past a Lock, or a Reborn GIGA's reserved zone (R64).
     #[test]
     fn r391_r3546000_a_tribute_card_may_enter_either_lane_its_tributed_giga_covered_unless_reborn_or_locked()
     {

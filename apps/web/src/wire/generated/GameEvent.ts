@@ -184,7 +184,8 @@ attackerId?: string, } | { "type": "attackDeclared", attackerId: string, targetI
  */
 insteadOf?: string, } | { "type": "attackCancelled", attackerId: string, targetId: string, byInstanceId: string, } | { "type": "manaChanged", player: PlayerId, current: number, max: number, } | { "type": "turnStarted", player: PlayerId, turn: number, 
 /**
- * R845 (Meditative #19.1): an extra turn's banner turn; never `false`.
+ * R845 (Meditative #19.1): an extra turn's banner turn; never `false`, so a normal turn serializes
+ * and hashes as before.
  */
 extra?: true, } | { "type": "turnEnded", player: PlayerId, turn: number, unspentMana: number, } | { "type": "turnAutoEnded", player: PlayerId, turn: number, } | { "type": "promptOpened", player: PlayerId, choiceId?: string, kind?: PromptKind, } | { "type": "promptAnswered", player: PlayerId, choiceId?: string, } | { "type": "drawOffered", player: PlayerId, } | { "type": "drawAnswered", player: PlayerId, accept: boolean, } | { "type": "emoted", player: PlayerId, emote: EmoteId, } | { "type": "gameOver", winner: Winner, reason: GameOverReason, } | { "type": "cardAnnounced", player: PlayerId, instanceId: string, defId: string, cardType: CardType, costPaid: number, targets: Array<string>, row?: Row, lane?: number, 
 /**

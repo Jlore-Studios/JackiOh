@@ -828,7 +828,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         assert_eq!(events_json(sink.events, GameEventType::Burned).len(), 1);
     }
 
-    /// §2.4, R4: one short of `HAND_CAP`, the draw keeps its card.
+    /// §2.4, R4.
     #[test]
     fn r4_a_hand_one_short_of_hand_cap_draws_and_keeps_the_card() {
         let mut state = game("r4-short");

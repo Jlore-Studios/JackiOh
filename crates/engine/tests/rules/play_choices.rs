@@ -784,7 +784,7 @@ mod r703_a_pick_the_play_needs {
         );
     }
 
-    /// R70: a cast is never refused, so an unsatisfiable needed pick fizzles.
+    /// R70.
     #[test]
     fn r703_r70_a_cast_is_never_refused_cast_with_no_unit_on_the_board_the_needed_pick_fizzles() {
         let mut state = playing("r657-cast");

@@ -1493,7 +1493,7 @@ mod tests {
         );
     }
 
-    /// R3538002, R3538000: the provider answers a past id's earlier ids, script and record (#3836).
+    /// R3538002, R3538000 (#3836).
     #[test]
     fn r3538002_r3538000_the_past_versions_provider_answers_ids_kept_scripts_and_the_record() {
         provide();
@@ -1503,7 +1503,7 @@ mod tests {
         assert_eq!(win_rate_of_record(&format!("{CARD}@v2")), Some((600, 1000)));
     }
 
-    /// R3538002: a crafted id is no past id (#3836).
+    /// R3538002 (#3836).
     #[test]
     fn r3538002_a_crafted_id_is_no_past_id_whatever_it_holds() {
         assert_eq!(split_past_id(&format!("{CRAFT_ID_PREFIX}x@v1")), None);

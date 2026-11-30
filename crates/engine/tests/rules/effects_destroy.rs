@@ -247,7 +247,7 @@ mod destroy_m3_t1 {
         );
     }
 
-    /// R59: both marked cards die in the same state check.
+    /// R59.
     #[test]
     fn r59_two_cards_marked_by_one_effect_die_in_the_same_state_check() {
         let mut state = default_game();

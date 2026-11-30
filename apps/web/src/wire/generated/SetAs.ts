@@ -8,8 +8,8 @@ import type { RevealAt } from "./RevealAt";
  */
 export type SetAs = { reveal: RevealAt, setTurn: number, 
 /**
- * R1045: the Echo stamped as it was set; none since v0.3.7 (`alt_play::reveal_echo_bonus` reads it on
- * reveal).
+ * R1045: the Echo stamped as it was set; none since v0.3.7, as Radiant Paranoia's is read on reveal
+ * (`alt_play::reveal_echo_bonus`).
  */
 echo?: number, 
 /**

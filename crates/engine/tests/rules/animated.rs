@@ -345,7 +345,7 @@ mod r383_b3_1_an_animated_card_is_a_unit_for_every_rule {
         assert!(card_at(&state, slot(P2, Row::Units, 4)).is_none());
     }
 
-    /// R4423000: killed in its unit zone, an animated Trap died as a Unit, per `destroyed`.
+    /// R4423000: per `destroyed`.
     #[test]
     fn r4423000_an_animated_trap_killed_in_its_unit_zone_died_as_a_unit() {
         let mut state = playing("animated-died-as");
@@ -1718,7 +1718,7 @@ mod r1839000_b3_1_a_dormant_card_neither_animates_nor_goes_home {
         assert!(events_of_type(sink.events, GameEventType::Animated).is_empty());
     }
 
-    /// A Dormant animated card that changed sides stays put; its old side's home stays held (R383 rule 6).
+    /// R383 rule 6.
     #[test]
     fn r1839000_a_dormant_animated_card_that_changed_sides_does_not_go_home_and_its_old_home_stays_held() {
         let mut state = playing("animated-dormant-stolen");

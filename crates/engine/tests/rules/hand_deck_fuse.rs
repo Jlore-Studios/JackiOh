@@ -85,7 +85,7 @@ fn r3558001_leftmost_essence_lends_radiance_and_discount_until_it_moves() {
     assert_eq!(effective_cost(s.state(), s.card(&lent), Default::default()), 2);
 }
 
-/// R3558001: played to the field, a lent card stays Radiant.
+/// R3558001.
 #[test]
 fn r3558001_a_lent_card_played_stays_radiant() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L], "mana": 10 }), json!({}));
@@ -154,7 +154,7 @@ fn r3558002_pair_meets_when_the_cards_between_leave_radiant_at_cost_0() {
     );
 }
 
-/// R3558002: added side by side, a pair meets at once.
+/// R3558002.
 #[test]
 fn r3558002_pair_added_to_an_empty_hand_meets_at_once() {
     let mut s = board(json!({ "hand": [SHIP] }), json!({}));
@@ -168,7 +168,7 @@ fn r3558002_pair_added_to_an_empty_hand_meets_at_once() {
     assert_eq!(s.state().hand_meets, None);
 }
 
-/// R3558002: a leaving card ends the meeting; only its owner sees the mark.
+/// R3558002.
 #[test]
 fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark() {
     let mut s = board(json!({ "hand": [ESSENCE, SHIP], "mana": 10 }), json!({}));
@@ -367,7 +367,7 @@ fn r3558005_opponents_end_of_turn_fuses_nothing() {
     assert_eq!(s.card(&id).def_id, fused);
 }
 
-/// R3558006: bottom starters end last.
+/// R3558006.
 #[test]
 fn r3558006_two_bottom_starters_end_last_in_either_order_across_seeds() {
     register_e8_fixtures();
@@ -558,7 +558,7 @@ fn r3920001_a_deck_cast_is_no_play() {
     assert_eq!(resolved, vec![Some(true)]);
 }
 
-/// R3558007: four exiled cards cast nothing.
+/// R3558007.
 #[test]
 fn r3558007_four_exiled_cast_nothing() {
     let mut s = animosity_board();

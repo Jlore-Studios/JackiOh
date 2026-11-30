@@ -132,7 +132,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         assert_eq!(live(&state, &trap.id).brittle, Some(counter(3, 4, true)));
     }
 
-    /// R687: a plain Trap set face-down starts no count either (B3.3 rule 1) until it reveals.
+    /// R687 (B3.3 rule 1).
     #[test]
     fn r687_a_plain_trap_set_face_down_starts_no_count_until_it_reveals() {
         let mut state = at(4, P1);
