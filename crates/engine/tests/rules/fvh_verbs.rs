@@ -1,13 +1,12 @@
-//! Felinors vs Humans, E3 (#5238): the play, board and hand verbs, each proved through a fixture
-//! script that calls it (docs/felinors-vs-humans-set.md FV2, FV3): Temporary N on an added card
-//! (R5238000), the secret grant (R5238001), a play onto either side (R5238002), the crush beneath a card
-//! (R5238003), enchanted shuffles (R5238004), a recruit by set (R5238005), a replaced hand that never
-//! keeps a card's own def (R5238006), a discard of named library cards (R5238007), the Allure of one Unit
-//! (R5238008), the death watcher (R5238009), a cheaper Transform (R5238010), Woozy gained (R5238011), a
-//! forced attack on an ally (R5238012) and the swap that comes back (R5238013).
+//! Felinors vs Humans E3 (#5238; docs/felinors-vs-humans-set.md FV2, FV3): the play, board and hand verbs,
+//! each proved by a fixture script: Temporary N (R5238000), the secret grant (R5238001), a play onto either
+//! side (R5238002), the crush beneath (R5238003), enchanted shuffles (R5238004), a recruit by set (R5238005),
+//! a replaced hand without the card's own def (R5238006), a named library discard (R5238007), one Unit's
+//! Allure (R5238008), the death watcher (R5238009), a cheaper Transform (R5238010), Woozy gained (R5238011),
+//! a forced attack on an ally (R5238012), the returning swap (R5238013).
 //!
-//! The file registers its own catalog on each test's thread (`install`): script-less (0) Spells for the
-//! scenario's filler deck and every library, then the test's own cards. Ids are `fvhv-…`.
+//! `install` registers the catalog per test thread: script-less (0) Spells for filler deck and libraries,
+//! then the test's cards. Ids are `fvhv-…`.
 
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
@@ -34,7 +33,7 @@ const WATCH_DAMAGE: i32 = 1;
 /// The bolt's hit, enough for any fixture Unit.
 const BOLT_DAMAGE: i32 = 10;
 
-/// A Core Common fixture definition of `set`, its Radiant face the same as its base.
+/// A Core Common fixture of `set`, its Radiant face its base.
 fn def_in(
     set: &str,
     id: &str,
@@ -73,8 +72,8 @@ fn spell(id: &str, index: u32) -> CardDef {
     def_in("Core", id, index, "Spell", 0, None, Vec::new())
 }
 
-/// This file's catalog on the calling test's thread: `DECK_SIZE` script-less (0) Spells (the filler
-/// deck and the libraries), then `cards`, each with its script on both faces.
+/// This file's catalog on the test's thread: `DECK_SIZE` script-less (0) Spells (filler deck and libraries),
+/// then `cards`, each scripted on both faces.
 fn install(cards: Vec<(CardDef, Script)>) {
     let mut catalog: CardDefs = IndexMap::new();
     for n in 0..DECK_SIZE {
@@ -96,7 +95,7 @@ fn install(cards: Vec<(CardDef, Script)>) {
     register_scripts(scripts);
 }
 
-/// p1's turn 9, its main phase; each side as given, with fillers to draw, and no turn that ends by itself.
+/// p1's turn 9 main phase; each side as given, fillers to draw, no turn ending by itself.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     let mut p1 = p1;
     let mut p2 = p2;
@@ -204,8 +203,8 @@ mod r5238000_temporary_count {
         ]
     }
 
-    /// Plays `adder` and follows the card it added through p1's ends of turn: Temporary 2 outlasts the
-    /// first and is discarded at the second.
+    /// Plays `adder` and follows its card through p1's ends of turn: Temporary 2 outlasts the first, is
+    /// discarded at the second.
     fn outlasts_one_end(seed: &str, adder: &str) {
         install(cards());
         let mut s = board(
@@ -276,7 +275,7 @@ mod r5238001_secret_grant {
         )]
     }
 
-    /// The keywords `viewer`'s view shows on the Unit `id`, on either side.
+    /// The keywords `viewer`'s view shows on the Unit `id`, either side.
     fn shown(s: &Scenario, viewer: PlayerId, id: &str) -> Vec<KeywordKind> {
         let view = view_for(s.state(), viewer);
         let unit = must(
@@ -443,7 +442,7 @@ mod r5238003_crush_beneath_only {
         ]
     }
 
-    /// p1's pile in `LANE`: a vanilla Unit beneath `top`. Ends p1's turn; returns (beneath, top).
+    /// p1's `LANE` pile: a vanilla Unit beneath `top`. Ends p1's turn; returns (beneath, top).
     fn crushed(seed: &str, top: &str) -> (Scenario, String, String) {
         install(cards());
         let mut s = board(
@@ -783,7 +782,7 @@ mod r5238008_allure_unit {
         ]
     }
 
-    /// p1 plays `allure` (`targets` as given), then the turn comes round to p1's next start.
+    /// p1 plays `allure` (`targets` as given), then the turn comes to p1's next start.
     fn allured(seed: &str, allure: &str, targets: impl Fn(&Scenario) -> Value) -> (Scenario, String, String) {
         install(cards());
         let mut s = board(
@@ -1124,8 +1123,8 @@ mod r5238013_swap_until_end_of_turn {
         ]
     }
 
-    /// p1 holds `swapper` and two fillers, p2 two (0) Units; p1 plays `swapper`. Returns p1's and
-    /// p2's cards as they were before.
+    /// p1 holds `swapper` and two fillers, p2 two (0) Units; p1 plays `swapper`. Returns both players' cards
+    /// from before.
     fn swapped(seed: &str, swapper: &str) -> (Scenario, Vec<String>, Vec<String>) {
         install(cards());
         let mut s = board(

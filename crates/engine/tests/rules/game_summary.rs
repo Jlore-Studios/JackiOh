@@ -1,7 +1,6 @@
-//! SPEC §9.11, R376: `summarize_game` reads a finished game's record off `(seed, decks, log)`, each
-//! figure checked against an oracle the summary does not use. The fixture Hinder is cast on draw (§2.4)
-//! and the fixture Going Long is a Quickdraw card (R225), so a cast and a Quickdraw deal are both in
-//! these games, and a full hand burns a draw (R4).
+//! SPEC §9.11, R376: `summarize_game` reads a finished game's record off `(seed, decks, log)`, each figure
+//! checked against an oracle the summary does not use. The fixture Hinder casts on draw (§2.4) and Going Long
+//! is Quickdraw (R225), so these games hold a cast and a Quickdraw deal, and a full hand burns a draw (R4).
 
 use jackioh_engine::testkit::*;
 
@@ -73,10 +72,10 @@ struct Step<'a> {
     after: &'a GameState,
 }
 
-/// The cards a step drew into each hand from event `from` on, read off the state the step left rather
-/// than the order of its events: each card a `drawn` names that its seat holds once the step is done.
-/// A card burned on a full hand (R4) or cast on its draw (§2.4) is in no hand, and no fixture card in
-/// these decks moves a card out of a hand in the step that drew it, so that hand settles it.
+/// The cards a step drew into each hand from event `from` on, read off the state it left, not the event
+/// order: each `drawn` card its seat holds after the step. A card burned on a full hand (R4) or cast on draw
+/// (§2.4) is in no hand, and no fixture card here moves a card out of a hand in the step that drew it, so the
+/// hand settles it.
 fn draws_kept(step: &Step<'_>, from: isize) -> PerPlayer<Vec<String>> {
     let mut drawn: PerPlayer<Vec<String>> = PerPlayer::new(vec![], vec![]);
     for event in slice_from(step.events, from) {
@@ -100,7 +99,7 @@ fn draws_kept(step: &Step<'_>, from: isize) -> PerPlayer<Vec<String>> {
     drawn
 }
 
-/// Where the draws of the game start: the first `turnStarted` (§2.1), or -1 in a step before it.
+/// Where the game's draws start: the first `turnStarted` (§2.1), or -1 in a step before it.
 fn turn_start_in(events: &[GameEvent]) -> isize {
     events
         .iter()
@@ -158,12 +157,12 @@ mod summarize_game_s9_11 {
     #[test]
     fn r376_records_each_seats_deck_opening_hand_draws_and_plays_and_how_the_game_ended() {
         const SEED: &str = "summary-hand-written-0";
-        // A seed whose deal leaves p2 a play on turn 2, so its turn does not end by itself (R1705000's
-        // 25-card decks dealt "summary-hand-written" a turn-1 Hinder).
+        // A seed whose deal leaves p2 a turn-2 play, so its turn does not end by itself (R1705000's 25-card
+        // decks gave "summary-hand-written" a turn-1 Hinder).
         let mut game = stepper(SEED, decks());
         let dealt = game.state.clone();
         let p1_dealt = dealt.players.p1.hand.clone();
-        // R225: the Quickdraw card is always dealt. p1 sends back one other card; p2 keeps its hand.
+        // R225: the Quickdraw card is always dealt. p1 sends back one other card; p2 keeps.
         assert!(hand(&dealt, PlayerId::P1).contains(&"fx-going-long".to_string()));
         let returned = p1_dealt
             .iter()
@@ -187,7 +186,7 @@ mod summarize_game_s9_11 {
             },
         );
 
-        // The step that resolved both mulligans also began turn 1 and drew its card.
+        // The step resolving both mulligans also began turn 1 and drew its card.
         let resolved = game.steps.get(1).expect("no resolving step");
         assert_eq!(resolved.after.turn, 1);
         let turn_one_draws = draws_kept(&step_of(resolved), turn_start_in(&resolved.events));
@@ -227,7 +226,7 @@ mod summarize_game_s9_11 {
         assert_eq!(summary.seats.p1.deck, p1_deck());
         assert_eq!(summary.seats.p2.deck, p2_deck());
 
-        // The hand once the mulligans resolved: what the step left, less the first turn's draw.
+        // The hand after the mulligans: what the step left, less turn 1's draw.
         let mut p1_opening = hand(&resolved_after, PlayerId::P1);
         for card in &turn_one_draws.p1 {
             splice_last_index_of(&mut p1_opening, card);
@@ -250,7 +249,7 @@ mod summarize_game_s9_11 {
             vec![played_def]
         );
         assert_eq!(summary.seats.p2.played, Vec::<String>::new());
-        // Turn 1's draw, then p2's on turn 2 and p1's on turn 3, each drawn by the endTurn before it.
+        // Turn 1's draw, then p2's on turn 2 and p1's on turn 3, each by the endTurn before it.
         let (Some(end_one), Some(end_two)) = (game.steps.get(3), game.steps.get(4)) else {
             panic!("the turns did not end")
         };
@@ -272,8 +271,8 @@ mod summarize_game_s9_11 {
             let summary = summarize_game(&fold_args(&seed, live.decks.clone(), live.log.clone()))
                 .unwrap_or_else(|| panic!("{seed} has no summary"));
 
-            // The oracles: the hand card each logged `play` named, read off the state it was played from,
-            // and each step's draws that its seat's hand holds once the step is done.
+            // The oracles: each logged `play`'s hand card, read off the state it was played from, and each
+            // step's draws its seat holds after the step.
             let mut state = begin_game(&new_game(&seed, Some(live.decks.clone()))).state;
             let mut plays: PerPlayer<Vec<String>> = PerPlayer::new(vec![], vec![]);
             let mut drawn: PerPlayer<Vec<String>> = PerPlayer::new(vec![], vec![]);
@@ -295,9 +294,9 @@ mod summarize_game_s9_11 {
                     .iter()
                     .filter(|event| matches!(event, GameEvent::CardPlayed { def_id, .. } if def_id == "fx-hinder"))
                     .count();
-                // The draws of the game start at the first `turnStarted`, in the step that resolves the
-                // mulligans. When that step leaves p1 in its first turn, p2's hand is its opening hand, and
-                // p1's is its opening hand plus turn 1's draws.
+                // The game's draws start at the first `turnStarted`, in the mulligan-resolving step. When
+                // that step leaves p1 in its first turn, p2's hand is its opening hand, p1's that plus turn
+                // 1's draws.
                 let from = if begun { 0 } else { turn_start_in(&result.events) };
                 if from >= 0 {
                     let kept = draws_kept(
@@ -350,16 +349,15 @@ mod summarize_game_s9_11 {
                 }
             }
         }
-        // The property was exercised: Hinder was cast in some game, and most games opened on turn 1.
+        // Exercised: Hinder was cast in some game, and most games opened on turn 1.
         assert!(casts > 0);
         assert!(checked > 10);
     }
 
     #[test]
     fn r376_leaves_out_of_a_seats_draws_a_card_burned_on_a_full_hand_or_cast_on_its_draw() {
-        // On this seed the deal leaves Hinder in p1's library, so a later draw casts it (§2.4), and both
-        // seats keep their hands and only end their turns, so both hands fill to HAND_CAP and every draw
-        // past it burns (R4) until the game ends.
+        // On this seed Hinder stays in p1's library, so a later draw casts it (§2.4); both seats keep their
+        // hands and only end turns, so both hands fill to HAND_CAP and every later draw burns (R4).
         let seed = "summary-burn-and-cast-1";
         let mut game = stepper(seed, decks());
         assert!(
@@ -410,7 +408,7 @@ mod summarize_game_s9_11 {
             }
         }
 
-        // Both kinds of lost draw happened: a Hinder cast on its draw, and a draw burned in each seat.
+        // Both lost draws happened: a Hinder cast on draw, and a burn in each seat.
         assert!(casts > 0);
         assert!(burned.p1 > 0);
         assert!(burned.p2 > 0);
@@ -443,8 +441,8 @@ mod summarize_game_s9_11 {
                 "reason": "concede",
                 "turns": 0,
                 "seats": {
-                    // R1256000: a fresh summary always knows the counts, even before a turn began. R5054000: and
-                    // the cards each seat held Radiant, none here, present so the fold reads its seen cards' faces.
+                    // R1256000: a fresh summary knows the counts even before a turn. R5054000: and each
+                    // seat's Radiant cards (none here), so the fold reads its seen cards' faces.
                     "p1": { "deck": p1_deck(), "opening": [], "drawn": [], "played": [],
                         "fatigueDraws": 0, "fatigueDamage": 0, "trapsSet": 0,
                         "trapsFired": 0, "positionSwitches": 0, "radiantUpgrades": 0, "heldRadiant": [] },

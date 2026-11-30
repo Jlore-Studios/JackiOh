@@ -1,7 +1,7 @@
-//! GIGA (issue #3546, R3546000–R3546004): a permanent two lanes wide in both rows, in both
-//! lanes for every rule that reads a lane, and the mark that makes a card GIGA from the hand or on
-//! embiggen. R5359000, R5359001: a Fuse that keeps a field card and leaves it with GIGA grows it,
-//! bouncing what it covers. Proved on the fixtures of `fixtures/giga.rs`, with no card yet.
+//! GIGA (#3546, R3546000–R3546004): a permanent two lanes wide in both rows, in both lanes for every rule
+//! reading a lane, and the mark making a card GIGA from the hand or on embiggen. R5359000, R5359001: a Fuse
+//! keeping a field card and leaving it GIGA grows it, bouncing what it covers. Proved on `fixtures/giga.rs`'s
+//! fixtures, no card yet.
 
 use jackioh_engine::config::HAND_CAP;
 use jackioh_engine::effects::move_::bounce_card;
@@ -18,8 +18,8 @@ use jackioh_engine::view_for::view_for;
 use super::fixtures::giga::*;
 use super::fixtures::harness::{Bench, live, live_mut, run_effect, run_on_sink as run, slot};
 
-/// p1's main phase with `p1` and `p2` as given, plain cards to draw, and no turn that ends by
-/// itself, so each test ends every turn it means to.
+/// p1's main phase with `p1` and `p2` as given, plain cards to draw, and no turn ending by itself, so each
+/// test ends every turn it means to.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_giga_fixtures();
     let mut p1 = p1;
@@ -70,7 +70,7 @@ fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bo
     })
 }
 
-/// Declare `attacker`'s attack on the unit `target`, answering the refusal's text or `None`.
+/// Declare `attacker`'s attack on the unit `target`: the refusal's text or `None`.
 fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String> {
     let attacker = live(state, attacker);
     let target = AttackTarget::Unit {
@@ -84,7 +84,7 @@ fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String
     .0
 }
 
-/// `force_attack` on the unit `target`, with both read live: the events it emitted.
+/// `force_attack` on the unit `target`, both read live: its events.
 fn force(state: &mut GameState, attacker: &str, target: &str) -> Vec<GameEvent> {
     let attacker = live(state, attacker);
     let target = AttackTarget::Unit {
@@ -126,7 +126,7 @@ fn lethal_damage(state: &mut GameState, id: &str) {
     live_mut(state, id).damage = max_health;
 }
 
-/// Where a card sits now, as "p2 units 5", for readable assertions.
+/// Where a card sits, as "p2 units 5", for readable assertions.
 fn where_is(state: &GameState, card: &CardInstance) -> String {
     match find_instance(state, &card.id).map(|found| &found.zone) {
         None => "gone".to_string(),
@@ -284,8 +284,8 @@ mod r3546001_both_lanes {
         );
     }
 
-    /// R4257000: `cleave_struck`, the board fact the lethal projection and the AI's static splash read,
-    /// walks the two boards above as the engine deals them.
+    /// R4257000: `cleave_struck` (the board fact the lethal projection and the AI's static splash read) walks
+    /// both boards above as the engine deals them.
     #[test]
     fn r3546001_the_cleave_struck_board_fact_meets_a_giga_from_either_side() {
         let ids = |units: Vec<CardInstance>| units.into_iter().map(|unit| unit.id).collect::<Vec<_>>();
@@ -456,8 +456,8 @@ mod r3546002_taken_on_entry {
         assert_eq!(landed.giga, Some(true), "embiggened lands GIGA");
     }
 
-    /// R979000, R3546002: a card whose only payable price is its embiggened one, GIGA, with no two free
-    /// lanes side by side, is listed no play and says why (it was listed none and said nothing, I13).
+    /// R979000, R3546002: a GIGA card payable only at its embiggened price, with no two free adjacent lanes,
+    /// is listed no play and says why (I13).
     #[test]
     fn r3546002_r979000_an_embiggened_giga_with_no_room_at_its_only_payable_price_says_why() {
         let s = board(
@@ -470,7 +470,7 @@ mod r3546002_taken_on_entry {
             json!({}),
         );
         let id = s.card(CHEAP_GROWER).id.clone();
-        // The normal price (1) is past the mana, the embiggened (0) has lanes 1 and 5 open and no pair.
+        // Price (1) is past the mana; the embiggened (0) has lanes 1 and 5 open but no pair.
         assert_eq!(zone_pairs(&s, &id), Vec::<(Row, i32)>::new(), "no play is listed");
         let HandView::Cards(hand) = s.view(P1).you.hand else {
             panic!("p1 reads its own hand");
@@ -701,7 +701,7 @@ mod r391_r3546000_tribute_a_giga {
         plays
     }
 
-    /// The refusal `reduce` gives p1's play of `id` into (`row`, `lane`) paying `tributes`, or `None`.
+    /// `reduce`'s refusal of p1's play of `id` into (`row`, `lane`) paying `tributes`, or `None`.
     fn refusal(s: &Scenario, id: &str, row: Row, lane: i32, tributes: &[&str]) -> Option<String> {
         let body = ActionBody::Play {
             instance_id: id.to_string(),
@@ -730,8 +730,8 @@ mod r391_r3546000_tribute_a_giga {
         s.state().players[P1].graveyard.iter().any(|card| card.id == id)
     }
 
-    /// R391, R3546000: a GIGA Tribute card (S+ #52 Airblast Drill's shape) that tributes a GIGA Unit
-    /// takes the four zones the Tribute empties, the covered three among them, and the lane past them.
+    /// R391, R3546000: a GIGA Tribute card (S+ #52's shape) tributing a GIGA Unit takes the four zones it
+    /// empties, the covered three among them, and the lane past them.
     #[test]
     fn r391_r3546000_a_giga_tribute_card_anchors_in_the_zones_its_tributed_giga_covers() {
         let mut s = board(
@@ -793,8 +793,8 @@ mod r391_r3546000_tribute_a_giga {
         }
     }
 
-    /// R391, R3546000: with the GIGA it tributes as the only fit, a GIGA Tribute card is listed that
-    /// play, its view gives no reason it cannot be played, and a play that names no zone takes it.
+    /// R391, R3546000: with the tributed GIGA its only fit, a GIGA Tribute card is listed that play, its view
+    /// gives no reason against it, and a play naming no zone takes it.
     #[test]
     fn r391_r3546000_a_lone_giga_pays_for_a_giga_tribute_card_that_names_no_zone_and_its_reason_clears() {
         let mut s = board(
@@ -824,8 +824,8 @@ mod r391_r3546000_tribute_a_giga {
         assert!(in_graveyard(&s, &giga), "the tributed GIGA is in the graveyard");
     }
 
-    /// R391, R3546000: a Tribute card that is not GIGA may enter either lane a tributed GIGA covered —
-    /// not a Locked one, and not when the GIGA has Reborn (its zone would be reserved, R64).
+    /// R391, R3546000: a non-GIGA Tribute card may enter either lane a tributed GIGA covered, but not a
+    /// Locked one, nor when the GIGA has Reborn (its zone is reserved, R64).
     #[test]
     fn r391_r3546000_a_tribute_card_may_enter_either_lane_its_tributed_giga_covered_unless_reborn_or_locked()
     {
@@ -877,8 +877,8 @@ mod r391_r3546000_tribute_a_giga {
     }
 }
 
-/// R5359000, R5359001: fuse `ingredient` into the field card `kept` by a Fuse that keeps it (#85's shape):
-/// the kept card and the events.
+/// R5359000, R5359001: fuse `ingredient` into the field card `kept` by a keeping Fuse (#85's shape): the kept
+/// card and the events.
 fn fuse_into_kept(state: &mut GameState, ingredient: &str, kept: &str) -> (CardInstance, Vec<GameEvent>) {
     let ingredient = live(state, ingredient);
     let kept = live(state, kept);

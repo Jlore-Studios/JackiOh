@@ -1,8 +1,7 @@
 //! R662: the board facts the yellow glow reads for the cards R195 left out, and the granted half of
-//! `conditionActive` (rule 5): a hand card glows while a condition another card grants it holds. The
-//! real cards (#38, #64, #78, #96, #85) prove the same in their own test files; here the granting
-//! cards are test-only definitions with the same static flags and modifiers, registered on the
-//! fixture catalog. The testkit's registries are thread-local, so nothing outlives a test.
+//! `conditionActive` (rule 5): a hand card glows while a condition another card grants it holds. The real
+//! cards (#38, #64, #78, #96, #85) prove it in their own tests; here test-only granters with the same flags
+//! and modifiers join the fixture catalog. The registries are thread-local, so nothing outlives a test.
 
 use jackioh_engine::testkit::*;
 
@@ -256,7 +255,7 @@ mod r662_lethal_attackers_of_r44s_projection_over_the_enemy_units_acting_now {
         // Armor counts (§4.4 step 2): neither blow gets through 10 Armor.
         state.players.p1.hero.armor = 10;
         assert_eq!(lethal_ids(&state, PlayerId::P1), Vec::<String>::new());
-        // A player's own units are never a threat to their own hero: p2's list is p1's unit alone.
+        // A player's own units never threaten their hero: p2's list is p1's unit alone.
         state.players.p2.hero.health = 1;
         assert_eq!(lethal_ids(&state, PlayerId::P2), vec![mine.id.clone()]);
     }
@@ -343,7 +342,7 @@ mod r662_condition_active_rule_5_a_hand_card_glows_for_a_condition_another_card_
         assert!(
             matches!(&hand, HandView::Cards(cards) if cards.iter().all(|view| view.condition_active == Some(true)))
         );
-        // Rule 3 still stands first: not in the other seat's turn.
+        // Rule 3 stands first: not in the other seat's turn.
         state.active = PlayerId::P2;
         assert!(!condition::condition_active(
             &state,

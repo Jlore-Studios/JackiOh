@@ -1,7 +1,7 @@
-//! The autopilot (`subsystems/autopilot.rs`; Meditative+ #18 Cognitive Offloading, issue #1183,
-//! docs/meditative-plus-set.md MP5): "the AI plays the rest of your turn", engaged on its caster's own turn
-//! and driven by `reduce` (R1183002), each action `choose`'s pure pick (R1183003), through
-//! `fixtures::outside_data` (#2273). Stinkyscape's autopilot aura (R1844000) is `ai_wheel.rs`'s.
+//! The autopilot (`subsystems/autopilot.rs`; Meditative+ #18, #1183, docs/meditative-plus-set.md MP5): "the
+//! AI plays the rest of your turn", engaged on its caster's own turn, driven by `reduce` (R1183002), each
+//! action `choose`'s pure pick (R1183003), through `fixtures::outside_data` (#2273). Stinkyscape's autopilot
+//! aura (R1844000) is `ai_wheel.rs`'s.
 
 use jackioh_engine::config::AUTOPILOT_MAX_ACTIONS;
 use jackioh_engine::effects::autopilot;
@@ -21,8 +21,8 @@ fn filler(count: usize) -> Value {
 mod r1183002_the_autopilot {
     use super::*;
 
-    /// p1 to act on turn 9 with `hand` and a ready 2/2 in lane 1; p2 with an empty board and a card to play,
-    /// so their turn does not end by itself.
+    /// p1 to act on turn 9, `hand` and a ready 2/2 in lane 1; p2 with an empty board and a card to play, so
+    /// their turn does not end itself.
     fn board(seed: &str, hand: Value) -> Scenario {
         register_outside_data();
         scenario(json!({
@@ -160,7 +160,7 @@ mod r1183002_the_autopilot {
         assert_eq!(pending.player_id, P2);
         assert_eq!(s.state().active, P1);
         assert!(s.state().players[P1].autopilot.is_some());
-        // p1's own actions are refused meanwhile, its end of turn among them.
+        // Meanwhile p1's own actions are refused, end of turn included.
         s.expect_refused_with(|s| s.end_turn(), "prompt");
         assert_eq!(
             legal_actions(s.state(), P1)
@@ -210,7 +210,7 @@ mod r1183003_what_the_autopilot_takes {
             "p2": { "hand": ["fx-5"], "field": ["fx-6"], "library": filler(6) },
         }));
         s.play(offload.id.as_str(), json!({}));
-        // 3 damage kills p2's only 2/2 (the enemy board cleared), before any other aim.
+        // 3 damage kills p2's only 2/2 (clearing the board) before any other aim.
         assert!(s.unit(P2, 1).is_none(), "p2's Unit was the target");
         s.expect_health("p1", HERO_HEALTH);
         assert_eq!(s.state().active, P2);
@@ -266,7 +266,7 @@ mod r1183003_what_the_autopilot_takes {
     }
 }
 
-/// For determinism and legality: a Unit and a target prompt in hand, a ready Unit on each side.
+/// For determinism and legality: a Unit and a target prompt in hand, a ready Unit each side.
 fn autopilot_board(seed: &str) -> Scenario {
     register_outside_data();
     scenario(json!({

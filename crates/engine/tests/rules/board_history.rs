@@ -1,7 +1,7 @@
-//! E29 board snapshots (docs/classic-sets.md B5 E29; SPEC §2.2, §10.1; R419, R562, R563, R566): the record at
-//! each turn's start, the restore's three steps (`restore_board`), the R227 rename keeping the history naming
-//! a card by its current id, R563's Reborn hold, the views, and a Rollback folded back from its log. The card
-//! itself: C+ #35's test file.
+//! E29 board snapshots (docs/classic-sets.md B5 E29; SPEC §2.2, §10.1; R419, R562, R563, R566): each turn's
+//! start record, the restore's three steps (`restore_board`), the R227 rename keeping the history on a card's
+//! current id, R563's Reborn hold, the views, and a Rollback folded from its log. The card: C+ #35's test
+//! file.
 
 use jackioh_engine::subsystems::board_history::{record_board_snapshot, restore_board, snapshot_for};
 use jackioh_engine::testkit::*;
@@ -15,7 +15,7 @@ use crate::rules::fixtures::harness::{
     setup_catalog, slot,
 };
 
-/// p1's main phase of turn 1 with the field fixtures and this file's, the history emptied.
+/// p1's main phase of turn 1, the field fixtures and this file's, the history emptied.
 fn board(seed: &str) -> GameState {
     let mut state = playing(seed);
     register_board_history_fixtures();
@@ -264,7 +264,7 @@ mod e29_the_restore_r419 {
             OffFieldZone::Hand,
             MoveToZoneOptions::default(),
         );
-        // Out of the hand first, so it is "a card in no pile" as `fresh_face_down_id` asks.
+        // Out of the hand first: "a card in no pile", as `fresh_face_down_id` asks.
         let at = state
             .players
             .p1
@@ -457,7 +457,7 @@ mod e29_the_restore_r419 {
             PlaceOnFieldOptions::default(),
         );
         record_board_snapshot(&mut state);
-        // Since: both went back to the hand, the carrier being played again (§10.5's resolving zone).
+        // Since: both back to the hand, the carrier played again (§10.5's resolving zone).
         move_to_zone(
             &mut state,
             &mut rider,
@@ -591,13 +591,13 @@ mod e29_through_reduce_s9_3 {
     #[test]
     fn r419_a_game_that_rolls_back_survives_json_and_folds_to_the_same_hash_from_its_log() {
         const SEED: &str = "bh-fold-0";
-        // Each test starts on a fresh thread, so it registers the vanilla fixtures itself first.
+        // Each test runs on a fresh thread, so registers the vanilla fixtures first.
         setup_catalog();
         register_board_history_fixtures();
         let mut first_deck = vec![rewind.id.clone()];
         first_deck.extend(vanilla_deck(DECK_SIZE - 1, 1));
         let decks = (first_deck, vanilla_deck(DECK_SIZE, 21));
-        // A seed whose deal brings the fixture to p1's hand before a full board burns it (R1705000).
+        // A seed dealing p1 the fixture before a full board burns it (R1705000).
         let mut state = begin_game(&create_game(&CreateGameOptions {
             seed: SEED.into(),
             decks: decks.clone(),
@@ -690,7 +690,7 @@ mod r227_e29_a_restore_into_a_void_zone {
     use super::*;
 
     /// p2's face-down trap in backrow lane 3 at the snapshot, exiled publicly and lane 3 voided (S+ #78's
-    /// slash, R3554002), then both sides rolled back one turn (R419). With `full_hand`, p2's hand holds 10
+    /// slash, R3554002), then both sides rolled back a turn (R419). With `full_hand`, p2's hand holds 10
     /// first.
     fn rolled_back_into_the_void(seed: &str, full_hand: bool) -> (GameState, String, Vec<GameEvent>) {
         let mut state = board(seed);

@@ -1,6 +1,6 @@
-//! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): §10.5 gains a step between 3 and
-//! 4, where the paid-for card waits in its resolving zone while Counters answer it, traps first. Fixtures
-//! have the shapes of Classic #4, #10, #17, #72, #87 and AI Refusal.
+//! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): a §10.5 step between 3 and 4,
+//! where the paid-for card waits in its resolving zone while Counters answer it, traps first. Fixtures take
+//! the shapes of Classic #4, #10, #17, #72, #87 and AI Refusal.
 
 use jackioh_engine::announce::open_announces;
 use jackioh_engine::testkit::*;
@@ -12,7 +12,7 @@ use crate::rules::fixtures::harness::{
 };
 use crate::rules::fixtures::play_pipeline_a::{PA, register_play_a, with_play_a};
 
-/// A game in p1's first main phase, mulligans kept, with this file's fixtures registered.
+/// p1's first main phase, mulligans kept, this file's fixtures registered.
 fn game(seed: &str) -> GameState {
     let mut ready = begin_game(&with_play_a(new_game(seed, None))).state;
     for player in [PlayerId::P1, PlayerId::P2] {
@@ -380,7 +380,7 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
         let bolt = hand(&mut state, PlayerId::P1, &PA.bolt.id);
         let other = hand(&mut state, PlayerId::P1, &PA.bolt.id);
 
-        // At the hero: not a Spell that targets one of p2's units, so it resolves.
+        // At the hero: no Spell targeting p2's units, so it resolves.
         let first = reduce_ok(
             &state,
             PlayerId::P1,
@@ -560,7 +560,7 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
                 "from": "p1",
                 "to": "p2",
                 "zone": "resolving",
-                // R466: announced face up, so both seats read the card it was.
+                // R466: announced face up, so both seats read it.
                 "readableFrom": ["p1", "p2"],
             })]
         );
@@ -568,7 +568,7 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
         assert_eq!(taken.map(|card| card.owner), Some(PlayerId::P2));
         assert_eq!(taken.map(|card| card.controller), Some(PlayerId::P2));
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH);
-        // R97: the thief reads its own hand card; what the victim reads is the `stolen` redaction's rule.
+        // R97: the thief reads its own hand card; the victim's read is the `stolen` redaction's rule.
         assert_eq!(
             first_field(
                 &view_for(after, PlayerId::P2).events,

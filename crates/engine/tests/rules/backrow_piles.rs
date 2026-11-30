@@ -1,6 +1,6 @@
 //! Backrow piles and carriers (docs/classic-sets.md B5 E21; R446, R447): a backrow card with Stack tops an
-//! occupied backrow zone, only the top acting; a carrier (Classic+ #33 Ivory Tower) holds one Unit played on
-//! top of it, one that fuses its Unit (R653) takes one a stay.
+//! occupied backrow zone, only the top acting; a carrier (Classic+ #33 Ivory Tower) holds one Unit played
+//! onto it; one fusing its Unit (R653) takes one a stay.
 
 use serde::Serialize;
 
@@ -82,7 +82,7 @@ fn json_round_trip(state: &GameState) -> GameState {
     serde_json::from_value(json_of(state)).expect("a state survives JSON")
 }
 
-/// Stack a new card of `top_def` onto the zone `under` stands in, as a Stack play would (B5 E21).
+/// Stack a new `top_def` onto `under`'s zone, as a Stack play would (B5 E21).
 fn stack_onto(state: &mut GameState, top_def: &str, under: &CardInstance) -> CardInstance {
     let Zone::Field { player, lane, .. } = live(state, &under.id).zone.clone() else {
         panic!("not on the field")
@@ -99,7 +99,7 @@ fn stack_onto(state: &mut GameState, top_def: &str, under: &CardInstance) -> Car
     live(state, &top.id)
 }
 
-/// p1 plays a fresh `def_id` from hand, into `zone` when given (`{ row, lane }`).
+/// p1 plays a fresh `def_id` from hand, into `zone` (`{ row, lane }`) if given.
 fn play_from(state: &mut GameState, def_id: &str, zone: Option<Value>) -> ReduceResult {
     let card = in_hand(state, def_id, P1, 1).into_iter().next().expect("no card");
     flush(state, P1, 10);
@@ -544,12 +544,12 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
             events_of_type(&result.events, GameEventType::Summoned),
             json!([{ "instanceId": card.id, "row": "backrow", "lane": 2 }]),
         );
-        // The carrier's aura keeps working: the Unit in hand has Stack.
+        // The carrier's aura still works: the Unit in hand has Stack.
         let Some(held) = in_hand(&mut next, &plain.id, P1, 1).into_iter().next() else {
             return;
         };
         assert!(plays_on_stack(&next, &held));
-        // Only a carrier's zone: a plain backrow card takes no Unit.
+        // Only a carrier's zone takes a Unit, no plain backrow card.
         put(
             &mut next,
             &banner.id,
@@ -565,9 +565,9 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         assert!(refused.error.is_some());
     }
 
-    /// R4524003: a carried Unit uses no Activate (R446): the reducer refuses one before it looks for the
-    /// ability, as the listing offers none. Fuzz handicapped seed 1186 had a Dormant Starship hull carried,
-    /// its launch accepted and never listed.
+    /// R4524003: a carried Unit uses no Activate (R446): the reducer refuses one before looking for the
+    /// ability, as the listing offers none. Fuzz handicapped seed 1186 had a carried Dormant Starship hull's
+    /// launch accepted, never listed.
     #[test]
     fn r4524003_a_carried_unit_uses_no_ability_the_reducer_refuses_one_and_the_listing_offers_none() {
         let TowerGame { state, rider, .. } = tower_game("carrier-activate");
@@ -749,11 +749,11 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
             tough_sink.state,
             &live(tough_sink.state, &tough.rider)
         ));
-        // It is destroyed once, not again at every check while it waits.
+        // Destroyed once, not again at every check while it waits.
         let destroyed_before = tough_sink.state.counters.destroyed;
         settle(&mut tough_sink, SettleOptions::default());
         assert_eq!(tough_sink.state.counters.destroyed, destroyed_before);
-        // A unit zone opens: it steps down at the next check.
+        // A unit zone opens: it steps down next check.
         tough_sink.state.players.p1.units[3] = None;
         settle(&mut tough_sink, SettleOptions::default());
         assert_eq!(
@@ -853,7 +853,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
             stacked_onto(&live(&next, &holder.id)).map(|id| id.to_string()),
             Some(rider.clone())
         );
-        // The Unit goes (here: destroyed where it stands); the carrier stays, and takes no other.
+        // The Unit goes (here destroyed in place); the carrier stays and takes no other.
         let mut sink = sink_for(&mut next);
         (destroy_all(json_as(json!({ "side": "self", "rows": ["units"] }))).apply)(&mut make_context(
             &mut sink,
@@ -878,7 +878,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
                 .unwrap_or_default()
                 .contains("taken its one Unit")
         );
-        // Leaving the field clears the note (R78): back on the field, a new arrival, it takes one again.
+        // Leaving the field clears the note (R78): back as a new arrival, it takes one again.
         let gone = live(sink.state, &holder.id);
         bounce_card(&mut sink, &gone);
         let gone = &live(sink.state, &holder.id);

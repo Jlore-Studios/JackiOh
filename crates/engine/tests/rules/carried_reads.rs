@@ -1,8 +1,8 @@
-//! R1824000: every walk of a side's acting cards takes a Unit a carrier holds once, a Unit for every rule
-//! (R446), its text read wherever a field card's is; a Unit standing in a backrow zone (R1081000) is read
-//! once too, its draw limit and trigger multiplier asked once a read.
+//! R1824000: every walk of a side's acting cards takes a carried Unit once, a Unit for every rule (R446), its
+//! text read wherever a field card's is; a Unit standing in a backrow zone (R1081000) is read once too, its
+//! draw limit and trigger multiplier asked once a read.
 //!
-//! Fixtures are this file's own: a `cu-` carrier and `fx-` Units indexed from 18241 (BUILD §0).
+//! Fixtures: a `cu-` carrier and `fx-` Units from 18241 (BUILD §0).
 
 use std::cell::Cell;
 
@@ -16,7 +16,7 @@ const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
 const CARRIER_LANE: i32 = 2;
-/// The lane a Unit stands in the backrow by itself (R1081000).
+/// The lane where a Unit stands in the backrow alone (R1081000).
 const STANDING_LANE: i32 = 4;
 const CREDIT: i32 = 3;
 const ECHO: i32 = 1;
@@ -45,11 +45,11 @@ fn carrier() -> CardDef {
 fn rider() -> CardDef {
     unit_def(18242, json!({}))
 }
-/// Sets the price of its controller's Units to (0) (E15).
+/// Its controller's Units cost (0) (E15).
 fn pricer() -> CardDef {
     unit_def(18243, json!({}))
 }
-/// Lets its controller play any card from their graveyard (E11).
+/// Its controller may play any card from their graveyard (E11).
 fn grantor() -> CardDef {
     unit_def(18244, json!({}))
 }
@@ -73,7 +73,7 @@ fn twin() -> CardDef {
 fn paranoid() -> CardDef {
     unit_def(18249, json!({}))
 }
-/// A Flying Unit in a backrow zone (R1081000), its draw limit and multiplier counted each ask.
+/// A Flying Unit in a backrow zone (R1081000), counting each ask of its draw limit and multiplier.
 fn flyer() -> CardDef {
     unit_def(18250, json!({ "keywords": [{ "kind": "Flying" }] }))
 }
@@ -181,7 +181,7 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-/// The carrier in p1's backrow and a `def_id` Unit standing on it: the state, the carrier and the Unit.
+/// The carrier in p1's backrow, a `def_id` Unit on it: the state, the carrier, the Unit.
 fn carrying(seed: &str, def_id: &str) -> (GameState, CardInstance, CardInstance) {
     let mut state = board(seed);
     let carrier = put(

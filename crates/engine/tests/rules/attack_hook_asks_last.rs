@@ -1,6 +1,6 @@
-//! An attack hook whose last effect asks: nothing is left to park, so the sequence owes only the check after
-//! it (`ListStatus::Asked` in `combat.rs`). One card holds all five hooks, each ending on its prompt: each
-//! runs once and the attack goes on, through a JSON round trip and a replay alike.
+//! An attack hook whose last effect asks: nothing left to park, so the sequence owes only the check after it
+//! (`ListStatus::Asked` in `combat.rs`). One card holds all five hooks, each ending on its prompt: each runs
+//! once and the attack goes on, through a JSON round trip and a replay alike.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -13,8 +13,8 @@ use crate::rules::fixtures::harness::{input, put, slot};
 /// More answers than either test needs: a hook asking again after its answer stops here.
 const MOST_ANSWERS: usize = 8;
 
-/// Answers every prompt from a JSON round trip of the state, so each owed item is read back from what was
-/// saved: the answers given (at most `MOST_ANSWERS`) and the state.
+/// Answers every prompt from a JSON round trip of the state, so each owed item is read back from the save:
+/// the answers given (at most `MOST_ANSWERS`) and the state.
 fn answer_all(mut state: GameState) -> (usize, GameState) {
     let mut asked = 0;
     while state.pending.is_some() && asked < MOST_ANSWERS {

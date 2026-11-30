@@ -1,8 +1,8 @@
-//! The delayed kinds (docs/classic-sets.md B5 E27, E28, R458): a destroy at your next turn's start, at a
-//! unit (Classic #20) or over a scope (its Radiant); your hand discarded at the end of this or your *next*
-//! turn (Classic #37); `delay`'s `next`; a start-of-turn effect for the rest of the game (Classic+ #52), run
-//! in R62's delayed stage in creation order, once a turn, and stacking; and its end-of-turn form
-//! (Stinkyscape #39, R1861002).
+//! The delayed kinds (docs/classic-sets.md B5 E27, E28, R458): a destroy at your next turn's start, of a unit
+//! (Classic #20) or a scope (its Radiant); your hand discarded at the end of this or your *next* turn
+//! (Classic #37); `delay`'s `next`; a start-of-turn effect for the rest of the game (Classic+ #52), run in
+//! R62's delayed stage in creation order, once a turn, stacking; and its end-of-turn form (Stinkyscape #39,
+//! R1861002).
 
 use jackioh_engine::effects::delay::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::effects::discard_hand_at_turn_end;
@@ -55,7 +55,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Put `def_id` in `player`'s hand and play it, `extra` merged into the action.
+/// Puts `def_id` in `player`'s hand and plays it, `extra` merged into the action.
 fn play(state: &mut GameState, player: PlayerId, def_id: &str, extra: Value) -> ReduceResult {
     let card = in_hand(state, def_id, player, 1)
         .into_iter()
@@ -304,7 +304,7 @@ mod b5_e27_your_hand_discarded_at_the_end_of_this_turn_or_your_next_r458 {
         let ReduceResult {
             state: mine, events, ..
         } = pass(&theirs);
-        // Discarded at the end of p2's turn; the one card left is the draw of p1's own turn.
+        // Discarded at p2's end of turn; the card left is p1's turn draw.
         assert_eq!(discarded_of(&events, P1).len(), held);
         let drawn: Vec<Value> = events_of_type(&events, GameEventType::Drawn)
             .into_iter()
@@ -477,7 +477,7 @@ mod b5_e28_for_the_rest_of_the_game_at_the_start_of_your_turn_r458 {
                 json!({ "type": "mulligan", "keep": keep, "playerId": player }),
             );
         }
-        // The note log is not part of an action-built game, so this one reads the prompt and the work.
+        // An action-built game has no note log, so this reads the prompt and the work.
         let held = state
             .players
             .p1
@@ -502,7 +502,7 @@ mod b5_e28_for_the_rest_of_the_game_at_the_start_of_your_turn_r458 {
             json!({ "type": "endTurn", "playerId": "p2" }),
         );
 
-        // p1's start of turn 3 is asking, before its draw and main phase.
+        // p1's start of turn 3 asks, before its draw and main phase.
         assert_eq!(state.active, P1);
         assert_eq!(state.phase, Phase::Start);
         assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P1));
@@ -528,7 +528,7 @@ mod b5_e28_for_the_rest_of_the_game_at_the_start_of_your_turn_r458 {
         );
         assert_eq!(state.phase, Phase::Main);
         assert!(state.pending.is_none());
-        // It ran once: after the answer the turn went on to its draw, not back to the effect.
+        // It ran once: after the answer the turn went on to its draw.
         assert_eq!(state.players.p1.hand.len(), hand + 1);
 
         let replayed = fold(&json_as(json!({ "seed": seed, "decks": decks, "log": log })));

@@ -1,7 +1,7 @@
 //! "After this is attacked" (`Script.afterAttacked`): the defender's hook, run once the state check closing
 //! each combat it was the target of has run (§4.2 step 5; a forced one's, R53), also when it died there, on
-//! the snapshot it fought with (R78, R89); never for a Cleave splash nor an attack on the hero. The
-//! attacker's hook runs first. Meditative #49.3 AI Girlfriend (MD-C26, R1026) uses it.
+//! its snapshot (R78, R89); never for a Cleave splash or a hero attack. The attacker's hook runs first.
+//! Meditative #49.3 (MD-C26, R1026) uses it.
 
 use jackioh_engine::combat::{AFTER_ATTACK_WORK, AFTER_ATTACKED_WORK, ALLY_ATTACK_WORK};
 use jackioh_engine::effects::forced_attacks_on;
@@ -53,7 +53,7 @@ mod script_after_attacked {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
         })));
-        // The defender died; the hook ran on the snapshot it fought with (zone: field), its killer alive.
+        // The defender died; the hook ran on its snapshot (zone: field), its killer alive.
         assert_eq!(
             notes(game.state()),
             vec![format!("attacked:{}:false:true:field", striker.id)]
@@ -112,7 +112,7 @@ mod script_after_attacked {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": middle.id, "playerId": "p1"
         })));
-        // The splashed defender's hook never ran: a Cleave splash is damage, not an attack on it.
+        // The splashed defender's hook never ran: a Cleave splash is damage, not an attack.
         assert!(
             notes(game.state())
                 .iter()
@@ -216,7 +216,7 @@ mod script_after_attacked {
             slot(P2, Row::Units, 2),
             Default::default(),
         );
-        // Beside the target: the Cleave kills it, and its Death asks in the check that closes the combat.
+        // Beside the target: the Cleave kills it; its Death asks in the combat's closing check.
         let doomed = put(
             &mut state,
             &death_asker.id,

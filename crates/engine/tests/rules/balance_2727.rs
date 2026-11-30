@@ -1,10 +1,10 @@
-//! Issue #2727: in a hand a Buff and a Nerf move a card's Cloaked and Crater in opposite directions.
-//! R2727000: a Buff's keyword row may add Cloaked, last, to a Unit, a Spell or a Field Spell in a hand that
-//! lacks it, and a Nerf's takes off a Cloaked the card has of its own, never a lent one. R2727001: a Buff's
-//! row in a hand may also take off a Crater the card has of its own, from a card of any type.
+//! #2727: in hand, a Buff and a Nerf move a card's Cloaked and Crater oppositely. R2727000: a Buff's keyword
+//! row may add Cloaked, last, to a Unit, Spell or Field Spell in hand lacking it; a Nerf's takes off the
+//! card's own Cloaked, never a lent one. R2727001: a Buff's row in hand may also take off a card's own
+//! Crater, any type.
 //!
-//! The Cloaked and Crater cards are `fixtures/keywords_783.rs`'; this file's `fx-` defs are indexed from
-//! 27270 (BUILD §0).
+//! Cloaked and Crater cards: `fixtures/keywords_783.rs`; this file's `fx-` defs start at 27270
+//! (BUILD §0).
 
 use jackioh_engine::alt_play::is_cloaked;
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, tune_once};
@@ -24,7 +24,7 @@ use super::fixtures::prompt_harness::board;
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// How many Buffs or Nerfs a "never" claim is tried over, one per cursor.
+/// Buffs or Nerfs a "never" claim tries, one per cursor.
 const SAMPLES: u32 = 200;
 
 /// A (1) Field Spell that does nothing.
@@ -42,12 +42,12 @@ fn quiet_field_trap() -> CardDef {
     spell_def(27272, json!({ "type": "Field Trap" }))
 }
 
-/// A (0) Spell that does nothing: a Buff can change nothing on it but its keywords.
+/// A (0) Spell doing nothing: a Buff can change only its keywords.
 fn free_spell() -> CardDef {
     spell_def(27273, json!({ "cost": 0 }))
 }
 
-/// A (0) Trap with Crater that does nothing: a Buff can change nothing on it but its keywords.
+/// A (0) Crater Trap doing nothing: a Buff can change only its keywords.
 fn free_crater_trap() -> CardDef {
     let face = json!({ "keywords": [{ "kind": "Crater" }], "text": "Crater" });
     spell_def(
@@ -56,7 +56,7 @@ fn free_crater_trap() -> CardDef {
     )
 }
 
-/// p1's main phase on turn 3 with 4 mana a side, #783's cards and this file's registered.
+/// p1's turn 3 main phase, 4 mana a side, #783's and this file's cards registered.
 fn playing(seed: &str) -> GameState {
     let state = board(seed);
     register_keywords_783();
@@ -78,14 +78,14 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// A fresh instance of `def_id` in `player`'s hand.
+/// A fresh `def_id` in `player`'s hand.
 fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let card = new_instance(state, def_id, player, Zone::Hand { player });
     state.players[player].hand.push(card.clone());
     card
 }
 
-/// The offered plays of this card that set it face-down, as JSON.
+/// This card's offered face-down plays, as JSON.
 fn face_down_offered(state: &GameState, instance_id: &str, player: PlayerId) -> Vec<Value> {
     plays_in(state, player, instance_id)
         .iter()
@@ -94,7 +94,7 @@ fn face_down_offered(state: &GameState, instance_id: &str, player: PlayerId) -> 
         .collect()
 }
 
-/// Set this card face-down by its Cloaked into this backrow lane; the set card as it stands.
+/// Set it face-down by its Cloaked into this backrow lane; the set card.
 fn cloak(state: &mut GameState, id: &str, lane: i32) -> CardInstance {
     *state = act(
         state,
@@ -120,7 +120,7 @@ fn reveal(state: &GameState, id: &str) -> GameState {
     )
 }
 
-/// Play this card from p1's hand into this zone, answering the whole result.
+/// Play this card from p1's hand into this zone; the whole result.
 fn play_into(state: &GameState, id: &str, row: &str, lane: i32) -> ReduceResult {
     act_result(
         state,
@@ -133,7 +133,7 @@ fn play_into(state: &GameState, id: &str, row: &str, lane: i32) -> ReduceResult 
     )
 }
 
-/// How many zones on the board are Locked.
+/// How many board zones are Locked.
 fn locked_count(state: &GameState) -> usize {
     [P1, P2]
         .into_iter()
@@ -146,7 +146,7 @@ fn locked_count(state: &GameState) -> usize {
         .count()
 }
 
-/// One Buff or Nerf on `id`, drawn from the match rng at the state's cursor.
+/// One Buff or Nerf on `id`, drawn from the match rng at the cursor.
 fn tune(state: &mut GameState, id: &str, direction: TuneDirection) {
     let card = live(state, id);
     let mut events = Vec::new();
@@ -187,7 +187,7 @@ fn tuned_each(state: &GameState, id: &str, direction: TuneDirection) -> Vec<Game
         .collect()
 }
 
-/// The keyword kinds the card has of its own: printed, given or tuned, no aura's.
+/// The card's own keyword kinds: printed, given or tuned, not an aura's.
 fn own_kinds(state: &GameState, id: &str) -> Vec<KeywordKind> {
     card_keywords(state, &live(state, id))
         .iter()
@@ -195,7 +195,7 @@ fn own_kinds(state: &GameState, id: &str) -> Vec<KeywordKind> {
         .collect()
 }
 
-/// Whether the card's tuning adds a keyword of this kind (a Buff's or a Nerf's addition).
+/// Whether its tuning (a Buff or Nerf) adds a keyword of this kind.
 fn tuning_adds(state: &GameState, id: &str, kind: KeywordKind) -> bool {
     live(state, id)
         .tuning
@@ -203,7 +203,7 @@ fn tuning_adds(state: &GameState, id: &str, kind: KeywordKind) -> bool {
         .is_some_and(|added| added.iter().any(|keyword| keyword.kind() == kind))
 }
 
-/// p1's "Aura: The Units in your hand have Cloaked." face-up in its backrow zone 1.
+/// p1's "Aura: The Units in your hand have Cloaked." face-up in backrow zone 1.
 fn lend_cloaked(state: &mut GameState) -> CardInstance {
     let lender = put(state, &cloak_units().id, slot(P1, Row::Backrow, 1), json!({}));
     if let Some(card) = find_instance_mut(state, &lender.id) {
@@ -219,7 +219,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
     fn r2727000_a_buff_cloaks_a_unit_a_spell_and_a_field_spell_in_a_hand_which_then_set_and_reveal() {
         for (def, lane) in [(plain_unit(), 2), (plain_spell(), 3), (quiet_field(), 4)] {
             let mut state = playing(&format!("r2727000-cloak-{}", def.id));
-            // A card still to play, so the turn does not end by itself.
+            // A card to play keeps the turn open.
             in_hand(&mut state, &plain_unit().id, P1);
             let card = in_hand(&mut state, &def.id, P1);
             assert!(!is_cloaked(&state, &card), "{}", def.id);
@@ -234,7 +234,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
             assert!(!offered.is_empty(), "{}", def.id);
             assert!(offered.iter().all(|play| play["faceDown"] == json!("cloaked")));
 
-            // Set by its Cloaked: a Trap for the Spell, a Field Trap for the others (R783004).
+            // Set by its Cloaked: a Trap for the Spell, else a Field Trap (R783004).
             let set = cloak(&mut state, &card.id, lane);
             assert_eq!(set.set_as.map(|stamp| stamp.reveal), Some(RevealAt::Cloaked));
             let set_type = jackioh_engine::faces::card_type_of(&state, &set);
@@ -326,7 +326,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
                 );
             }
         }
-        // R3888000: a deck card reaches a hand, where Cloaked acts, so it is live there as in a hand.
+        // R3888000: a deck card reaches a hand, where Cloaked acts, so it is live there too.
         for card in &deck {
             assert!(
                 tuned_each(&state, &card.id, TuneDirection::Upgrade)
@@ -342,8 +342,8 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
     fn r2727000_cloaked_is_the_rows_last_addition_after_flashback() {
         let mut state = playing("r2727000-order");
         let card = in_hand(&mut state, &free_spell().id, P1);
-        // At (0) with no stats, numbers or keywords the keyword row is all a Buff can change: one row, no row
-        // draw (R129), then one draw over Flashback and Cloaked in that order (R442).
+        // At (0) with no stats, numbers or keywords a Buff changes only the keyword row: no row draw (R129),
+        // then one draw over Flashback and Cloaked in order (R442).
         assert_eq!(
             applicable_changes(&state, &card, TuneDirection::Upgrade),
             vec![TuneRow::Keyword]
@@ -373,7 +373,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
         let mut gone = live(&state, &lender.id);
         jackioh_engine::zones::remove_from_any_zone(&mut state, &mut gone);
 
-        // The aura has left: a fresh Unit in hand is plain, the Buffed one keeps its own Cloaked.
+        // The aura gone, a fresh hand Unit is plain; the Buffed one keeps its own Cloaked.
         let other = in_hand(&mut state, &plain_unit().id, P1);
         assert!(!is_cloaked(&state, &other));
         assert!(is_cloaked(&state, &live(&state, &card.id)));
@@ -395,7 +395,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
                 json!({ "target": { "of": "instance", "instanceId": set.id } }),
             )),
         );
-        // R783008: back in hand unrevealed, it is the card it was set as, its Buff included.
+        // R783008: back in hand unrevealed, it is the card set, Buff included.
         let back = must(
             state
                 .players
@@ -440,7 +440,7 @@ mod r2727000_a_nerf_in_a_hand_takes_off_its_own_cloaked {
         assert!(!tuning_adds(&state, &card.id, KeywordKind::Cloaked));
         assert_eq!(face_down_offered(&state, &card.id, P1), Vec::<Value>::new());
 
-        // Lent by an aura: never taken off, and a Nerf never gives a card Cloaked of its own.
+        // Lent by an aura: never taken off; nor does a Nerf give a card its own Cloaked.
         let mut state = playing("r2727000-nerf-lent");
         in_hand(&mut state, &plain_unit().id, P1);
         lend_cloaked(&mut state);
@@ -466,7 +466,7 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
     fn r2727001_a_unit_or_a_field_spell_buffed_free_of_crater_in_a_hand_locks_nothing_as_it_arrives() {
         for (def, row, lane) in [(crater_unit(), Row::Units, 2), (crater_field(), Row::Backrow, 2)] {
             let mut state = playing(&format!("r2727001-arrive-{}", def.id));
-            // A card still to play, so the turn does not end by itself.
+            // A card to play keeps the turn open.
             in_hand(&mut state, &plain_unit().id, P1);
             let card = in_hand(&mut state, &def.id, P1);
             assert!(has_crater(&state, &card.id));
@@ -485,7 +485,7 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
     fn r2727001_a_trap_buffed_free_of_crater_in_a_hand_locks_nothing_as_it_fires() {
         for buffed in [false, true] {
             let mut state = playing(&format!("r2727001-trap-{buffed}"));
-            // A card still to play, so the turn does not end by itself.
+            // A card to play keeps the turn open.
             in_hand(&mut state, &plain_unit().id, P1);
             let theirs = in_hand(&mut state, &plain_unit().id, P2);
             let trap = in_hand(&mut state, &crater_trap().id, P1);
@@ -504,7 +504,7 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
                 }),
             );
             state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
-            // Mana enough for p2's play, whatever its turn began with.
+            // Mana for p2's play, whatever its turn began with.
             state.players.p2.mana.current = 4;
             let result = act_result(
                 &state,
@@ -538,7 +538,7 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
     fn r2727001_removals_come_first_in_the_row_before_its_additions() {
         let mut state = playing("r2727001-order");
         let card = in_hand(&mut state, &free_crater_trap().id, P1);
-        // At (0) a Trap's keyword row is all a Buff can change: Crater off, then Flashback on (R2657005).
+        // At (0) a Buff can change only a Trap's keyword row: Crater off, then Flashback on (R2657005).
         assert_eq!(
             applicable_changes(&state, &card, TuneDirection::Upgrade),
             vec![TuneRow::Keyword]
@@ -593,7 +593,7 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
                 assert!(kinds.contains(&KeywordKind::Crater), "{}: {kinds:?}", card.def_id);
             }
         }
-        // R3888000: a deck card's Crater has still to act, as a hand card's has.
+        // R3888000: a deck card's Crater has still to act, like a hand card's.
         for card in &deck {
             assert!(
                 tuned_each(&state, &card.id, TuneDirection::Upgrade)

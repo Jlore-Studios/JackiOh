@@ -1,13 +1,12 @@
-//! Granted tags (docs/meditative-set.md, group B's Systems; MD-B15, R923): `grant_tag` gives a card
-//! instance a tag, and `query::tags_of` reads every tag the card carries — its definition's plus the
-//! granted ones. Every instance-level tag read goes through it (targets, scopes, declarations,
-//! Recruit filters, Discover picks, plays counted by tag); catalog pools never see granted tags.
-//! They persist in every zone and through R78's and R766's resets; a copy keeps them, a Fuse unites
-//! them, a Transform drops them and a Vanilla keeps them. The view lists them where they differ from
-//! the definition's; a placeholder carries none; no event is sent.
+//! Granted tags (docs/meditative-set.md, group B's Systems; MD-B15, R923): `grant_tag` tags a card instance,
+//! and `query::tags_of` reads all its tags, its definition's plus granted ones. Every instance-level tag read
+//! uses it (targets, scopes, declarations, Recruit filters, Discover picks, plays counted by tag); catalog
+//! pools never see granted tags. They persist in every zone and through R78's and R766's resets; a copy keeps
+//! them, a Fuse unites them, a Transform drops them, a Vanilla keeps them. The view lists them where they
+//! differ from the definition's; a placeholder carries none; no event is sent.
 //!
-//! MD-B16, R924: a face-down card its chooser cannot read is a legal pick for a declaration that
-//! filters by tag, whatever its tags, and fizzles if it fails the filter as the card resolves.
+//! MD-B16, R924: a face-down card its chooser cannot read is a legal pick for a tag-filtered declaration,
+//! whatever its tags, and fizzles if it fails the filter on resolving.
 
 use jackioh_engine::effects::{
     add_library_copies, destroy_all, grant_tag, shuffle_into, summon_copy, transform, upgrade, vanilla,
@@ -53,8 +52,8 @@ mod r923_granted_tags_md_b15 {
         let granted = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
         let untagged = put(&mut state, &body.id, slot(P1, Row::Units, 2), json!({}));
         run(&mut state, grant_id(&granted.id));
-        // `destroy_all` over a board scope with `notTags: [CN]` spares the granted card and marks
-        // the untagged one.
+        // `destroy_all` over a board scope with `notTags: [CN]` spares the granted card, marks the untagged
+        // one.
         run(
             &mut state,
             destroy_all(json_as(
@@ -89,8 +88,7 @@ mod r923_granted_tags_md_b15 {
         reset_instance(&mut card);
         reset_price(&mut card);
         assert_eq!(card.granted_tags, Some(vec![Tag::Cn]));
-        // R78: bounced to the hand, then to the graveyard, the exile pile and the library, the
-        // granted tag stays with the card.
+        // R78: through hand, graveyard, exile pile and library, the granted tag stays.
         for zone in [
             OffFieldZone::Hand,
             OffFieldZone::Graveyard,
@@ -272,8 +270,8 @@ mod r924_face_down_picks_md_b16 {
     #[test]
     fn r924_an_enemy_face_down_backrow_card_is_offered_to_a_tag_filter() {
         let mut state = game("r924-offered");
-        // A face-down trap its chooser cannot read, granted CN: still a legal pick for a
-        // declaration that bars CN.
+        // A face-down trap its chooser cannot read, granted CN: still a legal pick for a declaration barring
+        // CN.
         let trap = put(&mut state, &brittle_trap.id, slot(P2, Row::Backrow, 1), json!({}));
         run(&mut state, grant_id(&trap.id));
         // A face-up granted-CN unit: the filter refuses it.

@@ -1,7 +1,8 @@
 // R2521009: a Resource's face prints what it sells for on the face shown, "Credits: <min>–<max>",
 // read off its definition's `resource` (R1840000) and nothing else (CLAUDE.md rule 7): the base face
 // its `base` prices, the Radiant face its `radiant` ones. A card that is no Resource prints no such
-// line. Every face is CardFace's, so the hand, the inspect views, the Almanac and the deck builder
+// line, but Spice, which pays Credits as one does and prints its range too (R5524000). Every face is
+// CardFace's, so the hand, the inspect views, the Almanac and the deck builder
 // all print it.
 
 import { cleanup, render } from "@testing-library/react";
@@ -20,6 +21,8 @@ import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 const KORRELITE = "stinkyscape-t-korrelite";
 /** Core #2, a Unit and no Resource. */
 const NO_RESOURCE = "core-002";
+/** Stinkyscape #89 Spice: no Resource, but it pays Credits as one does (R4410000). */
+const SPICE = "stinkyscape-089";
 
 beforeEach(() => {
   // R1017001: a full-art face prints none of its words; these read them.
@@ -81,6 +84,8 @@ describe("R2521009 a Resource's face prints its Credits", () => {
 
   it("R2521009 every catalog card's faces print its own prices when it has some, and none when it has not", () => {
     for (const card of Object.values(CATALOG)) {
+      // R5524000: Spice prints the engine's range instead, below.
+      if (card.id === SPICE) continue;
       for (const radiant of [false, true]) {
         const price = card.resource === undefined ? undefined : radiant ? card.resource.radiant : card.resource.base;
         const line = faceModel({ defId: card.id, def: card, radiant }).creditsLine;
@@ -94,5 +99,19 @@ describe("R2521009 a Resource's face prints its Credits", () => {
   it("R2521009 a Chinese reader reads the line in Chinese, with the same numbers", async () => {
     await setLocale("zh-CN");
     expect(faceModel({ defId: KORRELITE, def: def(KORRELITE), radiant: true }).creditsLine).toBe("信用点：4–10");
+  });
+});
+
+describe("R5524000 Spice prints its Credits as a Resource's face does", () => {
+  it("R5524000 Spice, no Resource, prints the range it pays in on both faces, the Radiant one higher", () => {
+    const spice = def(SPICE);
+    expect(spice.resource).toBeUndefined();
+    const base = faceModel({ defId: SPICE, def: spice, radiant: false }).credits;
+    const radiant = faceModel({ defId: SPICE, def: spice, radiant: true }).credits;
+    if (base === null || radiant === null) throw new Error("Spice prints its Credits");
+    expect(radiant.min).toBeGreaterThan(base.min);
+    expect(radiant.max).toBeGreaterThan(base.max);
+    expect(printedCredits(SPICE, false)).toBe(`Credits: ${String(base.min)}–${String(base.max)}`);
+    expect(printedCredits(SPICE, true)).toBe(`Credits: ${String(radiant.min)}–${String(radiant.max)}`);
   });
 });

@@ -1,6 +1,6 @@
 //! Copy the last Spell's text (docs/classic-sets.md B5 E14; Classic #57 Echo; SPEC §8.6 row 57, R399,
-//! R545–R547), on fixture cards: the copy is fixed as the play begins, records the Spell it copied
-//! (never itself) and is never named in the opponent's view of the hand.
+//! R545–R547), on fixture cards: fixed as the play begins, it records the Spell copied (never itself) and is
+//! never named in the opponent's hand view.
 
 use jackioh_engine::draw::draw;
 use jackioh_engine::query::last_spell_played;
@@ -68,7 +68,7 @@ fn hand(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) ->
     held.clone()
 }
 
-/// Play a Spell from p1's hand at p2's hero (a bolt) or with no choices.
+/// Plays a Spell from p1's hand at p2's hero (a bolt) or choiceless.
 fn play_spell(mut state: GameState, def_id: &str, radiant: bool, player: PlayerId) -> GameState {
     let card = hand(&mut state, player, def_id, radiant);
     let mut body = json!({ "type": "play", "instanceId": card.id });
@@ -108,7 +108,7 @@ fn top_unit(state: &GameState, player: PlayerId, lane: usize) -> Option<&CardIns
         .and_then(|pile| pile.first())
 }
 
-/// The hand card a view shows for `instance_id`, when the hand is a list.
+/// The hand card a list view shows for `instance_id`.
 fn held_in(hand: &Value, instance_id: &str) -> Value {
     hand.as_array()
         .and_then(|cards| cards.iter().find(|held| held["instanceId"] == json!(instance_id)))
@@ -159,7 +159,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             field_of_plays(&plays_in(&state, P1, &bolt.id), "targets")
         );
         assert!(plays_in(&state, P1, &echo.id).len() > 1);
-        // A play the copied text refuses is refused, by the same rule.
+        // A play the copied text refuses is refused by that rule.
         let refused = attempt(&state, P1, json!({ "type": "play", "instanceId": echo.id }));
         assert!(error_of(&refused).contains("target"));
         let health = state.players.p2.hero.health;
@@ -346,7 +346,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
 
     #[test]
     fn r2975000_a_copier_with_no_mana_at_all_keeps_the_reason_it_gave() {
-        // The mana alone refuses its X first, in the words the view gave before R2975000.
+        // The mana alone refuses its X first, worded as the view was before R2975000.
         let mut state = game("ct-x-zero", 2);
         let x_bolt = hand(&mut state, P1, &CT.x_bolt.id, false);
         state = act_as(
@@ -365,9 +365,9 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
         );
     }
 
-    /// The last Spell can be a fused card (Classic+ #73, keeping its cost, R470) since sent where no
-    /// player sees it: its definition stays in `transient_defs`, so the copier still reads its X; a
-    /// state without it panics `def_of` (`crates/ai/tests/ai/redact_play_records.rs`).
+    /// The last Spell may be a fused card (Classic+ #73, keeping its cost, R470) sent where no one sees it:
+    /// its definition stays in `transient_defs` for the copier's X; without it `def_of` panics
+    /// (`crates/ai/tests/ai/redact_play_records.rs`).
     #[test]
     fn r545_r399_a_fused_x_cost_last_spell_back_in_its_deck_keeps_its_definition_and_the_copier_chooses_its_x()
      {
@@ -412,7 +412,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
         assert!(state.transient_defs.contains_key(&fused.def_id));
 
         let echo = hand(&mut state, P1, &CT.echo.id, false);
-        // 3 mana once the fused bolt's X of 1 is paid, so X is 1 or 2.
+        // 3 mana after the fused bolt's X of 1: X is 1 or 2.
         for state in [state.clone(), round_trip(&state)] {
             assert_eq!(
                 field_of_plays(&plays_in(&state, P1, &echo.id), "x"),
@@ -445,7 +445,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
         let pending = state.pending.clone();
         assert_eq!(json_of(&pending)["kind"], json!("number"));
         let pending = pending.expect("a prompt");
-        // A cast pays nothing: X up to the caster's current mana (2).
+        // A cast pays nothing: X up to the caster's mana (2).
         let labels: Vec<String> = pending
             .options
             .iter()
@@ -552,8 +552,8 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             json_of(last_spell_played(&state)),
             json!({ "defId": CT.ping.id, "radiant": false })
         );
-        // A caster play leaves its ping as the last Spell, so set the record one that cast nothing
-        // would leave; then a Radiant copier copies it.
+        // A caster play leaves its ping as last Spell, so set the record a non-casting one leaves, for a
+        // Radiant copier.
         state.last_spell = Some(PlayRecord {
             def_id: CT.caster.id.clone(),
             radiant: false,
@@ -562,7 +562,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
         let ReduceResult {
             state: after, events, ..
         } = act_as(&state, P1, json!({ "type": "play", "instanceId": echo.id }));
-        // Each resolution casts a ping (1) and then deals 5: twice, though the ping is last after the first.
+        // Each resolution casts a ping (1) then deals 5, twice, though the ping is last after one.
         assert_eq!(hero_hits(&events, P2), vec![1, 5, 1, 5]);
         assert_eq!(
             json_of(last_spell_played(&after)),
@@ -642,7 +642,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             json_of(last_spell_played(&state)),
             json!({ "defId": CT.ping.id, "radiant": false })
         );
-        // The trap is spent; a second trap counters p2's copier, which records nothing either.
+        // The trap is spent; a second counters p2's copier, which records nothing.
         put(&mut state, &CT.counter.id, slot(P1, Row::Backrow, 2), json!({}));
         let echo = hand(&mut state, P2, &CT.echo.id, false);
         assert_eq!(
@@ -771,7 +771,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
 mod r3048000_a_copier_naming_a_fallback_has_its_text_before_any_spell {
     use super::*;
 
-    /// `ct-ping`'s base face hits the enemy hero for 1, its Radiant face for 3.
+    /// `ct-ping` hits the enemy hero for 1, Radiant for 3.
     const PING_BASE: i64 = 1;
 
     #[test]
@@ -809,7 +809,7 @@ mod r3048000_a_copier_naming_a_fallback_has_its_text_before_any_spell {
             state: after, events, ..
         } = act_as(&state, P1, json!({ "type": "play", "instanceId": second.id }));
         assert_eq!(hero_hits(&events, P2), vec![PING_BASE]);
-        // Never the copier itself: the record is still the Spell both copied.
+        // Never the copier: the record is the Spell both copied.
         assert_eq!(
             json_of(last_spell_played(&after)),
             json!({ "defId": CT.ping.id, "radiant": false })

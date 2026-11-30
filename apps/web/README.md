@@ -490,7 +490,8 @@ play is built as a hand card's.
 as a pill in the hero's badge row beside the Jade Counter's (`market-credits-<side>`, on both seats),
 and nothing while the view carries none; a count of 0 still shows. A Resource is a hand card since
 #2250 (R2250000), so the hand draws it and there is no Resource tray. A Resource's face prints
-`Credits: <min>–<max>` under its text, its face's `resource` prices (the face model's `creditsLine`, jackioh-shared, R2521009).
+`Credits: <min>–<max>` under its text, its face's `resource` prices (the face model's `creditsLine`, jackioh-shared, R2521009),
+and so does Spice, tagged Resource, which pays Credits as one does, with the engine's range for it (R5524000).
 
 **Hero counters** (#4251). The oval keeps one badge on each corner — health lower right, Armor lower
 left (both `emotes.css`), the Jade Counter top left and the Credits top right — so no two overlap.

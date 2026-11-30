@@ -1,11 +1,10 @@
-//! Targeting and the keywords, since Stinkyscape+ Balance Changes V (issue #4353). Evasive's targeting
-//! half (R4353002): while in play, Spells and Field Spells can't target it. Targeting is R450's choosing,
-//! so no declaration and no `target` prompt of theirs offers an Evasive card in play, its controller's
-//! own Spells included, while a Unit's choice, a Trap, a Field Trap and a source that is no card still
-//! may. A face-down card's Evasive is dormant. Immutable bars no targeting any more (R4353001, which
-//! supersedes R781001): it stops the change, never the aim. And every Indestructible card is Immutable
-//! innately (R4353000). Since issue #5226 a keyword another card gives for good is kept off an Immutable
-//! card too (R5226000).
+//! Targeting and the keywords since Stinkyscape+ Balance Changes V (#4353). Evasive's targeting half
+//! (R4353002): in play, Spells and Field Spells can't target it. Targeting is R450's choosing, so no
+//! declaration or `target` prompt of theirs offers an Evasive card in play, its controller's own Spells
+//! included; a Unit's choice, a Trap, a Field Trap and a non-card source still may. A face-down card's
+//! Evasive is dormant. Immutable bars no targeting (R4353001, superseding R781001): it stops the change,
+//! never the aim. Every Indestructible card is innately Immutable (R4353000), and a keyword another card
+//! gives for good is kept off it too (#5226, R5226000).
 
 use jackioh_engine::restrictions::{evasive_bars, evasive_in_play, immutable_in_play, targeting_type_of};
 use jackioh_engine::testkit::*;
@@ -60,7 +59,7 @@ fn offered(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<Sele
     legal_selections_for(state, player, card, &decl)
 }
 
-/// Gives the card `keyword`, as an aura or a grant would, and returns it as it stands.
+/// Gives the card `keyword`, as an aura or grant would; the card as it stands.
 fn grant(state: &mut GameState, card: &CardInstance, keyword: Keyword) -> CardInstance {
     let live = find_instance_mut(state, &card.id).expect("the card is in the state");
     live.granted_keywords.push(keyword);
@@ -200,7 +199,7 @@ mod r4353002_spells_and_field_spells_cant_target_an_evasive_card_in_play {
         assert!(!evasive_bars(&state, Some(&unit), &ghost));
         assert!(!evasive_bars(&state, None, &ghost));
 
-        // An Animated card standing in a unit zone is a Unit, whatever it prints.
+        // An Animated card in a unit zone is a Unit, whatever it prints.
         let mut animated = field_spell.clone();
         animated.zone = Zone::Field {
             player: PlayerId::P1,
@@ -266,7 +265,7 @@ mod r4353001_immutable_bars_no_targeting {
             PlayerId::P1,
             json!({ "type": "play", "instanceId": bolt.id, "targets": [at(&wall)] }),
         );
-        // Immutable stops a change to the card's text, never damage: the bolt's 2 kill the 2/2 wall.
+        // Immutable stops text changes, not damage: the bolt's 2 kill the 2/2 wall.
         assert!(top(&after.players.p2.units[0]).is_none());
     }
 
@@ -325,8 +324,8 @@ mod r4353000_an_indestructible_card_is_immutable_innately {
     }
 }
 
-/// R5113000 (issue #5113): Immutable keeps another card's buffs, debuffs, keywords, auras and lends off a
-/// card, an Indestructible Unit card's included, while the card's own text still changes it.
+/// R5113000 (#5113): Immutable keeps another card's buffs, debuffs, keywords, auras and lends off a card (an
+/// Indestructible Unit card's too); its own text still changes it.
 mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
     use jackioh_engine::effects::{
         buff, buff_this_turn, grant_keyword, grant_keywords, grant_random_keywords, set_attack_this_turn,
@@ -358,7 +357,7 @@ mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
         ]
     }
 
-    /// Runs every change at `card`, as `source`'s (none: no card of its own); the events.
+    /// Every change at `card`, as `source`'s (none: no card of its own); the events.
     fn change(state: &mut GameState, card: &CardInstance, source: Option<&CardInstance>) -> Vec<GameEvent> {
         let mut events = Vec::new();
         for effect in changes() {
@@ -409,7 +408,7 @@ mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
         );
         assert_eq!(after.keywords, before.keywords);
 
-        // The same changes land on a card that is not Immutable.
+        // The same changes land on a non-Immutable card.
         let events = change(&mut state, &plain, None);
         assert!(reports_change(&events, &plain));
         let now = live(&state, &plain);
@@ -513,7 +512,7 @@ mod r5226000_a_keyword_another_card_gives_for_good_passes_an_immutable_card_by {
     use super::*;
     use crate::rules::fixtures::harness::{live, run_with_targets, set_library};
 
-    /// Gives `card` Flashback for good, by id, as `source`'s (none: no card of its own); the events.
+    /// Gives `card` Flashback for good by id, as `source`'s (none: no card of its own); the events.
     fn gift(state: &mut GameState, card: &CardInstance, source: Option<&CardInstance>) -> Vec<GameEvent> {
         run_with_targets(
             state,
@@ -533,7 +532,7 @@ mod r5226000_a_keyword_another_card_gives_for_good_passes_an_immutable_card_by {
         )
     }
 
-    /// Whether `card` has Flashback now, read through the layers where it is.
+    /// Whether `card` has Flashback now, read through the layers.
     fn flashed(state: &GameState, card: &CardInstance) -> bool {
         unit_has(state, &live(state, card), KeywordKind::Flashback)
     }
@@ -562,7 +561,7 @@ mod r5226000_a_keyword_another_card_gives_for_good_passes_an_immutable_card_by {
             }
         }
 
-        // The same keyword lands on a card that is not Immutable, on the field or in the hand.
+        // The same keyword lands on a non-Immutable card, on the field or in hand.
         let plain_unit = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
         let plain_card = one(&mut state, PlayerId::P2, "fx-1");
         for card in [&plain_unit, &plain_card] {
@@ -586,7 +585,7 @@ mod r5226000_a_keyword_another_card_gives_for_good_passes_an_immutable_card_by {
         assert!(granted(&events, &wall), "{events:?}");
         assert!(flashed(&state, &wall));
 
-        // S #154 Dice of Doom's shape: no `instanceId`, so the running card keeps it.
+        // S #154's shape: no `instanceId`, so the running card keeps it.
         let events = run_with_targets(
             &mut state,
             gain_keyword_for_good(json_as(json!({ "keyword": { "kind": "Lucky", "n": 1 } }))),

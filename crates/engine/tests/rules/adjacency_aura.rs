@@ -1,6 +1,6 @@
 //! R2197001: an adjacency aura (TG #21 Flame Tongue Totem) through §10.4's layer 5: only a pile's top
-//! projects or receives an aura (R13), a backrow source reaches only standing Units (R1081000), and the bonus
-//! is stored nowhere.
+//! projects or receives one (R13), a backrow source reaches only standing Units (R1081000), the bonus is
+//! stored nowhere.
 
 use jackioh_engine::testkit::*;
 
@@ -68,7 +68,7 @@ fn trap() -> CardDef {
     }))
 }
 
-/// R2197001: "Adjacent Units have +N Attack": the Units in the zones beside the source, its side and row.
+/// R2197001: "Adjacent Units have +N Attack": the Units beside the source, on its side and row.
 fn adjacency_aura() -> AuraHook {
     aura_hook(|a| {
         let Some(at) = zones::slot_of(a.state, a.self_) else {
@@ -217,13 +217,13 @@ mod r2197001_adjacency_aura {
         let printed = plain.base.attack.unwrap_or(0);
         assert_eq!(attack(&state, &neighbour.id), printed + BONUS);
 
-        // The neighbour moves two lanes away: the bonus is gone at once.
+        // The neighbour moves two lanes away: the bonus goes at once.
         let moved = live(&state, &neighbour.id);
         zones::remove_from_field(&mut state, &moved, Default::default());
         let moved = put(&mut state, &plain.id, p1(Row::Units, 5), json!({}));
         assert_eq!(attack(&state, &moved.id), printed);
 
-        // A new neighbour has it; the source leaving takes it, and nothing was written on the neighbour.
+        // A new neighbour has it; the source leaving takes it; nothing was written on the neighbour.
         let next = put(&mut state, &plain.id, p1(Row::Units, 1), json!({}));
         assert_eq!(attack(&state, &next.id), printed + BONUS);
         let source = live(&state, &source.id);

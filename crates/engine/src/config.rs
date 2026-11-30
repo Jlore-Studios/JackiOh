@@ -1496,10 +1496,11 @@ pub const HAND_SALE_PRICE: ResourcePrice = ResourcePrice {
     sell_max: 21,
     buy: 0,
 };
-/// R4410000, R4154206, R4440001, R5347011: the Radiant face's, from a Radiant Rare's 6 to 20: 13 to 41.
+/// R4410000, R4154206, R4440001, R5347011, R5524001: the Radiant face's, twice the base face's at each
+/// end: 14 to 42.
 pub const HAND_SALE_RADIANT_PRICE: ResourcePrice = ResourcePrice {
-    sell_min: 13,
-    sell_max: 41,
+    sell_min: 14,
+    sell_max: 42,
     buy: 0,
 };
 

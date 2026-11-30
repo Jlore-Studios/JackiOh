@@ -1,8 +1,8 @@
-//! Instance data end to end (docs/classic-sets.md B5 E38, B3.4, R386, R440): buffs and granted keywords
-//! given in a hand or a deck ride the card onto the field; the E38 scope verbs report only what both
-//! players read; KY's Constant and a Degrade after a target prompt pause, survive a JSON round trip and
-//! resume identically; and whole games dealt the instance-data fixtures fold back from their logs to
-//! the same state (§9.3), with a JSON round trip before every action.
+//! Instance data end to end (docs/classic-sets.md B5 E38, B3.4, R386, R440): buffs and keywords given in a
+//! hand or deck ride the card onto the field; E38's scope verbs report only what both players read; KY's
+//! Constant and a Degrade after a target prompt pause, survive a JSON round trip and resume identically; and
+//! whole games on the instance-data fixtures fold back from their logs to the same state (§9.3),
+//! JSON-round-tripped before every action.
 
 use jackioh_engine::testkit::*;
 
@@ -22,7 +22,7 @@ fn player_input(player: PlayerId, action: ActionBody) -> ActionInput {
     }
 }
 
-/// p1's main phase on turn 1, past the mulligans, with mana to spend.
+/// p1's turn 1 main phase, past the mulligans, with mana to spend.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&instance_game(seed, None)).state;
     let keep = ids(&state.players.p1.hand);
@@ -37,7 +37,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// One effect applied by p1 through a context of its own; the rng's cursor is written back.
+/// One effect applied by p1 in its own context; the rng cursor is written back.
 fn run(state: &mut GameState, effect: &Effect) -> Vec<GameEvent> {
     run_effect(state, effect.clone(), PlayerId::P1)
 }
@@ -159,7 +159,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         // R440: the deck changed silently.
         assert!(events.is_empty());
         {
-            // A bare draw: unlike `run`, it does not write the cursor back.
+            // A bare draw: unlike `run`, no cursor write-back.
             let mut events = Vec::new();
             let mut rng = Rng::new(&state.seed, state.rng_cursor);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
@@ -224,9 +224,9 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         }
     }
 
-    /// R1438: a `lucky` rider gives the card Lucky X once it is in the hand, as a granted keyword that
-    /// adds to the Lucky it prints (Lucky 1 + 1 = 2), shown to its owner and to no one else, with no
-    /// event; it rides onto the field (E38). A full hand burns the card, which is given nothing.
+    /// R1438: a `lucky` rider gives the card Lucky X in the hand, a granted keyword adding to its printed
+    /// Lucky (1 + 1 = 2), shown to its owner alone, with no event; it rides onto the field (E38). A full hand
+    /// burns the card, given nothing.
     #[test]
     fn r1438_a_lucky_rider_lands_in_hand_adds_to_printed_lucky_and_rides_onto_the_field() {
         let mut state = playing("r1438-lucky");
@@ -287,8 +287,8 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         assert_eq!(query::lucky_on(&state, &burned), 1);
     }
 
-    /// R1438: `given_lucky_on` counts only the Lucky a card was given, never what it prints, so a
-    /// shipped card that rolls with a fixed printed Lucky (#23, #42) adds only the given part.
+    /// R1438: `given_lucky_on` counts only given Lucky, never printed, so a shipped card rolling with a fixed
+    /// printed Lucky (#23, #42) adds only the given part.
     #[test]
     fn r1438_given_lucky_counts_the_granted_lucky_alone() {
         let mut state = playing("r1438-given");
@@ -492,9 +492,9 @@ struct PlayedOut {
     tuned: usize,
 }
 
-/// §10.7's random policy over the instance-data decks, with a JSON round trip of the state before every
-/// action, so every pause the fixtures open — Discovers, target prompts, Deaths that ask — is crossed
-/// as plain data. Returns the log and the final state.
+/// §10.7's random policy over the instance-data decks, the state JSON-round-tripped before every action, so
+/// every pause the fixtures open (Discovers, target prompts, asking Deaths) is crossed as plain data. Returns
+/// the log and final state.
 fn play_out(seed: &str) -> PlayedOut {
     register_instance_fixtures();
     let decks = (instance_deck(PlayerId::P1), instance_deck(PlayerId::P2));

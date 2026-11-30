@@ -1,9 +1,9 @@
-//! R2521003 (issue #2521): `runActivation` with `spendUse` (S #26 ZolarKeth's "Activate your Universities")
-//! runs another card's ability only when unused this turn, counted as its own Activate counts it (B3.2 rules
-//! 1, 3 and 9), then spends every use. It is no activation of the card's (no `activated` event) and
-//! R1876000's refusal is not read. Without `spendUse` nothing changes (R1876001).
+//! R2521003 (#2521): `runActivation` with `spendUse` (S #26 ZolarKeth's "Activate your Universities") runs
+//! another card's ability only when unused this turn, as its own Activate counts (B3.2 rules 1, 3 and 9),
+//! then spends every use. It is no activation of the card's (no `activated` event) and R1876000's refusal is
+//! not read. Without `spendUse` nothing changes (R1876001).
 //!
-//! Fixtures are this file's own: `fx-` defs indexed from 25220 (BUILD §0).
+//! Fixtures: `fx-` defs from 25220 (BUILD §0).
 
 use jackioh_engine::effects::{ActivationOfArgs, gain_mana, refuse_own_activate, run_activation};
 use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::catalog::unit_def;
 use crate::rules::fixtures::harness::{both, setup_catalog};
 
-/// "Activate: Gain 1 mana" (a University's shape: once a turn, no target, no mode).
+/// "Activate: Gain 1 mana" (a University's shape: once a turn, no target or mode).
 const SCHOOL: &str = "fx-25220";
 /// "Activate 2: Gain 1 mana".
 const ACADEMY: &str = "fx-25221";
@@ -114,7 +114,7 @@ fn board(seed: &str, field: Value) -> Scenario {
     s
 }
 
-/// The effect as a card's list would run it, p1 its controller, then the settle; its events.
+/// The effect run as a card's list would, p1 its controller, then the settle; its events.
 fn apply(s: &mut Scenario, effect: Effect) -> Vec<GameEvent> {
     let state = s.state_mut();
     let mut events: Vec<GameEvent> = Vec::new();
