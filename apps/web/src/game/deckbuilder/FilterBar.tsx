@@ -127,7 +127,7 @@ function Chip({ testId, state, label, title, className, onToggle, rarity }: Chip
     >
       {excluded ? (
         <>
-          <span aria-hidden="true">✕ </span>
+          <span aria-hidden="true">− </span>
           <s>{label}</s>
         </>
       ) : (

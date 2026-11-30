@@ -273,7 +273,7 @@
 }
 
 /* R5528000: an excluded chip reads as excluded without relying on colour alone: a dashed edge and
-   an excluded tint, with the label struck through and an ✕ mark in the markup. */
+   an excluded tint, with the label struck through and a − mark in the markup. */
 .deckbuilder.app-shell .db-chip--exclude {
   border-style: dashed;
   border-color: color-mix(in srgb, var(--opponent) 70%, var(--line-bright));
