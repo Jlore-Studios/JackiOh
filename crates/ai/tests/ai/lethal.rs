@@ -757,6 +757,37 @@ mod free_replays_r1965000 {
         assert!(counter.used() <= AI_BUDGET.nodes, "{} nodes", counter.used());
     }
 
+    #[test]
+    fn r1965000_trim_lethal_drops_a_free_play_between_two_steps_the_lethal_needs() {
+        let start = board(&[COIN]);
+        let dets = worlds(&start, "r1965000-trim");
+        let coin = mine(&start, AI, COIN).id;
+        let replay = legal_actions(&start, AI)
+            .into_iter()
+            .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == coin))
+            .expect("the Coin is offered from the graveyard");
+        let clear = ActionBody::Attack {
+            attacker_id: mine(&start, AI, SPECIESIST).id,
+            target_id: mine(&start, HUMAN, FELINOR_TOKEN).id,
+        };
+        let hit = ActionBody::Attack {
+            attacker_id: mine(&start, AI, SEVEN_SEVEN).id,
+            target_id: format!("hero-{HUMAN}"),
+        };
+        // No suffix of the line wins without the clear, so only the pass over its inner steps drops the Coin.
+        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        assert_eq!(
+            trim_lethal(
+                &dets,
+                AI,
+                vec![clear.clone(), replay, hit.clone()],
+                &counter,
+                Prices::NONE
+            ),
+            Some(vec![clear, hit])
+        );
+    }
+
     /// The decisions a clock-stopped turn below may take before it must have ended.
     const CLOCKED_DECISIONS: usize = 30;
 
@@ -916,7 +947,7 @@ mod hero_ineligible_attacks {
         let sick = fresh(&ready, "core-032");
         assert_eq!(ready_gap(&sick, AI), 7.0);
         assert_eq!(ready_gap_by_legal_actions(&sick, AI), 7.0);
-        // R3937000: next turn the smallest attacker that destroys Tommy Tempo (a 3/3 since issue #4154) alone,
+        // R3937000: next turn the smallest attacker that destroys Tommy Tempo (a 2/2 since issue #5482) alone,
         // Tempo Timmy's 3, breaks it first and Prem Panther's 5 goes face.
         assert_eq!(face_threat(&sick, AI), 5);
     }

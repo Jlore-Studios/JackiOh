@@ -1257,9 +1257,29 @@ fn with_game(session: &Session, change: impl FnOnce(&mut serde_json::Value)) -> 
     changed
 }
 
+/// R677: whether the game dealt on `seed` leaves the human, once the AI has opened, the mulligans are answered
+/// and the seats are swapped, on turn in the AI's former seat with the turn to end, and the AI owing an action
+/// once it ends. The decks are dealt from the pools, which every card patch moves (issue #5482's moved this
+/// test's first seed), so the test takes the first seed that does, as the testkit's `seed_where` does (#848).
+fn r677_swaps_with_the_human_on_turn(seed: &str) -> bool {
+    let mut session = started(seed, P2);
+    while session.ai_turn() {}
+    let Some(keep) = keep_all(session.snapshot()) else {
+        return false;
+    };
+    session.act(keep);
+    let mut swapped = with_game(&session, |game| game["seatSwaps"] = serde_json::json!(1));
+    if !swapped.snapshot().legal.contains(&ActionBody::EndTurn) {
+        return false;
+    }
+    swapped.act(ActionBody::EndTurn);
+    swapped.snapshot().error.is_none() && swapped.snapshot().ai_to_act
+}
+
 #[test]
 fn r677_after_a_swap_the_human_acts_from_and_is_credited_in_the_ais_former_seat() {
-    let mut session = started("practice-r677", P2);
+    let seed = jackioh_engine::testkit::seed_where("practice-r677", r677_swaps_with_the_human_on_turn);
+    let mut session = started(&seed, P2);
     while session.ai_turn() {}
     assert_eq!(session.snapshot().view.viewer, P2);
     let keep = keep_all(session.snapshot()).expect("the human's mulligan");

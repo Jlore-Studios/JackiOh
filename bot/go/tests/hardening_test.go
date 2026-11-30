@@ -1,6 +1,5 @@
-// The second adversarial review's findings, each as the scenario that used to lose a request.
-//
-// bot/tests/test_hardening.py.
+// The second adversarial review's findings, each as the scenario that used to lose a request
+// (bot/tests/test_hardening.py).
 package tests
 
 import (
@@ -33,7 +32,6 @@ const (
 
 var hardeningHelper = pyjson.New("login", "helper", "id", 7)
 
-// hardeningCommentOpts is comment()'s keyword arguments; a zero field is the default.
 type hardeningCommentOpts struct {
 	CID    int            // cid = 500 (0 is 500)
 	User   *pyjson.Object // user = OPERATOR
@@ -65,8 +63,6 @@ func hardeningComment(number int, body string, opts ...hardeningCommentOpts) *py
 		"comment", pyjson.New("id", o.CID, "body", body, "user", o.User, "author_association", "OWNER"))
 }
 
-// ---------------------------------------------------------------------------- ParserTests
-
 func TestHardening_AControlVerbInPlainWordsIsARequest(t *testing.T) {
 	for _, body := range []string{"@jgoetzmann-bot start with option A", "@jgoetzmann-bot go ahead with plan B",
 		"@jgoetzmann-bot stop using the old sprite", "@jgoetzmann-bot halt the timer when",
@@ -90,7 +86,6 @@ func TestHardening_CommandsWrittenAsMarkdown(t *testing.T) {
 	assertTrue(t, commands.NamesTheBot("please /harness build this", hardeningBotName))
 }
 
-// hardeningVerbs is ParserTests.verbs: each command's (verb, args).
 func hardeningVerbs(body, bot string) [][2]string {
 	out := [][2]string{}
 	for _, c := range commands.Parse(body, bot) {
@@ -98,8 +93,6 @@ func hardeningVerbs(body, bot string) [][2]string {
 	}
 	return out
 }
-
-// ---------------------------------------------------------------------------- EventTests
 
 func newHardeningEvents() (*fakes.FakeGitHub, *hctx.Context) {
 	gh := fakes.NewFakeGitHub()
@@ -156,8 +149,8 @@ func TestHardening_TheBuildLabelOnAPullRequestAsksForARevision(t *testing.T) {
 	assertEqual(t, gh.LabelNames(9), setOf(config.LabelRevise))
 }
 
-// A failed run and a cancelled one (one the bot did not stop itself) each get a CI fix (#2948: no
-// re-run first).
+// A failed run and a cancelled one (one the bot did not stop itself) each get a CI fix (#2948:
+// no re-run first).
 func TestHardening_AFailedAndACancelledRunCountAsCI(t *testing.T) {
 	gh, ctx := newHardeningEvents()
 	gh.AddPull(9, "bot/issue-5", fakes.Pull{Labels: []string{config.LabelPR}, SHA: "s1"})
@@ -175,8 +168,8 @@ func TestHardening_AFailedAndACancelledRunCountAsCI(t *testing.T) {
 
 func TestHardening_RunNowIsWrittenDownBeforeItStarts(t *testing.T) {
 	gh, ctx := newHardeningEvents()
-	// The Python replaces `ctx.dispatch`; hctx.Context.Dispatch is a method, and all it does is
-	// ask the Actions client to dispatch, so the refusal comes from there.
+	// The Python replaces `ctx.dispatch`; hctx.Context.Dispatch is a method that asks the Actions
+	// client to dispatch, so the refusal comes from there.
 	gh.Patch.DispatchWorkflow = func(workflow, ref string, inputs map[string]string) {
 		herr.Raise(&herr.GitHubError{Msg: "no", Status: 500})
 	}
@@ -189,8 +182,6 @@ func TestHardening_RunNowIsWrittenDownBeforeItStarts(t *testing.T) {
 	assertEqual(t, dig(t, planned, "number"), 5)
 	assertIsNone(t, ctx.Store.Load().Get("run_requested")) // taken up once
 }
-
-// ---------------------------------------------------------------------------- TokenTests
 
 func TestHardening_ARefusedBotTokenFallsBackToTheActionsToken(t *testing.T) {
 	seen := []string{}
@@ -210,17 +201,13 @@ func TestHardening_ARefusedBotTokenFallsBackToTheActionsToken(t *testing.T) {
 	assertEqual(t, lastOf(t, seen), "Bearer actions-token")
 }
 
-// ---------------------------------------------------------------------------- ConditionalGetTests
-
 // The status loop reads every running job every two minutes: GitHub answers 304 to a conditional
-// GET whose ETag still matches, which costs no rate limit. Every GET is conditional (#4059), what
-// its caller asks for or not.
+// GET whose ETag still matches, which costs no rate limit. Every GET is conditional (#4059).
 func TestHardening_ACachedGetSendsItsEtagAndKeepsTheAnswerGithubSaysIsUnchanged(t *testing.T) {
 	gh.Cached.Clear()
 	t.Cleanup(gh.Cached.Clear)
 	sent := []any{}
 	opener := func(req *gh.Request, timeout time.Duration) (*gh.Response, error) {
-		// req.headers.get("If-none-match"): None when it has none.
 		var etag any
 		if values := req.Header.Values("If-None-Match"); len(values) > 0 {
 			etag = values[0]
@@ -242,9 +229,6 @@ func TestHardening_ACachedGetSendsItsEtagAndKeepsTheAnswerGithubSaysIsUnchanged(
 	assertEqual(t, lastOf(t, sent), `"v1"`)
 }
 
-// ---------------------------------------------------------------------------- DeliverTests
-
-// hardeningApprovedRun is DeliverTests.approved_run(h, number=12).
 func hardeningApprovedRun(h *flowHarness) (*pyjson.Object, string) {
 	planned := plan.Make(h.ctx, false, nil, "auto", nil)
 	out := filepath.Join(h.root, fmt.Sprintf("out-%d-%d", 12, flowOuts(h.root)))
@@ -341,7 +325,6 @@ func TestHardening_ARevisionAskedForDuringTheBuildIsKept(t *testing.T) {
 	assertNotIn(t, "PR_40", h.gh.AutoMerge)
 }
 
-// hardeningWriteResult is out.mkdir(); (out / "result.json").write_text(json.dumps(result)).
 func hardeningWriteResult(t *testing.T, out string, result *pyjson.Object) {
 	t.Helper()
 	if err := os.Mkdir(out, 0o777); err != nil {

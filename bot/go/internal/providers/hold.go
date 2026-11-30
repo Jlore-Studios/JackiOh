@@ -8,20 +8,18 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// RefusalMatch is REFUSAL_MATCH: how close a refusal's end (`refused_until`) must come to a
-// window's reset in the last reading to count as that window's: a CLI names its reset to the
-// minute or the hour ("resets 4am"), the reading to the second.
+// RefusalMatch is how close a refusal's end (`refused_until`) must come to a window's reset in the
+// last reading to count as that window's (a CLI names its reset to the minute or hour, the reading
+// to the second).
 var RefusalMatch = 10 * time.Minute
 
-// FiveHourWait is when `provider` can start a build, a revision or a plan again, if its 5-hour
-// window alone keeps it from starting one now (#2748, section 1: the hold): its 5-hour reading at
-// the cap in force or within `start_headroom` of it, or a refusal on that window, and nothing
-// else: not its hours, a suspension, its login or a back-off (`Availability`), not its weekly
-// window at its cap, nor a refusal on it (`WeeklyRefusal`), nor a minute budget. The time is
-// `FreesAt`'s: its 5-hour reset, the start of its session's last hour where `last_hour` lifts the
-// cap then, the end of the refusal, or its hours opening onto a looser cap, whichever comes first
-// and lets it start. The zero time, and "", when anything else keeps it, or nothing does; else
-// the time and the reason (its `Refusal`).
+// FiveHourWait is when `provider` can start a build, revision or plan again, if its 5-hour window
+// alone keeps it from starting one now (#2748, section 1: the hold): its 5-hour reading at the cap
+// in force or within `start_headroom` of it, or a refusal on that window, and nothing else: not
+// its hours, a suspension, login or back-off (`Availability`), not its weekly window at its cap or
+// a refusal on it (`WeeklyRefusal`), nor a minute budget. The time is `FreesAt`'s, whichever comes
+// first and lets it start. The zero time, and "", when anything else keeps it, or nothing does;
+// else the time and the reason (its `Refusal`).
 func FiveHourWait(provider *Provider, state *pyjson.Object, at time.Time, zoneName string, secrets *Secrets) (time.Time, string) {
 	reason := Availability(provider, state, at, zoneName, secrets, false, true)
 	entry := PeekRecord(state, provider.ID)
@@ -49,9 +47,8 @@ func FiveHourWait(provider *Provider, state *pyjson.Object, at time.Time, zoneNa
 
 // WeeklyRefusal is whether the refusal still in force on `provider` (`refused_until`) is its
 // week's, not its 5-hour session's: it ends later than any 5-hour session can, or within
-// `RefusalMatch` of its week's reset in the last reading, or (ending at neither reset) while that
-// reading had its week nearly full (`NearFull`) and its session not. False with no refusal in
-// force.
+// `RefusalMatch` of its week's reset in the last reading, or (ending at neither) while that
+// reading had its week nearly full (`NearFull`) and its session not. False with no refusal.
 func WeeklyRefusal(provider *Provider, entry *pyjson.Object, at time.Time) bool {
 	until := clock.ParseISOValue(entry.Get("refused_until"))
 	if until.IsZero() || !until.After(at) {

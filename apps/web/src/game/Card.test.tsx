@@ -1,4 +1,4 @@
-// `Card.tsx` (docs/polish/6-cards.md, "`Card.tsx`: what survives, and what is new", behaviors B16–B20).
+// `Card.tsx` (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, "`Card.tsx`: what survives, and what is new", behaviors B16–B20).
 // The board is the only honest mount: every prop a `Card` gets here is the prop `Zone`, `Backrow`,
 // `Hand` and `Board` really pass it, from `fullBoardView()` (src/test/fixtures.ts, the only
 // `PlayerView` source), rendered with the real catalog in `CatalogContext`, as the routes do once
@@ -354,7 +354,7 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
   });
 
   // `draggable` does not show on the board: drag to play is on pointer events
-  // (docs/polish/7-mobile-ux.md), because HTML5 drag never fires on touch and its dragstart cancels a
+  // (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md), because HTML5 drag never fires on touch and its dragstart cancels a
   // pointer drag. Card.tsx still honors it for a caller that does.
   it("B17 data-legal, aria-disabled, tabIndex, data-selected and data-animating keep their meaning, and the board drags by pointer", () => {
     const view = fullBoardView();

@@ -15,9 +15,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// Error is one of Python's own exceptions where the harness raises (herr.Raise) or returns what
-// Python raised: Type is its class name ("ValueError"), Msg its str(). herr.Name reads Type, and
-// a traceback's last line is `Type: Msg`.
+// Error is one of Python's own exceptions: Type is its class name ("ValueError"), Msg its str().
+// herr.Name reads Type, and a traceback's last line is `Type: Msg`.
 type Error struct {
 	Type string
 	Msg  string
@@ -49,8 +48,8 @@ func TypeName(v any) string {
 	return fmt.Sprintf("%T", v)
 }
 
-// Number is isinstance(v, (int, float)) for a JSON value, and its value as a float: a bool is an
-// int in Python, so it counts as 0 or 1.
+// Number is isinstance(v, (int, float)) for a JSON value, and its value as a float (a bool counts
+// as 0 or 1, as in Python).
 func Number(v any) (float64, bool) {
 	if b, ok := v.(bool); ok {
 		if b {
@@ -92,8 +91,8 @@ func OrStr(v any, def string) string {
 	return def
 }
 
-// Iter is `list(v)`, what `for x in v` goes through: a list's items, a dict's keys, a str's
-// characters, and TypeError for anything else.
+// Iter is `list(v)`: a list's items, a dict's keys, a str's characters, and TypeError for anything
+// else.
 func Iter(v any) ([]any, error) {
 	switch x := v.(type) {
 	case []any:
@@ -112,7 +111,7 @@ func Iter(v any) ([]any, error) {
 	return nil, &Error{"TypeError", fmt.Sprintf("'%s' object is not iterable", TypeName(v))}
 }
 
-// MustIter is `for x in v` where the Python lets the TypeError go up: Iter's items, or it raises.
+// MustIter is `for x in v` where the Python lets the TypeError go up.
 func MustIter(v any) []any {
 	items, err := Iter(v)
 	if err != nil {
@@ -130,8 +129,8 @@ func Each(v any) []any {
 }
 
 // Int is int(v): a bool 0 or 1, a float cut toward zero, a str as IntText reads it, and the
-// ValueError, OverflowError or TypeError Python raises for anything else. A str beyond a C long
-// is an OverflowError, where Python's int would hold it.
+// ValueError, OverflowError or TypeError Python raises for anything else. A str beyond a C long is
+// an OverflowError, where Python's int would hold it.
 func Int(v any) (int, error) {
 	switch x := v.(type) {
 	case bool:
@@ -161,7 +160,7 @@ func Int(v any) (int, error) {
 		"int() argument must be a string, a bytes-like object or a real number, not '%s'", TypeName(v))}
 }
 
-// MustInt is int(v) where the Python lets its exception go up: it raises Int's error.
+// MustInt is int(v) where the Python lets its exception go up.
 func MustInt(v any) int {
 	n, err := Int(v)
 	if err != nil {
@@ -170,11 +169,9 @@ func MustInt(v any) int {
 	return n
 }
 
-// IntText is int(s) for a str, base 10, as CPython reads it: whitespace around it (Go's
-// unicode.IsSpace, which is CPython's here: \x1c to \x1f are not), a sign, decimal digits of
-// any script and single underscores between two of them. big says the value is beyond a C long
-// (Python's int holds it; whatever takes it as a C integer raises OverflowError). The error is
-// Python's ValueError, its repr cut to 200 characters as CPython's %.200R does.
+// IntText is int(s) for a str, base 10, as CPython reads it: whitespace around it, a sign, decimal
+// digits of any script and single underscores between two of them. big says the value is beyond a
+// C long. The error is Python's ValueError, its repr cut to 200 characters as CPython does.
 func IntText(s string) (n int, big bool, err error) {
 	t := strings.TrimSpace(s)
 	neg := false
@@ -213,13 +210,11 @@ func IntText(s string) (n int, big bool, err error) {
 	return int(u), false, nil
 }
 
-// floatSyntax is what float() reads, once stripped: a decimal number whose digits may be any
-// script's, with `_` between two of them, or inf, infinity or nan in any case, signed or not.
 var floatSyntax = regexp.MustCompile(`^[+-]?(?:(?i:inf|infinity|nan)|(?:\p{Nd}(?:_?\p{Nd})*(?:\.(?:\p{Nd}(?:_?\p{Nd})*)?)?|\.\p{Nd}(?:_?\p{Nd})*)(?:[eE][+-]?\p{Nd}(?:_?\p{Nd})*)?)$`)
 
-// Float is float(v): a number, a bool, or a str Python's float() reads (whitespace around it as
-// IntText strips, underscores between digits, any script's digits, inf and nan; a literal past
-// the largest float is inf), and the ValueError or TypeError Python raises for anything else.
+// Float is float(v): a number, a bool, or a str Python's float() reads (any script's digits,
+// underscores between digits, inf and nan; a literal past the largest float is inf), and the
+// ValueError or TypeError Python raises for anything else.
 func Float(v any) (float64, error) {
 	switch x := v.(type) {
 	case bool:
@@ -240,7 +235,7 @@ func Float(v any) (float64, error) {
 		TypeName(v))}
 }
 
-// MustFloat is float(v) where the Python lets its exception go up: it raises Float's error.
+// MustFloat is float(v) where the Python lets its exception go up.
 func MustFloat(v any) float64 {
 	f, err := Float(v)
 	if err != nil {

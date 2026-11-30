@@ -1,4 +1,4 @@
-// Polish 1 (docs/polish/1-animations.md, S10): `mountDomEffect`, B39, to the S10 table's contract: one
+// Polish 1 (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S10): `mountDomEffect`, B39, to the S10 table's contract: one
 // appended element per cue, `class="fx-<kind>"`, `data-fx="<kind>"`, `aria-hidden="true"`, no text node
 // (words ride in `data-amount` / `data-text`, shown only through CSS `content: attr(…)`), geometry and
 // timing in `--fx-*` properties. The boxes are whole with even sizes, so lengths are plain `<n>px`.

@@ -725,6 +725,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("core-031", FORMULA),
         ("core-070", FORMULA),
         ("classicplus-053", FORMULA),
+        // R5482001: C+ #54 Book of Books' "1-2", one roll of the count, and its Radiant face's Lucky 1.
+        ("classicplus-054", FORMULA),
         // R3535001: S+ #87's 3X stats, a term of a formula (#162's Combo X gains are on a
         // Unit, which R1748003 does not hold to this).
         ("stinkyscapeplus-087", FORMULA),

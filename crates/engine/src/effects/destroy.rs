@@ -10,7 +10,7 @@ use super::targets::{
     BoardScope, PlayerSpec, TargetSpec, adjacent_to_aimed, cards_in_scope_aimed, instance_of, player_of,
 };
 use crate::damage::already_killed;
-use crate::script::Effect;
+use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
 use crate::state_check::sacrifice_now;
 use crate::wire::{Row, TargetAim, ZoneName};
@@ -35,13 +35,21 @@ fn mark_destroyed(state: &mut GameState, card: &CardInstance) {
     }
 }
 
+/// `mark_destroyed` by the effect list `ctx` runs, which the fuzz monitor's run record keeps against the
+/// state check's killerless `destroyed` (R5432000).
+fn mark_destroyed_by(ctx: &mut EffectContext<'_>, card: &CardInstance) {
+    mark_destroyed(&mut *ctx.state, card);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::record_destroy_mark(ctx, &card.id);
+}
+
 /// R4205000: the mark a steal with no room for the card leaves (§6.3 Steal). The same mark as any
 /// destroy, so R59's one state check collects it in R68's order, but one nothing prevents: §4.5 drops no
 /// Indestructible mark of it (R46) and offers it no "would die" replacement; a destroy-to-exile aura
 /// still exiles it (R1849002).
-pub(crate) fn mark_destroyed_unpreventably(state: &mut GameState, card: &CardInstance) {
-    mark_destroyed(state, card);
-    if let Some(live) = find_instance_mut(state, &card.id) {
+pub(crate) fn mark_destroyed_unpreventably(ctx: &mut EffectContext<'_>, card: &CardInstance) {
+    mark_destroyed_by(ctx, card);
+    if let Some(live) = find_instance_mut(&mut *ctx.state, &card.id) {
         live.unpreventable_destroy = Some(true);
     }
 }
@@ -69,7 +77,7 @@ pub fn destroy(args: DestroyArgs) -> Effect {
         if crate::face_down::face_down_warded(ctx.state, &card, ctx.controller) {
             return;
         }
-        mark_destroyed(&mut *ctx.state, &card);
+        mark_destroyed_by(ctx, &card);
     })
 }
 
@@ -85,7 +93,7 @@ pub fn destroy_all(args: BoardScope) -> Effect {
             if crate::face_down::face_down_warded(ctx.state, &card, ctx.controller) {
                 continue;
             }
-            mark_destroyed(&mut *ctx.state, &card);
+            mark_destroyed_by(ctx, &card);
         }
     })
 }
@@ -108,7 +116,7 @@ pub fn destroy_adjacent_to(args: DestroyAdjacentToArgs) -> Effect {
     Effect::new("destroyAdjacentTo", move |ctx| {
         let DestroyAdjacentToArgs { target, scope } = &args;
         for card in adjacent_to_aimed(ctx, target, scope, TargetAim::Harm) {
-            mark_destroyed(&mut *ctx.state, &card);
+            mark_destroyed_by(ctx, &card);
         }
     })
 }
@@ -183,7 +191,7 @@ pub fn crush(args: CrushArgs) -> Effect {
                 crush_dormant(ctx, card);
                 continue;
             }
-            mark_destroyed(&mut *ctx.state, &card);
+            mark_destroyed_by(ctx, &card);
         }
     })
 }

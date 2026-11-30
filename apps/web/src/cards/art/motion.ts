@@ -317,14 +317,14 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscape-037", "unit", "note"], // Kwzka
   ["stinkyscape-039", "field", "bubble"], // The Narcor Project
   ["stinkyscape-044", "spell", "ember"], // Great Paperclip Theory
-  ["stinkyscape-058", "unit", "bubble"], // Beam v5
-  ["stinkyscape-059", "unit", "bubble"], // Repeater v5
-  ["stinkyscape-060", "unit", "bubble"], // Cannon v5
-  ["stinkyscape-061", "unit", "bubble"], // Flak v5
-  ["stinkyscape-066", "unit", "bubble"], // Miner v5
+  ["stinkyscape-058", "unit", "bubble"], // Beam mk5
+  ["stinkyscape-059", "unit", "bubble"], // Repeater mk5
+  ["stinkyscape-060", "unit", "bubble"], // Cannon mk5
+  ["stinkyscape-061", "unit", "bubble"], // Flak mk5
+  ["stinkyscape-066", "unit", "bubble"], // Miner mk5
   ["stinkyscape-070", "unit", "bubble"], // Z'Zoth
   ["stinkyscape-071", "unit", "bubble"], // A'Zoth
-  ["stinkyscape-073", "unit", "bubble"], // Paragon Mk2
+  ["stinkyscape-073", "unit", "bubble"], // Paragon mk2
   ["stinkyscape-074", "unit", "bubble"], // Paragon-X
   ["stinkyscape-080", "unit", "bubble"], // Galaxy
   ["stinkyscape-085", "unit", "bubble"], // Prototype-X1
@@ -354,7 +354,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplus-004", "unit", "note"], // Profe Yates
   ["stinkyscapeplus-005", "unit", "note"], // Dingleberry Droat
   ["stinkyscapeplus-007", "unit", "bubble"], // Churnwalker
-  ["stinkyscapeplus-010", "unit", "bubble"], // Drone Assembler v5
+  ["stinkyscapeplus-010", "unit", "bubble"], // Drone Assembler mk5
   ["stinkyscapeplus-033", "unit", "note"], // True Conservative
   ["stinkyscapeplus-045", "spell", "ember"], // Surge Alloy
   ["stinkyscapeplus-052", "field", "ember"], // Airblast Drill
@@ -385,8 +385,8 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplus-133", "spell", "ember"], // Great Paperclip Theory III
   ["stinkyscapeplus-139", "spell", "ember"], // Operation Omega
   ["stinkyscapeplus-142", "spell", "ember"], // Call to Chaos (Mindustrial-Swarm Edition)
-  ["stinkyscapeplus-145", "unit", "bubble"], // Fire Beam v5
-  ["stinkyscapeplus-148", "unit", "bubble"], // Scourge Mortar v5
+  ["stinkyscapeplus-145", "unit", "bubble"], // Fire Beam mk5
+  ["stinkyscapeplus-148", "unit", "bubble"], // Scourge Mortar mk5
   ["stinkyscapeplus-155", "spell", "bubble"], // The Far Vagabond
   ["stinkyscapeplus-157", "unit", "bubble"], // Phantom Shipyard
   ["stinkyscapeplus-160", "unit", "bubble"], // Icarus

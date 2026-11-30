@@ -49,9 +49,14 @@ fn human_deck(seed: &str, choice: &PracticeDeckChoice) -> Result<Vec<String>, St
             DECK_SIZE,
             &AiDeckOptions {
                 banned: Some(Vec::new()),
-                gated_sets: Some(Vec::new()),
+                include: None,
+                theme: None,
+                mana_cap: None,
+                boost: None,
                 lean_set: lean_of(*lean_set, *lean_newest).map(LeanPick::resolve),
-                ..AiDeckOptions::default()
+                gated_sets: Some(Vec::new()),
+                strength: None,
+                win_rates: None,
             },
         )),
         PracticeDeckChoice::Preset {

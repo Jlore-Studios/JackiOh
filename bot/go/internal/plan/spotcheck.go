@@ -16,13 +16,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/threads"
 )
 
-// claimSpotCheck is `Claim` for an after-merge spot-check (#2748, section 5; `spotcheck`): the plan
-// of a review run of a pull request that has merged, at the commit that merged it (`merge_sha`,
-// which the work job checks out against its first parent). The closed pull request carries the
-// run's live label (`bot:reviewing`) while the run holds it, so its lane counts (`ReadLanes`) and
-// housekeeping puts the check back in the queue if the run dies (`Housekeeping`); no comment is
-// left, since a spot-check blocks nothing. nil when there is nothing to review: the check is
-// recorded `failed` then.
+// claimSpotCheck is `Claim` for an after-merge spot-check (#2748, section 5): the plan of a review run of a
+// merged pull request, at the commit that merged it (`merge_sha`, which the work job checks out against its
+// first parent). The closed pull request carries the run's live label (`bot:reviewing`) while the run holds
+// it, so its lane counts (`ReadLanes`) and housekeeping requeues the check if the run dies; no comment is
+// left. nil when there is nothing to review: the check is recorded `failed` then.
 func claimSpotCheck(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment) *pyjson.Object {
 	cfg := ctx.Cfg
 	number := candidate.Number

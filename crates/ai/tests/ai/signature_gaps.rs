@@ -235,3 +235,124 @@ fn r4808000_an_animated_cards_two_homes_are_lane_variants() {
     assert_ne!(unit_lanes(&a), unit_lanes(&b));
     assert_eq!(lane_free_signature(&a, AI), lane_free_signature(&b, AI));
 }
+
+const SPECTRE: &str = "stinkyscapeplus-106";
+const PAWN: &str = "core-096";
+
+/// p1 holds Mr. Vanilla, and Spectre (S+ #106, GIGA) when `giga`, with three face-down My Pawns closing
+/// backrow lanes 3 to 5, so a GIGA fits at lanes 1 and 2 alone; then Mr. Vanilla into lane 1 or into
+/// lane 3: one Unit on the board either way, which `search_signature` lists with no lane.
+fn vanilla_placed(giga: bool) -> (GameState, GameState) {
+    register_cards();
+    let mut hand = vec![VANILLA];
+    if giga {
+        hand.push(SPECTRE);
+    }
+    let pawns: Vec<Value> = (3..=5)
+        .map(|lane| json!({ "def": PAWN, "faceUp": false, "lane": lane }))
+        .collect();
+    let root = scenario(json!({
+        "seed": "r5344001-giga",
+        "p1": { "hand": hand, "backrow": pawns, "library": LIBRARY, "mana": 10 },
+        "p2": { "hand": [VANILLA], "library": LIBRARY },
+    }))
+    .state()
+    .clone();
+    (
+        step(&root, &in_lane(&root, VANILLA, 1), 1),
+        step(&root, &in_lane(&root, VANILLA, 3), 2),
+    )
+}
+
+/// R5344001 (issue #5344): with a GIGA card in the seat's hand, where its Units stand decides whether it
+/// fits, so two placements that block and leave its one fit sign apart and offer different moves.
+#[test]
+fn r5344001_with_a_giga_card_in_hand_two_placements_that_change_its_fit_sign_apart() {
+    let (blocked, open) = vanilla_placed(true);
+    assert!(
+        plays(&blocked, SPECTRE).is_empty(),
+        "Mr. Vanilla in lane 1 leaves Spectre no fit"
+    );
+    assert!(
+        !plays(&open, SPECTRE).is_empty(),
+        "in lane 3 it leaves lanes 1 and 2"
+    );
+    let spectre = id_of(&open, SPECTRE);
+    let offers_spectre = |state: &GameState| {
+        candidate_actions(state, AI, Prices::NONE)
+            .iter()
+            .any(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == spectre))
+    };
+    assert!(!offers_spectre(&blocked));
+    assert!(offers_spectre(&open));
+    assert_ne!(search_signature(&blocked, AI), search_signature(&open, AI));
+    assert_ne!(lane_free_signature(&blocked, AI), lane_free_signature(&open, AI));
+}
+
+/// R5344001: with no GIGA card in hand the same two placements are lane variants, as before.
+#[test]
+fn r5344001_with_no_giga_card_in_hand_the_two_placements_stay_lane_variants() {
+    let (a, b) = vanilla_placed(false);
+    assert_ne!(unit_lanes(&a), unit_lanes(&b), "two placements");
+    assert_eq!(search_signature(&a, AI), search_signature(&b, AI));
+    assert_eq!(lane_free_signature(&a, AI), lane_free_signature(&b, AI));
+}
+
+const NURSE_CLEAVER: &str = "classic-073";
+
+/// p1 holds Mr. Vanilla beside a Mr. Vanilla in Defense Position in lane 5 (a Taunt), against `foe` hitting
+/// for 6 with Trample granted, so a splash's excess reaches p1's hero (R4805000); then Mr. Vanilla into lane
+/// 3 or into lane 4, beside the Taunt: the same Units in the same order either way, which `search_signature`
+/// lists with no lane.
+fn beside_the_taunt(foe: &str) -> (GameState, GameState) {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "r5344008-cleave",
+        "p1": {
+            "hand": [VANILLA],
+            "field": [{ "def": VANILLA, "position": "DEF", "lane": 5 }],
+            "library": LIBRARY,
+            "mana": 10,
+        },
+        "p2": {
+            "field": [{ "def": foe, "lane": 3, "statsOverride": { "attack": 6, "health": 6 } }],
+            "hand": [VANILLA],
+            "library": LIBRARY,
+        },
+    }));
+    let foe = s.unit_at(PlayerId::P2, 3).id;
+    s.card_mut(&foe).granted_keywords.push(Keyword::Trample);
+    let root = s.state().clone();
+    (
+        step(&root, &in_lane(&root, VANILLA, 3), 1),
+        step(&root, &in_lane(&root, VANILLA, 4), 2),
+    )
+}
+
+/// R5344008 (issue #5344): against a Cleave unit, a Unit beside the Taunt it must attack takes its splash,
+/// whose Trample excess reaches the hero, so the two placements score apart and `search_signature` signs
+/// them apart. They stay lane variants (#1797): the lane-free signature still reads them as one.
+#[test]
+fn r5344008_against_a_cleave_unit_two_placements_beside_and_apart_from_its_target_sign_apart() {
+    let (apart, beside) = beside_the_taunt(NURSE_CLEAVER);
+    assert_ne!(
+        evaluate(&apart, AI, NextSwing::Enemy, &AI_EVAL),
+        evaluate(&beside, AI, NextSwing::Enemy, &AI_EVAL),
+        "the splash meets lane 4 and not lane 3"
+    );
+    assert_ne!(search_signature(&apart, AI), search_signature(&beside, AI));
+    assert_eq!(lane_free_signature(&apart, AI), lane_free_signature(&beside, AI));
+}
+
+/// R5344008: against a unit with no Cleave the same two placements are lane variants, as before.
+#[test]
+fn r5344008_against_no_cleave_unit_the_two_placements_stay_lane_variants() {
+    let (apart, beside) = beside_the_taunt(VANILLA);
+    assert_ne!(unit_lanes(&apart), unit_lanes(&beside), "two placements");
+    assert_eq!(
+        evaluate(&apart, AI, NextSwing::Enemy, &AI_EVAL),
+        evaluate(&beside, AI, NextSwing::Enemy, &AI_EVAL)
+    );
+    assert_eq!(search_signature(&apart, AI), search_signature(&beside, AI));
+    assert_eq!(lane_free_signature(&apart, AI), lane_free_signature(&beside, AI));
+}

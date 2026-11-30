@@ -1,10 +1,10 @@
-// test_workflows.py: the workflows keep their safety shape. Parsed with regular expressions, as the
-// Python does: standard library only.
+// test_workflows.py: the workflows keep their safety shape, parsed with regular expressions and
+// the standard library only.
 //
-// The bot's workflows moved to the Go harness (#467, `git log -- .github`): each job that set up
-// Python (`actions/setup-python`) uses `./.github/actions/harness`, which builds bot/go once per
-// version and puts `harness` on PATH, and each `python -m harness X` (or `python3 -m`) run line is
-// `harness X`. A test whose assertion changed with them says so where it does.
+// The bot's workflows moved to the Go harness (#467): each job that set up Python uses
+// `./.github/actions/harness`, which builds bot/go once per version and puts `harness` on PATH,
+// and each `python -m harness X` run line is `harness X`. A test whose assertion changed with
+// them says so where it does.
 package tests
 
 import (
@@ -23,10 +23,8 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// workflowsDir is WORKFLOWS = config.REPO_ROOT / ".github" / "workflows".
 var workflowsDir = filepath.Join(config.RepoRoot, ".github", "workflows")
 
-// workflowsRead is read(): a workflow's text.
 func workflowsRead(t *testing.T, name string) string {
 	t.Helper()
 	return readText(t, filepath.Join(workflowsDir, name))
@@ -34,9 +32,9 @@ func workflowsRead(t *testing.T, name string) string {
 
 var workflowsNextJob = regexp.MustCompile(`(?m)^  [a-z][\w-]*:\n`)
 
-// workflowsJob is job(): the block of one job, from `  name:` to the next job at the same indent.
-// The Python's lazy group ends at a lookahead (`(?=^  [a-z][\w-]*:\n|\Z)`), which Go's regexp
-// lacks: the block ends where the next such line starts, or at the end.
+// workflowsJob is job(): the block of one job, from `  name:` to the next job at the same
+// indent. The Python's lazy group ends at a lookahead Go's regexp lacks, so the block ends where
+// the next such line starts, or at the end.
 func workflowsJob(t *testing.T, text, name string) string {
 	t.Helper()
 	head := regexp.MustCompile(`(?m)^  ` + regexp.QuoteMeta(name) + `:\n`)
@@ -47,7 +45,6 @@ func workflowsJob(t *testing.T, text, name string) string {
 	return workflowsUntil(text[loc[1]:], workflowsNextJob)
 }
 
-// workflowsUntil is `rest` up to where `next` first matches, or all of it.
 func workflowsUntil(rest string, next *regexp.Regexp) string {
 	if m := next.FindStringIndex(rest); m != nil {
 		return rest[:m[0]]
@@ -55,18 +52,15 @@ func workflowsUntil(rest string, next *regexp.Regexp) string {
 	return rest
 }
 
-// workflowsSelftest is selftest(): the `bot selftest` job's block, a job of CI's since #1455,
-// which had a workflow of its own.
+// workflowsSelftest is selftest(): the `bot selftest` job's block, a job of CI's since #1455.
 func workflowsSelftest(t *testing.T) string {
 	t.Helper()
 	return workflowsJob(t, workflowsRead(t, "ci.yml"), "bot-selftest")
 }
 
-// workflowsActionlintEveryWorkflow is ACTIONLINT_EVERY_WORKFLOW.
 const workflowsActionlintEveryWorkflow = "rhysd/actionlint:1.7.7 -color $(ls .github/workflows/*.yml)"
 
-// workflowsLinted is linted(): whether bot selftest's actionlint reads the workflow `name`: it
-// reads every one there is.
+// workflowsLinted is linted(): whether bot selftest's actionlint reads the workflow `name`.
 func workflowsLinted(t *testing.T, name string) bool {
 	t.Helper()
 	if !strings.Contains(workflowsSelftest(t), workflowsActionlintEveryWorkflow) {
@@ -77,8 +71,6 @@ func workflowsLinted(t *testing.T, name string) bool {
 
 var workflowsNextStep = regexp.MustCompile(`(?m)^      - `)
 
-// workflowsStep is step(): the block of the one step that starts `- <head>`, to the next step at
-// the same indent.
 func workflowsStep(t *testing.T, text, head string) string {
 	t.Helper()
 	start := regexp.MustCompile(`(?m)^      - ` + regexp.QuoteMeta(head) + `\n`)
@@ -89,8 +81,8 @@ func workflowsStep(t *testing.T, text, head string) string {
 	return workflowsUntil(text[loc[1]:], workflowsNextStep)
 }
 
-// workflowsScript is script(): the `run: |` script of the step named `name`, its comments after it
-// left out.
+// workflowsScript is script(): the `run: |` script of the step named `name`, its comments left
+// out.
 func workflowsScript(t *testing.T, text, name string) string {
 	t.Helper()
 	lines := strings.Split(workflowsStep(t, text, "name: "+name), "\n")
@@ -119,7 +111,6 @@ var (
 	workflowsInput = regexp.MustCompile(`(?m)^          ([\w-]+): (.*)$`)
 )
 
-// workflowsInputs is inputs(): the `with:` inputs of the one step that uses `action`.
 func workflowsInputs(t *testing.T, text, action string) map[string]string {
 	t.Helper()
 	block := workflowsWith.FindStringSubmatch(workflowsStep(t, text, "uses: "+action))
@@ -139,9 +130,8 @@ var (
 	workflowsSecretUse   = regexp.MustCompile(`\$\{\{\s*(secrets[^}]*?)\s*\}\}`)
 )
 
-// workflowsGrants is `dict(re.findall(r"^\s+([\w-]+):\s*(\w+)", re.search(r"permissions:\n…",
-// block).group(1), re.M))`, which the Python spells out in each test: the first `permissions:`
-// block's grants.
+// workflowsGrants is the first `permissions:` block's grants, which the Python spells out in each
+// test.
 func workflowsGrants(t *testing.T, block string) map[string]string {
 	t.Helper()
 	perms := workflowsPermissions.FindStringSubmatch(block)
@@ -155,7 +145,6 @@ func workflowsGrants(t *testing.T, block string) map[string]string {
 	return grants
 }
 
-// workflowsGroups is re.findall with groups: each match's groups.
 func workflowsGroups(re *regexp.Regexp, text string) [][]string {
 	found := [][]string{}
 	for _, m := range re.FindAllStringSubmatch(text, -1) {
@@ -164,7 +153,6 @@ func workflowsGroups(re *regexp.Regexp, text string) [][]string {
 	return found
 }
 
-// workflowsFindall is re.findall with one group (or none): each match's group (or the match).
 func workflowsFindall(re *regexp.Regexp, text string) []string {
 	found := []string{}
 	for _, m := range re.FindAllStringSubmatch(text, -1) {
@@ -173,7 +161,6 @@ func workflowsFindall(re *regexp.Regexp, text string) []string {
 	return found
 }
 
-// workflowsInt is int(s), which allows the whitespace around the number.
 func workflowsInt(t *testing.T, s string) int {
 	t.Helper()
 	n, err := strconv.Atoi(strings.TrimSpace(s))
@@ -183,7 +170,6 @@ func workflowsInt(t *testing.T, s string) int {
 	return n
 }
 
-// workflowsSearch is `re.search(pattern, text).group(n)`: an AttributeError when nothing matches.
 func workflowsSearch(t *testing.T, pattern, text string, n int) string {
 	t.Helper()
 	m := regexp.MustCompile(pattern).FindStringSubmatch(text)
@@ -193,8 +179,6 @@ func workflowsSearch(t *testing.T, pattern, text string, n int) string {
 	return m[n]
 }
 
-// workflowsNextLine is `text[text.index(sub):].split("\n", 2)[1]`: the line after the one `sub`
-// is on.
 func workflowsNextLine(t *testing.T, text, sub string) string {
 	t.Helper()
 	parts := strings.SplitN(text[strIndex(t, text, sub):], "\n", 3)
@@ -203,8 +187,6 @@ func workflowsNextLine(t *testing.T, text, sub string) string {
 	}
 	return parts[1]
 }
-
-// ---------------------------------------------------------------------------- NightWorkflowTests
 
 func workflowsNight(t *testing.T) string {
 	t.Helper()
@@ -223,11 +205,10 @@ func TestWorkflows_FourJobsInOrder(t *testing.T) {
 func TestWorkflows_TheModelJobHoldsNoGithubWriteToken(t *testing.T) {
 	work := workflowsJob(t, workflowsNight(t), "work")
 	assertNotIn(t, "BOT_GITHUB_TOKEN", work)
-	// `actions: read` downloads the last run's `work` artifact, its sealed session (#2748).
 	assertEqual(t, workflowsGrants(t, work), map[string]string{"contents": "read", "actions": "read"})
-	// Exactly one model secret: the one plan named, picked by name. A run the status loop
-	// started names it in its inputs, which `plan-fetch --check` holds to the plan and to
-	// providers.json before any step reads it (#1455).
+	// Exactly one model secret: the one plan named, picked by name. A run the status loop started
+	// names it in its inputs, which `plan-fetch --check` holds to the plan and to providers.json
+	// before any step reads it (#1455).
 	assertEqual(t, setOf(workflowsFindall(workflowsSecretUse, work)...),
 		setOf("secrets[env.PLAN_SECRET]"))
 	assertIn(t, "PLAN_SECRET: ${{ inputs.plan_ref && inputs.secret || "+
@@ -301,10 +282,9 @@ func TestWorkflows_OnlyTheChosenCLIIsInstalledAndOnlyOnGithubsRunners(t *testing
 		assertTrue(t, strings.HasPrefix(strings.TrimSpace(workflowsNextLine(t, work, action)), hosted),
 			action)
 	}
-	// The workflow changed (#467): `actions/setup-python` was the fourth of these, and the harness
-	// action took its place. A Python set up here again would still be for GitHub's runners only
-	// (the machine has its own, bot/machine/setup.sh); the harness action runs on the machine too,
-	// which has no harness binary of its own, so it is never held to GitHub's runners.
+	// The workflow changed (#467): the harness action took the place of `actions/setup-python`. A
+	// Python set up here again would be for GitHub's runners only; the harness action runs on the
+	// machine too, which has no harness binary of its own, so it is never held to GitHub's runners.
 	if strings.Contains(work, "actions/setup-python") {
 		assertTrue(t, strings.HasPrefix(strings.TrimSpace(
 			workflowsNextLine(t, work, "actions/setup-python")), hosted), "actions/setup-python")
@@ -351,7 +331,6 @@ func TestWorkflows_OnlyARunOnTheSharedSubscriptionLooksLikeSpendingIt(t *testing
 	assertEqual(t, shared[1], "env.PLAN_SHARED == 'true'")
 	assertEqual(t, other[2], "env.PLAN_SHARED != 'true'")
 	assertTrue(t, !strings.HasPrefix(other[1], "Build, check and review"))
-	// The workflow changed (#467): `python3 -m harness work --plan` is `harness work --plan`.
 	assertEqual(t, strings.Count(work, "harness work --plan"), 2)
 }
 
@@ -393,19 +372,16 @@ func TestWorkflows_ARunTheLoopStartedSkipsGatePlanAndDeliverAndChecksBeforeAnySe
 			}
 		}
 	}
-	// The workflow changed (#467): `python3 -m harness plan-fetch` is `harness plan-fetch`.
 	assertIn(t, `harness plan-fetch --ref "$PLAN_REF" --out `+
 		`"$RUNNER_TEMP/plan/plan.json" --check`, work)
 	deliver := workflowsJob(t, text, "deliver")
 	assertIn(t, "if: ${{ always() && !inputs.plan_ref && contains(", deliver)
-	// Only the plan job's artifact is left for it to read.
 	assertNotIn(t, "plan-fetch", deliver)
 	assertIn(t, "name: plan\n", deliver)
 }
 
 func TestWorkflows_PlansRunOneAtATimeAndRunsInParallel(t *testing.T) {
 	text := workflowsNight(t)
-	// As the Python: no re.M, so `^` is the start of the file only.
 	assertNotRegex(t, text, `^concurrency:`, "a workflow-wide group would serialize runs")
 	assertIn(t, "group: bot-night-plan", workflowsJob(t, text, "plan"))
 }
@@ -468,15 +444,13 @@ func TestWorkflows_EveryJobHasATimeoutAndTheGroupNeverCancels(t *testing.T) {
 		assertRegex(t, workflowsJob(t, text, name), `timeout-minutes: \d+`)
 	}
 	gate := workflowsInt(t, workflowsSearch(t, `timeout-minutes: (\d+)`, workflowsJob(t, text, "gate"), 1))
-	// No gate step waits any more (the quiet wait is retired), so a stuck gate fails fast instead
-	// of holding its run for hours.
+	// No gate step waits any more (the quiet wait is retired), so a stuck gate fails fast.
 	assertLessEqual(t, gate, 30)
 	assertIn(t, "cancel-in-progress: false", text)
 }
 
 var workflowsCron = regexp.MustCompile(`cron: "([^"]+)"`)
 
-// The gate reads the window itself, and a forced item never waits for the night.
 func TestWorkflows_ARunFiresEveryHourAllDay(t *testing.T) {
 	assertEqual(t, workflowsFindall(workflowsCron, workflowsNight(t)), []string{"17 * * * *"})
 }
@@ -495,16 +469,12 @@ func TestWorkflows_TheBudgetFitsInsideTheJobTimeout(t *testing.T) {
 	assertLessEqual(t, timeout, 360)
 }
 
-// ---------------------------------------------------------------------------- BuildCacheWorkflowTests
-//
-// bot-cache.yml saves the Rust cache the model job restores on GitHub's runners (#1263): only from
-// main, with no model and no secret, keyed as the model job keys it, and holding what the gates
-// compile.
+// bot-cache.yml saves the Rust cache the model job restores on GitHub's runners (#1263): only
+// from main, with no model and no secret, keyed as the model job keys it, and holding what the
+// gates compile.
 
-// workflowsRustCache is BuildCacheWorkflowTests.RUST_CACHE.
 const workflowsRustCache = "Swatinem/rust-cache@v2"
 
-// workflowsInput1 is `inputs(text, action)[key]`: a KeyError when absent.
 func workflowsInput1(t *testing.T, inputs map[string]string, key string) string {
 	t.Helper()
 	v, ok := inputs[key]
@@ -538,10 +508,9 @@ func TestWorkflows_TheModelJobRestoresAndNeverSaves(t *testing.T) {
 		assertIn(t, "if: startsWith(env.PLAN_RUNS_ON, 'ubuntu-')",
 			strings.SplitN(workflowsStep(t, work, head), "\n", 2)[0], head)
 	}
-	// The workflow changed (#467): the harness action this job uses saves the harness binary's
-	// cache (.github/actions/harness), a save the job's own text does not show. It runs before any
-	// step is handed a secret, so before any model, and nothing a model left reaches a later job
-	// that way either.
+	// The workflow changed (#467): the harness action saves the harness binary's cache
+	// (.github/actions/harness). It runs before any step is handed a secret, so nothing a model left
+	// reaches a later job that way either.
 	assertLess(t, strIndex(t, work, "uses: ./.github/actions/harness"),
 		strIndex(t, work, "secrets["))
 }
@@ -576,7 +545,6 @@ func TestWorkflows_ItBuildsWhatTheGatesCompile(t *testing.T) {
 	for _, gate := range config.Load("", map[string]string{}).Gates {
 		gates[gate.Name] = gate.Run
 	}
-	// A gate that compiles something new needs a step here too.
 	used := map[string]bool{}
 	for _, run := range gates {
 		for _, sub := range workflowsFindall(workflowsCargo, run) {
@@ -599,8 +567,6 @@ func TestWorkflows_ActionlintReadsIt(t *testing.T) {
 	assertTrue(t, workflowsLinted(t, "bot-cache.yml"))
 }
 
-// ---------------------------------------------------------------------------- CommandsWorkflowTests
-
 func workflowsCommands(t *testing.T) string {
 	t.Helper()
 	return workflowsRead(t, "bot-commands.yml")
@@ -608,7 +574,6 @@ func workflowsCommands(t *testing.T) string {
 
 func TestWorkflows_NoModelAndNoPullRequestCode(t *testing.T) {
 	text := workflowsCommands(t)
-	// The model secrets are named only to say whether each is set, never handed over.
 	for _, secret := range providers.SecretNames {
 		assertNotRegex(t, text, `\b`+secret+`\s*:`)
 		for _, mention := range workflowsFindall(regexp.MustCompile(`secrets\.`+secret+`\b[^}]*`), text) {
@@ -638,11 +603,9 @@ func TestWorkflows_EveryWayARequestArrivesIsHeard(t *testing.T) {
 		"workflow_dispatch:"} {
 		assertIn(t, trigger, text)
 	}
-	// The workflow changed (#467): `python -m harness sweep` is `harness sweep`.
 	assertIn(t, "harness sweep", text)
 }
 
-// It is also the fallback that starts a dropped night run (harness/sweep.py).
 func TestWorkflows_TheSweepLeavesNoGapLongerThanTenMinutes(t *testing.T) {
 	crons := workflowsFindall(workflowsCron, workflowsCommands(t))
 	assertEqual(t, len(crons), 1)
@@ -671,7 +634,6 @@ func TestWorkflows_TheSweepLeavesNoGapLongerThanTenMinutes(t *testing.T) {
 func TestWorkflows_PullRequestEventsUseTarget(t *testing.T) {
 	text := workflowsCommands(t)
 	assertIn(t, "pull_request_target:", text)
-	// As the Python: no re.M, so `^` is the start of the file only.
 	assertNotRegex(t, text, `^  pull_request:`)
 }
 
@@ -711,15 +673,11 @@ func TestWorkflows_PullRequestTargetOnlyWhereThePolicyAllowsIt(t *testing.T) {
 	assertEqual(t, strings.Count(section, ".yml` |"), len(workflowsTargetAllowed))
 }
 
-// ---------------------------------------------------------------------------- StatusIssueStepTests
-//
 // The pinned status issue is rewritten after every sweep, and never fails the sweep.
 
 func TestWorkflows_AfterTheSweepOnTheSweepsScheduleOnly(t *testing.T) {
 	text := workflowsCommands(t)
 	step := text[strIndex(t, text, "- name: Rewrite the pinned status issue"):]
-	// The workflow changed (#467): `python -m harness sweep` and `python -m harness dashboard` are
-	// `harness sweep` and `harness dashboard`.
 	assertLess(t, strIndex(t, text, "harness sweep"),
 		strIndex(t, text, "- name: Rewrite the pinned status issue"))
 	assertIn(t, "if: github.event_name == 'schedule' || github.event_name == "+
@@ -729,8 +687,6 @@ func TestWorkflows_AfterTheSweepOnTheSweepsScheduleOnly(t *testing.T) {
 	assertIn(t, "BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}", step)
 }
 
-// ---------------------------------------------------------------------------- StatusLoopWorkflowTests
-//
 // bot-status keeps the pinned status issue current every five minutes, whatever GitHub does with
 // schedules: one job loops and starts the next loop itself.
 
@@ -748,15 +704,12 @@ func TestWorkflows_OneJobRewritesItEveryTwoMinutes(t *testing.T) {
 	assertIn(t, "\n  EVERY_SECONDS: \"300\"\n", text)
 	assertIn(t, `REWRITE_EVERY_SECONDS: "120"`, text)
 	assertEqual(t, dashboard.EveryMinutes*60, 120) // what the issue says it does
-	// The workflow changed (#467): `python -m harness dashboard` is `harness dashboard`.
 	assertIn(t, "harness dashboard --sweep --stats --companions --controller \\\n"+
 		`            --every "${EVERY_SECONDS}" --rewrite-every "${REWRITE_EVERY_SECONDS}" \`+"\n"+
 		`            --runners-every "${RUNNERS_EVERY_SECONDS}" \`+"\n"+
 		`            --gate-every "${GATE_EVERY_SECONDS}" --for "${LOOP_SECONDS}"`, refresh)
-	// Its runners section is redrawn alone between the rewrites, as often as the issue says.
 	assertIn(t, `RUNNERS_EVERY_SECONDS: "60"`, text)
 	assertEqual(t, dashboard.RunnersMinutes*60, 60)
-	// The loop ends inside GitHub's six-hour cap, ahead of its own timeout.
 	loop := workflowsInt(t, workflowsSearch(t, `LOOP_SECONDS: "(\d+)"`, text, 1))
 	timeout := workflowsInt(t, workflowsSearch(t, `timeout-minutes: (\d+)`, refresh, 1))
 	assertLess(t, loop, timeout*60)
@@ -781,8 +734,6 @@ func TestWorkflows_NoModelSecret(t *testing.T) {
 	assertNotIn(t, "harness work", text)
 }
 
-// ---------------------------------------------------------------------------- TriageWorkflowTests
-//
 // #664: one job on GitHub's runner, from fixed rules: no model, no machine, no wait.
 
 func workflowsTriage(t *testing.T) string {
@@ -802,7 +753,6 @@ func TestWorkflows_IssuesAndPullRequestsWhenOpenedNeverTheirCode(t *testing.T) {
 	// the default branch's, never the pull request's.
 	assertRegex(t, text, `(?m)^  pull_request:\n\s+types: \[opened\]`)
 	assertNotRegex(t, text, workflowsOnTarget.String())
-	// A person can call it on any thread by number.
 	assertRegex(t, text, `workflow_dispatch:\n\s+inputs:\n\s+number:`)
 	refs := workflowsFindall(workflowsRef, text)
 	assertEqual(t, len(refs), 1)
@@ -824,7 +774,6 @@ func TestWorkflows_OneJobOnGithubsRunnerThatRunsNoModel(t *testing.T) {
 	assertNotIn(t, "muse", strings.ToLower(text))
 	assertEqual(t, workflowsGrants(t, workflowsJob(t, text, "triage")),
 		map[string]string{"contents": "read", "issues": "write", "pull-requests": "write"})
-	// The workflow changed (#467): `python3 -m harness triage` is `harness triage`.
 	assertIn(t, `harness triage --payload "$GITHUB_EVENT_PATH"`, triageJob)
 	assertIn(t, "timeout-minutes:", triageJob)
 	assertTrue(t, workflowsLinted(t, "triage.yml"))
@@ -834,8 +783,6 @@ func TestWorkflows_OnlyHumanOfTheLabelsStartsIt(t *testing.T) {
 	assertIn(t, "if: github.event_name != 'issues' || github.event.action == 'opened' || "+
 		"github.event.label.name == 'human'", workflowsJob(t, workflowsTriage(t), "triage"))
 }
-
-// ---------------------------------------------------------------------------- WakeWorkflowTests
 
 func workflowsWake(t *testing.T) string {
 	t.Helper()
@@ -864,11 +811,11 @@ func TestWorkflows_ItIsLinted(t *testing.T) {
 	assertTrue(t, workflowsLinted(t, "claude-wake.yml"))
 }
 
-// gather.yml plays without a pause (#3740): each run plays GATHER_HOURS on the commit that started
-// it, under GitHub's 6-hour job limit, so a rerun plays the same games, and as it ends it starts the
-// next run on main as it is then, with a schedule to start the chain again; no push starts it. Each
-// part plays to the deadline in one process that `timeout` stops there (#5175), so every part ends
-// together and a stopped part is no failure.
+// gather.yml plays without a pause (#3740): each run plays GATHER_HOURS on the commit that
+// started it, under GitHub's 6-hour job limit, so a rerun plays the same games, and as it ends it
+// starts the next run on main, with a schedule to start the chain again; no push starts it. Each
+// part plays to the deadline in one process that `timeout` stops there (#5175), so every part
+// ends together and a stopped part is no failure.
 func TestWorkflows_GatherPlaysTheNewestMainWithoutAPause(t *testing.T) {
 	text := workflowsRead(t, "gather.yml")
 	assertIn(t, "  schedule:\n    - cron: ", text)
@@ -879,12 +826,11 @@ func TestWorkflows_GatherPlaysTheNewestMainWithoutAPause(t *testing.T) {
 	assertIn(t, "timeout-minutes: 350", job)
 	hours := regexp.MustCompile(`(?m)^  GATHER_HOURS: "(\d+)"$`).FindStringSubmatch(text)
 	assertTrue(t, hours != nil, "GATHER_HOURS")
-	// Its hours, and half an hour for the build and the last batch's overrun, within the timeout.
 	assertTrue(t, workflowsInt(t, hours[1])*60+30 <= 350, "GATHER_HOURS fits GitHub's job limit")
 	play := workflowsScript(t, job, workflowsGatherPlay)
 	assertIn(t, `deadline=$(( $(date +%s) + HOURS * 3600 ))`, play)
 	assertIn(t, `timeout "$(( deadline - $(date +%s) ))" target/release/jackioh stats`, play)
-	assertIn(t, `wait "$play" || status=$?`, play)
+	assertIn(t, `--out "$dir" > /dev/null || status=$?`, play)
 	assertIn(t, `[ "$status" -ne 0 ] && [ "$status" -ne 124 ]`, play)
 	next := workflowsJob(t, text, "next")
 	assertIn(t, "if: ${{ !cancelled() && vars.GATHER_ON_PATCH == 'true' }}", next)
@@ -893,9 +839,9 @@ func TestWorkflows_GatherPlaysTheNewestMainWithoutAPause(t *testing.T) {
 	assertTrue(t, workflowsLinted(t, "gather.yml"))
 }
 
-// #3740: the gather lane holds five of the organization's 60 hosted jobs (two until 2026-11-26), its
-// five parts, each its own equal slice of a run's GATHER_STRIDE, and every job of its runs on GitHub's
-// runners: the owner's PC no longer runs it.
+// #3740: the gather lane holds five of the organization's 60 hosted jobs (two until 2026-11-26),
+// its five parts, each its own equal slice of a run's GATHER_STRIDE, every job on GitHub's
+// runners.
 func TestWorkflows_TheGatherLaneHoldsFiveOfGithubsRunners(t *testing.T) {
 	text := workflowsRead(t, "gather.yml")
 	assertIn(t, "part: [1, 2, 3, 4, 5]\n", workflowsJob(t, text, "gather"))
@@ -907,27 +853,24 @@ func TestWorkflows_TheGatherLaneHoldsFiveOfGithubsRunners(t *testing.T) {
 	assertNotIn(t, "inputs.runner", text)
 }
 
-// workflowsGatherPlay is the name of gather.yml's step that plays and files the games.
-const workflowsGatherPlay = "play and file, a batch at a time (cargo jackioh stats --series gather, stats-import --totals-only)"
+// workflowsGatherPlay is the name of gather.yml's step that plays the games.
+const workflowsGatherPlay = "play (cargo jackioh stats --series gather)"
 
-// gather.yml files its games into the card statistics as it plays them, GATHER_FILE_GAMES to a file
-// that `stats --out-every` writes once every one of its games has finished (#5175), each file one a
-// database claims once, through training/file-records.sh, so a rerun folds no game twice. The loop
-// files each file as it appears and again once the games stop, so the last whole files are filed.
-func TestWorkflows_GatherFilesItsGamesAsItPlays(t *testing.T) {
-	assertTrue(t, isFile(filepath.Join(config.RepoRoot, "training", "file-records.sh")))
+// gather.yml plays its games and keeps them, GATHER_FILE_GAMES to a file that `stats --out-every` writes
+// once every one of its games has finished (#5175). It files nothing itself (R5363000): gather-production.yml
+// files each finished day once a version, through training/file-day.sh, a batch a database claims once, so a
+// rerun folds no game twice.
+func TestWorkflows_GatherPlaysAndKeepsItsGames(t *testing.T) {
+	assertTrue(t, isFile(filepath.Join(config.RepoRoot, "training", "file-day.sh")))
 	gather := workflowsRead(t, "gather.yml")
 	assertTrue(t, regexp.MustCompile(`(?m)^  GATHER_FILE_GAMES: "\d+"$`).MatchString(gather), "GATHER_FILE_GAMES")
+	assertTrue(t, regexp.MustCompile(`(?m)^  GATHER_FILING: "daily"$`).MatchString(gather), "GATHER_FILING")
 	play := workflowsScript(t, workflowsJob(t, gather, "gather"), workflowsGatherPlay)
 	assertIn(t, `--from "$from" --games "$slice" --out-every "$GATHER_FILE_GAMES" --out "$dir"`, play)
-	assertIn(t, `for file in "$dir"/*.jsonl; do`, play)
-	assertIn(t, `sh training/file-records.sh target/release/jackioh-server "$file"`, play)
-	assertTrue(t, strings.Count(play, "\n          file_new\n") == 1, "file_new once after the games stop")
-	assertTrue(t, regexp.MustCompile(`(?m)^  GATHER_POLL_SECONDS: "\d+"$`).MatchString(gather), "GATHER_POLL_SECONDS")
-	assertNotIn(t, "stats-import", play)
+	assertNotIn(t, "stats-import", gather)
+	assertNotIn(t, "file-records.sh", gather)
+	assertIn(t, `sh training/file-day.sh target/release/jackioh-server "$day"`, workflowsRead(t, "gather-production.yml"))
 }
-
-// ---------------------------------------------------------------------------- RequiredChecksTests
 
 var (
 	workflowsOnPullRequest = regexp.MustCompile(`(?m)^  pull_request:`)
@@ -949,8 +892,8 @@ func TestWorkflows_EveryRequiredCheckIsAJobThatRunsOnEveryPullRequest(t *testing
 		}
 		for _, raw := range workflowsFindall(workflowsJobTitle, text) {
 			raw = strings.Trim(strings.TrimSpace(raw), `"`)
-			// A name chosen by a dispatch input (`inputs.x == 'v' && 'A' || 'B'`) is its `B` on a
-			// pull request, which has no inputs.
+			// A name chosen by a dispatch input (`inputs.x == 'v' && 'A' || 'B'`) is its `B` on a pull
+			// request, which has no inputs.
 			raw = workflowsInputName.ReplaceAllString(raw, "${1}")
 			if strings.Contains(raw, "${{ matrix.browser }}") {
 				for _, b := range []string{"chrome", "electron"} {
@@ -1004,10 +947,10 @@ func TestWorkflows_AFailedQueueBuildIsCancelledOnlyAfterItsCheckReported(t *test
 }
 
 // A queue build cancels its own pull request's older builds, which the queue rebuilt and GitHub
-// leaves running, and nothing else: only on `merge_group`, only runs older than itself on its pull
-// request's `gh-readonly-queue/<base>/pr-<n>-` branches, with no checkout. No required check waits
-// on it and it never fails the run, so it can only free runners; the bots leave a build cancelled
-// with no job failed alone (`events.QueueBuildFailed`).
+// leaves running, and nothing else: only on `merge_group`, only runs older than itself on its
+// pull request's `gh-readonly-queue/<base>/pr-<n>-` branches, with no checkout. No required
+// check waits on it and it never fails the run; the bots leave a build cancelled with no job
+// failed alone (`events.QueueBuildFailed`).
 func TestWorkflows_AQueueBuildCancelsOnlyItsOwnPullRequestsOlderBuilds(t *testing.T) {
 	text := workflowsRead(t, "ci.yml")
 	job := workflowsJob(t, text, "queue-supersede")

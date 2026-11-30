@@ -73,7 +73,7 @@ describe("R3333001: a module for every Starship Piece", () => {
         expect(moduleScale(here)).toBeGreaterThan(moduleScale(below));
       }
     }
-    // The pieces themselves: Cannon v3, v4 and v5 each outgrow the last; Mining Drill v1 to v5 too.
+    // The pieces themselves: Cannon mk3, mk4 and mk5 each outgrow the last; Miner mk1 to mk5 too.
     const cannons = ["stinkyscape-052", "stinkyscape-056", "stinkyscape-060"].map((id) => drawn(starshipModuleOf(id)));
     const drills = ["stinkyscape-062", "stinkyscape-063", "stinkyscape-064", "stinkyscape-065", "stinkyscape-066"].map((id) => drawn(starshipModuleOf(id)));
     for (const ladder of [cannons, drills]) {

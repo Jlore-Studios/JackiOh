@@ -2,7 +2,7 @@
 # R5335000: files one finished gather run into production's card statistics as one batch named for the run
 # (`jackioh-server stats-import --totals-only --batch-name gather-run:<run id>`). gather-production.yml
 # calls it once a day for each finished run, with the run's artifacts downloaded into <dir>; gather.yml
-# files the same games into staging's as they are played (training/file-records.sh).
+# files the same games into staging's as they were played (until R5363000).
 #
 #   sh training/file-production.sh <jackioh-server> <run id> <dir>
 #

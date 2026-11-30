@@ -335,7 +335,7 @@ const ULTRALIGHT_CHASSIS_ALT: SceneRecipe = {
   },
 };
 
-/** Beam v3 (Stinkyscape #50, Rare), Alt art: Beam v3 on a patrol frigate's bow, firing one wide beam that clips three pirate ships at once over a blue ice planet; long side view. */
+/** Beam mk3 (Stinkyscape #50, Rare), Alt art: Beam mk3 on a patrol frigate's bow, firing one wide beam that clips three pirate ships at once over a blue ice planet; long side view. */
 const BEAM_V3_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["blue-800", "sky-300"],
@@ -357,7 +357,7 @@ const BEAM_V3_ALT: SceneRecipe = {
   },
 };
 
-/** Repeater v3 (Stinkyscape #51, Rare), Alt art: Repeater v3 bolted to a freighter's flank, spraying short bursts at pirate skiffs in an asteroid lane as the quartermaster leans from a hatch, arguing; orange tracer light. */
+/** Repeater mk3 (Stinkyscape #51, Rare), Alt art: Repeater mk3 bolted to a freighter's flank, spraying short bursts at pirate skiffs in an asteroid lane as the quartermaster leans from a hatch, arguing; orange tracer light. */
 const REPEATER_V3_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["red-900", "orange-400"],
@@ -383,7 +383,7 @@ const REPEATER_V3_ALT: SceneRecipe = {
   },
 };
 
-/** Beam v4 (Stinkyscape #54, Epic), Alt art: Beam v4 behind glass in a hushed museum gallery, the first three models on plinths beside it; cool marble-white light, visitors in silhouette. */
+/** Beam mk4 (Stinkyscape #54, Epic), Alt art: Beam mk4 behind glass in a hushed museum gallery, the first three models on plinths beside it; cool marble-white light, visitors in silhouette. */
 const BEAM_V4_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["slate-100", "white"],
@@ -418,7 +418,7 @@ const BEAM_V4_ALT: SceneRecipe = {
   },
 };
 
-/** Repeater v4 (Stinkyscape #55, Epic), Alt art: Repeater v4 firing six short bursts from a frigate's flank above a teal gas giant, tracer trails fanning out, an unread manual drifting away. */
+/** Repeater mk4 (Stinkyscape #55, Epic), Alt art: Repeater mk4 firing six short bursts from a frigate's flank above a teal gas giant, tracer trails fanning out, an unread manual drifting away. */
 const REPEATER_V4_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["blue-900", "cyan-400"],
@@ -445,7 +445,7 @@ const REPEATER_V4_ALT: SceneRecipe = {
   },
 };
 
-/** Cannon v4 (Stinkyscape #56, Epic), Alt art: Cannon v4 recoiling on a siege barge's deck at dawn above a cloud planet, a heavy shell streaking toward a distant fortress; pink sky. */
+/** Cannon mk4 (Stinkyscape #56, Epic), Alt art: Cannon mk4 recoiling on a siege barge's deck at dawn above a cloud planet, a heavy shell streaking toward a distant fortress; pink sky. */
 const CANNON_V4_ALT: SceneRecipe = {
   family: "stinkyscape",
   sky: ["violet-300", "red-300"],

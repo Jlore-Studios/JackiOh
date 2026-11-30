@@ -184,7 +184,7 @@ describe("#2646 route 2: a play's short choices are choice cards", () => {
     expectCards("discover");
     const beam = expectChoiceCard("beam");
     expect(beam.querySelector(".choice-card")).toHaveAttribute("data-art-of", BEAM);
-    // The Stinkyscape painter draws Beam v3's subject, which the seeded picture never would.
+    // The Stinkyscape painter draws Beam mk3's subject, which the seeded picture never would.
     const def = CATALOG[BEAM];
     if (def === undefined) throw new Error(`the catalog has no ${BEAM}`);
     expect(beam.querySelector(".cf-art")).toHaveAttribute("data-art-family", stinkySubject(BEAM, def.name, def.tags, def.type).family);

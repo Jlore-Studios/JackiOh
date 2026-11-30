@@ -128,14 +128,15 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// (R3996000, R3996001, R3996002, R3996100, R3996101, R3996200, R3996201, R3996202), #4079 (R4079000)
 /// #4154 (R4154001, R4154100 to R4154105, R4154200 to R4154213, R4154300 to R4154305), #4238 (R4238000),
 /// #4285 (R4285001 to R4285005), #4327 (R4327002), #4331 (R4331000, R4331001), #4353 (R4353020,
-/// R4353021, R4353022, R4353024, R4353025, and Medina Enforcer's and Repeater v5's numbers of uses and
+/// R4353021, R4353022, R4353024, R4353025, and Medina Enforcer's and Repeater mk5's numbers of uses and
 /// hooks), #4350 (R4350000), #4395 (R4395000), #4469 (R3554003), #4382's sweep of the carried catalogs
 /// (R4382001: Adaptive UI's Rush Token through v0.1.0d), #4396 (R4396000), #4423 (R4423000), #4424
 /// (R4424000), #4440 (R4440003: Profe Yates's exile; R4440050 to R4440055, and the Tributes of
 /// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
 /// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
 /// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000), #5382 (R5382001 to
-/// R5382014), #5414 (R5414000) and #5431 (R4594005).
+/// R5382014), #5414 (R5414000), #5431 (R4594005), #5475 (R5475000) and #5482 (R5482000 to
+/// R5482007).
 /// A card patch before them kept none, and a game it alters is refused by its final hash.
 /// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
 /// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
@@ -1856,7 +1857,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
     // #5347 Stinkyscape+ Balance Changes IX (R4779000: keyed by its pending fragment): the scripts before it:
     // iKwzki's Duo of either side's permanent (R5347001), the Sack's and Sacked's release however the Sack
-    // left (R1875005, R5347000), Drone Assembler v4's one Activate (R5347002), Shawarma Law's Radiant face
+    // left (R1875005, R5347000), Drone Assembler mk4's one Activate (R5347002), Shawarma Law's Radiant face
     // with no Tribute (R5347003), Great Paperclip Theory II's chosen base path (R5347004), Me no Likey's cost
     // alone (R5347005), CN in a Bottle's raise up to (4) (R5347006), Devin Bot's Cry with no Overload
     // (R5347007), 饕餮's one Freeze (R5347008), Alteran Reach's and Star Chart's chart with Mana (R5347010)
@@ -1949,6 +1950,55 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::felinors_vs_humans::c180_rollback_point::ID,
         "fragment:plagiarized-rollback-point-s-radiant-face-brings-its-units",
         crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_printed_face,
+    ),
+    // #5475 (R5475000): both Logic Bombs armed their countdown only in the Cry, so a summoned,
+    // copied or reborn bomb never counted down (R4779000: keyed by the pending fragment).
+    (
+        crate::scripts::infinite_assault::c141_logic_bomb::ID,
+        "fragment:summoned-copied-and-reborn-logic-bombs-count-down",
+        crate::scripts::infinite_assault::c141_logic_bomb::script_kept_5475,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c151_logic_bomb::ID,
+        "fragment:summoned-copied-and-reborn-logic-bombs-count-down",
+        crate::scripts::felinors_vs_humans::c151_logic_bomb::script_kept_5475,
+    ),
+    // #5482 (R5482000 to R5482007): Felinors vs Humans Balance Changes II's script changes, kept until the
+    // fragment that ships them does (R4779000).
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5482,
+    ),
+    (
+        crate::scripts::classic_plus::c054_book_of_books::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::classic_plus::c054_book_of_books::script_before_5482,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_5482,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c078_slashed_dream_cries_in_red::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::stinkyscape_plus::c078_slashed_dream_cries_in_red::script_before_5482,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::script_before_5482,
+    ),
+    (
+        crate::scripts::stinkyscape::c055_repeater_v4::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::stinkyscape::c055_repeater_v4::script_before_5482,
+    ),
+    (
+        crate::scripts::stinkyscape::c059_repeater_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-ii",
+        crate::scripts::stinkyscape::c059_repeater_v5::script_before_5482,
     ),
 ];
 
@@ -2464,7 +2514,7 @@ mod tests {
 
     /// R767000, R3538002: a kept script runs on the definitions of every version it covers, so from
     /// v0.5.0 on each of them declares the numbers the version it is kept at declares (a script reads
-    /// its numbers through `param`, which refuses an undeclared one). Flak v3, v4 and v5 rolled their
+    /// its numbers through `param`, which refuses an undeclared one). Flak mk3, mk4 and mk5 rolled their
     /// `least` to `most` from v0.5.9 on: v0.5.7b through v0.5.8b still dealt their `damage`, so the
     /// `damage` script is kept at v0.5.8b, not at v0.5.7, where a past version from v0.5.8b ran the
     /// rolling script and panicked (issue #3800, S+ #33 True Conservative).
@@ -3307,7 +3357,7 @@ mod tests {
             "some past version lacks a number its card declares now"
         );
         let least = jackioh_engine::params::param_decl_of(state, "stinkyscape-053@v0.5.8b", "least")
-            .expect("Flak v3's past version reads least");
+            .expect("Flak mk3's past version reads least");
         assert_eq!(
             least.base,
             CATALOG["stinkyscape-053"].params.as_ref().expect("params")[0].base
@@ -3616,5 +3666,59 @@ mod tests {
             KEPT_SCRIPTS[at].2,
             c023_reoccurring_dream::script_v0_4_4b as fn() -> CardScripts
         ));
+    }
+
+    /// R5475000, R767000, R4779000: a game recorded on any shipped version before the one issue
+    /// #5475's fragment shipped as folds both Logic Bombs under the scripts kept from before issue
+    /// #5475, which arm the countdown only in the Cry, and one from that version on under the
+    /// build's. It reads the shipped history as it stands, so it holds while the fragment is pending
+    /// and on the `patches ship` promotion that ships it.
+    #[test]
+    fn r5475000_r767000_games_before_it_fold_logic_bombs_under_the_kept_scripts() {
+        const KEY: &str = "fragment:summoned-copied-and-reborn-logic-bombs-count-down";
+        let kept: [KeptScript; 2] = [
+            (
+                crate::scripts::infinite_assault::c141_logic_bomb::ID,
+                KEY,
+                crate::scripts::infinite_assault::c141_logic_bomb::script_kept_5475,
+            ),
+            (
+                crate::scripts::felinors_vs_humans::c151_logic_bomb::ID,
+                KEY,
+                crate::scripts::felinors_vs_humans::c151_logic_bomb::script_kept_5475,
+            ),
+        ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        // The first version that runs the build's scripts: the one the fragment shipped as, or none
+        // while it is pending.
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        for (id, key, script) in kept {
+            let at = kept_row(&order[0], id).unwrap_or_else(|| panic!("{id}: a kept row covers it"));
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
+            for version in &order[..shipped_as] {
+                assert_eq!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} ran the kept script"
+                );
+            }
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
     }
 }

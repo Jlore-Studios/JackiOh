@@ -20,8 +20,6 @@ func minus(a, b time.Time) time.Duration {
 	return a.Sub(b)
 }
 
-// medianDuration is statistics.median over timedeltas: the middle one, or the two middle ones'
-// sum halved to the microsecond, a tie to even (timedelta / 2).
 func medianDuration(took []time.Duration) time.Duration {
 	data := append([]time.Duration{}, took...)
 	sort.SliceStable(data, func(i, j int) bool { return data[i] < data[j] })
@@ -37,7 +35,6 @@ func medianDuration(took []time.Duration) time.Duration {
 	return time.Duration(q) * time.Microsecond
 }
 
-// counterAt is `d[key]` on a defaultdict(Counter): the key's Counter, made (and kept) when missing.
 func counterAt(d *pyjson.Object, key string) *py.Counter {
 	if c, ok := d.Get(key).(*py.Counter); ok {
 		return c

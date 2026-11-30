@@ -1,4 +1,4 @@
-//! The opponent's reply (docs/polish/3-ai.md "The opponent's reply", SPEC §9.9): after a
+//! The opponent's reply (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md "The opponent's reply", SPEC §9.9): after a
 //! line hands the opponent the turn, the opponent swings by a fixed trading rule and ends its turn,
 //! every step a real `reduce` that costs one node, and the line is scored at the seat's next decision.
 //!
@@ -613,10 +613,10 @@ mod visible_activations {
 
     /// #8 Mr. Vanilla, a vanilla 4/4.
     const VANILLA: &str = "core-008";
-    /// S #52 Cannon v3: "Activate: Deal 4 damage to an enemy Unit."
+    /// S #52 Cannon mk3: "Activate: Deal 4 damage to an enemy Unit."
     const CANNON_V3: &str = "stinkyscape-052";
-    /// S #60 Cannon v5: "Activate: Deal 8 damage to an enemy Unit.", enough to destroy a Greaser (S #56
-    /// Cannon v4's 7 until issue #4783 took it to 6).
+    /// S #60 Cannon mk5: "Activate: Deal 8 damage to an enemy Unit.", enough to destroy a Greaser (S #56
+    /// Cannon mk4's 7 until issue #4783 took it to 6).
     const CANNON_V5: &str = "stinkyscape-060";
 
     /// The reply on `state` at the seat, given room for every step.
@@ -647,7 +647,7 @@ mod visible_activations {
         );
     }
 
-    /// R4515000: facing four 3/6s, the first Cannon's (v3, 4 damage) targets filled every try, so the
+    /// R4515000: facing four 3/6s, the first Cannon's (mk3, 4 damage) targets filled every try, so the
     /// v5 behind it was never tried at lane 5; now each Cannon's best target is tried in turn, and the
     /// v5's 8 damage on the Greaser is the opponent's best move.
     #[test]
@@ -1183,7 +1183,7 @@ mod step_caps_r4810000 {
     const ARMORY: &str = "ai-test-armory";
     /// #8 Mr. Vanilla, a vanilla 4/4.
     const VANILLA: &str = "core-008";
-    /// S #66 Miner v5: "Activate 5: Gain a random Stinkyscape Resource" (R1872000).
+    /// S #66 Miner mk5: "Activate 5: Gain a random Stinkyscape Resource" (R1872000).
     const MINER: &str = "stinkyscape-066";
     /// A 1/1 with Windfury: two attacks a turn.
     const WINDFURY: &str = "stand-in (1) 1/1 Windfury";
@@ -1288,7 +1288,7 @@ mod step_caps_r4810000 {
         );
     }
 
-    /// The issue's board: beside S #66 Miner v5, whose every use gains a Resource the reply then
+    /// The issue's board: beside S #66 Miner mk5, whose every use gains a Resource the reply then
     /// plays, the three 4/4s still swing for the AI's 12 health, as they do without it.
     #[test]
     fn r4810000_beside_a_miner_v5_the_reply_still_makes_its_lethal_attacks() {

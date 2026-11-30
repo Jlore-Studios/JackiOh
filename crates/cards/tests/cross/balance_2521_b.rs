@@ -69,8 +69,8 @@ const METEOR_DAMAGE: i32 = 15;
 const STAR_CHART_NODES: i32 = 2;
 const RADIANT_STAR_CHART_NODES: i32 = 4;
 /// B36: the census of the two new tags: the six Stinkyscape Resources and, since the Stinkyscape+
-/// release (#3573), its Warhero Token.
-const RESOURCE_CARDS: usize = 7;
+/// release (#3573), its Warhero Token, and since issue #5524 S #89 Spice (R5524000).
+const RESOURCE_CARDS: usize = 8;
 const FACTION_CARDS: usize = 5;
 
 // Shared helpers
@@ -1533,7 +1533,7 @@ fn b35_fruit_launcher_casts_nothing_but_a_fruit_of_a_set_that_ships() {
 
 // B36 the Resource and Faction tags
 
-const RESOURCES: [&str; 7] = [
+const RESOURCES: [&str; 8] = [
     "stinkyscape-t-reknite",
     "stinkyscape-t-korrelite",
     "stinkyscape-t-gellium",
@@ -1542,6 +1542,8 @@ const RESOURCES: [&str; 7] = [
     "stinkyscape-t-red-narcor",
     // R3548002: the Stinkyscape+ set's Warhero Token is a Resource (a Spell token, the Credits it pays).
     "stinkyscapeplus-t-warhero-token",
+    // R5524000: S #89 Spice carries the tag though it is no Resource: it pays Credits as one does.
+    "stinkyscape-089",
 ];
 const FACTIONS: [&str; 5] = [
     "stinkyscape-159",
@@ -1595,7 +1597,7 @@ fn b36_the_two_tags_sit_after_swarm_and_before_token_in_that_order() {
 }
 
 #[test]
-fn b36_the_census_counts_seven_resources_and_five_factions() {
+fn b36_the_census_counts_eight_resources_and_five_factions() {
     assert_eq!(carrying(Tag::Resource).len(), RESOURCE_CARDS);
     assert_eq!(carrying(Tag::Faction).len(), FACTION_CARDS);
 }
@@ -1605,7 +1607,7 @@ fn b36_no_other_card_carries_either_tag() {
     assert_eq!(
         carrying(Tag::Resource),
         sorted(&RESOURCES),
-        "only the seven Resources"
+        "only the seven Resources and Spice"
     );
     assert_eq!(
         carrying(Tag::Faction),

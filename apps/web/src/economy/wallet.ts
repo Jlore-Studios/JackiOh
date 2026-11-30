@@ -9,6 +9,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import { forgetOwnedCosmetics } from "../cards/ownedFullArt.ts";
+import { reloadOwnProficiency } from "../cards/proficiencySync.ts";
 import { forgetPaidReads, getWallet } from "../net/api.ts";
 import { attempt } from "../net/errors.ts";
 import { readSession } from "../net/session.ts";
@@ -81,6 +82,34 @@ export function announceWallet(jlore?: number): void {
   window.dispatchEvent(new CustomEvent<number | undefined>(WALLET_CHANGED, { detail: jlore }));
 }
 
+/** The games whose pay the menus already announced, by id, so two banners (or a board and a menu) announce once per page (R5489000). */
+const announcedGameIds = new Set<string>();
+
+/**
+ * R5489000: the game `gameId` paid this account and is gone from the account read (a series forfeited
+ * between games pays nothing, so `net/liveGame.ts` never announces one): the pill reads the wallet again
+ * (`announceWallet`, R4977000's `forgetPaidReads` and `WALLET_CHANGED`) and the page loads the account's
+ * card proficiency again (`reloadOwnProficiency`, R5231000), once per game however many screens notice.
+ */
+export function announceGamePaid(gameId: string): void {
+  if (announcedGameIds.has(gameId)) return;
+  announcedGameIds.add(gameId);
+  announceWallet();
+  reloadOwnProficiency();
+}
+
+/**
+ * R5489000: hears every wallet announcement (`announceWallet`'s `WALLET_CHANGED`, with a balance or
+ * without), so the Play screen reads both ladders' ranks again once a game has paid. Answers the function
+ * that stops hearing it.
+ */
+export function onWalletAnnounced(listener: () => void): () => void {
+  window.addEventListener(WALLET_CHANGED, listener);
+  return () => {
+    window.removeEventListener(WALLET_CHANGED, listener);
+  };
+}
+
 /** The balance the server last gave `token`, or null before the first answer, with no session, or when it refuses. */
 export function useWallet(token: string | null): number | null {
   const jlore = useSyncExternalStore(
@@ -120,4 +149,5 @@ export function __resetWalletForTests(): void {
   known = null;
   inflight = null;
   latest += 1;
+  announcedGameIds.clear();
 }

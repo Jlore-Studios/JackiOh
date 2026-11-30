@@ -36,6 +36,13 @@ type Stored = {
   tags: string[];
   keywords: string[];
   rarities: string[];
+  /** R5528000: optional, so a copy an older build wrote still parses. */
+  excludedSets?: string[];
+  excludedCosts?: string[];
+  excludedTypes?: string[];
+  excludedTags?: string[];
+  excludedKeywords?: string[];
+  excludedRarities?: string[];
   search: string;
   ownedOnly: boolean;
   sort: PoolSort;
@@ -68,11 +75,17 @@ function parse(raw: string): SavedBrowse {
   return {
     filter: {
       sets: pick<SetName>(data.sets, FILTER_SETS),
+      excludedSets: pick<SetName>(data.excludedSets ?? [], FILTER_SETS),
       costs: pick<CostBucket>(data.costs, COST_BUCKETS),
+      excludedCosts: pick<CostBucket>(data.excludedCosts ?? [], COST_BUCKETS),
       types: pick<CardType>(data.types, FILTER_TYPES),
+      excludedTypes: pick<CardType>(data.excludedTypes ?? [], FILTER_TYPES),
       tags: pick<Tag>(data.tags, FILTER_TAGS),
+      excludedTags: pick<Tag>(data.excludedTags ?? [], FILTER_TAGS),
       keywords: pick<KeywordKind>(data.keywords, FILTER_KEYWORDS),
+      excludedKeywords: pick<KeywordKind>(data.excludedKeywords ?? [], FILTER_KEYWORDS),
       rarities: pick<Rarity>(data.rarities, FILTER_RARITIES),
+      excludedRarities: pick<Rarity>(data.excludedRarities ?? [], FILTER_RARITIES),
       search: typeof data.search === "string" ? data.search : DEFAULT_FILTER.search,
       ownedOnly: typeof data.ownedOnly === "boolean" ? data.ownedOnly : DEFAULT_FILTER.ownedOnly,
     },
@@ -84,11 +97,17 @@ function parse(raw: string): SavedBrowse {
 export function isDefaultFilter(filter: PoolFilter): boolean {
   return (
     filter.sets.size === 0 &&
+    filter.excludedSets.size === 0 &&
     filter.costs.size === 0 &&
+    filter.excludedCosts.size === 0 &&
     filter.types.size === 0 &&
+    filter.excludedTypes.size === 0 &&
     filter.tags.size === 0 &&
+    filter.excludedTags.size === 0 &&
     filter.keywords.size === 0 &&
+    filter.excludedKeywords.size === 0 &&
     filter.rarities.size === 0 &&
+    filter.excludedRarities.size === 0 &&
     filter.search === DEFAULT_FILTER.search &&
     filter.ownedOnly === DEFAULT_FILTER.ownedOnly
   );
@@ -125,6 +144,12 @@ export function saveBrowse(storage: StorageLike | null, browse: SavedBrowse): vo
       tags: [...filter.tags],
       keywords: [...filter.keywords],
       rarities: [...filter.rarities],
+      excludedSets: [...filter.excludedSets],
+      excludedCosts: [...filter.excludedCosts],
+      excludedTypes: [...filter.excludedTypes],
+      excludedTags: [...filter.excludedTags],
+      excludedKeywords: [...filter.excludedKeywords],
+      excludedRarities: [...filter.excludedRarities],
       search: filter.search,
       ownedOnly: filter.ownedOnly,
       sort,

@@ -1,4 +1,4 @@
-// Procedural sound effects (docs/polish/2-sound.md, "sfx.ts"; B14, B15, B16): one sfxr-style recipe
+// Procedural sound effects (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "sfx.ts"; B14, B15, B16): one sfxr-style recipe
 // per `SfxId`. It stays within its returned span, connects only into `out` below peak 1, uses positive
 // exponential ramps, and relies only on Web Audio that the test fake implements.
 // Cypress imports this file alone, so it imports only small leaf modules; local recipe values need no
@@ -4469,7 +4469,7 @@ const wireRatchet: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Beam v5: a rising charge whine, a deep beam hum, the emitter ticking as it cools. */
+/** Beam mk5: a rising charge whine, a deep beam hum, the emitter ticking as it cools. */
 const beamWhine: SfxRecipe = (ctx, out, at) => {
   const len = 1.45;
   const k = kit(ctx, out, at, len);
@@ -4486,7 +4486,7 @@ const beamWhine: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Repeater v5: rapid rattling bursts, each higher than the last, and a steam hiss as it vents. */
+/** Repeater mk5: rapid rattling bursts, each higher than the last, and a steam hiss as it vents. */
 const rattleSteam: SfxRecipe = (ctx, out, at) => {
   const len = 1.35;
   const k = kit(ctx, out, at, len);
@@ -4502,7 +4502,7 @@ const rattleSteam: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Cannon v5: the breech clanking shut, then one thunderous boom. */
+/** Cannon mk5: the breech clanking shut, then one thunderous boom. */
 const breechBoom: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const fire = 0.4;
@@ -4520,7 +4520,7 @@ const breechBoom: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Flak v5: three rolls of flak, then silence and a thin wind. */
+/** Flak mk5: three rolls of flak, then silence and a thin wind. */
 const flakWind: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -4538,7 +4538,7 @@ const flakWind: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Miner v5: a grinding crunch through rock, then a bright jackpot chime and coins. */
+/** Miner mk5: a grinding crunch through rock, then a bright jackpot chime and coins. */
 const crunchJackpot: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const strike = 0.6;
@@ -4603,7 +4603,7 @@ const hornEcho: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Paragon Mk2: a jet's scream, then a shield's glassy snap. */
+/** Paragon mk2: a jet's scream, then a shield's glassy snap. */
 const jetSnap: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const snap = 0.82;

@@ -9,7 +9,7 @@
 //!
 //! The Cannons are Starship Pieces: when one dies, a copy of it fuses into its owner's Dormant Starship
 //! (R1852000), which can fire it again. A board whose Cannon must destroy a Twisted Sorcerer (5/5) holds a
-//! Cannon v4, whose 6 damage does, since issue #4783 took Cannon v3's to 4. So the removal below is a transform, which is no death. The
+//! Cannon mk4, whose 6 damage does, since issue #4783 took Cannon mk3's to 4. So the removal below is a transform, which is no death. The
 //! tribute is made beside a Voidwalker, whose aura exiles the tributed card; a tributed Cannon has still
 //! died, so it fuses all the same (R4207000), into a Dormant Starship the probes never try, and the AI
 //! keeps the Cannon for its Activate (at `AI_EVAL.activation` 0 it gives the Cannon up).
@@ -68,13 +68,13 @@ fn price_of(prices: &[ActivationPrice], def_id: &str, controller: PlayerId) -> f
         .unwrap_or_else(|| panic!("{controller}'s {def_id}'s Activate is priced: {prices:?}"))
 }
 
-/// A Mr. Vanilla cut to 3/3. Cannon v4 is a 0/3: unpriced it is the smaller kill (3 against 6.6), with
+/// A Mr. Vanilla cut to 3/3. Cannon mk4 is a 0/3: unpriced it is the smaller kill (3 against 6.6), with
 /// its shot, which destroys the 5/5, the bigger one, which the printed 4/4's 8.8 could outweigh.
 fn smaller_vanilla() -> Value {
     json!({ "def": VANILLA, "statsOverride": { "attack": 3, "health": 3 } })
 }
 
-/// The AI's Sorcerer and `hand` against the human's Cannon v4, a 3/3 Vanilla and `backrow`.
+/// The AI's Sorcerer and `hand` against the human's Cannon mk4, a 3/3 Vanilla and `backrow`.
 fn cannon_against_vanilla(seed: &str, hand: Value, backrow: Value) -> GameState {
     board(
         seed,
@@ -431,7 +431,7 @@ fn r4515000_a_card_with_two_activates_is_priced_at_the_better_of_the_two() {
     assert!(used <= AI_ACTIVATION_PROBE_NODES, "{used}");
 }
 
-/// R4515000, R185: the tries are ordered by the AI's own Units and the enemy's visible Cannon v4 alone,
+/// R4515000, R185: the tries are ordered by the AI's own Units and the enemy's visible Cannon mk4 alone,
 /// so a hand card of the enemy's changes no decision.
 #[test]
 fn r4515000_hidden_cards_change_no_decision_where_an_enemy_cannon_v4_faces_five_units() {

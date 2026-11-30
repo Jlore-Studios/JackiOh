@@ -91,7 +91,7 @@ fn take_control(ctx: &mut EffectContext<'_>, card: &CardInstance) -> MoveOutcome
     let receiver = ctx.controller;
     let moved = move_control(ctx, card, receiver, ControlHow::Steal);
     if moved == MoveOutcome::NoRoom {
-        mark_destroyed_unpreventably(&mut *ctx.state, card);
+        mark_destroyed_unpreventably(ctx, card);
     }
     moved
 }

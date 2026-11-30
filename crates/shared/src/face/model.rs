@@ -1,4 +1,4 @@
-//! What a card face shows, computed once from a catalog def and the live view (docs/polish/6-cards.md,
+//! What a card face shows, computed once from a catalog def and the live view (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
 //! Surface B). Pure but for the reader's language (R711000); nothing here is a rule (CLAUDE.md rule 7). A
 //! face with no `in_play` is the card as printed (SPEC §10.10); with `in_play`, as the view says it stands
 //! (R243): its cost, a hand Unit's gained stats (#89 Corpse Eater), `power.rs`'s words, `state.rs`'s states;
@@ -11,6 +11,7 @@
 
 use indexmap::IndexMap;
 use jackioh_engine::config::TRIBAL_TAGS;
+use jackioh_engine::resources;
 use jackioh_engine::wire::{
     CardCost, CardDef, CardFace, CardType, Keyword, KeywordKind, Param, ParamBetter, PreviewValue, Tag,
     keyword_key,
@@ -686,10 +687,17 @@ fn with_view_params(def: Option<CardDef>, values: Option<&IndexMap<String, i32>>
 }
 
 /// R2521009: a Resource's sale prices as its definition prints them (`CardDef.resource`, R1840000), worked out
-/// by nothing (CLAUDE.md rule 7); `None` for a card that is no Resource.
+/// by nothing (CLAUDE.md rule 7). R5524000: a face that pays Credits as a Resource does though it is none
+/// (`paysCredits`, S #89 Spice) prints the engine's range for it (`resources::hand_sale_price`). `None` for
+/// any other card.
 fn credits_of(def: Option<&CardDef>, radiant: bool) -> Option<FaceCredits> {
-    let resource = def?.resource.as_ref()?;
-    let price = if radiant { resource.radiant } else { resource.base };
+    let def = def?;
+    let price = match def.resource.as_ref() {
+        Some(resource) if radiant => resource.radiant,
+        Some(resource) => resource.base,
+        None if resources::face_pays_credits(&def.id, radiant) => resources::hand_sale_price(radiant),
+        None => return None,
+    };
     Some(FaceCredits {
         min: price.sell_min,
         max: price.sell_max,
@@ -1180,6 +1188,35 @@ mod tests {
         let radiant = credits_of(Some(&reknite), true).expect("a Resource sells");
         assert_eq!((base.min, base.max, radiant.min, radiant.max), (1, 3, 2, 6));
         assert!(credits_of(Some(&catalog("core-020")), false).is_none());
+    }
+
+    /// R5524000: Spice, no Resource but `paysCredits`, prints the range its play or discard draws in,
+    /// 7–21 on its base face and 14–42 on its Radiant face (R5524001), in the `Credits: min–max` line a
+    /// Resource prints.
+    #[test]
+    fn r5524000_r5524001_spice_prints_its_credits_like_a_resource() {
+        use jackioh_engine::config::{HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE};
+        let spice = catalog("stinkyscape-089");
+        assert!(spice.resource.is_none(), "Spice is no Resource (R4410000)");
+        for (radiant, price) in [(false, HAND_SALE_PRICE), (true, HAND_SALE_RADIANT_PRICE)] {
+            let credits = credits_of(Some(&spice), radiant).expect("Spice pays Credits");
+            assert_eq!((credits.min, credits.max), (price.sell_min, price.sell_max));
+            let source = FaceSource {
+                def_id: spice.id.clone(),
+                def: Some(spice.clone()),
+                radiant,
+                ..FaceSource::default()
+            };
+            let defs = DefMap::new();
+            let model = face_model(Words::new(Locale::En), &source, &Lookup { defs: &defs });
+            assert_eq!(
+                model.credits_line,
+                format!("Credits: {}–{}", price.sell_min, price.sell_max)
+            );
+        }
+        let (base, radiant) = (HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE);
+        assert_eq!((base.sell_min, base.sell_max), (7, 21));
+        assert_eq!((radiant.sell_min, radiant.sell_max), (14, 42));
     }
 
     /// R1438: a keyword is gained once, however often the card has it, and only where the printed face lacks it;

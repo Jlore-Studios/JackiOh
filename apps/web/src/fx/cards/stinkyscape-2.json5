@@ -1,4 +1,4 @@
-// R2784000: the signature animation of every Stinkyscape, from stinkyscape-091 to the end, its stinkyscape-t-* tokens included card (docs/polish/9-card-animations.md).
+// R2784000: the signature animation of every Stinkyscape, from stinkyscape-091 to the end, its stinkyscape-t-* tokens included card (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md).
 // One line per catalog card, tokens included, in catalog order, its name in a comment after it
 // (tables.test.ts holds the file to the catalog). An entry is one of:
 //   "none: <reason>"                        the card's event rows alone ("none: pending" until its set's pass);
@@ -99,8 +99,8 @@
   "stinkyscape-163": { cast: { motif: "vanish" } }, // Swear Loyalities
   "stinkyscape-164": { cast: { motif: "conjure", palette: "Hustle/cash" }, trigger: { motif: "vanish", palette: "Hustle/cash" }, aura: { look: "arcane", palette: "Hustle/cash", scope: "side" } }, // The Syndicate
   "stinkyscape-165": { cast: { motif: "conjure", palette: "Hustle/cash" }, aura: { look: "bloom", palette: "Hustle/cash", scope: "side" } }, // The Trade Union
-  "stinkyscape-166": { bespoke: "probeScan" }, // Scanning Probe Mk1
-  "stinkyscape-167": { bespoke: "probeScan" }, // Scanning Probe Mk2
+  "stinkyscape-166": { bespoke: "probeScan" }, // Scanning Probe mk1
+  "stinkyscape-167": { bespoke: "probeScan" }, // Scanning Probe mk2
   "stinkyscape-168": { cast: { motif: "conjure", palette: "Tech/rocket" }, trigger: { motif: "conjure", palette: "Tech/rocket" }, aura: { look: "storm", palette: "Tech/rocket", scope: "zone" } }, // Drone Hanger
   "stinkyscape-169": { death: { motif: "send", palette: "Hustle/ore" }, activate: { motif: "bolt", palette: "Hustle/ore" } }, // Tiny Asteroid
   "stinkyscape-170": { death: { motif: "send", palette: "Hustle/ore" }, activate: { motif: "bolt", palette: "Hustle/ore" } }, // Medium Asteroid

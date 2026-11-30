@@ -53,7 +53,7 @@ mod tests {
 
     /// A 3-attack Ranged Unit (Stinkyscape #68 Stratos).
     const STRATOS: &str = "stinkyscape-068";
-    /// S+ #143 Fire Beam v3: a Unit with an Activate.
+    /// S+ #143 Fire Beam mk3: a Unit with an Activate.
     const ZAPPER: &str = "stinkyscapeplus-143";
 
     /// p1 holds the Segment; `"mana": 10` sets it from hand.

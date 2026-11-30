@@ -24,33 +24,27 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// NoHooks is put before every command's arguments.
 var NoHooks = []string{"-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"}
 
-// Identity is git.Identity: who a commit is by.
 type Identity struct {
 	Name  string
 	Email string
 }
 
-// IdentityBot is Identity.bot: a bot account's commit identity.
 func IdentityBot(login string, userID int) *Identity {
 	return &Identity{login, fmt.Sprintf("%d+%s@users.noreply.github.com", userID, login)}
 }
 
 // MarkerLine is a line git writes into a file it could not merge: the start or the end of a
-// conflict. A Markdown heading underline (`=======`) is not one, so the middle marker is left
-// out.
+// conflict (not a Markdown `=======` underline, so the middle marker is left out).
 var MarkerLine = "^(<<<<<<< |>>>>>>> )"
 
-// Git is git.Git: git in one directory, with one environment.
 type Git struct {
 	Cwd string
 	Env map[string]string
 }
 
-// NewGit is Git(...). A nil env is None: the process's own, its secrets removed
-// (`config.child_env()`); an empty one is empty.
+// NewGit is Git(...). A nil env is the process's own, its secrets removed (`config.child_env()`).
 func NewGit(cwd string, env map[string]string /* = None */) *Git {
 	own := map[string]string{}
 	if env != nil {
@@ -66,8 +60,8 @@ func NewGit(cwd string, env map[string]string /* = None */) *Git {
 	return &Git{Cwd: cwd, Env: own}
 }
 
-// CompletedProcess is subprocess.CompletedProcess: what a command did. Returncode is negative
-// (the signal) for a command a signal ended, as Python's is.
+// CompletedProcess is what a command did. Returncode is negative (the signal) for a command a
+// signal ended, as Python's is.
 type CompletedProcess struct {
 	Args       []string
 	Returncode int
@@ -75,7 +69,6 @@ type CompletedProcess struct {
 	Stderr     string
 }
 
-// TimeoutExpired is subprocess.TimeoutExpired: the command ran past its timeout and was killed.
 type TimeoutExpired struct {
 	Cmd     []string
 	Timeout int
@@ -87,9 +80,9 @@ func (e *TimeoutExpired) Error() string {
 	return fmt.Sprintf("Command '%s' timed out after %d seconds", py.Repr(e.Cmd), e.Timeout)
 }
 
-// Run runs `git <NoHooks> <args>` in Cwd and returns what it did; with `check`, a non-zero exit
-// raises GitError. Output is text as Python's `text=True` reads it: UTF-8 with each bad sequence
-// replaced, and \r\n and \r turned to \n. `extraEnv` nil is None.
+// Run runs `git <NoHooks> <args>` in Cwd; with `check`, a non-zero exit raises GitError. Output is
+// text as Python's `text=True` reads it: UTF-8 with each bad sequence replaced, \r\n and \r turned
+// to \n.
 func (x *Git) Run(check bool /* = True */, timeout int /* = 600 */, extraEnv map[string]string /* = None */, args ...string) *CompletedProcess {
 	env := map[string]string{}
 	for k, v := range x.Env {
@@ -111,8 +104,6 @@ func (x *Git) Run(check bool /* = True */, timeout int /* = 600 */, extraEnv map
 	return proc
 }
 
-// runText is subprocess.run(argv, cwd=cwd, env=env, capture_output=True, text=True,
-// encoding="utf-8", errors="replace", timeout=timeout).
 func runText(argv []string, cwd string, env map[string]string, timeout int) *CompletedProcess {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
 	defer cancel()
@@ -151,21 +142,16 @@ func runText(argv []string, cwd string, env map[string]string, timeout int) *Com
 	return proc
 }
 
-// text is bytes as `text=True` reads them: decode("utf-8", "replace"), then universal newlines.
 func text(b []byte) string { return py.Universal(py.DecodeReplace(b)) }
 
-// Out is the stripped stdout of Run(check, 600, nil, args...).
 func (x *Git) Out(check bool /* = True */, args ...string) string {
 	return py.Strip(x.Run(check, 600, nil, args...).Stdout)
 }
-
-// ------------------------------------------------------------------ facts
 
 func (x *Git) Head() string {
 	return x.Out(true, "rev-parse", "HEAD")
 }
 
-// Rev is the commit `ref` names, or "" (None) when it names none.
 func (x *Git) Rev(ref string) string {
 	proc := x.Run(false, 600, nil, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
 	return py.Strip(proc.Stdout)
@@ -175,14 +161,12 @@ func (x *Git) MergeBase(a string, b string /* = "HEAD" */) string {
 	return x.Out(true, "merge-base", a, b)
 }
 
-// ChangedPaths is the paths the branch changed since it left `base` (merge-base diff, renames
-// split).
+// ChangedPaths is the paths the branch changed since it left `base` (renames split).
 func (x *Git) ChangedPaths(base string, head string /* = "HEAD" */) []string {
 	return nonBlank(x.Out(true, "diff", "--name-only", "--no-renames", base+"..."+head))
 }
 
-// ChangedStatus is ChangedPaths with each path's status letter (`A` added, `M` modified, `D`
-// deleted, …; #2986), in git's order: `[status, path]`.
+// ChangedStatus is ChangedPaths with each path's status letter (`A`, `M`, `D`, …; #2986).
 func (x *Git) ChangedStatus(base string, head string /* = "HEAD" */) [][2]string {
 	out := [][2]string{}
 	for _, line := range nonBlank(x.Out(true, "diff", "--name-status", "--no-renames", base+"..."+head)) {
@@ -194,7 +178,6 @@ func (x *Git) ChangedStatus(base string, head string /* = "HEAD" */) [][2]string
 	return out
 }
 
-// Show is the text of `path` at `ref`, and whether `ref` has it.
 func (x *Git) Show(ref string, path string) (string, bool) {
 	proc := x.Run(false, 600, nil, "show", ref+":"+path)
 	if proc.Returncode != 0 {
@@ -203,7 +186,6 @@ func (x *Git) Show(ref string, path string) (string, bool) {
 	return proc.Stdout, true
 }
 
-// nonBlank is `[line for line in text.splitlines() if line.strip()]`.
 func nonBlank(text string) []string {
 	out := []string{}
 	for _, line := range py.Splitlines(text) {
@@ -214,7 +196,6 @@ func nonBlank(text string) []string {
 	return out
 }
 
-// Markers is the `paths` that hold a conflict marker line at `ref` (`MarkerLine`).
 func (x *Git) Markers(ref string, paths []string) []string {
 	var wanted []string
 	for _, p := range paths {
@@ -239,8 +220,7 @@ func (x *Git) Markers(ref string, paths []string) []string {
 	return found
 }
 
-// Numstat is the lines added plus removed per path since `head` left `base` (a binary file
-// counts 0), in git's order.
+// Numstat is the lines added plus removed per path since `head` left `base` (binary counts 0).
 func (x *Git) Numstat(base string, head string /* = "HEAD" */) *pyjson.Object {
 	text := x.Out(true, "diff", "--numstat", "--no-renames", base+"..."+head)
 	counts := pyjson.New()
@@ -254,7 +234,6 @@ func (x *Git) Numstat(base string, head string /* = "HEAD" */) *pyjson.Object {
 	return counts
 }
 
-// count is `int(n) if n.isdigit() else 0`.
 func count(n string) int {
 	if n == "" {
 		return 0
@@ -269,22 +248,18 @@ func count(n string) int {
 	return value
 }
 
-// NamesBetween is the paths that differ between two commits (a two-dot diff, renames split).
 func (x *Git) NamesBetween(a string, b string /* = "HEAD" */) []string {
 	return nonBlank(x.Out(true, "diff", "--name-only", "--no-renames", a, b))
 }
 
-// Blob is the blob id of `path` at `ref`, or "" (None) when it is not there.
 func (x *Git) Blob(ref string, path string) string {
 	proc := x.Run(false, 600, nil, "rev-parse", "--verify", "--quiet", ref+":"+path)
 	return py.Strip(proc.Stdout)
 }
 
-// Unsanctioned is the paths matching `patterns` that `head` holds differently from every anchor.
-//
-// The anchors are the commits the work may legitimately carry content from: where the branch
-// started and the default branch it merged. A path that equals one of them came from there; a
-// path that equals none was changed by the work itself.
+// Unsanctioned is the paths matching `patterns` that `head` holds differently from every anchor:
+// the commits the work may carry content from (where the branch started, the default branch it
+// merged). A path that equals none of them was changed by the work itself.
 func (x *Git) Unsanctioned(head string, anchors []string, patterns []string) []string {
 	candidates := map[string]bool{}
 	for _, anchor := range anchors {
@@ -318,7 +293,6 @@ func (x *Git) Unsanctioned(head string, anchors []string, patterns []string) []s
 	return found
 }
 
-// RestoreFrom puts each path back as the first anchor that has it holds it, or deletes it.
 func (x *Git) RestoreFrom(anchors []string, paths []string) {
 	for _, p := range paths {
 		source, ok := "", false
@@ -348,7 +322,6 @@ func (x *Git) RestoreFrom(anchors []string, paths []string) {
 	}
 }
 
-// Diff is the merge-base diff and whether it was cut to `maxChars`.
 func (x *Git) Diff(base string, head string /* = "HEAD" */, maxChars int /* = 200_000 */) (string, bool) {
 	text := x.Out(true, "diff", "--stat", "--patch", "--no-color", base+"..."+head)
 	if py.Len(text) > maxChars {
@@ -361,7 +334,6 @@ func (x *Git) Diffstat(base string, head string /* = "HEAD" */) string {
 	return x.Out(true, "diff", "--stat", "--no-color", base+"..."+head)
 }
 
-// Dirty is the porcelain lines for tracked changes and untracked files that are not ignored.
 func (x *Git) Dirty() []string {
 	return nonBlank(x.Run(true, 600, nil, "status", "--porcelain", "--untracked-files=all").Stdout)
 }
@@ -370,9 +342,6 @@ func (x *Git) Log(base string, head string /* = "HEAD" */) string {
 	return x.Out(false, "log", "--oneline", "--no-decorate", base+".."+head)
 }
 
-// ------------------------------------------------------------------ changes
-
-// CommitAll stages everything (ignored files excepted) and commits. False when nothing changed.
 func (x *Git) CommitAll(message string, who *Identity) bool {
 	x.Run(true, 600, nil, "add", "--all")
 	if x.Run(false, 600, nil, "diff", "--cached", "--quiet").Returncode == 0 {
@@ -382,7 +351,6 @@ func (x *Git) CommitAll(message string, who *Identity) bool {
 	return true
 }
 
-// CommitEmpty commits nothing: the first commit of an orphan branch that starts empty.
 func (x *Git) CommitEmpty(message string, who *Identity) {
 	x.Run(true, 600, who.env(), "commit", "--quiet", "--no-verify", "--allow-empty", "-m", message)
 }
@@ -396,7 +364,6 @@ func (who *Identity) env() map[string]string {
 	}
 }
 
-// DiscardWorktreeChanges drops uncommitted edits and untracked, non-ignored files.
 func (x *Git) DiscardWorktreeChanges() {
 	x.Run(true, 600, nil, "reset", "--quiet", "--hard", "HEAD")
 	x.Run(true, 600, nil, "clean", "-fdq")
@@ -424,8 +391,6 @@ func (x *Git) MergeInProgress() bool {
 	return x.Run(false, 600, nil, "rev-parse", "-q", "--verify", "MERGE_HEAD").Returncode == 0
 }
 
-// ------------------------------------------------------------------ transport
-
 // Bundle writes a bundle holding `branch` and every commit it has that no `exclude` commit has.
 func (x *Git) Bundle(path string, branch string, exclude []string) {
 	args := []string{"bundle", "create", path, "refs/heads/" + branch}
@@ -442,7 +407,7 @@ func (x *Git) FetchBundle(path string, branch string, local string) string {
 }
 
 // AuthEnv is the environment that hands git `token` for GitHub, in an http.extraheader, and no
-// credential helper: what Push runs with, and a fetch that needs the token (`usage.Branch`).
+// credential helper.
 func AuthEnv(token string) map[string]string {
 	basic := base64.StdEncoding.EncodeToString([]byte("x-access-token:" + token))
 	return map[string]string{
@@ -454,7 +419,6 @@ func AuthEnv(token string) map[string]string {
 	}
 }
 
-// Push pushes with the token in an http.extraheader passed through the environment.
 func (x *Git) Push(remoteURL string, refspec string, token string, forceWithLease string /* = "" */) {
 	env := AuthEnv(token)
 	args := []string{"push", "--quiet", "--no-verify"}
@@ -464,7 +428,6 @@ func (x *Git) Push(remoteURL string, refspec string, token string, forceWithLeas
 	x.Run(true, 300, env, append(args, remoteURL, refspec)...)
 }
 
-// Normalise is a repository path in one canonical form: forward slashes, no `./`, lower case.
 func Normalise(p string) string {
 	clean := strings.TrimLeft(path.Clean(strings.ReplaceAll(p, `\`, "/")), "/")
 	for strings.HasPrefix(clean, "./") {
@@ -473,11 +436,10 @@ func Normalise(p string) string {
 	return strings.ToLower(clean)
 }
 
-// Matches is true when `path` matches a pattern: `dir/` is that directory and everything under
-// it, a pattern with a `/` is a glob on the whole path, and a bare name is a glob on the last
-// part of the path at any depth. Case never matters. A pattern that starts with `!` is an
-// exception, as in a `.gitignore`: a path it matches matches none of the others (`.claude/` with
-// `!.claude/skills/` is everything under `.claude/` but its skills).
+// Matches is true when `path` matches a pattern: `dir/` is that directory and everything under it,
+// a pattern with a `/` is a glob on the whole path, and a bare name is a glob on the last part at
+// any depth. Case never matters. A pattern that starts with `!` is an exception, as in a
+// `.gitignore` (`.claude/` with `!.claude/skills/`).
 func Matches(path string, patterns []string) bool {
 	var exceptions, others []string
 	for _, p := range patterns {
@@ -522,9 +484,8 @@ func matches(path string, patterns []string) bool {
 	return false
 }
 
-// WorktreeAdd makes a worktree at `path` with `branch` (re)set to `start` and checked out. An
-// older worktree of this clone that still has `branch` checked out (an earlier item on the same
-// branch) is removed first, since git lets only one worktree hold a branch.
+// WorktreeAdd makes a worktree at `path` with `branch` (re)set to `start`. An older worktree of
+// this clone that still has `branch` checked out is removed first: git lets only one hold it.
 func WorktreeAdd(repo *Git, path string, branch string, start string) *Git {
 	if _, err := os.Stat(path); err == nil {
 		repo.Run(false, 600, nil, "worktree", "remove", "--force", path)
@@ -543,8 +504,6 @@ func WorktreeAdd(repo *Git, path string, branch string, start string) *Git {
 	return NewGit(path, repo.Env)
 }
 
-// purePath is a path as pathlib compares it: repeated slashes and `.` parts gone, no trailing
-// slash, `..` kept as it is.
 func purePath(p string) string {
 	if p == "" {
 		return "."
@@ -565,7 +524,6 @@ func purePath(p string) string {
 	return joined
 }
 
-// joinPath is `Path(cwd) / path`: an absolute path stands alone.
 func joinPath(dir, p string) string {
 	if strings.HasPrefix(p, "/") || dir == "" {
 		return p

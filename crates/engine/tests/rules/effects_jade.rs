@@ -205,6 +205,7 @@ fn r962_crossing_10_with_none_summons_a_radiant_one() {
                 },
             })
             .apply)(&mut ctx);
+            drop(ctx);
             state_check(&mut sink);
         }
         state.rng_cursor = rng.cursor();

@@ -9,7 +9,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// recorder records React calls; the rest of gh.Client is never called here.
 type recorder struct {
 	gh.Client
 	reacted []any

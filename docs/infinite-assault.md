@@ -240,7 +240,7 @@ its Chinese.
 - **It must play the set well enough to be a fair boss.** The AI part measures the AI with each Infinite
   Assault card (`cargo jackioh sweep`, R186, over the set) and fixes what it misplays; a card it cannot
   pilot is fixed in its evaluation or redesigned, never dropped silently.
-  The sweep over the set is `training/history/assault-sweep-2026-11-26.md` (#4595): 4 misplays fixed
+  The sweep over the set is `https://github.com/Jlore-Studios/JackiOh/blob/4b412e1f339bfcf31ec823db2a2573ffbf9c502d/training/history/assault-sweep-2026-11-26.md` (#4595): 4 misplays fixed
   (R4595001–R4595004), 2 cards piloted but passed over.
 
 ## IA9. Where it lives
@@ -367,7 +367,7 @@ twice", and #18's cost cut labelled "Aura:". §8.13 holds the text.
 - **#6 Hotfix** — (1) Spell, Common. Give a friendly Unit +2/+2. If it's Created, draw a card. *Radiant:* +4/+4 and Divine Shield; if it's Created, draw a card.
 - **#7 Bulk Order** — (2) Spell, Common. Summon three Drones. *Radiant:* Summon three Radiant Drones with Rush.
 - **#8 Firing Solution** — (1) Spell, Common. Deal 3 damage to a Unit. If it dies, add a random Infinite Assault Spell to your hand. *Radiant:* Deal 6 damage …
-- **#9 Heavy Lifter Mk.II** — (3) Unit, Common, 5/7. Taunt. Cry: Give your other Created Units +1/+1. *Radiant:* 10/14. … +2/+2.
+- **#9 Heavy Lifter mk2** — (3) Unit, Common, 5/7. Taunt. Cry: Give your other Created Units +1/+1. *Radiant:* 10/14. … +2/+2.
 - **#10 Assault Carrier** — (4) Unit, Common, 7/8. Death: Summon two Drone Escorts. *Radiant:* 14/16. Death: Summon two Radiant Drone Escorts.
   - **#10.1 Drone Escort** — token, (2) Unit, 3/3.
 - **#11 Quickgen Turret** — (2) Unit, Rare, 2/5. Ranged. Start of turn: Deal 1 damage to a random enemy for each Created card in your hand. *Radiant:* 4/10. … 2 damage …

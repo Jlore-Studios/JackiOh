@@ -9,12 +9,11 @@
 // head that meets the review rule and is green in CI (`clear_if_green`, from the sweep), a merge,
 // or a step up does.
 //
-// At `STEP_UP_AFTER` (3) strikes the bot raises the item's difficulty one step, medium to hard
-// (`difficulty:easy` went in #2748), so a stronger model plans and builds it, and rebuilds its
-// open pull request from `main` rather than revising it again (`rebuild`): #141, #203 and #214
-// were revised for days, a weak builder committing conflict markers each time, until a person
-// closed them. A difficulty a person set
-// is never replaced: the bot asks instead, and so it does at hard, where there is no step left.
+// At `STEP_UP_AFTER` (3) strikes the bot raises the item's difficulty one step, medium to hard, so
+// a stronger model plans and builds it, and rebuilds its open pull request from `main` rather than
+// revising it again (`rebuild`): #141, #203 and #214 were revised for days, a weak builder
+// committing conflict markers each time, until a person closed them. A difficulty a person set is
+// never replaced: the bot asks instead, and so it does at hard, where there is no step left.
 //
 // `/harness rebuild` rebuilds at once, at the same difficulty.
 package stepup
@@ -37,13 +36,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/threads"
 )
 
-// STRIKE_LOG: how many strike reasons an item keeps, for the comment that says why it stepped up.
 var StrikeLog int = 10
 
-// stateItem is state.item.
 func stateItem(s *pyjson.Object, number int) *pyjson.Object { return state.Item(s, number) }
 
-// recordOf is `state["items"].get(str(number), {})`.
 func recordOf(s *pyjson.Object, number int) *pyjson.Object {
 	if record := s.Obj("items").Obj(strconv.Itoa(number)); record != nil {
 		return record
@@ -51,7 +47,6 @@ func recordOf(s *pyjson.Object, number int) *pyjson.Object {
 	return pyjson.New()
 }
 
-// numberOf is `int(thread["number"])`, a KeyError when it has none.
 func numberOf(thread *pyjson.Object) int {
 	v, ok := thread.Lookup("number")
 	if !ok {
@@ -60,10 +55,6 @@ func numberOf(thread *pyjson.Object) int {
 	return py.MustInt(py.Or(v, 0))
 }
 
-// threadsOf is the order CPython iterates `{target, *([pr] if pr else [])}` in, which is the
-// order of the GitHub calls made for each: by slot in a set's first table of 8, an int's slot
-// its value & 7, a taken one probed onward as setobject.c does (`perturb >>= 5`, then
-// `i = (i*5 + 1 + perturb) & 7`; no linear probe fits in 8 slots).
 func threadsOf(target int, pr *int) []int {
 	members := []int{target}
 	if pr != nil && *pr != 0 {
@@ -88,14 +79,13 @@ func threadsOf(target int, pr *int) []int {
 	return order
 }
 
-// Try is stepup._try: run `action`, a GitHubError ignored.
 func Try(action func()) {
 	herr.Catch[*herr.GitHubError](action)
 }
 
-// `(the thread strikes count on, its open bot pull request or None)` for an issue or a pull
-// request: a bot pull request's issue (its record's `issue`, else the one it says it closes),
-// or the pull request itself when it closes none.
+// Pair is `(the thread strikes count on, its open bot pull request or nil)` for an issue or a pull
+// request: a bot pull request's issue (its record's `issue`, else the one it says it closes), or
+// the pull request itself when it closes none.
 func Pair(ctx *hctx.Context, number int) (int, *int) {
 	thread := ctx.GH.GetIssue(number)
 	if !thread.Has("pull_request") {
@@ -123,7 +113,6 @@ func Pair(ctx *hctx.Context, number int) (int, *int) {
 	return issue, openPR
 }
 
-// lastN is `xs[-n:]` for n > 0.
 func lastN(xs []any, n int) []any {
 	if n >= len(xs) {
 		return xs
@@ -131,8 +120,8 @@ func lastN(xs []any, n int) []any {
 	return xs[len(xs)-n:]
 }
 
-// Count one failure of the item's own. At `STEP_UP_AFTER` it steps the item up (`step_up`)
-// and returns True: the caller's own ending (a block, a requeue) is then replaced by it.
+// Strike counts one failure of the item's own. At `STEP_UP_AFTER` it steps the item up and returns
+// true: the caller's own ending (a block, a requeue) is then replaced by it.
 func Strike(ctx *hctx.Context, number int, why string, link string /* = "" */) bool {
 	target, pr := Pair(ctx, number)
 
@@ -157,7 +146,6 @@ func Strike(ctx *hctx.Context, number int, why string, link string /* = "" */) b
 	return true
 }
 
-// The item's strikes are over: a head met the review rule and is green, or it merged.
 func Clear(ctx *hctx.Context, number int) {
 	target, _ := Pair(ctx, number)
 	ctx.Store.Update(func(s *pyjson.Object) any {
@@ -166,7 +154,6 @@ func Clear(ctx *hctx.Context, number int) {
 	}, fmt.Sprintf("strikes #%d cleared", target))
 }
 
-// Every check branch protection requires (`required_checks`) passed on `sha`.
 func Green(ctx *hctx.Context, sha string) bool {
 	wanted := ctx.Cfg.RequiredChecks
 	if len(wanted) == 0 || sha == "" {
@@ -186,8 +173,9 @@ func Green(ctx *hctx.Context, sha string) bool {
 	return true
 }
 
-// A bot pull request's head that met the review rule (its record's `cleared`) and is green in
-// CI ends its item's strikes (#316): a person's request never does. Returns whether it cleared.
+// ClearIfGreen: a bot pull request's head that met the review rule (its record's `cleared`) and is
+// green in CI ends its item's strikes (#316); a person's request never does. Returns whether it
+// cleared.
 func ClearIfGreen(ctx *hctx.Context, pr int, head string) bool {
 	record := recordOf(ctx.Store.Load(), pr)
 	cleared := record.Obj("cleared")
@@ -218,9 +206,9 @@ func reasonsText(reasons []string) string {
 	return strings.Join(kept, "; ")
 }
 
-// Raise `target`'s difficulty one step and build it again (`rebuild` its open pull request),
-// or block it for a person when a person set its difficulty or it is hard already. Returns what
-// it did, in words.
+// StepUp raises `target`'s difficulty one step and builds it again (`rebuild` its open pull
+// request), or blocks it for a person when a person set its difficulty or it is hard already.
+// Returns what it did, in words.
 func StepUp(ctx *hctx.Context, target int, pr *int, reasons []string, link string /* = "" */) string {
 	thread := ctx.GH.GetIssue(target)
 	names := queue.LabelNames(thread)
@@ -323,9 +311,9 @@ func StepUp(ctx *hctx.Context, target int, pr *int, reasons []string, link strin
 	return fmt.Sprintf("raised #%d to %s", target, nxt)
 }
 
-// Close bot pull request `pr`, keep its branch as `bot/old/issue-<n>-<date>`, and queue
-// `issue` to build again from `main`, its plan and last findings kept for the new build, which is
-// told about the old pull request (#317 part 4). Returns the line for the comment.
+// Rebuild closes bot pull request `pr`, keeps its branch as `bot/old/issue-<n>-<date>`, and queues
+// `issue` to build again from `main`, its plan and last findings kept for the new build (#317
+// part 4). Returns the line for the comment.
 func Rebuild(ctx *hctx.Context, issue int, pr int, why string, said string /* = "" */) string {
 	pull := ctx.GH.GetPull(pr)
 	head := pull.Obj("head")
@@ -399,8 +387,8 @@ func Rebuild(ctx *hctx.Context, issue int, pr int, why string, said string /* = 
 	return line
 }
 
-// `/harness rebuild` on a bot pull request or its issue: rebuild at once, at the same
-// difficulty. Returns the reply.
+// RebuildRequest is `/harness rebuild` on a bot pull request or its issue: rebuild at once, at the
+// same difficulty. Returns the reply.
 func RebuildRequest(ctx *hctx.Context, number int, by string) string {
 	thread := ctx.GH.GetIssue(number)
 	if queue.IsHuman(queue.LabelNames(thread)) {

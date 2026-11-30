@@ -14,13 +14,29 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
 
-// ---------------------------------------------------------------------- git helpers
-
 // GitEnv = {"GIT_AUTHOR_NAME": "Test", ...}
 var GitEnv = map[string]string{
 	"GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.com",
 	"GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.com",
 	"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
+	// No git process outlives its command (#3616). Past a few thousand loose objects git forks a
+	// detached `gc --auto` that goes on writing objects/pack after the command returned, and
+	// `t.TempDir`'s cleanup then raced it ("unlinkat .../objects/pack: directory not empty").
+	"GIT_CONFIG_COUNT": "3",
+	"GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0",
+	"GIT_CONFIG_KEY_1": "maintenance.auto", "GIT_CONFIG_VALUE_1": "false",
+	"GIT_CONFIG_KEY_2": "receive.autogc", "GIT_CONFIG_VALUE_2": "false",
+}
+
+// NoBackgroundGit puts GitEnv's keys that stop git forking background work (gc, maintenance) into
+// the test's process environment, which the bot's own git commands inherit.
+// `t.Setenv` undoes it with the test.
+func NoBackgroundGit(t interface{ Setenv(key, value string) }) {
+	for name, value := range GitEnv {
+		if strings.HasPrefix(name, "GIT_CONFIG_") && name != "GIT_CONFIG_GLOBAL" && name != "GIT_CONFIG_NOSYSTEM" {
+			t.Setenv(name, value)
+		}
+	}
 }
 
 // Git runs git in `cwd` and returns its output, stripped. A failure raises an AssertionError
@@ -41,7 +57,6 @@ func Git(cwd string, args ...string) string {
 	return strings.TrimSpace(stdout.String())
 }
 
-// gitEnv is {**os.environ, **GIT_ENV}.
 func gitEnv() []string {
 	var env []string
 	for _, kv := range os.Environ() {
@@ -72,6 +87,9 @@ func MakeOrigin(root string, files ...map[string]string) (origin, clone string) 
 	origin = filepath.Join(root, "remote", "jgoetzmann", "JackiOh.git")
 	mkdirNew(filepath.Dir(origin))
 	Git(root, "clone", "-q", "--bare", seed, origin)
+	// A push's own environment (git.AuthEnv) replaces GIT_CONFIG_*, so the remote keeps its own.
+	Git(origin, "config", "receive.autogc", "false")
+	Git(origin, "config", "gc.auto", "0")
 	clone = filepath.Join(root, "clone")
 	Git(root, "clone", "-q", origin, clone)
 	return origin, clone
@@ -94,8 +112,6 @@ func PushBranch(origin, root, branch string, files map[string]string, base ...st
 	return Git(work, "rev-parse", "HEAD")
 }
 
-// writeFiles is `target.parent.mkdir(parents=True, exist_ok=True); target.write_text(text)` for
-// each file (in sorted order: a Go map has no other).
 func writeFiles(dir string, files map[string]string) {
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		target := filepath.Join(dir, name)
@@ -108,7 +124,6 @@ func writeFiles(dir string, files map[string]string) {
 	}
 }
 
-// mkdirNew is path.mkdir(parents=True): a FileExistsError when it is there already.
 func mkdirNew(path string) {
 	if _, err := os.Lstat(path); err == nil {
 		panic(&PyError{Type: "FileExistsError", Msg: fmt.Sprintf("[Errno 17] File exists: %s", py.Repr(path))})
@@ -118,7 +133,6 @@ func mkdirNew(path string) {
 	}
 }
 
-// optional is a trailing positional argument with a default: the one given, or `def`.
 func optional[T any](given []T, fn string, def T) T {
 	switch len(given) {
 	case 0:

@@ -162,3 +162,20 @@
     padding: 0 10px;
   }
 }
+
+/* #5480: on a phone (this sheet's 600 px) /stats' header row has room for Show card text and Fetch live
+   (R5274000) side by side, not for the pill as well, so Fetch live wrapped to a line of its own, below Show
+   card text. The pill takes the first line (its end margin is the line's whole width, so nothing fits beside
+   it) and the two buttons share the next. The row starts at the left on a phone, since an end-aligned line
+   would push the pill, its margin past the edge, off the screen. Only a row that holds Fetch live (a dev
+   account's) changes: a player's pill and Show card text keep their one end-aligned line. This rule lives in
+   this sheet because R3218000 keeps every `.screen-nav__` rule here; stats.css holds none. */
+@media (max-width: 600px) {
+  .stats-page .screen-nav__extra:has(.stats-fetch-live) {
+    justify-content: flex-start;
+  }
+
+  .screen-nav__extra:has(.stats-fetch-live) > .stats-current-patch {
+    margin-inline-end: 100%;
+  }
+}

@@ -1,9 +1,9 @@
 //! S #160 Faction: Golden Accord (SPEC §8.10 row S 160; §2.4, §5.2, §6.3): (2) Spell, Faction, Rare.
-//!   Base:    "Add a Paragon Mk1, Paragon Mk2, Paragon-X and Falcon to your hand."
-//!   Radiant: "Add a Radiant Paragon Mk1, a Radiant Paragon Mk2, a Radiant Paragon-X and a Radiant Falcon to
+//!   Base:    "Add a Paragon mk1, Paragon mk2, Paragon-X and Falcon to your hand."
+//!   Radiant: "Add a Radiant Paragon mk1, a Radiant Paragon mk2, a Radiant Paragon-X and a Radiant Falcon to
 //!            your hand." (R5355001: Radiant before each, #5355)
 //!
-//! Engine: one `add_to_hand` per card named, S #72 Paragon Mk1, S #73 Paragon Mk2, S #74 Paragon-X, S #69
+//! Engine: one `add_to_hand` per card named, S #72 Paragon mk1, S #73 Paragon mk2, S #74 Paragon-X, S #69
 //! Falcon, in the order printed (S #10 Otherworldly Endurance's pattern), each a new card on its own face at
 //! its own price, a full hand burning what does not fit, in that order (§2.4). Radiant: each `radiant: true`
 //! (§5.2, R1880000). The cards are named, so they reach the hand whether or not the set ships (R1420).
@@ -19,8 +19,8 @@ pub const ID: &str = "stinkyscape-160";
 
 /// The four cards it adds, in the order printed.
 const ADDS: [&str; 4] = [
-    "stinkyscape-072", // Paragon Mk1 (S #72)
-    "stinkyscape-073", // Paragon Mk2 (S #73)
+    "stinkyscape-072", // Paragon mk1 (S #72)
+    "stinkyscape-073", // Paragon mk2 (S #73)
     "stinkyscape-074", // Paragon-X (S #74)
     "stinkyscape-069", // Falcon (S #69)
 ];

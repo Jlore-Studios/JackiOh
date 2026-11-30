@@ -716,7 +716,7 @@ describe("R3045000 a fused Dormant Starship is named for its hull in the log", (
   });
 
   it("R3045000 the fused line names the Dormant Starship, not the pieces the engine joined onto its name", () => {
-    expect(once.name).toBe("Dormant Starship + Miner v1");
+    expect(once.name).toBe("Dormant Starship + Miner mk1");
     expect(kept(once)?.text.full).toBe("2 cards fused into Dormant Starship");
     expect(kept(twice)?.text.full).toBe("2 cards fused into Dormant Starship");
     // The face that line opens is the Starship's too.
@@ -1034,6 +1034,82 @@ describe("#4614 a windowed log mounts only the rows near the viewport", () => {
     Object.defineProperty(list, "scrollHeight", { value: 5000, configurable: true });
     rerender(<Log view={withEvents(baseView(), windowOf(events, 41))} />);
     expect(list.scrollTop).toBe(list.scrollHeight);
+  });
+
+  /** The list's laid-out heights, which jsdom leaves at zero. */
+  function sized(list: HTMLElement, scrollHeight: number, clientHeight: number): void {
+    Object.defineProperty(list, "scrollHeight", { value: scrollHeight, configurable: true });
+    Object.defineProperty(list, "clientHeight", { value: clientHeight, configurable: true });
+  }
+
+  /** The reader scrolls the list to `top`. */
+  function scrolledTo(list: HTMLElement, top: number): void {
+    list.scrollTop = top;
+    fireEvent.scroll(list);
+  }
+
+  it("#5491 an arrival leaves a log its reader scrolled up where it is", () => {
+    const events = game(41);
+    const { rerender } = render(<Log view={withEvents(baseView(), windowOf(events, 40))} />);
+    const list = log();
+    sized(list, 5000, 400);
+    scrolledTo(list, 0);
+    rerender(<Log view={withEvents(baseView(), windowOf(events, 41))} />);
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it("#5491 a reader back at the end follows arrivals again", () => {
+    const events = game(41);
+    const { rerender } = render(<Log view={withEvents(baseView(), windowOf(events, 40))} />);
+    const list = log();
+    sized(list, 5000, 400);
+    scrolledTo(list, 0);
+    scrolledTo(list, 4600);
+    rerender(<Log view={withEvents(baseView(), windowOf(events, 41))} />);
+    expect(list.scrollTop).toBe(5000);
+  });
+
+  it("#5491 opening the phone log scrolls a scrolled-up log to its newest line", () => {
+    const view = withEvents(baseView(), windowOf(game(40), 40));
+    const { rerender } = render(<Log view={view} />);
+    const list = log();
+    sized(list, 5000, 400);
+    scrolledTo(list, 0);
+    rerender(<Log view={view} revealed />);
+    expect(list.scrollTop).toBe(5000);
+  });
+
+  it("#5491 a log that fitted its box follows the arrival that overflows it", () => {
+    const events = game(40);
+    const { rerender } = render(<Log view={withEvents(baseView(), windowOf(events, 40))} />);
+    const list = log();
+    sized(list, 5000, 400);
+    scrolledTo(list, 0);
+    // A new game's short log fits its box: nothing to scroll, so the scrolled-up reader stays at the top.
+    sized(list, 300, 400);
+    rerender(<Log view={withEvents(baseView(), game(3))} />);
+    expect(list.scrollTop).toBe(0);
+    // The arrival that overflows the box shows its newest line.
+    sized(list, 5000, 400);
+    rerender(<Log view={withEvents(baseView(), game(4))} />);
+    expect(list.scrollTop).toBe(5000);
+  });
+
+  it("#5491 a new reader (the hotseat's hand-over) starts at the newest line", () => {
+    const events = game(40);
+    const { rerender } = render(<Log view={withEvents(baseView(), windowOf(events, 40))} />);
+    const list = log();
+    sized(list, 5000, 400);
+    scrolledTo(list, 0);
+    rerender(
+      <Log
+        view={withEvents(
+          baseView({ viewer: "p2", you: emptySide("p2"), opponent: emptySide("p1", { hand: { count: 4 } }) }),
+          windowOf(events, 40),
+        )}
+      />,
+    );
+    expect(list.scrollTop).toBe(5000);
   });
 
   it("unmounted lines render nothing, near or far", () => {

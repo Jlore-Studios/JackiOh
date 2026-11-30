@@ -1,4 +1,4 @@
-// Fits card text in its box (docs/polish/6-cards.md, Surface B): tiers start smaller and `useFitText`
+// Fits card text in its box (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B): tiers start smaller and `useFitText`
 // sets `--cf-fit`, which cards.css applies. Rules text clamps at FIT_FLOOR_PX only after full size and
 // the long layouts fail. Fits batch layout reads and park while `content-visibility: auto` skips a holder.
 

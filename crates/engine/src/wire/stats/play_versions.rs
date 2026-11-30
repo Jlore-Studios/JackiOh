@@ -26,7 +26,8 @@
 //! over the cut rows alone.
 //!
 //! R5035000: each play version's iteration, `v1`, `v1b`, `v2` (`jackioh_cards::play_versions_of` counts
-//! it over its card's whole shipped history), which each row sends as its label.
+//! it over its card's whole shipped history), which each row sends as its label. R5479000: the row also
+//! sends its number-and-spreadsheet-letters sort key so the client never parses that label.
 //!
 //! R5036000: each row's Decisiveness (R4552001) over its span, against one baseline of every record the
 //! table counts.
@@ -52,6 +53,10 @@ pub const ITERATION_MARK: char = 'v';
 
 /// R5035000: a card's first play version's iteration.
 pub const FIRST_ITERATION: u32 = 1;
+
+/// R5479000: an iteration's sortable number, letter count and lowercase ASCII letters. The count before
+/// the letters gives R3631000's spreadsheet order (`z` before `aa`) without bounding their length.
+pub type IterationSortKey = (u32, usize, String);
 
 /// R4675000: the id of `card`'s play version that begins at `first`.
 pub fn play_version_id(card: &str, first: &str) -> String {
@@ -94,6 +99,15 @@ impl PlayVersion {
     pub fn iteration_label(&self) -> String {
         format!("{ITERATION_MARK}{}{}", self.iteration, self.iteration_letters)
     }
+
+    /// R5479000: the sortable key sent beside `iteration_label`; the client compares it and parses no label.
+    pub fn iteration_sort_key(&self) -> IterationSortKey {
+        (
+            self.iteration,
+            self.iteration_letters.len(),
+            self.iteration_letters.clone(),
+        )
+    }
 }
 
 /// R4675001: what `play_version_figures` reads.
@@ -124,6 +138,8 @@ pub struct PlayVersionFigures {
     pub live: bool,
     /// R5035000: its play version's `iteration_label()`, the same however the table is read or cut.
     pub iteration: String,
+    /// R5479000: its play version's `iteration_sort_key()`, separate from the display label.
+    pub iteration_sort: IterationSortKey,
     /// R4678001: the patches its versions reach: the windows every card shares (`patch_windows`,
     /// R1973002, a gameless patch folded into the one before as R1973001 folds it), counted once each.
     pub patches: usize,
@@ -458,6 +474,7 @@ fn figures_of(
         last: version.last().to_string(),
         live: version.live,
         iteration: version.iteration_label(),
+        iteration_sort: version.iteration_sort_key(),
         patches: patches_of(version, window_of),
         first_shipped: position_of.get(version.first()).copied(),
         games,
@@ -1449,5 +1466,33 @@ mod tests {
         let cut = major_line_versions(&versions, &two_majors());
         let major = play_version_figures(&StatsTotals::default(), &query(&cut, 1));
         assert_eq!(labels(&major), ["v2"]);
+    }
+
+    #[test]
+    fn r5479000_a_rows_iteration_sort_key_orders_number_then_spreadsheet_letters() {
+        let numbered = |iteration: u32, letters: &str| PlayVersion {
+            iteration,
+            iteration_letters: letters.to_string(),
+            ..version(A, &["v1"], false)
+        };
+        let versions = [
+            numbered(10, ""),
+            numbered(1, "aa"),
+            numbered(2, ""),
+            numbered(1, "z"),
+            numbered(1, "b"),
+            numbered(1, ""),
+        ];
+        let table = play_version_figures(&StatsTotals::default(), &query(&versions, 1));
+        let mut rows: Vec<(IterationSortKey, String)> = table
+            .versions
+            .into_iter()
+            .map(|row| (row.iteration_sort, row.iteration))
+            .collect();
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        assert_eq!(
+            rows.into_iter().map(|(_, label)| label).collect::<Vec<_>>(),
+            ["v1", "v1b", "v1z", "v1aa", "v2", "v10"]
+        );
     }
 }

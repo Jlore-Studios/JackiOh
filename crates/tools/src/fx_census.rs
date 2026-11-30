@@ -6,7 +6,7 @@
 //! `FX_CENSUS_MIN_SEEN` times or is listed as unseen with a reason. For each card and hook it
 //! reports, from the event windows, the event counts, the targets, the sides and the lanes, the
 //! random splits, the graveyard returns, the own-unit costs and the `via` keywords, plus a motif
-//! suggested through the motif table's "Reads" column (`docs/polish/9-card-animations.md`).
+//! suggested through the motif table's "Reads" column (`https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`).
 //!
 //! A play's window runs from its `cardPlayed` to its `cardResolved` or `countered`. A hook's
 //! window runs from its `hookResolving` marker to the next marker or `cardResolved`; a Trap's
@@ -485,7 +485,7 @@ fn lanes_of(targets: &BTreeMap<String, (PlayerId, Option<i32>)>) -> &'static str
     }
 }
 
-// The motif table: docs/polish/9-card-animations.md, "The motifs" (its "Reads" column)
+// The motif table: https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md, "The motifs" (its "Reads" column)
 
 /// The event types each motif family reads.
 const FAMILY_EVENTS: &[(&str, &str)] = &[

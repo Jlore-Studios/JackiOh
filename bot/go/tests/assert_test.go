@@ -1,11 +1,11 @@
 // unittest.TestCase's assertions, for every file of the package: each is the Python method of
-// the same name (assertEqual, assertIn, …) with the test first, and fails the test at once, as a
-// Python assertion raises. Python's ==, `in`, bool() and `is None` are pyEqual, pyIn, pyTruthy and
-// pyIsNone, over JSON values (internal/pyjson) and the Go values the ports hold Python's in (a set
-// is a map[T]bool, a tuple an array or a struct, None a nil or "").
+// the same name with the test first, and fails the test at once, as a Python assertion raises.
+// Python's ==, `in`, bool() and `is None` are pyEqual, pyIn, pyTruthy and pyIsNone, over JSON
+// values (internal/pyjson) and the Go values the ports hold Python's in (a set is a map[T]bool,
+// a tuple an array or a struct, None a nil or "").
 //
-// Below them, one copy each of the Python builtins and idioms the files share (setOf, sortedOf,
-// lastOf, dig, strIndex, readText, loadJSON, exists, …) and of unittest.mock's patch.
+// Below them, one copy each of the Python builtins and idioms the files share and of
+// unittest.mock's patch.
 package tests
 
 import (
@@ -28,7 +28,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// assertEqual is assertEqual(first, second, msg).
 func assertEqual(t *testing.T, got, want any, msg ...any) {
 	t.Helper()
 	if !pyEqual(got, want) {
@@ -36,7 +35,6 @@ func assertEqual(t *testing.T, got, want any, msg ...any) {
 	}
 }
 
-// assertNotEqual is assertNotEqual(first, second, msg).
 func assertNotEqual(t *testing.T, got, other any, msg ...any) {
 	t.Helper()
 	if pyEqual(got, other) {
@@ -44,7 +42,6 @@ func assertNotEqual(t *testing.T, got, other any, msg ...any) {
 	}
 }
 
-// assertIn is assertIn(member, container, msg).
 func assertIn(t *testing.T, member, container any, msg ...any) {
 	t.Helper()
 	if !pyIn(member, container) {
@@ -53,7 +50,6 @@ func assertIn(t *testing.T, member, container any, msg ...any) {
 	}
 }
 
-// assertNotIn is assertNotIn(member, container, msg).
 func assertNotIn(t *testing.T, member, container any, msg ...any) {
 	t.Helper()
 	if pyIn(member, container) {
@@ -62,7 +58,6 @@ func assertNotIn(t *testing.T, member, container any, msg ...any) {
 	}
 }
 
-// assertTrue is assertTrue(expr, msg): Python's bool(expr).
 func assertTrue(t *testing.T, v any, msg ...any) {
 	t.Helper()
 	if !pyTruthy(v) {
@@ -70,7 +65,6 @@ func assertTrue(t *testing.T, v any, msg ...any) {
 	}
 }
 
-// assertFalse is assertFalse(expr, msg).
 func assertFalse(t *testing.T, v any, msg ...any) {
 	t.Helper()
 	if pyTruthy(v) {
@@ -78,7 +72,6 @@ func assertFalse(t *testing.T, v any, msg ...any) {
 	}
 }
 
-// assertIsNone is assertIsNone(obj, msg).
 func assertIsNone(t *testing.T, v any, msg ...any) {
 	t.Helper()
 	if !pyIsNone(v) {
@@ -86,7 +79,6 @@ func assertIsNone(t *testing.T, v any, msg ...any) {
 	}
 }
 
-// assertIsNotNone is assertIsNotNone(obj, msg).
 func assertIsNotNone(t *testing.T, v any, msg ...any) {
 	t.Helper()
 	if pyIsNone(v) {
@@ -94,8 +86,7 @@ func assertIsNotNone(t *testing.T, v any, msg ...any) {
 	}
 }
 
-// assertAlmostEqual is assertAlmostEqual(first, second, msg): equal, or their difference rounded
-// to 7 places is 0.
+// assertAlmostEqual: equal, or their difference rounded to 7 places is 0.
 func assertAlmostEqual(t *testing.T, got any, want float64, msg ...any) {
 	t.Helper()
 	f, ok := pyjson.AsFloat(got)
@@ -104,7 +95,6 @@ func assertAlmostEqual(t *testing.T, got any, want float64, msg ...any) {
 	}
 }
 
-// assertLess is assertLess(a, b, msg).
 func assertLess(t *testing.T, a, b int, msg ...any) {
 	t.Helper()
 	if !(a < b) {
@@ -112,7 +102,6 @@ func assertLess(t *testing.T, a, b int, msg ...any) {
 	}
 }
 
-// assertLessEqual is assertLessEqual(a, b, msg).
 func assertLessEqual(t *testing.T, a, b int, msg ...any) {
 	t.Helper()
 	if !(a <= b) {
@@ -120,7 +109,6 @@ func assertLessEqual(t *testing.T, a, b int, msg ...any) {
 	}
 }
 
-// assertRegex is assertRegex(text, regex, msg): re.search finds it.
 func assertRegex(t *testing.T, text, pattern string, msg ...any) {
 	t.Helper()
 	if !regexp.MustCompile(pattern).MatchString(text) {
@@ -129,7 +117,6 @@ func assertRegex(t *testing.T, text, pattern string, msg ...any) {
 	}
 }
 
-// assertNotRegex is assertNotRegex(text, regex, msg).
 func assertNotRegex(t *testing.T, text, pattern string, msg ...any) {
 	t.Helper()
 	if m := regexp.MustCompile(pattern).FindStringIndex(text); m != nil {
@@ -138,7 +125,6 @@ func assertNotRegex(t *testing.T, text, pattern string, msg ...any) {
 	}
 }
 
-// assertRaises is assertRaises(E): fn must raise (panic with) an E, which it returns.
 func assertRaises[E error](t *testing.T, fn func(), msg ...any) E {
 	t.Helper()
 	caught, ok := herr.Catch[E](fn)
@@ -160,12 +146,9 @@ func assertRaisesRegex[E error](t *testing.T, pattern string, fn func(), msg ...
 	return caught
 }
 
-// ---------------------------------------------------------------------------- Python's operators
-
-// pyEqual is Python's ==: JSON values as pyjson.Equal compares them (an int equals a float of its
-// value, objects regardless of key order), an aware datetime by its instant, and Go's own values
-// (sets, tuples, lists, structs) element by element, where a nil slice or map is the empty one, as
-// both are Python's [] or {}.
+// pyEqual is Python's ==: JSON values as pyjson.Equal compares them (an int equals a float of
+// its value, objects regardless of key order), an aware datetime by its instant, and Go's own
+// values element by element, where a nil slice or map is the empty one.
 func pyEqual(got, want any) bool {
 	if reflect.DeepEqual(got, want) || pyjson.Equal(got, want) {
 		return true
@@ -214,8 +197,8 @@ func pyEqual(got, want any) bool {
 	return false
 }
 
-// pyIn is Python's `member in container`: a substring of a string, a key of a JSON object or of a
-// map (a dict or a set), an element (by pyEqual) of a list or tuple. None is not a container.
+// pyIn is Python's `member in container`: a substring of a string, a key of a JSON object or
+// map, an element (by pyEqual) of a list or tuple. None is not a container.
 func pyIn(member, container any) bool {
 	switch c := container.(type) {
 	case string:
@@ -263,8 +246,7 @@ func pyTruthy(v any) bool {
 	return pyjson.Truthy(v)
 }
 
-// pyIsNone is `v is None`: a nil (a nil pointer, map, slice or func among them), or the "" a port
-// gives for a text that is None.
+// pyIsNone is `v is None`: a nil, or the "" a port gives for a text that is None.
 func pyIsNone(v any) bool {
 	if v == nil || v == "" {
 		return true
@@ -276,8 +258,6 @@ func pyIsNone(v any) bool {
 	}
 	return false
 }
-
-// ---------------------------------------------------------------------------- what a failure prints
 
 // show is a value as a failure prints it: JSON as JSON, text quoted, a set sorted, anything else
 // as Go writes it.
@@ -297,8 +277,8 @@ func show(v any) string {
 	return fmt.Sprintf("%#v", v)
 }
 
-// showBool is what assertTrue and assertFalse print of their argument: Python's True or False for a
-// bool, the value otherwise.
+// showBool is what assertTrue and assertFalse print of their argument: True or False for a bool,
+// the value otherwise.
 func showBool(v any) string {
 	if b, ok := v.(bool); ok {
 		return map[bool]string{true: "True", false: "False"}[b]
@@ -306,8 +286,8 @@ func showBool(v any) string {
 	return show(v)
 }
 
-// showContainer is a container as assertIn prints it: all of it, and, when it is long text, first
-// the lines that hold the start of the member (its first line), so the failure says where to look.
+// showContainer is a container as assertIn prints it: all of it, and, for long text, first the
+// lines that hold the start of the member, so the failure says where to look.
 func showContainer(member, container any) string {
 	text, ok := container.(string)
 	if !ok || py.Len(text) <= 3000 {
@@ -330,7 +310,6 @@ func showContainer(member, container any) string {
 		strings.Join(near, "\n"), show(text))
 }
 
-// assertMsg is an assertion's msg argument, as the end of the failure's first line.
 func assertMsg(msg []any) string {
 	if len(msg) == 0 {
 		return ""
@@ -346,10 +325,6 @@ func assertMsg(msg []any) string {
 	return ": " + strings.Join(parts, " ")
 }
 
-// ---------------------------------------------------------------------------- Python's builtins
-
-// strIndex is s.index(sub): where sub starts in s, the test failing (Python's ValueError) when it
-// is not there.
 func strIndex(t *testing.T, s, sub string) int {
 	t.Helper()
 	i := strings.Index(s, sub)
@@ -359,7 +334,6 @@ func strIndex(t *testing.T, s, sub string) int {
 	return i
 }
 
-// setOf is a set of strings, Python's {…}, as label_names returns one.
 func setOf(names ...string) map[string]bool {
 	out := map[string]bool{}
 	for _, n := range names {
@@ -368,14 +342,12 @@ func setOf(names ...string) map[string]bool {
 	return out
 }
 
-// sortedOf is sorted(xs).
 func sortedOf(xs []string) []string {
 	out := slices.Clone(xs)
 	slices.Sort(out)
 	return out
 }
 
-// sortedKeys is sorted(d): a dict's or a set's keys, in order.
 func sortedKeys[V any](m map[string]V) []string {
 	out := []string{}
 	for k := range m {
@@ -385,7 +357,6 @@ func sortedKeys[V any](m map[string]V) []string {
 	return out
 }
 
-// lastOf is xs[-1]: an IndexError (the test stops) when there is none.
 func lastOf[T any](t *testing.T, xs []T) T {
 	t.Helper()
 	if len(xs) == 0 {
@@ -394,8 +365,8 @@ func lastOf[T any](t *testing.T, xs []T) T {
 	return xs[len(xs)-1]
 }
 
-// dig is v[k1][k2]…: a string looks up a JSON object's key, an int a list's index (a negative one
-// from the end); a missing one fails the test, as Python's KeyError or IndexError ends it.
+// dig is v[k1][k2]…: a string looks up a JSON object's key, an int a list's index (a negative
+// one from the end); a missing one fails the test.
 func dig(t *testing.T, v any, keys ...any) any {
 	t.Helper()
 	for _, k := range keys {
@@ -429,10 +400,8 @@ func dig(t *testing.T, v any, keys ...any) any {
 	return v
 }
 
-// ptr is a pointer to v, for an argument the Python passes as a value or None.
 func ptr[T any](v T) *T { return &v }
 
-// readText is path.read_text(): the test fails when it cannot.
 func readText(t *testing.T, path string) string {
 	t.Helper()
 	data, err := os.ReadFile(path)
@@ -443,7 +412,7 @@ func readText(t *testing.T, path string) string {
 }
 
 // mustReadText is path.read_text() where no test is at hand (a scripted model's handler): a
-// failure panics, as the Python's raises.
+// failure panics.
 func mustReadText(path string) string {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -452,7 +421,6 @@ func mustReadText(path string) string {
 	return string(data)
 }
 
-// writeText is path.write_text(text): the test fails when it cannot.
 func writeText(t *testing.T, path, text string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(text), 0o666); err != nil {
@@ -460,15 +428,13 @@ func writeText(t *testing.T, path, text string) {
 	}
 }
 
-// mustWriteText is path.write_text(text) where no test is at hand (a scripted model's handler): a
-// failure panics, as the Python's raises.
+// mustWriteText is path.write_text(text) where no test is at hand: a failure panics.
 func mustWriteText(path, text string) {
 	if err := os.WriteFile(path, []byte(text), 0o666); err != nil {
 		panic(err)
 	}
 }
 
-// mkdir is path.mkdir(): the test fails when it cannot, a FileExistsError among the reasons.
 func mkdir(t *testing.T, path string) {
 	t.Helper()
 	if err := os.Mkdir(path, 0o777); err != nil {
@@ -476,7 +442,6 @@ func mkdir(t *testing.T, path string) {
 	}
 }
 
-// loadsObject is json.loads(text), a JSON object.
 func loadsObject(t *testing.T, text string) *pyjson.Object {
 	t.Helper()
 	v, err := pyjson.LoadsString(text)
@@ -490,31 +455,25 @@ func loadsObject(t *testing.T, text string) *pyjson.Object {
 	return o
 }
 
-// loadJSON is json.loads(path.read_text()), a JSON object.
 func loadJSON(t *testing.T, path string) *pyjson.Object {
 	t.Helper()
 	return loadsObject(t, readText(t, path))
 }
 
-// exists is path.exists().
 func exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }
 
-// isFile is path.is_file(): a regular file, through a symbolic link too.
 func isFile(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.Mode().IsRegular()
 }
 
-// noSleep is `sleep=lambda _: None`.
 func noSleep(float64) {}
 
-// ---------------------------------------------------------------------------- unittest.mock's
-
-// patch is mock.patch.object(owner, name, value): *target is value until the test ends, or until
-// the restore it returns is called.
+// patch is mock.patch.object(owner, name, value): *target is value until the test ends, or the
+// restore it returns is called.
 func patch[T any](t *testing.T, target *T, value T) (restore func()) {
 	saved := *target
 	*target = value
@@ -528,8 +487,8 @@ func patch[T any](t *testing.T, target *T, value T) (restore func()) {
 	return restore
 }
 
-// capture is contextlib.redirect_stdout: what is written to *stream goes to the buffer it returns
-// until the test ends, or until restore.
+// capture is contextlib.redirect_stdout: what is written to *stream goes to the buffer it
+// returns until the test ends, or until restore.
 func capture(t *testing.T, stream *io.Writer) (*bytes.Buffer, func()) {
 	out := &bytes.Buffer{}
 	return out, patch[io.Writer](t, stream, out)

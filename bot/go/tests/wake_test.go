@@ -18,13 +18,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/wake"
 )
 
-// 06:00 in Chicago on a CDT day (11:00 UTC) and on a CST day (12:00 UTC).
 var (
 	wakeCDTSix = time.Date(2026, 10, 22, 11, 0, 0, 0, time.UTC)
 	wakeCSTSix = time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
 )
 
-// SET
 var wakeSet = func() string {
 	names := []string{}
 	for _, n := range []string{"", "_2", "_3", "_4", "_5", "_6", "_7", "_8"} {
@@ -33,7 +31,6 @@ var wakeSet = func() string {
 	return strings.Join(names, " ")
 }()
 
-// The wake times of a CDT day and of a CST day, in UTC: 02:00, 06:00, …, 22:00 Chicago.
 var wakeWakes = func() []time.Time {
 	out := []time.Time{}
 	for _, six := range []time.Time{wakeCDTSix, wakeCSTSix} {
@@ -43,8 +40,6 @@ var wakeWakes = func() []time.Time {
 	}
 	return out
 }()
-
-// ------------------------------------------------------------------ WindowTests
 
 func TestWake_TheWakeTimesAreSixAndEveryFourHoursAroundItInEitherSeason(t *testing.T) {
 	assertEqual(t, wake.Every, 4*time.Hour)
@@ -60,8 +55,8 @@ func TestWake_EachRunIsForAtMostOneWakeTime(t *testing.T) {
 	assertTrue(t, wake.Early+wake.Late <= wake.Every)
 }
 
-// `13 * * * *`: the firing in the hour before a wake time sleeps until it; the two after it still
-// wake the sessions, should GitHub drop the first.
+// `13 * * * *`: the firing in the hour before a wake time sleeps until it; the two after it
+// still wake the sessions, should GitHub drop the first.
 func TestWake_EveryWakeTimeHasAFiringThatSleepsUntilItAndTwoAfter(t *testing.T) {
 	text := readText(t, filepath.Join(config.RepoRoot, ".github", "workflows", wake.Workflow))
 	assertIn(t, `- cron: "13 * * * *"`, text)
@@ -79,7 +74,6 @@ func TestWake_ALateRunWakesAtOnceAndAMuchLaterOneDoesNothing(t *testing.T) {
 	assertTrue(t, wake.WakeTime(wakeCDTSix.Add(-wake.Early-time.Minute)).IsZero())
 }
 
-// 2027-03-14: 02:00 Chicago does not exist, so it and 06:00 are three hours apart.
 func TestWake_ASpringForwardNightKeepsItsWindowsApart(t *testing.T) {
 	six := time.Date(2027, 3, 14, 11, 0, 0, 0, time.UTC)
 	two := wake.WakeTime(six.Add(-3 * time.Hour))
@@ -97,21 +91,16 @@ func TestWake_ARunThatFinishedGreenSinceTheWakeTimeHasWokenThem(t *testing.T) {
 	assertFalse(t, wake.AlreadyWoken([]*pyjson.Object{early, failed}, later))
 }
 
-// A run sleeping until ten finds six's green run, which woke six's sessions, not ten's.
 func TestWake_TheLastWakeDoesNotCountForTheNext(t *testing.T) {
 	green := pyjson.New("conclusion", "success", "updated_at", clock.ISO(wakeCDTSix.Add(2*time.Minute)))
 	assertFalse(t, wake.AlreadyWoken([]*pyjson.Object{green}, wakeCDTSix.Add(wake.Every-47*time.Minute)))
 	assertFalse(t, wake.AlreadyWoken([]*pyjson.Object{green}, wakeCDTSix.Add(3*time.Hour)))
 }
 
-// ------------------------------------------------------------------ AccountTests
-
-// wakeCfg is AccountTests.cfg (secrets=SET by default).
 func wakeCfg(secrets string) *config.Config {
 	return testsupport.MakeConfig(testsupport.Config{Env: map[string]string{"HARNESS_SECRETS_SET": secrets}})
 }
 
-// wakeField is {a[name] for a in found}, or [a[name] for a in found] in order.
 func wakeField(found []*pyjson.Object, name string) []string {
 	out := []string{}
 	for _, a := range found {
@@ -171,7 +160,6 @@ func TestWake_ASessionItsLimitRefusesIsLeftAloneUntilItResets(t *testing.T) {
 	assertTrue(t, all, notes)
 }
 
-// The list is the pool's Claude subscriptions, however many there are.
 func TestWake_EveryNewClaudeSubscriptionIsWokenAndNoneOfAnotherCLI(t *testing.T) {
 	cfg := wakeCfg(wakeSet)
 	claude := []string{}
@@ -206,15 +194,12 @@ func wakeRan(stdout string, seen map[string]any) runner.RunFunc {
 	}
 }
 
-// wakeEvent is event(): a rate-limit event of the stream, `info` added to its rate_limit_info.
 func wakeEvent(status string, fiveHour float64, info ...any) string {
 	limit := pyjson.New("status", status, "unifiedWindows", pyjson.New(
 		"five_hour", pyjson.New("utilization", fiveHour, "resetsAt", 1790710800)))
 	limit.Update(pyjson.New(info...))
 	return pyjson.Dumps(pyjson.New("type", "rate_limit_event", "rate_limit_info", limit))
 }
-
-// ------------------------------------------------------------------ PingTests
 
 func TestWake_TheWakeIsOneTurnOfHaikuAtLowEffortWithNothingLoaded(t *testing.T) {
 	seen := map[string]any{}
@@ -237,10 +222,8 @@ func TestWake_TheQuietPingNamesNoEffort(t *testing.T) {
 	assertNotIn(t, "--effort", seen["argv"].([]string))
 }
 
-// ------------------------------------------------------------------ WakeTests
-
-// wakeWake is WakeTests.wake: wake `claude-1` (of a config with every Claude secret set) with the
-// CLI printing `stdout`.
+// wakeWake is WakeTests.wake: wake `claude-1` (of a config with every Claude secret set) with
+// the CLI printing `stdout`.
 func wakeWake(stdout string) (bool, string) {
 	cfg := wakeCfg(wakeSet)
 	real := wake.Ping

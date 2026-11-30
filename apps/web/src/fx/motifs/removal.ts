@@ -1,4 +1,4 @@
-// R2784000: the removal motifs (docs/polish/9-card-animations.md): wipe, vanish and negate. Like the
+// R2784000: the removal motifs (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md): wipe, vanish and negate. Like the
 // damage motifs (damage.ts) each plays in the entry's phases (build.ts) and plans nothing without an
 // event it reads.
 

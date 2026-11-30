@@ -1,4 +1,4 @@
-// The segmented invite-code field (docs/polish/5-sign-in.md, B15-B19) and R191: `CODE_INPUT_CASES` is the
+// The segmented invite-code field (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B15-B19) and R191: `CODE_INPUT_CASES` is the
 // table the server's parity test redeems, so a row the server accepts is a row this field fills.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";

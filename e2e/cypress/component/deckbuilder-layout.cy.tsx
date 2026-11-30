@@ -4,6 +4,7 @@
 import { DECK_SIZE } from "@jackioh/engine/config";
 import { DECK_NAME_MAX_LENGTH, MAX_SAVED_DECKS, MAX_SAVED_TRIOS } from "@jackioh/server-config";
 import DeckWorkshop, { type WorkshopOpen } from "../../../apps/web/src/game/deckbuilder/DeckWorkshop.tsx";
+import { poolFrom } from "../../../apps/web/src/game/deckbuilder/loadout.ts";
 import type { DeckSyncInput, DecksResponse } from "../../../apps/web/src/net/api.ts";
 import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
@@ -13,7 +14,6 @@ import { faceModel } from "../../../apps/web/src/cards/model.ts";
 import { showsFullArt } from "../../../apps/web/src/cards/fullArt.ts";
 import { readCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { isFullBleed, lookOn } from "../../../apps/web/src/cards/versions.ts";
-import { setShips } from "../../../apps/web/src/wire/catalog.ts";
 import {
   CARD_POOL,
   DB_DETAIL_ADD,
@@ -45,8 +45,11 @@ const VIEWPORTS = [
 /** WCAG 2.5.5 / Apple HIG, the floor B29 sets for every touch target. */
 const TOUCH_PX = 44;
 
-/** Deckable cards follow validator L3: no token by flag or tag, and none of a set not shipped yet (R1420). */
-const DECKABLE = Object.values(CATALOG).filter((def) => !def.token && !def.tags.includes("Token") && setShips(def.set));
+/** The cards the pool offers, read from the pool's own `poolFrom` (no Token, R251; no card only a rule makes, R5497000;
+    none of a set not shipped yet, R1420), kept in catalog order so `FULL_DECKS` and `DECKABLE[0]` stay the cards they
+    were. #5543: a copy of that rule here missed R5497000's Dormant Starship and waited for 997 pool cards of 996. */
+const POOL_IDS: ReadonlySet<string> = new Set(poolFrom({ version: CATALOG_VERSION, cards: CATALOG }, null));
+const DECKABLE = Object.values(CATALOG).filter((def) => POOL_IDS.has(def.id));
 
 const COLLECTION: Record<string, number> = Object.fromEntries(DECKABLE.map((def) => [def.id, 1]));
 

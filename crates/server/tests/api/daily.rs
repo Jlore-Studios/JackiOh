@@ -29,8 +29,8 @@ use jackioh_server::api::queue::try_pair;
 use jackioh_server::api::retention::purge_expired;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
-    DAILY_MAX_ACTIVE_GAMES, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_REMINDER_HOURS, MATCH_ACTION_RETENTION_DAYS,
-    MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS,
+    DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_REMINDER_HOURS,
+    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS,
 };
 use jackioh_server::daily::notify::sweep;
 use jackioh_server::db::store::{DailyNotifyRow, MatchStatus, ProfileStatus, PushSubRow};
@@ -99,6 +99,28 @@ const NO_EMAIL: u64 = 4;
 /// `account`.
 async fn person(app: &Arc<App>, n: u32, base: &str) -> Account {
     account(app, n, base).await
+}
+
+/// `account` with no email address: no email is ever sent to it, as for a Roblox sign-up (R3147000).
+async fn person_without_email(app: &Arc<App>, n: u32, base: &str) -> Account {
+    let id = crate::support::store::uuid(n);
+    let user_id = format!("user-{n}");
+    let tag = i64::from(n);
+    fake(app).lock().await.seed_profile(json!({
+        "id": id,
+        "userId": user_id,
+        "status": "active",
+        "username": base,
+        "usernameTag": tag,
+        "usernamePrompted": true,
+        "email": "",
+    }));
+    let token = add_user(app, &user_id, "", true);
+    Account {
+        id,
+        name: format!("{base}#{tag}"),
+        token,
+    }
 }
 
 /// Two friends on a fresh app.
@@ -2703,6 +2725,81 @@ async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push()
     );
 }
 
+/// R5548000 (§9.13): a sweep that started before the move passed to the player marks the push it
+/// sends with the moment its message covered, so a sweep at the present sends none. The game
+/// starts before Ada subscribes and she has no address, so the move's own task sends nothing.
+#[tokio::test]
+async fn r5548000_a_sweep_started_before_the_move_marks_the_push_it_sends() {
+    let (push_api, seen) = fake_service(StatusCode::OK).await;
+    let app = app_with(
+        None,
+        TestAppOptions {
+            push_keys: Some(vapid_pair()),
+            ..TestAppOptions::default()
+        },
+    )
+    .await;
+    let ada = person_without_email(&app, 1, "Ada").await;
+    let bo = person(&app, 2, "Bo").await;
+    befriend(&app, &ada, &bo).await;
+    let stale = app.daily.now() - 1;
+    daily_game(&app, &ada, &bo, 1).await;
+    notifier_idle(&app).await;
+    assert!(
+        seen.lock().expect("the requests").is_empty(),
+        "the move's task sent nothing: no device yet, no address"
+    );
+
+    subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
+    let swept = sweep(&app, stale).await.expect("a sweep");
+    assert_eq!(swept.pushed, 1, "{}", swept.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 1);
+
+    // The first sweep listed the game, so it counts as announced: no second push.
+    let swept = sweep(&app, app.daily.now()).await.expect("a sweep");
+    assert_eq!(swept.pushed, 0, "{}", swept.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 1);
+}
+
+/// R5548000 (§9.13): once an email has listed a game, a sweep past the email gap sends no second
+/// email while that game is the only one waiting; a game that starts waiting after it still does.
+#[tokio::test]
+async fn r5548000_an_email_lists_a_game_once_until_a_new_game_waits() {
+    // No mailer, so the move's task sends and marks nothing.
+    let (quiet, mut ada, mut bo) = two_friends().await;
+    let stale = quiet.daily.now() - 1;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+
+    // A restart over the same store with the mailer: the sweep below is the first look.
+    let (service, seen) = fake_service(StatusCode::OK).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions {
+            mail_api: Some(format!("{service}/emails")),
+            ..TestAppOptions::default()
+        },
+    )
+    .await;
+    ada.token = sign_in_again(&app, &ada);
+    bo.token = sign_in_again(&app, &bo);
+    let swept = sweep(&app, stale).await.expect("a sweep");
+    assert_eq!(swept.emailed, 2, "{}", swept.emailed);
+    assert_eq!(requests_to(&seen, "/emails"), 2);
+
+    // Past the gap the game still waits, but it was already listed: no second email.
+    app.daily
+        .set_offset(DAILY_EMAIL_MIN_GAP_HOURS * MS_PER_HOUR + MS_PER_HOUR);
+    let swept = sweep(&app, app.daily.now()).await.expect("a sweep");
+    assert_eq!(swept.emailed, 0, "{}", swept.emailed);
+    assert_eq!(requests_to(&seen, "/emails"), 2);
+
+    // A game that starts waiting after the first email still gets one, via the after-move task.
+    daily_game(&app, &ada, &bo, 3).await;
+    notifier_idle(&app).await;
+    assert_eq!(requests_to(&seen, "/emails"), 4);
+}
+
 /// §9.13: the exclusion is per profile: a stalled send for one account never delays another's.
 /// Ada's push is held; Bo's goes while it is still held, and Ada is pushed exactly once total.
 #[tokio::test]
@@ -2796,6 +2893,60 @@ async fn the_social_read_counts_the_daily_games_waiting_on_you() {
     app.daily.set_offset(MS_PER_DAY);
     let (_, mine) = api(&app, "GET", "/api/social", &on_move.token, Value::Null).await;
     assert_eq!(mine["dailyWaiting"], 0);
+}
+
+/// Ada on a fresh app, with one daily game per entry of `days` (days per move), each against a new
+/// friend: the match ids in order. Every game is at its mulligan, which both seats owe, so Ada has
+/// a move in each.
+async fn ada_with_games(days: &[i64]) -> (Arc<App>, Account, Vec<String>) {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let ada = person(&app, 1, "Ada").await;
+    let names = ["Bo", "Cy", "Di", "Em", "Fi", "Gi"];
+    let mut ids = Vec::with_capacity(days.len());
+    for (i, d) in days.iter().enumerate() {
+        let friend = person(&app, 10 + i as u32, names[i]).await;
+        befriend(&app, &ada, &friend).await;
+        ids.push(daily_game(&app, &ada, &friend, *d).await);
+    }
+    (app, ada, ids)
+}
+
+/// Ada's mulligan in `match_id`: the answer, which carries `nextGame`.
+async fn mulligan(app: &Arc<App>, ada: &Account, match_id: &str) -> Value {
+    let game = read(app, ada, match_id).await;
+    let seq = game["seq"].as_i64().expect("a seq");
+    let (status, body) = send(
+        app,
+        ada,
+        match_id,
+        seq,
+        &format!("mulligan-{match_id}"),
+        next_move(&game),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+// R3727000: a move past its deadline is lost and waits on nobody, so Next game skips it.
+#[tokio::test]
+async fn r3727000_next_game_skips_a_game_already_lost_on_time() {
+    // A lapsed game is skipped for the least time left still on the player's move.
+    let (app, ada, ids) = ada_with_games(&[3, 1, 3]).await;
+    app.daily.set_offset(MS_PER_DAY);
+    let answer = mulligan(&app, &ada, &ids[0]).await;
+    assert_eq!(answer["nextGame"], json!(ids[2]), "{answer}");
+
+    // Only a lapsed game left: no next game.
+    let (app, ada, ids) = ada_with_games(&[3, 1]).await;
+    app.daily.set_offset(MS_PER_DAY);
+    let answer = mulligan(&app, &ada, &ids[0]).await;
+    assert!(answer["nextGame"].is_null(), "{answer}");
+
+    // No lapse: the least time left first.
+    let (app, ada, ids) = ada_with_games(&[3, 7, 1]).await;
+    let answer = mulligan(&app, &ada, &ids[0]).await;
+    assert_eq!(answer["nextGame"], json!(ids[2]), "{answer}");
 }
 
 // R4039000: what the daily games write to the notification feed

@@ -1,4 +1,4 @@
-// R2789000: the combat keyword beats (docs/polish/9-card-animations.md, "Keyword beats"). A beat is
+// R2789000: the combat keyword beats (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md, "Keyword beats"). A beat is
 // the smallest tier of #2782: it decorates the entry of the event it keys on, holds nothing and ends
 // inside it. Cleave, Trample, Pierce, First Strike, Lifesteal and Poisonous key on the `via` the engine
 // sets on an event (R2783001); Windfury, Flying and Ranged on an `attackDeclared` whose attacker the

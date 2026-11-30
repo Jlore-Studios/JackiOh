@@ -13,26 +13,23 @@ import (
 )
 
 // Count is a count of the statistics made apart from the rewrite (#3675): the status loop counts
-// on a goroutine of its own, so a count's hundreds of calls never hold up the issue, and each
-// rewrite draws the block from the newest count. The block is drawn as the count is made, once for
-// each number of merged pull requests `Fit` may list (`ShownSteps`), so its windows and its
-// "Counted at" are the count's.
+// on a goroutine, so a count's hundreds of calls never hold up the issue, and each rewrite draws
+// the block from the newest count, drawn once for each number of merged pull requests `Fit` may
+// list (`ShownSteps`).
 type Count struct {
 	Blocks map[int]string
 }
 
-// CountBox is Counts: the newest count, behind a lock, since the count and the rewrite run on
-// goroutines of their own.
+// CountBox is Counts: the newest count, behind a lock (the count and rewrite run on goroutines).
 type CountBox struct {
 	mu     sync.Mutex
 	newest *Count
 	fresh  bool
 }
 
-// Counts is the status loop's newest count (`harness dashboard --stats --every`), which each
-// rewrite draws the statistics from instead of counting them itself. The loop sets it for its run
-// and puts nil back; with nil, a rewrite counts when they are due, as `harness stats` and
-// bot-commands' rewrite do.
+// Counts is the status loop's newest count, which each rewrite draws the statistics from instead
+// of counting. The loop sets it for its run and puts nil back; with nil, a rewrite counts when due,
+// as `harness stats` and bot-commands' rewrite do.
 var Counts *CountBox
 
 // Put makes `count` the newest.
@@ -51,10 +48,9 @@ func (b *CountBox) Newest() (*Count, bool) {
 	return b.newest, fresh
 }
 
-// CountNow counts the statistics now, as a rewrite with them due did before #3675: which set's
-// cards win most (kept from the issue between its daily reads), every bot comment and pull request,
-// and `others`, the other bots' records; then notes in the state file that they were counted. A
-// variable so the tests can replace it.
+// CountNow counts the statistics now: which set's cards win most (kept from the issue between its
+// daily reads), every bot comment and pull request, and `others`' records; then notes in the state
+// file that they were counted. A variable for the tests.
 var CountNow = countNow
 
 func countNow(ctx *hctx.Context, others []string, readCards cardsets.Fetch) *Count {
@@ -75,10 +71,9 @@ func countNow(ctx *hctx.Context, others []string, readCards cardsets.Fetch) *Cou
 	return &Count{Blocks: blocks}
 }
 
-// KeptSections is each other bot's section the status issue holds now (`section`, between
-// `SectionStart` and `SectionEnd`): what the loop's rewrites carry until those bots' own processes
-// have drawn them afresh, so a loop that starts never drops Squishy's section (#3675). None when
-// there is no issue or it cannot be read.
+// KeptSections is each other bot's section the status issue holds now: what the loop's rewrites
+// carry until those bots' processes have drawn them afresh, so a loop that starts never drops
+// Squishy's section (#3675). nil when there is no issue or it cannot be read.
 func KeptSections(ctx *hctx.Context) []string {
 	number := ctx.Store.Load().Obj("dashboard").Get("issue")
 	if !pyjson.Truthy(number) {

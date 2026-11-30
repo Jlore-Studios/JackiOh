@@ -1,24 +1,24 @@
 // Package cardsets is bot/harness/cardsets.py.
 //
 // Which set's cards win most, in the status issue's statistics (#148): each set's card win rates
-// over the last three patches with 1,000 games or more, read once a day from production's public card
-// statistics (`GET /api/stats/cards`, SPEC §9.11) and kept in the issue between reads.
+// over the last three patches with 1,000 games or more, read once a day from production's public
+// card statistics (`GET /api/stats/cards`, SPEC §9.11) and kept in the issue between reads.
 //
 //   - **A patch** is a patch or major version with its micros (`v0.4.0`, `v0.4.0b`, …): the window
 //     every card shares (R1367000). Its figures are the endpoint's at its newest version, found by
 //     walking back from production's newest version through `previousPatch`.
-//   - **Its games** are its live games once it has the gate's 1,000 of them (the endpoint then counts
-//     nothing else, R654), else its live and AI development games together (`?source=live` plus
-//     `?source=dev`, the provisional figures the gate pads with). A patch counts with `MIN_GAMES`.
+//   - **Its games** are its live games once it has the gate's 1,000 of them (R654), else its live
+//     and AI development games together (`?source=live` plus `?source=dev`). A patch counts with
+//     `MIN_GAMES`.
 //   - **A card's win rate** is R377's in-deck rate: its deck's wins over the games it was in a deck.
-//     A set's pooled rate is its cards' wins over their games; its mean and median are over the cards
-//     with the endpoint's `minSample` games or more. Decks mix sets (SPEC §2), so a set's rate says how
-//     its cards fare in mixed decks, not how a deck of it would.
+//     A set's pooled rate is its cards' wins over their games; its mean and median are over the
+//     cards with the endpoint's `minSample` games or more. Decks mix sets (SPEC §2), so a set's rate
+//     says how its cards fare in mixed decks, not how a deck of it would.
 //
-// A count of the statistics reads the figures afresh once `EVERY` has passed since the last good read,
-// or `RETRY` after a failed one; a failed read keeps the last good section and says when it failed.
-// Only the status loop reads production (`fetch_json`); with no fetcher, as in a test, the section
-// the issue holds is kept as it is.
+// A count reads the figures afresh once `EVERY` has passed since the last good read, or `RETRY`
+// after a failed one; a failed read keeps the last good section and says when it failed. Only the
+// status loop reads production (`fetch_json`); with no fetcher, as in a test, the section the issue
+// holds is kept as it is.
 package cardsets
 
 import (
@@ -44,8 +44,7 @@ var (
 	Heading = "### 🃏 Which set's cards win most"
 )
 
-// API is production's server, behind jackioh.com's Worker at the site's own origin (`wrangler.jsonc`),
-// whose public card statistics are read.
+// API is production's server, behind jackioh.com's Worker (`wrangler.jsonc`).
 var API = "https://jackioh.com"
 
 // How often the figures are read, and how soon a failed read is tried again.
@@ -60,8 +59,7 @@ var (
 	MinGames = 1000
 )
 
-// Walk is the most versions, micros included, the walk back reads, so a long run of thin patches
-// costs a bounded number of calls.
+// Walk is the most versions, micros included, the walk back reads: a bounded number of calls.
 var Walk = 30
 
 // TimeoutSeconds: a sleeping Render instance takes up to a minute to wake.
@@ -70,12 +68,11 @@ var TimeoutSeconds = 120
 // OutlierZ: a card this many standard errors from 50% is listed.
 var OutlierZ = 3.0
 
-// OutliersShown is how many of them the section lists, furthest first: the status issue keeps under
-// GitHub's limit on its body (`dashboard.MAX_BODY`), and the rest are in `/api/stats/cards`.
+// OutliersShown is how many the section lists, furthest first: the status issue must stay under
+// GitHub's limit on its body (`dashboard.MAX_BODY`).
 var OutliersShown = 20
 
-// MinSample is the endpoint's sample floor (`CARD_STATS_MIN_SAMPLE`), when a response does not say
-// it.
+// MinSample is the endpoint's sample floor (`CARD_STATS_MIN_SAMPLE`), when a response omits it.
 var MinSample = 20
 
 // ErrorShown is how much of a failed read's error the section repeats.
@@ -87,19 +84,16 @@ var Version = regexp.MustCompile(`^(v\d+\.\d+\.\d+)[a-z]*\n?$`)
 
 var Failed = regexp.MustCompile(`(?m)^> ⚠️ .*\n\n`)
 
-// Fetch reads a URL's JSON. It raises (panics with) a *ReadError for what `section` catches.
+// Fetch reads a URL's JSON; it panics with a *ReadError for what `section` catches.
 type Fetch func(url string) any
 
-// ReadError is one of the Python exceptions `section` catches from a read and names in its note
-// (OSError, ValueError, LookupError, TypeError, AttributeError and their subclasses): Type is
-// type(exc).__name__ (`URLError`, `HTTPError`, `TimeoutError`, `JSONDecodeError`, `KeyError`, …)
-// and Msg is str(exc). It is py's Error, so what py's int(), float() and iteration raise in a read
-// is one too.
+// ReadError is one of the Python exceptions `section` catches from a read and names in its note:
+// Type is type(exc).__name__ (`URLError`, `HTTPError`, `KeyError`, …) and Msg is str(exc). It is
+// py's Error, so what py's int(), float() and iteration raise in a read is one too.
 type ReadError = py.Error
 
 func raise(typ, msg string) { herr.Raise(&ReadError{Type: typ, Msg: msg}) }
 
-// Card is cardsets.Card.
 type Card struct {
 	ID    string
 	Name  string
@@ -108,7 +102,6 @@ type Card struct {
 	Games int
 }
 
-// Patch is cardsets.Patch. Build it with NewPatch.
 type Patch struct {
 	// `v0.4.0`. Its figures are read at the newest of its versions production has shipped.
 	Name string
@@ -132,7 +125,6 @@ func cardsOf(cards *pyjson.Object) []*Card {
 	return out
 }
 
-// SetRow is cardsets.SetRow.
 type SetRow struct {
 	Name  string
 	Cards int
@@ -185,7 +177,6 @@ func (x *SetRow) Error() *float64 {
 	return &e
 }
 
-// URL is cardsets._url.
 func URL(base string, version string, source string) string {
 	query := "source=" + url.QueryEscape(source)
 	if version != "" {
@@ -257,7 +248,6 @@ func Read(fetch Fetch, base string /* = API */) ([]*Patch, int, string) {
 	return found, minSample, version
 }
 
-// total is each card's wins and games over every patch read.
 func total(patches []*Patch) []*Card {
 	total := pyjson.New()
 	for _, patch := range patches {
@@ -280,7 +270,6 @@ func total(patches []*Patch) []*Card {
 	return out
 }
 
-// Rows is each set over every patch read, highest pooled rate first.
 func Rows(patches []*Patch, minSample int) []*SetRow {
 	cards := total(patches)
 	sets := map[string]bool{}
@@ -343,14 +332,12 @@ func Rows(patches []*Patch, minSample int) []*SetRow {
 	return out
 }
 
-// Outlier is one of `outliers`: a card and how many standard errors it is from 50%.
 type Outlier struct {
 	Card *Card
 	Z    float64
 }
 
-// Outliers is the cards `OUTLIER_Z` or more standard errors from 50% over every patch read,
-// furthest first.
+// Outliers is the cards `OUTLIER_Z` or more standard errors from 50%, furthest first.
 func Outliers(patches []*Patch, minSample int) []Outlier {
 	var out []Outlier
 	for _, card := range total(patches) {
@@ -402,12 +389,10 @@ func when(ctx *hctx.Context) string {
 	return ctx.Now().In(clock.Zone(ctx.Cfg.Timezone)).Format("2006-01-02 15:04")
 }
 
-// Draw is the section for figures just read.
 func Draw(ctx *hctx.Context, patches []*Patch, minSample int, oldest string) string {
 	return draw(when(ctx), patches, minSample, oldest)
 }
 
-// draw is Draw with its time written (`_when`), so the tests can draw without a clock.
 func draw(when string, patches []*Patch, minSample int, oldest string) string {
 	lines := []string{Start, Heading, ""}
 	if len(patches) == 0 {
@@ -486,7 +471,6 @@ func draw(when string, patches []*Patch, minSample int, oldest string) string {
 	return strings.Join(lines, "\n")
 }
 
-// Kept is the section a count of the statistics keeps between reads, or "" (None).
 func Kept(body string) string {
 	start, end := strings.Index(body, Start), strings.Index(body, End)
 	if start < 0 || end < start {
@@ -495,7 +479,6 @@ func Kept(body string) string {
 	return body[start : end+len(End)]
 }
 
-// Due is cardsets.due.
 func Due(ctx *hctx.Context, state *pyjson.Object) bool {
 	last := state.Obj("card_sets")
 	at := time.Time{}
@@ -519,7 +502,6 @@ func noted(ctx *hctx.Context, ok bool) {
 
 // Section is the section for a count of the statistics: `old` until a read is due (or with no
 // `fetch`), else read afresh. A failed read keeps `old`, or an empty section, and says it failed.
-// An empty `old` is None.
 func Section(ctx *hctx.Context, state *pyjson.Object, old string, fetch Fetch) string {
 	if fetch == nil || (old != "" && !Due(ctx, state)) {
 		return old

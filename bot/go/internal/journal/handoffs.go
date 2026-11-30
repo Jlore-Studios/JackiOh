@@ -3,10 +3,9 @@ package journal
 // A Claude session outside the harness (Claude Code on the web, the desktop app, a cloud session a
 // person started) leaves its handoff as one comment on the issue or pull request it worked, marked
 // with config.SessionHandoffMarker and edited in place at the end of each turn (CLAUDE.md rule 14,
-// `.claude/skills/handoff/SKILL.md`, #2748 section 10). A session cannot write this branch: it may
-// push only its own. So a claim reads those comments here and puts the newest under the journal the
-// work job hands the agent (`JOURNAL_FILE`), and the bot's next run on the item reads what a
-// person's session did, as a session reads this branch's file before it starts.
+// `.claude/skills/handoff/SKILL.md`, #2748 section 10). A session cannot write this branch, so a
+// claim reads those comments here and puts the newest under the journal the work job hands the
+// agent (`JOURNAL_FILE`): the bot's next run reads what a person's session did.
 
 import (
 	"fmt"
@@ -24,8 +23,7 @@ import (
 // SessionHandoffKeep: how many sessions' handoffs a claim carries, the newest.
 var SessionHandoffKeep int = 3
 
-// SessionHandoffChars: each handoff is cut to this, its start kept (what was asked, done and left
-// come first in its shape).
+// SessionHandoffChars: each handoff is cut to this, its start kept (what was asked, done and left).
 var SessionHandoffChars int = 6000
 
 // SessionHandoffComments is how many of a thread's comments are read for them.
@@ -34,8 +32,8 @@ var SessionHandoffComments int = 300
 // SessionHandoffsHeading opens the part of the journal that holds them.
 var SessionHandoffsHeading string = "## Handoffs from Claude sessions outside the bot"
 
-// TrustedAuthor: a comment whose author `/harness` would take a command from (level 1 or more), the
-// only handoffs a run is given: anyone else's words never reach a model as notes.
+// TrustedAuthor: a comment whose author `/harness` would take a command from (level 1 or more),
+// the only handoffs a run is given: anyone else's words never reach a model as notes.
 func TrustedAuthor(tr *trust.Trust) func(*pyjson.Object) bool {
 	return func(comment *pyjson.Object) bool {
 		if tr == nil {
@@ -51,9 +49,9 @@ func TrustedAuthor(tr *trust.Trust) func(*pyjson.Object) bool {
 	}
 }
 
-// SessionHandoffs is the newest trusted session handoffs on `numbers` (the item's issue and its pull
-// request), oldest first, as a journal part, or "" when there are none or they cannot be read: a
-// handoff is a record, never a gate on a claim.
+// SessionHandoffs is the newest trusted session handoffs on `numbers` (the item's issue and its
+// pull request), oldest first, as a journal part, or "" when there are none or they cannot be read:
+// a handoff is a record, never a gate on a claim.
 func SessionHandoffs(client gh.Client, trusted func(*pyjson.Object) bool, numbers ...int) string {
 	found := []*pyjson.Object{}
 	seen := map[int]bool{}

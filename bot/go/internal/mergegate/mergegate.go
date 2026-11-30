@@ -1,20 +1,19 @@
 // Package mergegate is what a bot pull request's diff must not hold to merge itself (#2986,
-// section 1; the owner's decision of 2026-11-04, amended the same day): the paths that merge
-// themselves only on a condition, read from the files themselves, with no model.
+// section 1): the paths that merge themselves only on a condition, read from the files themselves,
+// with no model.
 //
-//   - A migration (`migration_paths`): it merges itself unless it loses data (an added line that
-//     drops a table, schema or column, runs `TRUNCATE` or `DELETE FROM`, or rewrites every row of a
-//     table, an `UPDATE … SET` with no `WHERE`, #3009) or changes who may read
-//     or write what (a policy created, altered or dropped, row-level security turned on, off or
-//     forced, a grant or a revoke, a `SECURITY DEFINER` function, the `auth` or `storage` schemas),
-//     or edits or deletes a migration `main` already has (`Migration`; the caller reads the status).
-//   - A lock (`lock_files`): it merges itself unless it gains a package name `main`'s lock lacks, a
-//     new dependency, direct or transitive (`LockPackages`). A Cargo manifest it changes must name
-//     only packages its lock holds (`CargoDependencies`): CI builds with no `--locked`, so a
-//     dependency added to a manifest and not to the lock would never meet the lock's check.
+//   - A migration (`migration_paths`) merges itself unless it loses data (an added line that drops
+//     a table, schema or column, runs `TRUNCATE` or `DELETE FROM`, or rewrites every row, an
+//     `UPDATE … SET` with no `WHERE`, #3009) or changes who may read or write what (a policy,
+//     row-level security, a grant or a revoke, a `SECURITY DEFINER` function, the `auth` or
+//     `storage` schemas), or edits or deletes a migration `main` already has (`Migration`).
+//   - A lock (`lock_files`) merges itself unless it gains a package name `main`'s lock lacks
+//     (`LockPackages`). A Cargo manifest it changes must name only packages its lock holds
+//     (`CargoDependencies`): CI builds with no `--locked`, so a dependency added to a manifest and
+//     not to the lock would never meet the lock's check.
 //
-// Every rule errs toward a person: what it cannot read, or a statement it does not know to be
-// safe, goes to one.
+// Every rule errs toward a person: what it cannot read, or a statement it does not know to be safe,
+// goes to one.
 package mergegate
 
 import (
@@ -23,25 +22,21 @@ import (
 	"strings"
 )
 
-// LossKind and AccessKind are a migration's `Finding.Kind`.
 const (
 	LossKind   = "loses data"
 	AccessKind = "changes who may read or write what"
 )
 
-// StatementChars is how much of a statement a finding quotes.
 const StatementChars = 160
 
-// Finding is the first statement of a migration that keeps it with a person, and why.
 type Finding struct {
 	Kind      string // LossKind or AccessKind
 	Statement string // the statement, its whitespace collapsed, cut to StatementChars
 }
 
 // Migration is the first statement of `sql`, a migration's whole text, that loses data or changes
-// access, or nil for none. Comments (`--` to the end of the line, `/* … */`, and `COMMENT ON`, whose
-// text is prose) are not read; string literals are, and a dollar-quoted body (`$$ … $$`, a
-// function's or a `DO` block's) is read as statements of its own, since it runs too.
+// access, or nil. Comments (`--`, `/* … */`, `COMMENT ON`) are not read; string literals are, and a
+// dollar-quoted body (`$$ … $$`) is read as statements of its own, since it runs too.
 func Migration(sql string) *Finding {
 	for _, s := range statements(sql) {
 		upper := strings.ToUpper(s.text)
@@ -85,19 +80,15 @@ var (
 	schemaRe      = regexp.MustCompile(`(?:\b|")(?:AUTH|STORAGE)"?\s*\.|\bSCHEMA\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?"?(?:AUTH|STORAGE)\b|\bSEARCH_PATH\b[^;]*\b(?:AUTH|STORAGE)\b`)
 )
 
-// SafeDrops are what a statement that starts with DROP may drop without losing data (the usual
-// drop-then-recreate): a function, a trigger, an index or a view, with or without `IF EXISTS`. A
-// policy's drop changes access (`changesAccess`). Any other kind (a table, a schema, a type or a
-// sequence, which can take columns or values with them) loses data, and so does a `CASCADE`.
+// SafeDrops are what a statement that starts with DROP may drop without losing data: a function, a
+// trigger, an index or a view, with or without `IF EXISTS`. A policy's drop changes access. Any
+// other kind (a table, a schema, a type or a sequence) loses data, and so does a `CASCADE`.
 var SafeDrops = []string{"FUNCTION", "TRIGGER", "INDEX", "VIEW", "POLICY"}
 
 // SafeAlterDrops are what `ALTER TABLE … DROP` may drop without losing data: a constraint, and a
-// column's default or `NOT NULL` (`ALTER COLUMN … DROP DEFAULT`). Anything else it drops is a
-// column (`DROP [COLUMN] [IF EXISTS] <name>`).
+// column's default or `NOT NULL`. Anything else it drops is a column.
 var SafeAlterDrops = []string{"CONSTRAINT", "DEFAULT", "NOT"}
 
-// losesData is: the upper-cased statement drops a table, schema or column, deletes or truncates
-// rows, or rewrites every row of a table (`Migration`'s rules).
 func losesData(upper string) bool {
 	if truncateRe.MatchString(upper) || deleteFromRe.MatchString(upper) || dropColumnRe.MatchString(upper) ||
 		updatesEveryRow(upper) {
@@ -105,7 +96,7 @@ func losesData(upper string) bool {
 	}
 	alter := alterTableRe.MatchString(upper)
 	if strings.HasPrefix(upper, "DROP ") && strings.Contains(" "+upper+" ", " CASCADE ") {
-		return true // it drops whatever depends on it, a column of a type or a table of a view among them
+		return true // it drops whatever depends on it
 	}
 	for _, m := range dropRe.FindAllStringSubmatch(upper, -1) {
 		what := strings.Trim(m[1], `"(,`)
@@ -123,11 +114,9 @@ func losesData(upper string) bool {
 }
 
 // updatesEveryRow is: the upper-cased statement holds an `UPDATE … SET` with no `WHERE` of its own
-// (#3009), `UPDATE … FROM` among them, which rewrites every row of its table. Its `WHERE` is the
-// first one after its `SET` at its own depth of parentheses and outside a string or a quoted name: a
-// subquery's (`SET x = (SELECT … WHERE …)`) is not, and one inside a `WITH` ends at the parenthesis
-// that closes it. An `INSERT … ON CONFLICT DO UPDATE SET` names no table, and changes only the rows
-// that conflict. An `UPDATE` written inside a string is read too: it errs toward a person.
+// (#3009), `UPDATE … FROM` among them. Its `WHERE` is the first one after its `SET` at its own
+// depth of parentheses and outside a string or quoted name; an `INSERT … ON CONFLICT DO UPDATE SET`
+// names no table. An `UPDATE` inside a string is read too: it errs toward a person.
 func updatesEveryRow(upper string) bool {
 	runes := []rune(upper)
 	for _, at := range updateSetRe.FindAllStringSubmatchIndex(upper, -1) {
@@ -146,8 +135,6 @@ func updatesEveryRow(upper string) bool {
 	return false
 }
 
-// sqlStep is the parenthesis depth and the open quote (`'` or `"`, 0 for none) after `c`: a doubled
-// quote closes and opens again, which leaves it open.
 func sqlStep(c rune, depth int, quote rune) (int, rune) {
 	switch {
 	case quote != 0:
@@ -164,9 +151,6 @@ func sqlStep(c rune, depth int, quote rune) (int, rune) {
 	return depth, quote
 }
 
-// hasWhere is: `rest`, what follows an `UPDATE`'s `SET` at parenthesis depth `depth` (in a quote
-// when `quote` is not 0), holds a `WHERE` word at that depth outside a quote before it ends (the
-// statement's end, or a parenthesis that closes below `depth`).
 func hasWhere(rest []rune, depth int, quote rune) bool {
 	level := depth
 	for i, c := range rest {
@@ -182,12 +166,10 @@ func hasWhere(rest []rune, depth int, quote rune) bool {
 	return false
 }
 
-// sqlWord is: `c` may be part of a name (a letter, a digit, `_` or `$`).
 func sqlWord(c rune) bool {
 	return c == '_' || c == '$' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
 }
 
-// changesAccess is: the upper-cased statement changes who may read or write what.
 func changesAccess(upper string) bool {
 	return policyRe.MatchString(upper) || rowSecurityRe.MatchString(upper) || grantRe.MatchString(upper) ||
 		definerRe.MatchString(upper) || schemaRe.MatchString(upper)
@@ -202,15 +184,11 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// statement is one statement of a migration: its text, comments out and whitespace collapsed, each
-// dollar-quoted string in it written `$$`, and those strings' contents (`bodies`).
 type statement struct {
 	text   string
 	bodies []string
 }
 
-// statements is `sql` without its comments, split at each `;` outside a string, a quoted name or a
-// dollar quote; empty ones are left out.
 func statements(sql string) []statement {
 	var out []statement
 	var current strings.Builder
@@ -285,8 +263,6 @@ func statements(sql string) []statement {
 	return out
 }
 
-// dollarTag is the index of the closing `$` of a dollar quote's delimiter that opens at `at`
-// (`$$`, `$tag$`), or `at` when none does there (`$1` is a parameter).
 func dollarTag(runes []rune, at int) int {
 	for j := at + 1; j < len(runes); j++ {
 		r := runes[j]
@@ -301,9 +277,8 @@ func dollarTag(runes []rune, at int) int {
 	return at
 }
 
-// LockPackages is the package names a lock holds, by its file's name: a `[[package]]`'s `name` in
-// a `Cargo.lock`, and each key of `packages:` in a `pnpm-lock.yaml` without its version. False for
-// a lock whose format it does not read.
+// LockPackages is the package names a lock holds: a `[[package]]`'s `name` in a `Cargo.lock`, and
+// each key of `packages:` in a `pnpm-lock.yaml` without its version. False for an unread format.
 func LockPackages(lockPath string, text string) ([]string, bool) {
 	switch path.Base(lockPath) {
 	case "Cargo.lock":
@@ -352,8 +327,6 @@ func pnpmPackages(text string) []string {
 	return out
 }
 
-// pnpmName is a `packages:` key's package name: `name@1.2.3`, `@scope/name@1.2.3` (lockfile 9),
-// `/name@1.2.3(peer@2)` (6) or `/name/1.2.3` (5), without the version or the peers.
 func pnpmName(key string) string {
 	key = strings.TrimPrefix(key, "/")
 	if i := strings.Index(key, "("); i > 0 {
@@ -375,9 +348,7 @@ var (
 )
 
 // CargoDependencies is the package names a Cargo manifest depends on: every key of a dependency
-// table (`[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[workspace.dependencies]`,
-// a `[target.….dependencies]`), or the table a `[dependencies.<name>]` names, each read as the
-// `package = "…"` it renames when it has one.
+// table or the table a `[dependencies.<name>]` names, each read as the `package = "…"` it renames.
 func CargoDependencies(manifest string) []string {
 	var out []string
 	table := false   // in a dependency table: each key is a dependency
@@ -441,7 +412,6 @@ func CargoDependencies(manifest string) []string {
 	return out
 }
 
-// dependencyTables are the names of Cargo's dependency tables.
 var dependencyTables = []string{"dependencies", "dev-dependencies", "build-dependencies"}
 
 func isDependencyTable(header string) bool {

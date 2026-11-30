@@ -151,20 +151,20 @@ fn r1881006_each_named_pool_is_the_kind_st3_names() {
     };
     let weapons = pool(MARKETPLACE_WEAPONS);
     let weapons: Vec<&str> = weapons.iter().map(String::as_str).collect();
-    named(&weapons, "a v3–v5 Weapon", &|id| {
+    named(&weapons, "a mk3–mk5 Weapon", &|id| {
         let def = card_def(id);
-        def.tags.contains(&Tag::Weapon) && ["v3", "v4", "v5"].iter().any(|v| def.name.ends_with(v))
+        def.tags.contains(&Tag::Weapon) && ["mk3", "mk4", "mk5"].iter().any(|mark| def.name.ends_with(mark))
     });
     assert_eq!(weapons.len(), 12);
     named(MARKETPLACE_WARP_DISRUPTORS, "a Warp Disruptor", &|id| {
         card_def(id).name.starts_with("Warp Disruptor")
     });
     assert_eq!(MARKETPLACE_WARP_DISRUPTORS.len(), 2);
-    named(MARKETPLACE_PROBE_MK1, "Scanning Probe Mk1", &|id| {
-        card_def(id).name == "Scanning Probe Mk1"
+    named(MARKETPLACE_PROBE_MK1, "Scanning Probe mk1", &|id| {
+        card_def(id).name == "Scanning Probe mk1"
     });
-    named(MARKETPLACE_PROBE_MK2, "Scanning Probe Mk2", &|id| {
-        card_def(id).name == "Scanning Probe Mk2"
+    named(MARKETPLACE_PROBE_MK2, "Scanning Probe mk2", &|id| {
+        card_def(id).name == "Scanning Probe mk2"
     });
     let drone_cores = pool(MARKETPLACE_DRONE_CORES);
     let drone_cores: Vec<&str> = drone_cores.iter().map(String::as_str).collect();

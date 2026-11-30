@@ -148,6 +148,12 @@ impl Tx<'_> {
         notifications_dispatch!(self, mark_read(profile_id, up_to, at))
     }
 
+    /// R5476000: the profiles whose feed holds a `lobbyInvite` row about `subject`, read or
+    /// not: an invitee who marked the feed read still holds the invite in their tab.
+    pub async fn notifications_invitees(&mut self, subject: &str) -> StoreResult<Vec<String>> {
+        notifications_dispatch!(self, invitees(subject))
+    }
+
     /// R4233000: marks `profile_id`'s unread rows of one of `kinds` about `subject` (by `actor`
     /// when `Some`), read at `at`: how many it marked. Opening or answering what a row is about
     /// calls this, so the bell's dot follows only news not yet dealt with. Deletes nothing, never
@@ -373,6 +379,25 @@ mod pg {
         Ok(done.rows_affected())
     }
 
+    /// R5476000: every profile whose feed holds a `lobbyInvite` about `subject`, read or
+    /// not, sorted.
+    pub async fn invitees(t: &mut PgTx<'_>, subject: &str) -> Result<Vec<String>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select distinct profile_id::text as profile_id from public.notifications
+              where kind = 'lobbyInvite' and subject is not distinct from $1::text",
+        )
+        .bind(subject)
+        .fetch_all(&mut **t)
+        .await?;
+        let mut ids: Vec<String> = rows
+            .iter()
+            .map(|row| row.try_get::<String, _>("profile_id"))
+            .collect::<Result<_, _>>()?;
+        ids.sort();
+        Ok(ids)
+    }
+
     pub async fn delete(t: &mut PgTx<'_>, profile_id: &str, ids: &[i64]) -> Result<u64, StoreError> {
         run_as(t, None).await?;
         if !is_uuid(profile_id) || ids.is_empty() {
@@ -552,6 +577,23 @@ mod fake {
             marked += 1;
         }
         Ok(marked)
+    }
+
+    /// R5476000: every profile whose feed holds a `lobbyInvite` about `subject`, read or
+    /// not, sorted.
+    pub fn invitees(f: &mut FakeTx<'_>, subject: &str) -> Result<Vec<String>, StoreError> {
+        let tables = call(f, "notifications.invitees")?;
+        let mut ids: Vec<String> = tables
+            .rows
+            .iter()
+            .filter(|row| {
+                row.kind == super::NotificationKind::LobbyInvite && row.subject.as_deref() == Some(subject)
+            })
+            .map(|row| row.profile_id.clone())
+            .collect();
+        ids.sort();
+        ids.dedup();
+        Ok(ids)
     }
 
     pub fn delete(f: &mut FakeTx<'_>, profile_id: &str, ids: &[i64]) -> Result<u64, StoreError> {

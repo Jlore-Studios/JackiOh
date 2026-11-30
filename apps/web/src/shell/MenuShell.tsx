@@ -1,4 +1,4 @@
-// The menus' shell (#3728, docs/polish/10-menus.md): one frame around every menu screen, so a player always
+// The menus' shell (#3728, https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md): one frame around every menu screen, so a player always
 // knows where they are, where everything else is, and what is waiting on them.
 //
 // - R3728000: every path in `paths` but a board's (`isBoardPath`), the series screen (a game's flow) and the dev

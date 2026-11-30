@@ -19,9 +19,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
 
-// ------------------------------------------------------------------ endings
-
-// Commit what the worktree holds, so the deliver job can keep it.
 func (x *Worker) saveWip(reason string) {
 	if x.Wt == nil {
 		return
@@ -34,7 +31,6 @@ func (x *Worker) saveWip(reason string) {
 	})
 }
 
-// Interrupted is work.Worker._interrupted.
 func (x *Worker) Interrupted(stop *Interrupt) {
 	x.holdSignals()
 	x.Step("stop", py.SliceTo(stop.Reason, 300), pyjson.New("kind", stop.Kind))
@@ -50,10 +46,8 @@ func (x *Worker) Interrupted(stop *Interrupt) {
 	x.finish()
 }
 
-// Record the branch's head and bundle what it has beyond where it started.
-//
-// An approved change is bundled exactly as the reviewer saw it: a commit that appeared
-// after the review (a process the model left behind, say) is dropped.
+// Record the branch's head and bundle what it has beyond where it started. An approved change is bundled
+// exactly as the reviewer saw it: a commit that appeared after the review is dropped.
 func (x *Worker) finish() {
 	if x.Wt == nil {
 		return
@@ -71,8 +65,6 @@ func (x *Worker) finish() {
 	}
 }
 
-// The branch's head, what it changed, and a bundle of what it has beyond where it
-// started, in the result: at the run's end (`_finish`) and at each checkpoint.
 func (x *Worker) recordHead() {
 	head := x.Wt.Head()
 	x.Result.Set("head", head)
@@ -80,8 +72,6 @@ func (x *Worker) recordHead() {
 	x.Result.Set("diffstat", py.SliceFrom(x.Wt.Diffstat(x.BaseRef, "HEAD"), -4000))
 	bundle := filepath.Join(x.OutDir, "branch.bundle")
 	if head != x.StartSHA {
-		// Python's `[s for s in {base_sha, start_sha} if s]`: a set, whose order is the string
-		// hash's (random per process); git takes the excluded commits in any order.
 		var exclude []string
 		for _, s := range []string{x.BaseSHA, x.StartSHA} {
 			if s != "" && !contains(exclude, s) {
@@ -91,13 +81,10 @@ func (x *Worker) recordHead() {
 		x.Wt.Bundle(bundle, py.Str(x.planItem("branch")), exclude)
 		x.Result.Set("bundle", filepath.Base(bundle))
 	} else {
-		// Back where it started (a guard put the change back): a checkpoint's bundle is stale.
 		x.Result.Pop("bundle")
 		unlinkMissingOK(bundle)
 	}
 }
-
-// ------------------------------------------------------------------ suggestions
 
 func (x *Worker) suggest() {
 	count := x.Plan.Get("count")
@@ -143,14 +130,13 @@ func (x *Worker) suggest() {
 	x.Result.Set("suggestions", suggestions)
 }
 
-// JudgeAttempts is how many fresh judge calls a run makes for the suggestions still unanswered: the
-// first for all of them, then one more for those it gave no word on (#5104).
+// JudgeAttempts is how many fresh judge calls a run makes for the suggestions still unanswered: the first for
+// all of them, then one more for those it gave no word on (#5104).
 var JudgeAttempts = 2
 
-// rejudge judges the open suggestions an earlier survey's judge never answered (the plan's
-// `rejudge`, `plan.Unjudged`), before this survey's own work can spend the run or the cap it needs,
-// and keeps its word in the result as `rejudged`, one entry an issue, for delivery to put on each
-// (`deliver.Deliverer.applyRejudged`). An interrupt later in the run leaves the entries in place.
+// rejudge judges the open suggestions an earlier survey's judge never answered (the plan's `rejudge`,
+// `plan.Unjudged`), before this survey's own work can spend the run or the cap, and keeps its word in the
+// result as `rejudged`, one entry an issue, for delivery to put on each (`deliver.Deliverer.applyRejudged`).
 func (x *Worker) rejudge(cwd string) {
 	leftovers := pyjson.Objs(x.Plan.Get("rejudge"))
 	if len(leftovers) == 0 {
@@ -173,15 +159,13 @@ func (x *Worker) rejudge(cwd string) {
 	x.Result.Set("rejudged", out)
 }
 
-// judge is a survey's second look at its suggestions (`suggestions.auto_approve`,
-// `prompts/judge.md`): a fresh call that argues against each one, reading it against the latest
-// decisions people made on suggestions and the open issues and pull requests the survey read
-// (`existing`, so it sees work already in flight, #5104), and says, of each, whether it would
-// approve it. Its word, by each suggestion's number from 1; none when auto-approval is off or there
-// is nothing to judge. A call that answers only some of them is followed by a fresh one for the rest,
-// up to `JudgeAttempts` calls, and each way a call can fail leaves a step saying which. The
-// suggestions matter more than the judge's word on them, so one still unanswered opens with none,
-// and a later survey judges it again (`plan.Unjudged`).
+// judge is a survey's second look at its suggestions (`suggestions.auto_approve`, `prompts/judge.md`): a fresh
+// call that argues against each one, reading it against the latest decisions people made on suggestions and
+// the open issues and pull requests the survey read (`existing`, #5104), and says, of each, whether it would
+// approve it. Its word, by each suggestion's number from 1; none when auto-approval is off or there is nothing
+// to judge. A call that answers only some of them is followed by a fresh one for the rest, up to
+// `JudgeAttempts` calls. The suggestions matter more than the judge's word, so one still unanswered opens with
+// none, and a later survey judges it again (`plan.Unjudged`).
 func (x *Worker) judge(found []*verdicts.Suggestion, cwd string) map[int]*verdicts.Judgement {
 	judged := map[int]*verdicts.Judgement{}
 	if !x.Cfg.AutoApprove.Enabled || len(found) == 0 {
@@ -214,8 +198,6 @@ func (x *Worker) judge(found []*verdicts.Suggestion, cwd string) map[int]*verdic
 	return judged
 }
 
-// judgeOnce is one fresh judge call on `found`, its word by their numbers from 1. A call that is
-// refused, fails or times out answers none, with a step saying why.
 func (x *Worker) judgeOnce(found []*verdicts.Suggestion, cwd string, attempt int) map[int]*verdicts.Judgement {
 	judged := map[int]*verdicts.Judgement{}
 	var listed []string
@@ -259,9 +241,8 @@ func (x *Worker) judgeOnce(found []*verdicts.Suggestion, cwd string, attempt int
 	return judged
 }
 
-// SurveyArea is the survey prompt's `$area` (#4026): the one part of the repository the survey
-// keeps to while others survey the rest, or the whole of it for a survey with no area (a plan
-// from before #4026, or no `suggestions.areas`).
+// SurveyArea is the survey prompt's `$area` (#4026): the one part of the repository the survey keeps to while
+// others survey the rest, or the whole of it for a survey with no area.
 func SurveyArea(planned *pyjson.Object) string {
 	id, focus := planned.Str("area"), planned.Str("area_focus")
 	if id == "" || focus == "" {
@@ -274,7 +255,7 @@ func SurveyArea(planned *pyjson.Object) string {
 }
 
 // ClassPriorities is every suggestion class and the priority it opens with, in pickup order
-// (`PRIORITY_TIERS`: a class with no priority comes before one with `low`), for `suggest.md`.
+// (`PRIORITY_TIERS`), for `suggest.md`.
 func ClassPriorities(priorities map[string]string) string {
 	tier := func(k string) int {
 		label := "priority:None" // f"priority:{priorities.get(k)}" of a class with none
@@ -296,7 +277,6 @@ func ClassPriorities(priorities map[string]string) string {
 	return strings.Join(lines, "\n")
 }
 
-// priorityTier is `PRIORITY_TIERS.get(label, NO_PRIORITY)`.
 func priorityTier(label string) int {
 	if n, ok := queue.PriorityTiers[label]; ok {
 		return n
@@ -304,7 +284,6 @@ func priorityTier(label string) int {
 	return queue.NoPriority
 }
 
-// finding is work._finding: a Finding, or one from its dict (a missing field defaulted).
 func finding(raw any) *verdicts.Finding {
 	if f, ok := raw.(*verdicts.Finding); ok {
 		return f

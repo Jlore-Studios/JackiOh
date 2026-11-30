@@ -6,44 +6,31 @@
 // The same conventions hold in internal/testsupport:
 //
 //   - Python's keyword arguments with defaults are one trailing options struct, whose zero fields
-//     are the Python defaults; it may be left out:
-//     gh.AddIssue(7), gh.AddIssue(7, fakes.Issue{Labels: []string{config.LabelBuild}}),
-//     gh.AddPull(9, "bot/issue-7", fakes.Pull{SHA: "s1"}),
-//     gh.AddComment(7, "Go.", fakes.Comment{User: fakes.Stranger, Association: "NONE"}).
-//     A zero field cannot ask for "" where the default is not empty (an issue's title and body, a
-//     pull request's title and sha, a comment's association and time): set it on the dict the
-//     method returns, gh.AddIssue(7).Set("body", "").
-//   - A trailing positional argument with a default is variadic: fakes.MakeOrigin(root) or
-//     fakes.MakeOrigin(root, files); fakes.PushBranch(origin, root, branch, files) or
-//     fakes.PushBranch(origin, root, branch, files, "dev").
+//     are the Python defaults; it may be left out: gh.AddIssue(7),
+//     gh.AddIssue(7, fakes.Issue{Labels: []string{config.LabelBuild}}). A zero field cannot ask for
+//     "" where the default is not empty (an issue's title and body, a pull request's title and
+//     sha, a comment's association and time): set it on the dict the method returns,
+//     gh.AddIssue(7).Set("body", "").
+//   - A trailing positional argument with a default is variadic: fakes.MakeOrigin(root, files).
 //   - FakeGitHub's gh.Client methods take every argument, as the interface does.
-//   - A method replaced on the instance (`gh.put_file = put`, or mock.patch.object(gh,
-//     "list_pulls", ...)) is a func set in gh.Patch (gh.Patch.PutFile = put); nil puts the fake's
-//     own back. A replacement that calls on to the fake's own method calls gh.Own().PutFile(...).
-//     Every other caller (the harness through ctx.GH, the state store, the fake's own methods,
-//     as Python's `self.get_issue` does) goes through the replacement.
+//   - A method replaced on the instance (`gh.put_file = put`) is a func set in gh.Patch
+//     (gh.Patch.PutFile = put); nil puts the fake's own back. A replacement that calls on to the
+//     fake's own method calls gh.Own().PutFile(...).
 //
 // # What the fields hold
 //
 // Each field is the Python attribute of the same name, in a Go type that keeps what a test or the
-// fake can observe:
-//
-//   - JSON (an issue, a comment, a run, a label, a job) is a *pyjson.Object, a list of it a
-//     []*pyjson.Object; a list inside JSON is a []any.
-//   - A dict whose order shows (the fake or a test walks it) keeps its order: a *Dict when keyed by
-//     number (Threads, Comments, Reviews, ReviewComments), a *pyjson.Object when keyed by text
-//     (Labels, Runs, RepoSettings). A dict only ever looked up is a Go map (Jobs, Artifacts,
-//     AutoMerge, …).
-//   - A set is a map[T]bool; nil stands for None where the Python allows it (BranchChecks).
-//   - A tuple is a [2]string (Files' keys and values, CreatedBranches) or a small struct
-//     (Reaction, ReviewRequest, Dispatch).
-//   - An attribute fakes.py reads with getattr or creates on first use (commits,
-//     created_branches, deleted_branches) is a field that starts nil.
-//   - A list the fake returns is never nil, as a Python list is never None.
+// fake can observe: JSON is a *pyjson.Object (a list of it a []*pyjson.Object; a list inside JSON
+// a []any); a dict whose order shows is a *Dict when keyed by number (Threads, Comments, Reviews,
+// ReviewComments) or a *pyjson.Object when keyed by text (Labels, Runs, RepoSettings); a dict only
+// ever looked up is a Go map; a set is a map[T]bool, nil standing for None where the Python allows
+// it (BranchChecks); a tuple is a [2]string or a small struct; an attribute fakes.py creates on
+// first use (commits, created_branches, deleted_branches) starts nil; a list the fake returns is
+// never nil.
 //
 // Where fakes.py raises, the fake panics with the same: a *herr.GitHubError with the same message
-// and status where GitHub would refuse, a *PyError (KeyError, StopIteration, AttributeError, …)
-// where Python itself would raise.
+// and status where GitHub would refuse, a *PyError (KeyError, StopIteration, …) where Python
+// itself would raise.
 package fakes
 
 import (
@@ -60,19 +47,15 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// Repo = "jgoetzmann/JackiOh"
 var Repo = "jgoetzmann/JackiOh"
 
-// Bot = {"login": "jgoetzmann-bot", "id": 324324626}
 var Bot = pyjson.New("login", "jgoetzmann-bot", "id", 324324626)
 
-// Operator = {"login": "jgoetzmann", "id": 95732896}
 var Operator = pyjson.New("login", "jgoetzmann", "id", 95732896)
 
-// Stranger = {"login": "someone-else", "id": 5}
 var Stranger = pyjson.New("login", "someone-else", "id", 5)
 
-// The subset of `harness.gh.GitHub` the harness calls, kept in memory.
+// FakeGitHub is the subset of `harness.gh.GitHub` the harness calls, kept in memory.
 type FakeGitHub struct {
 	Repo           string
 	Threads        *Dict[int, *pyjson.Object]
@@ -80,26 +63,23 @@ type FakeGitHub struct {
 	Reviews        *Dict[int, []*pyjson.Object]
 	ReviewComments *Dict[int, []*pyjson.Object]
 	Labels         *pyjson.Object
-	// (ref, path) → (text, blob sha).
-	Files      map[[2]string][2]string
-	Branches   map[string]bool
-	Dispatches []Dispatch
-	Pinned     []string
-	Runs       *pyjson.Object
-	Jobs       map[string][]*pyjson.Object
-	// A run's uploads, by run id, and each upload's zip, by its id.
+	Files          map[[2]string][2]string
+	Branches       map[string]bool
+	Dispatches     []Dispatch
+	Pinned         []string
+	Runs           *pyjson.Object
+	Jobs           map[string][]*pyjson.Object
 	Artifacts      map[string][]*pyjson.Object
 	ArtifactZips   map[int][]byte
 	Reruns         []any
-	Cancels        []any // the runs cancelled, by id (#2948)
-	FullReruns     []any // the runs run again in full, by id (#2948)
+	Cancels        []any
+	FullReruns     []any
 	Reacted        []Reaction
 	AutoMerge      map[string]string
 	AutoMergeHeads map[string]string
 	// Pull requests in `main`'s merge queue, by node id (`queue.hold_merge`).
 	MergeQueue map[string]bool
-	// The queue's order, by node id, the first first (`GitHub.QueueOrder`): one queued and not
-	// named here comes after these, by node id.
+	// The queue's order, by node id (`GitHub.QueueOrder`); one queued and not named comes after.
 	MergeQueueOrder []string
 	// How the queue last took a pull request out, by node id (`GitHub.queue_removal`).
 	QueueRemovals map[string]map[string]string
@@ -107,51 +87,42 @@ type FakeGitHub struct {
 	// The merge commit title asked for, by pull request node id.
 	MergeTitles       map[string]string
 	AutoMergeError    string
-	Protection        *pyjson.Object  // None: nil
-	BranchChecks      map[string]bool // None: nil
+	Protection        *pyjson.Object // None: nil
+	BranchChecks      map[string]bool
 	ReviewRequests    []ReviewRequest
 	RepoSettings      *pyjson.Object
 	ConflictsToInject int
 	DryRun            bool
 
-	// What fakes.py reads with getattr(self, "commits", []): a test sets it.
-	Commits []*pyjson.Object
-	// What create_branch and delete_branch record, from the first call.
-	CreatedBranches [][2]string // (branch, sha)
+	Commits         []*pyjson.Object
+	CreatedBranches [][2]string
 	DeletedBranches []string
 
-	// Methods a test replaced on this instance; nil is the fake's own (see the package doc).
 	Patch Patches
 
-	ids  int // itertools.count(1000)
-	shas int // itertools.count(1)
+	ids  int
+	shas int
 
-	// What each run's jobs wait on for a reviewer, by run id, and the approvals given
-	// (`GitHub.pending_deployments`, the runner gate).
 	Pending   map[string][]*pyjson.Object
 	Approvals []Approval
 }
 
-// Dispatch is one entry of `dispatches`: {"workflow", "ref", "inputs"}.
 type Dispatch struct {
 	Workflow string
 	Ref      string
 	Inputs   map[string]string
 }
 
-// Reaction is one entry of `reacted`: (comment id, content).
 type Reaction struct {
 	ID      int
 	Content string
 }
 
-// ReviewRequest is one entry of `review_requests`: (number, logins).
 type ReviewRequest struct {
 	Number int
 	Logins []string
 }
 
-// NewFakeGitHub is FakeGitHub(). Its repo is Repo; a test that wants another sets gh.Repo.
 func NewFakeGitHub() *FakeGitHub {
 	return &FakeGitHub{
 		Repo:           Repo,
@@ -189,11 +160,9 @@ func NewFakeGitHub() *FakeGitHub {
 
 var _ gh.Client = (*FakeGitHub)(nil)
 
-// Own is the fake's own methods, fakes.py's, past any replacement in Patch: what a replacement
-// calls to go on to the real thing (Python's `real_put = gh.put_file` taken before the patch).
+// Own is the fake's own methods, past any replacement in Patch.
 type Own FakeGitHub
 
-// Own is the fake's own methods (see the type).
 func (c *FakeGitHub) Own() *Own { return (*Own)(c) }
 
 func (o *Own) self() *FakeGitHub { return (*FakeGitHub)(o) }
@@ -210,35 +179,29 @@ func (c *FakeGitHub) nextSHA() string {
 	return fmt.Sprintf("sha%d", n)
 }
 
-// ---------------------------------------------------------------------------- building the world
-
-// Issue is AddIssue's keyword arguments; a zero field is the default.
 type Issue struct {
-	Title  string         // = "An issue"
-	Body   string         // = "Do the thing."
-	Labels []string       // = ()
-	User   *pyjson.Object // = None: Operator
-	State  string         // = "open"
+	Title  string   // = "An issue"
+	Body   string   // = "Do the thing."
+	Labels []string // = ()
+	User   *pyjson.Object
+	State  string // = "open"
 }
 
-// Pull is AddPull's keyword arguments; a zero field is the default.
 type Pull struct {
-	Title  string         // = "A pull request"
-	Body   string         // = ""
-	Labels []string       // = ()
-	SHA    string         // = "abc"
-	Fork   bool           // = False
-	User   *pyjson.Object // = None: Operator
+	Title  string   // = "A pull request"
+	Body   string   // = ""
+	Labels []string // = ()
+	SHA    string   // = "abc"
+	Fork   bool     // = False
+	User   *pyjson.Object
 }
 
-// Comment is AddComment's and AddReviewComment's keyword arguments; a zero field is the default.
 type Comment struct {
-	User        *pyjson.Object // = None: Operator
-	Association string         // = "OWNER"
-	CreatedAt   string         // = "2026-09-20T00:00:00Z"
+	User        *pyjson.Object
+	Association string // = "OWNER"
+	CreatedAt   string // = "2026-09-20T00:00:00Z"
 }
 
-// AddIssue puts an issue in the world and returns it (the thread itself, not a copy).
 func (c *FakeGitHub) AddIssue(number int, opts ...Issue) *pyjson.Object {
 	o := one(opts, "AddIssue")
 	return c.addIssue(number, orDefault(o.Title, "An issue"), orDefault(o.Body, "Do the thing."),
@@ -262,7 +225,6 @@ func (c *FakeGitHub) addIssue(number int, title, body string, labels []string, u
 	return thread
 }
 
-// AddPull puts a pull request from `branch` in the world and returns it (the thread itself).
 func (c *FakeGitHub) AddPull(number int, branch string, opts ...Pull) *pyjson.Object {
 	o := one(opts, "AddPull")
 	return c.addPull(number, branch, orDefault(o.Title, "A pull request"), o.Body, o.Labels,
@@ -290,7 +252,6 @@ func (c *FakeGitHub) addPull(number int, branch, title, body string, labels []st
 	return thread
 }
 
-// AddComment puts a conversation comment on `number` and returns it (the comment itself).
 func (c *FakeGitHub) AddComment(number int, body string, opts ...Comment) *pyjson.Object {
 	o := one(opts, "AddComment")
 	comment := pyjson.New(
@@ -303,7 +264,6 @@ func (c *FakeGitHub) AddComment(number int, body string, opts ...Comment) *pyjso
 	return comment
 }
 
-// AddReviewComment puts a line comment on pull request `number` and returns it.
 func (c *FakeGitHub) AddReviewComment(number int, body string, opts ...Comment) *pyjson.Object {
 	o := one(opts, "AddReviewComment")
 	comment := pyjson.New(
@@ -317,7 +277,6 @@ func (c *FakeGitHub) AddReviewComment(number int, body string, opts ...Comment) 
 	return comment
 }
 
-// LabelNames is the names of the labels on `number`.
 func (c *FakeGitHub) LabelNames(number int) map[string]bool {
 	names := map[string]bool{}
 	for _, label := range pyjson.List(item(c.Threads.Item(number), "labels")) {
@@ -326,7 +285,6 @@ func (c *FakeGitHub) LabelNames(number int) map[string]bool {
 	return names
 }
 
-// BotComments is the bodies of the bot's comments on `number`, in order.
 func (c *FakeGitHub) BotComments(number int) []string {
 	out := []string{}
 	for _, comment := range c.Comments.Get(number) {
@@ -337,8 +295,6 @@ func (c *FakeGitHub) BotComments(number int) []string {
 	}
 	return out
 }
-
-// ---------------------------------------------------------------------------- issues
 
 func (o *Own) GetIssue(number int) *pyjson.Object {
 	thread, ok := o.Threads.Lookup(number)
@@ -385,7 +341,6 @@ func (o *Own) ListIssues(labels string, state string, limit int, assignee string
 	return head(found, limit)
 }
 
-// Block links `blockers` as GitHub issue dependencies blocking `number`.
 func (c *FakeGitHub) Block(number int, blockers ...int) {
 	c.Blockers[number] = append(c.Blockers[number], blockers...)
 	open := 0
@@ -516,7 +471,6 @@ func (o *Own) ListRepoReviewComments(since string, limit int) []*pyjson.Object {
 	return deepList(head(commentsSince(o.ReviewComments, since), limit))
 }
 
-// commentsSince is `[c for items in d.values() for c in items if c.get("created_at", "") >= since]`.
 func commentsSince(d *Dict[int, []*pyjson.Object], since string) []*pyjson.Object {
 	found := []*pyjson.Object{}
 	for _, items := range d.Values() {
@@ -669,8 +623,6 @@ func (o *Own) SyncLabel(name string, color string, description string) string {
 	return "updated"
 }
 
-// ---------------------------------------------------------------------------- pull requests
-
 func (o *Own) GetPull(number int) *pyjson.Object {
 	thread := o.self().GetIssue(number)
 	if !thread.Has("pull_request") {
@@ -713,8 +665,6 @@ func (o *Own) ListReviewComments(number int) []*pyjson.Object {
 	return deepList(o.ReviewComments.Get(number))
 }
 
-// pullByNode is `next(t for t in self.threads.values() if t.get("node_id") == node_id)`: a
-// StopIteration when there is none.
 func (c *FakeGitHub) pullByNode(nodeID string) *pyjson.Object {
 	for _, thread := range c.Threads.Values() {
 		if pyjson.Equal(thread.Get("node_id"), nodeID) {
@@ -796,10 +746,7 @@ func (o *Own) MergePull(number int, method string, title string) *pyjson.Object 
 	return pyjson.New("merged", true)
 }
 
-// ---------------------------------------------------------------------------- contents
-
-// GetFile is `(text, sha)`, or ("", "") where fakes.py answers (None, None): gh.Client's
-// signature has no None, so a missing file reads as an empty sha.
+// GetFile is `(text, sha)`; a missing file reads as an empty sha (fakes.py answers (None, None)).
 func (o *Own) GetFile(path string, ref string) (string, string) {
 	if found, ok := o.Files[[2]string{ref, path}]; ok {
 		return found[0], found[1]
@@ -807,7 +754,7 @@ func (o *Own) GetFile(path string, ref string) (string, string) {
 	return "", ""
 }
 
-// PutFile refuses a stale `sha` as GitHub does; "" is fakes.py's None (a new file).
+// PutFile refuses a stale `sha` as GitHub does; "" is a new file.
 func (o *Own) PutFile(path string, text string, branch string, sha string, message string) {
 	if !o.Branches[branch] {
 		panic(githubError(fmt.Sprintf("no branch %s", branch), 404))
@@ -825,7 +772,6 @@ func (o *Own) PutFile(path string, text string, branch string, sha string, messa
 		o.Files[key] = [2]string{pyjson.Dumps(other), o.self().nextSHA()}
 		panic(githubError("conflict", 409))
 	}
-	// (current[1] if current else None) != (sha or None)
 	if exists && (sha == "" || current[1] != sha) || !exists && sha != "" {
 		panic(githubError("sha mismatch", 409))
 	}
@@ -862,7 +808,6 @@ func (o *Own) DeleteFile(path string, branch string, sha string, message string)
 	delete(o.Files, key)
 }
 
-// BranchSHA is "" where fakes.py answers None.
 func (o *Own) BranchSHA(branch string) string {
 	if o.Branches[branch] {
 		return "head-of-" + branch
@@ -870,9 +815,7 @@ func (o *Own) BranchSHA(branch string) string {
 	return ""
 }
 
-// CreateOrphanBranch writes `extra` and then `path` (`{**extra, path: text}`), each with the next
-// sha. gh.Client's `extra` is a Go map, which has none of the dict's order, so its files are
-// written in sorted order.
+// CreateOrphanBranch writes `extra` (in sorted order) and then `path`, each with the next sha.
 func (o *Own) CreateOrphanBranch(branch string, path string, text string, message string, extra map[string]string) {
 	o.Branches[branch] = true
 	names := slices.Sorted(maps.Keys(extra))
@@ -901,8 +844,6 @@ func (o *Own) DeleteBranch(branch string) {
 	o.DeletedBranches = append(slices.Clone(o.DeletedBranches), branch)
 }
 
-// ---------------------------------------------------------------------------- actions
-
 func (o *Own) DispatchWorkflow(workflow string, ref string, inputs map[string]string) {
 	copied := map[string]string{}
 	maps.Copy(copied, inputs)
@@ -930,7 +871,6 @@ func (o *Own) ListRuns(workflow string, status string, limit int, cached bool) [
 
 func (o *Own) RerunFailedJobs(runID any) { o.Reruns = append(o.Reruns, runID) }
 
-// Approval is one approval of a run's waiting jobs (`ApproveDeployments`).
 type Approval struct {
 	Run          string
 	Environments []any
@@ -941,8 +881,8 @@ func (o *Own) PendingDeployments(runID any) []*pyjson.Object {
 	return deepList(o.Pending[py.Str(runID)])
 }
 
-// ApproveDeployments records the approval and starts the run, as GitHub does: it is no longer
-// waiting. GitHub refuses a run with nothing waiting.
+// ApproveDeployments records the approval and starts the run: it is no longer waiting. GitHub
+// refuses a run with nothing waiting.
 func (o *Own) ApproveDeployments(runID any, environmentIDs []any, comment string) {
 	key := py.Str(runID)
 	if len(o.Pending[key]) == 0 {
@@ -955,8 +895,8 @@ func (o *Own) ApproveDeployments(runID any, environmentIDs []any, comment string
 	}
 }
 
-// CancelRun records the cancel, and ends the run as cancelled (its jobs still going too), as
-// GitHub does within seconds; GitHub refuses one that had ended.
+// CancelRun records the cancel and ends the run as cancelled, as GitHub does within seconds;
+// GitHub refuses one that had ended.
 func (o *Own) CancelRun(runID any) {
 	key := py.Str(runID)
 	if run, ok := o.Runs.Get(key).(*pyjson.Object); ok {
@@ -973,7 +913,6 @@ func (o *Own) CancelRun(runID any) {
 	o.Cancels = append(o.Cancels, runID)
 }
 
-// RerunRun records the full re-run.
 func (o *Own) RerunRun(runID any) { o.FullReruns = append(o.FullReruns, runID) }
 
 func (o *Own) ListRepoRuns(status string, limit int, cached bool) []*pyjson.Object {
@@ -1008,8 +947,6 @@ func (o *Own) DownloadArtifact(artifactID any) []byte {
 
 func (o *Own) CheckRuns(sha string) []*pyjson.Object { return []*pyjson.Object{} }
 
-// ---------------------------------------------------------------------------- settings
-
 func (o *Own) RepoInfo() *pyjson.Object { return o.RepoSettings.Copy() }
 
 func (o *Own) Viewer() *pyjson.Object { return Bot.Copy() }
@@ -1023,10 +960,7 @@ func (o *Own) UpdateRepo(fields *pyjson.Object) *pyjson.Object {
 	return o.RepoSettings.Copy()
 }
 
-// ---------------------------------------------------------------------------- not in fakes.py
-
-// The gh.Client methods fakes.py does not define: Python's AttributeError, unless a test set one
-// in Patch.
+// The gh.Client methods fakes.py does not define: Python's AttributeError.
 
 func (o *Own) URL(path string) string { panic(notFaked("URL")) }
 
@@ -1046,11 +980,8 @@ func notFaked(method string) *PyError {
 	return &PyError{Type: "AttributeError", Msg: fmt.Sprintf("FakeGitHub: %s not faked", method)}
 }
 
-// ---------------------------------------------------------------------------- Python's semantics
-
 func githubError(msg string, status int) error { return &herr.GitHubError{Msg: msg, Status: status} }
 
-// one is the options struct a method was given, or the zero one (every default).
 func one[T any](given []T, method string) T {
 	var zero T
 	switch len(given) {
@@ -1069,7 +1000,6 @@ func orDefault(s, def string) string {
 	return s
 }
 
-// userOr is `user or OPERATOR`.
 func userOr(user *pyjson.Object) *pyjson.Object {
 	if user.Len() == 0 {
 		return Operator
@@ -1077,7 +1007,6 @@ func userOr(user *pyjson.Object) *pyjson.Object {
 	return user
 }
 
-// item is d[key]: a KeyError when the key is absent.
 func item(o *pyjson.Object, key string) any {
 	v, ok := o.Lookup(key)
 	if !ok {
@@ -1086,13 +1015,11 @@ func item(o *pyjson.Object, key string) any {
 	return v
 }
 
-// isNone is `v is None`.
 func isNone(v any) bool {
 	o, isObject := v.(*pyjson.Object)
 	return v == nil || isObject && o == nil
 }
 
-// head is xs[:n].
 func head[T any](xs []T, n int) []T {
 	if n < 0 {
 		n = max(len(xs)+n, 0)
@@ -1114,7 +1041,6 @@ func deepList(xs []*pyjson.Object) []*pyjson.Object {
 	return out
 }
 
-// runs is runs.values(), in order.
 func runs(d *pyjson.Object) []*pyjson.Object {
 	out := []*pyjson.Object{}
 	d.Items(func(_ string, v any) bool {
@@ -1124,7 +1050,6 @@ func runs(d *pyjson.Object) []*pyjson.Object {
 	return out
 }
 
-// nextNumber is max(self.threads, default=0) + 1.
 func (c *FakeGitHub) nextNumber() int {
 	numbers := c.Threads.Keys()
 	if len(numbers) == 0 {
@@ -1133,7 +1058,6 @@ func (c *FakeGitHub) nextNumber() int {
 	return slices.Max(numbers) + 1
 }
 
-// loadsObject is json.loads(text) where the caller goes on to treat it as a dict.
 func loadsObject(text string) *pyjson.Object {
 	v, err := pyjson.LoadsString(text)
 	if err != nil {
@@ -1146,7 +1070,6 @@ func loadsObject(text string) *pyjson.Object {
 	return o
 }
 
-// pyInt is int(v).
 func pyInt(v any) int {
 	if b, ok := v.(bool); ok {
 		if b {

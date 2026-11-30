@@ -6,10 +6,10 @@
 //! a Cleave splash's kill frees none. Each board is played out through `reduce` in the order the walk reads
 //! it, and the hero damage the engine deals is the read. `GREEDY_EVAL` reads every board as before.
 //!
-//! The cards: Mr. Vanilla (Core #8) 4/4, Archivist (Core #30) 4/5, Tommy Tempo (Classic+ #26) 3/3 Taunt,
-//! Tmack Trav (Stinkyscape #94) 7/7 Rush Frenzy, Silly Silas (Core #52) 7/7, Zoomerbin Oomen (Core #67) 1/2
-//! and Thorium Wall (S+ #65) 0/10 Taunt; Overdrive Projector (S+ #62), awake in p2's backrow, gives every
-//! Unit on both sides Rush and Windfury.
+//! The cards: Mr. Vanilla (Core #8) 4/4, Archivist (Core #30) 4/5, a 3/3 Taunt stand-in called Tommy
+//! (Tommy Tempo's numbers until issue #5482), Tmack Trav (Stinkyscape #94) 7/7 Rush Frenzy, Silly Silas
+//! (Core #52) 7/7, Zoomerbin Oomen (Core #67) 1/2 and Thorium Wall (S+ #65) 0/10 Taunt; Overdrive Projector
+//! (S+ #62), awake in p2's backrow, gives every Unit on both sides Rush and Windfury.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -20,8 +20,8 @@ use super::support::{AI, HUMAN, act, register_cards, unit};
 const VANILLA: &str = "core-008";
 /// Archivist, 4/5.
 const ARCHIVIST: &str = "core-030";
-/// Tommy Tempo, 3/3 Taunt.
-const TOMMY: &str = "classicplus-026";
+/// A 3/3 Taunt, as Tommy Tempo was until issue #5482 made it a 2/2 (#3486: a stand-in keeps its numbers).
+const TOMMY: &str = "stand-in (3) 3/3 Taunt";
 /// Tmack Trav, 7/7 Rush Frenzy.
 const TMACK: &str = "stinkyscape-094";
 /// Silly Silas, 7/7.

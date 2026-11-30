@@ -55,7 +55,7 @@ use crate::notifications::store::NotificationKind;
 use crate::notifications::{Notice, mark_subject, notify};
 use crate::seats::Taken;
 use crate::social::friends::are_friends;
-use crate::social::live::{nudge_lobby, send_lobby_invite};
+use crate::social::live::{nudge_lobby, push_social, send_lobby_invite, send_lobby_invite_gone};
 use crate::social::presence::{Standing, standings};
 use crate::social::{PlayerRef, no_content, not_found};
 use jackioh_engine::config::Difficulty;
@@ -408,6 +408,32 @@ async fn write(app: &App, read: &Lobby, next: Lobby, also: &[&str]) -> Result<Lo
     Ok(next)
 }
 
+/// R5476000: every profile whose feed holds a `lobbyInvite` for `code` and who is not in
+/// `members` is told the invite is gone, with their social frame after it so the bell's dot
+/// follows the count. Runs after the lobby closed or its game started, on the success path only;
+/// a failure is logged and never fails the caller, as `mark_subject` behaves.
+async fn tell_invite_gone(app: &App, code: &str, members: &[&str]) {
+    let invitees = match one_tx!(app.db, |t| t.notifications_invitees(code).await?) {
+        Ok(invitees) => invitees,
+        Err(error) => {
+            tracing::warn!(event = "lobby.invite_gone_failed", code = %code, message = %error);
+            return;
+        }
+    };
+    let ids: Vec<&str> = invitees
+        .iter()
+        .map(String::as_str)
+        .filter(|id| !members.contains(id))
+        .collect();
+    if ids.is_empty() {
+        return;
+    }
+    for id in &ids {
+        send_lobby_invite_gone(app, id, code);
+    }
+    push_social(app, &ids).await;
+}
+
 /// R3730000: every member of `lobbies`, and `also`, is told the lobby changed.
 pub(crate) fn tell(app: &App, lobbies: &[&Lobby], also: &[&str]) {
     let mut ids: Vec<&str> = lobbies.iter().flat_map(|lobby| members(lobby)).collect();
@@ -710,6 +736,7 @@ pub async fn leave(app: &Arc<App>, req: Req) -> ApiResult {
         let deleted = one_tx!(app.db, |t| t.lobbies_delete(&lobby.code).await?)?;
         if deleted {
             tell(app, &[&lobby], &[]);
+            tell_invite_gone(app, &lobby.code, &members(&lobby)).await;
             tracing::info!(event = "lobby.closed", code = %lobby.code, reason = "host_left");
         }
         return Ok(no_content());
@@ -1161,6 +1188,10 @@ async fn begin_game(
         // The game has started; a guest's next read of the lobby misses only where it is.
         tracing::error!(event = "lobby.start_record_failed", code = %lobby.code, message = %error.message);
     }
+    // R5476000: the game is recorded, so every invited friend not seated hears the invite is
+    // gone. A refused Start returned above, with the lobby given back (R3730002).
+    let seated_ids: Vec<&str> = seated.iter().map(|(id, _)| id.as_str()).collect();
+    tell_invite_gone(app, &lobby.code, &seated_ids).await;
     tracing::info!(
         event = "lobby.started",
         code = %lobby.code,

@@ -89,7 +89,8 @@ import { CREATED_SORT_COLUMNS, CreatedPanel, createdSortOf, type CreatedSort } f
 import { GamesPanel } from "../stats/GamesPanel.tsx";
 import { HallPanel } from "../stats/HallPanel.tsx";
 import { FetchLive } from "../stats/FetchLive.tsx";
-import { askAgain, StatsLoadProgress } from "../stats/LoadProgress.tsx";
+import { LastUpdated } from "../stats/LastUpdated.tsx";
+import { askAgain, type LoadCarry, StatsLoadProgress } from "../stats/LoadProgress.tsx";
 import { FindPatchIcon, PatchSearch, olderPatchesLine } from "../stats/PatchSearch.tsx";
 import {
   currentVersion,
@@ -266,16 +267,16 @@ type ViewKey = "table" | "grid";
  */
 type ExperimentalView = "running" | "historical" | "versions" | "hall";
 const EXPERIMENTAL_VIEWS: readonly ExperimentalView[] = ["running", "historical", "versions", "hall"];
-type SortColumn = "name" | "games" | "tier" | "adjustedWinRate" | "decisiveness" | "winRate" | "playRate" | "date";
+type SortColumn = "name" | "games" | "tier" | "adjustedWinRate" | "decisiveness" | "winRate" | "playRate" | "date" | "iteration";
 type SortDirection = "asc" | "desc";
 
 const SORT_COLUMNS: readonly SortColumn[] = ["name", "games", "tier", "adjustedWinRate", "decisiveness", "winRate", "playRate"] as const;
 
 /**
- * R5033000: the columns an address may sort by: the Cards tab's and Date, which only Running and Versions offer.
- * The Cards and Tokens tabs read Date as Adjusted, so `?sort=date` survives a switch of tab (R4083000).
+ * R5033000, R5479000: the columns an address may sort by: the Cards tab's, Date and Iteration, the latter two only
+ * offered by Running and Versions. Cards and Tokens read either as Adjusted, so the address survives a tab switch.
  */
-const ADDRESS_SORT_COLUMNS: readonly SortColumn[] = [...SORT_COLUMNS, "date"];
+const ADDRESS_SORT_COLUMNS: readonly SortColumn[] = [...SORT_COLUMNS, "date", "iteration"];
 
 const SORT_LABELS: Record<SortColumn, string> = {
   name: "Name",
@@ -286,10 +287,11 @@ const SORT_LABELS: Record<SortColumn, string> = {
   winRate: "Win rate",
   playRate: "Play rate",
   date: "Date",
+  iteration: "Iteration",
 };
 
 function defaultDirection(col: SortColumn): SortDirection {
-  return col === "name" ? "asc" : "desc";
+  return col === "name" || col === "iteration" ? "asc" : "desc";
 }
 
 /** R2777000: the table's default order, the adjusted win rate descending. */
@@ -785,6 +787,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [cardStatsData, setCardStatsData] = useState<PublicStatsCardsResponse | null>(cardStatsKept ?? null);
   // Bumped by Retry: the effect asks again, so its cleanup cancels a retry like any other request.
   const [cardStatsAttempt, setCardStatsAttempt] = useState(0);
+  // R5219000: the read's wait as the progress bar drew it, kept while the bar is mounted again (the Cards tab
+  // left and opened again) and cleared once the read stops waiting.
+  const cardLoadCarry = useRef<LoadCarry | null>(null);
   // R4677001: the patch search's dialog; R4677000: the address named a patch the server keeps for dev accounts.
   const [patchSearchOpen, setPatchSearchOpen] = useState(false);
   const [patchRefused, setPatchRefused] = useState(false);
@@ -895,6 +900,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       } else {
         setCardStatsData(kept);
         setCardStatsLoading(false);
+        cardLoadCarry.current = null;
       }
       setCardStatsError(false);
       const controller = new AbortController();
@@ -904,6 +910,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           if (controller.signal.aborted) return;
           setCardStatsData(res);
           setCardStatsLoading(false);
+          cardLoadCarry.current = null;
         })
         .catch((cause: unknown) => {
           if (controller.signal.aborted) return;
@@ -925,6 +932,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             }
             setCardStatsError(true);
             setCardStatsLoading(false);
+            cardLoadCarry.current = null;
           });
         });
 
@@ -1162,7 +1170,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     return () => controller.abort();
   }, [cardDrillDownId, drillDownVersion, mode, detailsFace, detailsPatch, drillDownAttempt]);
 
-  // The drill-down is a modal like the client's others (docs/polish/6-cards.md, B25), drawn through
+  // The drill-down is a modal like the client's others (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B25), drawn through
   // Dialog.tsx (R3221000), whose keys close it and keep Tab inside, and Back too (R2127000). The control
   // that opened it is kept when it is pressed, not read off the focus, which a click on a button does
   // not move in every browser, and has the focus back once it closes.
@@ -1224,9 +1232,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     return KEYWORD_KINDS.filter((kind) => present.has(kind));
   }, []);
 
-  // R5033000: the Cards tab offers no Date, so it reads one as Adjusted in its direction, as Tokens does; the state
-  // keeps `date` for the address and the other tabs.
-  const cardsCol: Exclude<SortColumn, "date"> = sortCol === "date" ? DEFAULT_SORT : sortCol;
+  // R5033000, R5479000: Cards offers neither Date nor Iteration, so it reads either as Adjusted in the retained
+  // direction, as Tokens does; the state keeps the unavailable key for the address and Experimental.
+  const cardsCol: Exclude<SortColumn, "date" | "iteration"> = sortCol === "date" || sortCol === "iteration" ? DEFAULT_SORT : sortCol;
   const handleSort = (col: SortColumn) => {
     if (cardsCol === col) {
       setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
@@ -1239,7 +1247,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R4083000: the Tokens tab sorts by the Cards tab's one sort, kept in the address, a column its tables lack read as
   // Adjusted; a Created header sets it as a deck header does.
   const createdSort = createdSortOf(sortCol, sortDir);
-  // R4678001: Running sorts by it too; R5036000: Decisiveness among its columns, and R5033000 Date.
+  // R4678001: Running sorts by it too; R5036000 adds Decisiveness, R5033000 Date and R5479000 Iteration.
   const runningSort = runningSortOf(sortCol, sortDir);
   const sortCreatedBy = (next: CreatedSort): void => {
     setSortCol(next.col);
@@ -1262,7 +1270,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   }, [cardStatsData, search, keywordFilter]);
 
   const sortCards = useCallback(
-    (cards: readonly (typeof unsortedCards)[number][], cardsCol: Exclude<SortColumn, "date">, sortDir: SortDirection) => {
+    (cards: readonly (typeof unsortedCards)[number][], cardsCol: Exclude<SortColumn, "date" | "iteration">, sortDir: SortDirection) => {
       const list = [...cards];
       const flip = sortDir === "desc" ? -1 : 1;
       const language = locale === "en" ? undefined : locale;
@@ -1321,10 +1329,15 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     [locale, tiers],
   );
   const filteredCards = useMemo(() => sortCards(unsortedCards, cardsCol, sortDir), [sortCards, unsortedCards, cardsCol, sortDir]);
-  // R5033000: Running and Versions take the Cards tab's order as the order their ties keep. Under a Date sort that is
-  // Adjusted in its default direction whatever the sort's own, so a row tied on Date keeps one place both ways.
+  // R5033000: Date ties take Adjusted's default order whatever Date's direction. R5479000: Iteration ties keep the
+  // server's order, so that sort takes the filtered cards before any Cards-tab sort.
   const rowsInput = useMemo(
-    () => (sortCol === "date" ? sortCards(unsortedCards, DEFAULT_SORT, defaultDirection(DEFAULT_SORT)) : filteredCards),
+    () =>
+      sortCol === "iteration"
+        ? unsortedCards
+        : sortCol === "date"
+          ? sortCards(unsortedCards, DEFAULT_SORT, defaultDirection(DEFAULT_SORT))
+          : filteredCards,
     [sortCol, sortCards, unsortedCards, filteredCards],
   );
 
@@ -1717,6 +1730,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             <span className="stats-current-patch" data-testid={statsTestid.currentPatch}>
               {t("Current patch {patch}", { patch: currentVersion(patchList) })}
             </span>
+            {/* R5481000: how long ago the server loaded the figures */}
+            <LastUpdated />
             <CardTextButton shown={cardText.shown} onToggle={cardText.toggle} />
             <FetchLive />
           </BackLink>
@@ -1863,7 +1878,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             {/* Table or Grid */}
             {cardStatsLoading ? (
               <>
-                <StatsLoadProgress />
+                <StatsLoadProgress carryRef={cardLoadCarry} />
                 <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
               </>
             ) : cardStatsError ? (

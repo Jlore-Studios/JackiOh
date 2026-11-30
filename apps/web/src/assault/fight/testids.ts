@@ -37,6 +37,10 @@ export const assaultFightTestid = {
   reportError: "assault-fight-report-error",
   /** Beside `reportError`: ask the worker again. */
   reportRetry: "assault-fight-report-retry",
+  /** R5474000: in the result panel of a fight a Glitch voided, in place of Continue: why there is no result; role="status". */
+  voided: "assault-fight-voided",
+  /** R5474000: beside `voided`: deal the same fight fresh from its setup. */
+  redeal: "assault-fight-redeal",
   /** R4582002: the enemy's upgrades, beside its hero. */
   upgrades: "assault-fight-upgrades",
   /** R4582002: the tray's button, which opens its list. */

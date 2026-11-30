@@ -1,4 +1,4 @@
-//! The quality gates (docs/polish/3-ai.md B28–B31, SPEC §9.9): three matchups, each a run of seeded
+//! The quality gates (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31, SPEC §9.9): three matchups, each a run of seeded
 //! games in which the subject (the AI, or the Hard AI) alternates seats, every game folded back from
 //! its log to prove it replays. The gate tests turn a report into a pass or a fail; this module plays
 //! and measures, and says how many wins a run of a given size needs (`gate_needed`), so a tuner can

@@ -1,4 +1,4 @@
-//! Helpers shared by the AI tests (docs/polish/3-ai.md §Tests). Not a test file itself. A test that
+//! Helpers shared by the AI tests (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md §Tests). Not a test file itself. A test that
 //! builds a `scenario` itself calls `register_cards` first; real mid-game states come from
 //! `create_game`/`begin_game` plus §10.7's random policy.
 //!
@@ -105,7 +105,7 @@ fn two_guns_def() -> CardDef {
     }))
 }
 
-/// One of `TWO_GUNS`' Activates, as Cannon v4 declares its own: `amount` damage to a declared enemy Unit.
+/// One of `TWO_GUNS`' Activates, as Cannon mk4 declares its own: `amount` damage to a declared enemy Unit.
 fn gun(id: &str, amount: i32) -> ActivationDecl {
     ActivationDecl {
         id: id.to_string(),

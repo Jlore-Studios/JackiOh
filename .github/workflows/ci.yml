@@ -156,7 +156,7 @@ jobs:
   # lints read. Those are the bot's code and switches, all of .github/ and .claude/ (the tests read
   # both directories whole: the workflows, the issue forms, the skills), the scripts
   # (bot/go/tests/repo_meta_test.go reads scripts/*.sh), the training docs and
-  # training/file-records.sh (workflows_test.go holds gather to it),
+  # training/file-day.sh (workflows_test.go holds the gather filing to it),
   # docs/issues-and-patches.md, and the toolchain and .cargo/ (the night bot's checks pin both). It
   # is set here, not in ci-scope.sh, because a bot-only diff is exactly the one ci-scope.sh answers
   # `full=false` for, and because .github/ is a path the bots may not change. Any doubt says `true`.
@@ -272,7 +272,7 @@ jobs:
                 # Its counts are pinned by bot/tests/test_ci_matrix.py, so a count it changes is
                 # held there on the pull request, not first on main (#3585, #3764).
                 scripts/ci-shards.toml) bot=true ;;
-                training/file-records.sh | training/*.md | docs/issues-and-patches.md) bot=true ;;
+                training/file-day.sh | training/*.md | docs/issues-and-patches.md) bot=true ;;
                 rust-toolchain.toml | .cargo/*) bot=true ;;
               esac
             done
@@ -564,8 +564,20 @@ jobs:
         run: terraform -chdir=infra fmt -check -recursive -diff
       - name: infra (terraform validate)
         if: ${{ !cancelled() && needs.changes.outputs.infra == 'true' }}
+        env:
+          # init downloads the pinned providers from github.com, which answered 504 three times in a
+          # day (#3616): a few tries, each waiting twice as long as the one before (10, 20, 40 s).
+          TF_INIT_TRIES: 4
+          TF_INIT_FIRST_WAIT: 10
         run: |
-          terraform -chdir=infra init -backend=false -input=false
+          wait_s=$TF_INIT_FIRST_WAIT
+          for attempt in $(seq 1 "$TF_INIT_TRIES"); do
+            if terraform -chdir=infra init -backend=false -input=false; then break; fi
+            if [ "$attempt" = "$TF_INIT_TRIES" ]; then echo "::error::terraform init failed $TF_INIT_TRIES times"; exit 1; fi
+            echo "::warning::terraform init failed (try $attempt of $TF_INIT_TRIES); retrying in ${wait_s}s"
+            sleep "$wait_s"
+            wait_s=$((wait_s * 2))
+          done
           terraform -chdir=infra validate
           if [ -n "$(git status --porcelain -- infra/.terraform.lock.hcl)" ]; then
             echo "::error file=infra/.terraform.lock.hcl::not the lock file of the pinned providers: run terraform providers lock (infra/README.md, The first import) and commit it"
@@ -1272,13 +1284,19 @@ jobs:
   # Only on a dispatch with `e2e: all`, as super.yml's `component` job runs it: the 10-unit/10-backrow
   # fixture board mounted in a real browser (BUILD M5-T1's layout at 1280x720 and 390x844). No client
   # build and no server: the component dev server compiles apps/web/src itself and only needs the
-  # WASM module. The same time as super.yml's (#3439).
+  # WASM module. The same shards and time as super.yml's (#3439): every component spec in one job
+  # ran past its 60 minutes (run 46365376583, 86 specs), so it splits in three by measured time
+  # (e2e/scripts/shard-specs.mjs --component), as super.yml's does.
   e2e-component:
-    name: e2e component (chrome)
+    name: e2e component (chrome, ${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [changes, web-build]
     if: ${{ needs.changes.outputs.full == 'true' && inputs.e2e == 'all' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -1291,12 +1309,18 @@ jobs:
       - name: unpack the WASM modules
         run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
       - name: the fixture board's layout, measured in a browser
-        run: pnpm --dir e2e exec cypress run --component --browser chrome
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          specs=$(cd e2e && node scripts/shard-specs.mjs --component "$SHARD" "$SHARDS")
+          echo "component shard $SHARD/$SHARDS: ${specs//,/ }"
+          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs"
       - name: keep the evidence when it fails
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: cypress-component
+          name: cypress-component-${{ matrix.shard }}
           path: e2e/artifacts/component/screenshots
           if-no-files-found: warn
 

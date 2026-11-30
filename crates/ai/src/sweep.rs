@@ -1,4 +1,4 @@
-//! The shadow-ban sweep (R186, R390, docs/polish/3-ai.md B25, docs/classic-sets.md B4.4, SURFACE §12):
+//! The shadow-ban sweep (R186, R390, https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B25, docs/classic-sets.md B4.4, SURFACE §12):
 //! forces cards into AI decks against greedy baselines across tiers (AI_SWEEP.tiers) to identify failures.
 //!
 //! Evaluates cards across two tiers (Easy, Hard) and two passes (R390) for flags (`neverPlayed`, `selfHarm`,
@@ -281,6 +281,9 @@ pub struct SweepOptions<'a> {
     pub banned: Option<&'a [&'a str]>,
     /// #4466: the face the forced card is dealt on; absent, its base face.
     pub face: Option<SweepFace>,
+    /// The number of the first game, whose seed ends in it; absent, 1. A test that needs a game in
+    /// which a random roll lands one way reads one game at a time from it (#848).
+    pub first: Option<i32>,
 }
 
 const FLAG_ORDER: &[SweepFlag] = &[
@@ -790,9 +793,9 @@ fn play_sweep_game(
 
 /// Pass 1: `seeds` games (default seedsPerCard) of an AI on `tier`'s handicap (default Easy) whose
 /// deck includes `defId` on `face` (default base) against greedy on Easy's, at AI_GATE_BUDGET, on seeds
-/// `sweep:<tier>:<id>:<n>` (the Radiant face's `sweep:<tier>:<id>:radiant:<n>`). Every other banned
-/// card (`banned`, default `SHADOW_BAN`) stays out of the AI's deck, so its errors are not charged to
-/// this one.
+/// `sweep:<tier>:<id>:<n>` (the Radiant face's `sweep:<tier>:<id>:radiant:<n>`), `n` counting from
+/// `first` (default 1). Every other banned card (`banned`, default `SHADOW_BAN`) stays out of the AI's
+/// deck, so its errors are not charged to this one.
 pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
     let seeds = options.seeds.unwrap_or(AI_SWEEP.seeds_per_card);
     let tier = options.tier.unwrap_or(Difficulty::Easy);
@@ -807,7 +810,8 @@ pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
     };
     let tracked = [def_id.to_string()];
 
-    for n in 1..=seeds {
+    let first = options.first.unwrap_or(1);
+    for n in first..first + seeds {
         let game = play_sweep_game(
             &sweep_seed("sweep", tier, def_id, face, n),
             def_id,
@@ -845,9 +849,9 @@ pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
 
 /// Pass 2 (R390): `seeds` games (default seedsPerCardAtRisk) of `defId`, one of the `atRisk` cards, on
 /// `face` (default base), on seeds `sweep2:<tier>:<id>:<n>` (the Radiant face's
-/// `sweep2:<tier>:<id>:radiant:<n>`). Every at-risk card's filler weight is multiplied by atRiskBoost,
-/// `keepOut` (`pass2_keep_out`) is never filler, and every at-risk card the AI was dealt is counted,
-/// filler on its base face.
+/// `sweep2:<tier>:<id>:radiant:<n>`), `n` counting from `first` (default 1). Every at-risk card's filler
+/// weight is multiplied by atRiskBoost, `keepOut` (`pass2_keep_out`) is never filler, and every at-risk
+/// card the AI was dealt is counted, filler on its base face.
 pub fn sweep_at_risk(
     def_id: &str,
     at_risk: &[String],
@@ -871,7 +875,8 @@ pub fn sweep_at_risk(
     totals.insert(def_id.to_string(), empty_face_stats(def_id, face));
     let mut suspects: Vec<SweepSuspect> = Vec::new();
 
-    for n in 1..=seeds {
+    let first = options.first.unwrap_or(1);
+    for n in first..first + seeds {
         let seed = sweep_seed("sweep2", tier, def_id, face, n);
         let game = play_sweep_game(&seed, def_id, n, tier, &filler, &tracked, options);
         for card in &game.cards {

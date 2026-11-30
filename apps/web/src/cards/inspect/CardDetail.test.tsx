@@ -1,4 +1,4 @@
-// The detail view (docs/polish/6-cards.md, B29; its meta line's lines of code, E36), on the real
+// The detail view (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B29; its meta line's lines of code, E36), on the real
 // catalog. Its close paths and focus return are B25, in inspect.test.tsx.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -249,17 +249,31 @@ describe("CardDetail (B29)", () => {
     expect([...(line?.querySelectorAll(".cf-mark") ?? [])].map((mark) => mark.textContent)).toEqual(["enemy"]);
   });
 
-  it("B29 every catalog card opens a detail with its name on both faces and its #index in the meta", () => {
-    for (const def of Object.values(CATALOG)) {
-      const { unmount } = render(<CardDetail def={def} onClose={() => undefined} />);
-      const detail = screen.getByTestId(INSPECT_DETAIL);
-      expect(faceRoot(INSPECT_FACE_BASE).querySelector(".card-name"), def.id).toHaveTextContent(def.name);
-      expect(faceRoot(INSPECT_FACE_RADIANT).querySelector(".card-name"), def.id).toHaveTextContent(def.name);
-      expect(detail.textContent ?? "", def.id).toContain(metaOf(def));
-      unmount();
-    }
-    // The whole catalog outgrows the default 5 s.
-  }, 60_000);
+  // One test per set: the whole catalog in one test (about 38 s alone) ran past its 60 s on a loaded
+  // runner. Every card is still checked, against the same 60 s for a set.
+  const catalogBySet = new Map<string, CardDef[]>();
+  for (const def of Object.values(CATALOG)) catalogBySet.set(def.set, [...(catalogBySet.get(def.set) ?? []), def]);
+
+  it("B29 the per-set tests below hold every catalog card once", () => {
+    const ids = [...catalogBySet.values()].flat().map((def) => def.id);
+    expect(ids.toSorted()).toEqual(Object.keys(CATALOG).toSorted());
+  });
+
+  it.each([...catalogBySet])(
+    "B29 every %s card opens a detail with its name on both faces and its #index in the meta",
+    (_set, defs) => {
+      for (const def of defs) {
+        const { unmount } = render(<CardDetail def={def} onClose={() => undefined} />);
+        const detail = screen.getByTestId(INSPECT_DETAIL);
+        expect(faceRoot(INSPECT_FACE_BASE).querySelector(".card-name"), def.id).toHaveTextContent(def.name);
+        expect(faceRoot(INSPECT_FACE_RADIANT).querySelector(".card-name"), def.id).toHaveTextContent(def.name);
+        expect(detail.textContent ?? "", def.id).toContain(metaOf(def));
+        unmount();
+      }
+      // A set's cards outgrow the default 5 s.
+    },
+    60_000,
+  );
 });
 
 describe("VoicePreview (R630)", () => {

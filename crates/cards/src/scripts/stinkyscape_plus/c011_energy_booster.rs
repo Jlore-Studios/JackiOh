@@ -47,7 +47,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const ASSEMBLER: &str = "stinkyscapeplus-008"; // Drone Assembler v3: Activate 1: summon a Drone Interceptor.
+    const ASSEMBLER: &str = "stinkyscapeplus-008"; // Drone Assembler mk3: Activate 1: summon a Drone Interceptor.
     /// A durable enemy: it survives any drone's hit.
     const TOUGH: &str = "stand-in (1) 2/30";
 

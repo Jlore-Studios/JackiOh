@@ -1,0 +1,157 @@
+{
+  "seed": 1798,
+  "catalogVersion": "v0.7.0b",
+  "decks": [
+    [
+      "felinorsvshumans-047",
+      "classic-019",
+      "classic-048",
+      "meditative-037",
+      "classic-024",
+      "stinkyscape-128",
+      "classic-012",
+      "infiniteassault-042",
+      "infiniteassault-207",
+      "meditative-056",
+      "meditativeplus-014",
+      "stinkyscapeplus-164",
+      "stinkyscapeplus-007",
+      "infiniteassault-218",
+      "traininggrounds-002",
+      "stinkyscapeplus-128",
+      "felinorsvshumans-083",
+      "classic-036",
+      "core-079",
+      "stinkyscapeplus-160",
+      "stinkyscape-098",
+      "infiniteassault-008",
+      "classic-041",
+      "infiniteassault-209",
+      "felinorsvshumans-187",
+      "traininggrounds-027",
+      "meditative-101",
+      "meditative-001",
+      "infiniteassault-011",
+      "felinorsvshumans-186",
+      "infiniteassault-054",
+      "felinorsvshumans-055",
+      "meditative-063",
+      "classicplus-039",
+      "infiniteassault-093",
+      "stinkyscape-066"
+    ],
+    [
+      "meditative-030",
+      "stinkyscape-134",
+      "felinorsvshumans-027",
+      "core-046",
+      "infiniteassault-055",
+      "infiniteassault-143",
+      "felinorsvshumans-007",
+      "felinorsvshumans-106",
+      "classic-085",
+      "infiniteassault-094",
+      "infiniteassault-071",
+      "classic-015",
+      "infiniteassault-124",
+      "classic-039",
+      "infiniteassault-189",
+      "core-039",
+      "infiniteassault-146"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 36,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 0,
+      "heroArmor": 4,
+      "heroHealth": 48,
+      "manaBonus": 3,
+      "manaCap": 7
+    },
+    "p2": {
+      "deckSize": 17,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 1,
+      "heroArmor": 6,
+      "heroHealth": 10,
+      "manaBonus": 3,
+      "manaCap": 7
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 0,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 4,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 5,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 6,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 7,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 9,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 14,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 26,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 33,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 34,
+        "radiant": true,
+        "upgrades": 1
+      }
+    ],
+    "p2": [
+      {
+        "index": 0,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 1,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 6,
+        "radiant": false,
+        "upgrades": 1
+      }
+    ]
+  },
+  "endings": false,
+  "found": "super run 46177527178 (fuzz 1/4, the plain wave) on _staging b48a9b7 (issue #5344): I18 held the forecast's Divine Shield pop on FvH #100.2 Human Golem against M #30 Fickle E-Kitten's blow, which its Immune to Felinors kept off (R5344003)"
+}

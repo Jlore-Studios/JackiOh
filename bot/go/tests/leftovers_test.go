@@ -1,8 +1,6 @@
 // #317 part 12, what was left of #160: the state file pruned, fix passes at their own effort,
 // and (since `main`'s merge queue, #2948) `main` no longer merged again before a review when it
-// moved and merges cleanly.
-//
-// bot/tests/test_leftovers.py, ported (#467).
+// moved and merges cleanly (bot/tests/test_leftovers.py, ported, #467).
 package tests
 
 import (
@@ -21,8 +19,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
-
-// ---------------------------------------------------------------------------- PruneTests
 
 func TestLeftovers_ClosedItemsAreDroppedAfterAWeekAndLightenedBefore(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
@@ -44,12 +40,9 @@ func TestLeftovers_ClosedItemsAreDroppedAfterAWeekAndLightenedBefore(t *testing.
 	assertFalse(t, items.Has("1"))
 	assertEqual(t, dig(t, items, "2"), pyjson.New("failures", 1))
 	assertTrue(t, pyjson.Obj(dig(t, items, "3")).Has("handoff")) // open: untouched
-	// Once a day.
 	gh.Threads.Item(3).Set("state", "closed")
 	assertEqual(t, plan.Prune(ctx, ctx.Store.Load()), []string{})
 }
-
-// ---------------------------------------------------------------------------- FixEffortTests
 
 func TestLeftovers_AFixPassRunsAtTheFixEffort(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Machine: []string{}})
@@ -62,18 +55,16 @@ func TestLeftovers_AFixPassRunsAtTheFixEffort(t *testing.T) {
 	for _, c := range r.Calls {
 		efforts[c.Role], models[c.Role] = c.Effort, c.Model
 	}
-	// Builds run at the seat's own effort (`xhigh` or `high` for a Sonnet seat, by account: the
-	// Sonnet effort test), fix and review at the fix and review efforts, `high` (#695).
+	// Builds run at the seat's own effort (`xhigh` or `high` for a Sonnet seat, by account), fix and
+	// review at the fix and review efforts, `high` (#695).
 	seat := h.cfg.Pool.Seat(planned.Str("provider"), models["build"])
 	assertEqual(t, []string{efforts["build"], efforts["fix"], efforts["review"]},
 		[]string{seat.Effort, "high", "high"})
 }
 
-// ---------------------------------------------------------------------------- CatchUpTests
-
 // A `main` that moved during a one-run flow's build and merges cleanly is not merged before the
-// review: `main`'s merge queue tests the two together, so the merge would only run the checks,
-// and CI, again (#2948).
+// review: `main`'s merge queue tests the two together, so the merge would only run CI again
+// (#2948).
 func TestLeftovers_AMainThatMovedDuringTheBuildAndMergesCleanlyIsLeftToTheMergeQueue(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Machine: []string{}})
 	h.gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild)})

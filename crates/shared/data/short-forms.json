@@ -469,7 +469,7 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each later turn end."
+        "en": "Exile your hand, deck and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and at the start of each turn."
       },
       "radiant": {
         "en": "Exile your hand, deck and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each turn end."
@@ -541,12 +541,12 @@
     },
     "stinkyscapeplus-t-terminus-starship-cold-exodus": {
       "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Frost Module, Reflective Plating and Beam v4."
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Frost Module, Reflective Plating and Beam mk4."
       }
     },
     "stinkyscapeplus-t-terminus-starship-farthest-shore": {
       "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Repeater v5, Ultra Capacitor and Healing Capsule."
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Repeater mk5, Ultra Capacitor and Healing Capsule."
       }
     },
     "felinorsvshumans-042": {
@@ -585,13 +585,21 @@
         "zh": "战吼：将一张光辉后人类美学家置入你的手牌。\n亡语：将一张光辉至尊伊乐洗入你的牌库。"
       }
     },
+    "felinorsvshumans-082": {
+      "base": {
+        "en": "Exile your hand and board. Fill it with Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your hand or deck."
+      },
+      "radiant": {
+        "en": "Exile your hand and board. Fill it with Radiant Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your deck."
+      }
+    },
     "felinorsvshumans-100": {
       "base": "colon",
       "radiant": "colon"
     },
     "felinorsvshumans-112": {
-      "base": 1,
-      "radiant": 1
+      "base": 2,
+      "radiant": 2
     },
     "infiniteassault-235": {
       "base": {

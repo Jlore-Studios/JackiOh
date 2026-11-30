@@ -32,7 +32,7 @@ asset tests out).
 | Weight | At most 96 KiB per file (`ART_MAX_BYTES`). Lossy at quality 75-85 lands well under it. |
 | Composition | The subject in the middle half. Every shape crops the square with `object-fit: cover`: the Unit portrait, the Spell window, the Field Spell arch and the Trap's notched window keep most of it, the board's oval keeps the middle, and the deck list's strip keeps a band across it a little above center (`art.css`). |
 | Radiant face | The same picture's Radiant version, at the same size: the frame adds the gold foil and the shimmer, so the art need not. |
-| Content | Original work only: no Blizzard or Konami art, frames, logos or trademarks (docs/polish/6-cards.md). No text in the picture; the face prints the name. |
+| Content | Original work only: no Blizzard or Konami art, frames, logos or trademarks (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md). No text in the picture; the face prints the name. |
 
 ## What the check refuses
 
@@ -105,7 +105,7 @@ Three files draw it, on `stinkyDraw.ts`'s primitives (the shapes `stinkyscape.ts
 - `starshipModules.ts`: each of the fifty piece definitions' module (`STARSHIP_MODULE_IDS`: the 47 cards printing
   Starship Piece and Stinkyscape #127 to #129), its kind, its name's tier, the hardpoint it mounts on (bow, spine,
   flank, keel or stern) and the bay its own card stands in. A module is drawn about its mount in flat fills, never a
-  gradient, so any picture mounts it without its defs; the Beams, Repeaters, Cannons, Flak and Drills grow v1 to v5.
+  gradient, so any picture mounts it without its defs; the Beams, Repeaters, Cannons, Flak and Drills grow mk1 to v5.
   An id that is no piece draws the spare plate.
 - `starshipHulls.ts`: the hull designs (`STARSHIP_DESIGNS`, one for each of `STARSHIP_NAMES` and the shipyard's), the
   classes from a frigate to a dreadnought (`STARSHIP_CLASSES`), the hardpoints' placements, the hull, its ledger of
@@ -831,7 +831,7 @@ the Dormant Starship).
   a Starship in play never reads the Alt art seed, so the Dormant Starship's alt picture shows only out of play.
   Each stands its piece in its subject layer as a part of the scene kit, under a sky that is neither `black` nor
   `slate-900` (Olivian Expanse's not violet either, its expanse's colour): the survey ship's cockpit and console,
-  Healing Capsule's flank pod on hull plates and Cannon v4's great cannon (#3406's parts, reused), the drills on
+  Healing Capsule's flank pod on hull plates and Cannon mk4's great cannon (#3406's parts, reused), the drills on
   their comet, asteroid or pebble, and the parts below.
 - **The same subject.** A figure both pictures draw is the normal one's person (`normalLookOf`; only its item, cloth
   or hair may change); a subject that is a part stays in the subject layer; Masochism Unmasked's mask, cracked in its

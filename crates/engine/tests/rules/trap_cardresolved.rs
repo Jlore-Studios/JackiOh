@@ -58,8 +58,21 @@ fn body() -> CardDef {
     )
 }
 
+/// A Field Spell that prints Stack, so it tops an occupied backrow zone and buries what lay there (§3.2, R447).
+fn cover() -> CardDef {
+    def(
+        "cover",
+        2305,
+        "Field Spell",
+        json!({
+            "base": { "keywords": [{ "kind": "Stack" }], "text": "Stack" },
+            "radiant": { "keywords": [{ "kind": "Stack" }], "text": "Stack" },
+        }),
+    )
+}
+
 fn defs() -> Vec<CardDef> {
-    vec![after_trap(), permanent_trap(), arrival_trap(), body()]
+    vec![after_trap(), permanent_trap(), arrival_trap(), body(), cover()]
 }
 
 fn enemy_hero_damage(amount: i32) -> Effect {
@@ -547,6 +560,59 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
             &mut own.sink(&mut state),
             &resolved(&arriving, true),
             std::slice::from_ref(&arriving.id),
+            mark,
+            &TrapControllers::new(),
+        );
+        assert_eq!(run.fired, Vec::<String>::new());
+        assert_eq!(enemy_health(&state), before);
+    }
+
+    #[test]
+    fn r447_r113_an_owed_trap_a_stack_card_buried_since_it_was_matched_does_not_fire() {
+        let mut state = game("r447-owed-buried");
+        let trap = put(
+            &mut state,
+            &after_trap().id,
+            slot(PlayerId::P2, Row::Backrow, 1),
+            json!({}),
+        );
+        let played = put(
+            &mut state,
+            &body().id,
+            slot(PlayerId::P1, Row::Units, 1),
+            json!({}),
+        );
+        // §3.2, R447: a Stack card set on top of it since the dispatch matched it, so only the cover acts there.
+        let mut top = new_instance(
+            &mut state,
+            &cover().id,
+            PlayerId::P2,
+            Zone::Hand { player: PlayerId::P2 },
+        );
+        assert!(place_on_field(
+            &mut state,
+            &mut top,
+            slot(PlayerId::P2, Row::Backrow, 1),
+            json_as(json!({ "stack": true })),
+        ));
+        assert_eq!(
+            card_at(&state, slot(PlayerId::P2, Row::Backrow, 1)).map(|card| card.id.clone()),
+            Some(top.id.clone())
+        );
+        let buried = find_instance(&state, &trap.id).expect("the trap").clone();
+        assert!(
+            is_buried(&state, &buried),
+            "the trap lies on the field under the cover"
+        );
+        let before = enemy_health(&state);
+        let mark = exit_mark(&state);
+
+        // R113: the owed trap is found again when the dispatch resumes; one buried on the field acts no more.
+        let mut bench = Bench::new(&state);
+        let run = resume_event_to_traps(
+            &mut bench.sink(&mut state),
+            &resolved(&played, true),
+            std::slice::from_ref(&trap.id),
             mark,
             &TrapControllers::new(),
         );

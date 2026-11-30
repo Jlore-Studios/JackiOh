@@ -2125,6 +2125,12 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub slashed_lane: Option<i32>,
+    /// R5482004: the players a Radiant S+ #78 marked, in the order it marked them: each Spell of theirs
+    /// that a slashed board would cast on one half is cast on both, the Left first. Absent until one is
+    /// marked (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub both_halves: Option<Vec<PlayerId>>,
     /// R3554007: how many damage chains have been made (S+ #7 Churnwalker), so the next stamps a
     /// fresh id. Absent until the first is made (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3381,6 +3387,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         warhero_worth: None,
         black_hole: None,
         slashed_lane: None,
+        both_halves: None,
         chains_made: None,
         hand_meets: None,
         radiance_lends: None,
