@@ -19189,21 +19189,21 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "crates/shared/src/face/fused.rs"
+            "crates/server/src/api/stats.rs"
           ],
-          "from": "b877952e74d613f2361124fd30bdbac228cfe702",
-          "main": "36a7341600453143e30b83d45c58306acce3629a"
+          "from": "2982829f90d9db646ca06e74fc1af37a85af25cf",
+          "main": "6028d8174915fa6f42c2e5c938de944699731e98"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "46311697526",
+            "run": "46331237122",
             "tier": "strong"
           }
         ],
-        "sha": "2982829f90d9db646ca06e74fc1af37a85af25cf",
+        "sha": "b0f27fd410b320146b1f3e209589cdbe5a6d84e4",
         "tiers": {
           "claude": "strong"
         }
