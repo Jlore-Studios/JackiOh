@@ -22156,9 +22156,11 @@
     "what": "build #5500 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-11-30T06:14:31Z",
+    "at": "2026-11-30T06:21:50Z",
     "notes": [
-      "delivered build #5470 on claude-7 (run 46352573164): interrupted"
+      "#5470 is held for `claude-7` until 01:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "delivered review #5506 on claude-4 (run 46363982717): approved",
+      "delivered review #5495 on muse (run 46361895495): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22864,7 +22866,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-11-30T06:14:31Z",
+  "loop_tick": "2026-11-30T06:21:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
