@@ -154,7 +154,6 @@ pub fn paused(sink: &EngineSink<'_>) -> bool {
     sink.state.pending.is_some() || sink.state.result.is_some()
 }
 
-
 pub fn paused_of(data: &IndexMap<String, Value>) -> Option<PausedStep> {
     let step = data.get(PAUSE_KEY)?.as_object()?;
     Some(PausedStep {

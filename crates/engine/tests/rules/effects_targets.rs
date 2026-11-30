@@ -82,7 +82,6 @@ fn scope(literal: Value) -> BoardScope {
     json_as(literal)
 }
 
-
 mod target_spec_of_instance {
     use super::*;
 
@@ -140,7 +139,6 @@ mod target_spec_of_instance {
         .is_none()));
     }
 }
-
 
 mod cards_in_scope {
     use super::*;
@@ -407,7 +405,6 @@ mod cards_in_scope {
     }
 }
 
-
 mod adjacent_to {
     use super::*;
 
@@ -629,7 +626,6 @@ mod adjacent_to {
         );
     }
 }
-
 
 mod matches_scope {
     use super::*;

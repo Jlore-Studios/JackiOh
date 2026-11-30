@@ -1009,8 +1009,8 @@ pub enum GameEvent {
     },
     /// R5045000: a damage pool (R3550004) nullified `amount` of a hit on `target_id` at §4.4 step 3b;
     /// `instance_id` is the pool card (S+ #42, #123), one report per pool card in R68's order (R4022000).
-    /// Nothing answers it (no number in R68's order). `source_id`, `target_id` and `combat` are `damage`'s,
-    /// redacted alike (R97).
+    /// Nothing answers it (no number in R68's order, no hash moved). `source_id`, `target_id` and `combat`
+    /// are `damage`'s, redacted alike (R97); the pool card is face up on the field, public.
     DamageNullified {
         instance_id: String,
         source_id: Option<String>,
@@ -1224,8 +1224,8 @@ pub enum GameEvent {
     /// R2783000: card `source_id` (of `def_id`; for a cardless hook, R127, its owner card, R3182000, `""`
     /// only where none holds it) begins resolving `hook` for `controller`, just before its effects, a
     /// fizzling one included; a continuation after a prompt has none. Nothing answers it (no number in R68's
-    /// order). A seat that could not read the card where it stood never gets it; else it is named as itself
-    /// (R97).
+    /// order, no hash moved). A seat that could not read the card where it stood never gets it; else it is
+    /// named as itself (R97).
     HookResolving {
         source_id: String,
         def_id: String,

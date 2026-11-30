@@ -34,7 +34,8 @@ pub fn is_cloaked_set(card: &CardInstance) -> bool {
         .is_some_and(|set| set.reveal == RevealAt::Cloaked && set.revealing != Some(true))
 }
 
-/// R783009: every definition printing Cloaked on a non-Trap face, in catalog order.
+/// R783009: every definition printing Cloaked on a face neither Trap nor Field Trap, in catalog order: what
+/// a hidden backrow card may be, whatever the board shows.
 pub fn printed_cloaked_def_ids() -> Vec<String> {
     crate::catalog::query(&crate::catalog::CatalogQueryArgs::default())
         .into_iter()

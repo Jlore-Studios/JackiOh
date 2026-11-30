@@ -22,81 +22,66 @@ id: string,
  */
 index: string, name: string, set: SetName, type: CardType, tags: Array<Tag>, rarity: Rarity, 
 /**
- * B2.5: the rarity a token prints (the Classic+ tokens the designer rated), for the card frame and
- * the summon sting only. A token's `rarity` stays "Token", so no pool ever finds one by rarity.
+ * B2.5: a token's printed rarity, for the frame and summon sting only; its `rarity` stays "Token".
  */
 printedRarity?: PrintedRarity, 
 /**
- * R1437000: what kind of thing the card is, for its animations only: no rule, pool, query,
- * validator or AI reads it. A transient definition carries none, so a state that
- * holds one serializes as before.
+ * R1437000: for animations only. None on a transient definition, so a state holding one serializes as
+ * before.
  */
 flavor?: Flavor, token: boolean, cost: CardCost, 
 /**
- * R279: the cards and tokens this card's text names, by id — a name in its base or Radiant text,
- * alone or plural, or a name before its parenthesis (#95's "Call to Chaos"). A client links each
- * such name to the card it names. Absent when the text names none. A fused definition's is the
- * union of its ingredients' (R102).
+ * R279: the ids of the cards and tokens the text names (alone, plural or before its parenthesis), which
+ * a client links. A fused definition's is its ingredients' union (R102).
  */
 refs?: Array<string>, 
 /**
- * B3.4 rule 5: the numbers on this card Degrade, Upgrade and KY's Constant may move.
+ * B3.4 rule 5: the card's tunable numbers.
  */
 params?: Array<Param>, 
 /**
- * R1748001: this Spell or Field Spell deals damage, so a Buff may give it Pierce or Lifesteal
- * (`TUNE_DAMAGE_KEYWORDS`). Absent on every other card, a fused or crafted definition included.
- * Only ever `Some(true)`.
+ * R1748001: a damaging Spell or Field Spell, so a Buff may give it Pierce or Lifesteal
+ * (`TUNE_DAMAGE_KEYWORDS`). Only `Some(true)`.
  */
 dealsDamage?: boolean, 
 /**
- * R1748002: this Field Spell uses the Plague Counters on itself, so on the field a Buff places one
- * on it and a Nerf removes one (`TUNE_PLAGUE_STEP`). Absent on every other card, a fused or
- * crafted definition included. Only ever `Some(true)`.
+ * R1748002: a Field Spell using its own Plague Counters, so a Buff places one and a Nerf removes one
+ * (`TUNE_PLAGUE_STEP`). Only `Some(true)`.
  */
 usesPlague?: boolean, 
 /**
- * R1840000, R2250000: this card is a Resource, a (0) Spell token gained into its player's hand,
- * with its rarity and its prices. The roll (R1840002) reads `resource.rarity`;
- * `printedRarity` stays the card frame's alone. Absent on every other card, a fused or crafted
- * definition included, so a catalog without Resources serializes as before.
+ * R1840000, R2250000: a Resource's rarity and prices (a (0) Spell token gained into hand); the roll
+ * (R1840002) reads `resource.rarity`, `printedRarity` only the frame. Absent elsewhere, so a catalog
+ * without Resources serializes as before.
  */
 resource?: ResourceDef, 
 /**
- * E36: the non-blank, non-comment lines of this card's script file, imports excluded. Frozen
- * gameplay data since v0.3.0 (SURFACE §7.5): C+ #44, C+ #45 and Classic #48 read it. Public (the
- * inspect overlay prints it) and part of the card's patch history (B4.2). Absent while the card
- * has no script.
+ * E36, frozen gameplay data (SURFACE §7.5): the non-blank, non-comment, non-import lines of the card's
+ * script, which C+ #44, C+ #45 and Classic #48 read. Public, in the card's patch history (B4.2); none
+ * without a script.
  */
 loc?: number, 
 /**
- * R349: this card prints no Radiant form of its own (the Ghoul Token, §7). Its `radiant` face is
- * the fallback the rule gives it — the base face with its attack and health doubled, the same
- * keywords and text — and a summon's X/X (`statsOverride`) doubles with it at runtime. Absent on
- * every card that prints a Radiant form, a fused definition included (R77 sums the ingredients'
- * Radiant forms). Only ever `Some(true)`.
+ * R349: no printed Radiant form (the Ghoul Token, §7): `radiant` and a summon's `statsOverride` double
+ * the base attack and health. Never on a fused definition (R77 sums the ingredients' forms).
  */
 radiantFallback?: true, 
 /**
- * R179, R468, R469: a fused definition's ingredients, in ingredient order — the definition each
- * was, and `radiant` when it went into both of the fused forms on its Radiant face ("fuse a random
- * Radiant card"). Only a Fuse writes it. While the list is short the id spells it out too; past
- * `FUSED_ID_CAP` the id is a digest of it, and this list is what rebuilds the scripts.
+ * R179, R468, R469: a Fuse's ingredients in order, `radiant` when one went into both fused forms
+ * Radiant. A short id spells them out; past `FUSED_ID_CAP` the id is a digest and this list rebuilds the
+ * scripts.
  */
 ingredients?: Array<FusedIngredient>, 
 /**
- * R882: a crafted definition's recipe (Meditative #17 True Craft a Card) — what its scripts
- * rebuild from, as `ingredients` is for a fused one. Only the crafter writes it. Optional and
- * skipped when absent, so a game that never crafts one serializes, hashes and replays as
- * before (D14: no golden trace moves).
+ * R882: a crafted definition's recipe (Meditative #17), which its scripts rebuild from. Absent outside
+ * crafting, so a game that never crafts serializes, hashes and replays as before (D14: no golden trace
+ * moves).
  */
 craft?: CraftRecipe, 
 /**
- * R2195000, R2511001: the Core card a Training Grounds snapshot copied, in the catalogs shipped
- * from v0.5.5 to v0.5.7 ("core-002" for #41), where one Discover offered at most one of the two
- * (R2204001). The build's catalog sets it on no card, since a Legacy card is its own card
- * (R2511001); a replay of a game from those versions folds under its carried catalog (R767000),
- * which still sets it, so the game's offers are the same. Absent on every other card, so a state
- * that never holds one serializes, hashes and replays as before (TG4 D11).
+ * R2195000, R2511001: the Core card a Training Grounds snapshot copied in the catalogs v0.5.5 to v0.5.7,
+ * where a Discover offered at most one of the two (R2204001). No card sets it now (R2511001), but a
+ * replay's carried catalog (R767000) does, so offers match. Absent elsewhere, so states serialize, hash
+ * and replay as before (TG4 D11).
  */
 snapshotOf?: string, base: CardFace, radiant: CardFace, };

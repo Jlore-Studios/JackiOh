@@ -1296,8 +1296,8 @@ pub fn declare_attack(
     let chosen = live_target_or_given(sink.state, chosen);
     why_cannot_attack(sink.state, &attacker, &chosen)?;
 
-    // B5 E5, E9: a defender's hand card answering "a friendly unit is targeted" interposes; with no source
-    // card, an attack never meets a `by: "spell"` one (Classic #33, R651).
+    // B5 E5, E9: before the trap window, a defender's hand card answering "a friendly unit is targeted"
+    // interposes; with no source card, an attack never meets a `by: "spell"` one (Classic #33, R651).
     let interposer = match &chosen {
         DamageTarget::Unit { instance } => {
             crate::replacements::answer_targeting(sink, instance, attacker.controller, TargetedWhat::Attack)

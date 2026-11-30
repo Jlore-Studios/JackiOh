@@ -4,7 +4,6 @@ import type { HomeZone } from "./HomeZone";
 import type { RowFlags } from "./RowFlags";
 
 /**
- * R419: one side of the field as a turn began — its zones' cards whole, its Locks, the homes held then.
- * (TS `Pick<PlayerState, "units" | "backrow" | "backrowPiles" | "carried" | "locks"> & { homes? }`.)
+ * R419: one side of the field as a turn began: its zones' cards whole, its Locks, the homes held then.
  */
 export type SideSnapshot = { units: Array<Array<CardInstance> | null>, backrow: Array<CardInstance | null>, backrowPiles?: Array<Array<CardInstance>>, carried?: Array<CardInstance | null>, locks: RowFlags, homes?: Array<HomeZone>, };

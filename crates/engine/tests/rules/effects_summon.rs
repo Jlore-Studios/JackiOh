@@ -216,7 +216,6 @@ fn def_ids_of(cards: &[CardInstance]) -> Vec<String> {
     cards.iter().map(|card| card.def_id.clone()).collect()
 }
 
-
 mod summon_s6_3_m3_t1 {
     use super::*;
 
@@ -519,7 +518,6 @@ mod summon_s6_3_m3_t1 {
     }
 }
 
-
 mod recruit_s6_3_m3_t1 {
     use super::*;
 
@@ -733,7 +731,6 @@ mod recruit_s6_3_m3_t1 {
         assert_eq!(def_ids_of(&state.players.p1.library), vec!["fx-1".to_string()]);
     }
 }
-
 
 mod fill_your_board_r64_s7_m3_t1 {
     use super::*;

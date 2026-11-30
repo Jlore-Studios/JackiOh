@@ -27,7 +27,8 @@ pub enum AimEnd {
     Hand { player: PlayerId, index: usize },
 }
 
-/// One aim: where it starts and what it is over now (`target` null while over nothing it may land on).
+/// One aim: where it starts and what it is over now. `target` is null while over nothing it may land on,
+/// so the opponent sees what is aimed with, not yet at what.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",

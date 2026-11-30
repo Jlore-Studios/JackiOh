@@ -232,7 +232,8 @@ pub(crate) fn library_in_creation_order(state: &GameState, player: PlayerId) -> 
     cards
 }
 
-/// B5 E26, R464: a library's `deckTriggers` holders, in creation order (§9.1, R223).
+/// B5 E26, R464: a library's `deckTriggers` holders, in creation order, never the library's order, hidden
+/// from both players (§9.1, R223).
 fn library_holders(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut cards: Vec<&CardInstance> = state.players[player]
         .library

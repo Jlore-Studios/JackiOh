@@ -1838,9 +1838,9 @@ fn r4111000_i18_an_attack_the_forecast_cannot_see_from_the_board_is_not_judged()
     );
 }
 
-/// R4221000 (fuzz seed 9561), R5453000: a "would die" replacement at the post-combat death check (§4.5 step
-/// 1) runs with no `trapFired` or `hookResolving`, unforecast, so the engine reports it: here the doomed
-/// attacker flickers home.
+/// R4221000 (fuzz seed 9561), R5453000: a "would die" replacement at the post-combat death check
+/// (§4.5 step 1) runs with no `trapFired` or `hookResolving`, unforecast, so the engine reports it: here the
+/// doomed attacker flickers home.
 #[test]
 fn r4221000_i18_an_attack_a_would_die_replacement_can_answer_is_not_judged() {
     let (state, attacker, defender) = i18_board("r4221000-i18-would-die");

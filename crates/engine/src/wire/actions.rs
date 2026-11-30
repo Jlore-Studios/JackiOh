@@ -97,6 +97,7 @@ pub enum SpawnZone {
     Hand,
     /// Onto that open zone, as a summon puts it (a Trap face-down).
     Field { row: Row, lane: i32 },
+    /// Into the graveyard.
     Graveyard,
     /// On top of the library.
     LibraryTop,
