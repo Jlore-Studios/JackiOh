@@ -22574,15 +22574,8 @@
       "taken_asks": []
     },
     "5536": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46398163195",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-11-30T10:23:31Z",
-        "until": "2026-11-30T10:53:31Z"
-      },
       "difficulty_by": {
         "at": "2026-11-30T10:23:20Z",
         "difficulty": "medium",
@@ -22601,10 +22594,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5536/crates/server/src/daily/games.rs\", \"offset\": 520, \"limit\": 200}\n- Bash: {\"command\": \"cd crates/server; grep -n \\\"daily.now()\\\\|fn now\\\\|settle(\\\" src/daily/games.rs | head -30; grep -n \\\"game_json\\\\|\\\\.json(app\\\\|\\\\.json(&app\\\" src/daily/*.rs | head; grep -n \\\"^async fn\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5536/crates/server; sed -n 1,48p tests/api/daily.rs; sed -n 95,290p tests/api/daily.rs; sed -n 693,740p tests/api/daily.rs; sed -n 780,860p src/daily\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5536/crates/server; grep -n \\\"dailyWaiting\\\\|DAILY_MAX_ACTIVE_GAMES\\\\|set_offset\\\" tests/api/daily.rs | head -40; grep -n \\\"DAILY_MAX_ACTIVE_GAMES\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5536/crates/server; sed -n 2740,2830p tests/api/daily.rs; grep -n \\\"fn account\\\\b\\\\|fn befriend\\\" -A12 tests/support/store.rs | head -50; grep -n \\\"w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5536/crates/server; sed -n 860,905p src/daily/games.rs; grep -n \\\"nextGame\\\" -r src ../../apps/web/src --include=*.rs --include=*.ts --include=*.tsx \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5536/.bot-plan.md\", \"content\": \"Draft: fix = filter next_game in game_json (crates/server/src/daily/games.rs:665) by deadline > app.daily.now(); test \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: a few-line filter in one server handler (crates/server only, no engine, AI, migration or wire change) plus one test, about 2 files.\"} --> ## Goal `game_json` (`crates/server/src/daily/games.rs`) picks `nextGame` only from\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-11-30T10:14:39Z",
       "owner_why": "it plans it",
@@ -22617,9 +22609,9 @@
       "provider": "claude-6",
       "queued_at": "2026-11-30T10:10:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46398163195",
+      "run_id": "pending:86fa2ad7-1796034365",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-30T10:14:39Z",
+      "started_at": "2026-11-30T10:26:42Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22627,9 +22619,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-11-30T10:25:51Z",
+    "at": "2026-11-30T10:26:42Z",
     "url": "",
-    "what": "build #5533 on muse"
+    "what": "build #5536 on claude-6"
   },
   "last_sweep": {
     "at": "2026-11-30T10:07:36Z",
