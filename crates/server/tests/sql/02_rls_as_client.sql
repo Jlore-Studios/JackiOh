@@ -393,7 +393,7 @@ begin
                            'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
                            'action_timings', 'emote_events', 'match_signals', 'bots',
                            'age_checks', 'terms_acceptances',
-                           'record_totals', 'card_totals', 'decklist_totals', 'practice_seeds',
+                           'record_totals', 'card_tallies', 'card_totals', 'decklist_totals', 'practice_seeds',
                            'game_record_batches', 'game_totals', 'idempotency_keys',
                            'practice_claim_counts', 'lobbies', 'duos_match_checkpoints',
                            'stats_answers', 'stats_totals_generation'] loop
@@ -430,12 +430,13 @@ declare
   -- `lobbies` (0090, R3730000): each member's frozen pick, whole decklists, as `matches`.
   -- `stats_answers` and `stats_totals_generation` (0105, R5364000): the card statistics' public answers
   -- as the server kept them and the totals' generation, which the server alone writes and serves.
+  -- `card_tallies` (0106, R5366000): the card totals' tallies, as the totals tables.
   forbidden constant text[] := array['invite_codes', 'code_attempts', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',
                                      'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
                                      'action_timings', 'emote_events', 'match_signals', 'bots',
                                      'age_checks', 'terms_acceptances',
-                                     'record_totals', 'card_totals', 'decklist_totals', 'practice_seeds',
+                                     'record_totals', 'card_tallies', 'card_totals', 'decklist_totals', 'practice_seeds',
                                      'game_record_batches', 'game_totals', 'idempotency_keys',
                                      'practice_claim_counts', 'lobbies', 'duos_match_checkpoints',
                                      'stats_answers', 'stats_totals_generation'];

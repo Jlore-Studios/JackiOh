@@ -13,9 +13,9 @@ use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 
 use jackioh_engine::wire::{
-    CardStatsFilter, CardTotal, DrillCount, FaceTally, GAME_SOURCES, GameMode, GameReport, PilotFilter,
-    SourceFilter, StatsTotals, Tally, card_stats, card_stats_of, game_figures_of, game_report,
-    parse_game_record, sources_of,
+    CardStats, CardStatsFilter, CardTotal, DrillCount, FaceTally, GAME_SOURCES, GameMode, GameReport,
+    GameSource, Pilot, PilotFilter, SourceFilter, StatsTotals, Tally, TotalsKey, card_stats, card_stats_of,
+    game_figures_of, game_report, parse_game_record, sources_of,
 };
 use jackioh_engine::{Action, DECK_SIZE, GameRecord, LastBoardEntry, PlayerId};
 use jackioh_server::config::PersonaName;
@@ -347,9 +347,9 @@ impl StoreHarness {
     }
 
     /// R1044000: every game record as one written before the totals were (migration 0041): not
-    /// folded, and the totals empty. In Postgres the rows' `folded` flag and the four totals
-    /// tables (R1994000's game_totals among them); in memory the ledger's flag and the one
-    /// `StatsTotals`.
+    /// folded, and the totals empty. In Postgres the rows' `folded` flag and the five totals
+    /// tables (R1994000's game_totals and R5366000's card_tallies among them); in memory the
+    /// ledger's flag and the one `StatsTotals`.
     pub async fn forget_game_record_folds(&self) {
         match &self.ends {
             Ends::Memory { data, .. } => {
@@ -362,8 +362,8 @@ impl StoreHarness {
             Ends::Postgres { admin } => {
                 sqlx::raw_sql(
                     "update public.game_records set folded = false;
-                     truncate public.record_totals, public.card_totals, public.decklist_totals,
-                              public.game_totals;",
+                     truncate public.record_totals, public.card_tallies, public.card_totals,
+                              public.decklist_totals, public.game_totals;",
                 )
                 .execute(admin)
                 .await
@@ -477,8 +477,9 @@ fn unreadable_game_record_detail(id: &str) -> Value {
 /// tables (R254) are written by nothing but are emptied all the same, so a test that wrote one by hand
 /// leaves nothing behind.
 pub const TRUNCATE: &str = "truncate
-  public.game_records, public.game_record_batches, public.record_totals, public.card_totals,
-  public.decklist_totals, public.game_totals, public.stats_answers, public.stats_totals_generation,
+  public.game_records, public.game_record_batches, public.record_totals, public.card_tallies,
+  public.card_totals, public.decklist_totals, public.game_totals, public.stats_answers,
+  public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
@@ -5933,7 +5934,8 @@ mod game_records {
         }
     }
 
-    /// #5129: the patches `the_every_patch_read_goes_over_the_card_totals_once` folds a record on.
+    /// #5129: the patches `r5366000_the_every_patch_read_goes_over_the_tallies_once_and_never_the_card_totals`
+    /// folds a record on.
     const SCAN_PATCHES: [&str; 5] = ["v0.1.1", "v0.2.0", "v0.2.3", "v0.3.0", "v0.3.1"];
 
     /// R5174000: a filing that folds no play version keeps a list of patches' totals, its run and the versions
@@ -5977,13 +5979,17 @@ mod game_records {
         assert_eq!(read, file_card_totals(whole, &cards), "{}", harness.name);
     }
 
-    /// #5129: the read of every patch's totals (`kept_snapshot`'s, R3067000) goes over `card_totals` once,
+    /// #5129: the read of every patch's totals (`kept_snapshot`'s, R3067000) goes over the card totals once,
     /// however many patches the table holds. #4964 read it a patch at a time, after a `select distinct patch`.
     /// Staging upserts each patch's rows as its records fold, so they lie scattered through the table, and each
     /// patch's read went through most of the table's pages. The read took minutes, and every /stats request
-    /// was cancelled at the client's 75 s timeout until #4989 made it one read again. Postgres counts the scans
-    /// a transaction has made (`pg_stat_xact_user_tables`); the fake has no table to scan.
-    async fn the_every_patch_read_goes_over_the_card_totals_once(harness: &StoreHarness) {
+    /// was cancelled at the client's 75 s timeout until #4989 made it one read again. R5366000: the snapshot's
+    /// read (no drills) goes over `card_tallies` and never touches `card_totals`, which holds the drills alone.
+    /// Postgres counts the scans a transaction has made (`pg_stat_xact_user_tables`); the fake has no table to
+    /// scan.
+    async fn r5366000_the_every_patch_read_goes_over_the_tallies_once_and_never_the_card_totals(
+        harness: &StoreHarness,
+    ) {
         let records: Vec<GameRecord> = SCAN_PATCHES
             .iter()
             .enumerate()
@@ -6000,29 +6006,344 @@ mod game_records {
             .await
             .unwrap_or_else(|error| panic!("{}: begin: {error}", harness.name));
         let totals = tx
-            .stats_totals_load(&every_total())
+            .stats_totals_load(&StatsTotalsQuery {
+                drills: false,
+                ..every_total()
+            })
             .await
             .unwrap_or_else(|error| panic!("{}: stats_totals_load: {error}", harness.name));
-        assert_eq!(totals, loaded(&records), "{}", harness.name);
+        assert_eq!(
+            totals,
+            folded(&records).select(GAME_SOURCES, None, None, false),
+            "{}",
+            harness.name
+        );
         let patches: IndexSet<&str> = totals.cards.keys().map(|key| key.patch.as_str()).collect();
         assert_eq!(patches.len(), SCAN_PATCHES.len(), "{}: {patches:?}", harness.name);
         if let Tx::Pg(t) = &mut tx {
-            let scans: i64 = sqlx::query_scalar(
-                "select coalesce(seq_scan, 0) + coalesce(idx_scan, 0) from pg_stat_xact_user_tables
-                  where schemaname = 'public' and relname = 'card_totals'",
-            )
-            .fetch_one(&mut **t)
+            for (table, expected) in [("card_tallies", 1), ("card_totals", 0)] {
+                let scans: i64 = sqlx::query_scalar(
+                    "select coalesce(seq_scan, 0) + coalesce(idx_scan, 0) from pg_stat_xact_user_tables
+                      where schemaname = 'public' and relname = $1::text",
+                )
+                .bind(table)
+                .fetch_one(&mut **t)
+                .await
+                .expect("the transaction's scans of the table");
+                assert_eq!(
+                    scans, expected,
+                    "reading every patch's totals scanned {table} {scans} times: read card_tallies once, as one \
+                     stream (#4989), not a patch at a time, and card_totals only for the drills (R5366000)"
+                );
+            }
+        }
+        tx.commit()
             .await
-            .expect("the transaction's scans of card_totals");
+            .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    }
+
+    /// R5366000: records over three patches, both modes, every result, an AI seat, and every tally a card's
+    /// totals keep: Radiant plays and holds (R1147000, R5054000), Created cards and their makers (R2089000,
+    /// R4672003), a variant, a roll whose words change from record to record, and a pick (R4672003, R4707001),
+    /// and turn rows whose acting and facing cards include a Created one (R4552001, R4552002).
+    fn tallies_records() -> Vec<GameRecord> {
+        let made_by = json!({ "card": "core-001", "radiant": true });
+        let rush = json!({ "card": "core-t-rush", "maker": "core-001" });
+        let mut records = Vec::new();
+        for patch in ["v0.1.1", "v0.1.2", "v0.2.0"] {
+            for n in 0..4_i64 {
+                let pilots = if n == 3 {
+                    json!({ "p1": "human", "p2": "ai" })
+                } else {
+                    json!({ "p1": "human", "p2": "human" })
+                };
+                let winner = ["p1", "p2", "draw", "p1"][usize::try_from(n).expect("a small index")];
+                let rolled = json!([{ "kind": "effect", "card": "core-002", "picked": [1], "labels": [format!("Gain {n}")], "of": 10 }]);
+                records.push(game_record(
+                    &format!("m-tally-{patch}-{n}"),
+                    json!({
+                        "mode": if n % 2 == 0 { "bo1" } else { "random" },
+                        "patch": patch,
+                        "pilots": pilots,
+                        "game": {
+                            "first": if n % 2 == 0 { "p1" } else { "p2" },
+                            "winner": winner,
+                            "reason": "hero-death",
+                            "turns": 8,
+                            "seats": {
+                                "p1": {
+                                    "deck": ["core-001", "core-002", "core-003"],
+                                    "opening": ["core-001"],
+                                    "drawn": ["core-002"],
+                                    "played": ["core-001", "core-002"],
+                                    "playedTurns": [1, 3],
+                                    "playedRadiant": [n % 2 == 0, false],
+                                    "heldRadiant": ["core-001"],
+                                    "playedVariants": [{ "modes": ["one"] }, { "rolled": rolled }],
+                                    "createdUsed": [{ "card": "core-t-rush", "turn": 3, "radiant": n == 1, "source": made_by }],
+                                    "createdUnused": ["core-t-rush", "core-t-coin"],
+                                    "createdUnusedSources": [made_by, null],
+                                    "picks": [{ "source": made_by, "offered": ["core-003", "core-004"], "picked": ["core-004"] }],
+                                    "swingTurns": [
+                                        { "turn": 1, "eval": 0, "facing": ["core-005"] },
+                                        { "turn": 3, "eval": 1_500_000 * (n - 1), "acting": ["core-001", rush], "facing": ["core-005"] },
+                                        { "turn": 5, "eval": -400_000 - 10_000 * n, "acting": [rush] },
+                                    ],
+                                },
+                                "p2": {
+                                    "deck": ["core-005", "core-006"],
+                                    "opening": [],
+                                    "drawn": ["core-005"],
+                                    "played": ["core-005"],
+                                    "playedTurns": [2],
+                                    "heldRadiant": [],
+                                    "swingTurns": [
+                                        { "turn": 2, "eval": 0, "acting": ["core-005"] },
+                                        { "turn": 4, "eval": 250_000 * n },
+                                    ],
+                                },
+                            },
+                        },
+                    }),
+                ));
+            }
+        }
+        records
+    }
+
+    /// R5366000: the records' tallies are added into `card_tallies` a fold at a time, and every read gives
+    /// back what the engine's fold of the records gives: with and without the drills, and with every patch's
+    /// totals merged (R1583000's play rates). Every kind of tally reaches the table and comes back, and a
+    /// rolled outcome keeps the newest record's words.
+    async fn r5366000_folds_into_the_tallies_and_reads_back_every_total_the_records_give(
+        harness: &StoreHarness,
+    ) {
+        let records = tallies_records();
+        let (first, second): (Vec<GameRecord>, Vec<GameRecord>) = records
+            .iter()
+            .cloned()
+            .partition(|record| record.id.ends_with("-0") || record.id.ends_with("-1"));
+        for batch in [&first, &second] {
             assert_eq!(
-                scans, 1,
-                "reading every patch's totals scanned card_totals {scans} times: read the table once, as one \
-                 stream (#4989), not a patch at a time"
+                q!(harness, t => t.game_records_insert_batch(batch)),
+                vec![true; batch.len()]
+            );
+        }
+        let totals = q!(harness, t => t.stats_totals_load(&every_total()));
+        assert_eq!(totals, loaded(&records));
+        let whole = folded(&records).select(GAME_SOURCES, None, None, false);
+        let lean = StatsTotalsQuery {
+            drills: false,
+            ..every_total()
+        };
+        assert_eq!(q!(harness, t => t.stats_totals_load(&lean)), whole);
+        let merged = StatsTotalsQuery {
+            cards: CardRows::Merged,
+            ..lean
+        };
+        assert_eq!(
+            q!(harness, t => t.stats_totals_load(&merged)),
+            file_card_totals(whole, &CardRows::Merged)
+        );
+
+        let stats: Vec<&CardStats> = totals
+            .cards
+            .values()
+            .flat_map(|cards| cards.values())
+            .map(|total| &total.stats)
+            .collect();
+        assert!(
+            stats.iter().any(|stats| stats.swing.get().is_some()),
+            "a swing tally"
+        );
+        assert!(
+            stats.iter().any(|stats| stats.created_swing.get().is_some()),
+            "a Created swing tally"
+        );
+        assert!(stats.iter().any(|stats| stats.choices.get().is_some()), "choices");
+        assert!(
+            stats.iter().any(|stats| stats.seen_radiant.games > 0),
+            "seen Radiant"
+        );
+        assert!(
+            stats.iter().any(|stats| stats.created_played.games > 0),
+            "a Created play"
+        );
+        // Records 0 and 2 of a patch file under one key and roll the same outcome; the second's words stand.
+        let key = TotalsKey {
+            patch: "v0.1.2".to_string(),
+            source: GameSource::Live,
+            mode: GameMode::Bo1,
+            pilot: Pilot::Human,
+        };
+        let choices = totals.cards[&key]["core-002"]
+            .stats
+            .choices
+            .get()
+            .expect("core-002's choices");
+        let labels: Vec<&str> = choices
+            .rolled
+            .values()
+            .flat_map(|group| group.outcomes.values())
+            .filter_map(|outcome| outcome.label.as_deref())
+            .collect();
+        assert_eq!(labels, ["Gain 2"]);
+    }
+
+    /// R5366000: a fold adds its tallies to `card_tallies` without reading a row of it back: in the
+    /// transaction's counts (`pg_stat_xact_user_tables`) it scans the table never, and probes its key once
+    /// for each row it inserts or updates, which is the upsert's own check. The fake has no table.
+    async fn r5366000_a_fold_reads_no_row_of_the_tallies_back(harness: &StoreHarness) {
+        let records = tallies_records();
+        let (first, rest) = records.split_at(records.len() / 2);
+        assert_eq!(
+            q!(harness, t => t.game_records_insert_batch(first)),
+            vec![true; first.len()]
+        );
+        const COUNTS: &str = "select coalesce(seq_scan, 0), coalesce(idx_scan, 0), n_tup_ins, n_tup_upd
+                                from pg_stat_xact_user_tables
+                               where schemaname = 'public' and relname = 'card_tallies'";
+        let mut tx = harness
+            .db
+            .begin(None)
+            .await
+            .unwrap_or_else(|error| panic!("{}: begin: {error}", harness.name));
+        let mut before = None;
+        if let Tx::Pg(t) = &mut tx {
+            let counts: (i64, i64, i64, i64) = sqlx::query_as(COUNTS)
+                .fetch_one(&mut **t)
+                .await
+                .expect("the transaction's counts of card_tallies");
+            before = Some(counts);
+        }
+        let written = tx
+            .game_records_insert_batch(rest)
+            .await
+            .unwrap_or_else(|error| panic!("{}: game_records_insert_batch: {error}", harness.name));
+        assert_eq!(written, vec![true; rest.len()]);
+        if let (Tx::Pg(t), Some((scans, probes, inserted, updated))) = (&mut tx, before) {
+            let after: (i64, i64, i64, i64) = sqlx::query_as(COUNTS)
+                .fetch_one(&mut **t)
+                .await
+                .expect("the transaction's counts of card_tallies");
+            let (scans, probes, inserted, updated) = (
+                after.0 - scans,
+                after.1 - probes,
+                after.2 - inserted,
+                after.3 - updated,
+            );
+            assert_eq!(scans, 0, "the fold scanned card_tallies");
+            assert!(updated > 0, "the fold added to no row it had written before");
+            assert_eq!(
+                probes,
+                inserted + updated,
+                "the fold read card_tallies beyond its upsert's own key checks ({inserted} inserted, {updated} \
+                 updated)"
             );
         }
         tx.commit()
             .await
             .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+        assert_eq!(
+            q!(harness, t => t.stats_totals_load(&every_total())),
+            loaded(&records)
+        );
+    }
+
+    /// R5366000: migration 0106's back-fill moves every total a fold wrote before it. The records are folded,
+    /// every card's tallies are written back into `card_totals.stats` as a fold before 0106 wrote them (the
+    /// engine's `CardStats` as JSON), `card_tallies` is emptied, and 0106 runs again: every read gives back what
+    /// the engine's fold gives, and `stats` is gone. All in one transaction, rolled back. The fake has no
+    /// migration.
+    async fn r5366000_the_back_fill_moves_every_total_the_records_folded_before_it(harness: &StoreHarness) {
+        let Db::Pg(_) = &harness.db else {
+            return;
+        };
+        let records = tallies_records();
+        assert_eq!(
+            q!(harness, t => t.game_records_insert_batch(&records)),
+            vec![true; records.len()]
+        );
+        let migration = jackioh_server::db::migrate::MIGRATIONS
+            .iter()
+            .find(|(file, _)| *file == "0106_card_tallies.sql")
+            .map(|(_, text)| *text)
+            .expect("migration 0106");
+        let engine = folded(&records);
+        let mut columns: [Vec<String>; 6] = Default::default();
+        for (key, cards) in &engine.cards {
+            for (card, total) in cards {
+                columns[0].push(key.patch.clone());
+                columns[1].push(j(&key.source).as_str().expect("a source").to_string());
+                columns[2].push(j(&key.mode).as_str().expect("a mode").to_string());
+                columns[3].push(j(&key.pilot).as_str().expect("a pilot").to_string());
+                columns[4].push(card.clone());
+                columns[5].push(serde_json::to_string(&total.stats).expect("a total's stats as JSON"));
+            }
+        }
+        let rows = columns[0].len();
+        let mut tx = harness
+            .db
+            .begin(None)
+            .await
+            .unwrap_or_else(|error| panic!("{}: begin: {error}", harness.name));
+        let Tx::Pg(t) = &mut tx else {
+            panic!("a Postgres store begins a Postgres transaction");
+        };
+        // The migration's owner, as the runner applies it.
+        sqlx::raw_sql("set local role postgres; alter table public.card_totals add column stats jsonb")
+            .execute(&mut **t)
+            .await
+            .expect("card_totals.stats, as before 0106");
+        let [patches, sources, modes, pilots, cards, stats] = columns;
+        let moved = sqlx::query(
+            "update public.card_totals c set stats = k.stats::jsonb
+               from unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[])
+                 as k(patch, source, mode, pilot, card, stats)
+              where c.patch = k.patch and c.source = k.source and c.mode = k.mode
+                and c.pilot = k.pilot and c.card = k.card",
+        )
+        .bind(patches)
+        .bind(sources)
+        .bind(modes)
+        .bind(pilots)
+        .bind(cards)
+        .bind(stats)
+        .execute(&mut **t)
+        .await
+        .expect("each card's stats");
+        assert_eq!(usize::try_from(moved.rows_affected()).ok(), Some(rows));
+        sqlx::raw_sql("truncate public.card_tallies")
+            .execute(&mut **t)
+            .await
+            .expect("empty card_tallies");
+        sqlx::raw_sql(sqlx::AssertSqlSafe(migration))
+            .execute(&mut **t)
+            .await
+            .expect("migration 0106 over the stats");
+        let stats_column: i64 = sqlx::query_scalar(
+            "select count(*) from pg_attribute
+              where attrelid = 'public.card_totals'::regclass and attname = 'stats' and not attisdropped",
+        )
+        .fetch_one(&mut **t)
+        .await
+        .expect("card_totals' columns");
+        assert_eq!(stats_column, 0, "0106 left card_totals.stats");
+        let drilled = tx
+            .stats_totals_load(&every_total())
+            .await
+            .unwrap_or_else(|error| panic!("{}: stats_totals_load: {error}", harness.name));
+        assert_eq!(drilled, loaded(&records));
+        let lean = tx
+            .stats_totals_load(&StatsTotalsQuery {
+                drills: false,
+                ..every_total()
+            })
+            .await
+            .unwrap_or_else(|error| panic!("{}: stats_totals_load: {error}", harness.name));
+        assert_eq!(lean, engine.select(GAME_SOURCES, None, None, false));
+        // Rolled back: the schema stays as the migrations left it.
+        drop(tx);
     }
 
     /// R5364000 (migration 0105): a kept answer reads back as written, under its catalog version alone; a second
@@ -6130,8 +6451,11 @@ mod game_records {
         r4673001_keeps_each_faces_drills_and_loads_them_as_the_records_give,
         r4965000_a_filed_read_keeps_what_filing_the_whole_read_keeps,
         r5174000_a_read_of_the_kept_run_keeps_what_filing_the_whole_read_keeps,
-        the_every_patch_read_goes_over_the_card_totals_once,
+        r5366000_the_every_patch_read_goes_over_the_tallies_once_and_never_the_card_totals,
         r5364000_stored_answers_round_trip_and_every_fold_moves_the_generation,
+        r5366000_folds_into_the_tallies_and_reads_back_every_total_the_records_give,
+        r5366000_a_fold_reads_no_row_of_the_tallies_back,
+        r5366000_the_back_fill_moves_every_total_the_records_folded_before_it,
     );
 }
 

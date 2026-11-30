@@ -888,7 +888,8 @@ pub struct GameRecordQuery {
 
 /// R1044000: which totals a read returns: the sources, mode and patch a `GameRecordQuery` names,
 /// and, with `drills`, each card's turn and co-played counts too, which only the current patch's
-/// drill-down reads.
+/// drill-down reads. R5366000: in Postgres a read without them reads `card_tallies` alone, and one
+/// with them `card_totals` as well.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct StatsTotalsQuery {

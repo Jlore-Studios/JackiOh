@@ -30,9 +30,9 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use jackioh_engine::wire::{
-    CardStats, CardTotal, CoCount, DrillCount, FaceDrills, FirstMet, FirstSeen, GameEventType, GameRecord,
-    ListTotal, PortraitId, RecordsKey, StatsFace, StatsTotals, TotalsKey, parse_game_record,
-    portrait_or_default, sources_of,
+    CardChoices, CardStats, CardTotal, CoCount, DrillCount, FaceDrills, FirstMet, FirstSeen, GameEventType,
+    GameRecord, ListTotal, PortraitId, RecordsKey, Sparse, StatsFace, StatsTotals, SwingSums, SwingTally,
+    Tally, TotalsKey, parse_game_record, portrait_or_default, sources_of,
 };
 use jackioh_engine::{Action, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
@@ -40,8 +40,9 @@ use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 use crate::auth::is_uuid;
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::{
-    NANOS_PER_MS, POOL_HEARTBEAT_MS, POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, RATING_DEVIATION_START,
-    RATING_START, RATING_VOLATILITY_START,
+    CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS,
+    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, RATING_DEVIATION_START, RATING_START,
+    RATING_VOLATILITY_START,
 };
 use crate::db::fake::to_public_player_summary;
 use crate::db::store::{
@@ -5009,10 +5010,379 @@ fn turns_of(value: Value, total: &mut CardTotal) -> Result<(), StoreError> {
     Ok(())
 }
 
-/// R1044000, R1994000: the record counts are added in SQL, the rest read, added to in Rust
-/// (`StatsTotals::add`, the engine's counting) and written back. A transaction-level advisory lock
-/// on each patch and source the delta touches, taken in order, keeps two folds into the same rows
-/// from interleaving.
+// The card totals' tallies (R5366000): migration 0106's `card_tallies`, every count a figure cut from the kept
+// snapshot reads, as columns a fold adds to in SQL.
+
+/// R5366000: the `CardStats` breakdowns `card_tallies` holds, each as `<name>_games`, `<name>_wins` and
+/// `<name>_draws`: their wire names in snake case, in `tallies`' order.
+const TALLY_FIELDS: [&str; 14] = [
+    "in_deck",
+    "opening_hand",
+    "going_first",
+    "going_second",
+    "played",
+    "drawn_not_played",
+    "played_radiant",
+    "played_normal",
+    "seen_radiant",
+    "seen_normal",
+    "created_played",
+    "created_not_played",
+    "created_played_radiant",
+    "created_played_normal",
+];
+
+/// R5366000: a card's breakdowns in `TALLY_FIELDS`' order. Every field is named, so a field added to
+/// `CardStats` does not build until it has its columns, or is said to have none.
+fn tallies(stats: &CardStats) -> [&Tally; 14] {
+    let CardStats {
+        card: _,
+        in_deck,
+        opening_hand,
+        going_first,
+        going_second,
+        played,
+        drawn_not_played,
+        played_radiant,
+        played_normal,
+        seen_radiant,
+        seen_normal,
+        created_played,
+        created_not_played,
+        created_played_radiant,
+        created_played_normal,
+        swing: _,
+        created_swing: _,
+        choices: _,
+    } = stats;
+    [
+        in_deck,
+        opening_hand,
+        going_first,
+        going_second,
+        played,
+        drawn_not_played,
+        played_radiant,
+        played_normal,
+        seen_radiant,
+        seen_normal,
+        created_played,
+        created_not_played,
+        created_played_radiant,
+        created_played_normal,
+    ]
+}
+
+/// R5366000: `tallies`, to read into.
+fn tallies_mut(stats: &mut CardStats) -> [&mut Tally; 14] {
+    let CardStats {
+        card: _,
+        in_deck,
+        opening_hand,
+        going_first,
+        going_second,
+        played,
+        drawn_not_played,
+        played_radiant,
+        played_normal,
+        seen_radiant,
+        seen_normal,
+        created_played,
+        created_not_played,
+        created_played_radiant,
+        created_played_normal,
+        swing: _,
+        created_swing: _,
+        choices: _,
+    } = stats;
+    [
+        in_deck,
+        opening_hand,
+        going_first,
+        going_second,
+        played,
+        drawn_not_played,
+        played_radiant,
+        played_normal,
+        seen_radiant,
+        seen_normal,
+        created_played,
+        created_not_played,
+        created_played_radiant,
+        created_played_normal,
+    ]
+}
+
+/// R5366000: the prefixes of the two swing tallies' columns, `CardStats.swing`'s (R4552001) and
+/// `created_swing`'s (R4552002).
+const SWING_PARTS: [&str; 2] = ["swing", "created_swing"];
+
+/// R5366000: a swing tally's three sums, each a column `<part>_<sums>` of `CARD_TALLIES_SWING_SLOTS` slots.
+const SWING_SUMS: [&str; 3] = ["played", "acting", "facing"];
+
+/// R5366000: what a `card_tallies` column holds, which sets how the fold binds and adds it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TallyColumn {
+    /// A breakdown's games, wins or draws: an `integer`, added with `+`.
+    Count,
+    /// A swing tally's sums: a `bigint[]` of `CARD_TALLIES_SWING_SLOTS` slots, added slot by slot.
+    Sums,
+    /// A swing tally's made-acting map or the card's choices: a `jsonb`, added key by key.
+    Json,
+    /// A swing tally's held-acting turns: a `bigint`, added with `+`.
+    Turns,
+}
+
+impl TallyColumn {
+    /// The type of the array the fold binds the column's values in.
+    fn param(self) -> &'static str {
+        match self {
+            TallyColumn::Count => "int4[]",
+            TallyColumn::Sums | TallyColumn::Json => "text[]",
+            TallyColumn::Turns => "int8[]",
+        }
+    }
+
+    /// What the fold casts a bound value to.
+    fn cast(self) -> &'static str {
+        match self {
+            TallyColumn::Count | TallyColumn::Turns => "",
+            TallyColumn::Sums => "::int8[]",
+            TallyColumn::Json => "::jsonb",
+        }
+    }
+
+    /// The fold's update of the column: the delta's value added to the row's (migration 0106's functions).
+    fn add(self, column: &str) -> String {
+        let (held, delta) = (
+            format!("public.card_tallies.{column}"),
+            format!("excluded.{column}"),
+        );
+        match self {
+            TallyColumn::Count | TallyColumn::Turns => format!("{column} = {held} + {delta}"),
+            TallyColumn::Sums => format!("{column} = app.card_tallies_sums_add({held}, {delta})"),
+            TallyColumn::Json => format!("{column} = app.card_tallies_jsonb_add({held}, {delta})"),
+        }
+    }
+}
+
+/// R5366000: how many columns `tally_columns` lists: three a breakdown, five a swing tally, and the choices.
+const TALLY_COLUMN_COUNT: usize = 3 * TALLY_FIELDS.len() + SWING_PARTS.len() * (SWING_SUMS.len() + 2) + 1;
+
+/// R5366000: `card_tallies`' columns after its five key columns, in the order the fold binds them and a load
+/// reads them (`tallies_of`): each breakdown's games, wins and draws; then each swing tally's three sums, its
+/// made-acting map (`_made`) and its held-acting turns (`_held`); then the choices.
+fn tally_columns() -> Vec<(String, TallyColumn)> {
+    let mut columns = Vec::with_capacity(TALLY_COLUMN_COUNT);
+    for field in TALLY_FIELDS {
+        for count in ["games", "wins", "draws"] {
+            columns.push((format!("{field}_{count}"), TallyColumn::Count));
+        }
+    }
+    for part in SWING_PARTS {
+        for sums in SWING_SUMS {
+            columns.push((format!("{part}_{sums}"), TallyColumn::Sums));
+        }
+        columns.push((format!("{part}_made"), TallyColumn::Json));
+        columns.push((format!("{part}_held"), TallyColumn::Turns));
+    }
+    columns.push(("choices".to_string(), TallyColumn::Json));
+    columns
+}
+
+/// R5366000: the buckets of a sums column's `[turns, Σq]` pairs, in slot order: `-N..=-1`, then `1..=N`
+/// (`CARD_TALLIES_SWING_BUCKETS`, R4552001's `swing_bucket`).
+fn swing_buckets() -> impl Iterator<Item = i32> {
+    (-CARD_TALLIES_SWING_BUCKETS..=-1).chain(1..=CARD_TALLIES_SWING_BUCKETS)
+}
+
+/// R5366000: one swing tally's sums as a `card_tallies` sums column, a Postgres array literal: `[turns, Σq]` per
+/// bucket in slot order, then the three moments and the cluster. `None`, the column null, while they hold no
+/// bucket, as the JSON left them out; a bucket with no slot is an error, never dropped.
+fn sums_literal(sums: &SwingSums) -> Result<Option<String>, StoreError> {
+    if sums.is_empty() {
+        return Ok(None);
+    }
+    if let Some(bucket) = sums
+        .buckets
+        .keys()
+        .find(|bucket| !swing_buckets().any(|slot| slot == **bucket))
+    {
+        return Err(StoreError::from(format!(
+            "card_tallies: swing bucket {bucket} is outside -{CARD_TALLIES_SWING_BUCKETS}..={CARD_TALLIES_SWING_BUCKETS}"
+        )));
+    }
+    let mut slots: Vec<i64> = Vec::with_capacity(CARD_TALLIES_SWING_SLOTS);
+    for bucket in swing_buckets() {
+        slots.extend(sums.buckets.get(&bucket).copied().unwrap_or_default());
+    }
+    slots.extend(sums.moments);
+    slots.push(sums.cluster);
+    let slots: Vec<String> = slots.iter().map(i64::to_string).collect();
+    Ok(Some(format!("{{{}}}", slots.join(","))))
+}
+
+/// R5366000: a sums column read back, `sums_literal`'s inverse: a pair with no turns is no bucket. A column of
+/// another length, or a pair with a sum and no turns (which no fold makes), is an error.
+fn sums_of(slots: Option<Vec<i64>>) -> Result<SwingSums, StoreError> {
+    let Some(slots) = slots else {
+        return Ok(SwingSums::default());
+    };
+    let bad = |what: &str| StoreError::from(format!("card_tallies: a swing sums column {what}: {slots:?}"));
+    if slots.len() != CARD_TALLIES_SWING_SLOTS {
+        return Err(bad(&format!(
+            "of {} slots, not {CARD_TALLIES_SWING_SLOTS}",
+            slots.len()
+        )));
+    }
+    let (pairs, rest) = slots.split_at(CARD_TALLIES_SWING_SLOTS - 4);
+    let mut sums = SwingSums::default();
+    for (bucket, pair) in swing_buckets().zip(pairs.chunks_exact(2)) {
+        match *pair {
+            [0, 0] => {}
+            [0, _] => return Err(bad(&format!("with a sum and no turns in bucket {bucket}"))),
+            [turns, sum] => {
+                sums.buckets.insert(bucket, [turns, sum]);
+            }
+            _ => return Err(bad("cut short")),
+        }
+    }
+    let [squares, cubes, fourths, cluster] = *rest else {
+        return Err(bad("cut short"));
+    };
+    sums.moments = [squares, cubes, fourths];
+    sums.cluster = cluster;
+    Ok(sums)
+}
+
+/// R5366000: the fold's write of `card_tallies`, one upsert of the delta's rows that adds each column to what
+/// the row holds, so no row is read back: `$1`..`$5` the key columns, then one array a column of
+/// `tally_columns`, in order.
+fn card_tallies_upsert_sql() -> String {
+    let columns = tally_columns();
+    let names: Vec<&str> = columns.iter().map(|(name, _)| name.as_str()).collect();
+    let values: Vec<String> = columns
+        .iter()
+        .map(|(name, kind)| format!("k.{name}{}", kind.cast()))
+        .collect();
+    let params: Vec<String> = columns
+        .iter()
+        .enumerate()
+        .map(|(at, (_, kind))| format!("${}::{}", at + 6, kind.param()))
+        .collect();
+    let sets: Vec<String> = columns.iter().map(|(name, kind)| kind.add(name)).collect();
+    format!(
+        "insert into public.card_tallies (patch, source, mode, pilot, card, {names})
+         select k.patch, k.source, k.mode, k.pilot, k.card, {values}
+           from unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], {params})
+             as k(patch, source, mode, pilot, card, {names})
+         on conflict (patch, source, mode, pilot, card)
+         do update set {sets}",
+        names = names.join(", "),
+        values = values.join(", "),
+        params = params.join(", "),
+        sets = sets.join(", "),
+    )
+}
+
+/// R5366000: adds the delta's card tallies into `card_tallies` with one upsert (`card_tallies_upsert_sql`), so
+/// the counting stays the engine's (R1044000's one counting path) and the fold reads none of their rows.
+async fn card_tallies_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), StoreError> {
+    let mut keys: [Vec<String>; 5] = Default::default();
+    let mut counts: Vec<Vec<i32>> = vec![Vec::new(); 3 * TALLY_FIELDS.len()];
+    let mut sums: Vec<Vec<Option<String>>> = vec![Vec::new(); SWING_PARTS.len() * SWING_SUMS.len()];
+    let mut made: Vec<Vec<Option<String>>> = vec![Vec::new(); SWING_PARTS.len()];
+    let mut held: Vec<Vec<i64>> = vec![Vec::new(); SWING_PARTS.len()];
+    let mut choices: Vec<Option<String>> = Vec::new();
+    let none = SwingTally::default();
+    for (key, cards) in &delta.cards {
+        for (card, total) in cards {
+            keys[0].push(key.patch.clone());
+            keys[1].push(literal(&key.source)?);
+            keys[2].push(literal(&key.mode)?);
+            keys[3].push(literal(&key.pilot)?);
+            keys[4].push(card.clone());
+            for (at, tally) in tallies(&total.stats).into_iter().enumerate() {
+                counts[3 * at].push(tally.games);
+                counts[3 * at + 1].push(tally.wins);
+                counts[3 * at + 2].push(tally.draws);
+            }
+            let parts = [&total.stats.swing, &total.stats.created_swing];
+            for (at, part) in parts.into_iter().enumerate() {
+                let tally = part.get().unwrap_or(&none);
+                for (of, part_sums) in [&tally.played, &tally.acting, &tally.facing]
+                    .into_iter()
+                    .enumerate()
+                {
+                    sums[at * SWING_SUMS.len() + of].push(sums_literal(part_sums)?);
+                }
+                made[at].push(if tally.made_acting.is_empty() {
+                    None
+                } else {
+                    Some(json(&tally.made_acting)?)
+                });
+                held[at].push(tally.held_acting);
+            }
+            choices.push(total.stats.choices.get().map(json).transpose()?);
+        }
+    }
+    if keys[0].is_empty() {
+        return Ok(());
+    }
+    let sql = card_tallies_upsert_sql();
+    let [patches, sources, modes, pilots, cards] = keys;
+    let mut upsert = sqlx::query(AssertSqlSafe(sql))
+        .bind(patches)
+        .bind(sources)
+        .bind(modes)
+        .bind(pilots)
+        .bind(cards);
+    for column in counts {
+        upsert = upsert.bind(column);
+    }
+    let mut sums = sums.into_iter();
+    for (made, held) in made.into_iter().zip(held) {
+        for column in sums.by_ref().take(SWING_SUMS.len()) {
+            upsert = upsert.bind(column);
+        }
+        upsert = upsert.bind(made).bind(held);
+    }
+    upsert.bind(choices).execute(&mut **t).await.map_err(db_error)?;
+    Ok(())
+}
+
+/// R5366000: a `card_tallies` row's counts read into `stats`: `tally_columns`' columns, in its order, from the
+/// row's `first` column on. Read by place, not by name: the snapshot reads all of them off every row.
+fn tallies_of(row: &PgRow, first: usize, stats: &mut CardStats) -> Result<(), StoreError> {
+    let mut at = first;
+    for tally in tallies_mut(stats) {
+        tally.games = row.try_get(at).map_err(db_error)?;
+        tally.wins = row.try_get(at + 1).map_err(db_error)?;
+        tally.draws = row.try_get(at + 2).map_err(db_error)?;
+        at += 3;
+    }
+    for part in [&mut stats.swing, &mut stats.created_swing] {
+        let mut tally = SwingTally::default();
+        for sums in [&mut tally.played, &mut tally.acting, &mut tally.facing] {
+            *sums = sums_of(row.try_get(at).map_err(db_error)?)?;
+            at += 1;
+        }
+        let made: Option<Json<IndexMap<String, i64>>> = row.try_get(at).map_err(db_error)?;
+        tally.made_acting = made.map(|made| made.0).unwrap_or_default();
+        tally.held_acting = row.try_get(at + 1).map_err(db_error)?;
+        at += 2;
+        *part = Sparse::from(tally);
+    }
+    let choices: Option<Json<CardChoices>> = row.try_get(at).map_err(db_error)?;
+    stats.choices = choices.map(|choices| Sparse::from(choices.0)).unwrap_or_default();
+    Ok(())
+}
+
+/// R1044000, R1994000: the record counts are added in SQL, and R5366000: so are the card tallies
+/// (`card_tallies_add`), none read back. The rest (the drill-down's `turns` and `co`, the game totals and
+/// the decklists) is read, added to in Rust (`StatsTotals::add`, the engine's counting) and written back. A
+/// transaction-level advisory lock on each patch and source the delta touches, taken in order, keeps two
+/// folds into the same rows from interleaving.
 async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), StoreError> {
     if delta.records.is_empty() {
         return Ok(());
@@ -5034,6 +5404,7 @@ async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
             .await
             .map_err(db_error)?;
     }
+    card_tallies_add(t, delta).await?;
 
     let mut columns: [Vec<String>; 5] = Default::default();
     let mut counts: Vec<i64> = Vec::new();
@@ -5073,8 +5444,9 @@ async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
         }
     }
     let [patches, sources, modes, pilots, cards] = keys;
+    // R5366000: only the drill-down's counts are read back; the tallies were added above.
     let rows = sqlx::query(
-        "select c.patch, c.source, c.mode, c.pilot, c.card, c.stats, c.turns, c.co
+        "select c.patch, c.source, c.mode, c.pilot, c.card, c.turns, c.co
            from public.card_totals c
            join unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[])
              as k(patch, source, mode, pilot, card)
@@ -5098,10 +5470,7 @@ async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
             pilot: from_literal(&get::<String>(row, "pilot")?)?,
         };
         let card: String = get(row, "card")?;
-        let mut total = CardTotal {
-            stats: from_json(get::<Value>(row, "stats")?)?,
-            ..CardTotal::new(&card)
-        };
+        let mut total = CardTotal::new(&card);
         turns_of(get::<Value>(row, "turns")?, &mut total)?;
         co_of(get::<Value>(row, "co")?, &mut total)?;
         stored.cards.entry(key).or_default().insert(card, total);
@@ -5168,7 +5537,7 @@ async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
 
     stored.add(delta);
 
-    let mut columns: [Vec<String>; 8] = Default::default();
+    let mut columns: [Vec<String>; 7] = Default::default();
     for (key, cards) in &stored.cards {
         for (card, total) in cards {
             columns[0].push(key.patch.clone());
@@ -5176,27 +5545,24 @@ async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
             columns[2].push(literal(&key.mode)?);
             columns[3].push(literal(&key.pilot)?);
             columns[4].push(card.clone());
-            columns[5].push(json(&total.stats)?);
-            columns[6].push(turns_json(total).to_string());
-            columns[7].push(co_json(total).to_string());
+            columns[5].push(turns_json(total).to_string());
+            columns[6].push(co_json(total).to_string());
         }
     }
-    let [patches, sources, modes, pilots, cards, stats, turns, co] = columns;
+    let [patches, sources, modes, pilots, cards, turns, co] = columns;
     sqlx::query(
-        "insert into public.card_totals (patch, source, mode, pilot, card, stats, turns, co)
-         select k.patch, k.source, k.mode, k.pilot, k.card, k.stats::jsonb, k.turns::jsonb, k.co::jsonb
-           from unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[],
-                       $8::text[])
-             as k(patch, source, mode, pilot, card, stats, turns, co)
+        "insert into public.card_totals (patch, source, mode, pilot, card, turns, co)
+         select k.patch, k.source, k.mode, k.pilot, k.card, k.turns::jsonb, k.co::jsonb
+           from unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
+             as k(patch, source, mode, pilot, card, turns, co)
          on conflict (patch, source, mode, pilot, card)
-         do update set stats = excluded.stats, turns = excluded.turns, co = excluded.co",
+         do update set turns = excluded.turns, co = excluded.co",
     )
     .bind(patches)
     .bind(sources)
     .bind(modes)
     .bind(pilots)
     .bind(cards)
-    .bind(stats)
     .bind(turns)
     .bind(co)
     .execute(&mut **t)
@@ -5314,8 +5680,47 @@ fn records_key_of(row: &PgRow) -> Result<RecordsKey, StoreError> {
     })
 }
 
+/// R5366000: the five key columns a card read selects first, `tallies_of`'s `first`.
+const CARD_TALLIES_KEY_COLUMNS: usize = 5;
+
+/// R5366000: a load's read of the card totals: `card_tallies` alone, its key columns and then `tally_columns`;
+/// with `drills`, `card_totals`' `turns` and `co` of the same key after them. `$1`..`$3` are the sources, the
+/// mode and the patch, and with `listed` (R5174000) `$4` the patches the read keeps.
+fn card_tallies_load_sql(drills: bool, listed: bool) -> String {
+    let columns: Vec<String> = tally_columns()
+        .into_iter()
+        .map(|(name, _)| format!("t.{name}"))
+        .collect();
+    let (drill_columns, join) = if drills {
+        (
+            ", c.turns, c.co",
+            "
+           left join public.card_totals c
+             on c.patch = t.patch and c.source = t.source and c.mode = t.mode
+            and c.pilot = t.pilot and c.card = t.card",
+        )
+    } else {
+        ("", "")
+    };
+    let patches = if listed {
+        "
+            and t.patch = any($4::text[])"
+    } else {
+        ""
+    };
+    format!(
+        "select t.patch, t.source, t.mode, t.pilot, t.card, {columns}{drill_columns}
+           from public.card_tallies t{join}
+          where t.source = any($1::text[])
+            and ($2::text is null or t.mode = $2::text)
+            and ($3::text is null or t.patch = $3::text){patches}",
+        columns = columns.join(", "),
+    )
+}
+
 /// R1044000: the totals the query reads, each card's turn and co-played counts only with `drills`.
-/// R1994000: and each key's whole games.
+/// R1994000: and each key's whole games. R5366000: each card's tallies from `card_tallies`, and with `drills`
+/// its turn and co-played counts from `card_totals`.
 pub async fn stats_totals_load(
     t: &mut PgTx<'_>,
     query: &StatsTotalsQuery,
@@ -5362,37 +5767,20 @@ pub async fn stats_totals_load(
     if query.cards == CardRows::None {
         return Ok(totals);
     }
-    // One read, taken a row at a time as it arrives and each card's `stats` read straight into its
-    // figures, so no raw row is held past its own and no JSON tree stands between. A read a patch at a
-    // time cost minutes on staging (2026-11-26): each patch's rows lie scattered through the table, so
-    // every patch's read went through most of its pages. R4965000: a row the query's `cards` drops is
-    // skipped before its figures are read, and one it folds is added into the total it is kept under.
-    // R5174000: a read that keeps a list of patches' totals reads those patches' rows alone, through the
-    // primary key, so its cost is theirs and not the whole table's, which grows with every version filed.
+    // One read, taken a row at a time as it arrives and each card's tallies read straight into its
+    // figures, so no raw row is held past its own. A read a patch at a time cost minutes on staging
+    // (2026-11-26): each patch's rows lie scattered through the table, so every patch's read went through
+    // most of its pages. R4965000: a row the query's `cards` drops is skipped before its figures are read,
+    // and one it folds is added into the total it is kept under. R5174000: a read that keeps a list of
+    // patches' totals reads those patches' rows alone, through the primary key, so its cost is theirs and
+    // not the whole table's, which grows with every version filed. R5366000: the tallies are
+    // `card_tallies`' columns, and `card_totals` is read only for the drills.
     let only = query.cards.patches();
-    let sql = if only.is_some() {
-        "select patch, source, mode, pilot, card, stats,
-                case when $4::boolean then turns end as turns,
-                case when $4::boolean then co end as co
-           from public.card_totals
-          where source = any($1::text[])
-            and ($2::text is null or mode = $2::text)
-            and ($3::text is null or patch = $3::text)
-            and patch = any($5::text[])"
-    } else {
-        "select patch, source, mode, pilot, card, stats,
-                case when $4::boolean then turns end as turns,
-                case when $4::boolean then co end as co
-           from public.card_totals
-          where source = any($1::text[])
-            and ($2::text is null or mode = $2::text)
-            and ($3::text is null or patch = $3::text)"
-    };
-    let read = sqlx::query(sql)
+    let sql = card_tallies_load_sql(query.drills, only.is_some());
+    let read = sqlx::query(AssertSqlSafe(sql))
         .bind(&sources)
         .bind(mode.as_deref())
-        .bind(query.patch.as_deref())
-        .bind(query.drills);
+        .bind(query.patch.as_deref());
     let read = match &only {
         Some(patches) => read.bind(patches),
         None => read,
@@ -5410,18 +5798,18 @@ pub async fn stats_totals_load(
             mode: from_literal(&get::<String>(&row, "mode")?)?,
             pilot: from_literal(&get::<String>(&row, "pilot")?)?,
         };
-        let mut total = CardTotal {
-            stats: get::<Json<CardStats>>(&row, "stats")?.0,
-            ..CardTotal::new(&card)
-        };
-        if let Some(turns) = get::<Option<Value>>(&row, "turns")? {
-            turns_of(turns, &mut total)?;
-        }
-        if let Some(co) = get::<Option<Value>>(&row, "co")? {
-            co_of(co, &mut total)?;
-            // R5387000: a row folded before the bound holds every card it met; the snapshot keeps its
-            // `CO_PLAYED_KEPT`, and the row's next fold writes those alone.
-            total.keep_co();
+        let mut total = CardTotal::new(&card);
+        tallies_of(&row, CARD_TALLIES_KEY_COLUMNS, &mut total.stats)?;
+        if query.drills {
+            if let Some(turns) = get::<Option<Value>>(&row, "turns")? {
+                turns_of(turns, &mut total)?;
+            }
+            if let Some(co) = get::<Option<Value>>(&row, "co")? {
+                co_of(co, &mut total)?;
+                // R5387000: a row folded before the bound holds every card it met; the snapshot keeps its
+                // `CO_PLAYED_KEPT`, and the row's next fold writes those alone.
+                total.keep_co();
+            }
         }
         add_card_total(totals.cards.entry(key).or_default(), card, total);
     }
@@ -9128,6 +9516,124 @@ mod tests {
             met.is_some(),
             "the read held the worker through all {ROWS} rows: the other task never ran beside it"
         );
+    }
+
+    /// The slots of a sums column's literal, as Postgres reads `{a,b,…}` into a `bigint[]`.
+    fn parsed(literal: &str) -> Vec<i64> {
+        literal
+            .strip_prefix('{')
+            .and_then(|rest| rest.strip_suffix('}'))
+            .expect("an array literal")
+            .split(',')
+            .map(|slot| slot.parse().expect("an integer slot"))
+            .collect()
+    }
+
+    /// R5366000: a swing tally's sums go into a `card_tallies` column as `[turns, Σq]` per bucket from `-N` to
+    /// `N` but 0, then the moments and the cluster, and read back as they were; sums with no bucket are a null
+    /// column. A bucket the layout has no slot for, a column of another length and a pair with a sum but no
+    /// turns are errors, never dropped or guessed at.
+    #[test]
+    fn r5366000_a_swing_column_reads_back_the_sums_it_was_written_from() {
+        let mut sums = SwingSums::default();
+        for (bucket, pair) in [(1, [3, 250]), (-10, [1, -40]), (10, [7, 0]), (-1, [2, -1_000])] {
+            sums.buckets.insert(bucket, pair);
+        }
+        sums.moments = [1_000_000, -999_999_999, i64::MAX];
+        sums.cluster = 41;
+        let literal = sums_literal(&sums).expect("a literal").expect("a column");
+        let slots = parsed(&literal);
+        assert_eq!(slots.len(), CARD_TALLIES_SWING_SLOTS);
+        // Bucket -10 is the first pair, -1 the tenth, 1 the eleventh and 10 the last before the moments.
+        assert_eq!(slots[..2], [1, -40]);
+        assert_eq!(slots[18..22], [2, -1_000, 3, 250]);
+        assert_eq!(slots[38..], [7, 0, 1_000_000, -999_999_999, i64::MAX, 41]);
+        assert_eq!(sums_of(Some(slots.clone())).expect("the sums"), sums);
+
+        assert_eq!(sums_literal(&SwingSums::default()).expect("no sums"), None);
+        assert_eq!(sums_of(None).expect("no sums"), SwingSums::default());
+
+        for bucket in [0, CARD_TALLIES_SWING_BUCKETS + 1, -CARD_TALLIES_SWING_BUCKETS - 1] {
+            let mut outside = sums.clone();
+            outside.buckets.insert(bucket, [1, 1]);
+            assert!(sums_literal(&outside).is_err(), "bucket {bucket}");
+        }
+        assert!(sums_of(Some(slots[1..].to_vec())).is_err(), "a column cut short");
+        let mut no_turns = slots;
+        no_turns[2] = 0;
+        no_turns[3] = 5;
+        assert!(sums_of(Some(no_turns)).is_err(), "a sum with no turns");
+    }
+
+    /// R5366000: the i-th breakdown of `tallies` is the `CardStats` field whose wire name is `TALLY_FIELDS`' i-th
+    /// in camel case, every breakdown has its three columns in migration 0106's table, and the fold binds and a
+    /// load reads exactly the columns the table has after its key.
+    #[test]
+    fn r5366000_the_tally_columns_follow_the_wire_names() {
+        let mut stats = CardTotal::new("core-x").stats;
+        for (at, tally) in tallies_mut(&mut stats).into_iter().enumerate() {
+            let at = i32::try_from(at).expect("a small place");
+            *tally = Tally {
+                games: 3 * at + 3,
+                wins: 3 * at + 2,
+                draws: 3 * at + 1,
+            };
+        }
+        let wire = serde_json::to_value(&stats).expect("the stats as JSON");
+        let camel = |snake: &str| {
+            let mut words = snake.split('_');
+            let mut name = words.next().unwrap_or_default().to_string();
+            for word in words {
+                let mut letters = word.chars();
+                name.extend(letters.next().map(|first| first.to_ascii_uppercase()));
+                name.push_str(letters.as_str());
+            }
+            name
+        };
+        let mut named: Vec<String> = Vec::new();
+        for (field, tally) in TALLY_FIELDS.iter().zip(tallies(&stats)) {
+            let name = camel(field);
+            assert_eq!(
+                wire[&name],
+                serde_json::to_value(tally).expect("a tally"),
+                "{field} is {name}"
+            );
+            named.push(name);
+        }
+        let mut keys: Vec<&String> = wire.as_object().expect("an object").keys().collect();
+        keys.retain(|key| *key != "card");
+        assert_eq!(
+            keys.len(),
+            TALLY_FIELDS.len(),
+            "every breakdown has a column: {keys:?}"
+        );
+
+        let columns = tally_columns();
+        assert_eq!(columns.len(), TALLY_COLUMN_COUNT);
+        let migration = crate::db::migrate::MIGRATIONS
+            .iter()
+            .find(|(file, _)| *file == "0106_card_tallies.sql")
+            .map(|(_, text)| *text)
+            .expect("migration 0106");
+        let table = &migration[migration
+            .find("create table if not exists public.card_tallies (")
+            .expect("the table")..];
+        let table = &table[..table.find("primary key").expect("its key")];
+        let declared: Vec<&str> = table
+            .lines()
+            .skip(1)
+            .filter_map(|line| line.split_whitespace().next())
+            .collect();
+        let mut listed: Vec<&str> = vec!["patch", "source", "mode", "pilot", "card"];
+        listed.extend(columns.iter().map(|(name, _)| name.as_str()));
+        assert_eq!(declared, listed, "card_tallies' columns, in order");
+        let upsert = card_tallies_upsert_sql();
+        let last = format!("${}::", CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT);
+        assert!(upsert.contains(&last), "{upsert}");
+        assert!(!upsert.contains(&format!(
+            "${}::",
+            CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + 1
+        )));
     }
 }
 
