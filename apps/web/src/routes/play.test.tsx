@@ -50,6 +50,7 @@ import { dialogTestid } from "../game/Dialog.tsx";
 import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { PLAY_GROUPS, playCards } from "./playModes.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
+import { announceWallet } from "../economy/wallet.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { PLAY_LEAN_NEWEST_KEY, PLAY_LEAN_SET_KEY, leanLabel } from "../game/LeanNewest.tsx";
 import PlayRoute, {
@@ -631,6 +632,23 @@ describe("R661 the lobby's rank", () => {
 
     expect(screen.queryByTestId(playTestid.rank)).toBeNull();
     expect(screen.getByTestId(playTestid.leaderboard)).toHaveAttribute("href", paths.leaderboard);
+  });
+
+  it("R5489000 reads both ladders' ranks again after the wallet announcement", async () => {
+    await renderLobby();
+    await waitFor(() => {
+      expect(vi.mocked(getOwnRank)).toHaveBeenCalledTimes(2);
+    });
+
+    act(() => {
+      announceWallet();
+    });
+    await waitFor(() => {
+      expect(vi.mocked(getOwnRank)).toHaveBeenCalledTimes(4);
+    });
+    const ladders = vi.mocked(getOwnRank).mock.calls.map((call) => call[1] ?? "constructed");
+    expect(ladders.filter((ladder) => ladder === "constructed")).toHaveLength(2);
+    expect(ladders.filter((ladder) => ladder === "random")).toHaveLength(2);
   });
 });
 
