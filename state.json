@@ -21012,6 +21012,7 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "muse",
       "owner_since": "2026-11-30T00:24:37Z",
@@ -21022,15 +21023,19 @@
       "planned_by_id": "muse",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
+      "pr": 5490,
       "provider": "muse",
+      "question": "",
       "queued_at": "2026-11-30T00:23:55Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "46329721816",
       "runs_on": "night-vm-muse",
       "started_at": "2026-11-30T00:34:35Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "5478": {
       "action": "review",
