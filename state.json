@@ -15068,9 +15068,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-01T05:43:41Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; it can start again only in 2h 46m, more than the 120 minutes an item waits for its owner",
+      "owner": "claude-4",
+      "owner_since": "2026-12-01T06:40:11Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; it can start again only in 2h 46m, more than the 120 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-11-30T07:25:27Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -19857,7 +19857,7 @@
       "stop_requested": false
     },
     "5555": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "difficulty": "hard",
       "failures": 0,
@@ -19873,11 +19873,11 @@
       },
       "issue": 5314,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-01T05:51:47Z",
-      "run_id": "46569413552",
+      "run_id": "pending:8d9132e1-1796107180",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -19898,7 +19898,7 @@
         "run": "46569413552"
       },
       "source": "conflict",
-      "started_at": "2026-12-01T03:33:31Z",
+      "started_at": "2026-12-01T06:40:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -22167,9 +22167,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T06:39:26Z",
+    "at": "2026-12-01T06:40:11Z",
     "url": "",
-    "what": "review #5599 on claude-6"
+    "what": "revise #5555 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-01T06:22:26Z",
