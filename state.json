@@ -13292,25 +13292,18 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "ml\", \"description\": \"Read the range's first card-text entries\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json,collections\\nv=json.load(open('apps/web/src/audio/voice-text.json'))\\nprint(type(v), list(v.keys())[:3] if isinstance(v,dict) else None)\\nk=list(v.keys())[\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json,collections\\nv=json.load(open('apps/web/src/audio/voice-text.json'))['cards']\\nprint(list(v.items())[:2])\\ncnt=collections.defaultdict(set)\\nfor cid,hooks \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -rln \\\"word for word\\\" spec/ | head; grep -rn \\\"R4577000\\\\b\\\" spec/rulings/R4577000.md | head -2; sed -n 1,12p spec/rulings/R4577000.md | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"word for word\\\" spec/rulings/R1448.md | cut -c1-700\", \"description\": \"Read R1448's word-for-word rule\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"Adding a ruling\\\" -A40 spec/README.md | head -60\", \"description\": \"Read the spec's guide for adding a ruling\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; git show 4a7dad681f -- spec/rulings/R2783000.md spec/pending/5189.md | head -40\", \"description\": \"See how part 2 amended an earlier ruling\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -rn '\\\"IA\\\"' crates/tools/src/*.rs | head -5; grep -rln \\\"IA #[0-9]*\\u2013#\\\" spec/rulings | head -3\", \"description\": \"Check how spec chec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -m1 \\\"^cards:\\\" spec/rulings/R4577009.md spec/rulings/R4596000.md; grep -rn \\\"Infinite Assault\\\\|\\\\\\\"IA\\\\b\\\\|IA #\\\" crates/tools/src/spec*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\" trigger:\\\" -A3 crates/cards/card-text.yaml | head -12; sed -n 95,130p crates/tools/tests/export_card_text.rs\", \"description\": \"See h\u2026\n- Bash: {\"command\": \"cat > /tmp/plan5200/assign.py <<'EOF'\\n# per card: list of (hook, effect or None, lines count)\\n# notation: hook:effect ; 'L' suffix adds a line on that hook ; cast list as a|b|c ; 'play\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n '\\\"infiniteassault-001\\\"' -A5 apps/web/src/audio/voice-text.json | head -8; grep -n '\\\"felinorsvshumans-059\\\"' -A6 apps/web/src/audio/v\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"card-text\\\\|voice-text\\\\|card-audio\\\\|apps/web/src/audio\\\" crates/tools/src/classify*.rs crates/tools/src/claims.rs 2>/dev/null | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"fn kind_of_path\\\\|apps/web\\\\|\\\\\\\"crates/cards\\\\|Kind::App\\\\|Kind::Internal\\\\|Kind::Cards\\\" crates/tools/src/classify.rs | head -40\", \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; sed -n 285,330p crates/tools/src/classify.rs\", \"description\": \"Read the path classification rules\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n -i \\\"pull request body\\\\|PR body\\\\|final report\\\\|final message\\\\|description\\\" bot/README.md | head -15\", \"description\": \"Check how th\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n -i \\\"summary\\\\|report\\\" bot/README.md | grep -i \\\"pull request\\\\|PR\\\" | head -12\", \"description\": \"Find where a build's report lands\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; sed -n 236,258p crates/tools/tests/export_card_text.rs\", \"description\": \"Read how the export test writes or checks files\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; cat >> /tmp/plan5200/assign.py <<'EOF'\\nimport collections\\ng=collections.OrderedDict()\\nfor k,v in A.items():\\n g.setdefault(v,[]).append(k)\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -rn \\\"CENSUS_RANGES\\\\|census\\\" docs/ADDING_CARDS.md apps/web/README.md crates/cards/README.md | head; grep -rn \\\"none yet\\\\|none has yet\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; sed -n 1484,1494p apps/web/README.md | cut -c1-900\", \"description\": \"Read the web README's census mention\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"export const CATALOG\\\\b\\\\|export const CATALOG:\\\" -A8 apps/web/src/wire/cards.ts | head -20\", \"description\": \"Check whether the web c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; ls apps/web/src/wasm/pkg 2>/dev/null | head -3; grep -n '\\\"test\\\"\\\\|\\\"pretest\\\"' apps/web/package.json\", \"description\": \"Check the web test scr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; timeout 300 pnpm --dir apps/web exec vitest run src/audio/sound-space.test.ts src/audio/voice-lines.test.ts 2>&1 | tail -15; git status --porce\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"card-audio\\\" apps/web/src/audio/setPieceBeds.test.ts apps/web/src/emotes/play.test.ts apps/web/src/audio/constants.test.ts apps/web/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"effect\\\" apps/web/src/audio/constants.test.ts | head -20\", \"description\": \"Check constants tests for effect counts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"it(\\\" apps/web/src/audio/signatureSounds.test.ts | head; grep -n \\\"it(\\\" apps/web/src/audio/cues.test.ts | grep -i \\\"hurt\\\\|hit\\\\|cas\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; python3 /tmp/plan5200/assign.py | sed -n '3,200p' | grep -v '^85$' | sed 's/|/\\\\\\\\|/g; s/^\\\\\\\\| /| /; s/ \\\\\\\\|$/ |/; s/ \\\\\\\\| /\\\\t/' | awk -F'\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; cat > /tmp/plan5200/fmt.py <<'EOF'\\nimport re,collections,json\\nexec(open('/tmp/plan5200/assign.py').read().split('import json')[0])\\nc=json.lo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; cat > /tmp/plan5200/head.md <<'EOF'\\n## Goal\\n\\nEvery catalog entry from `infiniteassault-001` to `infiniteassault-120` (130, tokens included) \u2026\n- said: You've hit your 5-hour limit \u00b7 resets 8:30am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-01T08:33:19Z",
-        "lifted": "2026-12-01T08:36:54Z",
-        "owner": "claude-3",
-        "since": "2026-12-01T06:33:19Z",
-        "until": "2026-12-01T08:30:00Z",
-        "why": "it refused a call"
-      },
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-01T04:59:03Z",
-      "owner_why": "it plans it",
+      "owner": "claude-1",
+      "owner_since": "2026-12-01T08:41:41Z",
+      "owner_why": "handed off from `claude-3`: its owner `claude-3` cannot take it now",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2026-11-27T21:34:16Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46579656737",
+      "run_id": "pending:fde6772a-1796114469",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
@@ -13329,7 +13322,7 @@
         "provider": "claude-3",
         "run": "46579656737"
       },
-      "started_at": "2026-12-01T04:59:03Z",
+      "started_at": "2026-12-01T08:41:41Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 7303008310
@@ -22262,9 +22255,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T08:40:53Z",
+    "at": "2026-12-01T08:41:41Z",
     "url": "",
-    "what": "build #5198 on claude-3"
+    "what": "plan #5200 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-01T08:25:34Z",
