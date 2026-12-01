@@ -22331,19 +22331,12 @@
         "reason": "`claude-8` stops mid-call: 5-hour usage is 88%, at or over its 85% cap; it resets at 2026-12-01T11:20:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; grep -n \\\"classicplus-073-1\\\\|classicplus-021\\\\b\\\\|\\\\\\\"classicplus-021\\\\\\\"\\\" apps/web/src/audio/card-audio.json5 | head; grep -n \\\"Show your wor\u2026\n- said: Let me verify the two code claims.\n- Bash: {\"command\": \"sed -n 1225,1245p apps/web/src/audio/card-audio.json5; sed -n 1495,1512p apps/web/src/audio/card-audio.json5; cat crates/cards/src/scripts/classic_plus/c021_whirlwind.rs | head -50; grep\u2026\n- Bash: {\"command\": \"sed -n 140,200p crates/engine/src/triggers.rs\", \"description\": \"Check graveyard endOfTurn hook registration\"}\n- Bash: {\"command\": \"grep -rln \\\"return_to_hand_at_end_of_turn\\\" crates/cards/src/scripts | head; grep -n \\\"\\\\\\\"core-023\\\\\\\"\\\\|\\\\\\\"core-024\\\\\\\"\\\\|\\\\\\\"core-031\\\\\\\"\\\" -A5 apps/web/src/audio/card-audio.json5 | \u2026\n- Bash: {\"command\": \"grep -c \\\"surgeWind\\\" apps/web/src/audio/card-audio.json5; grep -n \\\"surgeWind\\\\|bounceRelease\\\" apps/web/src/audio/card-audio.json5 | head; grep -n \\\"UNUSED_VERB_EFFECTS\\\" -A25 apps/web\u2026\n- said: Now the edits.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/audio/card-audio.json5'\\ns=open(p).read()\\na=''' whenAttacks: { effect: \\\"morphRelease\\\" },\\n afterAttack: { effect: \\\"surgeWind\\\" },\\n'''\\nassert s.co\u2026\n- Bash: {\"command\": \"echo \\\"- pass 2: applied 3 review fixes (073-1 afterAttack dropped, 021 endOfTurn bounceRelease, 042 'Show your work.' -> 'Partial credit, maybe.'); running export\\\" >> .bot-notes.md; ca\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json,re\\nd=json.load(open('apps/web/src/audio/voice-text.json'))\\nseen={}\\ndef walk(o,path):\\n if isinstance(o,str):\\n k=re.sub(r'[^a-z ]','',o.lower()).stri\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/audio src/fx/cards/classicplus.test.ts 2>&1 | grep -E \\\"FAIL|\\u2717|\\u00d7|Test Files|Tests \\\" | sort | uniq -c | head -40\", \"description\": \"Run audio and cl\u2026\n- said: Same 23 render-owed failures as pass 1, all in `voice-assets.test.ts`. Now gen-voice check and the cargo jackioh checks.\n- Bash: {\"command\": \"node apps/web/scripts/gen-voice.mjs --check 2>&1 | grep -v \\\"^classicplus-\\\" | tail -5; node apps/web/scripts/gen-voice.mjs --check 2>&1 | grep -c \\\"^classicplus-\\\"; node apps/web/script\u2026\n- Bash: {\"command\": \"(cargo jackioh spec check && cargo jackioh patches check && cargo jackioh catalog check && cargo fmt --check && echo FMT-OK) 2>&1 | grep -vE \\\"Compiling|Finished|Running\\\" | tail -6; car\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims --json 2>/dev/null | python3 -I -c \\\"import json,sys;d=json.load(sys.stdin);print(d.get('kind'),d.get('tier'),d.get('problems'))\\\"\", \"d\u2026\n- Grep: {\"pattern\": \"kind:app|`app`|kind:internal\", \"path\": \"crates/tools/README.md\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims --json 2>/dev/null | head -c 1500\", \"description\": \"Show the classify JSON report\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -n 34p crates/tools/README.md | grep -oE \\\".{0,300}kind:app.{0,300}\\\" | head -3\", \"description\": \"Read README text on kind:app\"}\n- Bash: {\"command\": \"grep -oE \\\".{0,250}(\\\\`app\\\\`|kind:internal|internal\\\\`).{0,250}\\\" crates/tools/README.md | head -4\", \"description\": \"Find classify kind definitions\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Dead ends: (none yet)\\\",\\\"Pass 2 (review fixes, all held): 073-1 afterAttack dropped (no after_attack hook live); 02\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: more card sounds for the Classic+ set: trigger lines and effects\"} --> # Patch: more card sounds for the Classic+ set: trigger lines and effects Closes #5193 This is part 6 of #5187. All 116 entries from `classicplus-001` to `classicplus-t-ai-10` (Class\u2026"
       },
-      "hold": {
-        "ends": "2026-12-01T12:18:50Z",
-        "lifted": "2026-12-01T11:20:06Z",
-        "owner": "claude-8",
-        "since": "2026-12-01T10:18:50Z",
-        "until": "2026-12-01T11:20:00Z",
-        "why": "5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%)"
-      },
       "issue": 5193,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-01T09:01:24Z",
+        "claimed": true,
+        "claimed_at": "2026-12-01T11:20:21Z",
         "from_run": "46593588332",
         "gates": [
           {
@@ -22439,7 +22432,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-01T09:00:09Z",
-      "run_id": "46612397583",
+      "run_id": "pending:fb843f4e-1796123975",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -22459,7 +22452,7 @@
         "provider": "claude-8",
         "run": "46612397583"
       },
-      "started_at": "2026-12-01T09:01:24Z",
+      "started_at": "2026-12-01T11:20:21Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -23241,9 +23234,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T11:11:03Z",
+    "at": "2026-12-01T11:20:21Z",
     "url": "",
-    "what": "build #5617 on muse"
+    "what": "review #5606 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-01T11:06:25Z",
