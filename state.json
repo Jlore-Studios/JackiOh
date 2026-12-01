@@ -23410,13 +23410,13 @@
     "what": "revise #5599 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-01T13:10:26Z",
+    "at": "2026-12-01T13:19:29Z",
     "notes": [
       "#5610 is held for `claude-3` until 07:40 (it refused a call)",
       "#5315 is held for `claude-3` until 07:40 (it refused a call)",
-      "#5597: green and waiting for a person to merge it, so `claude-1` gives up its claim on it",
-      "delivered revise #5601 on claude-7 (run 46638412141): approved",
-      "delivered review #5615 on claude-6 (run 46629341352): approved"
+      "#5612: green and waiting for a person to merge it, so `claude-7` gives up its claim on it",
+      "delivered review #5622 on claude-6 (run 46646986188): approved",
+      "delivered revise #5598 on claude-4 (run 46642147811): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24122,7 +24122,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T13:10:26Z",
+  "loop_tick": "2026-12-01T13:19:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
