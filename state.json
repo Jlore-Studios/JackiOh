@@ -45590,16 +45590,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5604": {
-        "at": "2026-12-01T08:12:11Z",
-        "why": "Confirmed on main: the unread count has no replayShared clause (crates/server/src/notifications/store.rs:314-332, and the fake counts ReplayShared always at :567-571), unshare_replay deletes the share and touches no notification (social/shares.rs:129-137), and Open goes to Shared with me (inbox/feed.ts:192-193), which no longer lists the share, so a taken-back share keeps lighting the friend's bel"
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-11-30T04:05:15Z",
-      "2026-11-30T04:18:57Z",
-      "2026-11-30T04:18:57Z",
       "2026-11-30T10:01:36Z",
       "2026-11-30T10:01:36Z",
       "2026-11-30T10:10:21Z",
@@ -45609,7 +45601,8 @@
       "2026-11-30T20:19:51Z",
       "2026-11-30T20:19:51Z",
       "2026-12-01T01:34:43Z",
-      "2026-12-01T03:41:28Z"
+      "2026-12-01T03:41:28Z",
+      "2026-12-01T08:12:13Z"
     ],
     "decided": [
       {
