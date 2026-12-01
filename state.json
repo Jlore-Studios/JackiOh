@@ -18119,11 +18119,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-7",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T19:53:33Z",
-        "provider": "claude-1",
-        "sha": "1532285af21314c0edf1814a4feba0df7deaf15f"
+        "at": "2026-12-01T22:15:04Z",
+        "provider": "claude-7",
+        "sha": "0c57c0db0e0385f4b75b77dd351e10d3fbe3d806"
       },
       "pending_request": false,
       "provider": "claude-7",
