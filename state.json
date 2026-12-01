@@ -48922,6 +48922,9 @@
       "2026-12-01T16:22:00Z,claude-3,stream,call,46684317449,98,2026-12-01T18:50:00Z,,,allowed_warning,,,",
       "2026-12-01T16:26:30Z,claude-3,stream,call,46684317449,99,2026-12-01T18:50:00Z,,,allowed_warning,,,",
       "2026-12-01T16:26:39Z,claude-3,refusal,call,46684317449,100,2026-12-01T18:50:00Z,,,rejected,,,2026-12-01T18:50:00Z"
+    ],
+    "runs": [
+      "2026-12-01T16:26:40Z,46684317449,claude-3,opus,review,5628,hard,interrupted,refusal,30.2,4,3287,112343,9.6097,77,100,,,4,,fresh,,2"
     ]
   },
   "version": 1
