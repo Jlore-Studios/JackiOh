@@ -11938,7 +11938,7 @@
       "provider": "claude-6",
       "queued_at": "2026-11-28T16:33:24Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:43bae288-1796161623",
+      "run_id": "46752805381",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-01T21:47:40Z",
       "stop_requested": false,
