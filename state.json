@@ -21804,11 +21804,11 @@
           {
             "family": "claude",
             "provider": "claude-1",
-            "run": "46591959998",
+            "run": "46638536473",
             "tier": "strong"
           }
         ],
-        "sha": "caf4a0f353938ff83950c985cd5d5840f4764142",
+        "sha": "90f5aa4bad3100f74354d29d6bb1ed7570dad3a2",
         "tiers": {
           "claude": "strong"
         }
