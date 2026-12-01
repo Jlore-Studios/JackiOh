@@ -24171,15 +24171,11 @@
     "what": "review #5590 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-01T19:32:50Z",
+    "at": "2026-12-01T19:43:19Z",
     "notes": [
-      "#5612: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
-      "#5606: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
-      "#5599: green and waiting for a person to merge it, so `claude-4` gives up its claim on it",
-      "delivered review #5590 on claude-1 (run 46663702811): interrupted",
-      "started review #5590 on claude-1 (run 46728177984)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "delivered revise #5601 on claude-6 (run 46726851796): built",
+      "delivered revise #5600 on claude-8 (run 46712883554): approved",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24885,7 +24881,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T19:32:50Z",
+  "loop_tick": "2026-12-01T19:43:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
