@@ -22845,6 +22845,8 @@
     "5614": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "ec340dbd1c358b1bd01d68873160bc7f7ac1f9f3",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T09:26:41Z",
