@@ -22086,6 +22086,7 @@
       "run_id": "46597144546",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "spot_check_n": 725,
       "started_at": "2026-12-01T07:17:19Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -45449,9 +45450,33 @@
         "title": "Patch (part 3 of 6): face-down pack cards glow their rarity, and Legendary and Mythic ones hum under the pointer",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "ba464b4b6b821e873ec42ad055a2d03635634447",
+        "issue": 5573,
+        "merged_at": "2026-12-01T09:13:52Z",
+        "n": 725,
+        "pr": 5602,
+        "queued_at": "2026-12-01T09:13:52Z",
+        "sha": "bec11b0132a16e2facb18192afd0d24675571ffc",
+        "status": "queued",
+        "title": "Patch (part 4 of 6): holding to flip a pack card builds up a charge",
+        "tries": 0
       }
     ],
-    "count": 724
+    "count": 725
   },
   "statistics": {
     "at": "2026-12-01T09:07:32Z"
