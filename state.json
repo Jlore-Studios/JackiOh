@@ -24129,6 +24129,8 @@
       }
     },
     "5637": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T18:01:20Z",
@@ -24142,8 +24144,11 @@
         "trail": "- Verification in flight: overlay tests running, ESLint clean, typecheck to retry after them (it OOM'd sharing the box with the WASM build).\n- Overlay suite is green (79/79). The four remaining files are running; typecheck and spec check follow once the box is quiet.Typecheck is running solo now that the test load is off. Spec check follows it.\n- Typecheck is retrying with a larger heap (the box has the RAM, just a low default cap). Awaiting the result.Spec check is building (release profile, takes a while). Awaiting its verdict as the last gate.Spec check still compiling the release tools binary. Nothing further to do until it lands.Spec c\u2026\n- ## What changed and why\n- Cards now show their complexity level (`Simple`\u2013`Busted`, R5558000) everywhere the client shows lines of code, and nowhere a match hides them (R693). The level comes live from the WebAssembly face model via `complexity_of` \u2014 the client restates no threshold.\n- - `crates/shared/src/face/types.rs` + `model.rs`: `FaceModel` gains `complexity: Option<Complexity>` (serialized, so ts-rs emits `complexity: Complexity | null`), computed from `jackioh_engine::complexity_of(&def.id)` next to `loc`. Fused, crafted and unlisted defs yield `None`, and the client hide\u2026\n- - `apps/web/src/wire/generated/FaceModel.ts`: regenerated (+5 lines, the only generated file that changed).\n- - `apps/web/src/cards/inspect/complexityWords.ts` (new): localized level words, mirroring `locWords.ts`.\n- - `StateNotes.tsx` (`LocLine`), `CardDetail.tsx` (`detailMetaLine(def, base.complexity)`): level prints beside lines of code (` \u00b7 Simple` \u2026), localized; the overlay span carries `title=\"From the card's current script\"`. `detailMetaLine` appends the level only when `def.loc` is present, so an uncoun\u2026\n- - `useInspectTrigger.tsx`: `showLoc: false` now nulls `complexity` too, so all four in-match views (`Card`, `TheirHand`, `Marketplace`, `MarketPrompt`) hide it through the one shared path.\n- - `zh-CN.json`: six entries (`\u7b80\u5355`/`\u6807\u51c6`/`\u8fdb\u9636`/`\u590d\u6742`/`\u8d85\u9650`, tooltip `\u6765\u81ea\u8be5\u724c\u5f53\u524d\u811a\u672c\u7684\u590d\u6742\u5ea6`).\n- - Tests: new R5558000 overlay test (hover preview of Simple `core-006` and Complicated `meditative-053`, incl. tooltip) and CardDetail meta-line test; R693 extended in `inspect.test.tsx`, `Card.test.tsx` and `MarketPrompt.test.tsx`; E36 assertions updated, none deleted.\n- ## How I tested it\n- - `cargo test -p jackioh-shared --features ts,jackioh-engine/testkit` green; `cargo fmt --check` and shared `clippy --all-targets -- -D warnings` clean.\n- - Web: `inspect.test.tsx` 79/79, `CardDetail.test.tsx` green, `Card.test.tsx` 53/53, `MarketPrompt.test.tsx` green, `typecheck` clean (needed `NODE_OPTIONS=--max-old-space-size=5120` \u2014 the box OOMs at the default heap), ESLint clean on all touched files.\n- - `cargo jackioh spec check`: 2983 rulings, 7094 proofs, 86714 citations, 35201 links \u2014 ok.\n- ## Decisions the issue did not settle\n- - Fixtures: the plan's Complicated picks are Busted live (`core-022` 137 lines, `classic-008` 194 \u2014 exact counts from the real counter), so Complicated is `meditative-053` (90 lines); Simple is `core-006` (13) in the overlay test because vanilla `core-008` renders no hover side panel at all, while \u2026\n- - The tooltip assertion lives in the overlay test (where `LocLine` renders the span); `detailMetaLine` stays string-returning so the E36 per-catalog loop test keeps testing the pure function.\n- - Departures from the plan: no `live.rs` edit (it builds no `FaceModel` literal \u2014 everything flows through `model.rs`); level gated on `def.loc` in `detailMetaLine` so the uncounted-card test keeps ending at the type.\n- ## For the reviewer to look at twice\n- - One red check on this box only: `i18n.test.ts` \u2192 \"every sentence the client wraps in t() has a zh-CN entry\" exceeds its 5s timeout here (~10.5s; my files contribute 76ms of 9.4s parse). A standalone run of the identical scan logic reports `missing=[]` over all 3327 sentences including the six new\u2026\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5561 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5561/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5561,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T20:16:45Z",
         "from_run": "46709899413",
         "gates": [
           {
@@ -24202,8 +24207,15 @@
         "source": "build",
         "until": "2026-12-01T20:44:58Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T20:14:58Z",
+      "run_id": "pending:860a57d4-1796156136",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T20:16:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -24217,9 +24229,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T20:04:33Z",
+    "at": "2026-12-01T20:16:45Z",
     "url": "",
-    "what": "suggestions (server) on claude-3"
+    "what": "review #5637 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T20:01:25Z",
