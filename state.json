@@ -13286,6 +13286,13 @@
     "5200": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46609292743",
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-01T09:10:56Z",
+        "until": "2026-12-01T09:40:56Z"
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
