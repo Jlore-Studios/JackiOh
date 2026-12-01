@@ -20839,12 +20839,12 @@
     "what": "review #5587 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-01T01:57:25Z",
+    "at": "2026-12-01T02:05:52Z",
     "notes": [
-      "#5559 needs a plan",
-      "started plan #5559 on muse (run 46557559887)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered review #5585 on muse (run 46552514875): approved",
+      "delivered build #5368 on claude-4 (run 46546396437): built",
+      "started review #5587 on claude-4 (run 46558848555)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21550,7 +21550,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T01:57:25Z",
+  "loop_tick": "2026-12-01T02:05:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
