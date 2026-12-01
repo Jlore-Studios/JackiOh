@@ -20326,15 +20326,8 @@
       "verdict_rounds": 1
     },
     "5573": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46587909058",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T06:14:13Z",
-        "until": "2026-12-01T06:44:13Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -20346,10 +20339,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "\u00a714.3]] and takes R5573000.`; in \u00a714.3 append the charge sentences after the tear sentence, ending with `([[R5573000]])`.\n- 3. `packs.ts` constants + `holdMsFor(rarity: PrintedRarity): number | null` (`Common`/`Rare` \u2192 `null`; `Epic` \u2192 `PACK_HOLD_MS`; `Legendary` \u2192 `PACK_HOLD_LEGENDARY_MS`; `Mythic` \u2192 `PACK_HOLD_MYTHIC_MS`).\n- 4. `packs.ts` `chargeCues(rarity, testid, intensity: number): FxCue[]`: one `projectile` cue per call (`from` the scene anchor, `to: tid(testid)`, `flightMs` = `holdMsFor(rarity)`, density scaled by `intensity`, preset mirroring `revealCues` \u2014 `arcane`/`gold`/`prismatic`); `Common`/`Rare` \u2192 `[]`. I\u2026\n- 5. `packs.ts` `playChargeRiser(progress: number): void`: `getAudioEngine().playSfx(\"packCharge\", { variation: progress })`, copying `playTearGrain`'s pattern.\n- 6. `audio/types.ts` + `audio/sfx.ts`: add `\"packCharge\"` (place it directly after `\"packHum\"` in both the union and `SFX_IDS`); recipe `packCharge` modeled on `packHum` (~150ms, rising pitch from `params.variation` 0\u21921, bounded by `PACK_CHARGE_GRAIN_MS`); `SFX` entry `{ recipe: packCharge, duration\u2026\n- 7. `haptics.ts`: add `packChargeEpic: [10]`, `packChargeLegendary: [14, 40, 14]`, `packChargeMythic: [20, 40, 20, 40, 30]`, `packFlipHeavy: [24]` to `HAPTIC_PATTERNS` (ramping strengths, thump heavier than `packTearCommit`'s `[18]`).\n- 8. `PackOpening.tsx`: add `charge: number | null` state plus a `chargeTimer` ref. `startHold(index)`: compute `holdMsFor(slot.rarity)`; if `reduced || skipped || bigMoments === \"off\"` or hold is `null`, call `reveal(index)` at once and return. Else `cancelHold()`, `setHolding(index)`, `setCharge(0)\u2026\n- 9. `PackOpening.tsx`: extend `cancelHold` to clear the charge interval and set `setCharge(null)` (no sound call \u2014 the short grain decays on its own); call it from the existing `skipAll`, pointer-up/leave/cancel handlers, and the unmount cleanup effect unchanged in shape.\n- 10. `PackOpening.tsx` slot render: on `.pack-slot` add `data-charge={holding === index && charge !== null ? charge.toFixed(2) : undefined}` and extend its `style` with `\"--charge\": holding === index && charge !== null ? charge : 0`. In `reveal`, after `playStinger`, add `sharedHaptics().moment(\"pac\u2026\n- 11. `packs.css`: replace the fixed `pack-hold` scale animation on `[data-holding] .pack-slot__back` with a charge-driven rule \u2014 static `transform: scale(calc(1 + var(--charge, 0) * 0.08))` plus a `pack-charge` keyframe animating `transform` translateX oscillation only; add a `::before` rarity-glow \u2026\n- 12. Run the checks in Tests; fix only by changing the new code.\n- ## Tests\n- - `apps/web/src/packs/PackOpening.test.tsx`, new `it(\"R5573000 \u2026\")` tests (fake timers, `torn()` helper, `singleRarity()` helper as needed): (a) a Legendary hold reveals only after `PACK_HOLD_LEGENDARY_MS` (advance `PACK_HOLD_MS`, still sealed; advance the rest, revealed), an Epic after `PACK_HOLD_\u2026\n- - `apps/web/src/audio/sfx.test.ts`: extend `UNION_ORDER`/`DURATION_MS` with `packCharge` and add `it(\"R5573000 packCharge is a short bounded riser reading variation as pitch\")` after the `packHum` test, asserting returned seconds \u2264 `durationMs` and a rising pitch contour across `variation` 0\u21921.\n- - `apps/web/src/haptics/haptics.test.ts`: assert the three charge patterns strictly increase in total buzz and the thump exceeds `packTearCommit`, and that all four are silent with `vibration: false`.\n- - `e2e/cypress/component/pack-opening.cy.tsx`: no change (charge moves transform/opacity only; layout suite unaffected).\n- ## Done when\n- - [ ] Epic/Legendary/Mythic holds last `PACK_HOLD_MS`/`PACK_HOLD_LEGENDARY_MS`/`PACK_HOLD_MYTHIC_MS`; early release cancels silently, card face down.\n- - [ ] Shake, glow, inward particles, riser pitch and haptics all ramp 0\u21921 over the hold and reset on cancel; `reveal()` (stinger, bursts, Mythic/grant reveal) unchanged.\n- - [ ] Reveal all, keyboard press, reduced motion and `bigMoments: off` skip hold and charge; reduced-motion scene still deals face-up at once; existing `packTestid`s unchanged.\n- - [ ] `R5573000.md`, `spec/pending/5573.md`, \u00a714.3 sentences, and `proven_in` all agree; `cargo jackioh spec check` green.\n- - [ ] All commands in Tests green, including typecheck and ESLint; no ignored/emptied test, no new suppression, no `packTestid` renamed.\n- ## Risks\n- - Audio engine has no stop handle (one-shot `playSfx` refused within `SFX_RETRIGGER_MS`): mitigated by short riser grains on a 60ms tick \u2014 cancel needs no stop, grains just stop coming. If grains get refused, raise the tick, never lower the retrigger window.\n- - Haptic gap clock (`HAPTIC_MIN_GAP_MS`) swallows rapid buzzes: charge moment fires once at hold start and the thump once at flip, so tests must advance past the gap between assertions.\n- - `sfxSize`/`sound-space` budget tests may notice the new recipe: keep the recipe small; adjust nothing without following that test file's own documented procedure.\n- - Hidden-information rule: charge cues read only `opened.slots` rarities after the answer; no pre-answer tell, no pity/odds on the scene (R1665000).\n- ## Open questions\n- - `bigMoments: \"off\"` does not skip holds in the current code, though the task presupposes it does; the plan gates hold and charge together under it (a small behavior change with no existing test covering it). If people want `off` to keep the hold and only drop the particles/riser, say so and the g\u2026\n- - Exact haptic patterns and the riser recipe's timbre are judgment calls within the named constants; the values above are starting points a person may tune without changing the plan.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5573 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5573/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T06:06:24Z",
       "owner_why": "it plans it",
@@ -20362,9 +20354,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T20:59:00Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46587909058",
+      "run_id": "pending:b55411fc-1796105687",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T06:06:24Z",
+      "started_at": "2026-12-01T06:15:16Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -21521,9 +21513,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T06:06:24Z",
+    "at": "2026-12-01T06:15:16Z",
     "url": "",
-    "what": "plan #5573 on muse"
+    "what": "build #5573 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T06:05:05Z",
