@@ -23645,6 +23645,14 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5628": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-01T13:49:53Z",
+      "issue": 5315,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
