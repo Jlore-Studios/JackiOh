@@ -20336,19 +20336,20 @@
       "merge_owner": "muse",
       "merged": true,
       "pending_request": false,
-      "provider": "muse",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-11-30T23:17:24Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "46535538939",
-      "runs_on": "night-vm-muse",
+      "run_id": "pending:527bf1bd-1796085317",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check": true,
       "spot_check_n": 715,
-      "started_at": "2026-11-30T23:19:10Z",
+      "started_at": "2026-12-01T00:35:41Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -20597,9 +20598,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T00:35:03Z",
+    "at": "2026-12-01T00:35:41Z",
     "url": "",
-    "what": "build #5368 on claude-4"
+    "what": "spot-check #5580 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-01T00:26:20Z",
@@ -43699,7 +43700,15 @@
         "n": 715,
         "pr": 5580,
         "queued_at": "2026-12-01T00:35:06Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:527bf1bd-1796085317",
         "sha": "fe371837e4f686e9fcf658ea7c5565e19fdf34f3",
+        "started_at": "2026-12-01T00:35:41Z",
         "status": "queued",
         "title": "Patch (part 1 of 6): the pack tears along the player's finger",
         "tries": 0
