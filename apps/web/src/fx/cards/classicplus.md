@@ -151,7 +151,8 @@ in `classicplus/` and each concept the issue's. `classicplus.test.ts` holds each
 - **Text beat**: the recipe that draws what its text does, on the events the view carries; `—` for a card whose
   text emits nothing a recipe could key (its beat stands in its entrance or its tile).
 - **Tile**: the aura of its own its tile wears (R3399001), `—` for a Spell.
-- **Sound**: the effect its play or cast names in `card-audio.json5` (R3399004).
+- **Sound**: the effect of its own its play or cast names in `card-audio.json5` (R3399004), alone or inside a
+  sequence of spell-verb effects (R5193000).
 - **Verdict**: `as concept`, or `moved: <why>` where a beat moved to fit the budgets or the events the view carries.
 
 | Card | Name | Type | First beat | Text beat | Tile | Sound | Verdict |
