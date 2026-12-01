@@ -23963,15 +23963,8 @@
       "taken_asks": []
     },
     "5634": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46713416003",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T18:42:57Z",
-        "until": "2026-12-01T19:12:57Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T18:42:46Z",
         "difficulty": "medium",
@@ -23990,10 +23983,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "n, migration, or ~40 files \u2014 two server files plus tests and one spec clause.\"} -->\n- ## Goal\n- A daily game already lost on time no longer blocks its player at the 20-game cap. When the cap check (`has_room`) would refuse a challenge, accept, or seek, it first settles the caller's games past their deadline through R3727000's own `settle` path, then counts again, so the request goes through a\u2026\n- ## Files to touch\n- | File | New / change | What changes |\n- |---|---|---|\n- | `crates/server/src/daily/games.rs` | change | New `settle_overdue` helper; `running_after_settling` calls it, then recounts |\n- | `crates/server/src/daily/invites.rs` | change | `has_room` settles at the cap and counts again; import the helper |\n- | `crates/server/tests/api/daily.rs` | change | New `r3727004_a_game_lost_on_time_no_longer_counts_toward_the_daily_cap` loop test |\n- | `spec/09-architecture/9.13-daily-games.md` | change | One clause in \"Many games at once\" (line 22) |\n- Do not touch: `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` (the rejected SQL-filter alternative), `has_room_locked`, the two existing `r3727004_` tests, `spec/rulings/*`, `spec/pending/*`, migrations, or anything under `.github/`, `.harness/`, `.squishy/`, `bot/`. Governs: SPEC \u00a79.1\u2026\n- ## Steps\n- 1. In `crates/server/src/daily/games.rs`, extract the settle loop (lines 586-598) into a helper placed directly above `running_after_settling`, copied from that loop and from the sweep's per-game handling (`crates/server/src/daily/notify.rs:488-505`):\n- `pub(crate) async fn settle_overdue(app: &Arc<App>, profile_id: &str, now: i64) -> Result<(), ApiError>`. It opens a transaction, reads `tx.daily_games_of(profile_id, 0)`, commits, then for each row with `row.next_deadline_at.is_some_and(|at| at <= now)` runs `load` plus `settle` (returning `Ok(())\u2026\n- 2. In the same file, rewrite `running_after_settling` (keep its name, signature, and doc comment) as two lines: `settle_overdue(app, profile_id, now).await?;`, then open a transaction, read `tx.daily_games_of(profile_id, 0)`, commit, and return `Ok(rows.len())`. The recount sees settled games as en\u2026\n- 3. In `crates/server/src/daily/invites.rs`, extend the existing import to `use crate::daily::games::{NewDaily, prepare_daily, settle_overdue};` and rewrite `has_room` (keep signature) as: count with `daily_active_count` as today; if `held < i64::from(DAILY_MAX_ACTIVE_GAMES)` return `Ok(true)` (call\u2026\n- 4. In `spec/09-architecture/9.13-daily-games.md`, append to the \"Many games at once\" paragraph (line 22): ` A game whose move ran out is lost ([[R3727000]]) and counts no more toward the cap: the cap's check settles the caller's games past their deadline first, as the list does.`\n- 5. In `crates/server/tests/api/daily.rs`, directly after `r3727004_a_challenge_an_accept_or_a_seek_whose_rival_took_the_last_place_is_refused` (before `// Challenges`), add one test looping all four paths, mirroring the rival test's structure:\n- `r3727004_a_game_lost_on_time_no_longer_counts_toward_the_daily_cap`. Per case in `[\"challenge\", \"accept\", \"seek\", \"pair\"]`: fresh `two_friends()`, plus `person(&app, 3, \"Cy\")` befriended with Ada; one `daily_game(&app, &ada, &bo, 1)` kept as `overdue`, then `daily_game(&app, &ada, &bo, 14)` up to \u2026\n- 6. Run the checks in **Tests** below; keep the two existing `r3727004_` tests green and unchanged.\n- ## Tests\n- - New: `r3727004_a_game_lost_on_time_no_longer_counts_toward_the_daily_cap` in `crates/server/tests/api/daily.rs`. Asserts per path: 201 (not 409 `daily_full`); overdue game reads `over` and lost on time; opponent holds the one `dailyEnded` notice with reason `disconnect`. It fails on `main` at the\u2026\n- - Existing, unchanged: `r3727004_a_player_at_the_daily_cap_still_plays_a_live_game_and_is_refused_one_more_daily` and `r3727004_a_challenge_an_accept_or_a_seek_whose_rival_took_the_last_place_is_refused` (20 live games, none overdue, still refused).\n- - Commands: `cargo test -p jackioh-server --test server r3727004`, then `cargo test -p jackioh-server --test server daily`, then `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo fmt --check`, and `cargo jackioh spec check` (new comments cite R3727000/R3727004).\n- ## Done when\n- - [ ] Challenge, accept, waiting seek, and pairing seek each answer 201 at 20 games with one past its deadline; the overdue game reads `over`, lost on time, with the opponent's `dailyEnded` notice.\n- - [ ] 20 live games with none overdue are still refused `daily_full`; both existing `r3727004_` tests green, unchanged.\n- - [ ] New test fails on `main`.\n- - [ ] The five commands above pass.\n- ## Risks\n- - `has_room` now writes, but only for callers already at the cap; below-cap callers pay nothing extra. A concurrent sweep settling the same game resolves through the existing compare-and-set on the log sequence (`daily_games_put`), leaving one result.\n- - The shared helper gives the list and account-deletion paths the sweep's semantics: one game's settle store-error is logged instead of failing the whole read with a 500. The helper's own fetch error still propagates, as today's count error does.\n- - Settling happens only in unlocked `has_room`, never under the daily lock, keeping the lock hold to one count; all four write paths reach `has_room` before their locked write, so no path bypasses the settle.\n- - Rejected: filtering overdue games out of the SQL count. It would start a new game while the finished one is unsettled and its opponent untold, and would copy the deadline rule into both stores.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5634 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5634/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T18:19:37Z",
       "owner_why": "it plans it",
@@ -24006,9 +23998,9 @@
       "provider": "muse",
       "queued_at": "2026-12-01T18:13:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46713416003",
+      "run_id": "pending:d59ddab1-1796150623",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T18:19:37Z",
+      "started_at": "2026-12-01T18:44:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24016,9 +24008,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T18:19:37Z",
+    "at": "2026-12-01T18:44:22Z",
     "url": "",
-    "what": "plan #5634 on muse"
+    "what": "build #5634 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T18:34:11Z",
