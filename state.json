@@ -23550,6 +23550,9 @@
           "muse": "medium"
         }
       }
+    },
+    "5626": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47689,6 +47692,13 @@
         "at": "2026-12-01T10:55:13Z",
         "number": 5617,
         "title": "Patch: the full-screen card art closes when the game moves the player to another screen, such as a match found from the queue or an accepted rematch",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T15:32:11Z",
+        "number": 5626,
+        "title": "Patch: each pack of an Open all counts its set's progress from where the pack before it left it, and Reveal all slams a NEW stamp only for a new card still face down",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
