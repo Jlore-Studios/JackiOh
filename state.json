@@ -46126,11 +46126,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [],
-    "runs": [
-      "2026-12-01T02:34:42Z,46561500578,muse,muse-spark-1.3-contributor,plan,5569,medium,planned,,4,0,0,0,,2,2,15,15,330.5,,none,,1"
-    ]
-  },
   "version": 1
 }
