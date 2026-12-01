@@ -24347,15 +24347,13 @@
     "what": "plan #5419 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-01T20:42:44Z",
+    "at": "2026-12-01T20:53:18Z",
     "notes": [
-      "#5639: `web (typecheck, eslint)` red in CI run 46738650126; its other early jobs have until 2026-12-01T20:44:24Z to report",
-      "#5369 needs a plan",
-      "delivered plan #5638 on muse (run 46739417897): planned",
-      "started build #5638 on muse (run 46741293586)",
-      "started plan #5369 on claude-3 (run 46741448283)",
+      "#5419 needs a plan",
+      "#5628: approved and green, so its strikes are cleared",
+      "started plan #5419 on claude-3 (run 46743066521)",
       "nothing more to start: nothing is queued",
-      "pruned 3 plan file(s) older than 7 days"
+      "pruned 5 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -25061,7 +25059,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T20:42:44Z",
+  "loop_tick": "2026-12-01T20:53:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
