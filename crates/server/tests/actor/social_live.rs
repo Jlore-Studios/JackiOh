@@ -1564,3 +1564,140 @@ mod r5535000_gone {
         );
     }
 }
+
+mod r5604000_gone {
+    //! R5604000: a replay share its sharer takes back tells its friend's open `/ws/social`
+    //! sockets that its toast is gone (`notificationGone`), then sends the social frame with the
+    //! count that no longer holds it; the sharer is told no such thing, and neither socket is
+    //! told anything when no share was held.
+    use super::*;
+    use crate::support::store::from;
+    use jackioh_server::db::store::{MatchActionRow, MatchRow};
+
+    /// `client` is sent `gone` from index `from` on, with no `social` frame before it, and then a
+    /// `social` frame counting `unread`.
+    async fn gone_then_count(client: &WsClient, from: usize, gone: Value, unread: i64, who: &str) {
+        let (at, _, frame) = client
+            .wait_for(from, PROMPTLY, |frame| frame["type"] == "notificationGone")
+            .await
+            .unwrap_or_else(|| panic!("{who}: no notificationGone frame: {:?}", client.frames()));
+        assert_eq!(frame, gone, "{who}");
+        let frames = client.frames();
+        assert!(
+            frames[from..at].iter().all(|frame| frame["type"] != "social"),
+            "{who} heard the count before the toast went: {frames:?}"
+        );
+        assert_eq!(
+            next_social(client, at).await["notificationsUnread"],
+            unread,
+            "{who}"
+        );
+    }
+
+    /// A finished match between `players`, with one action logged: enough for a seat holder to
+    /// share it.
+    async fn seed_finished(app: &Arc<App>, match_id: &str, players: (&str, &str)) {
+        let now = now_ms();
+        let row: MatchRow = from(json!({
+            "id": match_id,
+            "seed": "share-gone-seed",
+            "players": [players.0, players.1],
+            "decks": [[], []],
+            "catalogVersion": jackioh_cards::catalog_version(),
+            "ranked": false,
+            "status": "finished",
+            "createdAt": now,
+            "finishedAt": now,
+            "clocks": { "turnDeadline": null, "promptDeadline": null, "graceDeadline": { "p1": null, "p2": null }, "ceilingAt": now + 3_600_000 },
+        }));
+        let conceded: MatchActionRow = from(json!({
+            "matchId": match_id,
+            "seq": 1,
+            "action": { "type": "concede", "playerId": "p1", "nonce": "share-gone-concede" },
+            "at": now,
+        }));
+        store!(app, t => t.matches_create(&row).await.expect("matches.create"));
+        store!(app, t => t.matches_append_actions(&[conceded]).await.expect("matches.append"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5604000_a_share_take_back_sends_notification_gone_then_the_new_count() {
+        let app = empty_test_app().await;
+        let ana = account(&app, 1, "Ana").await;
+        let bob = account(&app, 2, "Bob").await;
+        let cy = account(&app, 3, "Cy").await;
+        befriend(&app, &ana, &cy).await;
+        let match_id = uuid(4242);
+        seed_finished(&app, &match_id, (&ana.id, &bob.id)).await;
+        let served = serve(&app);
+        let (ana_ws, cy_ws) = (connected(&served, &ana).await, connected(&served, &cy).await);
+
+        // Ana shares with Cy: Cy's sockets hear the row and the count of one.
+        let from_cy = cy_ws.received();
+        let (status, body) = api(
+            &app,
+            "POST",
+            &format!("/api/replays/{match_id}/shares"),
+            &ana.token,
+            json!({ "friendId": cy.id }),
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        let (at, _, _) = cy_ws
+            .wait_for(from_cy, PROMPTLY, |frame| frame["type"] == "notification")
+            .await
+            .unwrap_or_else(|| panic!("Cy: no notification frame: {:?}", cy_ws.frames()));
+        assert_eq!(next_social(&cy_ws, at).await["notificationsUnread"], 1);
+
+        // Ana takes it back: Cy's toast goes, then her count of none; Ana hears nothing gone.
+        let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
+        let (status, body) = api(
+            &app,
+            "DELETE",
+            &format!("/api/replays/{match_id}/shares/{}", cy.id),
+            &ana.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        gone_then_count(
+            &cy_ws,
+            from_cy,
+            json!({ "type": "notificationGone", "kind": "replayShared", "subject": match_id }),
+            0,
+            "Cy",
+        )
+        .await;
+        settle().await;
+        assert!(
+            ana_ws.of_type_since(from_ana, "notificationGone").is_empty(),
+            "Ana was told {:?}",
+            ana_ws.frames()
+        );
+
+        // Nothing was held: neither socket hears a gone frame nor a new social frame.
+        let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
+        let (status, body) = api(
+            &app,
+            "DELETE",
+            &format!("/api/replays/{match_id}/shares/{}", cy.id),
+            &ana.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        settle().await;
+        for (client, from, who) in [(&ana_ws, from_ana, "Ana"), (&cy_ws, from_cy, "Cy")] {
+            assert!(
+                client.of_type_since(from, "notificationGone").is_empty(),
+                "{who} was told {:?}",
+                client.frames()
+            );
+            assert!(
+                client.of_type_since(from, "social").is_empty(),
+                "{who} heard a new count {:?}",
+                client.frames()
+            );
+        }
+    }
+}

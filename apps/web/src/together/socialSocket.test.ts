@@ -458,6 +458,21 @@ describe("R3214000 the social socket", () => {
     }
   });
 
+  it("R5604000 a notificationGone frame parses for a replay share, and a missing subject is still null", () => {
+    expect(parseSocialPush(JSON.stringify({ type: "notificationGone", kind: "replayShared", subject: "m-1" }))).toEqual({
+      kind: "notificationGone",
+      notificationKind: "replayShared",
+      subject: "m-1",
+    });
+    for (const other of [
+      JSON.stringify({ type: "notificationGone", kind: "replayShared" }),
+      JSON.stringify({ type: "notificationGone", kind: "replayShared", subject: 7 }),
+      JSON.stringify({ type: "notificationGone", kind: "replayShared", subject: null }),
+    ]) {
+      expect(parseSocialPush(other), other).toBeNull();
+    }
+  });
+
   it("R3731000 an invite to a 2v2 lobby parses", () => {
     const from = { profileId: "f-ann", username: "Ann#1" };
     expect(parseSocialPush(JSON.stringify({ type: "lobbyInvite", code: "K7Q2XM", format: "2v2", from }))).toEqual({

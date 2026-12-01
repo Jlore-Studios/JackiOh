@@ -13,6 +13,7 @@
 // CLAUDE.md rule 7: nothing here is a rule, and the server sends a tab only what it may read.
 // R5476000: a `lobbyInviteGone` frame drops a held lobby invite whose lobby closed or started.
 // R5535000: a `notificationGone` frame drops a held notification toast whose request or challenge its sender canceled.
+// R5604000: a share its sharer took back drops its toast the same way.
 
 import {
   REFUSAL_CLOSE_CODES,
@@ -56,7 +57,7 @@ export type SocialPush =
   | { kind: "lobbyInviteGone"; code: string }
   /** R4039000: a row the server just wrote to the account's notification feed. */
   | { kind: "notification"; notification: FeedNotification }
-  /** R5535000: the friend request or daily challenge `subject` was canceled by its sender, so a held toast of it is gone. */
+  /** R5535000: the friend request or daily challenge `subject` was canceled by its sender, so a held toast of it is gone. R5604000: a `replayShared` row's share taken back the same way. */
   | { kind: "notificationGone"; notificationKind: NotificationGoneKind; subject: string };
 
 /** A lobby's format, as `lobbyInvite` names it: a 2v2's too (R3731000). */
@@ -68,10 +69,10 @@ function isLobbyFormat(value: unknown): value is LobbyFormat {
   return typeof value === "string" && LOBBY_FORMATS.includes(value);
 }
 
-/** R5535000: the feed kinds a `notificationGone` frame names, the ones whose sender can take them back. */
-export type NotificationGoneKind = Extract<FeedKind, "friendRequest" | "dailyChallenge">;
+/** R5535000: the feed kinds a `notificationGone` frame names, the ones whose sender can take them back. R5604000: a share's sender can take it back too. */
+export type NotificationGoneKind = Extract<FeedKind, "friendRequest" | "dailyChallenge" | "replayShared">;
 
-const NOTIFICATION_GONE_KINDS: readonly string[] = ["friendRequest", "dailyChallenge"] satisfies readonly NotificationGoneKind[];
+const NOTIFICATION_GONE_KINDS: readonly string[] = ["friendRequest", "dailyChallenge", "replayShared"] satisfies readonly NotificationGoneKind[];
 
 function isNotificationGoneKind(value: unknown): value is NotificationGoneKind {
   return typeof value === "string" && NOTIFICATION_GONE_KINDS.includes(value);
