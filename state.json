@@ -21998,7 +21998,11 @@
       "issue": 5191,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-7",
+      "merge_owner_gave_up": {
+        "at": "2026-12-01T09:09:45Z",
+        "provider": "claude-7",
+        "sha": "826e011c02c3527533bffc4a8038e367a917bfe9"
+      },
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-01T06:59:12Z",
