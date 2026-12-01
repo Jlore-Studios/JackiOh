@@ -22212,11 +22212,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "fixing-ci",
-      "merge_owner": "claude-6",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T13:36:20Z",
-        "provider": "claude-7",
-        "sha": "5fd18038f720e91c4ab785ea1a3f8921dea92345"
+        "at": "2026-12-01T20:12:17Z",
+        "provider": "claude-6",
+        "sha": "23907b776c4a4f3a9f35ae4d139169a7da18c7d6"
       },
       "pending_request": false,
       "provider": "claude-6",
