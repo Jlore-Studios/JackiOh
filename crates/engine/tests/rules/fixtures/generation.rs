@@ -1,7 +1,5 @@
-//! Fixture cards for the generation systems (docs/classic-sets.md B5 E19, E23, E24, E25): each shape a
-//! Classic or Classic+ card will take, in the smallest script that has it (the engine never imports
-//! `crates/cards`), driven through `reduce`. Ids are `gen-*` and indexes 4601 upward, so nothing collides
-//! with another fixture file's.
+//! Generation-system fixtures (docs/classic-sets.md B5 E19, E23, E24, E25), Classic and Classic+ shapes in
+//! the smallest scripts, run through `reduce`. Ids `gen-*` from 4601.
 
 #![expect(
     non_upper_case_globals,
@@ -20,7 +18,7 @@ use jackioh_engine::testkit::*;
 
 use super::harness::{both, new_game, next_action};
 
-/// A face as the JSON a def literal takes.
+/// A face as def-literal JSON.
 fn face(text: &str, extra: Value) -> Value {
     let mut printed = json!({ "keywords": [], "text": text });
     if let (Some(target), Value::Object(extra)) = (printed.as_object_mut(), extra) {
@@ -31,7 +29,7 @@ fn face(text: &str, extra: Value) -> Value {
     printed
 }
 
-/// A Core Common at cost 1 named `Gen <name>`, `extra` over it.
+/// A cost-1 Core Common named `Gen <name>`, `extra` over it.
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut card = json!({
         "id": format!("gen-{name}"),
@@ -54,7 +52,7 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(card)
 }
 
-/// A Unit whose Radiant face doubles its stats.
+/// A Unit, Radiant doubling its stats.
 fn unit(name: &str, index: i32, attack: i32, health: i32, extra: Value) -> CardDef {
     let mut faces = json!({
         "base": face(&format!("{name} {attack}/{health}"), json!({ "attack": attack, "health": health })),
@@ -73,30 +71,30 @@ fn unit(name: &str, index: i32, attack: i32, health: i32, extra: Value) -> CardD
 
 // E19 Plague Counters.
 
-/// Classic #70's shape: "Place 2 Plague Counters" (Radiant 3), then 1 damage to the enemy hero.
+/// Classic #70: place 2 Plague Counters (Radiant 3), then ping the enemy hero.
 pub static plague_book: LazyLock<CardDef> = LazyLock::new(|| def("plague-book", 4601, "Spell", json!({})));
-/// Classic #27's shape: Plague Counters placed on this are doubled (Radiant tripled).
+/// Classic #27: Plague Counters on this double (Radiant triple).
 pub static slime: LazyLock<CardDef> = LazyLock::new(|| unit("slime", 4602, 1, 1, json!({})));
-/// Classic #53's shape: whenever Plague Counters are placed on this, 1 damage to the enemy hero.
+/// Classic #53: Plague Counters placed on this ping the enemy hero.
 pub static crawler: LazyLock<CardDef> = LazyLock::new(|| unit("crawler", 4603, 2, 2, json!({})));
-/// Classic #42's aura: your Units +1/+1 per Plague Counter on them, enemy Units −1/−1 per token.
+/// Classic #42's aura: +1/+1 per Plague Counter on your Units, −1/−1 on enemy ones.
 pub static toxins: LazyLock<CardDef> = LazyLock::new(|| def("toxins", 4604, "Field Spell", json!({})));
-/// Classic #39's shape: one placement of 1 (Radiant 2) on a declared permanent.
+/// Classic #39: places 1 (Radiant 2) on a declared permanent.
 pub static outbreak: LazyLock<CardDef> = LazyLock::new(|| def("outbreak", 4605, "Spell", json!({})));
-/// Classic #63's shape: one placement of 1 on each permanent on the field.
+/// Classic #63: places 1 on each permanent.
 pub static dusting: LazyLock<CardDef> = LazyLock::new(|| def("dusting", 4606, "Spell", json!({})));
-/// Classic #42's Activate, as a Spell: one token on each of 2 different random Units.
+/// Classic #42's Activate as a Spell: a token on each of 2 different random Units.
 pub static scatter: LazyLock<CardDef> = LazyLock::new(|| def("scatter", 4607, "Spell", json!({})));
-/// Classic #69's self layer: +2 attack for each Plague Counter on this.
+/// Classic #69's self layer: +2 attack per Plague Counter on this.
 pub static charger: LazyLock<CardDef> = LazyLock::new(|| unit("charger", 4608, 4, 2, json!({})));
-/// A face-down trap with no text, to carry tokens in the backrow.
+/// A textless face-down trap to carry backrow tokens.
 pub static quiet_trap: LazyLock<CardDef> = LazyLock::new(|| def("quiet-trap", 4609, "Trap", json!({})));
 pub static body: LazyLock<CardDef> = LazyLock::new(|| unit("body", 4610, 1, 1, json!({})));
 pub static big_body: LazyLock<CardDef> = LazyLock::new(|| unit("big-body", 4611, 3, 5, json!({})));
 
 // E23 Fuse.
 
-/// An ingredient with its own lines of code and a Radiant face that is not a doubling.
+/// An ingredient with its own code lines and a non-doubling Radiant face.
 pub static fuse_a: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "fuse-a",
@@ -113,7 +111,7 @@ pub static fuse_a: LazyLock<CardDef> = LazyLock::new(|| {
 });
 pub static fuse_b: LazyLock<CardDef> =
     LazyLock::new(|| unit("fuse-b", 4613, 1, 1, json!({ "cost": 1, "loc": 7 })));
-/// An X-cost Unit and an embiggen Unit, for R470's printed forms.
+/// X-cost and embiggen Units for R470's printed forms.
 pub static x_unit: LazyLock<CardDef> = LazyLock::new(|| unit("x-unit", 4614, 1, 1, json!({ "cost": "X" })));
 pub static big_unit: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
@@ -124,7 +122,7 @@ pub static big_unit: LazyLock<CardDef> = LazyLock::new(|| {
         json!({ "cost": { "base": 2, "embiggen": 4 } }),
     )
 });
-/// An Immutable Unit, which no Fuse keeps (R23).
+/// An Immutable Unit: no Fuse keeps it (R23).
 pub static immutable: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "immutable",
@@ -137,15 +135,15 @@ pub static immutable: LazyLock<CardDef> = LazyLock::new(|| {
         }),
     )
 });
-/// A Field Trap and a Trap, which count as one type for "of its type".
+/// A Field Trap and a Trap: one type for "of its type".
 pub static field_trap: LazyLock<CardDef> = LazyLock::new(|| def("field-trap", 4617, "Field Trap", json!({})));
 pub static plain_trap: LazyLock<CardDef> = LazyLock::new(|| def("plain-trap", 4618, "Trap", json!({})));
-/// Classic+ #31 Fusion Lab's Cry: fuse a random card of the pool into a declared hand card.
+/// Classic+ #31 Fusion Lab's Cry: fuse a random pool card into a declared hand card.
 pub static lab: LazyLock<CardDef> = LazyLock::new(|| def("lab", 4619, "Field Spell", json!({})));
-/// The pool Fusion Lab and the deck fusion draw from: the lab itself (never drawn, B4.1) and two cards.
+/// Fusion Lab's and the deck fusion's pool: the lab (never drawn, B4.1) and two cards.
 pub static LAB_POOL: LazyLock<Vec<String>> =
     LazyLock::new(|| vec![lab.id.clone(), fuse_a.id.clone(), fuse_b.id.clone()]);
-/// Classic+ #43 AI Slop: fuse 3 random AI cards into the hand, costing (0).
+/// Classic+ #43 AI Slop: fuse 3 random AI cards into hand at (0).
 pub static slop: LazyLock<CardDef> = LazyLock::new(|| def("slop", 4620, "Spell", json!({ "cost": 4 })));
 pub static ai_unit: LazyLock<CardDef> = LazyLock::new(|| {
     def(
@@ -170,10 +168,10 @@ pub static ai_spell: LazyLock<CardDef> = LazyLock::new(|| {
         json!({ "token": true, "tags": ["AI", "Token"], "rarity": "Token", "cost": 2 }),
     )
 });
-/// Classic+ #73's deck fusion: every card of your deck, each keeping its cost.
+/// Classic+ #73's deck fusion: the whole deck, at its costs.
 pub static deck_fusion: LazyLock<CardDef> =
     LazyLock::new(|| def("deck-fusion", 4623, "Spell", json!({ "cost": 4 })));
-/// Classic+ #30 Felinor Fuser: Discover a Felinor Unit, then another, and fuse both into this.
+/// Classic+ #30 Felinor Fuser: Discover two Felinors in turn, fuse both into this.
 pub static fuser: LazyLock<CardDef> =
     LazyLock::new(|| unit("fuser", 4625, 3, 3, json!({ "tags": ["Felinor"], "cost": 3 })));
 pub static felinor_a: LazyLock<CardDef> =
@@ -185,7 +183,7 @@ pub static felinor_c: LazyLock<CardDef> =
 
 // E24 Transform.
 
-/// Classic+ #4 Juhan: Stack; its Cry makes the cards beneath it copies of it.
+/// Classic+ #4 Juhan: Stack; Cry: the cards beneath become copies of it.
 pub static juhan: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "juhan",
@@ -202,7 +200,7 @@ pub static juhan: LazyLock<CardDef> = LazyLock::new(|| {
         }),
     )
 });
-/// Classic and Classic+ Units for a Classic Golem's pool, and a Classic Spell no Unit pool holds.
+/// Units for a Classic Golem's pool, and a Classic Spell in no Unit pool.
 pub static classic_unit: LazyLock<CardDef> =
     LazyLock::new(|| unit("classic-unit", 4630, 2, 2, json!({ "set": "Classic" })));
 pub static classic_plus_unit: LazyLock<CardDef> =
@@ -212,9 +210,9 @@ pub static classic_spell: LazyLock<CardDef> =
 
 // E25 Recruit.
 
-/// Classic #60 Pile On's shape: Recruit every permanent in your deck.
+/// Classic #60 Pile On: Recruit every permanent in your deck.
 pub static pile_on: LazyLock<CardDef> = LazyLock::new(|| def("pile-on", 4633, "Spell", json!({ "cost": 5 })));
-/// A Field Spell that asks a question as it arrives anywhere (R151), so a Recruit can pause.
+/// A Field Spell asking on any arrival (R151): a Recruit can pause.
 pub static asker: LazyLock<CardDef> = LazyLock::new(|| def("asker", 4634, "Field Spell", json!({})));
 pub static deck_spell: LazyLock<CardDef> = LazyLock::new(|| def("deck-spell", 4635, "Spell", json!({})));
 pub static cheap_unit: LazyLock<CardDef> =
@@ -226,7 +224,7 @@ thread_local! {
     static ASKER_ANSWERS: Cell<Vec<String>> = const { Cell::new(Vec::new()) };
 }
 
-/// How many times `asker`'s question was answered, by option.
+/// `asker`'s answers so far, by option.
 pub fn asker_answers() -> Vec<String> {
     ASKER_ANSWERS.with(|answers| {
         let now = answers.take();
@@ -235,7 +233,7 @@ pub fn asker_answers() -> Vec<String> {
     })
 }
 
-/// Forget the answers `asker_answers` reads.
+/// Clears `asker_answers`.
 pub fn clear_asker_answers() {
     ASKER_ANSWERS.with(|answers| answers.set(Vec::new()));
 }
@@ -252,7 +250,7 @@ fn tokens_on(card: &CardInstance) -> i32 {
     plague_on(card)
 }
 
-/// Classic #53: a placement on this card — `counterChanged` with `placed` naming it.
+/// Classic #53: `counterChanged` with `placed` naming this.
 fn placed_on_self(event: &GameEvent, me: Option<&CardInstance>) -> bool {
     match (event, me) {
         (
@@ -268,8 +266,8 @@ fn placed_on_self(event: &GameEvent, me: Option<&CardInstance>) -> bool {
     }
 }
 
-/// Classic+ #30's two chained Discovers (the Stitching pattern, R352) and the fusion onto this Unit:
-/// the picks travel in the next prompt's data, and the second answer fuses both onto the card itself.
+/// Classic+ #30's chained Discovers (Stitching, R352): picks ride the next prompt's data; the second answer
+/// fuses both.
 fn fuser_script() -> Script {
     fn discover(step: &str, picks: Vec<String>) -> Effect {
         discover_from_catalog(json_as(json!({
@@ -316,8 +314,7 @@ fn fuser_script() -> Script {
     }
 }
 
-/// Classic #42's aura: each Unit on the field with Plague Counters on it gets `per` × its tokens, up on
-/// its controller's side and down on the other, as one entry per Unit (the amount is the Unit's own).
+/// Classic #42's aura: `per` × each Unit's Plague Counters, up on its side, down on the other.
 fn toxins_aura<'a>(state: &'a GameState, me: &'a CardInstance, per: i32) -> Vec<AuraEntry<'a>> {
     let mut entries: Vec<AuraEntry<'a>> = Vec::new();
     for player in [PlayerId::P1, PlayerId::P2] {
@@ -629,7 +626,7 @@ pub struct Run {
     pub state: GameState,
 }
 
-/// Past the mulligans, in p1's main phase with 4 mana, this file's fixtures registered.
+/// Past the mulligans: p1's main phase, 4 mana, fixtures registered.
 pub fn playing(seed: &str) -> Run {
     let mut state = begin_game(&new_game(seed, None)).state;
     for player in [PlayerId::P1, PlayerId::P2] {
@@ -663,7 +660,7 @@ pub fn playing(seed: &str) -> Run {
     }
 }
 
-/// Freeze the run's starting point: everything the test set up by hand is in it from here on.
+/// Freezes the run's start, hand-made setup included.
 pub fn frozen(run: &Run) -> Run {
     Run {
         start: serde_json::to_string(&run.state).expect("a state is JSON"),
@@ -687,12 +684,12 @@ pub fn advance(run: &Run, input: impl serde::Serialize) -> Run {
     }
 }
 
-/// The refusal an action meets, or `None` when it is legal (the state is left as it was).
+/// An action's refusal, or `None` when legal (state untouched).
 pub fn refusal(run: &Run, input: impl serde::Serialize) -> Option<String> {
     reduce(&run.state, &next_action(input)).error
 }
 
-/// The run's log applied again from its frozen start: the replay a server folds (§9.3).
+/// The log replayed from the frozen start, as a server folds it (§9.3).
 pub fn replayed(run: &Run) -> GameState {
     let mut state: GameState = serde_json::from_str(&run.start).expect("a frozen run's start is a state");
     for action in &run.log {
@@ -705,14 +702,14 @@ pub fn replayed(run: &Run) -> GameState {
     state
 }
 
-/// A card put straight into a player's hand.
+/// A card put into a player's hand.
 pub fn hand_card(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let card = new_instance(state, def_id, player, Zone::Hand { player });
     state.players[player].hand.push(card.clone());
     card
 }
 
-/// Answer the open prompt with one option, picked by its selection; `None` answers as the prompt's player.
+/// Answers the open prompt; `None` answers as the prompt's player.
 pub fn answer(run: &Run, selection: Selection, player: Option<PlayerId>) -> Run {
     let Some(pending) = run.state.pending.as_ref() else {
         panic!("no prompt is open");
@@ -727,7 +724,7 @@ pub fn answer(run: &Run, selection: Selection, player: Option<PlayerId>) -> Run 
     advance(run, input)
 }
 
-/// What `pick` takes: a card or its instance id.
+/// A card or its instance id, for `pick`.
 pub trait CardOrId {
     fn instance_id(&self) -> String;
 }

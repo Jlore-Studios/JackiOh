@@ -1,6 +1,5 @@
-//! Equip (R1086, ME-EQUIP): the play option onto one of your acting, non-Immutable Units.
-//! An Equip card resolves in full on top of its host, then fuses into it with the host kept
-//! (R653's reading of Hearthstone's Mech fusion), separate from Stack.
+//! Equip (R1086, ME-EQUIP): a play onto your acting, non-Immutable Unit that resolves in full, then fuses
+//! into the kept host (R653: Hearthstone's Mech fusion), apart from Stack.
 
 use jackioh_engine::layers::unit_view;
 use jackioh_engine::play_choices::equip_host_at;
@@ -37,7 +36,7 @@ fn host() -> CardDef {
     def_of_kind("host", 1901, json!({}))
 }
 
-/// A 1/1 Equip Unit whose Cry pings the enemy hero for 2, so "resolves in full" is observable.
+/// A 1/1 Equip whose Cry pings the enemy hero for 2 ("resolves in full").
 fn mag() -> CardDef {
     def_of_kind(
         "mag",
@@ -102,24 +101,24 @@ fn immutable() -> CardDef {
     )
 }
 
-/// An enemy 2/2 that, at a play's announce (§10.5 step 3a), destroys the Unit in the zone it names: the
-/// host leaves first. (The Equip card's own Cry cannot pick the dormant host, R13, R1086.)
+/// An enemy 2/2 destroying the Unit in a play's named zone at announce (§10.5 step 3a), so the host leaves
+/// first; the Equip's Cry cannot pick the dormant host (R13, R1086).
 fn sentry() -> CardDef {
     def_of_kind("sentry", 1905, json!({}))
 }
 
-/// Core #56 Jilliax's shape (R831013): a (1) 1/1 that is Equip at its embiggen price of (2).
+/// Core #56 Jilliax's shape (R831013): a (1) 1/1, Equip at its embiggen price (2).
 fn paid() -> CardDef {
     def_of_kind("paid", 1906, json!({ "cost": { "base": 1, "embiggen": 2 } }))
 }
 
-/// Stinkyscape #16 Rod of Ages's shape (R1869000): a 2/2 that lends Equip, so any Unit card may equip it.
+/// Stinkyscape #16 Rod of Ages's shape (R1869000): a 2/2 lending Equip to any Unit card.
 fn lender() -> CardDef {
     def_of_kind("lender", 1907, json!({}))
 }
 
-/// Stinkyscape #16 Rod of Ages's own shape (#2280): a statless Animated Field Spell that lends Equip,
-/// so it hosts from its backrow zone (R1869000, R2280000).
+/// Rod of Ages itself (#2280): a statless Animated Field Spell lending Equip from its backrow (R1869000,
+/// R2280000).
 fn rod_shape() -> CardDef {
     def_of_kind(
         "rod",
@@ -233,7 +232,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Past both mulligans, p1's main phase of turn 1, this file's fixtures registered.
+/// p1's turn-1 main phase, mulligans done, this file's fixtures in.
 fn playing(seed: &str) -> GameState {
     let state = super::fixtures::field::playing(seed);
     let mut catalog = registered_catalog().clone();
@@ -299,7 +298,7 @@ fn r1086_offered_onto_each_friendly_acting_unit() {
     let mag = in_hand(&mut state, &mag().id, PlayerId::P1, 1).remove(0);
     flush(&mut state, PlayerId::P1, 10);
 
-    // Each friendly acting Unit is offered as an Equip host.
+    // Each friendly acting Unit is offered.
     let offered = equip_actions(&state, &mag.id);
     assert_eq!(offered.len(), 2);
     let lanes: Vec<i32> = offered
@@ -333,9 +332,9 @@ fn r1086_r23_none_onto_immutable_enemy_or_empty_and_reduce_agrees() {
     let mag = in_hand(&mut state, &mag().id, PlayerId::P1, 1).remove(0);
     flush(&mut state, PlayerId::P1, 10);
 
-    // The Immutable host, the enemy's Unit and the empty lane offer no Equip play.
+    // No Equip onto the Immutable host, the enemy's Unit or the empty lane.
     assert!(equip_actions(&state, &mag.id).is_empty());
-    // A Unit handed to the opponent in your own zone is no host either.
+    // Nor a Unit given to the opponent in your zone.
     put(
         &mut state,
         &host().id,
@@ -352,7 +351,7 @@ fn r1086_r23_none_onto_immutable_enemy_or_empty_and_reduce_agrees() {
         equip_host_at(&state, PlayerId::P1, &slot(PlayerId::P1, Row::Units, 4), &[]),
         None
     );
-    // And reduce agrees: the Equip play onto the Immutable host is refused.
+    // reduce refuses Equip onto the Immutable host too.
     let result = act_result(&state, play_input(&mag.id, 1, true, Value::Null));
     assert!(result.error.is_some());
 }
@@ -365,7 +364,7 @@ fn r1086_resolves_on_top_then_fuses_host_kept() {
     flush(&mut state, PlayerId::P1, 10);
     let hero_before = state.players.p2.hero.health;
 
-    // Exerted, wounded and from an earlier turn, the host differs from what the Equip card brings.
+    // Exerted, wounded, from an earlier turn: the host differs from the Equip card.
     let mut state = act(&state, play_input(&host_card.id, 1, false, Value::Null));
     let host = find_instance_mut(&mut state, &host_card.id).expect("the host");
     host.exertion.attacked = true;
@@ -376,9 +375,9 @@ fn r1086_resolves_on_top_then_fuses_host_kept() {
     assert_eq!(result.error, None);
     let next = result.state;
 
-    // The Cry ran in full on top: the ping landed.
+    // The Cry ran in full.
     assert_eq!(next.players.p2.hero.health, hero_before - 2);
-    // Then it fused into the host, which was kept.
+    // Then fused into the kept host.
     assert_eq!(fused_events(&result.events).len(), 1);
     let fused = card_at(&next, slot(PlayerId::P1, Row::Units, 1)).expect("the fused host");
     assert_eq!(fused.id, host_card.id);
@@ -387,7 +386,7 @@ fn r1086_resolves_on_top_then_fuses_host_kept() {
     assert_eq!(fused.damage, 1);
     assert_eq!(fused.summoned_turn, Some(7));
     assert!(fused.exertion.attacked);
-    // The top card ceased to exist with no Death: in no pile (R86), and named by no `destroyed`.
+    // The top card ceased to exist, no Death: no pile (R86), no `destroyed`.
     assert!(find_instance(&next, &mag.id).is_none());
     assert!(
         events_of_type(&result.events, GameEventType::Destroyed)
@@ -413,7 +412,7 @@ fn r1086_nothing_fuses_when_the_host_left_first() {
     );
     let hero_before = state.players.p2.hero.health;
 
-    // The sentry destroys the host on the announce: the card lands, its Cry still runs, nothing fuses.
+    // The sentry kills the host at announce: the card lands, its Cry runs, no fusion.
     let host_id = host_card.id.clone();
     let result = act_result(&state, play_input(&mag.id, 1, true, Value::Null));
     assert_eq!(result.error, None);
@@ -450,7 +449,7 @@ fn r1086_stack_and_equip_are_two_plays() {
     let both = in_hand(&mut state, &stack_and_equip().id, PlayerId::P1, 1).remove(0);
     flush(&mut state, PlayerId::P1, 10);
 
-    // The occupied zone is offered both ways: plain (Stack) and Equip.
+    // The occupied zone offers both Stack and Equip.
     let actions = legal_actions(&state, PlayerId::P1);
     let plain = actions.iter().any(|action| {
         let value = serde_json::to_value(action).expect("an action serializes");
@@ -465,7 +464,7 @@ fn r1086_stack_and_equip_are_two_plays() {
     assert!(plain);
     assert_eq!(equip_actions(&state, &both.id).len(), 1);
 
-    // The Stack play lands on top and fuses nothing.
+    // Stack lands on top, fusing nothing.
     let next = act(&state, play_input(&both.id, 1, false, Value::Null));
     assert_eq!(
         card_at(&next, slot(PlayerId::P1, Row::Units, 1)).map(|card| card.id.clone()),
@@ -473,7 +472,7 @@ fn r1086_stack_and_equip_are_two_plays() {
     );
     assert!(find_instance(&next, &both.id).is_some());
 
-    // The Equip play fuses instead.
+    // Equip fuses instead.
     let mut state = playing("equip-stack-fuse");
     put(
         &mut state,
@@ -502,8 +501,7 @@ fn r1086_replays_to_the_same_hash() {
     assert_eq!(run("equip-replay"), run("equip-replay"));
 }
 
-// R781000: older snapshots and logs spell Equip and the play's flag as Magnetic; both read as Equip,
-// written back under the new name only.
+// R781000: old snapshots' and logs' Magnetic (Equip, its play flag) reads and writes back as Equip.
 mod r781000_the_old_name_reads_as_equip {
     use super::*;
 
@@ -560,7 +558,7 @@ mod r831013_an_equip_a_price_grants {
         );
         state.players.p1.mana.current = 5;
         let card = in_hand(&mut state, &paid().id, PlayerId::P1, 1).remove(0);
-        // Every Equip play listed is at the embiggen price; the base price lists plain plays only.
+        // Every listed Equip play is at the embiggen price; plain plays at the base.
         let offered = equip_actions(&state, &card.id);
         assert!(!offered.is_empty(), "an Equip play onto the host at (2)");
         assert!(offered.iter().all(|action| action["embiggen"] == json!(true)));
@@ -576,12 +574,12 @@ mod r831013_an_equip_a_price_grants {
     }
 }
 
-// R1869000 (Stinkyscape #16 Rod of Ages): a host that lends Equip takes any Unit card of its
-// controller's as an Equip play while it is no fusion.
+// R1869000 (Stinkyscape #16 Rod of Ages): an unfused host lending Equip takes any of its controller's Unit
+// cards as an Equip play.
 mod r1869000_a_host_that_lends_equip {
     use super::*;
 
-    /// A lender in p1's unit zone 1, two plain Units in hand and the mana for both.
+    /// A lender in p1's unit zone 1, two plain Units in hand, mana for both.
     fn lending() -> (GameState, String, String, String) {
         let mut state = playing("equip-lender");
         put(
@@ -638,7 +636,7 @@ mod r1869000_a_host_that_lends_equip {
             "{:?}",
             refused.error
         );
-        // It still plays as usual, into an open zone.
+        // It still plays normally into an open zone.
         let plain = act_result(&state, play_input(&second, 2, false, Value::Null));
         assert_eq!(plain.error, None);
         assert!(fused_events(&plain.events).is_empty());
@@ -695,7 +693,7 @@ mod r1869000_a_host_that_lends_equip {
         let plain = in_hand(&mut state, &host().id, PlayerId::P1, 1).remove(0);
         flush(&mut state, PlayerId::P1, 10);
 
-        // With no stats it is no Unit, yet it hosts in its backrow zone: the listing names that zone.
+        // Statless, no Unit, yet it hosts in its backrow zone, as listed.
         assert_eq!(
             equip_host_at(&state, PlayerId::P1, &slot(PlayerId::P1, Row::Backrow, 2), &[]),
             Some(rod.id.clone())
@@ -710,7 +708,7 @@ mod r1869000_a_host_that_lends_equip {
         assert_eq!(result.error, None);
         assert_eq!(fused_events(&result.events).len(), 1);
         assert!(find_instance(&result.state, &plain.id).is_none());
-        // The fusion gave it the Unit's stats beside its Animated: it animated at the state check.
+        // Fused, it has the Unit's stats beside Animated: animated at the state check.
         assert!(card_at(&result.state, slot(PlayerId::P1, Row::Backrow, 2)).is_none());
         let animated = card_at(&result.state, slot(PlayerId::P1, Row::Units, 2)).expect("the Rod, animated");
         assert_eq!(animated.id, rod.id);
@@ -732,7 +730,7 @@ mod r2260000_a_dormant_card_hosts_no_equip_play {
             slot(PlayerId::P1, Row::Units, 1),
             json!({}),
         );
-        // A Dormant card with no countdown, waiting for an effect to awaken it (R1839000).
+        // Dormant with no countdown until an effect awakens it (R1839000).
         find_instance_mut(&mut state, &sleeper.id)
             .expect("the unit")
             .slumber = Some(Slumber { turns: None });
@@ -760,7 +758,7 @@ mod r2260000_a_dormant_card_hosts_no_equip_play {
             "an Equip play onto the Dormant card is refused"
         );
 
-        // Awake, it hosts as any Unit does.
+        // Awake, it hosts.
         find_instance_mut(&mut state, &sleeper.id)
             .expect("the unit")
             .slumber = None;

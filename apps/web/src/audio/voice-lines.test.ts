@@ -161,11 +161,10 @@ function usedEffects(): Set<string> {
  * The lightning ones wait for a card whose name or text names lightning (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Spell verbs").
  */
 const UNUSED_VERB_EFFECTS: readonly string[] = [
-  "fireWind", "frostWind", "frostTail",
-  "lightningWind", "lightningRelease", "lightningTail", "arcaneWind", "arcaneTail",
+  "frostWind", "frostTail",
+  "lightningWind", "lightningRelease", "lightningTail",
   "shadowWind", "shadowTail", "poisonWind", "poisonTail",
   "holyWind", "holyTail", "physicalWind",
-  "snapWind",
 ];
 
 /** A voice and its words: one text, or (R5188000) a pool of lines. */

@@ -1,6 +1,6 @@
-//! C+ #73 Call to Chaos (Classic+ Edition)'s table, rolled by Core #95's subsystem (R28, R87, R423, R436),
-//! against fixture pools: the ten entries, the Radiant's three in list order, the recursion counting casts
-//! of either edition and resolving into nothing at the cap, and fused deck cards through JSON (R179, R468).
+//! C+ #73's table via Core #95's subsystem (R28, R87, R423, R436) on fixture pools: ten entries, the
+//! Radiant's three in order, the recursion counting both editions' casts and fizzling at the cap, fused deck
+//! cards via JSON (R179, R468).
 
 use jackioh_engine::subsystems::call_to_chaos::{
     CHAOS_CHAIN_KEY, CallToChaosArgs, ChaosEffectDef, call_to_chaos, cast_random_call_to_chaos,
@@ -31,7 +31,7 @@ fn scripts(cry: Hook) -> CardScripts {
     }
 }
 
-/// A game with the cries of the two editions' cast copies.
+/// A game with both editions' cast-copy cries.
 fn game(seed: &str, plus_cry: Option<Hook>, core_cry: Option<Hook>) -> GameState {
     let mut state = new_game(seed, None);
     register_catalog(chaos_plus_catalog(registered_catalog().clone()));
@@ -61,7 +61,7 @@ fn plus_table() -> CallToChaosArgs {
     }
 }
 
-/// A C+ #73 mid-resolution, as `self` is while its Spell script runs (§10.5).
+/// A C+ #73 mid-resolution, as `self` in its script (§10.5).
 fn plus_card(state: &mut GameState, radiant: bool, chain: Option<i32>) -> CardInstance {
     let mut card = new_instance(&mut *state, &plus.id, P1, Zone::Resolving { player: P1 });
     if radiant {
@@ -81,7 +81,7 @@ fn entry(name: &str) -> Effect {
     (found.build)()
 }
 
-/// Runs `effect` for P1; a `self_` of `None` is a fresh C+ #73.
+/// Runs `effect` for P1; `self_` `None` is a fresh C+ #73.
 fn run(state: &mut GameState, effect: Effect, self_: Option<CardInstance>) -> Vec<GameEvent> {
     let self_ = self_.unwrap_or_else(|| plus_card(state, false, None));
     let mut events: Vec<GameEvent> = Vec::new();
@@ -133,7 +133,7 @@ fn field_of(events: &[GameEvent], kind: GameEventType, field: &str) -> Vec<Value
         .collect()
 }
 
-/// The index of `kind`, -1 when absent.
+/// `kind`'s index, -1 when absent.
 fn index_of(types: &[GameEventType], kind: GameEventType) -> i64 {
     types
         .iter()
@@ -377,7 +377,7 @@ mod r423_c_plus_73s_table {
         let mine = put(&mut state, &classic.id, slot(P1, Row::Units, 1), json!({}));
         let deck = set_library(&mut state, P2, &[classic.id.as_str()]);
         let events = run(&mut state, entry("degrade"), None);
-        // Up to three each: a Degrade with nothing left it can change is no Degrade (B3.4 rule 1).
+        // Up to three each: a Degrade with nothing to change is none (B3.4 rule 1).
         let degraded: Vec<String> = field_of(&events, GameEventType::Degraded, "instanceId")
             .iter()
             .map(|id| id.as_str().unwrap_or_default().to_string())
@@ -544,7 +544,7 @@ mod r423_c_plus_73s_table {
         let events = run(&mut state, call_to_chaos(plus_table()), Some(me.clone()));
         let roll = roll_chaos_effects(&mut Rng::new(&seed, 0), true, Some(CHAOS_PLUS_EFFECTS));
         let expected = labels_of(&roll);
-        // R4707000: each rolled entry's place in the table, and the table's size, for the game record.
+        // R4707000: each roll's table place and the table size.
         let indices: Vec<usize> = roll
             .iter()
             .filter_map(|rolled| {

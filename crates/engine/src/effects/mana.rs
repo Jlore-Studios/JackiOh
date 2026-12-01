@@ -1,7 +1,5 @@
-//! Mana effects: temporary mana now, and a change to a player's next refresh (§2.3).
-//!
-//! The engine's own `crate::mana::gain_mana` is reached by its full path; `prelude.rs` resolves a
-//! card's bare `gain_mana`/`refresh_mana` to these verbs.
+//! Mana effects (§2.3). `prelude.rs` maps a card's bare `gain_mana`/`refresh_mana` to these, not
+//! `crate::mana::gain_mana`.
 
 use serde::{Deserialize, Serialize};
 
@@ -20,7 +18,7 @@ pub struct GainManaArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// Temporary mana, which may take current above max (§2.3).
+/// May take current above max (§2.3).
 pub fn gain_mana(args: GainManaArgs) -> Effect {
     Effect::new("gainMana", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -41,10 +39,9 @@ pub struct LoseMaxManaArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R3569008 (S+ #82 Endless Expedition): "For the rest of the game lose N mana": the player's persistent
-/// modifier to max mana falls by `amount` (§2.3), so max mana is lower at every refresh from now on,
-/// floored at 0 as §2.3's formula is. Current mana falls as far as max does, spent crystals going first
-/// (an empty crystal is the one lost), never below 0. A loss that moves nothing announces nothing.
+/// R3569008 (S+ #82): "For the rest of the game lose N mana": the persistent max modifier falls by `amount`
+/// (§2.3), max floored at 0. Current falls with it, empty crystals first, never below 0; no change, no
+/// announcement.
 pub fn lose_max_mana(args: LoseMaxManaArgs) -> Effect {
     Effect::new("loseMaxMana", move |ctx| {
         if args.amount <= 0 {
@@ -75,8 +72,7 @@ pub struct RefreshManaArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// §6.3 Refresh, R364 (#78 /fullsend): give back up to `amount` spent mana, never past max; a refresh
-/// that gives nothing announces nothing.
+/// §6.3 Refresh, R364: give back up to `amount` spent mana, up to max; nothing given, nothing announced.
 pub fn refresh_mana(args: RefreshManaArgs) -> Effect {
     Effect::new("refreshMana", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -100,11 +96,9 @@ pub struct NextTurnManaArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// Hinder and Efficiency Dividend: change a player's next refresh, which floors at 0 (§2.3).
-///
-/// §6.3 Mana stores it as a modifier, so it is a badge (R169) under `NEXT_REFRESH_MODIFIER_ID` while
-/// not 0, which `modifierChanged` names as it appears, changes or goes (here, or at the refresh that
-/// spends it, `turn::start_turn`). A change of 0 (#24 with X of 1 or less) announces nothing.
+/// Hinder and Efficiency Dividend: change a player's next refresh, floored at 0 (§2.3). §6.3 Mana: a badge
+/// (R169) under `NEXT_REFRESH_MODIFIER_ID` while not 0, announced by `modifierChanged` (here or as
+/// `turn::start_turn` spends it); 0 announces nothing.
 pub fn next_turn_mana(args: NextTurnManaArgs) -> Effect {
     Effect::new("nextTurnMana", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -133,9 +127,8 @@ pub struct ChangeMaxManaArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R3538006 (S+ #95 JC Backed): "lose N mana for the rest of the game" lowers max mana: `amount`
-/// onto the seat's persistent modifier, max mana recomputed, and a loss comes off current mana too,
-/// never below 0, as `move_mana_crystals` takes it. A change that moves nothing announces nothing.
+/// R3538006 (S+ #95): `amount` onto the persistent max modifier, max recomputed (§2.3) and a loss taken off
+/// current too, never below 0, as `move_mana_crystals` does; no change, no announcement.
 pub fn change_max_mana(args: ChangeMaxManaArgs) -> Effect {
     Effect::new("changeMaxMana", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -162,12 +155,9 @@ pub struct RaiseManaCapArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R5237003 (FvH #18 Villa-D Moneybags): "Your mana cap rises by N for the rest of the game": the
-/// player's `mana_cap_bonus` rises by `amount`, so every refresh from now on fills up to the higher cap
-/// (§2.3, `mana::mana_cap_of`). Max mana is worked out again now: crystals the player had already earned
-/// past the old cap (turns started beyond it) come in empty, current mana unchanged. Never above
-/// `MANA_CEILING` (R5148000). A raise of 0 or less does nothing; one that moves no maximum announces
-/// nothing.
+/// R5237003 (FvH #18): "Your mana cap rises by N for the rest of the game": `mana_cap_bonus` rises by
+/// `amount` (§2.3, `mana::mana_cap_of`), max recomputed now, crystals earned past the old cap arriving empty;
+/// never above `MANA_CEILING` (R5148000). 0 or less does nothing; no change, no announcement.
 pub fn raise_mana_cap(args: RaiseManaCapArgs) -> Effect {
     Effect::new("raiseManaCap", move |ctx| {
         if args.amount <= 0 {
@@ -185,15 +175,13 @@ pub fn raise_mana_cap(args: RaiseManaCapArgs) -> Effect {
     })
 }
 
-/// R1854003: "Steal your enemy's mana crystals" (Stinkyscape #7 The Greatest Heist's last reward),
-/// by `mana::move_mana_crystals`, the thief's gain standing past the cap (R4331001). Each side whose
-/// mana changed is announced; a steal from a player with no maximum mana announces nothing.
+/// R1854003: "Steal your enemy's mana crystals" (Stinkyscape #7) by `mana::move_mana_crystals`, kept past the
+/// cap (R4331001); each changed side is announced.
 pub fn steal_mana_crystals() -> Effect {
     steal_mana_crystals_with(crate::mana::CrystalGain::PastTheCap)
 }
 
-/// R767000: the steal v0.6.9c and before ran (R1854003), the thief gaining only up to the cap, for The
-/// Greatest Heist's kept script.
+/// R767000: the steal through v0.6.9c (R1854003), capped, for The Greatest Heist's kept script.
 pub fn steal_mana_crystals_to_cap() -> Effect {
     steal_mana_crystals_with(crate::mana::CrystalGain::ToTheCap)
 }
@@ -203,19 +191,17 @@ pub fn steal_mana_crystals_to_cap() -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StealSomeManaCrystalsArgs {
-    /// How many crystals to steal (IA #135 Mana Leech: 1, its Radiant face 2).
+    /// How many (IA #135: 1, Radiant 2).
     pub count: i32,
 }
 
-/// R4590002 (IA #135 Mana Leech): "Steal N of your opponent's mana crystals", by
-/// `mana::move_some_mana_crystals`, the thief's gain standing past the cap (R4331001). Each side
-/// whose mana changed is announced; a steal that moves nothing announces nothing.
+/// R4590002 (IA #135): "Steal N of your opponent's mana crystals" by `mana::move_some_mana_crystals`, kept
+/// past the cap (R4331001); each changed side is announced.
 pub fn steal_some_mana_crystals(args: StealSomeManaCrystalsArgs) -> Effect {
     steal_some_with(args, true)
 }
 
-/// R5382002 (FvH #152 Plagiarized: Mana Leech, since issue #5382): `steal_some_mana_crystals`, the
-/// stolen crystals arriving empty: the thief's max mana grows by them and their mana this turn does not.
+/// R5382002 (FvH #152): `steal_some_mana_crystals`, the stolen crystals arriving empty.
 pub fn steal_some_empty_mana_crystals(args: StealSomeManaCrystalsArgs) -> Effect {
     steal_some_with(args, false)
 }

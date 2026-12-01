@@ -1,11 +1,9 @@
-//! R2321000 (issue #2321): a count a card on the field keeps on a Unit (`Script.tallies`, TG #31
-//! Level Up!'s attacks toward its Radiant) rides on that Unit's view as `UnitView.tallies`, `value` of
-//! `goal` and the keeping card by its id, on both seats when the keeping card is public and on its
-//! controller's alone while it lies face-down (R33, §10.8). The client draws it and works none of it
-//! out (CLAUDE.md rule 7).
+//! R2321000 (#2321): a count a field card keeps on a Unit (`Script.tallies`; TG #31 Level Up!'s attacks
+//! toward Radiant) rides on its view as `UnitView.tallies`, for both seats while the keeper is public and its
+//! controller alone while face-down (R33, §10.8). The client only draws it (CLAUDE.md rule 7).
 //!
-//! The keepers are test-only, on top of the fixture catalog: a Field Spell and a Trap whose hook reads
-//! the counts a test writes into their memory, `{ "<unit id>": n }`, each toward `GOAL`.
+//! Test-only keepers: a Field Spell and a Trap whose hook reads the `{ "<unit id>": n }` counts a test writes
+//! into their memory, each toward `GOAL`.
 
 mod r2321000_a_count_kept_on_a_unit_rides_on_its_view {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -14,7 +12,7 @@ mod r2321000_a_count_kept_on_a_unit_rides_on_its_view {
     use crate::rules::fixtures::combat::plain;
     use crate::rules::fixtures::harness::setup_catalog;
 
-    // Indexed from 23210, colliding with no other file's catalog (BUILD §0).
+    // Indices from 23210, clear of other files' catalogs (BUILD §0).
     const FIELD_KEEPER: &str = "tally-field-keeper";
     const TRAP_KEEPER: &str = "tally-trap-keeper";
     const GOAL: i32 = 3;
@@ -63,7 +61,7 @@ mod r2321000_a_count_kept_on_a_unit_rides_on_its_view {
         }
     }
 
-    /// p1 holds `p1`'s field and backrow, p2 one plain Unit in lane 1. It is p1's main phase.
+    /// p1 holds `p1`'s field and backrow, p2 one plain Unit in lane 1; p1's main phase.
     fn board(seed: &str, p1: Value) -> Scenario {
         setup_catalog();
         let mut catalog = registered_catalog().clone();
@@ -83,7 +81,7 @@ mod r2321000_a_count_kept_on_a_unit_rides_on_its_view {
         }))
     }
 
-    /// The keeper in p1's backrow lane `lane` counts `n` on each Unit named.
+    /// p1's keeper in backrow `lane` counts `n` on each Unit named.
     fn count(s: &mut Scenario, lane: i32, counted: &[(&str, i64)]) {
         let keeper = s.backrow(P1, lane).expect("a keeper in that lane");
         let counts: serde_json::Map<String, Value> =
@@ -129,7 +127,7 @@ mod r2321000_a_count_kept_on_a_unit_rides_on_its_view {
 
         assert_eq!(tallies_seen(&s, P1, &counted), Some(vec![tally(FIELD_KEEPER, 2)]));
         assert_eq!(tallies_seen(&s, P2, &counted), Some(vec![tally(FIELD_KEEPER, 2)]));
-        // A Unit no card counts carries no key, never `[]`.
+        // An uncounted Unit carries no key, never `[]`.
         assert_eq!(tallies_seen(&s, P1, &other), None);
         let enemy = s.unit(P2, 1).unwrap().id;
         assert_eq!(tallies_seen(&s, P1, &enemy), None);

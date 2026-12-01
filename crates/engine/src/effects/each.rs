@@ -1,10 +1,7 @@
 //! One effect for each card of a set a clause reads off the board (R113, R66).
 //!
-//! A hook is a pure builder, so a list a prompt split is continued by building it again and skipping
-//! what already ran: wrong for a list whose shape hangs on the board once its own head has moved the
-//! cards it was built from (#94 Genn's Greed's rebuilt draws skipped a Speciesist by index). So such a
-//! clause is a part of the list (`resolve::lazy_part`): it reads its set once, as the list reaches it,
-//! and keeps the ids as the part's memo, so a pause inside it resumes over the set it began with.
+//! A rebuilt list skipping its done part goes wrong once its head moved its cards (#94 skipped one by index),
+//! so the clause is a lazy part (`resolve::lazy_part`) memoing the set it read, which a pause resumes over.
 
 use std::sync::Arc;
 
@@ -26,9 +23,8 @@ pub struct ForEachCardArgs {
     pub each: ForEachCardEach,
 }
 
-/// `each(id)` for every card `cards` names, read once (R113). A card's list whose length depends on
-/// the board (a draw per matching library card, #94; a draw of each of two named cards, #30 radiant)
-/// writes that part with this rather than spreading a `.map` into the list.
+/// `each(id)` for every card `cards` names, read once (R113): for a board-dependent list (#94; #30 radiant)
+/// instead of a spread `.map`.
 pub fn for_each_card(args: ForEachCardArgs) -> Effect {
     lazy_part("forEachCard", move |ctx, memo| {
         let ids: Vec<String> = match memo {

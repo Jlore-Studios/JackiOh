@@ -1,16 +1,16 @@
-//! `duos_begin` and `duos_reduce` (#936 S4): one Duos step, then the settle that follows every step.
+//! `duos_begin` and `duos_reduce` (#936 S4): one Duos step, then the settle.
 //!
-//! A step is a duel action, to its duel's `reduce` as the seat's player under the action's nonce
-//! (End turn only marks its seat ended, B5), a pass (B20) or a concede (B11). Then the settle, in
-//! order, until nothing moves (`DUOS_SETTLE_CAP` is its backstop):
+//! A step is a duel action (to its duel's `reduce` under the action's nonce; End turn only marks its seat
+//! ended, B5), a pass (B20) or a concede (B11). Then the settle, in order, until nothing moves
+//! (`DUOS_SETTLE_CAP`):
 //!   1. the judge (B16);
-//!   2. round 1 opens once all four mulligans have resolved and both first turns have begun (B2, B7);
-//!   3. a round seat with nothing left but End turn, and no pass it may make, is ended (B9, R82's rule);
-//!   4. once both round seats have ended, End turn reaches duel 0, then duel 1 (B5, `round_end_nonce`),
-//!      and only then is the game judged, so pools both End turns emptied go in one step (B16, §13.4);
-//!   5. once both duels' turns have moved on, the next round opens (B5, B8).
+//!   2. round 1 opens once all mulligans resolved and both first turns began (B2, B7);
+//!   3. a round seat with only End turn left and no pass is ended (B9, R82's rule);
+//!   4. once both round seats ended, End turn reaches duel 0, then duel 1 (B5, `round_end_nonce`), then one
+//!      judge (B16, §13.4);
+//!   5. once both duels' turns moved on, the next round opens (B5, B8).
 //!
-//! After every change to a duel the pools are made equal again (B15, `duel_changed`).
+//! Every duel change re-equalizes the pools (B15, `duel_changed`).
 
 use crate::catalog::fused_id_specs;
 use crate::config::{DUOS_SETTLE_CAP, SETUP_TURN};
@@ -29,15 +29,13 @@ use crate::wire::{
 use super::legal::{auto_end_due, why_duel_refused, why_pass_refused};
 use super::state::{DuosBegunTurn, DuosReduceResult, DuosState, duos_seat};
 
-/// The namespace of the wrapper's own nonces: a seat's action whose nonce starts with it is refused,
-/// so no action takes one the round's close is about to use and turns that End turn into a duel's
-/// silent replay (R270's stall; the server keeps `srv-` for its own).
+/// The wrapper's nonce prefix, refused on seats' actions so none pre-empts a round close (R270's stall).
 pub const DUOS_NONCE_PREFIX: &str = "duos:";
 
-/// The nonce the settle runs under after `duos_begin`, which has no action of its own.
+/// The settle's nonce after `duos_begin`.
 const BEGIN_NONCE: &str = "duos:begin";
 
-/// Deal both duels and open all four mulligans (B1, B2), duel 0 first; refused once either has begun.
+/// Deal both duels and open the mulligans (B1, B2); refused once begun.
 pub fn duos_begin(state: &DuosState) -> DuosReduceResult {
     let begun = state.result.is_some()
         || state.duels.iter().any(|game| {
@@ -65,7 +63,7 @@ pub fn duos_begin(state: &DuosState) -> DuosReduceResult {
     }
 }
 
-/// Apply one Duos action; a refused one returns the input state, no events and the reason.
+/// Apply one Duos action; a refusal returns the input state and the reason.
 pub fn duos_reduce(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
     let mut next = state.clone();
     let mut events: Vec<DuosEvent> = Vec::new();
@@ -95,7 +93,7 @@ fn apply(state: &mut DuosState, action: &DuosAction, events: &mut Vec<DuosEvent>
             why_duel_refused(state, seat, body)?;
             let duel = seat.duel();
             if *body == ActionBody::EndTurn {
-                // B5: nothing reaches the duel until the other round seat has ended too.
+                // B5: the duel waits for the other round seat to end.
                 state.ended[duel] = true;
                 return Ok(());
             }
@@ -118,8 +116,7 @@ fn apply(state: &mut DuosState, action: &DuosAction, events: &mut Vec<DuosEvent>
     }
 }
 
-/// B11: the first concede opens the team's offer, the teammate's ends the game for the other team,
-/// and the offerer's second is refused. The other team's concede neither takes nor clears it.
+/// B11: a first concede opens the team's offer, the teammate's ends the game; a repeat is refused.
 fn concede(state: &mut DuosState, seat: DuosSeat, events: &mut Vec<DuosEvent>) -> Result<(), EngineError> {
     let team = seat.team();
     match state.concede_offer[team] {
@@ -137,8 +134,7 @@ fn concede(state: &mut DuosState, seat: DuosSeat, events: &mut Vec<DuosEvent>) -
     }
 }
 
-/// B20: a pass is not a draw, a play or a discard: no duel hears it but for the mana paid, and the
-/// card's stay in the passer's hand ends as any removal from a hand ends one (R1140).
+/// B20: a pass is no draw, play or discard; no duel hears it but the mana (R1140).
 fn pass(state: &mut DuosState, seat: DuosSeat, instance_id: &str, events: &mut Vec<DuosEvent>) {
     let from = seat.duel();
     let mate = seat.teammate();
@@ -176,14 +172,12 @@ fn pass(state: &mut DuosState, seat: DuosSeat, instance_id: &str, events: &mut V
     });
 }
 
-/// R1168000: the memory a passed card keeps, which is the card itself: its return price (R153) and
-/// Heroic Power's rolled power (R43). The rest names the duel it left (a Fortify Mind's secret, R862;
-/// a Journey Complete's journey, R1246), whose ids name other things in the teammate's (§13.1).
+/// R1168000: a passed card keeps its return price (R153) and power roll (R43); other memory names its old
+/// duel (R862, R1246, §13.1).
 const PASSED_MEMORY: &[&str] = &[RETURN_PRICE_KEY, POWER_KEY];
 
-/// B20, R1168000: `card` in `receiver`'s hand under `id`, keeping all but the memory that names the
-/// duel it left. The AI's pass model makes its copy here too, so the two cannot drift.
-/// R4592002: `kept` is whether the duel it leaves keeps the recursion log (`recursion_log::kept`).
+/// B20, R1168000: `card` in `receiver`'s hand as `id`, minus duel-bound memory; the AI's pass model shares
+/// it. R4592002: `kept` is the recursion log's.
 pub fn passed_card(kept: bool, card: CardInstance, id: String, receiver: PlayerId) -> CardInstance {
     let mut moved = card;
     moved.id = id;
@@ -197,8 +191,7 @@ pub fn passed_card(kept: bool, card: CardInstance, id: String, receiver: PlayerI
     moved
 }
 
-/// A fused or crafted card's definition lives in its duel alone (R77, R102): it and every match-made
-/// definition it is made of go with the card.
+/// Match-made definitions go with the card (R77, R102).
 fn carry_match_defs(state: &mut DuosState, from: usize, to: usize, def_id: &str) {
     let mut queue: Vec<String> = vec![def_id.to_string()];
     while let Some(id) = queue.pop() {
@@ -235,7 +228,7 @@ fn settle(state: &mut DuosState, nonce: &str, events: &mut Vec<DuosEvent>) {
             }
         }
         if state.ended.iter().all(|ended| *ended) {
-            // Both End turns, then one judge (B16): what either did to the pools is the same step's.
+            // Both End turns, then one judge (B16).
             for duel in 0..DUOS_DUELS {
                 if !state.end_applied[duel] && end_round_turn(state, duel, nonce, events) {
                     moved = true;
@@ -255,7 +248,7 @@ fn settle(state: &mut DuosState, nonce: &str, events: &mut Vec<DuosEvent>) {
     }
 }
 
-/// B2: both duels have resolved their mulligans and begun their first turn.
+/// B2: both duels' mulligans resolved and first turns begun.
 fn first_round_due(state: &DuosState) -> bool {
     state
         .duels
@@ -263,23 +256,20 @@ fn first_round_due(state: &DuosState) -> bool {
         .all(|game| game.mulligan.is_none() && game.turn != SETUP_TURN)
 }
 
-/// B5: both round seats have ended, End turn has reached both duels, and both turns have moved on (an
-/// End turn a prompt paused has not, until the prompt is answered).
+/// B5: both seats ended, End turn reached both duels, both turns moved on (not prompt-paused).
 fn round_closed(state: &DuosState) -> bool {
     state.ended.iter().all(|ended| *ended)
         && state.end_applied.iter().all(|applied| *applied)
         && (0..DUOS_DUELS).all(|duel| turn_moved(state, duel))
 }
 
-/// Whether duel `duel` has left the round's turn, or a Glitch reset (R676) dealt it again (R1168002).
+/// Whether `duel` left the round's turn or was reset (R676, R1168002).
 fn turn_moved(state: &DuosState, duel: usize) -> bool {
     state.round_turns[duel] == SETUP_TURN || state.duels[duel].turn != state.round_turns[duel]
 }
 
-/// B2, B5, B8, B22: the next round, on each duel's next turn (`take_round_turn`; an extra turn, R846,
-/// keeps it on the same team); each team's open concede offer lapses (B11). A round whose turn an
-/// effect ended as it began (R456, R1168001) still opens on it, its seat counted as ended, or that
-/// duel would stay a turn ahead of the other for the rest of the game.
+/// B2, B5, B8, B22: open the next round (`take_round_turn`; R846 keeps an extra turn's team), lapsing concede
+/// offers (B11); a turn ended at once (R456, R1168001) still counts, its seat ended.
 fn open_round(state: &mut DuosState, events: &mut Vec<DuosEvent>) {
     state.round += 1;
     for duel in 0..DUOS_DUELS {
@@ -287,8 +277,7 @@ fn open_round(state: &mut DuosState, events: &mut Vec<DuosEvent>) {
         if take_round_turn(state, duel) {
             continue;
         }
-        // No turn begun since the last round's: a duel a Glitch reset (R676) sent back to its setup,
-        // whose first turn joins the round as it begins (`duel_changed`).
+        // No turn since the last round's: a reset duel (R676) joins as its first turn begins.
         let game = &state.duels[duel];
         state.round_seats[duel] = DuosSeat::of(duel, game.active);
         state.round_turns[duel] = game.turn;
@@ -299,9 +288,8 @@ fn open_round(state: &mut DuosState, events: &mut Vec<DuosEvent>) {
     events.push(DuosEvent::RoundStarted { round: state.round });
 }
 
-/// R1168001: give duel `duel` the round's turn, the first it has begun past the last round's; whether
-/// there was one. One it has already moved past (R456) counts as ended with End turn reached (B7), so
-/// each duel's turn moves once a round (§13.3).
+/// R1168001: give `duel` the round's turn; whether there was one. One already past (R456) counts as ended
+/// (B7), so each duel moves once a round (§13.3).
 fn take_round_turn(state: &mut DuosState, duel: usize) -> bool {
     let after = state.round_turns[duel];
     let begun = &mut state.begun[duel];
@@ -318,8 +306,7 @@ fn take_round_turn(state: &mut DuosState, duel: usize) -> bool {
     true
 }
 
-/// R1168001: queue the turns duel `duel` began in `events`, in order. A turn numbered at or below
-/// one already queued means its count started over (a Glitch reset, R676): what was queued goes.
+/// R1168001: queue the turns `duel` began; a repeated number means a reset (R676), dropping the queue.
 fn record_begun(state: &mut DuosState, duel: usize, events: &[GameEvent]) {
     for event in events {
         let GameEvent::TurnStarted { player, turn, .. } = event else {
@@ -336,9 +323,7 @@ fn record_begun(state: &mut DuosState, duel: usize, events: &[GameEvent]) {
     }
 }
 
-/// B5: End turn reaches `duel` at the round's close, as its active player; whether it did. A refusal,
-/// or the round's nonce already applied (whose replay `reduce` answers unchanged, with no error), is
-/// tried again after the next step.
+/// B5: End turn reaches `duel` at the round's close; whether it did (a refusal or replay retries later).
 fn end_round_turn(state: &mut DuosState, duel: usize, nonce: &str, events: &mut Vec<DuosEvent>) -> bool {
     let game = &state.duels[duel];
     let nonce = round_end_nonce(nonce, state.round, duel);
@@ -357,13 +342,12 @@ fn end_round_turn(state: &mut DuosState, duel: usize, nonce: &str, events: &mut 
     true
 }
 
-/// The wrapper's End-turn nonce: in its namespace, with the round, the duel and the closing action's
-/// nonce, so no seat's action carries it, no two are alike and a fold replays them exactly.
+/// The wrapper's End-turn nonce: namespaced and unique, so a fold replays it.
 fn round_end_nonce(nonce: &str, round: i32, duel: usize) -> String {
     format!("{DUOS_NONCE_PREFIX}end:r{round}:d{duel}:{nonce}")
 }
 
-/// What follows any change to duel `duel`, whose step produced `events` (B7, B15, R1168001).
+/// What follows any change to `duel` (B7, B15, R1168001).
 fn duel_changed(state: &mut DuosState, duel: usize, events: &[GameEvent]) {
     sync_pools(state, duel);
     record_begun(state, duel, events);
@@ -371,8 +355,7 @@ fn duel_changed(state: &mut DuosState, duel: usize, events: &[GameEvent]) {
         return;
     }
     if state.duels[duel].turn < state.round_turns[duel] {
-        // R1168002: a Glitch reset (R676) restarted its turn count: the round's turn there is over,
-        // and no turn begun before the reset is one a round takes.
+        // R1168002: a reset (R676) restarted the turn count; no earlier turn counts.
         state.begun[duel].clear();
         state.round_turns[duel] = SETUP_TURN;
         state.ended[duel] = true;
@@ -383,18 +366,17 @@ fn duel_changed(state: &mut DuosState, duel: usize, events: &[GameEvent]) {
         return;
     }
     if state.round_turns[duel] == SETUP_TURN {
-        // A duel a Glitch reset sent back to its setup joins the round as its first turn begins.
+        // A reset duel joins as its first turn begins.
         take_round_turn(state, duel);
         return;
     }
-    // B7: an effect ended the turn (R456): its round seat has ended and End turn has reached it.
+    // B7: an effect ended the turn (R456): its seat ended, End turn reached.
     state.ended[duel] = true;
     state.end_applied[duel] = true;
 }
 
-/// B15: each team's pool as duel `from` left it, copied to the team's seat in every other duel and to
-/// a spent hero's health (B13). A seat that has lost its Duos life (a Glitch reset, R676) is made a
-/// Duos seat again: own HP at the start, unspent, on its team's pool, R82 off (`duos_seat`).
+/// B15: copy each team's pool from duel `from` everywhere, a spent hero's health too (B13); a reset seat
+/// (R676) is a Duos seat again (`duos_seat`, R82 off).
 fn sync_pools(state: &mut DuosState, from: usize) {
     for &team in Team::ALL {
         let player = team.player();
@@ -419,7 +401,7 @@ fn sync_pools(state: &mut DuosState, from: usize) {
     }
 }
 
-/// B16: end the game if it is over. Whether it is.
+/// B16: end the game if over; whether it is.
 fn judge(state: &mut DuosState, events: &mut Vec<DuosEvent>) -> bool {
     if state.result.is_some() {
         return true;
@@ -431,9 +413,8 @@ fn judge(state: &mut DuosState, events: &mut Vec<DuosEvent>) -> bool {
     true
 }
 
-/// B16: a team whose pool is at 0 or less loses (both at once: a draw); otherwise a duel's own ending
-/// ends the game with its team's result, by its reason (R2's turn cap, R79's ceiling, a Glitch's void:
-/// R679, R1168002). Two duels that ended at once and disagree are a draw.
+/// B16: a team at 0 pool loses (both: draw); else a duel's ending ends the game (R2, R79, R679, R1168002).
+/// Disagreeing endings draw.
 fn result_now(state: &DuosState) -> Option<DuosResult> {
     let emptied: Vec<Team> = Team::ALL
         .iter()

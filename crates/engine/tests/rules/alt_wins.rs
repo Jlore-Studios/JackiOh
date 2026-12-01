@@ -1,5 +1,4 @@
-//! ME-WIN's held wins (SPEC §2.5, R848–R850): Meditative #8 and #20's systems, proved here
-//! through fixture-free effects so the engine owns them.
+//! ME-WIN's held wins (SPEC §2.5, R848–R850), Meditative #8 and #20, via fixture-free effects.
 
 use jackioh_engine::effects::{alt_win, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
@@ -10,7 +9,7 @@ use jackioh_engine::triggers::{SettleOptions, settle};
 
 use crate::rules::fixtures::harness::{new_game, put, slot};
 
-/// Apply effects, then settle: prompts drain, the board settles, the state check's game-end point runs.
+/// Apply, drain prompts, run the state check to its game-end point.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -54,7 +53,7 @@ mod r848_held_conditions {
     #[test]
     fn r848_a_condition_lasts_and_any_one_kept_wins() {
         let mut state = new_game("alt-win-basic", None);
-        // Health 30 meets a threshold of 30 at once.
+        // Health 30 meets a 30 threshold at once.
         hold(&mut state, "health", 30, PlayerId::P1);
         let kept: Vec<String> = state.players.p1.mods.iter().map(|m| m.id.clone()).collect();
         assert_eq!(kept.len(), 1, "the condition is kept");
@@ -62,7 +61,7 @@ mod r848_held_conditions {
         assert_eq!(result.winner, Winner::P1);
         assert_eq!(result.reason, GameOverReason::AltWin);
 
-        // Several kept conditions win on any one of them: an unmet graveyard need beside a met one.
+        // Any one held condition wins: an unmet graveyard need beside a met one.
         let mut state = new_game("alt-win-two", None);
         hold(&mut state, "graveyard", 100, PlayerId::P1);
         assert!(state.result.is_none(), "an unmet condition wins nothing");
@@ -93,7 +92,7 @@ mod r849_board_condition {
 
     #[test]
     fn r849_the_board_needs_both_totals() {
-        // One 2/2: attack short of 3 and health short of 3.
+        // One 2/2: attack and health short of 3.
         let mut attack_short = new_game("alt-win-board-attack", None);
         put(
             &mut attack_short,
@@ -104,7 +103,7 @@ mod r849_board_condition {
         hold(&mut attack_short, "board", 3, PlayerId::P1);
         assert!(attack_short.result.is_none(), "2 attack is short of 3");
 
-        // Two 2/2s: both totals at 4 meet a threshold of 4.
+        // Two 2/2s: both totals 4 meet a 4 threshold.
         let mut both_met = new_game("alt-win-board-both", None);
         for lane in [1, 2] {
             put(
@@ -128,7 +127,7 @@ mod r850_the_game_end_point {
     fn r850_a_hero_at_0_loses_even_holding_a_win() {
         let mut state = new_game("alt-win-loss-first", None);
         state.players.p1.hero.health = 0;
-        // A held win (an outright one, holding however low the hero is) loses to the hero check, run first.
+        // The hero check runs first, beating even an outright held win.
         run_settled(&mut state, &[win_game(json_as(json!({})))], PlayerId::P1);
         assert_eq!(state.players.p1.won_by_effect, Some(true), "the win is held");
         let result = state.result.expect("a hero at 0 ends the game");
@@ -138,7 +137,7 @@ mod r850_the_game_end_point {
 
     #[test]
     fn r850_two_winners_draw() {
-        // Both hold a met win before one check: a draw. The grants run back to back, as one list would.
+        // Both hold a met win at one check: a draw. The grants run back to back, as one list.
         let mut state = new_game("alt-win-draw-both", None);
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         let mut events = Vec::new();

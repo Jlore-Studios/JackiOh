@@ -1,9 +1,9 @@
-// R768, issue #508: a seat's view at any step of a finished game is `view_for` of the state after that
-// many accepted actions; a page and a step cost at most REPLAY_CHECKPOINT_EVERY `reduce` calls; a
-// rejected action is no step; another catalog version or final hash is refused with no step.
+// R768 (#508): step k of a finished game shows a seat `view_for` after k accepted actions, a page or
+// step costing at most REPLAY_CHECKPOINT_EVERY `reduce` calls; a rejected action is no step; another
+// catalog version or final hash is refused.
 //
-// R767000, issue #767: a game played on a shipped catalog version the build carries replays under
-// that version's cards and kept scripts, step for step; any other version is still `earlier_patch`.
+// R767000 (#767): a game on a shipped version the build carries replays under its cards and kept
+// scripts; any other version is still `earlier_patch`.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::harness::{RandomGame, play_random_game, setup_catalog};
 use crate::rules::fixtures::scripts::scripts as fixture_scripts;
 
-/// The build's catalog version, and the one the games below record.
+/// The build's and the games' catalog version.
 const BUILD: &str = "v-replay";
 
 fn replay_input(seed: &str, decks: &(Vec<String>, Vec<String>), log: Vec<Action>) -> ReplayInput {
@@ -75,7 +75,7 @@ fn r768_every_step_is_view_for_after_a_fresh_fold_of_its_prefix() {
         for (seat, seat_steps) in &shown {
             assert_eq!(seat_steps.len(), steps, "{seed} {seat}");
         }
-        // One fresh fold per prefix, held to both seats' steps: a fold per seat is too slow (#2090).
+        // One fold per prefix, for both seats: per seat is too slow (#2090).
         for k in 0..steps {
             let folded = fold(&replay_input(seed, &live.decks, live.log[..k].to_vec()));
             assert!(folded.errors.is_empty(), "{seed} step {k}");
@@ -156,7 +156,7 @@ fn r768_a_rejected_action_is_not_a_step() {
     setup_catalog();
     let hash = hash_state(&live.state);
 
-    // The game's log with an action the reducer refuses before every fifth entry and after the last.
+    // The log, a refused action before each fifth entry and after the last.
     let mut state = fold(&replay_input(seed, &live.decks, Vec::new())).state;
     let mut junked: Vec<Action> = Vec::new();
     let mut junk = 0;
@@ -186,7 +186,7 @@ fn r768_a_rejected_action_is_not_a_step() {
     }
 }
 
-/// An end of turn from the seat that is not the active one, which `reduce` refuses.
+/// An end of turn by the inactive seat, which `reduce` refuses.
 fn refused_action(state: &GameState, i: usize) -> Action {
     let action = Action::new(ActionBody::EndTurn, state.active.opponent(), format!("junk-{i}"));
     assert!(reduce(state, &action).error.is_some(), "junk-{i} was accepted");
@@ -229,18 +229,18 @@ fn r768_another_catalog_version_or_a_wrong_hash_is_refused_with_no_steps() {
         refused(ReplayRefusal::RulesChanged)
     );
 
-    // The refusal's wire shape, which the client's `ReplayOpen` types.
+    // The wire shape the client's `ReplayOpen` types.
     assert_eq!(
         serde_json::to_value(refused(ReplayRefusal::RulesChanged)).expect("serializes"),
         json!({ "kind": "refused", "reason": "rules_changed" })
     );
 }
 
-/// R767000: the version the shipped catalogs below were played on.
+/// R767000: the shipped catalogs' version below.
 const OLD: &str = "v-old";
 
-/// R767000: the fixture catalog as it was on `OLD`: every vanilla unit one attack higher, both
-/// faces, with `kept` as its kept scripts, carried by this thread's build. Call `setup_catalog` first.
+/// R767000: the fixture catalog on `OLD` (vanilla units one attack higher on both faces, `kept` its kept
+/// scripts), carried by this thread's build. Call `setup_catalog` first.
 fn old_catalog(kept: IndexMap<String, CardScripts>) -> &'static ShippedCatalog {
     let mut defs = registered_catalog().clone();
     for (id, def) in defs.iter_mut() {
@@ -253,7 +253,7 @@ fn old_catalog(kept: IndexMap<String, CardScripts>) -> &'static ShippedCatalog {
     shipped_catalog(OLD).expect("the old catalog is carried")
 }
 
-/// R767000: a game played on `OLD`, and each step's view of both seats: a fresh fold of its prefix.
+/// R767000: a game on `OLD` and both seats' view per step (a fold of its prefix).
 fn played_on_old(seed: &str, old: &'static ShippedCatalog) -> (RandomGame, Vec<[PlayerView; 2]>) {
     with_shipped(Some(old), || {
         let live = play_random_game(seed, None);
@@ -312,8 +312,7 @@ fn r767000_a_game_on_a_shipped_version_replays_step_for_step_under_its_cards() {
 #[test]
 fn r767000_a_shipped_versions_kept_script_runs_in_its_fold() {
     setup_catalog();
-    // On `OLD`, Fixture Unit 1 drew two cards when played (`<id>@<version>`, R388); the build's runs
-    // no script for it.
+    // On `OLD`, Fixture Unit 1 drew two when played (`<id>@<version>`, R388); the build has no script.
     let stockpile = fixture_scripts()["fx-stockpile"].clone();
     assert!(stockpile.base.cry.is_some());
     assert!(registered_scripts().get("fx-1").is_none());
@@ -356,7 +355,7 @@ fn r767000_an_uncarried_version_is_earlier_patch_and_a_missed_hash_rules_changed
         replay_open(&game, &on_old("00000000"), BUILD),
         refused(ReplayRefusal::RulesChanged)
     );
-    // The game on `OLD` recorded as the build's own: folded under the build's cards, it misses its hash.
+    // The `OLD` game recorded as the build's misses its hash under the build's cards.
     assert_eq!(
         replay_open(&game, &record(&hash), BUILD),
         refused(ReplayRefusal::RulesChanged)
@@ -395,7 +394,7 @@ fn r767000_with_shipped_puts_the_catalog_back_after_a_panic() {
     let panicked = catch_unwind(AssertUnwindSafe(|| {
         with_shipped(Some(old), || {
             assert_eq!(catalog_version(), OLD);
-            // A nested call under the build's own catalog puts `OLD` back when it ends.
+            // A nested build's-catalog call restores `OLD` after it.
             with_shipped(None, || assert_eq!(catalog_version(), "test"));
             assert_eq!(catalog_version(), OLD);
             panic!("a fold that panics");

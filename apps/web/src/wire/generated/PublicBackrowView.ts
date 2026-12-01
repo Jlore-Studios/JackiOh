@@ -18,37 +18,29 @@ import type { UnitView } from "./UnitView";
 import type { WoozyBlur } from "./WoozyBlur";
 
 /**
- * The public member of `BackrowView`: `CardView & { faceDown: false; type: CardType; … }`. Every
- * `CardView` field is repeated here, since this one makes `type` required — all but `embiggenCost`
- * and `tribute`, which only a card in its owner's hand carries (#492, #2268).
+ * The public member of `BackrowView`: `CardView & { faceDown: false; type: CardType; … }`, with `CardView`'s
+ * fields but the hand-only `embiggenCost` and `tribute`.
  */
 export type PublicBackrowView = { instanceId: string, defId: string, radiant: boolean, 
 /**
- * ME-CN, R1301: the card is shown in Chinese (`CardInstance.chinese`). Only on a card the viewer
- * may read, so never on the sentinel, a face-down card someone else controls or an opponent's hand.
- * Only ever `Some(true)`.
+ * ME-CN, R1301: shown in Chinese; only on a card the viewer may read, never `false`.
  */
 chinese?: true, 
 /**
- * MD-B6, R943: the card was minted after the decks were built (`CardInstance.created`). Only on
- * a card the viewer may read, as `chinese` is. Only ever `Some(true)`.
+ * MD-B6, R943: minted after deckbuilding; only on a card the viewer may read, never `false`.
  */
 created?: true, 
 /**
- * R1956001: on the viewer's own Created card, the catalog id of the card that generated it
- * (`GameState.generators`), whose foil, finish and border the client dresses it in. Never on
- * another player's card.
+ * R1956001: on the viewer's own Created card, the catalog id of the generator it is dressed as.
  */
 createdBy?: string, 
 /**
- * R3536005: the card has evolved, or is marked to enter the field evolved
- * (`CardInstance.evolved`, `.enters_evolved`). Only on a card the viewer may read, as `created`
- * is. Only ever `Some(true)`.
+ * R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
  */
 evolved?: true, 
 /**
- * R3546004: fills four zones from here, the three others empty in the view; public,
- * face-down too. Only ever `Some(true)`.
+ * R3546004: fills four zones from here, the other three shown empty; public even face-down, never
+ * `false`.
  */
 giga?: true, cost: number, attack?: number, health?: number, power?: string, conditionActive?: true, counteredOnPlay?: true, preview?: Array<PreviewValue>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, keywords?: Array<Keyword>, marks?: Array<CardMark>, activations?: Array<ActivationView>, quest?: QuestView, copies?: CopiedTextView, 
 /**
@@ -56,48 +48,39 @@ giga?: true, cost: number, attack?: number, health?: number, power?: string, con
  */
 faceDown: false, type: CardType, 
 /**
- * MD-B15, R923: the card's tags, set only where they differ from its definition's — a granted
- * tag is part of the card, as CN is of a card in Chinese (R1176000), and the view says so.
+ * MD-B15, R923: the card's tags if not its definition's, granted ones included (R1176000).
  */
 tags?: Array<Tag>, counters: BackrowCounters, owner: PlayerId, controller: PlayerId, 
 /**
- * R351, R371: present, and `true`, on the controller's own view of a Trap or Field Trap that
- * is still face-down: the controller reads the card (R33), and the other player sees only its
- * back. Absent on every public card and on a Field Trap that has fired.
+ * R351, R371: `true` on the controller's own view of a still face-down Trap or Field Trap, which it
+ * reads (R33) and the other player sees as a back. Absent on public cards and a fired Field Trap.
  */
 unrevealed?: true, 
 /**
- * ME-ALTPLAY (R1046): when a face-down play of yours reveals. Present on the controller's own
- * view only, never on the opponent's, and skipped when the card is not a face-down play (D14).
+ * ME-ALTPLAY (R1046): when a face-down play of yours reveals, on the controller's view only (D14).
  */
 revealAt?: RevealAt, 
 /**
- * R243, §6.3 Vanilla: the backrow card's text is gone — a client stamps it as it stamps a
- * vanilla unit. Absent otherwise.
+ * R243, §6.3 Vanilla: the backrow card's text is gone, stamped as a vanilla unit is.
  */
 vanilla?: true, 
 /**
- * B5 E21: face-down, dormant cards beneath this one in a backrow pile (§3.2). Absent for none.
+ * B5 E21: face-down, dormant cards beneath this one in a backrow pile (§3.2).
  */
 buried?: number, 
 /**
- * R1081000: the Unit standing in this backrow zone, when the public top card is one — a Flying
- * Unit there is a Unit for every rule, so the client draws it as the minion it is. Units are
- * public in any zone, so this carries no hidden information; absent for every other backrow card.
+ * R1081000: the Unit in this backrow zone when the public top card is one; Units are public in any zone,
+ * so this hides nothing.
  */
 unit?: UnitView, 
 /**
- * R1839000, R1839001, R3556000: the card is Dormant (a status, public on the field on both
- * seats): it can neither attack, be attacked, be targeted nor be reached by an effect until it
- * awakens, and `turns` is how many more of its controller's turns start before it does (absent:
- * until an effect awakens it). What the board's Dormant badge and its countdown read. Absent
- * otherwise.
+ * R1839000, R1839001, R3556000: Dormant, public: unable to attack or be attacked, targeted or reached by
+ * an effect until it awakens, after `turns` of its controller's turn starts (absent: when an effect
+ * wakes it).
  */
 slumber?: Slumber, 
 /**
- * R3548001: what of this card the owner's Woozy stamp blurs on their view alone, or nothing.
- * Never on a face-down card, and never on the opponent's view of it.
- * Sent as `tipsyBlur`, the keyword's old name, so the view is what it was before the rename
- * (R5181000).
+ * R3548001: what the owner's Woozy stamp blurs, on their view alone, never face-down; sent under the old
+ * name (R5181000).
  */
 tipsyBlur?: WoozyBlur, };

@@ -1,7 +1,6 @@
-//! The Meditative riders part's engine rules (docs/meditative-set.md M5): ME-STATS's leader
-//! (R1100), De-Radiant (R1102), the either-player Activate (R1105), granted Deaths (R1107), multi-pool
-//! fusion (R1108) and `manaSpent` (R1109). Each through the part's fixtures; the real cards' tests
-//! cover the same cases again.
+//! The Meditative riders' engine rules (docs/meditative-set.md M5): ME-STATS's leader (R1100), De-Radiant
+//! (R1102), the either-player Activate (R1105), granted Deaths (R1107), multi-pool fusion (R1108) and
+//! `manaSpent` (R1109), via the part's fixtures.
 
 use jackioh_engine::effects::summon::{SummonCopyArgs, clone_of};
 use jackioh_engine::effects::targets::TargetSpec;
@@ -34,7 +33,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past both mulligans, in p1's main phase on turn 1, with the note log in p2's backrow.
+/// Past both mulligans, p1's main phase on turn 1, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     for player in [P1, P2] {
@@ -63,7 +62,7 @@ fn activate(player: PlayerId, instance_id: &str) -> ActionInput {
     input(json!({ "type": "activate", "instanceId": instance_id, "playerId": player }))
 }
 
-/// The events of one action, as a player's view sends them.
+/// One action's events as a player's view sends them.
 fn sent(state: &mut GameState, events: Vec<GameEvent>, viewer: PlayerId) -> Value {
     state.applied = vec![AppliedAction {
         nonce: "t".to_string(),
@@ -87,8 +86,7 @@ fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
     }
 }
 
-/// R1100 (MD-D1): the leader is the best exact rate, then more games, then the catalog id, as a table
-/// a game handed no snapshot reads ranks it.
+/// R1100 (MD-D1): ranked from the table a game with no snapshot reads.
 #[test]
 fn r1100_leader_by_exact_rate_then_games_then_id() {
     register();
@@ -99,15 +97,14 @@ fn r1100_leader_by_exact_rate_then_games_then_id() {
         (&ear.id, 15, 30),
         (&bearer.id, 10, 20),
     ]));
-    // 30/40 beats every .5 row on the exact rate; 3/4 never qualifies (fewer than 20 games).
+    // 30/40 beats every .5 row on rate; 3/4 never qualifies (under 20 games).
     let leader = |exclude: &str| leader_of(registered_win_rates(), WinRateRanking::Rate, &[exclude]);
     assert_eq!(leader("meditative-050"), Some(open_mic.id.clone()));
-    // Without the leader, the .5 rows tie on rate; the two of 30 games beat 10/20 and tie on games:
-    // the catalog id decides.
+    // Without the leader the .5 rows tie on rate; two of 30 games beat 10/20 and tie, so the id decides.
     assert_eq!(leader(&open_mic.id), Some(ear.id.clone()));
 }
 
-/// R1100 (MD-D1): tokens, missing ids and thin rows never lead — even a thin 100% row, even alone.
+/// R1100 (MD-D1): even a thin 100% row alone.
 #[test]
 fn r1100_tokens_missing_and_thin_rows_never_lead() {
     register();
@@ -129,7 +126,7 @@ fn r1100_tokens_missing_and_thin_rows_never_lead() {
     }
 }
 
-/// R1100 (MD-D1): an empty table names no leader (a new patch, before any game is counted).
+/// R1100 (MD-D1): as at a new patch, no game counted.
 #[test]
 fn r1100_empty_table_no_leader() {
     register();
@@ -142,8 +139,7 @@ fn r1100_empty_table_no_leader() {
     }
 }
 
-/// R1102 (MD-D6): De-Radiant clears the flag — the face swaps back while damage, buffs and tuning
-/// stay — and reports `deradianted`.
+/// R1102 (MD-D6): damage, buffs and tuning stay, and it reports `deradianted`.
 #[test]
 fn r1102_deradiant_swaps_face_keeps_damage_and_buffs() {
     let mut state = playing("deradiant");
@@ -156,7 +152,7 @@ fn r1102_deradiant_swaps_face_keeps_damage_and_buffs() {
     live_mut(&mut state, &unit.id).damage = 1;
     live_mut(&mut state, &unit.id).buffs = AttackHealth { attack: 2, health: 0 };
     assert!(live(&state, &unit.id).radiant);
-    // Radiant doubles 2 to 4, and the +2 buff rides on top.
+    // Radiant doubles 2 to 4; the +2 buff rides on top.
     assert_eq!(unit_view(&state, &live(&state, &unit.id)).attack, 6);
 
     let events = run(
@@ -181,7 +177,7 @@ fn r1102_deradiant_swaps_face_keeps_damage_and_buffs() {
         }
         _ => panic!("not deradianted"),
     }
-    // A card that is not Radiant is untouched: no flag, no event.
+    // A non-Radiant card is untouched: no flag, no event.
     let plain = put(&mut state, &closed_mic.id, slot(P1, Row::Units, 2), json!({}));
     let events = run(
         &mut state,
@@ -208,8 +204,7 @@ fn r1102_deradianted_hidden_in_a_hand() {
     assert_eq!(p2[0]["type"], json!("deradianted"));
 }
 
-/// R1105 (MD-D9): the opponent activates the open ability in their own main phase, paying the tuned
-/// price from their own mana, and the run pays them.
+/// R1105 (MD-D9): in the opponent's own main phase, at the tuned price; the run pays them.
 #[test]
 fn r1105_opponent_activates_paying_own_mana() {
     let mut state = playing("either");
@@ -217,10 +212,10 @@ fn r1105_opponent_activates_paying_own_mana() {
     let p1_mana = state.players.p1.mana.current;
     state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
     assert_eq!(state.active, P2);
-    // Start of turn refreshes current mana to max, so the price money is set after the pass.
+    // Start of turn refreshes mana to max, so the price money is set after the pass.
     state.players.p2.mana.max = 5;
     state.players.p2.mana.current = 5;
-    // The opponent's seat lists the ability; the controller's ability list is unchanged.
+    // The opponent's seat lists the ability; the controller's list is unchanged.
     let listed: Vec<Option<String>> = legal_actions(&state, P2)
         .into_iter()
         .filter_map(|body| match body {
@@ -237,8 +232,7 @@ fn r1105_opponent_activates_paying_own_mana() {
     assert_eq!(after.players.p1.mana.current, p1_mana);
 }
 
-/// R1105 (MD-D9): a controller-only ability still refuses the opponent with "that card is not
-/// yours", word for word.
+/// R1105 (MD-D9): "that card is not yours", verbatim.
 #[test]
 fn r1105_controller_only_ability_still_not_yours() {
     let mut state = playing("closed");
@@ -255,8 +249,7 @@ fn r1105_controller_only_ability_still_not_yours() {
     assert_eq!(refused.as_deref(), Some("that card is not yours"));
 }
 
-/// R1105 (MD-D9): the controller's view lists the ability, and the opponent's view lists only the
-/// open one.
+/// R1105 (MD-D9): the opponent's view lists only the open one.
 #[test]
 fn r1105_both_views_list_it() {
     let mut state = playing("views");
@@ -277,8 +270,7 @@ fn r1105_both_views_list_it() {
     assert!(activation_views_for(&state, P2, &live(&state, &shy.id)).is_none());
 }
 
-/// R1107 (MD-D13): the granted Death runs after the card's own, for the controller at the death —
-/// granted while p1 holds it, stolen, it still fires for p2.
+/// R1107 (MD-D13): granted while p1 holds it, then stolen, it fires for p2.
 #[test]
 fn r1107_granted_death_runs_after_own_for_controller_at_death() {
     let mut state = playing("grant");
@@ -291,12 +283,12 @@ fn r1107_granted_death_runs_after_own_for_controller_at_death() {
         }))),
     );
     assert_eq!(live(&state, &target.id).grants.as_ref().map(Vec::len), Some(1));
-    // The grant shows on the Unit, as its line reads.
+    // The grant shows on the Unit's line.
     assert_eq!(
         grant_texts(&state, &live(&state, &target.id)),
         Some(vec!["Death: notes `granted`.".to_string()])
     );
-    // Stolen: p2 holds it at its death, and both Deaths still fire, own first.
+    // Stolen: p2 holds it at death; both Deaths fire, own first.
     run_effect(&mut state, steal(json_as(json!({ "instanceId": target.id }))), P2);
     assert_eq!(live(&state, &target.id).controller, P2);
     live_mut(&mut state, &target.id).marked_destroyed = Some(true);
@@ -305,8 +297,7 @@ fn r1107_granted_death_runs_after_own_for_controller_at_death() {
     assert_eq!(notes(sink.state), vec!["own".to_string(), "granted".to_string()]);
 }
 
-/// R1107 (MD-D13): the grant survives a JSON round trip, a Vanilla and a copy, and is lost when the
-/// card leaves the field.
+/// R1107 (MD-D13): a copy and a Vanilla keep the grant.
 #[test]
 fn r1107_grants_survive_json_vanilla_copy_and_reset_off_field() {
     let mut state = playing("grant-keep");
@@ -322,7 +313,7 @@ fn r1107_grants_survive_json_vanilla_copy_and_reset_off_field() {
     let round: GameState =
         serde_json::from_value(serde_json::to_value(&state).expect("serializes")).expect("deserializes");
     assert_eq!(live(&round, &target.id).grants, live(&state, &target.id).grants);
-    // A Vanilla keeps it (grants behave like granted keywords, §10.4).
+    // A Vanilla keeps it (grants act like granted keywords, §10.4).
     live_mut(&mut state, &target.id).vanilla = true;
     assert_eq!(live(&state, &target.id).grants.as_ref().map(Vec::len), Some(1));
     // A copy keeps it (R57).
@@ -353,7 +344,7 @@ fn r1107_grants_survive_json_vanilla_copy_and_reset_off_field() {
     assert_eq!(gone.grants, None);
 }
 
-/// R1108 (MD-D14): one pick per pool — the Book first, the AI second — fused into one hand card.
+/// R1108 (MD-D14): the Book first, the AI second, fused into one hand card.
 #[test]
 fn r1108_one_pick_per_pool() {
     register();
@@ -384,7 +375,7 @@ fn r1108_one_pick_per_pool() {
     assert_eq!(ingredients, vec![book.id.clone(), mind.id.clone()]);
 }
 
-/// R1109 (MD-D26): while a card answers it, a play's price and an activation's price are reported.
+/// R1109 (MD-D26): while a card answers it.
 #[test]
 fn r1109_reports_play_and_activate_prices_when_heard() {
     let mut state = playing("heard");
@@ -437,7 +428,7 @@ fn r1109_reports_play_and_activate_prices_when_heard() {
     assert_eq!(spent, vec![(1, "play".to_string())]);
 }
 
-/// R1109 (MD-D26): with no listener, no `manaSpent` is emitted and the game hashes as before.
+/// R1109 (MD-D26): no `manaSpent`, and the hash is unchanged.
 #[test]
 fn r1109_silent_without_listener() {
     let mut state = playing("unheard");

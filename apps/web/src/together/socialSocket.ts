@@ -12,6 +12,8 @@
 // a 4401 reopens at once with a renewed token (R1115000), and a refusal waits for another token.
 // CLAUDE.md rule 7: nothing here is a rule, and the server sends a tab only what it may read.
 // R5476000: a `lobbyInviteGone` frame drops a held lobby invite whose lobby closed or started.
+// R5535000: a `notificationGone` frame drops a held notification toast whose request or challenge its sender canceled.
+// R5604000: a share its sharer took back drops its toast the same way.
 
 import {
   REFUSAL_CLOSE_CODES,
@@ -28,7 +30,7 @@ import {
   type Timers,
 } from "../game/net.ts";
 import { serverSocketUrl } from "../net/api.ts";
-import { isFeedNotification, type FeedNotification } from "../net/notifications.ts";
+import { isFeedNotification, type FeedKind, type FeedNotification } from "../net/notifications.ts";
 import type { Challenge, PlayerRef, SocialRead } from "../net/social.ts";
 import { socketProtocols } from "../net/socketProtocols.ts";
 import { isRecord } from "../wire/json.ts";
@@ -54,7 +56,9 @@ export type SocialPush =
   /** R5476000: the lobby `code` closed or started, so the held invite for it is gone. */
   | { kind: "lobbyInviteGone"; code: string }
   /** R4039000: a row the server just wrote to the account's notification feed. */
-  | { kind: "notification"; notification: FeedNotification };
+  | { kind: "notification"; notification: FeedNotification }
+  /** R5535000: the friend request or daily challenge `subject` was canceled by its sender, so a held toast of it is gone. R5604000: a `replayShared` row's share taken back the same way. */
+  | { kind: "notificationGone"; notificationKind: NotificationGoneKind; subject: string };
 
 /** A lobby's format, as `lobbyInvite` names it: a 2v2's too (R3731000). */
 export type LobbyFormat = "duel" | "coop" | "2v2";
@@ -63,6 +67,15 @@ const LOBBY_FORMATS: readonly string[] = ["duel", "coop", "2v2"] satisfies reado
 
 function isLobbyFormat(value: unknown): value is LobbyFormat {
   return typeof value === "string" && LOBBY_FORMATS.includes(value);
+}
+
+/** R5535000: the feed kinds a `notificationGone` frame names, the ones whose sender can take them back. R5604000: a share's sender can take it back too. */
+export type NotificationGoneKind = Extract<FeedKind, "friendRequest" | "dailyChallenge" | "replayShared">;
+
+const NOTIFICATION_GONE_KINDS: readonly string[] = ["friendRequest", "dailyChallenge", "replayShared"] satisfies readonly NotificationGoneKind[];
+
+function isNotificationGoneKind(value: unknown): value is NotificationGoneKind {
+  return typeof value === "string" && NOTIFICATION_GONE_KINDS.includes(value);
 }
 
 /** One text frame, or null for anything this client does not read (an error frame, junk). */
@@ -102,6 +115,11 @@ export function parseSocialPush(data: unknown): SocialPush | null {
       return typeof parsed.code === "string" ? { kind: "lobbyInviteGone", code: parsed.code } : null;
     case "notification":
       return isFeedNotification(parsed.notification) ? { kind: "notification", notification: parsed.notification } : null;
+    case "notificationGone": {
+      const { kind, subject } = parsed;
+      if (!isNotificationGoneKind(kind) || typeof subject !== "string") return null;
+      return { kind: "notificationGone", notificationKind: kind, subject };
+    }
     default:
       return null;
   }

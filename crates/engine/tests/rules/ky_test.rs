@@ -1,6 +1,5 @@
 //! Classic+ #42 KY's Test's question bank (docs/classic-sets.md B5 E31, SPEC §8.7 row 42, R420, R465,
-//! R580), through a fixture KY's Test and a fixture bank (`fixtures/ky_test.rs`). The real card and the
-//! real bank are proved again in `crates/cards` (`scripts/classic_plus/c042_kys_test.rs`).
+//! R580) on `fixtures/ky_test.rs`; `crates/cards` proves the real ones (`c042_kys_test.rs`).
 
 use jackioh_engine::subsystems::ky_test::{easy_problem, four_digit_problem};
 use jackioh_engine::testkit::*;
@@ -15,7 +14,7 @@ use crate::rules::fixtures::prompt_harness::{answer_keys, board, cast_now, open_
 
 use jackioh_engine::config::KyTestDifficulty::{Easy, Hard, Medium};
 
-/// p1's main phase with KY's Test cast and its first prompt open.
+/// p1's main phase, KY's Test's first prompt open.
 fn offered(seed: &str, radiant: bool) -> GameState {
     let mut state = board(seed);
     register_ky_test_fixtures();
@@ -23,7 +22,7 @@ fn offered(seed: &str, radiant: bool) -> GameState {
     state
 }
 
-/// The label the first prompt shows for a difficulty.
+/// The first prompt's label for a difficulty.
 fn label_of(state: &GameState, difficulty: &str) -> String {
     let key = format!("mode:{difficulty}");
     must(
@@ -37,7 +36,7 @@ fn label_of(state: &GameState, difficulty: &str) -> String {
     .clone()
 }
 
-/// The first seed of `prefix-<n>` whose roll for `difficulty` is `reward_id`.
+/// The first `prefix-<n>` seed whose `difficulty` roll is `reward_id`.
 fn rolled(prefix: &str, difficulty: KyTestDifficulty, reward_id: &str, radiant: bool) -> GameState {
     let label = must(
         KY_TEST_REWARDS
@@ -56,7 +55,7 @@ fn rolled(prefix: &str, difficulty: KyTestDifficulty, reward_id: &str, radiant: 
     panic!("no seed rolls {reward_id} for {difficulty}");
 }
 
-/// Answer the difficulty, then the problem rightly or wrongly.
+/// Pick the difficulty, then answer right or wrong.
 fn take(state: &mut GameState, difficulty: &str, right: bool) {
     assert_eq!(answer_keys(state, &[&format!("mode:{difficulty}")]).error, None);
     let pending = open_as(state, PromptKind::Answer, P1);
@@ -88,7 +87,7 @@ fn answers(state: &GameState, player: PlayerId) -> usize {
         .count()
 }
 
-/// `/^\d\d \+ \d\d = \?$/`, by hand (no regex crate, SURFACE §8).
+/// `/^\d\d \+ \d\d = \?$/` by hand (no regex crate, SURFACE §8).
 fn is_easy_statement(text: &str) -> bool {
     let b = text.as_bytes();
     b.len() == 11
@@ -100,7 +99,7 @@ fn is_easy_statement(text: &str) -> bool {
         && &b[7..] == b" = ?"
 }
 
-/// R2179003: `/^(\d{4}) ([+−]) (\d{4}) = \?$/` read by hand: the two operands and whether it subtracts.
+/// R2179003: `/^(\d{4}) ([+−]) (\d{4}) = \?$/` by hand: the operands, and if it subtracts.
 fn four_digit_statement(text: &str) -> Option<(i32, i32, bool)> {
     let body = text.strip_suffix(" = ?")?;
     let (a, b, subtract) = match body.split_once(" + ") {
@@ -233,7 +232,7 @@ mod c_42_kys_test_the_two_prompts_r420 {
             assert!(labels.contains(&label_of(&before, difficulty.as_str())));
         }
         assert_eq!(label_of(&before, "Hard"), "Hard: KY's Gift");
-        // R129: Easy and Medium roll one draw each; Hard's list has one entry, so nothing is drawn for it.
+        // R129: Easy and Medium draw once each; Hard's one entry draws nothing.
         assert_eq!(before.rng_cursor - cursor, 2);
     }
 
@@ -363,12 +362,12 @@ mod c_42_kys_test_the_two_prompts_r420 {
             .map(|option| option.label.clone())
             .collect();
         assert_eq!(shown, offered_labels);
-        // R2739000: the other seat is shown how many answers, never them.
+        // R2739000: the other seat sees only the answer count.
         assert_eq!(
             json_of(view_for(&state, P2).pending),
             json!({ "forYou": false, "pendingFor": "p1", "optionCount": shown.len() })
         );
-        // Two states differing only in the key show both seats the same view.
+        // States differing only in the key look alike to both.
         let mut twin = round_trip(&state);
         let key = must(answer_key_of(&pending.resume.data), "the key").to_string();
         must(twin.pending.as_mut(), "the twin's prompt")
@@ -534,7 +533,7 @@ mod c_42_kys_test_the_rewards_r420 {
     fn r420_medium_2_random_4_cost_cards_which_cost_1() {
         let mut state = rolled("kt-fours", Medium, "fours", false);
         take(&mut state, "Medium", true);
-        // Every (4) Cost fixture of the catalog is in the pool; each one drawn is priced (1).
+        // Every (4) Cost catalog fixture is in the pool; each drawn is priced (1).
         let costs: Vec<i32> = state
             .players
             .p1
@@ -582,7 +581,7 @@ mod c_42_kys_test_the_rewards_r420 {
 
     #[test]
     fn r420_hard_kys_gift_at_its_printed_cost() {
-        // #831: the Gift costs (4) and arrives at it.
+        // #831: the Gift costs (4), no override.
         let mut state = offered("kt-gift", false);
         take(&mut state, "Hard", true);
         assert_eq!(hand_def_ids(&state, P1), vec![gift().id]);

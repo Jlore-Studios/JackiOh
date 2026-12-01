@@ -1,15 +1,10 @@
-//! R280 (SPEC §10.8, §10.9): the number a formula comes to now, as `viewFor` carries it on a card
-//! view (`preview`), and a Fuse's list (R102).
-//!
-//! Where the view carries it (§10.8), both seats: the viewer's own hand, in any phase and on either
-//! turn; a unit on top of its pile, either seat's; a backrow card face-up to the viewer (a Field
-//! Spell and a fired Field Trap for both, a face-down Trap or Field Trap for its controller alone,
-//! R33). Never: the opponent's hand, a library card, a card buried under a Stack, a graveyard, exile
-//! or resolving card — and the hook is not even asked about those. Absent, never `[]`, when the hook
-//! answers nothing or the card has none.
-//!
-//! The registries are the testkit's per-thread override (Surface contract: docs/v0.3.0/SURFACE.md §8)
-//! and each test runs on its own thread, so the hook log starts empty.
+//! R280 (SPEC §10.8, §10.9): a formula's number now on a `viewFor` card view (`preview`), and a Fuse's list
+//! (R102). Carried (§10.8), both seats: the viewer's own hand, any phase or turn; either seat's pile tops; a
+//! backrow card face-up to the viewer (a Field Spell and a fired Field Trap for both, a face-down Trap or
+//! Field Trap for its controller, R33). Never, and the hook is not asked: the opponent's hand, a library,
+//! under a Stack, a graveyard, exile or a resolving card. Absent, never `[]`, when the hook answers nothing
+//! or there is none. The registries are the testkit's per-thread override (Surface contract:
+//! docs/v0.3.0/SURFACE.md §8), so each test's hook log starts empty.
 
 use std::cell::Cell;
 
@@ -34,7 +29,7 @@ enum HookId {
     B,
 }
 
-/// One question a hook was asked: what the tests read off its `ConditionContext`.
+/// One question a hook was asked, as read off its `ConditionContext`.
 #[derive(Clone, Debug)]
 struct Asked {
     hook: HookId,
@@ -49,13 +44,13 @@ struct Asked {
 }
 
 thread_local! {
-    /// Every question every hook has been asked since its last clear.
+    /// Every question each hook was asked since its last clear.
     static CALLS: Cell<Vec<Asked>> = const { Cell::new(Vec::new()) };
 }
 
 fn record(hook: HookId, ctx: &ConditionContext<'_>) {
-    // Exhaustive, no `..`: this compiles only while the context is these six fields and nothing else —
-    // no rng and no event sink (R280: the hook is a pure read).
+    // Exhaustive, no `..`: compiles only while the context is these six fields, no rng or event sink (R280:
+    // the hook is a pure read).
     let ConditionContext {
         state,
         self_,
@@ -93,7 +88,7 @@ fn calls_of(hook: HookId) -> Vec<Asked> {
     calls().into_iter().filter(|call| call.hook == hook).collect()
 }
 
-/// Empties the log entries of each of `hooks`.
+/// Empties the log of each of `hooks`.
 fn clear(hooks: &[HookId]) {
     CALLS.with(|cell| {
         let calls: Vec<Asked> = cell
@@ -114,9 +109,8 @@ fn value(label: &str, value: i32) -> PreviewValue {
     }
 }
 
-/// One labeled number per question, naming the card, the face and the zone it was asked about, so
-/// a test can tell from the view alone which card's hook answered — and so an id never seen in a
-/// view proves the hook's answer for that card did not leak into it.
+/// One labeled number per question, naming the card, face and zone, so the view shows whose hook answered
+/// and an unseen id proves no leak.
 fn answer(ctx: &ConditionContext<'_>) -> Vec<PreviewValue> {
     let face = if ctx.radiant { 20 } else { 10 };
     let zone = if ctx.zone == ConditionZone::Hand { 1 } else { 2 };
@@ -137,7 +131,7 @@ fn radiant_hook() -> PreviewHook {
     })
 }
 
-/// Answers nothing: a card whose formula has no number to show.
+/// Answers nothing: no number to show.
 fn empty_hook() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| {
         record(HookId::Empty, &ctx);
@@ -145,7 +139,7 @@ fn empty_hook() -> PreviewHook {
     })
 }
 
-/// Two ingredients' hooks for R102's concatenation, answering fixed labels.
+/// Two ingredients' hooks for R102's concatenation.
 fn hook_a() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| {
         record(HookId::A, &ctx);
@@ -160,7 +154,7 @@ fn hook_b() -> PreviewHook {
     })
 }
 
-/// A test definition; `index` is the one each definition got, in the order the file made them.
+/// A test definition, `index` in the file's order.
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -195,7 +189,6 @@ fn unit_def(name: &str, index: i32, extra: Value) -> CardDef {
     )
 }
 
-/// A Stack face under the given stats.
 fn stack_face(attack: i32, health: i32) -> Value {
     json!({ "attack": attack, "health": health, "keywords": [{ "kind": "Stack" }], "text": "stack" })
 }
@@ -215,7 +208,7 @@ fn pv_field_trap() -> CardDef {
 fn pv_field_spell() -> CardDef {
     def("field-spell", 2805, "Field Spell", json!({}))
 }
-/// A hooked Stack unit, to sit on top of a pile.
+/// A hooked Stack unit, for a pile's top.
 fn pv_stack() -> CardDef {
     unit_def(
         "stack",
@@ -223,7 +216,7 @@ fn pv_stack() -> CardDef {
         json!({ "base": stack_face(1, 1), "radiant": stack_face(2, 2) }),
     )
 }
-/// A Stack unit with no hook, to bury a hooked card under.
+/// An unhooked Stack unit to bury a hooked card under.
 fn plain_stack() -> CardDef {
     unit_def(
         "plain-stack",
@@ -231,11 +224,11 @@ fn plain_stack() -> CardDef {
         json!({ "base": stack_face(1, 1), "radiant": stack_face(2, 2) }),
     )
 }
-/// A registered script that declares no `preview`.
+/// A script with no `preview`.
 fn quiet_unit() -> CardDef {
     unit_def("quiet-unit", 2808, json!({}))
 }
-/// A registered def with no script entry at all.
+/// A def with no script entry.
 fn unscripted_unit() -> CardDef {
     unit_def("unscripted-unit", 2809, json!({}))
 }
@@ -243,11 +236,11 @@ fn unscripted_unit() -> CardDef {
 fn empty_unit() -> CardDef {
     unit_def("empty-unit", 2810, json!({}))
 }
-/// A transient def with no script: it lives in `state.transientDefs` only.
+/// A transient def with no script, only in `state.transientDefs`.
 fn transient_unit() -> CardDef {
     unit_def("transient-unit", 2811, json!({}))
 }
-/// R102's ingredients: two hooked units, and two that name cards (R279's `refs`).
+/// R102's ingredients: two hooked units and two naming cards (R279's `refs`).
 fn pv_a() -> CardDef {
     unit_def("a", 2812, json!({ "refs": ["core-t-rush", "core-t-sheep"] }))
 }
@@ -285,7 +278,6 @@ fn previews(base: Option<PreviewHook>, radiant: Option<PreviewHook>) -> CardScri
     }
 }
 
-/// Both faces hooked.
 fn hooked() -> CardScripts {
     previews(Some(base_hook()), Some(radiant_hook()))
 }
@@ -306,7 +298,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// p1's main phase on turn 3, no prompt, no result, with this file's defs and scripts registered.
+/// p1's main phase on turn 3, no prompt or result, this file's cards registered.
 fn game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -341,7 +333,7 @@ fn hand_card(view: &PlayerView, instance_id: &str) -> CardView {
         .unwrap_or_else(|| panic!("{instance_id} is not in the viewer's hand"))
 }
 
-/// The list the view carries, or `None` when the key is absent. A key holding `[]` fails here.
+/// The view's list, `None` if the key is absent; a key holding `[]` fails.
 fn shown_list(preview: &Option<Vec<PreviewValue>>) -> Option<Vec<PreviewValue>> {
     let list = preview.as_ref()?;
     assert!(!list.is_empty(), "preview is absent rather than empty");
@@ -408,7 +400,6 @@ fn to_json(value: &impl serde::Serialize) -> String {
     serde_json::to_string(value).expect("serializes")
 }
 
-/// Whether the serialized object holds `key`.
 fn has_key(value: &impl serde::Serialize, key: &str) -> bool {
     serde_json::to_value(value)
         .expect("serializes")
@@ -498,7 +489,7 @@ mod r280_preview_in_the_viewer_s_own_hand {
         assert!(shown_card(&hand_card(&p1_view, &mine.id)).is_some());
         assert_eq!(p1_view.opponent.hand, HandView::Count { count: 1 });
         assert!(!to_json(&p1_view).contains(&format!("n({})", theirs.id)));
-        // Not only unshown: never asked. The opponent's hand card is hidden (§9.1).
+        // Never asked, not only unshown: the opponent's hand is hidden (§9.1).
         assert!(asked_about(&theirs.id).is_empty());
     }
 
@@ -552,7 +543,7 @@ mod r280_preview_on_the_field {
         let expected = Some(vec![value(&format!("n({})", unit.id), 12)]);
         assert_eq!(shown_unit(&own.you.units[1]), expected);
         assert_eq!(shown_unit(&other.opponent.units[1]), expected);
-        // The number is the card's, so p2's view asks the hook about p1's card as p1's.
+        // The number is the card's, so p2's view asks about p1's card as p1's.
         for ctx in asked_about(&unit.id) {
             assert_eq!(ctx.zone, ConditionZone::Field);
             assert_eq!(ctx.controller, P1);
@@ -706,7 +697,7 @@ mod r280_preview_on_the_field {
         );
         assert!(asked_about(&buried.id).is_empty());
 
-        // A hooked top of a pile does carry its own, still without asking about the card under it.
+        // A hooked pile top carries its own, still not asking about the card beneath.
         let hooked_pile = put(&mut state, &pv_unit().id, slot(P1, Row::Units, 4), json!({}));
         let mut hooked_top = new_instance(&mut state, &pv_stack().id, P1, Zone::Hand { player: P1 });
         assert!(place_on_field(
@@ -787,7 +778,7 @@ mod r280_preview_is_nowhere_else {
         );
         assert_eq!(preview_of(&state, &at(&library), P1, ConditionZone::Hand), None);
         assert_eq!(preview_of(&state, &at(&library), P1, ConditionZone::Field), None);
-        // A card asked about as where it is not: a field unit as a hand card, a hand card as a field one.
+        // A card asked about where it is not: a field unit as hand and vice versa.
         assert_eq!(preview_of(&state, &at(&unit), P1, ConditionZone::Hand), None);
         assert_eq!(preview_of(&state, &at(&my_hand), P1, ConditionZone::Field), None);
         assert!(asked().is_empty());
@@ -834,7 +825,7 @@ mod r280_preview_is_nowhere_else {
                 "{viewer}"
             );
         }
-        // The empty answer was asked for, and it is the answer that made the key absent.
+        // The empty answer was asked and made the key absent.
         assert!(!calls_of(HookId::Empty).is_empty());
     }
 
@@ -886,7 +877,7 @@ mod r280_the_hook_is_a_pure_read {
         assert_eq!(hash_state(&state), before);
         assert_eq!(state.rng_cursor, cursor);
 
-        // A list the view carries is its own: changing it changes no later view.
+        // The view's list is its own: changing it changes no later view.
         let mut list = shown_unit(&views[0].you.units[0]).expect("the unit carries a preview");
         let first = list.first_mut().expect("the preview has an entry");
         first.value = -1;
@@ -903,7 +894,7 @@ mod r280_the_hook_is_a_pure_read {
 mod r280_r102_a_fusion_s_preview_is_its_ingredients_lists_in_ingredient_order {
     use super::*;
 
-    /// Craft a fusion of `def_ids` into p1's hand through the real R77 `fuse`.
+    /// Craft a fusion of `def_ids` into p1's hand through R77's `fuse`.
     fn craft(state: &mut GameState, def_ids: &[String]) -> CardInstance {
         let ingredients: Vec<CardInstance> = def_ids
             .iter()
@@ -942,7 +933,7 @@ mod r280_r102_a_fusion_s_preview_is_its_ingredients_lists_in_ingredient_order {
             assert_eq!(ctx.zone, ConditionZone::Hand);
         }
 
-        // The other order is the other list: ingredient order, not a sorted one.
+        // The other order, the other list: ingredient order, not sorted.
         let reversed = craft(&mut state, &[pv_b().id, pv_a().id]);
         assert_eq!(
             labels(shown_card(&hand_card(&view_for(&state, P1), &reversed.id))),
@@ -982,7 +973,7 @@ mod r280_r102_a_fusion_s_preview_is_its_ingredients_lists_in_ingredient_order {
         };
         assert_eq!(fused.map(|card| card.id), Some(target.id.clone()));
 
-        // The played ingredients come first and the target last (`fuse`), as the fused name says.
+        // Played ingredients first, target last (`fuse`), as the fused name says.
         let target_def = live(&state, &target).def_id;
         assert_eq!(
             state.transient_defs.get(&target_def).map(|def| def.name.as_str()),

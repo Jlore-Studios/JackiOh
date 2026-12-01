@@ -47,9 +47,7 @@ turn: number, active: PlayerId, phase: Phase, players: PerPlayer<PlayerState>, p
  */
 declaredAttack: DeclaredAttack | null, 
 /**
- * MD-D28, R1125: the verdict on the last judged play, stored as the play began. Never in a
- * view (§10.8). Absent while no card judges plays, so a game without one hashes as it did
- * before this field existed (D14).
+ * MD-D28, R1125: the verdict on the last judged play, stored as it began; never in a view (§10.8) (D14).
  */
 playJudgement?: PlayJudgement, 
 /**
@@ -57,11 +55,10 @@ playJudgement?: PlayJudgement,
  */
 work: Array<WorkItem>, 
 /**
- * R113: how many items the *current* pause cascade has parked. A scope parks its remainder at
- * this index and advances it, so one cascade lands innermost-first, and taking an item resets it
- * to 0 so the next cascade is inserted ahead of everything still owed. Neither a plain queue nor
- * a plain stack is correct: a Cry's parked tail must run before the play steps that follow it,
- * while a prompt opened *inside* that tail must run before both.
+ * R113: how many items the *current* pause cascade has parked. A scope parks its remainder at this index
+ * and advances it, so a cascade lands innermost-first; taking an item resets it to 0, so the next
+ * cascade goes ahead of all still owed. Neither queue nor stack works: a Cry's parked tail runs before
+ * the play steps after it, a prompt opened *inside* that tail before both.
  */
 workCursor: number, 
 /**
@@ -85,10 +82,9 @@ reserved: Array<ZoneRef>,
  */
 mulliganed: Array<PlayerId>, 
 /**
- * §2.1 step 3, R265: both seats' mulligans, open at once. Present only while they are open — the
- * opening deal done, `pending` null, phase `mulligan` — and gone the moment the second answer
- * resolves them, so a state past its mulligan hashes as it did before this field existed.
- * `pending` stays the one prompt §10.1 allows; the two mulligans are the one sealed-bid step.
+ * §2.1 step 3, R265: both seats' mulligans, present only while open (deal done, `pending` null, phase
+ * `mulligan`), so a state past its mulligan hashes as before; `pending` stays §10.1's one prompt, the
+ * mulligans one sealed-bid step.
  */
 mulligan?: PerPlayer<MulliganSeat>, result: GameResult | null, 
 /**
@@ -104,42 +100,32 @@ nextSeq: number,
  */
 applied: Array<AppliedAction>, 
 /**
- * R217: how many cards the cast-on-draw chain that is running has cast, draws made by its casts
- * included, so R58's cap bounds the whole chain. Present only while a chain runs (a pause inside
- * one keeps it here for the answer), and gone once the draw that began it has finished.
+ * R217: cards the running cast-on-draw chain has cast, its draws included, so R58's cap bounds it; kept
+ * only while it runs.
  */
 castChain?: number, 
 /**
- * R174: the field's departures, counted, and each card's latest (`stays.rs`). An effect aimed at a
- * card on the field is aimed at that stay, and a sequence a prompt splits resumes in a later
- * action whose event list does not hold what happened before the pause, so "has this card left
- * the field since" is read off this record, which survives the pause. Absent until a card first
- * leaves the field.
+ * R174: the field's departures, counted, and each card's latest (`stays.rs`): a split sequence resumes
+ * without its earlier events, so "has this card left the field since" reads this record.
  */
 fieldExits?: FieldExits, 
 /**
- * R2396000: the killers that answer "Whenever this destroys a Unit" even once gone, each as it
- * stood when it killed, by the id of the Unit it killed: written as the state check reports the
- * death (`state_check::collect`), taken as that `destroyed` is dispatched
- * (`triggers::dispatch_event_at`). Absent while none waits.
+ * R2396000: gone killers still answering "Whenever this destroys a Unit", as each stood, by victim id;
+ * written by `state_check::collect`, taken by `triggers::dispatch_event_at`.
  */
 killSnapshots?: { [key in string]: CardInstance }, 
 /**
- * B3.1 rule 6, R383: the backrow zone each animated "Animated on your turn" card goes back to at
- * its controller's cleanup, held for it meanwhile as R64 holds a dying Reborn unit's zone
- * (`zones::is_reserved` reads both). Absent while no such card is animated.
+ * B3.1 rule 6, R383: the backrow zone each "Animated on your turn" card returns to at cleanup, held as
+ * R64 holds a Reborn unit's (`zones::is_reserved`).
  */
 homes?: Array<HomeZone>, 
 /**
- * play pipeline B (E12, R452): the casts being driven right now that change how choices are made —
- * a random cast (every choice its caster makes answered from the rng) or a cast that targets
- * enemies when it can — innermost last. Present only while such a cast's steps run
- * (`random_cast::with_cast_mode`), so a state at rest, a paused one included, never carries it.
+ * play pipeline B (E12, R452): the casts being driven now that change how choices are made, innermost
+ * last; present only while their steps run (`random_cast::with_cast_mode`), never at rest.
  */
 castsResolving?: Array<CastMode>, 
 /**
- * B5 E1, R448: the plays whose announce window is open, innermost last (a cast a responder makes
- * announces inside the window it answers). Present only while one is open (`announce.rs`).
+ * B5 E1, R448: the plays whose announce window is open, innermost last (`announce.rs`).
  */
 announcing?: Array<AnnounceRecord>, 
 /**
@@ -147,29 +133,23 @@ announcing?: Array<AnnounceRecord>,
  */
 lastSpell?: PlayRecord, 
 /**
- * R58: the cards a cast-on-draw draw is casting, by the id each was drawn under, whose `drawn` is
- * held from every dispatch until that cast has resolved — the draw's "complete" point
- * (`draw_complete.rs`). Present only while one is held.
+ * R58: cards a cast-on-draw is casting, by drawn id, holding `drawn` until the cast resolves
+ * (`draw_complete.rs`).
  */
 heldDraws?: Array<string>, 
 /**
- * R437: the marks cards carry for an effect aimed at them that is still to come — #50 K-Pop
- * Fanatic's pending steal on its target — one entry per mark, tied to the delayed effect that
- * made it (`marks.rs`). `view_for` puts them on the card in both views; the mark goes when its
- * effect resolves or fizzles, or is dropped because its card left the field (R174), and a
- * `marked` event says so each way. Absent when no card is marked, so a game without marks hashes
- * as it did before the field existed.
+ * R437: marks for effects still to come (#50's steal), one per mark, tied to its delayed effect
+ * (`marks.rs`), in both views; each goes, with a `marked` event, as its effect resolves or fizzles or
+ * its card leaves (R174). Absent when no card is marked, so a game without marks hashes as before.
  */
 marks?: Array<MarkRecord>, 
 /**
- * R417: each seat's last board, a `create_game` input frozen into the match and never written
- * again (`subsystems::last_boards`). Only a seat with one has a key, and a game with none has no
- * field, so it hashes as it did before. `view_for` never sends it.
+ * R417: each seat's last board, a frozen `create_game` input (`subsystems::last_boards`); absent with
+ * none, so such a game hashes as before. `view_for` never sends it.
  */
 lastBoards?: PerPlayerOpt<Array<LastBoardEntry>>, 
 /**
- * C+ #35 Rollback, R419: the field as each of the last BOARD_HISTORY_DEPTH turns began, oldest first
- * (`subsystems::board_history`). Never in a view (§10.8). Absent until the first turn starts.
+ * C+ #35, R419: the field at each of the last BOARD_HISTORY_DEPTH turn starts; never in a view (§10.8).
  */
 boardHistory?: Array<BoardSnapshot>, 
 /**
@@ -185,8 +165,7 @@ opening?: OpeningRecord,
  */
 resets?: number, 
 /**
- * R676: a reset Glitch owes, done once the action that drew it has settled (`subsystems::glitch`).
- * Only ever `Some(true)`.
+ * R676: a Glitch reset owed once the drawing action settles (`subsystems::glitch`).
  */
 resetOwed?: true, 
 /**
@@ -194,36 +173,30 @@ resetOwed?: true,
  */
 seatSwaps?: number, 
 /**
- * R678: the two boards of other players' games a Glitch may put on the field, a `create_game` input
- * frozen like `lastBoards` (R417, R564). Never in a view.
+ * R678: two other games' boards a Glitch may field, frozen like `lastBoards` (R417, R564).
  */
 glitchBoards?: PerPlayerOpt<Array<LastBoardEntry>>, 
 /**
- * R860: the hidden choices Mind Games kept. D14: absent until the first secret is kept, so a game
- * that never uses one hashes exactly as before this field existed.
+ * R860: the hidden choices Mind Games kept; absent until the first (D14).
  */
 secrets?: Array<SecretRecord>, 
 /**
- * R923000: this game is a practice sandbox, whose tools (`ActionBody::Sandbox`) it alone accepts.
- * A `create_game` input, frozen with the game. D14: absent in every other game, so a game that
- * is no sandbox hashes exactly as before this field existed. Only ever `Some(true)`.
+ * R923000: a practice sandbox, the only game taking its tools (`ActionBody::Sandbox`); a frozen
+ * `create_game` input (D14).
  */
 sandbox?: true, 
 /**
- * R1850003: the permanents held beneath a card until it leaves the field (`effects::hold`), in the
- * order they were taken. D14: absent until the first is held, so a game that never holds one
- * hashes exactly as before this field existed. Never in a view: the view sees `held` events.
+ * R1850003: permanents held beneath a card until it leaves the field (`effects::hold`), in order (D14);
+ * views see `held` events instead.
  */
 held?: Array<HeldCard>, 
 /**
- * R1853000: Stinkyscape's Marketplace, opened for both players by the first Resource or Credits
- * either gains (`marketplace.rs`). Absent until then, so a game without either hashes as it did
- * before this field existed (D14).
+ * R1853000: the Marketplace, opened for both by the first Resource or Credits either gains (D14).
  */
 marketplace?: Marketplace, 
 /**
- * R3548002: every Warhero Token's worth in Credits, game-wide. Absent until the first one is
- * minted, so a game without one hashes as it did before this field existed.
+ * R3548002: every Warhero Token's worth in Credits, game-wide; absent until the first is minted, so a
+ * game without one hashes as before.
  */
 warheroWorth?: number, 
 /**
@@ -235,54 +208,43 @@ blackHole?: BlackHole,
  */
 slashedLane?: number, 
 /**
- * R5482004: the players a Radiant S+ #78 marked, in the order it marked them: each Spell of theirs
- * that a slashed board would cast on one half is cast on both, the Left first. Absent until one is
- * marked (D14).
+ * R5482004: players a Radiant S+ #78 marked, in order: their Spells cast on one slashed half are cast on
+ * both, Left first (D14).
  */
 bothHalves?: Array<PlayerId>, 
 /**
- * R3554007: how many damage chains have been made (S+ #7 Churnwalker), so the next stamps a
- * fresh id. Absent until the first is made (D14).
+ * R3554007: damage chains made so far (S+ #7), so the next gets a fresh id (D14).
  */
 chainsMade?: number, 
 /**
- * R3558002: the pairs of cards of each hand that become Radiant when they meet, in the order
- * they were made. Absent until the first pair, so a game without one hashes as it did before
- * this field existed.
+ * R3558002: hand card pairs that become Radiant when they meet, in order made; absent until the first,
+ * so a game without one hashes as before.
  */
 handMeets?: Array<HandMeet>, 
 /**
- * R3558001: the Radiance each hand card lends its neighbour now, in hand order, so the state
- * check can take back what no longer sits beside its lender. Absent while nothing is lent, so
- * a game without a lend hashes as it did before this field existed.
+ * R3558001: each hand card's lent Radiance now, so the state check can take back what no longer sits
+ * beside its lender. Absent while nothing is lent, so a game without a lend hashes as before.
  */
 radianceLends?: Array<RadianceLend>, 
 /**
- * R3569000: Tears of the Kwzki Tree resolved: every card is Radiant for the rest of the game, a
- * card made later at the next settled check. Absent until then (D14).
+ * R3569000: Tears of the Kwzki Tree resolved: every card is Radiant for the game, later ones at the next
+ * settled check (D14).
  */
 radiantWorld?: boolean, 
 /**
- * R1956001: each Created card's generator by instance id: the catalog id of the card whose
- * script minted it, or that card's own generator when it was Created too
- * (`generators::record_generator`). Presentation only (CLAUDE.md rule 7): no rule reads it,
- * `replay::hash_state` leaves it out, and only the card's owner is told it (`CardView.createdBy`).
- * Empty, and absent from the JSON, until a card's script creates a card.
+ * R1956001: each Created card's generator (minter's catalog id, or its own generator;
+ * `generators::record_generator`). Presentation only (CLAUDE.md rule 7): unread by rules, unhashed
+ * (`replay::hash_state`), owner-only (`CardView.createdBy`).
  */
 generators?: { [key in string]: string }, 
 /**
- * R4672001: each Created card's maker by instance id: the catalog id of the card whose effect minted
- * it and the face it ran (`generators::record_maker`), where `generators` keeps the root. The game
- * record's (§9.11): no rule reads it, `replay::hash_state` leaves it out, no view is told it and the
- * AI's redaction drops it. Empty, and absent from the JSON, until a card's effect creates a card.
+ * R4672001: each Created card's maker and face (`generators::record_maker`), for the game record
+ * (§9.11): unread by rules, unhashed (`replay::hash_state`), in no view, dropped by AI redaction.
  */
 makers?: { [key in string]: MadeBy }, 
 /**
- * R3049000: the win-rate snapshot the game was handed (`CreateGameOptions.winRates`), as
- * `win_rates::kept_for_game` keeps it, which M #50 CN Tech and M+ #2 NA Tech read
- * (`win_rates::win_rates_of`). A `create_game` input, frozen with the game, so every pick reads
- * the same table however the live figures move. Absent in a game handed none, which hashes as
- * it did before this field existed (D14) and reads its shipped catalog's frozen table instead
- * (R1266000). Never in a view: the figures are public, but no rule shows them.
+ * R3049000: the win-rate snapshot handed in (`win_rates::kept_for_game`), for M #50 and M+ #2
+ * (`win_rates::win_rates_of`), frozen so every pick reads one table; absent (D14), the catalog's frozen
+ * table (R1266000). Never in a view.
  */
 winRates?: WinRateTable, };

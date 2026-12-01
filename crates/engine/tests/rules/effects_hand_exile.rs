@@ -1,6 +1,5 @@
-//! §6.3 Exile at random out of a hand — `exile_random_from_hand`, the verb Classic
-//! #15 Nose Hunter's Radiant face needs ("and a random card from their hand"). SPEC §6.3 (Exile), §3.2
-//! (exile is public), R11, R55, R60. The real card's test covers the same cases again through the card.
+//! §6.3 Exile at random out of a hand: `exile_random_from_hand`, for Classic #15 Nose Hunter's Radiant face
+//! ("and a random card from their hand"). SPEC §6.3 (Exile), §3.2 (exile is public), R11, R55, R60.
 
 use jackioh_engine::effects::hand_exile::exile_random_from_hand;
 use jackioh_engine::testkit::*;

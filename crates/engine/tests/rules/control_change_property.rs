@@ -1,9 +1,9 @@
 //! R171 over random boards (SPEC §4.1, §11; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md "fast-check properties"):
-//! one to three random control changes for either player, the inactive one too, on a random board.
-//! P1: only a crossed card takes this turn and a fresh exertion, an uncovered one (R1829000) this
-//! turn and its own; P2: the §6.1 sickness oracle; P3: `legalActions` agrees with `reduce`; P4 R53: a
-//! forced attack by a crossed unit happens and spends nothing. Runs reproduce from PROPERTY_SEED
-//! (CLAUDE.md rules 4 and 9 in spirit); a failing run names its index.
+//! one to three random control changes by either player, active or not. P1: only a crossed card takes
+//! this turn and a fresh exertion, an uncovered one (R1829000) this turn and its own; P2: the §6.1
+//! sickness oracle; P3: `legalActions` agrees with `reduce`; P4 R53: a crossed unit's forced attack
+//! happens, spending nothing. Runs reproduce from PROPERTY_SEED (CLAUDE.md rules 4, 9); a failure names
+//! its run.
 
 use jackioh_engine::effects::{SwapArgs, rotate, steal, swap};
 use jackioh_engine::testkit::*;
@@ -19,7 +19,7 @@ const PROPERTY_SEED: u32 = 20260922;
 const BOOKKEEPING_RUNS: u32 = 300;
 const ORACLE_RUNS: u32 = 300;
 const FORCED_RUNS: u32 = 150;
-/// P3 calls `reduce` for every attacker and target, and each call clones the state.
+/// P3 `reduce`s every attacker and target, each cloning the state.
 const AGREEMENT_RUNS: u32 = 60;
 
 fn bodies() -> Vec<CardDef> {
@@ -94,7 +94,7 @@ struct Case {
     verbs: Vec<Verb>,
 }
 
-// The arbitraries: seeded `Rng` draws, since the workspace has no fast-check (SURFACE §2)
+// Arbitraries: seeded `Rng` draws; the workspace has no fast-check (SURFACE §2)
 
 fn option<T>(rng: &mut Rng, arb: impl FnOnce(&mut Rng) -> T) -> Option<T> {
     if rng.int(5) == 0 { None } else { Some(arb(rng)) }
@@ -168,7 +168,7 @@ fn case_arb(run: u32) -> Case {
 
 // Building and running a case
 
-/// Past both mulligans, in p1's main phase of turn 1, with an empty board.
+/// p1's turn-1 main phase, mulligans done, an empty board.
 fn playing() -> GameState {
     let mut state = begin_game(&new_game("control-change-property", None)).state;
     for player in PLAYER_IDS {
@@ -185,7 +185,7 @@ fn playing() -> GameState {
     state
 }
 
-/// Built once per test, on its own thread: `new_game`'s fixture registries are thread-local (SURFACE §8).
+/// Built once per test thread: `new_game`'s fixture registries are thread-local (SURFACE §8).
 fn base() -> GameState {
     playing()
 }
@@ -203,7 +203,7 @@ fn mark(card: &mut CardInstance, marks: Marks, turn: i32) {
     };
 }
 
-/// R1829000: the cards dormant beneath the top of a unit pile.
+/// R1829000: the cards dormant under a unit pile's top.
 fn dormant_cards(state: &GameState) -> IndexSet<String> {
     PLAYER_IDS
         .into_iter()
@@ -213,7 +213,7 @@ fn dormant_cards(state: &GameState) -> IndexSet<String> {
         .collect()
 }
 
-/// Every card on the field, dormant pile cards and backrow cards included.
+/// Every field card, dormant and backrow too.
 fn field_cards(state: &GameState) -> Vec<CardInstance> {
     PLAYER_IDS
         .into_iter()
@@ -312,7 +312,7 @@ fn effect_of(state: &GameState, verb: &Verb) -> Option<Effect> {
     }
 }
 
-/// Apply the verbs in order, each for its actor, and return every event with the crossed ids.
+/// Applies the verbs in order, each for its actor: (events, crossed ids).
 fn apply(state: &mut GameState, verbs: &[Verb]) -> (Vec<GameEvent>, IndexSet<String>) {
     let mut events: Vec<GameEvent> = Vec::new();
     for verb in verbs {
@@ -398,8 +398,8 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
                     assert_eq!(card.summoned_turn, Some(turn), "run {case}: {} crossed", card.id);
                     assert_eq!(card.exertion, FRESH, "run {case}: {} crossed", card.id);
                 } else if before.dormant && !dormant.contains(&card.id) {
-                    // R1829000: a steal took the card above it and no verb here covers one again, so
-                    // it was uncovered; a swap or a rotation lifts whole piles and uncovers nothing.
+                    // R1829000: a steal took the card above and nothing here re-covers one, so it was
+                    // uncovered; swaps and rotations lift whole piles.
                     assert_eq!(
                         card.summoned_turn,
                         Some(turn),
@@ -422,8 +422,8 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
             }
             for (id, before) in &start {
                 let card = find_instance(&state, id);
-                // R747: a card a bounce took off the field is in its controller's hand and theirs now (R12);
-                // every other card is still its first owner's.
+                // R747: a bounced card is in its controller's hand, now theirs (R12); every other card is its
+                // first owner's.
                 match card {
                     Some(card) if card.zone.z() == ZoneName::Hand => {
                         assert_eq!(card.owner, card.zone.player(), "run {case}: {id} owner in a hand");
@@ -459,7 +459,7 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
                 let rush = has_keyword(&view.keywords, KeywordKind::Rush);
                 let charge = has_keyword(&view.keywords, KeywordKind::Charge);
                 let moved = crossed.contains(&unit.id);
-                // R1829000: a unit acting now that was dormant at the start was uncovered.
+                // R1829000: a unit acting now, dormant at the start, was uncovered.
                 let sick = moved
                     || start
                         .get(&unit.id)

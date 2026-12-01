@@ -1,6 +1,5 @@
-//! Test-only cards for a card's play gate (`Script.play_allowed`, R1851000–R1851002, issue #1851):
-//! Spells whose play needs an enemy Unit on the field though they declare no target (Meditative #53
-//! Prestige's Radiant face). Ids `pg-…` from 18510, clear of every other fixture file (BUILD §0).
+//! Spells gated on an enemy Unit on the field though they declare no target (`Script.play_allowed`,
+//! R1851000–R1851002; Meditative #53 Prestige's Radiant face). Ids `pg-…` from 18510 (BUILD §0).
 
 use std::sync::LazyLock;
 
@@ -30,22 +29,22 @@ fn def(index: u32, name: &str, type_: &str, keywords: Value) -> CardDef {
     }))
 }
 
-/// "Deal 1 damage to the enemy hero", played only while an enemy Unit stands on the field.
+/// 1 to the enemy hero, only with an enemy Unit on the field.
 pub fn gated() -> CardDef {
     def(18510, "gated", "Spell", json!([]))
 }
 
-/// `gated` with Echo 1, whose Cry also destroys every enemy Unit, so its repeat finds none.
+/// `gated` with Echo 1; its Cry also destroys every enemy Unit, leaving the repeat none.
 pub fn gated_echo() -> CardDef {
     def(18511, "gated-echo", "Spell", json!([]))
 }
 
-/// `gated` with Cloaked, so it may be set face-down and revealed (R783004, R783006).
+/// `gated` with Cloaked, to set and reveal (R783004, R783006).
 pub fn gated_cloaked() -> CardDef {
     def(18512, "gated-cloaked", "Spell", json!([{ "kind": "Cloaked" }]))
 }
 
-/// "Deal 1 damage to the enemy hero", with no gate: a fusion's other ingredient.
+/// `gated` ungated: a fusion's other ingredient.
 pub fn plain_spell() -> CardDef {
     def(18513, "plain-spell", "Spell", json!([]))
 }

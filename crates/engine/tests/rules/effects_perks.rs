@@ -1,6 +1,5 @@
 //! effects/perks.rs: C+ #46 Felinor Flagbearer's Armor for the rest of the game and C+ #49 Jay Fungus's
-//! discount on a random hand card. Applied straight to fixture cards; the real cards' tests cover the
-//! same cases again.
+//! discount on a random hand card, on fixture cards.
 
 use jackioh_engine::testkit::*;
 
@@ -38,8 +37,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// One effect applied as p1's, on a sink whose rng starts at the state's cursor; the cursor is
-/// written back, and the events it emitted are handed back.
+/// One effect applied as p1's, rng from the state's cursor and written back; its events.
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     run_effect(state, effect, PlayerId::P1)
 }
@@ -91,8 +89,7 @@ mod gain_hero_armor_c_plus_c46 {
         );
     }
 
-    /// R3857000: a gain of 0 or less changes nothing and reports nothing; `player: enemy` names the
-    /// other hero.
+    /// R3857000: a gain of 0 or less changes and reports nothing; `player: enemy` names the other hero.
     #[test]
     fn r3857000_none_for_zero_or_less_and_player_enemy_names_the_other_hero() {
         let mut state = game("r3857000-none");
@@ -113,8 +110,7 @@ mod gain_hero_armor_c_plus_c46 {
         );
     }
 
-    /// R3857000: `armor` is the Armor the view shows (`hero_armor_of`, §10.8), Armor Up's modifier
-    /// counted, not the stored field alone.
+    /// R3857000: `armor` is the view's Armor (`hero_armor_of`, §10.8), with Armor Up's modifier.
     #[test]
     fn r3857000_the_armor_after_counts_armor_up_s_modifier() {
         let mut state = game("r3857000-modifier");
@@ -132,8 +128,7 @@ mod gain_hero_armor_c_plus_c46 {
         assert_eq!(state.players.p1.hero.armor, 3);
     }
 
-    /// R3857000: nothing answers the report, so the trigger loop never takes it and it takes no
-    /// number from `state.next_seq` (R68), which keeps a recorded game's hash (R768).
+    /// R3857000: unanswered, the report skips the trigger loop and `state.next_seq` (R68): hash kept (R768).
     #[test]
     fn r3857000_the_report_takes_no_number_in_r68_s_order() {
         let mut state = game("r3857000-seq");
@@ -151,9 +146,8 @@ mod gain_hero_armor_c_plus_c46 {
         assert_eq!(events_json(&events, GameEventType::ArmorGained).len(), 1);
     }
 
-    /// R3857000: the report takes no room in R168's floor, so the view's window holds what it held
-    /// before the report existed, the reports among it; and the golden texts leave it out, so a trace
-    /// recorded before it replays as it did (R2783000's way, R1956001).
+    /// R3857000: the report takes no room in R168's floor (the view's window holds what it did, plus the
+    /// reports), and the golden texts leave it out: an older trace replays as it did (R2783000, R1956001).
     #[test]
     fn r3857000_takes_no_room_in_the_views_window_and_the_golden_texts_leave_it_out() {
         let gain = GameEvent::ArmorGained {

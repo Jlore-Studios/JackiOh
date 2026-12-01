@@ -1,7 +1,5 @@
-//! Win effects: winning outright and holding an alternative win (SPEC §2.5, ME-WIN, R848–R850), and
-//! issue #1843's two endings, a vote to remove a player and a flight from the game (R1843000–R1843002;
-//! Meditative #8, #20, Stinkyscape #18.1–#18.3, #148.1). Each only records what it did; the state
-//! check's game-end point ends the game (`win_conditions::win_check`).
+//! Win effects (§2.5, ME-WIN, R848–R850), vote out and flight (R1843000–R1843002; Meditative #8, #20,
+//! Stinkyscape #18.1–#18.3, #148.1). Each records; `win_conditions::win_check` ends the game.
 
 use serde::{Deserialize, Serialize};
 
@@ -19,12 +17,11 @@ pub struct WinGameArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R1870000 (Stinkyscape #4 Olivian Expanse): a card whose `memory` holds `true` under this key wins
-/// its player the game as it is played, a cast too (R70), at §10.5 step 4 (`play_steps::place_card`).
-/// The key rides that one instance, never a copy or Transform, and goes with its memory (R215).
+/// R1870000 (Stinkyscape #4 Olivian Expanse): `true` under this `memory` key wins as the card is played or
+/// cast (R70, §10.5 step 4); that instance only, gone with its memory (R215).
 pub const WIN_ON_PLAY_KEY: &str = "winOnPlay";
 
-/// R850: win the game outright, at the state check closing this list (R59); a hero at 0 still loses first.
+/// R850: win at the closing state check (R59); a hero at 0 loses first.
 pub fn win_game(args: WinGameArgs) -> Effect {
     Effect::new("winGame", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -43,8 +40,7 @@ pub struct AltWinArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R848: hold a chosen alternative win condition for the rest of the game (never expiring, R458).
-/// Several stack, each its own modifier, and any one met wins.
+/// R848: an alternative win for the game (R458); several stack.
 pub fn alt_win(args: AltWinArgs) -> Effect {
     Effect::new("altWin", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -65,14 +61,13 @@ pub fn alt_win(args: AltWinArgs) -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct VoteOutArgs {
-    /// Whom the vote would remove. Default the card's controller ("votes to remove you").
+    /// Whom to remove; default the controller.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
 }
 
-/// R1843000: this card votes to remove the player from the game. Each card definition counts once a
-/// turn per player, and once `VOTE_TALLY_SIZE` have voted the closing state check removes the player,
-/// a loss for them (R1843001). The card's hook holds the condition as its own `if`.
+/// R1843000: vote the player out; each definition counts once a turn per player, and `VOTE_TALLY_SIZE` votes
+/// remove them, a loss (R1843001).
 pub fn vote_out(args: VoteOutArgs) -> Effect {
     Effect::new("voteOut", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -92,17 +87,16 @@ pub fn vote_out(args: VoteOutArgs) -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FleeArgs {
-    /// Who flees. Default the card's controller.
+    /// Who flees; default the controller.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// What it leaves the other player. Default a draw (`fled`); Edge of the Universe's Radiant face
-    /// passes the fleer's choice (a `mode` prompt the card asks first, R1843003).
+    /// Default a draw (`fled`); Edge of the Universe's Radiant passes a choice (R1843003).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opponent: Option<FleeOpponent>,
 }
 
-/// R1843002: the player escapes the universe and wins the game, leaving the other player a draw, or a
-/// loss when `opponent` says so; like `win_game`, it takes hold at the closing state check (R59, R850).
+/// R1843002: escape and win, the other drawing or losing (`opponent`), at the closing state check (R59,
+/// R850).
 pub fn flee(args: FleeArgs) -> Effect {
     Effect::new("flee", move |ctx| {
         if ctx.sink.state.result.is_some() {

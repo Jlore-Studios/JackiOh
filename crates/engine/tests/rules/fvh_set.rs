@@ -1,10 +1,7 @@
-//! F #5235's set (docs/felinors-vs-humans-set.md FV0, FV1, FV4; R5235000 to R5235002), shipped by wave 1's
-//! release (#5222, R5222000): Felinors vs Humans, its row and its share, the pools that reach its cards
-//! since it ships; the Plagiarized reprints, FvH #116 to #197, each its own card; and the three new tags.
-//!
-//! The pool and deck tests stand on this file's own fixtures (two cards of the set and a shipped Core
-//! Felinor, over the engine's fixture catalog); the catalog tests read the real catalog
-//! (`crates/cards/catalog.json`) and the real script registry (`jackioh_cards::register_all`).
+//! F #5235's set (docs/felinors-vs-humans-set.md FV0, FV1, FV4; R5235000 to R5235002), shipped by wave 1
+//! (#5222, R5222000): its row, share and pools; the Plagiarized reprints FvH #116 to #197, each its own card;
+//! three new tags. Pool and deck tests use this file's fixtures; catalog tests read the real catalog and
+//! scripts (`jackioh_cards::register_all`).
 
 use std::collections::BTreeSet;
 
@@ -24,17 +21,17 @@ const ABBREVIATION: &str = "FvH";
 const SHARE: (usize, usize) = (1, 5);
 /// FV1: 115 numbered cards, 22 tokens, 13 modules and 82 reprints.
 const CATALOG_ENTRIES: usize = 232;
-/// FV1: the set's non-token cards, the 115 numbered and the 82 reprints.
+/// FV1: the set's non-token cards, 115 numbered plus 82 reprints.
 const NON_TOKEN_CARDS: usize = 197;
 /// FV1: a fifth of `NON_TOKEN_CARDS`, rounded down.
 const SHADOW_BAN_CEILING: usize = 39;
-/// FV0's owner's call 2: the reprints are FvH #116 to #197.
+/// FV0's owner's call 2: reprints are FvH #116 to #197.
 const REPRINT_FIRST: u32 = 116;
 const REPRINT_LAST: u32 = 197;
 const REPRINTS: usize = 82;
 /// FV4: a reprint's name is "Plagiarized: <IA name>".
 const PLAGIARIZED_PREFIX: &str = "Plagiarized: ";
-/// FV4: the one reprint with a second tag, Wincon.
+/// FV4: the one reprint also tagged Wincon.
 const SINGULARITY: &str = "Plagiarized: Singularity";
 const PLAGIARIZED: &str = "Plagiarized";
 const WINCON: &str = "Wincon";
@@ -43,11 +40,11 @@ const GOLEM: &str = "Golem";
 
 /// A Felinor Unit of the set.
 const FVH_CARD: &str = "felinorsvshumans-001";
-/// A Felinor token of the set, sub-numbered as FV1 numbers one.
+/// A set Felinor token, sub-numbered as FV1 does.
 const FVH_TOKEN: &str = "felinorsvshumans-016-1";
-/// A shipped Core Felinor Unit, which the same pools do reach.
+/// A shipped Core Felinor Unit, which those pools reach.
 const CORE_FELINOR: &str = "fvh-set-core-felinor";
-/// Shipped vanilla Core Units of the fixture catalog (`fx-1`…), to fill a deck around one card.
+/// Shipped vanilla Core Units (`fx-1`…) to fill a deck around one card.
 const DECK_FILL: i32 = 19;
 
 fn face() -> Value {
@@ -74,7 +71,7 @@ fn set_fixture(id: &str, set: &str, index: &str, token: bool) -> CardDef {
     }))
 }
 
-/// The engine's fixture catalog with the set's two fixtures and the Core Felinor on top.
+/// The fixture catalog plus the set's two fixtures and the Core Felinor.
 fn register() {
     setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -109,7 +106,7 @@ fn of_set(catalog: &CardDefs, set: SetName) -> Vec<&CardDef> {
     catalog.values().filter(|def| def.set == set).collect()
 }
 
-/// FvH #116 to #197: the set's entries whose index is a whole number in that range.
+/// FvH #116 to #197: the set's entries with a whole index in that range.
 fn reprints(catalog: &CardDefs) -> Vec<&CardDef> {
     of_set(catalog, FVH)
         .into_iter()
@@ -140,8 +137,8 @@ fn tag_named(name: &str) -> Option<Tag> {
     serde_json::from_value(json!(name)).ok()
 }
 
-/// R5235000, R5222000: the set's row, held while wave 1 built it and shipped by its release (#5222):
-/// every pool that names no set reaches its cards, a deck holds them, and a preview changes nothing.
+/// R5235000, R5222000: the set's row, held in wave 1 and shipped by #5222: pools naming no set reach its
+/// cards, a deck holds them, a preview changes nothing.
 mod r5235000_r5222000_the_set_held_then_shipped {
     use super::*;
 
@@ -161,7 +158,7 @@ mod r5235000_r5222000_the_set_held_then_shipped {
         assert_eq!(set_named(FVH_NAME), Some(FVH));
     }
 
-    /// The set a name is written as, if any.
+    /// A name's set, if any.
     fn set_named(name: &str) -> Option<SetName> {
         serde_json::from_value(json!(name)).ok()
     }
@@ -404,7 +401,7 @@ mod r5235002_the_new_tags {
 mod r5382000_losecon {
     use super::*;
 
-    /// R5382000: Losecon is a tag, written as named, after Golem and before Token, which stays last.
+    /// R5382000: Losecon is a tag, as named, after Golem and before Token, still last.
     #[test]
     fn r5382000_losecon_is_a_tag_after_golem_and_before_token() {
         assert_eq!(tag_named("Losecon"), Some(Tag::Losecon));

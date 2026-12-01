@@ -1,10 +1,8 @@
-//! Transform riders and the hand-wide transform (docs/meditative-set.md, group B's Systems; MD-B10,
-//! R921): `transform` and `transform_random` carry `costOverride` (a price, only in a hand or a
-//! deck) and `chinese` (anywhere). With `scope` and `same: true`, `transform_random` replaces every
-//! card of the scope with new cards of one shared definition — drawn from the definitions every old
-//! card could take — each in its place (R31, R671; an Immutable hand card too, R35), each a card
-//! generated into a hand or a deck for its own R673 Glitch roll. An empty scope draws nothing (R129).
-//! The `arrives` rider is proved with `enters_hand` (R925).
+//! Transform riders and the hand-wide transform (docs/meditative-set.md, group B; MD-B10, R921): both
+//! transforms carry `costOverride` (hand or deck only) and `chinese`. With `scope` and `same: true`,
+//! `transform_random` turns each scope card, in place, into one shared definition every old card could take
+//! (R31, R671; Immutable hand cards too, R35), each rolling its own R673 Glitch. An empty scope draws nothing
+//! (R129). `enters_hand` proves the `arrives` rider (R925).
 
 use jackioh_engine::config::{GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR};
 use jackioh_engine::effects::{transform, transform_random};
@@ -27,7 +25,7 @@ mod r921_transform_riders_md_b10 {
     #[test]
     fn r921_same_replaces_a_whole_hand_with_one_definition_in_place() {
         let mut state = game("riders-same");
-        // The hand in a known order: plain, the Immutable stoic, body.
+        // Hand order: plain, the Immutable stoic, body.
         let before: Vec<String> = [&plain.id, &stoic.id, &body.id]
             .into_iter()
             .map(|def| first(in_hand(&mut state, def, P1, 1)).id)
@@ -44,7 +42,7 @@ mod r921_transform_riders_md_b10 {
         );
         let hand = &state.players.p1.hand;
         assert_eq!(hand.len(), 3);
-        // One definition for the whole hand, from the pool — the Immutable stoic replaced too.
+        // One pool definition for the whole hand, the Immutable stoic replaced too.
         let defs: Vec<&str> = hand.iter().map(|card| card.def_id.as_str()).collect();
         assert!(defs.iter().all(|def| *def == defs[0]), "{defs:?}");
         assert!(defs[0] == plain.id || defs[0] == body.id);
@@ -60,7 +58,7 @@ mod r921_transform_riders_md_b10 {
         let mut state = game("riders-empty");
         in_hand(&mut state, &plain.id, P1, 2);
         let cursor = state.rng_cursor;
-        // No CN card in the hand: the scope is empty, so no definition is drawn (R129).
+        // No CN card in hand: an empty scope draws nothing (R129).
         run(
             &mut state,
             transform_random(json_as(json!({
@@ -94,7 +92,7 @@ mod r921_transform_riders_md_b10 {
         assert_eq!(new_card.cost_override, None);
         assert_eq!(new_card.chinese, Some(true));
 
-        // In a deck the same riders both land.
+        // In a deck both riders land.
         let mut state = game("riders-deck");
         let deck = first(set_library(&mut state, P1, &[plain.id.as_str()]));
         run(
@@ -126,8 +124,8 @@ mod r921_transform_riders_md_b10 {
         assert_eq!(new_card.chinese, Some(true));
     }
 
-    /// A Glitch the catalog holds, so `glitch_or_not` can name it (glitch.rs's shape); half the
-    /// System plays it takes to force one, so each held replacement rolls on its own.
+    /// A catalog Glitch for `glitch_or_not` to name (glitch.rs's shape). At half the System plays that force
+    /// one, each replacement rolls on its own.
     fn glitch_def() -> CardDef {
         let mut card = serde_json::to_value(spell_def(
             9001,
@@ -168,8 +166,7 @@ mod r921_transform_riders_md_b10 {
 
     #[test]
     fn r921_each_held_replacement_rolls_glitch_on_its_own() {
-        // One shared draw, three independent Glitch rolls: in a mixed hand every non-Glitch card is
-        // the one shared definition.
+        // One shared draw, three Glitch rolls: in a mixed hand every non-Glitch is the shared definition.
         let mut saw_glitch = false;
         let mut saw_shared = false;
         let mut saw_mixed = false;

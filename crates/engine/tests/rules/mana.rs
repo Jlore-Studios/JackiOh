@@ -45,7 +45,7 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 0); // floors at 0
     }
 
-    /// "R65 prefers costOverride over the printed cost, then applies costMod"
+    /// R65.
     #[test]
     fn r65_prefers_cost_override_over_the_printed_cost_then_applies_cost_mod() {
         let mut state = new_game("cost-override", None);
@@ -56,7 +56,7 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 3);
     }
 
-    /// "R65 applies a player discount, and only to the types it names"
+    /// R65.
     #[test]
     fn r65_applies_a_player_discount_and_only_to_the_types_it_names() {
         let mut state = new_game("cost-discount", None);
@@ -81,7 +81,7 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state2, &unit2), 4);
     }
 
-    /// "R65 applies Professor Curvature last, and only when the cost is then 4 (R48)"
+    /// R65, R48.
     #[test]
     fn r65_r48_applies_professor_curvature_last_and_only_when_the_cost_is_then_4() {
         let mut state = new_game("curvature", None);
@@ -101,7 +101,7 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &other), 1);
     }
 
-    /// "R65 lets a general discount bring a card to 4, which Curvature then discounts"
+    /// R65.
     #[test]
     fn r65_lets_a_general_discount_bring_a_card_to_4_which_curvature_then_discounts() {
         let mut state = new_game("curvature-chain", None);
@@ -122,7 +122,7 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 3);
     }
 
-    /// "R65 makes an X-cost card cost exactly X, ignoring modifiers, and 0 with an override"
+    /// R65.
     #[test]
     fn r65_makes_an_x_cost_card_cost_exactly_x_ignoring_modifiers_and_0_with_an_override() {
         let mut state = new_game("cost-x", None);
@@ -139,12 +139,12 @@ mod r65_cost_calculation_m1_t6 {
         );
         assert_eq!(cost(&state, &bolt), 3);
 
-        // An override makes it free, whatever the override's own number says (R65).
+        // An override makes it free, whatever its number (R65).
         live_mut(&mut state, &bolt).cost_override = Some(2);
         assert_eq!(cost(&state, &bolt), 0);
     }
 
-    /// "R48 a next-turn discount does nothing on the turn it was created"
+    /// R48.
     #[test]
     fn r48_a_next_turn_discount_does_nothing_on_the_turn_it_was_created() {
         let mut state = new_game("curvature-timing", None);
@@ -164,7 +164,7 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 3);
     }
 
-    /// "R65 reads an embiggen card at its base price until the bigger price is chosen"
+    /// R65.
     #[test]
     fn r65_reads_an_embiggen_card_at_its_base_price_until_the_bigger_price_is_chosen() {
         let mut state = new_game("cost-embiggen", None);
@@ -176,7 +176,7 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 3);
     }
 
-    /// "R752 Heroic Power costs (0) to play, whatever power it rolled"
+    /// R752.
     #[test]
     fn r752_heroic_power_costs_0_to_play_whatever_power_it_rolled() {
         let mut state = new_game("cost-power", None);
@@ -189,8 +189,7 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &power), 0);
     }
 
-    /// "refreshes to min(turns started, 4) plus persistent modifiers, and the one-shot moves only
-    /// current (§2.3)"
+    /// §2.3.
     #[test]
     fn refreshes_to_min_turns_started_4_plus_persistent_modifiers_and_the_one_shot_moves_only_current() {
         let mut state = new_game("refresh", None);
@@ -205,7 +204,7 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(side.mana.max, MAX_MANA);
 
         // §2.3: max mana is min(turns, 4) plus the persistent modifier; the one-shot rider (Hinder's −2,
-        // Efficiency Dividend's +) moves only what this refresh gives, and is then cleared.
+        // Efficiency Dividend's +) moves only this refresh's gain, then clears.
         side.mana.next_turn_mod = -2;
         side.mana.perm_mod = 1;
         assert_eq!(mana::max_mana_for(side), MAX_MANA + 1);
@@ -225,8 +224,7 @@ mod r65_cost_calculation_m1_t6 {
     }
 
     /// R4440052: a refresh's standing bonus ("You have +N mana per turn") counts as the rider does: on top
-    /// of max mana, which it leaves where it is, with the rider alone under no natural mana (R941), and
-    /// not at all on a lost refresh (R844).
+    /// of max mana, which it leaves be, alone under no natural mana (R941), and not on a lost refresh (R844).
     #[test]
     fn r4440052_a_refresh_bonus_adds_past_max_and_a_lost_refresh_gives_none() {
         let mut state = new_game("refresh-bonus", None);
@@ -249,9 +247,9 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(side.mana.current, MAX_MANA, "no bonus: the refresh as it was");
     }
 
-    /// §2.3, R1854003 (#3514): max mana is the turns started up to `MAX_MANA`, below, at and past it,
-    /// plus the persistent modifiers and never below 0; the crystals are the turns started moved by those
-    /// an effect stole.
+    /// §2.3, R1854003 (#3514): max mana is the turns started up to `MAX_MANA` (below, at and past it) plus
+    /// the persistent modifiers, never below 0; the crystals are the turns started moved by those an effect
+    /// stole.
     #[test]
     fn max_mana_is_turns_started_up_to_max_mana_then_holds_and_floors_at_0() {
         let mut state = new_game("max-mana", None);

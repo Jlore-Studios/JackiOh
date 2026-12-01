@@ -1,9 +1,6 @@
-//! A target prompt narrowed by a condition no `TargetScope` field can say (§10.6): Classic #32 Felinor
-//! Feelings' Radiant face, asked after its Felinor Token lands so the token's lane counts (the Classic
-//! #1–#45 workstream), the prompt half of `TargetFilter.check` / `Script.target_checks`.
-//!
-//! `where` is read once, as the effect applies; the open prompt holds only data, so a pause survives a
-//! JSON round trip (§9.3). `view_for` redacts an option the chooser may not read (R177).
+//! A target prompt narrowed by a condition no `TargetScope` field can say (§10.6), e.g. Classic #32's Radiant
+//! face. `where` is read once as the effect applies; the prompt holds only data, so a pause survives a JSON
+//! round trip (§9.3). `view_for` redacts what the chooser may not read (R177).
 
 use std::sync::Arc;
 
@@ -26,11 +23,10 @@ fn key_of(selection: &Selection) -> String {
     }
 }
 
-/// `choose_target_where`'s `where`: whether a card (or a hero, `None`) may be offered.
+/// `choose_target_where`'s `where`: may this card (`None`: hero) be offered.
 pub type TargetWhere = Arc<dyn Fn(&EffectContext<'_>, Option<&CardInstance>) -> bool + Send + Sync>;
 
-/// `choose_target_where`'s arguments (TS's inline object). `where_` is a callback, so serde skips it and
-/// a card sets it in Rust; left unset it admits everything the scope offers.
+/// `choose_target_where`'s arguments; `where_` (serde skips it) admits all when unset.
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -58,8 +54,7 @@ impl std::fmt::Debug for ChooseTargetWhereArgs {
     }
 }
 
-/// A target prompt for `ctx.controller` over the scope's cards `where` admits (a hero only when it
-/// admits `None`). None admitted fizzles, as in `choose_target`.
+/// Prompt over the scope's cards `where` admits (a hero if it admits `None`); none fizzles.
 pub fn choose_target_where(args: ChooseTargetWhereArgs) -> Effect {
     Effect::new("chooseTargetWhere", move |ctx| {
         let reader: &EffectContext<'_> = &*ctx;

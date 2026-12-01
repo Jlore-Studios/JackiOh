@@ -1,6 +1,5 @@
-//! R667: the counter warning a hand card's view carries (`counter_warning.rs`, `view_for`), driven with
-//! fixture scripts; Classic #87 Plague Chalice's own test proves the real card again. Fixtures are
-//! prefixed `cw-` and indexed above 1480 so they cannot collide (BUILD §0).
+//! R667: a hand card view's counter warning (`counter_warning.rs`, `view_for`) on `cw-` fixtures above 1480
+//! (BUILD §0); Classic #87 Plague Chalice's test has the real card.
 
 use jackioh_engine::testkit::*;
 
@@ -22,12 +21,12 @@ fn def(name: &str, type_: &str, cost: i32, index: i32) -> CardDef {
     }))
 }
 
-/// Counters every play at cost 2, whoever makes it: a Plague Chalice standing at 2.
+/// Counters every play at cost 2, anyone's: a Plague Chalice at 2.
 fn counter_field() -> CardDef {
     def("counter-field", "Field Spell", 1, 1481)
 }
 
-/// The same counter as a Trap, which answers through `traps.rs` and so warns of nothing.
+/// The same as a Trap, answering through `traps.rs`: no warning.
 fn counter_trap() -> CardDef {
     def("counter-trap", "Trap", 1, 1482)
 }
@@ -49,7 +48,7 @@ fn defs() -> Vec<CardDef> {
     vec![counter_field(), counter_trap(), opponents_only(), two(), one()]
 }
 
-/// A counter trigger on `cardAnnounced` that never fires: the warning reads its zone, not its run.
+/// A never-firing counter on `cardAnnounced`: the warning reads its zone, not its run.
 fn announced() -> TriggerDef {
     TriggerDef::new(
         "cw-counter",
@@ -91,7 +90,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Past the mulligans, in p1's main phase, each hand holding a (2) and a (1) Spell.
+/// p1's main phase, each hand holding a (2) and a (1) Spell.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|c| c.id.clone()).collect();
@@ -121,7 +120,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// The definitions `player`'s own view marks `counteredOnPlay`.
+/// The definitions `player`'s view marks `counteredOnPlay`.
 fn warned(view: &PlayerView) -> Vec<String> {
     match &view.you.hand {
         HandView::Cards(hand) => hand
@@ -148,7 +147,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
 
         assert_eq!(warned(&view_for(&state, PlayerId::P1)), vec![two().id]);
         assert_eq!(warned(&view_for(&state, PlayerId::P2)), vec![two().id]);
-        // Never `false`: a card it would not counter carries no key at all.
+        // Never `false`: a card it would not counter has no key.
         let HandView::Cards(hand) = view_for(&state, PlayerId::P1).you.hand else {
             panic!("p1 reads its own hand");
         };
@@ -157,7 +156,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
                 .filter(|card| card.def_id != two().id)
                 .all(|card| card.countered_on_play.is_none())
         );
-        // R97: the opponent's hand is a count, with nothing on it.
+        // R97: the opponent's hand is a bare count.
         assert_eq!(
             view_for(&state, PlayerId::P1).opponent.hand,
             HandView::Count {

@@ -1,15 +1,10 @@
-//! Duos co-op (#936, fullsend SPEC S4): two players against two, as two ordinary 1v1 games side by
-//! side — duel 0 is A1 (`p1`) against B1 (`p2`), duel 1 is A2 (`p1`) against B2 (`p2`). Every card in
-//! either still sees a 1v1 game, so no card script changes. The wrapper adds three things: a life pool
-//! (own HP plus a team pool, `duos_life.rs`, B12–B18, copied to the other duel after every step, B15,
-//! and the game judged, B16); passing a hand card to the teammate's hand (B19–B22); and turn sync, a
-//! round being one turn in each duel: both round seats act at once, End turn only marks a seat ended,
-//! and once both have it is applied to duel 0, then duel 1 (B4–B9; R82's automatic end is off, the
-//! wrapper applying it to round seats, B9).
+//! Duos co-op (#936, fullsend SPEC S4): two v two as two 1v1 games, duel 0 A1 (`p1`) v B1 (`p2`), duel 1 A2 v
+//! B2, so no script changes. The wrapper adds a life pool (`duos_life.rs`, B12–B18, synced, B15, judged,
+//! B16), passing to a teammate (B19–B22), and turn sync: a round is a turn per duel, End turn reaching duel 0
+//! then 1 once both seats ended (B4–B9; the wrapper applies R82, B9).
 //!
-//! `legal` shares its refusals with the reducer, so a greyed-out button and a refusal cannot disagree
-//! (§9.3). A 1v1 game is untouched: every field Duos adds to a `GameState` is an `Option` absent outside
-//! a duel, and the life helpers are plain arithmetic without one (B3).
+//! `legal` shares refusals with the reducer (§9.3). 1v1 is untouched: Duos fields are `Option`s absent
+//! outside a duel (B3).
 
 mod legal;
 mod reduce;

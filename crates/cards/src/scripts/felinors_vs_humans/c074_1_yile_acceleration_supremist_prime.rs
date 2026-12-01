@@ -24,23 +24,38 @@ const PICKED: &str = "picked";
 /// The data key the picks so far travel in.
 const PICKS_KEY: &str = "picks";
 
-/// The four Discovers in order, each its tag and its prompt.
-const DISCOVERS: [(Tag, &str); 4] = [
-    (Tag::Human, "Discover a Human Unit"),
-    (Tag::Human, "Discover a Human Unit"),
-    (Tag::Felinor, "Discover a Felinor Unit"),
-    (Tag::Felinor, "Discover a Felinor Unit"),
-];
+/// The four Discovers' tags in order.
+const DISCOVER_TAGS: [Tag; 4] = [Tag::Human, Tag::Human, Tag::Felinor, Tag::Felinor];
 
-/// The Discover after `picks`, or none once all four are made.
-fn next_discover(picks: &[String]) -> Option<Effect> {
-    let (tag, prompt) = DISCOVERS.get(picks.len())?;
-    Some(discover_from_catalog(json_as(json!({
-        "step": PICKED,
-        "query": { "type": "Unit", "tags": [tag] },
-        "prompt": prompt,
-        "data": { PICKS_KEY: picks },
-    }))))
+/// The Discover after `picks`, or none once all four are made. Each arm keeps its own
+/// `let prompt = if radiant …` so the R711000 prompt scan still reads every title.
+fn next_discover(picks: &[String], radiant: bool) -> Option<Effect> {
+    let tag = DISCOVER_TAGS.get(picks.len())?;
+    if *tag == Tag::Human {
+        let prompt = if radiant {
+            "Discover a Radiant Human Unit"
+        } else {
+            "Discover a Human Unit"
+        };
+        Some(discover_from_catalog(json_as(json!({
+            "step": PICKED,
+            "query": { "type": "Unit", "tags": [tag] },
+            "prompt": prompt,
+            "data": { PICKS_KEY: picks },
+        }))))
+    } else {
+        let prompt = if radiant {
+            "Discover a Radiant Felinor Unit"
+        } else {
+            "Discover a Felinor Unit"
+        };
+        Some(discover_from_catalog(json_as(json!({
+            "step": PICKED,
+            "query": { "type": "Unit", "tags": [tag] },
+            "prompt": prompt,
+            "data": { PICKS_KEY: picks },
+        }))))
+    }
 }
 
 /// The picks a paused Cry has made so far, read back out of the prompt's data.
@@ -76,9 +91,9 @@ fn fuse_to_hand(picks: &[String], radiant: bool, set_cost: i32) -> Vec<Effect> {
 
 fn prime(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let mut effects = vec![next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") })))];
-            effects.extend(next_discover(&[]));
+            effects.extend(next_discover(&[], radiant));
             effects
         })),
         resume: IndexMap::from([(
@@ -90,7 +105,7 @@ fn prime(radiant: bool) -> Script {
                 };
                 let mut picks = picks_so_far(ctx);
                 picks.push(picked);
-                if let Some(discover) = next_discover(&picks) {
+                if let Some(discover) = next_discover(&picks, radiant) {
                     return vec![discover];
                 }
                 fuse_to_hand(&picks, radiant, param(ctx, "setCost"))
@@ -147,7 +162,7 @@ mod tests {
         s.play(ID, json!({}));
         let held: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
         let mut picks = Vec::new();
-        for (tag, _) in DISCOVERS {
+        for tag in DISCOVER_TAGS {
             picks.push(answer_first(&mut s, tag));
         }
         assert!(s.state().pending.is_none(), "four Discovers, no more");
@@ -197,6 +212,26 @@ mod tests {
         }
 
         #[test]
+        fn the_four_discovers_name_human_human_felinor_felinor() {
+            let mut s = prime_game(false);
+            s.play(ID, json!({}));
+            let expected = [
+                "Discover a Human Unit",
+                "Discover a Human Unit",
+                "Discover a Felinor Unit",
+                "Discover a Felinor Unit",
+            ];
+            let tags = [Tag::Human, Tag::Human, Tag::Felinor, Tag::Felinor];
+            for (want, tag) in expected.into_iter().zip(tags) {
+                let pending = must(s.state().pending.clone(), "an open Discover");
+                assert_eq!(pending.kind, PromptKind::Discover);
+                assert_eq!(pending.prompt, want);
+                answer_first(&mut s, tag);
+            }
+            assert!(s.state().pending.is_none(), "four Discovers, no more");
+        }
+
+        #[test]
         fn the_numbers_tune() {
             let mut s = prime_game(false);
             set_param(s.card_mut(ID), "mana", 3);
@@ -204,7 +239,7 @@ mod tests {
             s.play(ID, json!({}));
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -3);
             let held: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
-            for (tag, _) in DISCOVERS {
+            for tag in DISCOVER_TAGS {
                 answer_first(&mut s, tag);
             }
             let made = nonempty(
@@ -242,6 +277,26 @@ mod tests {
             let mut s = prime_game(true);
             s.play(ID, json!({}));
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -4);
+        }
+
+        #[test]
+        fn the_four_discovers_name_radiant_human_human_felinor_felinor() {
+            let mut s = prime_game(true);
+            s.play(ID, json!({}));
+            let expected = [
+                "Discover a Radiant Human Unit",
+                "Discover a Radiant Human Unit",
+                "Discover a Radiant Felinor Unit",
+                "Discover a Radiant Felinor Unit",
+            ];
+            let tags = [Tag::Human, Tag::Human, Tag::Felinor, Tag::Felinor];
+            for (want, tag) in expected.into_iter().zip(tags) {
+                let pending = must(s.state().pending.clone(), "an open Discover");
+                assert_eq!(pending.kind, PromptKind::Discover);
+                assert_eq!(pending.prompt, want);
+                answer_first(&mut s, tag);
+            }
+            assert!(s.state().pending.is_none(), "four Discovers, no more");
         }
     }
 }

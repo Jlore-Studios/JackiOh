@@ -2,8 +2,7 @@
 import type { ZoneRef } from "./ZoneRef";
 
 /**
- * R3777001: a card the viewer may not read (an enemy face-down backrow card) that one of their listed
- * actions names as a declared target, by the id `legalActions` already carries (R177, R227), with the
- * zone its back lies in, which is public (R821000's position). Nothing else of the card.
+ * R3777001: an unreadable card one of the viewer's actions names as a declared target, by the id
+ * `legalActions` carries (R177, R227), and its back's public zone (R821000); nothing else.
  */
 export type HiddenTargetView = { instanceId: string, zone: ZoneRef, };

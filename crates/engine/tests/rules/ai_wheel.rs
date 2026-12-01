@@ -1,6 +1,5 @@
-//! Stinkyscape's "the AI at the wheel" (issue #1844, part of #1836): the autopilot aura (R1844000),
-//! the Pareto hint (R1844001) and the helpful cast (R1844002), each through `fixtures::ai_wheel`. No
-//! card reaches them yet: Stinkyscape #46, #47, #147 and #147.2 come with the set.
+//! Stinkyscape's AI at the wheel: the autopilot aura (R1844000), Pareto hint (R1844001) and helpful cast
+//! (R1844002), via `fixtures::ai_wheel` (Stinkyscape #46, #47, #147, #147.2).
 
 use jackioh_engine::effects::{HelpfulCastArgs, autopilot, helpful_cast, pareto_hint};
 use jackioh_engine::subsystems::autopilot::{AuraReach, aura_reach, due};
@@ -21,7 +20,7 @@ fn filler(count: usize) -> Value {
     json!(vec![FILLER; count])
 }
 
-/// `effects` applied for p1 as a card's list is, then settled (`effects_cast.rs`'s `run`, no running card).
+/// `effects` applied for p1 as one card's, then settled.
 fn run(state: &mut GameState, effects: Vec<Effect>) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -58,7 +57,7 @@ fn engaged(events: &[GameEvent], player: PlayerId) -> bool {
 mod r1844000_the_autopilot_aura {
     use super::*;
 
-    /// p1 to act on turn 9 with `aura` in the backrow; p2 with a card to play, so their turn won't end.
+    /// p1 on turn 9 with `aura` in the backrow; p2 holds a card, so their turn won't end.
     fn piloted(seed: &str, aura: &str, hand: Value, library: Value) -> Scenario {
         register_ai_wheel();
         scenario(json!({
@@ -100,11 +99,11 @@ mod r1844000_the_autopilot_aura {
         );
         s.end_turn().end_turn();
         assert_eq!(plays_by(s.last_events(), P1), HALF_ACTIONS as usize);
-        // Each counted play asked p1 for a target, and the autopilot answered: the enemy hero, twice.
+        // The autopilot aimed each counted play's prompt at the enemy hero.
         s.expect_health("p2", HERO_HEALTH - HALF_ACTIONS * ASK_DAMAGE);
         assert!(s.state().pending.is_none(), "the last play's prompt was answered");
         assert_eq!(s.state().players[P1].autopilot, None);
-        // A prompt p1's own play opens is p1's to answer.
+        // p1's own play opens a prompt for p1.
         s.play(ASK.id.as_str(), json!({}));
         let pending = s.state().pending.clone().expect("p1's target prompt stays open");
         assert_eq!(pending.player_id, P1);
@@ -303,7 +302,7 @@ mod r1844000_the_autopilot_aura {
 mod r1844001_the_pareto_hint {
     use super::*;
 
-    /// p1 to act on turn 9 with `hand` and `backrow`; p2 with `theirs` in hand.
+    /// p1 on turn 9 with `hand` and `backrow`; p2 with `theirs` in hand.
     fn hinting(seed: &str, hand: Value, backrow: Value, theirs: Value) -> Scenario {
         register_ai_wheel();
         scenario(json!({
@@ -431,10 +430,10 @@ mod r1844001_the_pareto_hint {
 mod r1844002_the_helpful_cast {
     use super::*;
 
-    /// p2's health: `CHARGER`'s 4 Attack takes it, so the Charge card is the pool's lethal pick.
+    /// p2's health: `CHARGER`'s 4 Attack is lethal, so the Charge card is picked.
     const ENEMY_HEALTH: i32 = 4;
 
-    /// p1 to act on turn 9 as `p1` sets up; p2 at `ENEMY_HEALTH` with a card to play.
+    /// p1 on turn 9 as `p1` sets up; p2 at `ENEMY_HEALTH`, a card to play.
     fn helping(seed: &str, p1: Value) -> Scenario {
         register_ai_wheel();
         scenario(json!({
