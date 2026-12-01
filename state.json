@@ -21334,13 +21334,14 @@
       "merge_owner": "muse",
       "merged": true,
       "pending_request": false,
-      "provider": "muse",
+      "provider": "claude-4",
       "queued_at": "2026-12-01T03:50:41Z",
-      "run_id": "46571575468",
-      "runs_on": "night-vm-muse",
+      "run_id": "pending:714271ef-1796106347",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check": true,
       "spot_check_n": 720,
-      "started_at": "2026-12-01T03:51:34Z",
+      "started_at": "2026-12-01T06:26:14Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -21688,9 +21689,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T06:25:32Z",
+    "at": "2026-12-01T06:26:14Z",
     "url": "",
-    "what": "review #5596 on claude-8"
+    "what": "spot-check #5592 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-01T06:13:05Z",
@@ -44796,7 +44797,15 @@
         "n": 720,
         "pr": 5592,
         "queued_at": "2026-12-01T06:02:16Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:714271ef-1796106347",
         "sha": "b188bac47b9a4020a509add8c32a0db298736a72",
+        "started_at": "2026-12-01T06:26:14Z",
         "status": "queued",
         "title": "Patch (part 3 of 6): face-down pack cards glow their rarity, and Legendary and Mythic ones hum under the pointer",
         "tries": 0
