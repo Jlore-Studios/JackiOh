@@ -20089,11 +20089,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-01T22:15:59Z",
+        "at": "2026-12-01T22:29:23Z",
         "difficulty": "medium",
-        "provider": "claude-8",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #5637, a medium change"
+        "provider": "muse",
+        "tier": "medium",
+        "why": "no hard line holds: web-only tooltip span, no engine/AI/cross-crate/migration/big change"
       },
       "failures": 0,
       "forced": false,
