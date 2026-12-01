@@ -324,6 +324,24 @@ describe("#1308 the pack-opening scene", () => {
     expect(pack).toHaveAttribute("data-state", "tearing");
   });
 
+  it("R5568000 a touch short drag with no click leaves the next body tap unblocked", () => {
+    const given = props();
+    render(<PackScene {...given} />);
+    const pack = screen.getByTestId(T.pack);
+
+    // The touch order: a short strip drag fires no click, so nothing consumes the suppression yet.
+    dragTear(PACK_TEAR_COMMIT_FRACTION - PACK_TEAR_FEEDBACK_STEP);
+    expect(given.onTear, "a short drag spends nothing").not.toHaveBeenCalled();
+
+    // The next tap lands on the object body, not the tear strip, and opens the pack.
+    setPackWidth();
+    fireEvent.pointerDown(screen.getByTestId(T.object), { clientX: 50, pointerId: 2 });
+    fireEvent.pointerUp(screen.getByTestId(T.pack), { clientX: 50, pointerId: 2 });
+    fireEvent.click(screen.getByTestId(T.pack), { detail: 1 });
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+    expect(pack).toHaveAttribute("data-state", "tearing");
+  });
+
   it("R5568000 a pointermove arriving after Reveal all answered keeps the grid", () => {
     const given = props();
     const { rerender } = render(<PackScene {...given} />);
